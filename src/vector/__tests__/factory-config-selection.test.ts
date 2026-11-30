@@ -2,6 +2,7 @@ import { describe, expect, test, afterEach } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../config/defaults.ts';
 
 const originalEnv = { ...process.env };
 
@@ -97,7 +98,7 @@ describe('vector engine/config selection coverage', () => {
         qdrantApiKey: 'secret-key',
       });
       expect(getVectorStoreConfigByModel('missing-model')).toMatchObject({
-        type: 'sqlite-vec',
+        type: DEFAULT_SAFE_VECTOR_ENGINE,
         collectionName: 'oracle_knowledge_bge_m3',
         embeddingModel: 'bge-m3',
       });

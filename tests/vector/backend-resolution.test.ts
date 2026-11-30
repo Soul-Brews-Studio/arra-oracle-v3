@@ -4,13 +4,14 @@ import {
   resolveVectorBackend,
 } from '../../src/vector/backend-resolution.ts';
 import { generateDefaultConfig } from '../../src/vector/config.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../src/config/defaults.ts';
 
 test('fresh installs resolve a local vector backend without provider prompt', () => {
   const cfg = generateDefaultConfig();
   const resolution = resolveVectorBackend(cfg, 'defaults', {});
 
   expect(resolution).toMatchObject({
-    engine: 'sqlite-vec',
+    engine: DEFAULT_SAFE_VECTOR_ENGINE,
     source: 'first-run-default',
     localDefault: true,
     returningUser: false,

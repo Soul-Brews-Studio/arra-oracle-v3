@@ -1,4 +1,33 @@
-export const DEFAULT_SAFE_VECTOR_ENGINE = 'sqlite-vec' as const;
+import { Database } from 'bun:sqlite';
+
+/**
+ * Can this runtime's SQLite load extensions at all? sqlite-vec is a loadable extension, and Bun's bundled
+ * SQLite on macOS is built without SQLITE_ENABLE_LOAD_EXTENSION: loadExtension() throws "This build of
+ * sqlite3 does not support dynamic extension loading" for any path (measured on Bun 1.4.5, 2026-11-30;
+ * issue #3046 / PR #3056). A probe of a path that does not exist tells the two apart: a build that can
+ * load says the file is missing, a build that cannot says so. Probed once; ORACLE_SQLITE_EXTENSIONS=1|0 overrides.
+ */
+export function sqliteCanLoadExtensions(env: Record<string, string | undefined> = process.env): boolean {
+  const forced = env.ORACLE_SQLITE_EXTENSIONS?.trim();
+  if (forced === '1') return true;
+  if (forced === '0') return false;
+  const db = new Database(':memory:');
+  try {
+    db.loadExtension('/nonexistent/arra-extension-probe');
+    return true;
+  } catch (error) {
+    return !/does not support dynamic extension loading/i.test(String(error));
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * The vector engine a fresh install gets. sqlite-vec when this SQLite can load it, else LanceDB (a native
+ * package, no extension loading). It was 'sqlite-vec' unconditionally, so on Bun every fresh install ran
+ * with vector search silently off and reported "no embedder configured".
+ */
+export const DEFAULT_SAFE_VECTOR_ENGINE: 'sqlite-vec' | 'lancedb' = sqliteCanLoadExtensions() ? 'sqlite-vec' : 'lancedb';
 export const DEFAULT_VECTOR_LOCAL_ENGINES = ['sqlite-vec', 'lancedb', 'qdrant'] as const;
 export const DEFAULT_VECTOR_COLLECTION = {
   key: 'bge-m3',
@@ -41,7 +70,7 @@ export function detectDefaultVectorBackend(input: {
   if (input.hasExistingIndex && configuredEngine) {
     return resolution(configuredEngine, 'detect', true, 'Existing vector index was detected; keeping the current backend.');
   }
-  return resolution(DEFAULT_SAFE_VECTOR_ENGINE, 'first-run-default', false, 'Fresh installs use sqlite-vec without a provider prompt.');
+  return resolution(DEFAULT_SAFE_VECTOR_ENGINE, 'first-run-default', false, `Fresh installs use ${DEFAULT_SAFE_VECTOR_ENGINE} without a provider prompt.`);
 }
 
 function normalizeLocalEngine(value: string | undefined): string | null {
