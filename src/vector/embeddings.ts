@@ -17,14 +17,18 @@ export class OllamaEmbeddings implements EmbeddingProvider {
   dimensions: number;
   private baseUrl: string;
   private model: string;
+  private token: string;
   private _dimensionsDetected = false;
   private attempts: number;
   private retryDelayMs: number;
   private batchSize: number;
   private timeoutMs: number;
-  constructor(config: { baseUrl?: string; model?: string } = {}) {
+  constructor(config: { baseUrl?: string; model?: string; token?: string } = {}) {
     this.baseUrl = resolveOllamaBaseUrl(config.baseUrl, process.env.OLLAMA_BASE_URL, process.env.OLLAMA_HOST);
     this.model = config.model || 'nomic-embed-text';
+    // Token-gated remote Ollama: config.token, then ORACLE_OLLAMA_TOKEN, then OLLAMA_TOKEN.
+    // Empty means no Authorization header, so local setups are unchanged.
+    this.token = (config.token || process.env.ORACLE_OLLAMA_TOKEN || process.env.OLLAMA_TOKEN || '').trim();
     this.attempts = positiveInt(process.env.ORACLE_EMBED_ATTEMPTS, 3);
     this.retryDelayMs = positiveInt(process.env.ORACLE_EMBED_RETRY_DELAY_MS, 150);
     this.batchSize = positiveInt(process.env.ORACLE_EMBED_BATCH_SIZE, 50);
@@ -86,13 +90,18 @@ export class OllamaEmbeddings implements EmbeddingProvider {
       try {
         const response = await fetch(`${this.baseUrl}/api/embed`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          },
           body: JSON.stringify({ model: this.model, input }),
           signal: controller.signal,
         });
         if (!response.ok) {
           const error = await response.text();
-          throw new Error(`Ollama API error (${response.status}): ${error}`);
+          const hint = response.status === 401 || response.status === 403
+            ? ` - set ORACLE_OLLAMA_TOKEN or OLLAMA_TOKEN for ${this.baseUrl}` : '';
+          throw new Error(`Ollama API error (${response.status})${hint}: ${error}`);
         }
         const data = await response.json() as { embeddings?: number[][]; embedding?: number[] };
         const embeddings = data.embeddings ?? (data.embedding ? [data.embedding] : undefined);
