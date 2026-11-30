@@ -120,6 +120,13 @@ export function claimNextJob(
   now: number = Date.now(),
 ): ClaimedJob | null {
   const db = asDrizzle(conn);
+  // Dead-sweep: a claim whose lease ran out on its last attempt can never be re-claimed; close it as an error
+  // so it shows up as dead instead of sitting in `claimed` forever (the ceiling #3097 named).
+  db.update(indexingJobs)
+    .set({ status: 'error', error: 'lease expired on the last attempt', finishedAt: now })
+    .where(and(eq(indexingJobs.modelKey, modelKey), eq(indexingJobs.status, 'claimed'),
+      lte(indexingJobs.claimedAt, now - LEASE_MS), gte(indexingJobs.attempts, MAX_ATTEMPTS)))
+    .run();
   const runnable = or(
     eq(indexingJobs.status, 'pending'),
     and(

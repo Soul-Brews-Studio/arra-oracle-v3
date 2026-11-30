@@ -266,3 +266,15 @@ describe('lease + backoff', () => {
     expect(claimNextJob(db, 'bge-m3', T)).toBeNull();
   });
 });
+
+describe('dead-sweep', () => {
+  it('a claim whose lease expired on the last attempt is closed as an error, not left claimed', () => {
+    const db = freshDb();
+    const T0 = 1_800_000_000_000;
+    enqueueIndexJob(db, { docId: 'd9', modelKey: 'bge-m3', models: MODELS });
+    db.run(`UPDATE indexing_jobs SET status='claimed', claimed_at=${T0}, attempts=${MAX_ATTEMPTS}`);
+    expect(claimNextJob(db, 'bge-m3', T0 + LEASE_MS)).toBeNull();
+    const row = db.query<{ status: string; error: string }, []>('SELECT status, error FROM indexing_jobs').get()!;
+    expect(row).toEqual({ status: 'error', error: 'lease expired on the last attempt' });
+  });
+});
