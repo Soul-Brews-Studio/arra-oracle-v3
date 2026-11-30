@@ -84,6 +84,11 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
       const correlationId = requestCorrelationId(request);
       const sandbox = sandboxLabel();
       meta.set(request, { startedAt: now(), correlationId, headers: redactHeaders(request.headers), sandbox });
+      // The log line above is written when a request ENDS, so a request that blocks the single
+      // thread for minutes never shows up while it blocks. ORACLE_LOG_REQUEST_START=1 names it.
+      if (process.env.ORACLE_LOG_REQUEST_START === '1') {
+        console.log(`→ ${request.method} ${requestPath(request)}${new URL(request.url).search} [${correlationId}] ${request.headers.get('x-oracle-tenant') ?? ''}`);
+      }
       set.headers['X-Correlation-Id'] = correlationId;
       set.headers[SANDBOX_LABEL_HEADER] = sandbox;
     })

@@ -77,3 +77,20 @@ function tableExists(sqlite: Database, name: string): boolean {
 
 function round(value: number): number { return Number(value.toFixed(4)); }
 function message(error: unknown): string { return error instanceof Error ? error.message : String(error); }
+
+/**
+ * The same numbers, remembered for a minute per tenant. On a 328k-document hub the two counts take
+ * ~1.8 s, and /api/health ran them on every call: health alone took 2.3 s, so the Studio's 5 s check
+ * read a busy server as "not responding" (2026-11-30). Coverage moves slowly; a minute is fine.
+ * The backfill worker keeps calling readEntityCoverageStats directly — it needs the live numbers.
+ */
+const COVERAGE_TTL_MS = Number(process.env.ORACLE_ENTITY_COVERAGE_TTL_MS ?? 60_000);
+const coverageCache = new Map<string, { at: number; value: EntityCoverageStats }>();
+export function cachedEntityCoverageStats(tenantId = currentTenantId(), now = Date.now()): EntityCoverageStats {
+  const key = tenantId ?? '';
+  const hit = coverageCache.get(key);
+  if (hit && now - hit.at < COVERAGE_TTL_MS) return hit.value;
+  const value = readEntityCoverageStats(defaultSqlite, tenantId);
+  coverageCache.set(key, { at: now, value });
+  return value;
+}
