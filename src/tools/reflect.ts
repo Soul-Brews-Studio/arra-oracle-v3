@@ -8,6 +8,7 @@ import { and, eq, sql, inArray } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { parseConcepts } from '../search/query.ts';
+import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import type { ToolContext, ToolResponse, OracleReflectInput } from './types.ts';
 
 export const reflectToolDef = {
@@ -38,9 +39,7 @@ export async function handleReflect(ctx: ToolContext, _input: OracleReflectInput
     throw new Error('No documents found in Oracle knowledge base');
   }
 
-  const content = ctx.sqlite.prepare(`
-    SELECT c1 AS content FROM oracle_fts_content WHERE c0 = ?
-  `).get(randomDoc.id) as { content: string } | undefined;
+  const content = ctx.sqlite.prepare(FTS_CONTENT_BY_ID).get(randomDoc.id) as { content: string } | undefined;
 
   if (!content) {
     throw new Error('Document content not found in FTS index');

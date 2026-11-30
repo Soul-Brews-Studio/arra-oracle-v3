@@ -5,6 +5,7 @@
  * together — and because the file was at the 250-line limit.
  */
 import type { Database } from 'bun:sqlite';
+import { ftsContentIn } from '../search/fts-lookup.ts';
 
 export function objectExists(sqlite: Database, name: string): boolean {
   return Boolean(
@@ -33,10 +34,9 @@ export function docsSql(tenantId?: string): string {
 /** Content for one page of ids: ONE FTS scan, not one per row. */
 export function contentForPage(sqlite: Database, ids: string[]): Map<string, string> {
   if (ids.length === 0 || !objectExists(sqlite, 'oracle_fts')) return new Map();
-  const placeholders = ids.map(() => '?').join(',');
   const rows = sqlite
     .query<{ id: string; content: string | null }, string[]>(
-      `SELECT c0 AS id, c1 AS content FROM oracle_fts_content WHERE c0 IN (${placeholders})`,
+      ftsContentIn(ids.length),
     )
     .all(...ids);
   return new Map(rows.map((row) => [row.id, row.content ?? '']));

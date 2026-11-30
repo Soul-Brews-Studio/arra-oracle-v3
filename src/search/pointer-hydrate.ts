@@ -4,10 +4,11 @@
  * Split out of `pointer-index.ts` when that file reached the 250-line limit, and because the
  * cost model here is genuinely its own concern — see the note on `hydratePointerDocs`.
  */
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import * as schema from '../db/schema.ts';
+import { FTS_ORIGINAL_C1 } from './fts-lookup.ts';
 import { clamp, conceptValues, topRankedIds } from './pointer-ranking.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
@@ -82,8 +83,9 @@ function fetchContent(db: OracleDb, ids: string[]): Map<string, string> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
   try {
-    const rows = db.select({ id: oracleFts.id, content: oracleFts.content })
-      .from(oracleFts).where(inArray(oracleFts.id, ids)).all() as Array<{ id: string | null; content: string | null }>;
+    // By the content table's indexed id, with the unsegmented original (src/search/fts-lookup.ts).
+    const rows = db.all(sql`SELECT c0 AS id, ${sql.raw(FTS_ORIGINAL_C1)} AS content FROM oracle_fts_content
+      WHERE c0 IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`) as Array<{ id: string | null; content: string | null }>;
     for (const row of rows) if (row.id) out.set(row.id, row.content ?? '');
   } catch {
     // Content is presentational here; ranking already happened. A missing FTS row is not fatal.

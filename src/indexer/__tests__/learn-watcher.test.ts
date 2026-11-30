@@ -29,6 +29,7 @@ CREATE TABLE oracle_documents (
   last_accessed_at INTEGER
 );
 CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts, tokenize='porter unicode61');
+CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);
 CREATE TABLE indexing_jobs (
   id TEXT PRIMARY KEY,
   doc_id TEXT NOT NULL,

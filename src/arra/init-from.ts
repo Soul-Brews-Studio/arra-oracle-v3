@@ -11,6 +11,8 @@ import { Database } from 'bun:sqlite';
 import fs from 'fs';
 import path from 'path';
 import { git } from './git.ts';
+import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { ftsContent } from '../search/fts-write.ts';
 
 const COLUMNS = [
   'id', 'type', 'source_file', 'concepts', 'created_at', 'updated_at', 'indexed_at',
@@ -47,7 +49,8 @@ export function copyRowsFrom(from: string, dataDir: string, dir: string): number
     params.push(`${dir}/%`);
     const rows = old.query(`SELECT ${COLUMNS.join(', ')} FROM oracle_documents WHERE ${where.join(' OR ')}`)
       .all(...params) as Array<Record<string, unknown>>;
-    const ftsOf = old.query('SELECT content, concepts FROM oracle_fts WHERE id = ?');
+    const hasOriginals = old.query("SELECT 1 FROM sqlite_master WHERE name = 'oracle_document_content'").get();
+    const ftsOf = old.query(hasOriginals ? FTS_CONTENT_BY_ID : 'SELECT content, concepts FROM oracle_fts WHERE id = ?');
     const exists = fresh.query('SELECT 1 FROM oracle_documents WHERE id = ?');
     const insertDoc = fresh.query(
       `INSERT INTO oracle_documents (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`,
@@ -59,7 +62,7 @@ export function copyRowsFrom(from: string, dataDir: string, dir: string): number
         if (exists.get(row.id as string)) continue;
         insertDoc.run(...COLUMNS.map((c) => (row[c] ?? null) as string | number | null));
         const fts = ftsOf.get(row.id as string) as { content: string; concepts: string } | null;
-        if (fts) insertFts.run(row.id as string, fts.content, fts.concepts);
+        if (fts) insertFts.run(row.id as string, ftsContent(fresh, row.id as string, fts.content), fts.concepts);
         copied += 1;
       }
     })();

@@ -3,6 +3,7 @@ import { indexingJobs, oracleDocuments } from '../db/schema.ts';
 import { asOracleDb, type OracleDb, type OracleDbInput } from '../db/drizzle-input.ts';
 import type { OracleDocument } from '../types.ts';
 import { enqueueIndexJob } from './jobs.ts';
+import { FTS_ORIGINAL_C1 } from '../search/fts-lookup.ts';
 
 export type DocSnapshot = Map<string, { sourceFile: string; content: string | null }>;
 export type ModelRegistry = Record<string, { collection: string }>;
@@ -23,7 +24,7 @@ export function snapshotActiveIndexerDocs(input: OracleDbInput, tenantId?: strin
     // Through the FTS5 content table's indexed id column (c0 = id, c1 = content): the correlated subquery on
     // oracle_fts.id (UNINDEXED) full-scanned FTS once per document (#3025). See src/search/fts-lookup.ts.
     content: sql<string | null>`(
-      SELECT GROUP_CONCAT(c1, '\n')
+      SELECT GROUP_CONCAT(${sql.raw(FTS_ORIGINAL_C1)}, '\n')
       FROM oracle_fts_content
       WHERE c0 = oracle_documents.id -- qualified: Drizzle renders a bare "id", which here is the content table's rowid
     )`,

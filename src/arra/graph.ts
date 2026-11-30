@@ -11,6 +11,7 @@ import type { Database } from 'bun:sqlite';
 import { sourceOf, SELF } from './status.ts';
 import { dataDir, readConfig, readHubs, readHubState } from './state.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { ftsContentIn } from '../search/fts-lookup.ts';
 
 export type GraphKind = 'Document' | 'Concept' | 'Source' | 'Vault' | 'Node' | 'RetiredEntry';
 export interface GraphNode { id: string; kind: GraphKind; label: string; source?: string; type?: string; superseded?: boolean; detail?: string }
@@ -52,7 +53,7 @@ export function buildGraph(sqlite: Database, opts: { source?: string; limit?: nu
   const rows = sqlite.query(`SELECT d.id, d.type, d.source_file, d.concepts, d.origin, d.superseded_by
     FROM oracle_documents d ${where} ORDER BY d.indexed_at DESC LIMIT ?`).all(...params, limit) as DocRow[];
   if (rows.length) {
-    const text = new Map((sqlite.query(`SELECT c0 AS id, c1 AS content FROM oracle_fts_content WHERE c0 IN (${rows.map(() => '?').join(',')})`)
+    const text = new Map((sqlite.query(ftsContentIn(rows.length))
       .all(...rows.map((r) => r.id)) as Array<{ id: string; content: string }>).map((t) => [t.id, t.content]));
     for (const r of rows) r.content = text.get(r.id) ?? null;
   }

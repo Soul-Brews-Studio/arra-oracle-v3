@@ -16,6 +16,7 @@ import path from 'path';
 import { parseFrontmatterList, parseFrontmatterString, stripFrontmatter } from '../indexer/frontmatter.ts';
 import { enqueueIndexJob } from '../indexer/jobs.ts';
 import { FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { ftsContent } from '../search/fts-write.ts';
 
 export interface VaultFile { rel: string; content: string }
 export interface IndexReport { files: number; added: number; updated: number; unchanged: number; removed: number; queued: number }
@@ -93,7 +94,7 @@ export function indexVaultFiles(
         report.added += 1;
       }
       delFts.run(id);
-      insFts.run(id, body, concepts.join(' '));
+      insFts.run(id, ftsContent(sqlite, id, body), concepts.join(' '));
       changed.push(id);
     }
     const gone = sqlite.query(`SELECT id FROM oracle_documents WHERE origin = ? AND superseded_by IS NULL`).all(origin) as Array<{ id: string }>;

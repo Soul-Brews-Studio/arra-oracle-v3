@@ -15,7 +15,7 @@ import { handleSearch } from '../server/handlers.ts';
 import { buildFtsQuery } from '../server/handlers.ts';
 import { isExpired, readHubs } from './state.ts';
 import { embedderInfo, SELF, sourceOf } from './status.ts';
-import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { FTS_CONTENT_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 
 export type Scope = 'all' | 'self' | 'shared';
 export interface Hit { n: number; id: string; title: string; score: number; snippet: string; source_file: string }
@@ -50,7 +50,7 @@ function hubGroups(sqlite: Database, query: string, limit: number): Group[] {
   const fts = buildFtsQuery(query);
   if (!fts) return [];
   const rows = sqlite.query(`
-    SELECT d.id, d.origin, d.source_file, f.content, bm25(oracle_fts) AS rank
+    SELECT d.id, d.origin, d.source_file, ${FTS_MATCH_CONTENT} AS content, bm25(oracle_fts) AS rank
       FROM oracle_fts f JOIN oracle_documents d ON d.id = f.id
      WHERE oracle_fts MATCH ? AND d.origin LIKE 'hub:%' AND d.superseded_by IS NULL
      ORDER BY rank LIMIT ?`).all(fts, limit * 20) as Array<{ id: string; origin: string; source_file: string; content: string; rank: number }>;

@@ -302,6 +302,13 @@
       "when": 1795977000000,
       "tag": "0042_fts_content_id_index",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1796000000000,
+      "tag": "0043_fts_original_content",
+      "breakpoints": true
     }
   ]
 }

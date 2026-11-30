@@ -25,7 +25,8 @@ CREATE TABLE oracle_documents (
   usage_count INTEGER NOT NULL DEFAULT 0,
   last_accessed_at INTEGER
 );
-CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts, tokenize='porter unicode61');`;
+CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts, tokenize='porter unicode61');
+CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);`;
 
 const MODELS = { 'bge-m3': { collection: 'oracle_knowledge_bge_m3' } };
 

@@ -8,7 +8,8 @@ import type { ToolContext } from '../../types.ts';
 function ctx(): ToolContext {
   const sqlite = new Database(':memory:');
   sqlite.exec(`CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, type TEXT, source_file TEXT, concepts TEXT, project TEXT, tenant_id TEXT);
-    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content);`);
+    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content);
+    CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);`);
   for (const [id, tenant] of [['a', 'default'], ['b', null], ['neo:a', 'neo'], ['pulse:a', 'pulse']] as const) {
     sqlite.query('INSERT INTO oracle_documents VALUES (?, ?, ?, ?, ?, ?)').run(id, 'learning', `${id}.md`, '[]', null, tenant);
     sqlite.query('INSERT INTO oracle_fts VALUES (?, ?)').run(id, 'shared wisdom');

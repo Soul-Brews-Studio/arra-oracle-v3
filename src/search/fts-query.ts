@@ -13,6 +13,7 @@
  * are byte-identical to the old OR-only output.
  */
 import { augmentQueryWithAcronyms } from './acronyms.ts';
+import { ftsQueryTerms } from './fts-text.ts';
 
 export interface FtsMatchOptions {
   /** Expand acronyms first (tenant + MCP do; HTTP augments upstream). */
@@ -25,21 +26,21 @@ const quote = (t: string) => `"${t.replace(/"/g, '""')}"`;
 
 export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): string {
   const { augment = false, tokenLimit = 32 } = opts;
-  const source = (augment ? augmentQueryWithAcronyms(query) : query)
-    .replace(/<[^>]*>/g, ' ')
-    .normalize('NFKC');
+  // ftsQueryTerms strips tags, NFKC-normalizes non-Thai text only (NFKC breaks Thai SARA AM)
+  // and turns a Thai run into one quoted phrase of segmented words (#3081).
+  const source = (augment ? augmentQueryWithAcronyms(query) : query).replace(/<[^>]*>/g, ' ');
 
   const tokens: string[] = [];
   const phrases: string[] = [];
   for (const chunk of source.split(/\s+/)) {
-    const frags = chunk.match(/[\p{L}\p{N}]+/gu) ?? [];
+    const frags = ftsQueryTerms(chunk);
     if (frags.length === 0) continue;
     tokens.push(...frags);
-    if (frags.length >= 2) phrases.push(quote(frags.join(' ')));
+    if (frags.length >= 2) phrases.push(quote(frags.map((f) => f.slice(1, -1)).join(' ')));
   }
   const capped = tokens.slice(0, tokenLimit);
   if (capped.length === 0) return '';
-  const orClause = [...new Set(capped)].map(quote).join(' OR ');
+  const orClause = [...new Set(capped)].join(' OR ');
   const phraseClause = [...new Set(phrases)].join(' OR ');
   return phraseClause ? `${phraseClause} OR ${orClause}` : orClause;
 }
