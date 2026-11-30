@@ -50,15 +50,19 @@ export function createIndexerConfig(repoRootOverride = process.env.ORACLE_REPO_R
   };
 }
 
-export type IndexerCliOptions = { repoRoot?: string; readOnly: boolean; help: boolean };
+export type IndexerCliOptions = { repoRoot?: string; append: boolean; help: boolean };
 
 export function parseIndexerCliArgs(args: string[]): IndexerCliOptions {
-  const options: IndexerCliOptions = { readOnly: false, help: false };
+  const options: IndexerCliOptions = { append: false, help: false };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--help' || arg === '-h') options.help = true;
-    else if (arg === '--read-only') options.readOnly = true;
-    else if (arg === '--repo-root') {
+    else if (arg === '--append') options.append = true;
+    else if (arg === '--read-only') {
+      // Indexing IS writing SQLite + FTS. The flag only ever set ORACLE_VECTOR_READONLY,
+      // which the indexer's own database path never reads (#2958), so it protected nothing.
+      throw new Error('--read-only is not supported: indexing writes SQLite/FTS rows by definition (use --append to keep existing rows)');
+    } else if (arg === '--repo-root') {
       const value = args[++i]?.trim();
       if (!value) throw new Error('--repo-root requires a path');
       options.repoRoot = value;
@@ -74,37 +78,40 @@ export function parseIndexerCliArgs(args: string[]): IndexerCliOptions {
 }
 
 function printUsage(): void {
-  console.log('Usage: bun src/indexer/cli.ts [--repo-root <path>] [--read-only]');
+  console.log('Usage: bun src/indexer/cli.ts [--repo-root <path>] [--append]');
   console.log('  --repo-root <path>  Index a specific repository root');
-  console.log('  --read-only         Open vector sidecar dependencies in read-only mode');
+  console.log('  --append            Upsert only; do not delete rows this repo root no longer has');
 }
 
-if (import.meta.main) {
+async function main(argv: string[]): Promise<number> {
   let options: IndexerCliOptions;
   try {
-    options = parseIndexerCliArgs(process.argv.slice(2));
+    options = parseIndexerCliArgs(argv);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     printUsage();
-    process.exit(1);
+    return 1;
   }
   if (options.help) {
     printUsage();
-    process.exit(0);
+    return 0;
   }
-  if (options.readOnly) process.env.ORACLE_VECTOR_READONLY = '1';
   const indexer = new OracleIndexer(createIndexerConfig(options.repoRoot));
 
   // ORACLE_TENANT_ID: index into that tenant (one arra hosting several oracles' memories).
   const tenant = process.env.ORACLE_TENANT_ID?.trim() || undefined;
-  runWithTenant(tenant, () => indexer.index())
-    .then(async () => {
-      console.log('Indexing complete!');
-      await indexer.close();
-    })
-    .catch(async err => {
-      console.error('Indexing failed:', err);
-      await indexer.close();
-      process.exit(1);
-    });
+  try {
+    // "Indexing complete!" is logged once, by OracleIndexer.index() itself.
+    await runWithTenant(tenant, () => indexer.index({ append: options.append }));
+    return 0;
+  } catch (err) {
+    console.error('Indexing failed:', err);
+    return 1;
+  } finally {
+    await indexer.close();
+  }
+}
+
+if (import.meta.main) {
+  process.exit(await main(process.argv.slice(2)));
 }
