@@ -162,9 +162,9 @@ function resolveModelKey(model: string | undefined, models: Record<string, Embed
   if (!key) throw new Error('No embedding models configured');
   return key;
 }
-export function createVectorStoreForModel(preset: EmbeddingModelConfig): VectorStoreAdapter {
-  return createVectorStore(vectorStoreConfigFromPreset(preset));
-}
+export function createVectorStoreForModel(preset: EmbeddingModelConfig): VectorStoreAdapter { return createVectorStore(vectorStoreConfigFromPreset(preset)); }
+/** The embedder `createVectorStoreForModel` would give its store, for callers that embed ahead. */
+export const createEmbedderForModel = (preset: EmbeddingModelConfig): EmbeddingProvider => createConfiguredEmbedder(vectorStoreConfigFromPreset(preset));
 function vectorStoreConfigFromPreset(preset: EmbeddingModelConfig): VectorStoreConfig {
   return {
     type: preset.adapter || 'lancedb',
