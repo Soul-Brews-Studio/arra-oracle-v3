@@ -9,6 +9,7 @@ import { Elysia } from 'elysia';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { getScopedSetting } from '../../db/scoped-settings.ts';
 import { activeTenantId, DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
+import { peerIp } from '../../arra/net.ts';
 import { statusRoute } from './status.ts';
 import { loginRoute } from './login.ts';
 import { logoutRoute } from './logout.ts';
@@ -46,11 +47,16 @@ export function isLocalIp(ip: string): boolean {
 }
 
 export function remoteAddress(server: any, request: Request): string {
-  let peer = '127.0.0.1';
-  try {
-    const info = server?.requestIP?.(request);
-    if (info && typeof info.address === 'string') peer = info.address;
-  } catch { /* ignore */ }
+  // The socket address startServer stamped (x-arra-peer-ip): requestIP() is null once the v1
+  // rewrite has made a new Request, and the old fallback then called every client 127.0.0.1.
+  let peer = peerIp(request) ?? '';
+  if (!peer) {
+    try {
+      const info = server?.requestIP?.(request);
+      if (info && typeof info.address === 'string') peer = info.address;
+    } catch { /* ignore */ }
+  }
+  if (!peer) peer = '127.0.0.1';
   // A proxy on this machine (`tailscale serve`, Caddy) connects from loopback, so every client it
   // forwards looked local and passed the local bypass. Trust X-Forwarded-For only from loopback.
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();

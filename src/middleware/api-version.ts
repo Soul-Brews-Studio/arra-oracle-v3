@@ -1,4 +1,5 @@
 import { Elysia } from 'elysia';
+import { PEER_IP_HEADER } from '../arra/net.ts';
 import { allowedCorsOrigin, parseCorsOrigins } from './cors.ts';
 
 export const API_VERSION = 'v1';
@@ -51,6 +52,15 @@ function versionedLocation(request: Request): string | null {
   if (shouldServeLegacyHostedRequest(request)) return null;
   const suffix = url.pathname.slice(API_PREFIX.length);
   url.pathname = `${VERSIONED_PREFIX}${suffix}`;
+  // Behind an https proxy on this machine (tailscale serve) request.url is http://127.0.0.1:<port>;
+  // redirecting there sent the browser to plain http on the https port. Use what the proxy saw.
+  const peer = request.headers.get(PEER_IP_HEADER) ?? '';
+  const proto = request.headers.get('x-forwarded-proto');
+  const host = request.headers.get('x-forwarded-host');
+  if ((peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1') && proto && host && /^https?$/.test(proto)) {
+    url.protocol = `${proto}:`;
+    url.host = host;
+  }
   return url.toString();
 }
 

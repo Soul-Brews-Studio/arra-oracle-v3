@@ -13,6 +13,7 @@
 import { Elysia, t } from 'elysia';
 import { checkSetupCode, createSetupCode, listPasskeys, removePasskey } from '../../auth/passkey-store.ts';
 import { loginOptions, PasskeyError, registrationOptions, relyingParty, verifyLogin, verifyRegistration } from '../../auth/passkey.ts';
+import { peerIp } from '../../arra/net.ts';
 import { getScopedSetting } from '../../db/scoped-settings.ts';
 import { SESSION_COOKIE_NAME, SESSION_DURATION_MS, generateSessionToken, verifySessionToken } from './index.ts';
 
@@ -21,8 +22,8 @@ const detail = (summary: string) => ({ tags: ['auth'], menu: { group: 'hidden' a
 /** A request from this machine that no proxy forwarded: the owner at the keyboard. */
 export function isDirectLocal(server: any, request: Request): boolean {
   if (request.headers.get('x-forwarded-for') || request.headers.get('tailscale-user-login')) return false;
-  let ip = '';
-  try { ip = server?.requestIP?.(request)?.address ?? ''; } catch { /* none */ }
+  let ip = peerIp(request) ?? '';
+  if (!ip) { try { ip = server?.requestIP?.(request)?.address ?? ''; } catch { /* none */ } }
   return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
 }
 
