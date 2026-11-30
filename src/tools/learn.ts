@@ -37,6 +37,7 @@ async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts
   return getVaultPsiRootFn;
 }
 import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
+import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 
 /** Coerce concepts to string[] — handles string, array, or undefined from MCP input */
 export function coerceConcepts(concepts: unknown): string[] {
@@ -254,7 +255,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
   }).run();
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
-  ctx.sqlite.prepare(`DELETE FROM oracle_fts WHERE id = ?`).run(id);
+  ctx.sqlite.prepare(FTS_DELETE_BY_ID).run(id);
   ctx.sqlite.prepare(`
     INSERT INTO oracle_fts (id, content, concepts)
     VALUES (?, ?, ?)

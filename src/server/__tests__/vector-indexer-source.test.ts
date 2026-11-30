@@ -33,7 +33,7 @@ function writeSqliteDb() {
       usage_count INTEGER NOT NULL DEFAULT 0,
       last_accessed_at INTEGER
     );
-    CREATE TABLE oracle_fts (id TEXT, content TEXT);
+    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
   `);
   db.prepare(`
     INSERT INTO oracle_documents

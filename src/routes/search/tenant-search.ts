@@ -6,6 +6,7 @@ import { isoTimestamp } from '../../search/timestamp.ts';
 import { logDocumentAccess } from '../../server/logging.ts';
 import type { SearchResponse } from '../../server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '../../search/query.ts';
+import { FTS_BY_ID } from '../../search/fts-lookup.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -103,7 +104,7 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
   const rows = sqlite.prepare(`
     SELECT d.id, d.type, d.source_file, d.concepts, d.project, ${indexedAt} as indexed_at, f.content${temporalSelect}
     FROM oracle_documents d
-    JOIN oracle_fts f ON d.id = f.id
+    JOIN ${FTS_BY_ID} f ON d.id = f.id
     ${temporalJoin}
     WHERE 1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}
     ${groupSql}
@@ -143,7 +144,7 @@ export function handleTenantReflect(): Record<string, unknown> | null {
   const row = sqlite.prepare(`
     SELECT d.id, d.type, d.source_file, d.concepts, f.content
     FROM oracle_documents d
-    LEFT JOIN oracle_fts f ON d.id = f.id
+    LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
     WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')
     LIMIT 1 OFFSET ?
   `).get(tenantId, randomOffset(total)) as ListRow | undefined;

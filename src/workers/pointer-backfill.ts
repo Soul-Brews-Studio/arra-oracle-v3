@@ -29,6 +29,7 @@
  */
 import type { Database } from 'bun:sqlite';
 import { documentPointers } from '../search/pointer-index.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 export interface PointerBackfillOptions {
   /** Stop after this many documents. Undefined means the whole corpus. */
@@ -96,7 +97,7 @@ function countRows(sqlite: Database, table: string): number {
 function countJoinable(sqlite: Database): number {
   try {
     const row = sqlite.prepare(
-      'SELECT COUNT(DISTINCT d.id) AS n FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id',
+      `SELECT COUNT(DISTINCT d.id) AS n FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id`,
     ).get() as { n?: number } | undefined;
     return Number(row?.n ?? 0);
   } catch {
@@ -112,7 +113,7 @@ const STREAM_SQL = `
   SELECT d.id AS id, d.tenant_id AS tenantId, d.concepts AS concepts,
          d.updated_at AS updatedAt, f.content AS content
   FROM oracle_documents d
-  JOIN oracle_fts f ON f.id = d.id`;
+  JOIN ${FTS_BY_ID} f ON f.id = d.id`;
 
 export function runPointerBackfill(
   sqlite: Database,

@@ -52,7 +52,7 @@ export function buildGraph(sqlite: Database, opts: { source?: string; limit?: nu
   const rows = sqlite.query(`SELECT d.id, d.type, d.source_file, d.concepts, d.origin, d.superseded_by
     FROM oracle_documents d ${where} ORDER BY d.indexed_at DESC LIMIT ?`).all(...params, limit) as DocRow[];
   if (rows.length) {
-    const text = new Map((sqlite.query(`SELECT id, content FROM oracle_fts WHERE id IN (${rows.map(() => '?').join(',')})`)
+    const text = new Map((sqlite.query(`SELECT c0 AS id, c1 AS content FROM oracle_fts_content WHERE c0 IN (${rows.map(() => '?').join(',')})`)
       .all(...rows.map((r) => r.id)) as Array<{ id: string; content: string }>).map((t) => [t.id, t.content]));
     for (const r of rows) r.content = text.get(r.id) ?? null;
   }

@@ -7,6 +7,7 @@ import { parseDistillationFile, parseLearningFile, parseResonanceFile, parseRetr
 import { createIndexerConfig, resolveIndexerRepoRoot } from '../../indexer/runner.ts';
 import type { OracleDocument } from '../../types.ts';
 import type { VectorDocument } from '../../vector/types.ts';
+import { FTS_BY_ID } from '../../search/fts-lookup.ts';
 
 export type VectorIndexSource = 'auto' | 'vault' | 'sqlite';
 
@@ -67,7 +68,7 @@ export function loadSqliteVectorDocuments(dbPath = DB_PATH): LoadedVectorIndexDo
       SELECT d.id, ${tenantExpr} as tenant_id, d.type, GROUP_CONCAT(f.content, '\n') as content,
              d.source_file, d.concepts, d.project, d.created_at
       FROM oracle_documents d
-      JOIN oracle_fts f ON d.id = f.id
+      JOIN ${FTS_BY_ID} f ON d.id = f.id
       ${tenantWhere}
       GROUP BY d.id
       ORDER BY d.created_at DESC

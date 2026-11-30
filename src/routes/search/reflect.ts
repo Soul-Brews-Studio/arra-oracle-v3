@@ -6,6 +6,7 @@ import { Elysia } from 'elysia';
 import { isDbLockError, sqlite } from '../../db/index.ts';
 import { parseConcepts } from '../../search/query.ts';
 import { handleTenantReflect } from './tenant-search.ts';
+import { FTS_CONTENT_BY_ID } from '../../search/fts-lookup.ts';
 
 type ReflectRow = { id: string; type: string; source_file: string; concepts: string | null; content: string | null };
 
@@ -30,7 +31,7 @@ function handleGlobalReflect(): Record<string, unknown> {
       LIMIT 1 OFFSET ?
     `).get(randomOffset(total)) as { id: string; type: string; source_file: string; concepts: string | null } | undefined;
     if (!doc) return { error: 'No documents found', fts_status: 'empty' };
-    const fts = sqlite.prepare(`SELECT content FROM oracle_fts WHERE id = ?`).get(doc.id) as { content: string } | undefined;
+    const fts = sqlite.prepare(FTS_CONTENT_BY_ID).get(doc.id) as { content: string } | undefined;
     const row: ReflectRow = { ...doc, content: fts?.content ?? null };
 
     if (!row) return { error: 'No documents found', fts_status: 'empty' };

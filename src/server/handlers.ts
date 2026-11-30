@@ -24,6 +24,7 @@ import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
+import { FTS_BY_ID, FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -364,7 +365,7 @@ export function handleReflect() {
 
     // Get content from FTS (must use raw SQL)
     const content = sqlite.prepare(`
-      SELECT content FROM oracle_fts WHERE id = ?
+      SELECT c1 AS content FROM oracle_fts_content WHERE c0 = ?
     `).get(randomDoc.id) as { content: string } | undefined;
 
     if (!content) {
@@ -418,7 +419,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
       const stmt = sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at, f.content
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         GROUP BY d.source_file
         ORDER BY indexed_at DESC
         LIMIT ? OFFSET ?
@@ -446,7 +447,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
       const stmt = sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at, f.content
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         WHERE d.type = ?
         GROUP BY d.source_file
         ORDER BY indexed_at DESC
@@ -478,7 +479,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
     const stmt = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
       FROM oracle_documents d
-      JOIN oracle_fts f ON d.id = f.id
+      JOIN ${FTS_BY_ID} f ON d.id = f.id
       ORDER BY d.indexed_at DESC
       LIMIT ? OFFSET ?
     `);
@@ -505,7 +506,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
     const stmt = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
       FROM oracle_documents d
-      JOIN oracle_fts f ON d.id = f.id
+      JOIN ${FTS_BY_ID} f ON d.id = f.id
       WHERE d.type = ?
       ORDER BY d.indexed_at DESC
       LIMIT ? OFFSET ?
@@ -749,7 +750,7 @@ export function persistLearningDoc(opts: {
   }).run();
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
-  sqlite.prepare(`DELETE FROM oracle_fts WHERE id = ?`).run(id);
+  sqlite.prepare(FTS_DELETE_BY_ID).run(id);
   sqlite.prepare(`
     INSERT INTO oracle_fts (id, content, concepts)
     VALUES (?, ?, ?)

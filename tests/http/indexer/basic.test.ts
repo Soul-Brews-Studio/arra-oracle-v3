@@ -206,7 +206,7 @@ function tenantIndexerDb() {
       created_at INTEGER NOT NULL, usage_count INTEGER NOT NULL DEFAULT 0,
       last_accessed_at INTEGER
     );
-    CREATE TABLE oracle_fts (id TEXT, content TEXT, concepts TEXT);
+    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE indexing_status (
       id INTEGER PRIMARY KEY, is_indexing INTEGER DEFAULT 0 NOT NULL,
       progress_current INTEGER DEFAULT 0, progress_total INTEGER DEFAULT 0,

@@ -9,6 +9,7 @@ import { eq, isNull, or, and } from 'drizzle-orm';
 import path from 'path';
 import fs from 'fs';
 import { REPO_ROOT } from '../config.ts';
+import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 // Find all oracle_learn docs without project using Drizzle
 const docs = db.select({
@@ -46,7 +47,7 @@ for (const doc of docs) {
     // Method 2: Try FTS content if file not found
     if (!project) {
       const ftsResult = sqlite.prepare(
-        'SELECT content FROM oracle_fts WHERE id = ?'
+        FTS_CONTENT_BY_ID
       ).get(doc.id) as { content: string } | undefined;
 
       if (ftsResult?.content) {

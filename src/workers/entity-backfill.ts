@@ -6,6 +6,7 @@ import { readEntityCoverageStats, type EntityCoverageStats } from '../search/ent
 import { entityCollectionName, entityDocumentsFor } from '../vector/entities.ts';
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '../vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '../vector/types.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 type Env = Record<string, string | undefined>;
 type Logger = Pick<Console, 'warn' | 'error'>;
@@ -144,7 +145,7 @@ function loadDocs(sqlite: Database, limit: number, tenantId?: string): IndexedDo
   return sqlite.query<IndexedDoc, any[]>(`
     SELECT d.id, d.tenant_id AS tenantId, d.type, d.source_file AS sourceFile,
       d.concepts, d.project, GROUP_CONCAT(f.content, '\n') AS content
-    FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id
+    FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id
     ${where} GROUP BY d.id ORDER BY d.indexed_at DESC LIMIT ?`).all(...(tenantId ? [tenantId, limit] : [limit]));
 }
 

@@ -1,5 +1,6 @@
 import { sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
+import { FTS_BY_ID } from '../../search/fts-lookup.ts';
 
 type Map3dDoc = {
   id: string; type: string; title: string; source_file: string; concepts: string[];
@@ -59,13 +60,13 @@ function dbRows(tenantId?: string | null) {
   const total = (sqlite.prepare(`
     SELECT COUNT(*) as total
     FROM oracle_documents d
-    JOIN oracle_fts f ON f.id = d.id
+    JOIN ${FTS_BY_ID} f ON f.id = d.id
     ${where}
   `).get(...params) as { total: number } | undefined)?.total ?? 0;
   const rows = sqlite.prepare(`
     SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.created_at
     FROM oracle_documents d
-    JOIN oracle_fts f ON f.id = d.id
+    JOIN ${FTS_BY_ID} f ON f.id = d.id
     ${where}
     ORDER BY d.indexed_at DESC, d.id ASC
     LIMIT ?

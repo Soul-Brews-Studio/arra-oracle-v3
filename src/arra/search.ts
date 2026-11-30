@@ -15,6 +15,7 @@ import { handleSearch } from '../server/handlers.ts';
 import { buildFtsQuery } from '../server/handlers.ts';
 import { isExpired, readHubs } from './state.ts';
 import { embedderInfo, SELF, sourceOf } from './status.ts';
+import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 export type Scope = 'all' | 'self' | 'shared';
 export interface Hit { n: number; id: string; title: string; score: number; snippet: string; source_file: string }
@@ -85,7 +86,7 @@ export function readLocal(sqlite: Database, id: string) {
   const doc = sqlite.query('SELECT id, type, source_file, origin, created_by, concepts, superseded_by FROM oracle_documents WHERE id = ?').get(id) as
     { id: string; type: string; source_file: string; origin: string | null; created_by: string | null; concepts: string; superseded_by: string | null } | null;
   if (!doc) return null;
-  const fts = sqlite.query('SELECT content FROM oracle_fts WHERE id = ?').get(id) as { content: string } | null;
+  const fts = sqlite.query(FTS_CONTENT_BY_ID).get(id) as { content: string } | null;
   const content = fts?.content ?? '';
   return { id: doc.id, source: sourceOf(doc.origin), type: doc.type, title: titleOf(content, doc.source_file), source_file: doc.source_file,
     created_by: doc.created_by, superseded_by: doc.superseded_by, content };

@@ -6,6 +6,7 @@ import { runSupersede } from '../../tools/supersede.ts';
 import { runConsolidationWorker, type ConsolidationPlan } from '../../workers/consolidation.ts';
 import { listQueuedConsolidationPlans } from '../../workers/consolidation-queue.ts';
 import { parseMemoryLimit } from './model.ts';
+import { FTS_BY_ID } from '../../search/fts-lookup.ts';
 
 type DocPreview = { id: string; title: string; sourceFile: string; type: string; content: string };
 type Suggestion = {
@@ -118,7 +119,7 @@ function docsFor(plans: ConsolidationPlan[], tenantId: string): Map<string, DocP
   if (!ids.length) return new Map();
   const fts = sqlite.query<{ name: string }, [string]>('SELECT name FROM sqlite_master WHERE name = ? LIMIT 1').get('oracle_fts');
   const content = fts ? "coalesce(f.content, '')" : "''";
-  const join = fts ? 'LEFT JOIN oracle_fts f ON f.id = d.id' : '';
+  const join = fts ? `LEFT JOIN ${FTS_BY_ID} f ON f.id = d.id` : '';
   const placeholders = ids.map(() => '?').join(',');
   const rows = sqlite.query<DocRow, (string | number)[]>(`
     SELECT d.id, d.type, d.source_file AS sourceFile, ${content} AS content

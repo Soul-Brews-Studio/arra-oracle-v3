@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { sqlite as defaultSqlite } from '../db/index.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { FTS_BY_ID } from './fts-lookup.ts';
 
 export type EntityCoverageStats = {
   docsIndexed: number;
@@ -37,7 +38,7 @@ function indexedCount(sqlite: Database, tenantId?: string): number {
   const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
   return count(sqlite, `
     SELECT COUNT(DISTINCT d.id) AS count
-    FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id
+    FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id
     ${where}`, tenantId ? [tenantId] : []);
 }
 
@@ -46,7 +47,7 @@ function linkedCount(sqlite: Database, tenantId?: string): number {
   return count(sqlite, `
     SELECT COUNT(DISTINCT d.id) AS count
     FROM oracle_documents d
-    JOIN oracle_fts f ON f.id = d.id
+    JOIN ${FTS_BY_ID} f ON f.id = d.id
     JOIN oracle_entity_links l ON l.document_id = d.id AND l.tenant_id = d.tenant_id
     ${where}`, tenantId ? [tenantId] : []);
 }

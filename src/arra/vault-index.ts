@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { parseFrontmatterList, parseFrontmatterString, stripFrontmatter } from '../indexer/frontmatter.ts';
 import { enqueueIndexJob } from '../indexer/jobs.ts';
+import { FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 
 export interface VaultFile { rel: string; content: string }
 export interface IndexReport { files: number; added: number; updated: number; unchanged: number; removed: number; queued: number }
@@ -62,14 +63,14 @@ export function indexVaultFiles(
   const tenant = opts.tenantId ?? 'default';
   const now = Date.now();
   const report: IndexReport = { files: files.length, added: 0, updated: 0, unchanged: 0, removed: 0, queued: 0 };
-  const current = sqlite.query('SELECT content FROM oracle_fts WHERE id = ?');
+  const current = sqlite.query(FTS_CONTENT_BY_ID);
   const existing = sqlite.query('SELECT id, superseded_by FROM oracle_documents WHERE id = ?');
   const insertDoc = sqlite.query(`INSERT INTO oracle_documents
     (id, tenant_id, type, source_file, concepts, created_at, updated_at, indexed_at, origin, project, created_by)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`);
   const updateDoc = sqlite.query(`UPDATE oracle_documents SET type = ?, concepts = ?, updated_at = ?, indexed_at = ?,
     superseded_by = NULL, superseded_at = NULL, superseded_reason = NULL, created_by = ? WHERE id = ?`);
-  const delFts = sqlite.query('DELETE FROM oracle_fts WHERE id = ?');
+  const delFts = sqlite.query(FTS_DELETE_BY_ID);
   const insFts = sqlite.query('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)');
   const changed: string[] = [];
 

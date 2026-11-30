@@ -15,6 +15,7 @@ import {
 } from '../../indexer/vector-index-manifest.ts';
 import type { IndexerConfig } from '../../types.ts';
 import type { VectorDocument } from '../../vector/types.ts';
+import { FTS_BY_ID } from '../../search/fts-lookup.ts';
 
 let abortFlag = false;
 export function getAbortFlag() { return abortFlag; }
@@ -122,7 +123,7 @@ export function createStartRoute(deps: StartRouteDeps = {}) {
         SELECT d.id, d.tenant_id, d.type, GROUP_CONCAT(f.content, '\n') as content,
           d.source_file, d.concepts, d.project, d.created_at
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         ${tenantWhere}
         GROUP BY d.id
         ORDER BY d.created_at DESC

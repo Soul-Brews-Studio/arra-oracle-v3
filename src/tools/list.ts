@@ -10,6 +10,7 @@ import type { ToolContext, ToolResponse, OracleListInput } from './types.ts';
 import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
 import { filterResultsAsOf, parseAsOf } from '../search/bitemporal.ts';
 import { asOfResponse } from '../routes/search/asof.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 export const listToolDef = {
   name: 'oracle_list',
@@ -97,7 +98,7 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
     ? ctx.sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.indexed_at, f.content
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         WHERE 1=1 ${tenantFilter.clause}
         ORDER BY d.indexed_at DESC
         LIMIT ? OFFSET ?
@@ -105,7 +106,7 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
     : ctx.sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.indexed_at, f.content
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         WHERE d.type = ? ${tenantFilter.clause}
         ORDER BY d.indexed_at DESC
         LIMIT ? OFFSET ?

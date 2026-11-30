@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
 async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts').getVaultPsiRoot> {
@@ -210,7 +211,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   // Fallback: try FTS indexed content (if we have an id)
   if (id) {
     const ftsRow = ctx.sqlite.prepare(
-      'SELECT content FROM oracle_fts WHERE id = ?'
+      FTS_CONTENT_BY_ID
     ).get(id) as { content: string } | null;
 
     if (ftsRow) {

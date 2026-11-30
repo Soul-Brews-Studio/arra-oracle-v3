@@ -39,7 +39,7 @@ export async function handleReflect(ctx: ToolContext, _input: OracleReflectInput
   }
 
   const content = ctx.sqlite.prepare(`
-    SELECT content FROM oracle_fts WHERE id = ?
+    SELECT c1 AS content FROM oracle_fts_content WHERE c0 = ?
   `).get(randomDoc.id) as { content: string } | undefined;
 
   if (!content) {
