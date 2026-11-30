@@ -38,6 +38,7 @@ async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts
 }
 import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
 
 /** Coerce concepts to string[] — handles string, array, or undefined from MCP input */
 export function coerceConcepts(concepts: unknown): string[] {
@@ -256,10 +257,8 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
   ctx.sqlite.prepare(FTS_DELETE_BY_ID).run(id);
-  ctx.sqlite.prepare(`
-    INSERT INTO oracle_fts (id, content, concepts)
-    VALUES (?, ?, ?)
-  `).run(id, ftsContent(ctx.sqlite, id, frontmatter), conceptsList.join(' '));
+  const body = indexableBody(frontmatter); // index the body; frontmatter stays in the file (#3026)
+  ctx.sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, ftsContent(ctx.sqlite, id, body), conceptsList.join(' '));
 
   // Vector indexing — two paths:
   //   - Default (env unset): inline embed via Ollama. Keeps DB + lancedb in
@@ -290,7 +289,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
       const vectorStore = await ensureVectorStoreConnected(model);
       await vectorStore.addDocuments([{
         id,
-        document: frontmatter,
+        document: body,
         metadata: {
           type: 'learning',
           source_file: sourceFileRel,

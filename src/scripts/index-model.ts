@@ -13,6 +13,7 @@ import {
   writeVectorIndexManifest,
   type VectorIndexPlan,
 } from '../indexer/vector-index-manifest.ts';
+import { verifyVectorIndex } from '../indexer/vector-index-verify.ts';
 import type { VectorDocument } from '../vector/types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
@@ -78,8 +79,15 @@ async function main() {
       replaceBaseline: previous.size === 0 || force,
       onProgress: (indexed, total, action) => logProgress(action === 'replaced' ? 'Rebuilt' : 'Embedded', indexed, total, startTime),
     });
-    writeVectorIndexManifest(db, plan);
-    printSummary(rows, plan, { embedded: applied.embedded, errors: applied.errors, startTime, dryRun, force });
+    // Every chunk the plan holds must be in the store afterwards — diff the exact id sets (#2954).
+    const verified = await verifyVectorIndex(store, plan.docs.map((doc) => doc.id));
+    const missing = [...new Set([...applied.failedIds, ...verified.missingIds])];
+    writeVectorIndexManifest(db, plan, missing);
+    printSummary(rows, plan, { embedded: applied.embedded, errors: applied.errors + verified.missingIds.filter((id) => !applied.failedIds.includes(id)).length, startTime, dryRun, force, missing, verified: verified.checked });
+    if (missing.length > 0) {
+      console.error(`Vector index is missing ${missing.length} chunk(s): ${missing.slice(0, 20).join(', ')}`);
+      process.exitCode = 1;
+    }
   } finally {
     await store.close();
     sqlite.close();
@@ -119,7 +127,7 @@ function logProgress(label: string, indexed: number, total: number, startTime: n
 function printSummary(
   rows: DbVectorRow[],
   plan: VectorIndexPlan,
-  result: { embedded: number; errors: number; startTime: number; dryRun: boolean; force: boolean },
+  result: { embedded: number; errors: number; startTime: number; dryRun: boolean; force: boolean; missing?: string[]; verified?: boolean },
 ): void {
   const durationMs = Date.now() - result.startTime;
   const summary = {
@@ -129,6 +137,8 @@ function printSummary(
     embedded: result.embedded,
     deleted: plan.staleIds.length,
     errors: result.errors,
+    missing_ids: result.missing ?? [],
+    verified: result.verified ?? false,
     dry_run: result.dryRun,
     force: result.force,
     duration_ms: durationMs,

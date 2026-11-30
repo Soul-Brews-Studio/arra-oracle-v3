@@ -27,6 +27,7 @@ import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -741,10 +742,11 @@ export function persistLearningDoc(opts: {
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
   sqlite.prepare(FTS_DELETE_BY_ID).run(id);
+  // Index the body; the frontmatter is metadata and stays in the file (#3026).
   sqlite.prepare(`
     INSERT INTO oracle_fts (id, content, concepts)
     VALUES (?, ?, ?)
-  `).run(id, ftsContent(sqlite, id, frontmatter), conceptsList.join(' '));
+  `).run(id, ftsContent(sqlite, id, indexableBody(frontmatter)), conceptsList.join(' '));
 
   logLearning(id, pattern, opts.source || 'Oracle Learn', conceptsList);
 

@@ -11,6 +11,7 @@ import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
 import { filterResultsAsOf, parseAsOf } from '../search/bitemporal.ts';
 import { asOfResponse } from '../routes/search/asof.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
 
 export const listToolDef = {
   name: 'oracle_list',
@@ -119,7 +120,7 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
   const documents = (rows as any[]).map((row) => ({
     id: row.id,
     type: row.type,
-    title: row.content.split('\n')[0].substring(0, 80),
+    title: indexableBody(row.content).split('\n')[0].substring(0, 80), // never `---` (#3026)
     content: row.content.substring(0, 500),
     source_file: row.source_file,
     concepts: parseConcepts(row.concepts),

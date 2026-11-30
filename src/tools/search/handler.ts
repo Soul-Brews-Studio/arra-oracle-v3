@@ -75,7 +75,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let vecResults: Awaited<ReturnType<typeof vectorSearch>> = [];
   if (effectiveMode !== 'fts') {
     try {
-      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model);
+      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model, resolvedProject);
     } catch (error) {
       vectorSearchError = true;
       vectorAvailable = false;
@@ -130,6 +130,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const searchTime = Date.now() - startTime;
   const metadata = {
     mode,
+    project: resolvedProject,
     limit,
     retrieveDepth,
     offset,

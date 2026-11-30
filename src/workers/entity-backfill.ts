@@ -11,7 +11,7 @@ import { FTS_BY_ID } from '../search/fts-lookup.ts';
 type Env = Record<string, string | undefined>;
 type Logger = Pick<Console, 'warn' | 'error'>;
 type Store = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'addDocuments'> &
-  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings'>>;
+  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings' | 'getAllMetadata'>>;
 type IndexedDoc = {
   id: string; tenantId: string; type: string; sourceFile: string;
   concepts: string; content: string; project: string | null;
@@ -58,7 +58,8 @@ export async function runEntityBackfillSweep(sqlite: Database, input: EntityBack
     const dryPlan = await plan(sqlite, input, config.limit, config.entityScanLimit);
     const dryRun = report(dryPlan);
     const applied = input.dryRunOnly ? emptyApplied() : await applyPlan(sqlite, dryPlan, input);
-    const after = report(await plan(sqlite, input, config.limit, config.entityScanLimit));
+    // Re-plan only when something was written: each plan reads the whole sidecar (#3116).
+    const after = wroteNothing(applied) ? dryRun : report(await plan(sqlite, input, config.limit, config.entityScanLimit));
     return finish(true, started, dryRun, applied, after);
   } catch (error) {
     status.lastError = message(error); input.logger?.error?.(status.lastError);
@@ -161,7 +162,8 @@ function existingLinkKeys(sqlite: Database, ids: string[], tenantId?: string): M
 }
 
 async function existingEntityDocs(store: Store, limit: number, tenantId?: string): Promise<Map<string, Set<string>>> {
-  const snapshot = await store.getAllEmbeddings?.(limit);
+  // Projected read (ids + metadata). getAllEmbeddings is the fallback for adapters without it (#3116).
+  const snapshot = store.getAllMetadata ? await store.getAllMetadata(limit) : await store.getAllEmbeddings?.(limit);
   const out = new Map<string, Set<string>>();
   snapshot?.ids?.forEach((id, index) => {
     const meta = (snapshot.metadatas?.[index] ?? {}) as Record<string, unknown>;
@@ -178,6 +180,7 @@ function vectorDoc(doc: IndexedDoc): VectorDocument {
 function entityKeys(doc: IndexedDoc): Set<string> { return new Set(entityLinksForDocument({ documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts }).map((link) => link.entityKey)); }
 function report(planned: Plan): EntityBackfillReport { return { ...planned.coverage, scanned: planned.docs.length, linkDocsMissing: planned.linkDocs.length, sidecarDocsMissing: new Set(planned.sidecars.flatMap((item) => item.docs.map((doc) => String(doc.metadata.source_doc_id)))).size, entityDocsPlanned: planned.sidecars.reduce((sum, item) => sum + item.docs.length, 0), models: planned.sidecars.map((item) => item.key) }; }
 function emptyReport(sqlite: Database, input: EntityBackfillOptions): EntityBackfillReport { return { ...readEntityCoverageStats(sqlite, input.tenantId ?? currentTenantId()), scanned: 0, linkDocsMissing: 0, sidecarDocsMissing: 0, entityDocsPlanned: 0, models: [] }; }
+function wroteNothing(applied: EntityBackfillApplied): boolean { return applied.docsRepaired === 0 && applied.linksWritten === 0 && applied.entityDocsWritten === 0; }
 function emptyApplied(): EntityBackfillApplied { return { docsRepaired: 0, linksWritten: 0, entityDocsWritten: 0, errors: [] }; }
 function finish(enabled: boolean, started: number, dryRun: EntityBackfillReport, applied: EntityBackfillApplied, after: EntityBackfillReport): EntityBackfillResult { status.lastRun = new Date(started).toISOString(); status.lastDurationMs = Date.now() - started; status.lastDryRun = dryRun; status.lastApplied = applied; return { enabled, dryRun, applied, after }; }
 function sameSet(left: Set<string>, right: Set<string>): boolean { return left.size === right.size && [...left].every((item) => right.has(item)); }
