@@ -1,5 +1,3 @@
-import '../db/sqlite-runtime.ts'; // before the extension probe below opens a Database (#3056)
-import { Database } from 'bun:sqlite';
 
 /**
  * Can this runtime's SQLite load extensions at all? sqlite-vec is a loadable extension, and Bun's bundled
@@ -8,10 +6,22 @@ import { Database } from 'bun:sqlite';
  * issue #3046 / PR #3056). A probe of a path that does not exist tells the two apart: a build that can
  * load says the file is missing, a build that cannot says so. Probed once; ORACLE_SQLITE_EXTENSIONS=1|0 overrides.
  */
-export function sqliteCanLoadExtensions(env: Record<string, string | undefined> = process.env): boolean {
+type BunRequire = (id: string) => { Database?: new (path: string) => { loadExtension(p: string): void; close(): void } };
+
+export function sqliteCanLoadExtensions(
+  env: Record<string, string | undefined> = typeof process === 'undefined' ? {} : process.env,
+): boolean {
   const forced = env.ORACLE_SQLITE_EXTENSIONS?.trim();
   if (forced === '1') return true;
   if (forced === '0') return false;
+  // This module is also bundled into the Studio frontend (wizard defaults), where bun:sqlite does not
+  // exist: load it at runtime under Bun only, so neither tsc nor Vite follows the import. In a browser
+  // the probe answers true (the server decides the real engine; the wizard only shows a default).
+  const req = (import.meta as unknown as { require?: BunRequire }).require;
+  if (!req) return true;
+  req('../db/sqlite-runtime.ts'); // before the probe opens a Database (#3056)
+  const { Database } = req('bun:sqlite');
+  if (!Database) return true;
   const db = new Database(':memory:');
   try {
     db.loadExtension('/nonexistent/arra-extension-probe');

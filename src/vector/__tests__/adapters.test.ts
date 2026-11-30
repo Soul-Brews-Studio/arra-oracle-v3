@@ -131,8 +131,7 @@ describe('EmbeddingProvider', () => {
 describe('createVectorStore factory', () => {
   test('defaults to the app default engine (sqlite-vec), the same one the config layer uses', () => {
     const store = createVectorStore({ dataPath: path.join(os.tmpdir(), `oracle-test-default-${Date.now()}.db`) });
-    expect(store.name).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
-    if (DEFAULT_SAFE_VECTOR_ENGINE === 'sqlite-vec') expect(store).toBeInstanceOf(SqliteVecAdapter);
+    expect(store).toBeInstanceOf(DEFAULT_SAFE_VECTOR_ENGINE === 'sqlite-vec' ? SqliteVecAdapter : LanceDBAdapter);
   });
 
   test('creates sqlite-vec', () => {

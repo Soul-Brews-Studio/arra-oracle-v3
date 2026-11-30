@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { swagger } from '@elysiajs/swagger';
 import { eq } from 'drizzle-orm';
 import { configure, writePidFile, removePidFile } from './process-manager/index.ts';
-import { PORT, ORACLE_DATA_DIR, VECTOR_URL, HOME_DIR, DB_PATH } from './config.ts';
+import { PORT, ORACLE_DATA_DIR, VECTOR_URL } from './config.ts';
 import { MCP_SERVER_NAME } from './const.ts';
 import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts';
 import { isApiAuthorized, isApiPathProtected, unauthorizedApiResponse } from './server/api-token-auth.ts';
@@ -25,7 +25,7 @@ import { PUBLIC_ENDPOINTS, apiRootResponse } from './routes/meta/endpoints.ts';
 import { createErrorMiddleware } from './middleware/errors.ts';
 import { resolveServerHostname } from './server-host.ts';
 import { validateStartupEnv } from './config/validate.ts';
-import { detectLegacyDataDir, formatLegacyDataDirWarning } from './config/legacy-datadir.ts';
+import { warnIfLegacyDataDir } from './config/legacy-datadir-warn.ts';
 import { printStartupBanner } from './lifecycle/banner.ts';
 import { createStartupSelfTest, runStartupSelfTest } from './lifecycle/self-test.ts';
 import { readStartupDbStatus, runtimeMiddleware } from './lifecycle/startup-context.ts';
@@ -206,8 +206,7 @@ function assertRouteModule(mod: unknown, index: number): asserts mod is RouteMod
 }
 
 export async function startServer(options: StartServerOptions = {}): Promise<ReturnType<typeof Bun.serve>> {
-  const app = await createStartedApp(options);
-  return Bun.serve({ ...app, hostname: resolveServerHostname() });
+  return Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname() });
 }
 
 export async function createStartedApp(options: StartServerOptions = {}): Promise<ServerSpec> {
@@ -226,8 +225,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   if (process.env.ORACLE_FILE_WATCHER !== '0') fileWatcherService.start();
   const consolidationWorker = createSleepConsolidationWorker(sqlite);
   const entityBackfillWorker = createEntityBackfillWorker(sqlite);
-  consolidationWorker.start();
-  entityBackfillWorker.start();
+  for (const worker of [consolidationWorker, entityBackfillWorker]) worker.start();
   registerGracefulShutdown({ close: async () => { consolidationWorker.stop(); entityBackfillWorker.stop(); } });
 
   const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
@@ -236,11 +234,8 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({
-    dirs: pluginDirs,
-    warn: pluginWarn,
-    onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }),
-  });
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn,
+    onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 
   const app = createApp({ unifiedPlugins, runtimeRef });
@@ -248,12 +243,6 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   await announceStartup(app, startupConfig);
   const serverFetch = createRequestTimeoutFetch(createRequestDedupFetch(createApiVersionedFetch(createTenantFetch(createDbContextFetch((request: Request) => app.fetch(request))))));
   return { port: Number(PORT), fetch: (raw, server) => { const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };
-}
-
-function warnIfLegacyDataDir(): void {
-  const pinned = !!(process.env.ORACLE_DATA_DIR?.trim() || process.env.ORACLE_DB_PATH?.trim() || process.env.DATABASE_URL?.trim());
-  const finding = detectLegacyDataDir({ home: HOME_DIR, resolvedDbPath: DB_PATH, pinned });
-  if (finding) console.error(formatLegacyDataDirWarning(finding, ORACLE_DATA_DIR));
 }
 
 function resetIndexerStatus(): void {
