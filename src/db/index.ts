@@ -16,6 +16,9 @@ import { assertNotProductionDb } from './production-db-guard.ts';
 import { createStorageBackend } from '../storage/registry.ts';
 import type { StorageBackend } from '../storage/types.ts';
 import { resolveDatabasePath } from './create.ts';
+import { installSlowSqlLog } from './slow-sql.ts';
+
+installSlowSqlLog();
 export { createDatabase, type DatabaseConnection } from './create.ts';
 export {
   atomicOp,
