@@ -54,6 +54,7 @@ beforeAll(() => {
       concepts,
       tokenize='porter unicode61'
     );
+    CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);
   `);
 });
 

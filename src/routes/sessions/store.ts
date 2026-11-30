@@ -10,6 +10,7 @@ import { replaceDocumentPointers } from '../../search/pointer-index.ts';
 import { logLearning } from '../../server/logging.ts';
 import { MAX_SUMMARY_CHARS } from './model.ts';
 import { FTS_DELETE_BY_ID } from '../../search/fts-lookup.ts';
+import { ftsContent } from '../../search/fts-write.ts';
 
 const SUMMARY_ROOT = 'ψ/memory/session-summaries';
 
@@ -104,7 +105,7 @@ export function persistSessionSummary(
 
   sqlite.prepare(FTS_DELETE_BY_ID).run(identity.id);
   sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)')
-    .run(identity.id, content, concepts.join(' '));
+    .run(identity.id, ftsContent(sqlite, identity.id, content), concepts.join(' '));
   replaceEntityLinks(sqlite, { documentId: identity.id, tenantId, content, concepts, now: now.getTime() });
   replaceDocumentPointers(sqlite, { documentId: identity.id, tenantId, content, concepts, timestamp: now.getTime() });
   logLearning(identity.id, cleanPattern, source, concepts);

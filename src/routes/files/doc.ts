@@ -6,6 +6,7 @@ import { currentTenantId, tenantIdForWrite } from '../../middleware/tenant.ts';
 import { replaceEntityLinks } from '../../search/entity-ranking.ts';
 import { replaceDocumentPointers } from '../../search/pointer-index.ts';
 import { FTS_BY_ID, FTS_DELETE_BY_ID } from '../../search/fts-lookup.ts';
+import { ftsContent } from '../../search/fts-write.ts';
 
 // Body schemas for PATCH/POST.
 const PatchDocBody = t.Object({
@@ -113,7 +114,7 @@ export const docRoute = new Elysia()
           sqlite.prepare(FTS_DELETE_BY_ID).run(params.id);
           sqlite
             .prepare(`INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)`)
-            .run(params.id, data.content, conceptsArr.join(' '));
+            .run(params.id, ftsContent(sqlite, params.id, data.content), conceptsArr.join(' '));
         }
         if (typeof data.content === 'string' || Array.isArray(data.concepts)) {
           const linkRow = sqlite.prepare(`
@@ -193,7 +194,7 @@ export const docRoute = new Elysia()
         sqlite.prepare(FTS_DELETE_BY_ID).run(id);
         sqlite
           .prepare(`INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)`)
-          .run(id, data.content, conceptsArr.join(' '));
+          .run(id, ftsContent(sqlite, id, data.content), conceptsArr.join(' '));
         replaceEntityLinks(sqlite, {
           documentId: id,
           tenantId,

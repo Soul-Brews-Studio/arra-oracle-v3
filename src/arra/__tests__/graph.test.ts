@@ -16,6 +16,7 @@ fs.writeFileSync(path.join(vault, 'RETIRED.md'), '# RETIRED\n\n| when | thing | 
 const db = new Database(':memory:');
 db.run(`CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, type TEXT, source_file TEXT, concepts TEXT, origin TEXT, superseded_by TEXT, indexed_at INTEGER, tenant_id TEXT DEFAULT 'default')`);
 db.run(`CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts)`);
+db.run(`CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);`);
 const put = (id: string, origin: string | null, concepts: string[], by: string | null, title: string, t: number) => {
   db.query('INSERT INTO oracle_documents (id, type, source_file, concepts, origin, superseded_by, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, 'learning', `${id}.md`, JSON.stringify(concepts), origin, by, t);
   db.query('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, `# ${title}\nbody`, concepts.join(' '));

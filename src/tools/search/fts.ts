@@ -1,4 +1,5 @@
 import { currentTenantId } from '../../middleware/tenant.ts';
+import { FTS_MATCH_CONTENT } from '../../search/fts-lookup.ts';
 import { attachSupersedeStatus } from '../../search/supersede-status.ts';
 import type { ToolContext } from '../types.ts';
 import { normalizeFtsScore } from './helpers.ts';
@@ -34,7 +35,7 @@ export function searchFts(
   ];
 
   return ctx.sqlite.prepare(`
-    SELECT f.id, f.content, d.type, d.source_file, d.concepts, rank
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, rank
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     WHERE oracle_fts MATCH ? ${typeFilter} ${projectFilter} ${tenantFilter}

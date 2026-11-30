@@ -3,12 +3,13 @@ import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ensureFtsIdIndex, FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID } from '../fts-lookup.ts';
+import { ensureFtsIdIndex, FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_ORIGINAL_TABLE_SQL } from '../fts-lookup.ts';
 
 function db() {
   const d = new Database(':memory:');
   d.run("CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts, tokenize='porter unicode61')");
   d.run('CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, concepts TEXT, indexed_at INTEGER)');
+  d.run(FTS_ORIGINAL_TABLE_SQL);
   for (let i = 0; i < 50; i++) {
     d.query('INSERT INTO oracle_documents VALUES (?, ?, ?)').run(`doc-${i}`, '["a"]', i);
     d.query('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(`doc-${i}`, `text ${i} zebra`, 'a');

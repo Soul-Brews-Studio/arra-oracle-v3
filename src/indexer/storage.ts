@@ -16,6 +16,7 @@ import type { PointerInput } from '../search/pointer-index.ts';
 import { replaceDocumentPointersBatch } from '../search/pointer-batch.ts';
 import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { OracleDocument } from '../types.ts';
+import { ftsContent } from '../search/fts-write.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
   id: text('id').notNull(),
@@ -92,7 +93,7 @@ export async function storeDocuments(
       if (existing.has(doc.id)) tx.delete(oracleFts).where(eq(oracleFts.id, doc.id)).run();
       tx.insert(oracleFts).values({
         id: doc.id,
-        content: indexedContent,
+        content: ftsContent(tx, doc.id, indexedContent),
         concepts: doc.concepts.join(' '),
       }).run();
       replaceEntityLinks(sqlite, {

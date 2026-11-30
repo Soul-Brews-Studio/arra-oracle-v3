@@ -4,7 +4,6 @@
  * Add new patterns/learnings to the knowledge base.
  * Exports normalizeProject and extractProjectFromSource for testability.
  */
-
 import path from 'path';
 import fs from 'fs';
 import { oracleDocuments } from '../db/schema.ts';
@@ -12,6 +11,7 @@ import { detectProject } from '../server/project-detect.ts';
 import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factory.ts';
 import { REPO_ROOT } from '../config.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug, uniqueTail } from '../learn/markdown.ts';
+import { ftsContent } from '../search/fts-write.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
 // error in consumers that import learnToolDef synchronously (the tools
@@ -259,7 +259,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
   ctx.sqlite.prepare(`
     INSERT INTO oracle_fts (id, content, concepts)
     VALUES (?, ?, ?)
-  `).run(id, frontmatter, conceptsList.join(' '));
+  `).run(id, ftsContent(ctx.sqlite, id, frontmatter), conceptsList.join(' '));
 
   // Vector indexing — two paths:
   //   - Default (env unset): inline embed via Ollama. Keeps DB + lancedb in

@@ -15,6 +15,8 @@ import {
   safeLearningId,
   safeLearningSourceFile,
 } from './safety.ts';
+import { ftsContent as ftsSearchText } from '../../search/fts-write.ts';
+import { FTS_CONTENT_BY_ID } from '../../search/fts-lookup.ts';
 type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),
@@ -67,14 +69,11 @@ function writeLearningFile(sourceFile: string, content: string): boolean {
   return true;
 }
 function ftsContent(id: string): string | null {
-  return db.select({ content: oracleFts.content })
-    .from(oracleFts)
-    .where(eq(oracleFts.id, id))
-    .get()?.content ?? null;
+  return (sqlite.prepare(FTS_CONTENT_BY_ID).get(id) as { content: string } | null)?.content ?? null;
 }
 function upsertFts(id: string, content: string, concepts: string[]): void {
   db.delete(oracleFts).where(eq(oracleFts.id, id)).run();
-  db.insert(oracleFts).values({ id, content, concepts: concepts.join(' ') }).run();
+  db.insert(oracleFts).values({ id, content: ftsSearchText(db, id, content), concepts: concepts.join(' ') }).run();
 }
 function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile?: string) {
   if (requestedId) {

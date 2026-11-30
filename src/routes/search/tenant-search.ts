@@ -6,7 +6,7 @@ import { isoTimestamp } from '../../search/timestamp.ts';
 import { logDocumentAccess } from '../../server/logging.ts';
 import type { SearchResponse } from '../../server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '../../search/query.ts';
-import { FTS_BY_ID } from '../../search/fts-lookup.ts';
+import { FTS_BY_ID, FTS_MATCH_CONTENT } from '../../search/fts-lookup.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -48,7 +48,7 @@ export function handleTenantSearch(query: string, type = 'all', limit = 10, offs
     WHERE oracle_fts MATCH ? ${typeClause} AND d.tenant_id = ? ${temporalClause}
   `), params) as { total: number } | null;
   const rows = runFtsAll(sqlite.prepare(`
-    SELECT f.id, f.content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${temporalJoin}

@@ -24,7 +24,9 @@ import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_BY_ID, FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { ftsQueryTerms } from '../search/fts-text.ts';
+import { ftsContent } from '../search/fts-write.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -46,16 +48,8 @@ const FTS_TOKEN_LIMIT = 8;
  * made multi-word recall queries overly strict.
  */
 export function buildFtsQuery(query: string): string {
-  const tokens = query
-    .replace(/<[^>]*>/g, ' ')
-    .normalize('NFKC')
-    .match(/[\p{L}\p{N}]+/gu) // no `_`: matches the index tokenizer, see helpers.ts (#2953)
-    ?.map((token) => token.trim())
-    .filter((token) => token.length > 0)
-    .slice(0, FTS_TOKEN_LIMIT) ?? [];
-
-  const uniqueTokens = Array.from(new Set(tokens));
-  return uniqueTokens.map((token) => `"${token.replace(/"/g, '""')}"`).join(' OR ');
+  // Thai runs become one quoted phrase of segmented words; see src/search/fts-text.ts.
+  return Array.from(new Set(ftsQueryTerms(query).slice(0, FTS_TOKEN_LIMIT))).join(' OR ');
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
@@ -150,7 +144,7 @@ export async function handleSearch(
       ftsTotal = (runFtsGet(countStmt, [ftsQuery, ...projectParams]) as { total: number } | null)?.total ?? 0;
 
       const stmt = sqlite.prepare(`
-        SELECT f.id, f.content, d.type, d.source_file, d.concepts, d.project, rank as score
+        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
         FROM oracle_fts f
         JOIN oracle_documents d ON f.id = d.id
         WHERE oracle_fts MATCH ? AND ${projectFilter}
@@ -177,7 +171,7 @@ export async function handleSearch(
       ftsTotal = (runFtsGet(countStmt, [ftsQuery, type, ...projectParams]) as { total: number } | null)?.total ?? 0;
 
       const stmt = sqlite.prepare(`
-        SELECT f.id, f.content, d.type, d.source_file, d.concepts, d.project, rank as score
+        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
         FROM oracle_fts f
         JOIN oracle_documents d ON f.id = d.id
         WHERE oracle_fts MATCH ? AND d.type = ? AND ${projectFilter}
@@ -362,9 +356,7 @@ export function handleReflect() {
     }
 
     // Get content from FTS (must use raw SQL)
-    const content = sqlite.prepare(`
-      SELECT c1 AS content FROM oracle_fts_content WHERE c0 = ?
-    `).get(randomDoc.id) as { content: string } | undefined;
+    const content = sqlite.prepare(FTS_CONTENT_BY_ID).get(randomDoc.id) as { content: string } | undefined;
 
     if (!content) {
       return { error: 'Document content not found in FTS index' };
@@ -752,7 +744,7 @@ export function persistLearningDoc(opts: {
   sqlite.prepare(`
     INSERT INTO oracle_fts (id, content, concepts)
     VALUES (?, ?, ?)
-  `).run(id, frontmatter, conceptsList.join(' '));
+  `).run(id, ftsContent(sqlite, id, frontmatter), conceptsList.join(' '));
 
   logLearning(id, pattern, opts.source || 'Oracle Learn', conceptsList);
 
