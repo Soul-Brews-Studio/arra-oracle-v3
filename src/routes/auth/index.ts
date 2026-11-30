@@ -12,6 +12,7 @@ import { activeTenantId, DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
 import { statusRoute } from './status.ts';
 import { loginRoute } from './login.ts';
 import { logoutRoute } from './logout.ts';
+import { passkeyRoutes } from './passkey.ts';
 
 const SESSION_SECRET = process.env.ORACLE_SESSION_SECRET || crypto.randomUUID();
 export const SESSION_COOKIE_NAME = 'oracle_session';
@@ -45,11 +46,20 @@ export function isLocalIp(ip: string): boolean {
 }
 
 export function remoteAddress(server: any, request: Request): string {
+  let peer = '127.0.0.1';
   try {
     const info = server?.requestIP?.(request);
-    if (info && typeof info.address === 'string') return info.address;
+    if (info && typeof info.address === 'string') peer = info.address;
   } catch { /* ignore */ }
-  return '127.0.0.1';
+  // A proxy on this machine (`tailscale serve`, Caddy) connects from loopback, so every client it
+  // forwards looked local and passed the local bypass. Trust X-Forwarded-For only from loopback.
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded && isLoopback(peer) ? forwarded : peer;
+}
+
+function isLoopback(ip: string): boolean {
+  const v = ip.trim().toLowerCase();
+  return v === '127.0.0.1' || v === '::1' || v === '::ffff:127.0.0.1';
 }
 
 export function isLocalNetwork(server: any, request: Request): boolean {
@@ -140,6 +150,7 @@ export function isAuthenticated(
 export const authRoutes = new Elysia({ prefix: '/api/auth' })
   .use(statusRoute)
   .use(loginRoute)
-  .use(logoutRoute);
+  .use(logoutRoute)
+  .use(passkeyRoutes);
 
 export * from './model.ts';

@@ -120,6 +120,7 @@
     "@lancedb/lancedb": "^0.27.2",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@qdrant/js-client-rest": "^1.17.0",
+    "@simplewebauthn/server": "^13",
     "agents": "^0.16.1",
     "commander": "^14.0.3",
     "drizzle-orm": "^0.45.2",
