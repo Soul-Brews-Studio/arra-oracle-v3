@@ -1,3 +1,4 @@
+import './sqlite-runtime.ts'; // first: setCustomSQLite only works before any Database exists (#3056)
 /**
  * Oracle v2 Drizzle Database Client
  *

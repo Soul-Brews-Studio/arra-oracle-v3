@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import '../../src/db/sqlite-runtime.ts'; // first: extension-capable SQLite before any Database (#3056)
 
 import { discoverPlugins } from "./plugin/loader.ts";
 import { registerPlugins, resolveCommand, listCommands } from "./plugin/registry.ts";

@@ -1,3 +1,4 @@
+import '../db/sqlite-runtime.ts'; // before the extension probe below opens a Database (#3056)
 import { Database } from 'bun:sqlite';
 
 /**
