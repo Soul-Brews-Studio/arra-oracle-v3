@@ -11,7 +11,7 @@ describe('resolveServerHostname', () => {
     expect(resolveServerHostname({ ORACLE_HOST: '0.0.0.0' })).toBe('0.0.0.0');
   });
 
-  test('a live server on the default does not answer on a non-loopback address', async () => {
+  test('a live server on the default binds loopback and answers there', async () => {
     const server = Bun.serve({ port: 0, hostname: resolveServerHostname({}), fetch: () => new Response('ok') });
     try {
       expect(server.hostname).toBe('127.0.0.1');

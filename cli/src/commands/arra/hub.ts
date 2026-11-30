@@ -114,5 +114,11 @@ export async function serveHubCommand(args: string[]): Promise<number> {
   const hub = readConfig()?.hub;
   if (!hub) { console.error("not a hub: run arra init --hub --name <name> --vault <path> [dir] and point ORACLE_DATA_DIR at it"); return 1; }
   console.log(`serving hub ${hub.name} · door /api/federation (tailnet/LAN + node token)`);
+  // The server listens on loopback unless ORACLE_HOST says otherwise (#3100): nodes reach a hub through an
+  // https front on the tailnet, which arra reads correctly (X-Forwarded-For peer, https redirects).
+  if (!process.env.ORACLE_HOST?.trim()) {
+    const port = process.env.ORACLE_PORT?.trim() || "47778";
+    console.log(`listening on 127.0.0.1 only. For nodes on the tailnet: tailscale serve --bg --https=<port> http://127.0.0.1:${port}  (or set ORACLE_HOST)`);
+  }
   return serveCommand(["serve", ...args.filter((a) => a !== "--hub")]);
 }
