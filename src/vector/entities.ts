@@ -1,3 +1,4 @@
+import { entityKey } from '../search/entity-key.ts';
 import type { VectorDocument } from './types.ts';
 
 export interface EntitySourceDocument extends VectorDocument {
@@ -20,16 +21,30 @@ export function extractEntities(text: string, concepts?: unknown): string[] {
 }
 
 export function entityDocumentsFor(doc: EntitySourceDocument): VectorDocument[] {
-  return extractEntities(doc.document, doc.metadata.concepts).map((entity) => ({
-    id: `${doc.id}:entity:${slug(entity)}`,
-    document: entity,
-    metadata: {
-      entity,
-      source_doc_id: doc.id,
-      tenant_id: doc.metadata.tenant_id ?? '',
-      type: 'entity',
-    },
-  }));
+  // Id = the SAME canonical entityKey the SQL entity-link side uses (Unicode-safe,
+  // case/punctuation folding), first occurrence wins so one id never has two source
+  // rows (ambiguous LanceDB merge-insert). An empty key (symbol-only entity such as
+  // an emoji concept) is SKIPPED, exactly like entity-ranking.ts `if (!key) continue`:
+  // a literal "entity" fallback diverges from SQL and collapses every such entity
+  // onto `<doc>:entity:entity`. (Ported from tt3p 00537ff6 + e949ad3e.)
+  const byId = new Map<string, VectorDocument>();
+  for (const entity of extractEntities(doc.document, doc.metadata.concepts)) {
+    const key = entityKey(entity);
+    if (!key) continue;
+    const id = `${doc.id}:entity:${key}`;
+    if (byId.has(id)) continue;
+    byId.set(id, {
+      id,
+      document: entity,
+      metadata: {
+        entity,
+        source_doc_id: doc.id,
+        tenant_id: doc.metadata.tenant_id ?? '',
+        type: 'entity',
+      },
+    });
+  }
+  return [...byId.values()];
 }
 
 function addEntity(out: Set<string>, raw: string): void {
@@ -47,8 +62,4 @@ function conceptValues(raw: unknown): string[] {
   } catch {
     return raw.split(',').map((item) => item.trim()).filter(Boolean);
   }
-}
-
-function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'entity';
 }

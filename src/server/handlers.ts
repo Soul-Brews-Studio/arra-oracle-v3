@@ -25,6 +25,7 @@ import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLoca
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_BY_ID, FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { buildFtsMatchQuery } from '../search/fts-query.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -46,16 +47,8 @@ const FTS_TOKEN_LIMIT = 8;
  * made multi-word recall queries overly strict.
  */
 export function buildFtsQuery(query: string): string {
-  const tokens = query
-    .replace(/<[^>]*>/g, ' ')
-    .normalize('NFKC')
-    .match(/[\p{L}\p{N}]+/gu) // no `_`: matches the index tokenizer, see helpers.ts (#2953)
-    ?.map((token) => token.trim())
-    .filter((token) => token.length > 0)
-    .slice(0, FTS_TOKEN_LIMIT) ?? [];
-
-  const uniqueTokens = Array.from(new Set(tokens));
-  return uniqueTokens.map((token) => `"${token.replace(/"/g, '""')}"`).join(' OR ');
+  // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
+  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
