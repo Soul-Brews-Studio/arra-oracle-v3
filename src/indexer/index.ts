@@ -35,7 +35,9 @@ import {
   snapshotActiveIndexerDocs,
   supersedeReplacedSourceDocs,
 } from './reindex-state.ts';
-import { oracleFts, storeDocuments } from './storage.ts';
+import { yieldToEventLoop } from './storage.ts';
+import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing } from './chunker.ts';
 import { removeDocumentPointers } from '../search/pointer-index.ts';
 
@@ -187,9 +189,10 @@ export class OracleIndexer {
       if (idsToDelete.length > 0) {
         this.db.delete(oracleDocuments).where(inArray(oracleDocuments.id, idsToDelete)).run();
         const BATCH_SIZE = 500;
+        const deleteFts = this.sqlite.prepare(FTS_DELETE_BY_ID);
         for (let i = 0; i < idsToDelete.length; i += BATCH_SIZE) {
           const batch = idsToDelete.slice(i, i + BATCH_SIZE);
-          this.db.delete(oracleFts).where(inArray(oracleFts.id, batch)).run();
+          for (const id of batch) deleteFts.run(id); // by rowid: oracle_fts.id is UNINDEXED
           removeDocumentPointers(this.sqlite, tenantId, batch);
         }
       }
@@ -201,7 +204,13 @@ export class OracleIndexer {
     // embedding failures cannot roll back the source-of-truth text index.
     await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId });
     const superseded = supersedeReplacedSourceDocs(this.db, indexDocuments, tenantId);
-    const vectorJobs = safeEnqueueVectorJobs(this.db, indexDocuments, changedIds);
+    // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
+    const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
+    for (let i = 0; i < indexDocuments.length; i += 200) {
+      const r = safeEnqueueVectorJobs(this.db, indexDocuments.slice(i, i + 200), changedIds);
+      vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
+      await yieldToEventLoop();
+    }
 
     setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length);
     console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5)`);
