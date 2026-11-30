@@ -7,6 +7,7 @@
 import './db/sqlite-runtime.ts';
 import { OracleMCPServer } from './mcp/server.ts';
 import { resolveToolName } from './mcp/aliases.ts';
+import { routeConsoleLogToStderr } from './mcp/stdout-guard.ts';
 export { OracleMCPServer } from './mcp/server.ts';
 export { resolveToolName, deprecatedAliasWarning, resolveInboundToolName, retiredAliasNotice, aliasNotice } from './mcp/aliases.ts';
 
@@ -23,6 +24,7 @@ export function filterAdvertisedTools<T extends AdvertisedTool>(
 }
 
 export async function main(): Promise<void> {
+  routeConsoleLogToStderr(); // stdout is JSON-RPC only; see src/mcp/stdout-guard.ts
   const readOnly = process.env.ORACLE_READ_ONLY === 'true' || process.argv.includes('--read-only');
   const server = new OracleMCPServer({ readOnly });
   // Fire-and-forget, and this seam specifically. `main()` runs before run() → connect() → before
