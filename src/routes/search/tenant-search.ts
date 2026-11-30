@@ -1,3 +1,4 @@
+import { normalizeFtsScore } from '../../tools/search/helpers.ts';
 import { sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '../../search/bitemporal.ts';
@@ -8,9 +9,8 @@ import { buildTenantFtsQuery, parseConcepts } from '../../search/query.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
-function normalizeRank(rank: number): number {
-  return Math.min(1, Math.max(0, 1 / (1 + Math.abs(rank))));
-}
+// Same normalizer as MCP and the default search: the strongest bm25 match scores highest (was inverted).
+const normalizeRank = normalizeFtsScore;
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
   try { return stmt.get(...args); } catch { return null; }

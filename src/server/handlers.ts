@@ -5,6 +5,7 @@
  * since Drizzle doesn't support virtual tables.
  */
 
+import { normalizeFtsScore } from '../tools/search/helpers.ts';
 import fs from 'fs';
 import path from 'path';
 import { eq, sql, or } from 'drizzle-orm';
@@ -285,13 +286,11 @@ export async function handleSearch(
 }
 
 /**
- * Normalize FTS5 rank score to 0-1 range (higher = better)
+ * FTS5 bm25 rank -> 0-1, higher = better. bm25 is negative and MORE negative is a BETTER match. The old
+ * `1 / (1 + |rank|)` gave the strongest match the LOWEST score, and fusion sorts descending, so HTTP search
+ * buried its best keyword hit (PR #3029's root cause, still live on delta 2026-11-30). One normalizer with MCP.
  */
-function normalizeRank(rank: number): number {
-  // FTS5 rank is negative (more negative = better match)
-  // Convert to positive 0-1 score
-  return Math.min(1, Math.max(0, 1 / (1 + Math.abs(rank))));
-}
+const normalizeRank = normalizeFtsScore;
 
 /**
  * Combine FTS and vector results with rank-fusion hybrid scoring.
