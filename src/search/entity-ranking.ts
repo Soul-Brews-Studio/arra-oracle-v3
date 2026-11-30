@@ -5,6 +5,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { extractEntities } from '../vector/entities.ts';
 import { expansionPhrasesForText } from './acronyms.ts';
+import { entityKey } from './entity-key.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
 
 const ENTITY_BOOST_PER_MATCH = 0.08;
@@ -30,9 +31,7 @@ type Rankable = { id: string; score?: number };
 type LinkRow = { documentId: string; entity: string; entityKey: string; weight: number };
 export type EntitySignal = { score: number; matches: string[] };
 
-export function entityKey(value: string): string {
-  return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
-}
+export { entityKey };
 
 export function entityLinksForDocument(input: {
   documentId: string;

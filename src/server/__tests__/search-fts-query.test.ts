@@ -39,8 +39,8 @@ insertDoc('access-project-2761', 'Document access project accessproject2761 reca
 
 describe('FTS query sanitation and recall behavior', () => {
   test('builds quoted OR terms instead of raw punctuation syntax', () => {
-    expect(buildFtsQuery('foo.bar, baz (now)!')).toBe('"foo" OR "bar" OR "baz" OR "now"');
-    expect(sanitizeFtsQuery('foo.bar, baz (now)!')).toBe('"foo" OR "bar" OR "baz" OR "now"');
+    expect(buildFtsQuery('foo.bar, baz (now)!')).toBe('"foo bar" OR "foo" OR "bar" OR "baz" OR "now"');
+    expect(sanitizeFtsQuery('foo.bar, baz (now)!')).toBe('"foo bar" OR "foo" OR "bar" OR "baz" OR "now"');
   });
 
   test('punctuation-heavy FTS queries degrade gracefully instead of throwing', async () => {
