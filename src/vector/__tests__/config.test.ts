@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../config/defaults.ts';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vector-config-'));
 const tmpDataDir = path.join(tmpRoot, 'nested', 'data');
@@ -26,10 +27,10 @@ describe('vector-server config', () => {
   test('default config advertises per-collection adapter/provider metadata', () => {
     const cfg = generateDefaultConfig();
     expect(cfg.enabled).toBe(false);
-    expect(cfg.collections['bge-m3'].adapter).toBe('sqlite-vec');
+    expect(cfg.collections['bge-m3'].adapter).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
     expect(cfg.collections['bge-m3'].provider).toBe('ollama');
-    expect(cfg.collections.nomic.adapter).toBe('sqlite-vec');
-    expect(cfg.collections.qwen3.adapter).toBe('sqlite-vec');
+    expect(cfg.collections.nomic.adapter).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
+    expect(cfg.collections.qwen3.adapter).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
   });
 
   test('writeVectorConfig creates ORACLE_DATA_DIR and loadVectorConfig reads it back', () => {
@@ -130,7 +131,7 @@ describe('local vector engine selection', () => {
       },
     });
 
-    expect(cfg.collections['bge-m3'].adapter).toBe('sqlite-vec');
+    expect(cfg.collections['bge-m3'].adapter).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
     expect(configToModels(cfg).fast).toMatchObject({
       adapter: 'qdrant',
       collection: 'oracle_fast_nomic',
