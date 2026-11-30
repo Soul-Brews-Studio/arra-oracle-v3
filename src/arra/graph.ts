@@ -10,6 +10,7 @@ import path from 'path';
 import type { Database } from 'bun:sqlite';
 import { sourceOf, SELF } from './status.ts';
 import { dataDir, readConfig, readHubs, readHubState } from './state.ts';
+import { currentTenantId } from '../middleware/tenant.ts';
 
 export type GraphKind = 'Document' | 'Concept' | 'Source' | 'Vault' | 'Node' | 'RetiredEntry';
 export interface GraphNode { id: string; kind: GraphKind; label: string; source?: string; type?: string; superseded?: boolean; detail?: string }
@@ -39,11 +40,22 @@ export function readRetired(file: string): Array<{ when: string; thing: string; 
 
 export function buildGraph(sqlite: Database, opts: { source?: string; limit?: number } = {}, dir = dataDir()): MemoryGraph {
   const limit = Math.max(1, Math.min(opts.limit ?? 150, 1000));
-  const where = opts.source === SELF ? "WHERE (d.origin IS NULL OR d.origin NOT LIKE 'hub:%')" : opts.source ? 'WHERE d.origin = ?' : '';
-  const params = opts.source && opts.source !== SELF ? [opts.source] : [];
+  // One tenant per graph, like search and stats: the default graph no longer draws hosted oracles' notes.
+  const tenant = currentTenantId() ?? 'default';
+  const sourceWhere = opts.source === SELF ? "(d.origin IS NULL OR d.origin NOT LIKE 'hub:%')" : opts.source ? 'd.origin = ?' : '1=1';
+  const where = `WHERE ${sourceWhere} AND COALESCE(d.tenant_id, 'default') = ?`;
+  const params = [...(opts.source && opts.source !== SELF ? [opts.source] : []), tenant];
   const total = (sqlite.query(`SELECT COUNT(*) AS n FROM oracle_documents d ${where}`).get(...params) as { n: number }).n;
-  const rows = sqlite.query(`SELECT d.id, d.type, d.source_file, d.concepts, d.origin, d.superseded_by, f.content
-    FROM oracle_documents d LEFT JOIN oracle_fts f ON f.id = d.id ${where} ORDER BY d.indexed_at DESC LIMIT ?`).all(...params, limit) as DocRow[];
+  // Documents first, text second. oracle_fts.id is UNINDEXED, so the old LEFT JOIN ON f.id = d.id scanned
+  // the whole FTS table once per document row: on a 328k-row hub one Graph tab held the server for
+  // minutes (2026-11-30). Now: pick the rows, then read their text in ONE pass over the FTS table.
+  const rows = sqlite.query(`SELECT d.id, d.type, d.source_file, d.concepts, d.origin, d.superseded_by
+    FROM oracle_documents d ${where} ORDER BY d.indexed_at DESC LIMIT ?`).all(...params, limit) as DocRow[];
+  if (rows.length) {
+    const text = new Map((sqlite.query(`SELECT id, content FROM oracle_fts WHERE id IN (${rows.map(() => '?').join(',')})`)
+      .all(...rows.map((r) => r.id)) as Array<{ id: string; content: string }>).map((t) => [t.id, t.content]));
+    for (const r of rows) r.content = text.get(r.id) ?? null;
+  }
 
   const nodes = new Map<string, GraphNode>();
   const edges: GraphEdge[] = [];
