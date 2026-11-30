@@ -2,6 +2,7 @@ import { currentTenantId } from '../middleware/tenant.ts';
 import { MCP_SERVER_NAME } from '../const.ts';
 import type { ToolContext, ToolResponse, OracleRecapInput } from './types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
 
 type RecapRow = {
   id: string;
@@ -161,7 +162,8 @@ function parseConcepts(raw: string | null): string[] {
 }
 
 function firstLine(value: string | null): string {
-  return value?.split('\n').find((line) => line.trim())?.trim() ?? '';
+  // Rows indexed before #3026 still open with a frontmatter fence; never title them `---`.
+  return indexableBody(value ?? '').split('\n').find((line) => line.trim())?.trim() ?? '';
 }
 
 function compact(value: string, max: number): string {

@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe('handleLearn vault interchange frontmatter', () => {
-  test('writes source, tags, and project fields into indexed markdown', async () => {
+  test('writes source, tags, and project into the file, and indexes only the body', async () => {
     const ctx: ToolContext = {
       db: drizzle(sqlite, { schema }),
       sqlite,
@@ -85,14 +85,21 @@ describe('handleLearn vault interchange frontmatter', () => {
       project: 'github.com/Soul-Brews-Studio/arra-oracle-v3',
     });
     const parsed = JSON.parse(res.content[0].text);
-    filePath = path.join(REPO_ROOT, parsed.file);
+    filePath = path.isAbsolute(parsed.file) ? parsed.file : path.join(REPO_ROOT, parsed.file);
     const row = sqlite.query('SELECT content FROM oracle_fts WHERE id = ?').get(parsed.id) as {
       content: string;
     };
 
+    const written = fs.readFileSync(filePath, 'utf-8');
+
     expect(parsed.success).toBe(true);
-    expect(row.content).toContain('source: M5 enqueue test');
-    expect(row.content).toContain('tags: [m5, vault-interchange]');
-    expect(row.content).toContain('project: github.com/soul-brews-studio/arra-oracle-v3');
+    // The markdown file carries the frontmatter...
+    expect(written).toContain('source: M5 enqueue test');
+    expect(written).toContain('tags: [m5, vault-interchange]');
+    expect(written).toContain('project: github.com/soul-brews-studio/arra-oracle-v3');
+    // ...but the FTS row is the body only: frontmatter is metadata, not content (#3026).
+    expect(row.content.startsWith('---')).toBe(false);
+    expect(row.content).not.toContain('tags: [m5');
+    expect(row.content).toContain('frontmatter branch');
   }, 15_000);
 });

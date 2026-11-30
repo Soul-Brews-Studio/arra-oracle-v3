@@ -6,6 +6,7 @@ import { createDatabase, oracleDocuments, oracleFts, type DatabaseConnection } f
 import type { OracleDocument } from '../types.ts';
 import { autoDeriveStructure, projectFromRoot } from './auto-derive.ts';
 import { chunkDocumentForIndexing } from './chunker.ts';
+import { indexableBody, parseFrontmatterTags } from './frontmatter.ts';
 import { storeDocuments } from './storage.ts';
 
 const DEFAULT_EXTENSIONS = new Set(['.md', '.mdx', '.txt']);
@@ -168,9 +169,11 @@ function toMineDocument(root: string, file: string, content: string, version: nu
   const source = relativeSource(root, file);
   const title = path.basename(file, path.extname(file));
   const structurePath = path.relative(root, file).split(path.sep).join('/');
-  const derived = autoDeriveStructure({ rootDir: root, sourceFile: source, structurePath, title, content, project });
+  // Frontmatter is metadata: its tags become concepts, its text stays out of the index (#3026).
+  const body = indexableBody(content), existingConcepts = parseFrontmatterTags(content);
+  const derived = autoDeriveStructure({ rootDir: root, sourceFile: source, structurePath, title, content: body, project, existingConcepts });
   return {
-    id: stableMineDocId(root, file), type: 'learning', source_file: source, content,
+    id: stableMineDocId(root, file), type: 'learning', source_file: source, content: body,
     concepts: derived.concepts, created_at: fs.statSync(file).birthtimeMs || version,
     updated_at: version, project: derived.project ?? project,
   };
