@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { DB_PATH } from '../../config.ts';
-import { getSetting, isDbLockError, sqlite } from '../../db/index.ts';
+import { isDbLockError, sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { readEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '../../vector/embedder-config.ts';
 import { handleStats } from '../../server/handlers.ts';
@@ -9,6 +9,7 @@ import { createStatsCache, type StatsCache } from './stats-cache.ts';
 import { statsTenant, tenantStats } from './tenant-stats.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { parseSpace, type Space } from '../../arra/space.ts';
+import { currentVaultReport } from '../../vault/report.ts';
 
 type VectorStats = Awaited<ReturnType<typeof handleVectorStats>>;
 type StatsEndpointOptions = { vectorStats?: () => Promise<VectorStats>; embedderRuntime?: () => Promise<EmbedderRuntimeStatus>; cache?: StatsCache<any> };
@@ -34,6 +35,8 @@ function statsResponseSchema() {
     fts_indexed: t.Optional(t.Number()),
     database: t.Optional(t.String()),
     vault_repo: t.Optional(t.Nullable(t.String())),
+    vault_path: t.Optional(t.Nullable(t.String())),
+    vault_state: t.Optional(t.String()),
     tenant: t.Optional(t.Object({ id: t.String(), scope: t.String() })),
     error: t.Optional(t.String()),
   });
@@ -109,17 +112,19 @@ export function createStatsEndpoint(options: StatsEndpointOptions = {}) {
   function statsCached(): Promise<any> { return cacheFor(currentTenantId() ?? 'default').get(async () => {
     try {
       const stats = tenantStats() ?? handleStats(DB_PATH);
-      const vaultRepo = getSetting('vault_repo');
+      const vault = currentVaultReport();
+      const vaultRepo = vault.repo;
+      const vaultFields = { vault_repo: vaultRepo, vault_path: vault.path, vault_state: vault.state };
       const fts = readFtsHealth(totalDocs(stats));
       const embedder = await (options.embedderRuntime?.() ?? readEmbedderRuntimeStatus());
       const embedderFields = { embedder_provider: embedder.provider, ...(embedder.reason ? { vector_reason: embedder.reason } : {}) };
       try {
         const vectorStats = await readVectorStats();
         const status = embedder.status === 'degraded' ? 'degraded' : vectorStatus(vectorStats);
-        return { ...stats, ...vectorStats, vector_status: status, ...embedderFields, fts, fts_status: fts.status, fts_indexed: fts.indexed, vault_repo: vaultRepo };
+        return { ...stats, ...vectorStats, vector_status: status, ...embedderFields, fts, fts_status: fts.status, fts_indexed: fts.indexed, ...vaultFields };
       } catch (error) {
         const status = embedder.status === 'degraded' ? 'degraded' : 'down';
-        return { ...stats, ...fallbackVector, vector_status: status, vector_error: errorMessage(error), ...embedderFields, fts, fts_status: fts.status, fts_indexed: fts.indexed, vault_repo: vaultRepo };
+        return { ...stats, ...fallbackVector, vector_status: status, vector_error: errorMessage(error), ...embedderFields, fts, fts_status: fts.status, fts_indexed: fts.indexed, ...vaultFields };
       }
     } catch (err) {
       if (isDbLockError(err)) return { total_docs: 0, by_type: {}, indexing: true, error: 'db temporarily unavailable' };

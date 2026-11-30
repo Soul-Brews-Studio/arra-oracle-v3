@@ -10,6 +10,7 @@ import { walkFiles, resolveVaultPath, cleanEmptyDirs } from './discovery.ts';
 import { UNIVERSAL_CATEGORIES } from './path-mapping.ts';
 import { parseGitStatus } from './git.ts';
 import { planSync } from './sync-plan.ts';
+import { currentVaultReport, type VaultReport, type VaultState } from './report.ts';
 import { ghqGet, ghqListPaths, normalizeGhqRepo } from './ghq.ts';
 
 // Re-export sub-modules for backward compatibility
@@ -201,25 +202,23 @@ export function pullVault(opts: { repoRoot: string }): PullResult {
 export interface VaultStatusResult {
   enabled: boolean; repo: string | null; lastSync: string | null; vaultPath: string | null;
   pending?: { added: number; modified: number; deleted: number; total: number };
+  /** #2856: why `vaultPath` is what it is; the same report /api/settings and /api/stats give. */
+  state: VaultState; source: VaultReport['source']; error?: string;
 }
 
 export function vaultStatus(repoRoot: string): VaultStatusResult {
-  const repo = getSetting('vault_repo');
-  const enabled = getSetting('vault_enabled') === 'true';
+  const report = currentVaultReport();
   const lastSyncMs = getSetting('vault_last_sync');
-  if (!repo || !enabled) return { enabled: false, repo: null, lastSync: null, vaultPath: null };
-
-  let vaultPath: string | null = null;
-  try { vaultPath = resolveVaultPath(repo); } catch {
-    return { enabled: true, repo, lastSync: lastSyncMs ? new Date(Number(lastSyncMs)).toISOString() : null, vaultPath: null };
-  }
+  const lastSync = lastSyncMs ? new Date(Number(lastSyncMs)).toISOString() : null;
+  const head = { enabled: report.enabled, repo: report.repo, lastSync, vaultPath: report.path, state: report.state, source: report.source, ...(report.error ? { error: report.error } : {}) };
+  if (!report.path) return head;
 
   let pending = { added: 0, modified: 0, deleted: 0, total: 0 };
   try {
-    const status = execSync('git status --porcelain', { cwd: vaultPath, encoding: 'utf-8' }).trim();
+    const status = execSync('git status --porcelain', { cwd: report.path, encoding: 'utf-8' }).trim();
     const counts = parseGitStatus(status);
     pending = { ...counts, total: counts.added + counts.modified + counts.deleted };
   } catch { /* git status failed */ }
 
-  return { enabled: true, repo, lastSync: lastSyncMs ? new Date(Number(lastSyncMs)).toISOString() : null, vaultPath, pending };
+  return { ...head, pending };
 }
