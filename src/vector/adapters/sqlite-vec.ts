@@ -193,6 +193,13 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     };
   }
 
+  async getAllMetadata(limit = 5000): Promise<{ ids: string[]; metadatas: unknown[] }> {
+    if (!this.db) return { ids: [], metadatas: [] };
+    const { meta } = this.tables();
+    const rows = this.db.select({ id: meta.id, metadata: meta.metadata }).from(meta).limit(limit).all() as { id: string; metadata: string }[];
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
+  }
+
   private nearestRows(db: SqliteVecDb, embedding: Buffer, limit: number): SqliteVecRow[] {
     const { meta, vec } = this.tables();
     return db.select({ id: vec.id, distance: vec.distance, document: meta.document, metadata: meta.metadata })

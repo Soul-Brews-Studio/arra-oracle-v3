@@ -225,4 +225,11 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
     };
   }
+
+  async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
+    if (!this.table) return { ids: [], metadatas: [] };
+    await this.checkoutLatest();
+    const rows = await this.table.query().select(['id', 'metadata']).limit(limit).toArray();
+    return { ids: rows.map((r: any) => r.id), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
+  }
 }

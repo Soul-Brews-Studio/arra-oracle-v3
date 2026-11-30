@@ -20,7 +20,14 @@ export function extractEntities(text: string, concepts?: unknown): string[] {
 }
 
 export function entityDocumentsFor(doc: EntitySourceDocument): VectorDocument[] {
-  return extractEntities(doc.document, doc.metadata.concepts).map((entity) => ({
+  // slug() folds case/separators, so `t27` and `T27` map to one id; keep the first.
+  // Two rows with one id make LanceDB mergeInsert reject the whole batch (#3116).
+  const seen = new Set<string>();
+  const entities = extractEntities(doc.document, doc.metadata.concepts).filter((entity) => {
+    const key = slug(entity);
+    return seen.has(key) ? false : (seen.add(key), true);
+  });
+  return entities.map((entity) => ({
     id: `${doc.id}:entity:${slug(entity)}`,
     document: entity,
     metadata: {
