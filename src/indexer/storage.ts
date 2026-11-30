@@ -4,12 +4,12 @@
 
 import { Database } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { eq } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { replaceEntityLinks } from '../search/entity-ranking.ts';
 import { chunkDocumentsForIndexing } from './chunker.ts';
 import type { PointerInput } from '../search/pointer-index.ts';
@@ -49,8 +49,12 @@ export async function storeDocuments(
   const existing = existingDocumentIds(sqlite, storedDocuments.map((d) => d.id));
   const pointerInputs: PointerInput[] = [];
 
-  db.transaction((tx) => {
-    for (const doc of storedDocuments) {
+  // The store used to be ONE synchronous transaction: a few thousand chunks blocked the event loop for
+  // tens of seconds (every endpoint timed out, #3039) and a 16k-doc append never got a turn (#2930).
+  // Documents are now written in short slices, each its own transaction, with a yield to the event loop
+  // between slices. Writes are idempotent upserts, so a crash between slices only leaves a prefix.
+  const deleteFts = sqlite.prepare(FTS_DELETE_BY_ID);
+  const writeDoc = (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
       // SQLite metadata - use doc.project if available, fall back to repo project
       const docProject = (doc.project || project)?.toLowerCase();
 
@@ -89,7 +93,7 @@ export async function storeDocuments(
 
       // FTS5 virtual tables have no UNIQUE constraint on id (it's UNINDEXED),
       // so delete-then-insert avoids duplicates across re-index runs.
-      if (existing.has(doc.id)) tx.delete(oracleFts).where(eq(oracleFts.id, doc.id)).run();
+      if (existing.has(doc.id)) deleteFts.run(doc.id);
       tx.insert(oracleFts).values({
         id: doc.id,
         content: indexedContent,
@@ -122,9 +126,21 @@ export async function storeDocuments(
         ...(doc.line_start !== undefined && { line_start: doc.line_start }),
         ...(doc.line_end !== undefined && { line_end: doc.line_end }),
       });
-    }
-    replaceDocumentPointersBatch(sqlite, tenantId, pointerInputs, existing);
-  });
+  };
+
+  for (let i = 0; i < storedDocuments.length;) {
+    const sliceStart = performance.now();
+    db.transaction((tx) => {
+      do { writeDoc(tx, storedDocuments[i++]); } while (i < storedDocuments.length && performance.now() - sliceStart < SLICE_MS);
+    });
+    await yieldToEventLoop();
+  }
+  // Pointer rows are read-merge-written per shared key, so they go in larger slices than the documents.
+  for (let i = 0; i < pointerInputs.length; i += POINTER_SLICE) {
+    const slice = pointerInputs.slice(i, i + POINTER_SLICE);
+    sqlite.transaction(() => replaceDocumentPointersBatch(sqlite, tenantId, slice, slice.map((p) => p.documentId).filter((id) => existing.has(id))))();
+    await yieldToEventLoop();
+  }
 
   // Batch insert to vector store in chunks of 100 (skip if no client)
   if (!vectorClient) {
@@ -155,6 +171,14 @@ export async function storeDocuments(
   }
 
   console.log(`Stored in SQLite${vectorSuccess ? ` + ${vectorClient.name}` : ` (${vectorClient.name} failed)`}`);
+}
+
+const SLICE_MS = 40;
+const POINTER_SLICE = 250;
+
+/** Let timers, sockets and queued requests run (setImmediate alone starves timers on Bun). */
+export function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 /** Ids among `ids` that already have a row in oracle_documents (looked up 500 at a time). */
