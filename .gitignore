@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+node_modules
 
 # Build output (root-level TypeScript compilation only, not frontend/dist)
 /dist/
