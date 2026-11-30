@@ -1,4 +1,5 @@
 import { detectProject } from '../../server/project-detect.ts';
+import { onePerSourceFile } from '../../search/one-per-file.ts';
 import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { rerankByEntityLinks } from '../../search/entity-ranking.ts';
@@ -113,11 +114,11 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     }
   }
   const entityBoost = applyEntityLinkBoost(finalResults, entityLinkHits);
-  const temporalResults = filterResultsAsOf(
+  const temporalResults = onePerSourceFile(filterResultsAsOf(
     ctx.sqlite,
     entityBoost.results as unknown as Array<Record<string, unknown>>,
     asOf.value,
-  ) as unknown as typeof entityBoost.results;
+  ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   const totalMatches = temporalResults.length;
   let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);

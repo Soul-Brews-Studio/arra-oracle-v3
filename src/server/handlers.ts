@@ -28,6 +28,7 @@ import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } fro
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
+import { onePerSourceFile } from '../search/one-per-file.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -259,8 +260,8 @@ export async function handleSearch(
     }
   }
 
-  // Apply pagination
-  const results = combined.slice(offset, offset + limit);
+  // Apply pagination (best chunk per file first, #3103)
+  const results = onePerSourceFile(combined).slice(offset, offset + limit);
 
   // Log search
   const searchTime = Date.now() - startTime;
