@@ -119,7 +119,7 @@ describe('onboarding capstone smoke', () => {
       expect(degraded.res.ok).toBe(true);
       expect(degraded.data.mode).toBe(mode);
       expect(degraded.data.vectorAvailable).toBe(false);
-      expect(degraded.data.warning).toBeUndefined();
+      expect(degraded.data.warning).toContain('vector search is off'); // #3115
       expect(degraded.data.results.some((r: any) => r.id === learn.data.id)).toBe(true);
     }
 

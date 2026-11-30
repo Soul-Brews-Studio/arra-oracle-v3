@@ -42,7 +42,8 @@ describe('handleSearch vector opt-in gate', () => {
       const result = await handleSearch('opt in disabled', 'all', 5, 0, mode);
       expect(result.mode).toBe(mode);
       expect(result.vectorAvailable).toBe(false);
-      expect(result.warning).toBeUndefined();
+      // #3115: the FTS fallback says why instead of being silent.
+      expect(result.warning).toContain('vector search is off');
       expect(result.results.some(r => r.id === 'vector-opt-in-doc')).toBe(true);
     }
   });

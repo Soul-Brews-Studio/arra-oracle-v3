@@ -31,11 +31,14 @@ function resolveExtensionCapableSqlite(): string | undefined {
   return undefined;
 }
 
+// Success lines are quiet by default: CLI commands print to stderr and callers/tests read it.
+// The no-SQLite warning below stays loud.
+const verbose = process.env.ORACLE_SQLITE_RUNTIME_VERBOSE === '1';
 const resolvedPath = resolveExtensionCapableSqlite();
 if (resolvedPath) {
   try {
     Database.setCustomSQLite(resolvedPath);
-    console.error(`[sqlite-runtime] Using extension-capable SQLite: ${resolvedPath}`);
+    if (verbose) console.error(`[sqlite-runtime] Using extension-capable SQLite: ${resolvedPath}`);
   } catch (e) {
     // setCustomSQLite may only run once per process, ever - bun test's
     // --isolate re-evaluates this module fresh per test file even though the
@@ -52,7 +55,7 @@ if (resolvedPath) {
     // whose entire job is preventing a 35-day silent outage.
     const message = e instanceof Error ? e.message : String(e);
     if (!/already loaded|only be called before/i.test(message)) throw e;
-    console.error(
+    if (verbose) console.error(
       `[sqlite-runtime] SQLite already initialized in this process (expected on repeat module evaluation) - continuing.`,
     );
   }
