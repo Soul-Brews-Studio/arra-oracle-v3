@@ -176,7 +176,7 @@ export function createStartRoute(deps: StartRouteDeps = {}) {
             });
           }
         }
-        writeVectorIndexManifest(indexDb, plan);
+        writeVectorIndexManifest(indexDb, plan, applied.failedIds);
 
         if (!abortFlag) {
           setIndexingStatus(indexDb, config, false, rows.length, rows.length);

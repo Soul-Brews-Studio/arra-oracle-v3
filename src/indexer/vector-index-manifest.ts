@@ -30,7 +30,9 @@ export interface VectorIndexApplyResult {
   deleted: number;
   replaced: boolean;
   aborted: boolean;
+  /** Failed batches. `failedIds` lists their chunk ids — never record them as indexed (#2954). */
   errors: number;
+  failedIds: string[];
 }
 
 export interface VectorIndexApplyOptions {
@@ -104,17 +106,20 @@ export function planVectorIndex(
   return { modelKey, docs, changedDocs, staleIds, entries, skipped: docs.length - changedDocs.length, total: docs.length };
 }
 
-export function writeVectorIndexManifest(input: OracleDbInput, plan: VectorIndexPlan): boolean {
+export function writeVectorIndexManifest(input: OracleDbInput, plan: VectorIndexPlan, skipIds: Iterable<string> = []): boolean {
   const db = asOracleDb(input);
+  const skip = new Set(skipIds);
   try {
     db.transaction((tx) => {
-      const staleIds = plan.staleIds.map((chunkId) => vectorManifestId(plan.modelKey, chunkId));
+      // A chunk whose write failed loses its manifest row, so the next incremental run retries it.
+      const staleIds = [...plan.staleIds, ...skip].map((chunkId) => vectorManifestId(plan.modelKey, chunkId));
       if (staleIds.length > 0) {
         tx.delete(vectorIndexManifest)
           .where(inArray(vectorIndexManifest.id, staleIds))
           .run();
       }
       for (const entry of plan.entries) {
+        if (skip.has(entry.chunkId)) continue;
         tx.insert(vectorIndexManifest)
           .values(entry)
           .onConflictDoUpdate({
@@ -144,7 +149,7 @@ export async function applyVectorIndexPlan(
   opts: VectorIndexApplyOptions = {},
 ): Promise<VectorIndexApplyResult> {
   if (opts.replaceBaseline !== true && plan.changedDocs.length === 0 && plan.staleIds.length === 0) {
-    return { embedded: 0, deleted: 0, replaced: false, aborted: false, errors: 0 };
+    return { embedded: 0, deleted: 0, replaced: false, aborted: false, errors: 0, failedIds: [] };
   }
   const mustReplace = opts.replaceBaseline === true
     || ((plan.changedDocs.length > 0 || plan.staleIds.length > 0) && !store.deleteDocuments);
@@ -167,28 +172,28 @@ async function replaceBatches(
   plan: VectorIndexPlan,
   opts: VectorIndexApplyOptions,
 ): Promise<VectorIndexApplyResult> {
-  if (opts.shouldAbort?.()) return result(0, plan, true, true, 0);
+  if (opts.shouldAbort?.()) return result(0, plan, true, true, []);
   if (plan.docs.length === 0) {
     await store.replaceDocuments?.([]);
     opts.onProgress?.(0, plan.total, 'replaced');
-    return result(0, plan, true, false, 0);
+    return result(0, plan, true, false, []);
   }
   const batchSize = Math.max(1, Math.trunc(opts.batchSize ?? 100));
   let embedded = 0;
-  let errors = 0;
+  const failed: VectorDocument[][] = [];
   for (let i = 0; i < plan.docs.length; i += batchSize) {
-    if (opts.shouldAbort?.()) return result(embedded, plan, true, true, errors);
+    if (opts.shouldAbort?.()) return result(embedded, plan, true, true, failed);
     const batch = plan.docs.slice(i, i + batchSize);
     try {
       if (i === 0) await store.replaceDocuments?.(batch);
       else await store.addDocuments(batch);
       embedded += batch.length;
     } catch {
-      errors += 1;
+      failed.push(batch);
     }
     opts.onProgress?.(embedded, plan.total, 'replaced');
   }
-  return result(embedded, plan, true, false, errors);
+  return result(embedded, plan, true, false, failed);
 }
 
 function normalizeVectorText(text: string): string {
@@ -212,23 +217,24 @@ async function addBatches(
 ): Promise<VectorIndexApplyResult> {
   const batchSize = Math.max(1, Math.trunc(opts.batchSize ?? 100));
   let embedded = 0;
-  let errors = 0;
+  const failed: VectorDocument[][] = [];
   for (let i = 0; i < docs.length; i += batchSize) {
-    if (opts.shouldAbort?.()) return result(embedded, plan, opts.replaced, true, errors);
+    if (opts.shouldAbort?.()) return result(embedded, plan, opts.replaced, true, failed);
     const batch = docs.slice(i, i + batchSize);
     try {
       await store.addDocuments(batch);
       embedded += batch.length;
     } catch {
-      errors += 1;
+      failed.push(batch);
     }
     opts.onProgress?.(embedded, plan.total, opts.action);
   }
-  return result(embedded, plan, opts.replaced, false, errors);
+  return result(embedded, plan, opts.replaced, false, failed);
 }
 
-function result(embedded: number, plan: VectorIndexPlan, replaced: boolean, aborted: boolean, errors: number): VectorIndexApplyResult {
-  return { embedded, deleted: plan.staleIds.length, replaced, aborted, errors };
+function result(embedded: number, plan: VectorIndexPlan, replaced: boolean, aborted: boolean, failed: VectorDocument[][]): VectorIndexApplyResult {
+  const failedIds = failed.flat().map((doc) => doc.id);
+  return { embedded, deleted: plan.staleIds.length, replaced, aborted, errors: failed.length, failedIds };
 }
 
 function isMissingManifestTable(error: unknown): boolean {
