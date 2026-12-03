@@ -5,6 +5,6 @@ import { createSleepConsolidationWorker, sleepConsolidationStatus } from '../../
 export default defineExtension({
   name: 'memory-consolidation',
   what: 'background merge of near-duplicate memories (sleep consolidation)',
-  jobs: ({ sqlite }) => [{ name: 'sleep-consolidation', ...createSleepConsolidationWorker(sqlite) }],
+  jobs: ({ sqlite }) => [createSleepConsolidationWorker(sqlite)],
   hooks: { 'health.collect': () => ({ memory: { consolidationWorker: sleepConsolidationStatus() } }) },
 });

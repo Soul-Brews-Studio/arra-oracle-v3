@@ -5,6 +5,6 @@ import { createEntityBackfillWorker, entityBackfillStatus } from '../../workers/
 export default defineExtension({
   name: 'entity-backfill',
   what: 'background repair of missing entity links',
-  jobs: ({ sqlite }) => [{ name: 'entity-backfill', ...createEntityBackfillWorker(sqlite) }],
+  jobs: ({ sqlite }) => [createEntityBackfillWorker(sqlite)],
   hooks: { 'health.collect': () => ({ entities: { backfillWorker: entityBackfillStatus() } }) },
 });

@@ -7,6 +7,7 @@ import { entityCollectionName, entityDocumentsFor } from '../vector/entities.ts'
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '../vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '../vector/types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { intervalJob } from '../extensions/job.ts';
 import { extraDocumentEntities } from '../extensions/index.ts';
 
 type Env = Record<string, string | undefined>;
@@ -70,19 +71,8 @@ export async function runEntityBackfillSweep(sqlite: Database, input: EntityBack
 }
 
 export function createEntityBackfillWorker(sqlite: Database, input: EntityBackfillOptions = {}) {
-  let timer: ReturnType<typeof setInterval> | null = null;
-  const runOnce = () => runEntityBackfillSweep(sqlite, input);
-  return {
-    runOnce,
-    start() {
-      const config = entityBackfillConfig(input.env);
-      if (!config.enabled || timer) return;
-      status.running = true;
-      timer = setInterval(() => { void runOnce().catch((error) => (input.logger ?? console).error(error)); }, config.intervalMs);
-    },
-    stop() { if (timer) clearInterval(timer); timer = null; status.running = false; },
-    isRunning: () => timer !== null,
-  };
+  return intervalJob({ name: 'entity-backfill', config: () => entityBackfillConfig(input.env), logger: input.logger as Pick<Console, 'error'> | undefined,
+    run: () => runEntityBackfillSweep(sqlite, input), onRunning: (running) => { status.running = running; } });
 }
 
 async function plan(sqlite: Database, input: EntityBackfillOptions, limit: number, entityScanLimit: number): Promise<Plan> {

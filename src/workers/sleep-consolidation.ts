@@ -9,6 +9,7 @@ import type { ConsolidationPlan } from './consolidation.ts';
 import { queueConsolidationSuggestions, queuedConsolidationCount } from './consolidation-queue.ts';
 import { llmConsolidationEnabled, llmConsolidationStatus, runLlmConsolidationPass, type LlmConsolidationPassResult } from './sleep-consolidation-llm.ts';
 import { tokenizeForConsolidation } from './tokenize.ts';
+import { intervalJob } from '../extensions/job.ts';
 
 type QueryStore = Pick<VectorStoreAdapter, 'queryById'>;
 type Env = Record<string, string | undefined>;
@@ -117,23 +118,8 @@ export async function runSleepConsolidationSweep(
 }
 
 export function createSleepConsolidationWorker(sqlite: Database, input: SleepConsolidationOptions = {}) {
-  let timer: ReturnType<typeof setInterval> | null = null;
-  const runOnce = () => runSleepConsolidationSweep(sqlite, input);
-  return {
-    runOnce,
-    start() {
-      const config = sleepConsolidationConfig(input.env);
-      if (!config.enabled || timer) return;
-      status.running = true;
-      timer = setInterval(() => { void runOnce().catch((error) => (input.logger ?? console).error(error)); }, config.intervalMs);
-    },
-    stop() {
-      if (timer) clearInterval(timer);
-      timer = null;
-      status.running = false;
-    },
-    isRunning: () => timer !== null,
-  };
+  return intervalJob({ name: 'sleep-consolidation', config: () => sleepConsolidationConfig(input.env), logger: input.logger as Pick<Console, 'error'> | undefined,
+    run: () => runSleepConsolidationSweep(sqlite, input), onRunning: (running) => { status.running = running; } });
 }
 
 async function vectorPlans(docs: Candidate[], threshold: number, input: SleepConsolidationOptions): Promise<ConsolidationPlan[]> {

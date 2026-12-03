@@ -1,6 +1,6 @@
 # Design: a small core, a middleware chain, and extensions (backend and frontend)
 
-Status: proposal, 2026-12-03. Phases 1-3 built the same day; the rest is not built yet.
+Status: proposal, 2026-12-03. Phases 1-4 built the same day; 5 (Studio, in ui-oracle) and 6 are not built yet.
 
 The same three layers on both sides, with the same names, so a feature is one extension that brings its
 server part and its UI part together, and can be switched off as one thing.
@@ -168,8 +168,12 @@ export default defineExtension({
    `extraQueryKeys` in `src/extensions/index.ts`). `ORACLE_DISABLE_EXTENSION=thai-nlp` takes all of it away
    (tests/search/thai-extension-switch.test.ts). The Thai modules themselves stay in `src/nlp` and
    `src/search`; moving the files is cosmetic and left out. `alter` is still not needed: both hooks add.
-4. **Jobs owned by the loader**: sleep consolidation, entity backfill and Thai NER on the shared job runner,
-   with the option of a worker thread (entity coverage counting is the first one to move off the server thread).
+4. **Jobs owned by the loader** (done 2026-12-03): the registry starts and stops every job; the three
+   workers share one loop, `intervalJob` in `src/extensions/job.ts` (config read at start, optional first
+   run, never two runs at once, errors logged). 46 lines of copied timer code went. Sleep consolidation
+   and entity backfill gained the busy guard Thai NER already had: a sweep slower than its interval no
+   longer stacks. Worker threads: entity coverage and the document stats count on `src/db/count-worker.ts`
+   since 91d6ccc7; a `worker: true` flag on a job waits for the next job that needs one.
 5. **Frontend registry and slots**: apps/all from a registry, `doc.sidebar` and `dashboard.cards` slots.
 6. **Route clusters as extensions**, a few at a time, starting with the smallest (forum, feed, schedule).
 

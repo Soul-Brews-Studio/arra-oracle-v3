@@ -9,6 +9,7 @@ import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { replaceEntityLinks } from '../search/entity-ranking.ts';
 import { moveThaiEntityPointers, storedThaiEntities } from '../nlp/thai-pointers.ts';
 import { span } from '../telemetry/otel.ts';
+import { intervalJob } from '../extensions/job.ts';
 
 type Env = Record<string, string | undefined>;
 type Doc = { id: string; tenantId: string; concepts: string; content: string; createdAt: number };
@@ -87,19 +88,8 @@ async function runThaiNerSweepUntraced(sqlite: Database, input: ThaiNerOptions =
 }
 
 export function createThaiNerWorker(sqlite: Database, input: ThaiNerOptions = {}) {
-  let timer: ReturnType<typeof setInterval> | null = null, busy = false;
-  const runOnce = async () => { if (busy) return status.last; busy = true; try { return await runThaiNerSweep(sqlite, input); } finally { busy = false; } };
-  return {
-    runOnce,
-    start() {
-      const config = thaiNerConfig(input.env);
-      if (!config.enabled || timer) return;
-      status.running = true;
-      timer = setInterval(() => { void runOnce(); }, config.intervalMs);
-      setTimeout(() => { void runOnce(); }, 5_000);
-    },
-    stop() { if (timer) clearInterval(timer); timer = null; status.running = false; },
-  };
+  return intervalJob({ name: 'thai-ner', config: () => thaiNerConfig(input.env), firstRunAfterMs: 5_000,
+    run: () => runThaiNerSweep(sqlite, input), onRunning: (running) => { status.running = running; } });
 }
 
 // Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
