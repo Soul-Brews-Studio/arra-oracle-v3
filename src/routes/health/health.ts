@@ -13,14 +13,12 @@ import type { UnifiedPluginStatus } from '../../plugins/unified-loader.ts';
 import { sandboxLabel } from '../../runtime/sandbox-label.ts';
 import { healthRollupStatus } from './rollup.ts';
 import { buildHealthSubsystems, drainingSubsystems, rollupHealthStatus, type EmbeddingProviderProbe, type EmbeddingProviderSelection } from './subsystems.ts';
-import { sleepConsolidationStatus } from '../../workers/sleep-consolidation.ts';
-import { entityBackfillStatus } from '../../workers/entity-backfill.ts';
-import { thaiNerStatus } from '../../workers/thai-ner.ts';
 import { middlewareSwitches } from '../../middleware/switches.ts';
-import { thaiNlpStatus } from '../../nlp/openthai/index.ts';
 import { cachedEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
 import pkg from '../../../package.json' with { type: 'json' };
 import { span } from '../../telemetry/otel.ts';
+import { extensions as sharedExtensions } from '../../extensions/index.ts';
+import { mergeSections, type ExtensionRegistry } from '../../extensions/registry.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
@@ -53,6 +51,8 @@ export interface HealthEndpointOptions {
   diskUsage?: () => DiskHealth;
   memoryUsage?: () => NodeJS.MemoryUsage;
   entityCoverage?: () => EntityCoverageStats;
+  /** Extensions answer health.collect with their own parts (workers, Thai NLP...). */
+  extensions?: () => ExtensionRegistry;
 }
 
 function errorMessage(error: unknown): string {
@@ -154,7 +154,9 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
     }));
     const healthStatus = rollupHealthStatus(subsystems);
 
-    return {
+    const registry = (options.extensions ?? sharedExtensions)();
+    const parts = span('health.extensions', () => registry.invoke('health.collect'));
+    return mergeSections({
       status: healthRollupStatus(dbStatus, pluginStatus, vector, vectorServer, vectorRuntime),
       healthStatus, state: healthStatus, checked_at: new Date().toISOString(),
       server: MCP_SERVER_NAME,
@@ -178,12 +180,13 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
       dbCheck: { ...dbStatus, path: DB_PATH },
       vector,
       vectorServer,
-      memory: { fanoutReranking: memoryConfidenceRerankConfig(), consolidationWorker: sleepConsolidationStatus() },
-      entities: { coverage: entityCoverage, backfillWorker: entityBackfillStatus(), thaiNer: thaiNerStatus(), thaiNlp: thaiNlpStatus() },
+      memory: { fanoutReranking: memoryConfidenceRerankConfig() },
+      entities: { coverage: entityCoverage },
       mcp: { toolCount }, middleware: middlewareSwitches(),
+      extensions: { items: registry.states(), howTo: registry.howTo },
       plugins: { count: pluginCount, status: pluginStatus, items: pluginItems },
       subsystems,
-    };
+    }, parts);
   }, {
     detail: {
       tags: ['health'],

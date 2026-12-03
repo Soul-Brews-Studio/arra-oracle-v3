@@ -26,6 +26,8 @@ import { createNotFoundMiddleware } from './middleware/not-found.ts';
 import { openApiSpecHandler } from './openapi/index.ts';
 import { logMiddlewareSwitches } from './middleware/switches.ts';
 import { useMiddlewareChain, wrapFetchChain } from './middleware/chain.ts';
+import { extensions } from './extensions/index.ts';
+import { logExtensions } from './extensions/registry.ts';
 import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { feedRoutes } from './routes/feed/index.ts';
@@ -59,9 +61,6 @@ import { tenantsRoutes } from './routes/tenants/index.ts';
 import { watcherRoutes } from './routes/watcher/index.ts';
 import { indexerRoutes } from './routes/indexer/index.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
-import { createSleepConsolidationWorker } from './workers/sleep-consolidation.ts';
-import { createEntityBackfillWorker } from './workers/entity-backfill.ts';
-import { createThaiNerWorker } from './workers/thai-ner.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
 import pkg from '../package.json' with { type: 'json' };
@@ -180,9 +179,8 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
     writePidFile({ pid: process.pid, port: Number(PORT), startedAt: new Date().toISOString(), name: 'oracle-http' });
   }
   if (process.env.ORACLE_FILE_WATCHER !== '0') fileWatcherService.start();
-  const workers = [createSleepConsolidationWorker(sqlite), createEntityBackfillWorker(sqlite), createThaiNerWorker(sqlite)];
-  for (const worker of workers) worker.start();
-  registerGracefulShutdown({ close: async () => { for (const worker of workers) worker.stop(); } });
+  extensions().startJobs({ sqlite }); // background jobs belong to extensions: src/extensions/
+  registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
   const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
   const pluginWarn = (message: string) => console.warn(message);
@@ -198,6 +196,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   await seedMenus(app, unifiedPlugins);
   await announceStartup(app, startupConfig);
   logMiddlewareSwitches();
+  logExtensions(extensions());
   const serverFetch = wrapFetchChain((request: Request) => app.fetch(request));
   return { port: Number(PORT), fetch: (raw, server) => { const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };
 }

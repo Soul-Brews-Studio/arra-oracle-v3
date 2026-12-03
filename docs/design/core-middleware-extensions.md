@@ -1,6 +1,6 @@
 # Design: a small core, a middleware chain, and extensions (backend and frontend)
 
-Status: proposal, 2026-12-03. Phase 1 built the same day; the rest is not built yet.
+Status: proposal, 2026-12-03. Phases 1 and 2 built the same day; the rest is not built yet.
 
 The same three layers on both sides, with the same names, so a feature is one extension that brings its
 server part and its UI part together, and can be switched off as one thing.
@@ -126,6 +126,21 @@ export default defineExtension({
 - Jobs declare an interval and whether they run on a worker thread. The loader owns start, stop, the busy
   guard and the status shown in health. That removes the copy of the same timer code in every worker today.
 
+### Extensions today (phase 2, done 2026-12-03)
+
+- `src/extensions/define.ts`: `defineExtension({ name, what, depends?, off?, hooks?, jobs? })` and
+  `HookMap`, the list of hooks the core asks. One hook so far: `health.collect`.
+- `src/extensions/registry.ts`: on / off / failed and why; `invoke(hook)` runs every answer in dependency
+  order inside a `hook.<name>/<extension>` span and contains a throw (the extension is marked failed, the
+  request still answers); `startJobs` / `stopJobs`; `ORACLE_DISABLE_EXTENSION=<name>,...` (an extension
+  whose dependency is off is off too, with that reason).
+- Three built-ins in `src/extensions/<name>/extension.ts`: `memory-consolidation`, `entity-backfill`,
+  `thai-nlp`. Each brings its background job and its own part of `/api/health`. `server.ts` no longer
+  imports any worker, and `health.ts` no longer imports their status functions.
+- `GET /api/health -> extensions` lists them; startup prints `Extensions: 3 on (...)`.
+- A part merges into the health answer one level deep and never overwrites a key the core wrote.
+- Same answer, checked: the key paths of `/api/health` are identical before and after, plus `extensions`.
+
 ## Frontend
 
 - The shell (`apps/all`) keeps the router, header, `PageShell`, auth and tenant context.
@@ -144,9 +159,9 @@ export default defineExtension({
 
 1. **Middleware as data** (done 2026-12-03): chain built from the list, same order, order pinned by a
    test. `server.ts` has no hand-written middleware `.use()` lines.
-2. **Hooks + extension registry**: `defineExtension`, `invoke`/`alter` with spans, `/api/health ->
-   extensions`, `ORACLE_DISABLE_EXTENSION`. First hook: `health.collect` (health.ts stops importing every
-   subsystem).
+2. **Hooks + extension registry** (done 2026-12-03): `defineExtension`, `invoke` with spans,
+   `/api/health -> extensions`, `ORACLE_DISABLE_EXTENSION`, first hook `health.collect`. `alter` waits for
+   its first user (`search.candidates`, phase 3).
 3. **Thai NLP as the first extension**: move it into `src/extensions/thai-nlp/` with the manifest above.
    Done when switching it off removes its job, hooks and health part, and the core tests still pass.
 4. **Jobs owned by the loader**: sleep consolidation, entity backfill and Thai NER on the shared job runner,
