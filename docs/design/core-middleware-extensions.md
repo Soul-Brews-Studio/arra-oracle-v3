@@ -1,0 +1,155 @@
+# Design: a small core, a middleware chain, and extensions (backend and frontend)
+
+Status: proposal, 2026-12-03. Nothing here is built yet except what "Today" says exists.
+
+The same three layers on both sides, with the same names, so a feature is one extension that brings its
+server part and its UI part together, and can be switched off as one thing.
+
+```
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  ARRA: CORE + MIDDLEWARE + EXTENSIONS                         proposal 12-03 ║
+║  core = cannot be switched off · middleware = ordered, named · ext = features║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+ 1 ─ BACKEND (Elysia)                    FRONTEND (Studio, React)
+
+   request                                  navigation
+     │                                        │
+   ┌─▼──────────────── CORE ──────────┐     ┌─▼──────────────── SHELL ─────────┐
+   │ db · tenant · auth · body-limit  │     │ router · header · PageShell      │
+   │ errors · telemetry · loader      │     │ auth/tenant context · loader     │
+   └─┬────────────────────────────────┘     └─┬────────────────────────────────┘
+     │ required, always on                    │ required, always on
+   ┌─▼────────── MIDDLEWARE ──────────┐     ┌─▼────────── MIDDLEWARE ──────────┐
+   │ cors · rate-limit · compress ·   │     │ error boundary · feature flags · │
+   │ etag · metrics · request-logger  │     │ web-vitals · offline cache       │
+   │ ORACLE_DISABLE_MIDDLEWARE=...    │     │ same switch, from /api/health    │
+   └─┬────────────────────────────────┘     └─┬────────────────────────────────┘
+     │ ordered by phase + before/after        │ ordered providers / guards
+   ┌─▼────────── EXTENSIONS ──────────┐     ┌─▼────────── EXTENSIONS ──────────┐
+   │ search · vector · forum · feed · │     │ the same names: their pages,     │
+   │ thai-nlp · indexer · schedule …  │◄───►│ menu entries and slot widgets    │
+   │ routes MCP CLI hooks jobs menu   │     │ routes · menu · slots · settings │
+   └──────────────────────────────────┘     └──────────────────────────────────┘
+
+ 2 ─ ONE MANIFEST PER FEATURE           extension.ts, built in or installed
+
+   name, version, depends              ── load order (dependency-resolver.ts, exists)
+   routes / mcpTools / cliSubcommands  ── exist today in unified-manifest.ts
+   menu                                ── exists (/api/menu)
+   middleware  { name, phase, before?, after?, required? }        - - new
+   hooks       { 'health.collect': fn, 'document.indexed': fn }   - - new
+   jobs        { name, every, worker?: true }                     - - new
+   settings    JSON schema → Settings page panel                  - - new
+   frontend    { module: './ui/index.ts' } → pages, slots         - - new
+
+ 3 ─ LOAD SEQUENCE                      one order, printed at startup
+
+   discover ─► resolve deps ─► validate config ─► middleware (sorted)
+     ─► routes ─► hooks ─► jobs start ─► "Extensions: 14 on, 2 off (why)"
+   a failing extension is contained and listed as failed; the core still starts.
+
+ 4 ─ HOOKS (Drupal-style)               core asks, extensions answer
+
+   invoke('health.collect')         every extension adds its own health part
+   invoke('document.indexed', doc)  NER, entity links, pointers react to new docs
+   alter('search.candidates', c)    pointer index / Thai keys add candidates
+   alter('search.results', r)       entity rerank, freshness, confidence
+   each hook call is a span: hook.<name>/<extension>
+
+ Today:  middleware list + switch + startup log + /api/health (switches.ts) ·
+         unified plugin manifest (7 surfaces) · /api/menu · event-bus (3 events) ·
+         dependency resolver · error containment · OpenTelemetry spans
+ Missing: middleware / hooks / jobs / settings / frontend in the manifest ·
+         the 40 built-in route clusters are not extensions yet · Studio apps
+         are hard-coded imports in apps/all/src/App.tsx
+```
+
+## Why this shape
+
+- **AI can't break the core** (design principle 1). The core is small and fixed: database, tenant
+  isolation, auth, body limit, errors, telemetry and the loader. Everything else is an extension that can be
+  switched off, reloaded or replaced without touching the core.
+- **What is off is never a surprise.** The middleware switch already prints what is off at startup and in
+  `GET /api/health -> middleware`. Extensions get the same: `ORACLE_DISABLE_EXTENSION=forum,canvas`, and
+  `/api/health -> extensions` lists on / off / failed / why. The Studio reads the same list and hides the
+  pages of anything that is off.
+- **A feature is one folder.** Today the Thai NER feature is spread over `src/nlp`, `src/workers`,
+  `src/search`, `src/routes/health` and `src/server.ts`. As an extension it is one folder with one manifest:
+  a job, a `document.indexed` hook, an `alter('search.candidates')` hook and a `health.collect` part.
+- **Measured, not guessed.** Each middleware, hook and job is a span (see docs/telemetry.md), so the cost
+  of every extension shows up by name. Today's numbers: all middleware together 34 us/request; the slow
+  things were synchronous scans in jobs and health, which per-extension spans and `eventLoop.blocked`
+  now point at directly.
+
+## Backend
+
+### Middleware as data
+
+`src/middleware/switches.ts` already holds the 23 entries with names and a `required` reason. Next step:
+each entry also carries `phase` (`fetch`, `request`, `beforeHandle`, `afterHandle`, `error`) and `make`, and
+`server.ts` builds the chain from the sorted list instead of 18 hand-written `.use()` lines. An extension's
+middleware joins the same list with `before`/`after` constraints, for example `before: 'etag'`.
+
+### Extensions
+
+```ts
+// src/extensions/thai-nlp/extension.ts
+export default defineExtension({
+  name: 'thai-nlp', version: '1', depends: ['search'],
+  enabled: (env) => env.ORACLE_THAI_NER === '1',
+  jobs: [{ name: 'thai-ner', every: '10m', run: runThaiNerSweep }],
+  hooks: {
+    'document.indexed': (doc) => markThaiPending(doc),
+    'search.candidates': (c, q) => c.concat(thaiPointerCandidates(q)),
+    'health.collect': () => ({ thaiNer: thaiNerStatus(), thaiNlp: thaiNlpStatus() }),
+  },
+  frontend: { module: './ui/index.ts' },
+});
+```
+
+- Built-in extensions live in `src/extensions/<name>/`; installed ones keep the existing plugin dirs and
+  `plugin.json`. One loader reads both into the same registry.
+- Hooks are plain functions in a typed map. `invoke` collects results, `alter` threads a value through
+  each extension in dependency order. Each call is wrapped in `span()` and in error containment: a failing
+  hook is logged and skipped, it does not fail the request.
+- Jobs declare an interval and whether they run on a worker thread. The loader owns start, stop, the busy
+  guard and the status shown in health. That removes the copy of the same timer code in every worker today.
+
+## Frontend
+
+- The shell (`apps/all`) keeps the router, header, `PageShell`, auth and tenant context.
+- Each app (studio, vector, canvas, feed, forum, schedule, indexer, pulse) exports one extension object:
+  `{ name, routes, menu, slots, settingsPanel }`. `App.tsx` builds its routes from a registry, not from
+  eight hand-written imports.
+- **Slots** are named places other extensions can fill: `dashboard.cards`, `doc.sidebar`,
+  `search.resultBadges`, `settings.panels`. Thai NER could add a "names in this note" box to
+  `doc.sidebar` without the document page knowing about it.
+- The menu stays one source: `/api/menu`, already built from the backend. An extension that is off on the
+  server takes its pages and menu entries with it.
+- Later, installed extensions ship their UI as an ES module served by the backend
+  (`/api/extensions/<name>/ui.js`) and loaded lazily. Built-ins stay in the bundle.
+
+## Phases (one hour each)
+
+1. **Middleware as data**: phase + make in `switches.ts`, chain built from the list, same order, same
+   tests. Done when `server.ts` has no hand-written middleware `.use()` lines.
+2. **Hooks + extension registry**: `defineExtension`, `invoke`/`alter` with spans, `/api/health ->
+   extensions`, `ORACLE_DISABLE_EXTENSION`. First hook: `health.collect` (health.ts stops importing every
+   subsystem).
+3. **Thai NLP as the first extension**: move it into `src/extensions/thai-nlp/` with the manifest above.
+   Done when switching it off removes its job, hooks and health part, and the core tests still pass.
+4. **Jobs owned by the loader**: sleep consolidation, entity backfill and Thai NER on the shared job runner,
+   with the option of a worker thread (entity coverage counting is the first one to move off the server thread).
+5. **Frontend registry and slots**: apps/all from a registry, `doc.sidebar` and `dashboard.cards` slots.
+6. **Route clusters as extensions**, a few at a time, starting with the smallest (forum, feed, schedule).
+
+## Risks
+
+- **Order bugs.** Middleware order is behaviour (tenant before auth, etag after compress). The sorted list
+  must reproduce today's order exactly; a test pins it.
+- **Hook overhead.** A hook call is a function call plus a span. On a hot path (search) the spans are the
+  cost, and they are no-ops with tracing off.
+- **Two plugin systems.** Built-in extensions and installed plugins must be one registry, or this adds a
+  third kind of thing instead of removing two.
+- **Tenant isolation stays core.** No extension can register a hook that runs before tenant resolution.
