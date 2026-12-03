@@ -4,7 +4,7 @@ import { span } from '../telemetry/otel.ts';
 import type { Extension, HookMap, HookName, Job, JobContext } from './define.ts';
 
 type Env = Record<string, string | undefined>;
-export type ExtensionState = { name: string; what: string; state: 'on' | 'off' | 'failed'; why?: string; hooks: string[]; jobs: string[] };
+export type ExtensionState = { name: string; what: string; state: 'on' | 'off' | 'failed'; why?: string; hooks: string[]; jobs: string[]; routes: boolean };
 
 /** Dependencies first; a missing or off dependency switches the dependent off with that reason. */
 function ordered(list: Extension[]): Extension[] {
@@ -24,7 +24,7 @@ export function createExtensionRegistry(list: Extension[], env: Env = process.en
   const asked = new Set((env.ORACLE_DISABLE_EXTENSION ?? '').split(',').map((s) => s.trim()).filter(Boolean));
   const states = new Map<string, ExtensionState>();
   for (const e of ordered(list)) {
-    const base = { name: e.name, what: e.what, hooks: Object.keys(e.hooks ?? {}), jobs: [] as string[] };
+    const base = { name: e.name, what: e.what, hooks: Object.keys(e.hooks ?? {}), jobs: [] as string[], routes: !!e.routes };
     const missing = (e.depends ?? []).find((d) => states.get(d)?.state !== 'on');
     const why = asked.has(e.name) ? 'ORACLE_DISABLE_EXTENSION'
       : missing ? `needs ${missing}, which is ${states.get(missing)?.state ?? 'missing'}` : e.off?.(env);
@@ -58,6 +58,12 @@ export function createExtensionRegistry(list: Extension[], env: Env = process.en
           states.set(e.name, { ...states.get(e.name)!, jobs: jobs.map((j) => j.name) });
         } catch (error) { fail(e.name, error); }
       }
+    },
+    /** Route modules of every extension that is on, in dependency order. */
+    routes(): unknown[] {
+      const out: unknown[] = [];
+      for (const e of on()) { try { out.push(...(e.routes?.() ?? [])); } catch (error) { fail(e.name, error); } }
+      return out;
     },
     stopJobs(): void {
       for (const job of running) { try { job.stop(); } catch (error) { log.warn(`Job ${job.name} did not stop: ${String(error)}`); } }

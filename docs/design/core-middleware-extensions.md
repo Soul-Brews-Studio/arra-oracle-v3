@@ -1,6 +1,6 @@
 # Design: a small core, a middleware chain, and extensions (backend and frontend)
 
-Status: proposal, 2026-12-03. Phases 1-4 built the same day; 5 (Studio, in ui-oracle) and 6 are not built yet.
+Status: proposal, 2026-12-03. Phases 1-4 and the start of 6 built the same day; 5 (Studio) lives in ui-oracle and is not built yet.
 
 The same three layers on both sides, with the same names, so a feature is one extension that brings its
 server part and its UI part together, and can be switched off as one thing.
@@ -134,8 +134,8 @@ export default defineExtension({
   order inside a `hook.<name>/<extension>` span and contains a throw (the extension is marked failed, the
   request still answers); `startJobs` / `stopJobs`; `ORACLE_DISABLE_EXTENSION=<name>,...` (an extension
   whose dependency is off is off too, with that reason).
-- Three built-ins in `src/extensions/<name>/extension.ts`: `memory-consolidation`, `entity-backfill`,
-  `thai-nlp`. Each brings its background job and its own part of `/api/health`. `server.ts` no longer
+- Built-ins in `src/extensions/<name>/extension.ts`: `memory-consolidation`, `entity-backfill`,
+  `thai-nlp` (jobs and hooks), and `feed`, `forum`, `schedule` (routes, phase 6). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
   imports any worker, and `health.ts` no longer imports their status functions.
 - `GET /api/health -> extensions` lists them; startup prints `Extensions: 3 on (...)`.
 - A part merges into the health answer one level deep and never overwrites a key the core wrote.
@@ -175,7 +175,10 @@ export default defineExtension({
    longer stacks. Worker threads: entity coverage and the document stats count on `src/db/count-worker.ts`
    since 91d6ccc7; a `worker: true` flag on a job waits for the next job that needs one.
 5. **Frontend registry and slots**: apps/all from a registry, `doc.sidebar` and `dashboard.cards` slots.
-6. **Route clusters as extensions**, a few at a time, starting with the smallest (forum, feed, schedule).
+6. **Route clusters as extensions** (started 2026-12-03): `forum`, `feed` and `schedule` are extensions with
+   `routes`; the registry mounts them with the core routes, so the route set is identical with all on, and
+   `ORACLE_DISABLE_EXTENSION=forum` unmounts `/api/threads` and `/api/thread/*` (404). The other 30 clusters
+   follow the same three-line pattern (`src/extensions/forum/extension.ts`), a few at a time.
 
 ## Risks
 
@@ -185,4 +188,7 @@ export default defineExtension({
   cost, and they are no-ops with tracing off.
 - **Two plugin systems.** Built-in extensions and installed plugins must be one registry, or this adds a
   third kind of thing instead of removing two.
+  Found 2026-12-03: there already is a third, `src/server/plugin/builtin.ts` (`ServerPlugin`, a list of
+  built-in route clusters), which `server.ts` never mounts; only its own two tests import it. Retire it as
+  the clusters move into `src/extensions/`, so the count goes down, not up.
 - **Tenant isolation stays core.** No extension can register a hook that runs before tenant resolution.

@@ -2,12 +2,15 @@
 // loader for now (src/plugins/unified-loader.ts); joining the two is a later phase of
 // docs/design/core-middleware-extensions.md.
 import entityBackfill from './entity-backfill/extension.ts';
+import feed from './feed/extension.ts';
+import forum from './forum/extension.ts';
+import schedule from './schedule/extension.ts';
 import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
 import type { Database } from 'bun:sqlite';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
-export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp];
+export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum, schedule];
 
 let shared: ExtensionRegistry | null = null;
 /** The server's registry, made on first use so ORACLE_DISABLE_EXTENSION is read after the env is loaded. */

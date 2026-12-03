@@ -17,7 +17,7 @@ const health = async (env: Record<string, string>) => {
 
 test('all built-ins on: each adds its part next to the core one', async () => {
   const body = await health({});
-  expect(body.extensions.items.map((e: any) => [e.name, e.state])).toEqual([['memory-consolidation', 'on'], ['entity-backfill', 'on'], ['thai-nlp', 'on']]);
+  expect(body.extensions.items.map((e: any) => [e.name, e.state])).toEqual([['memory-consolidation', 'on'], ['entity-backfill', 'on'], ['thai-nlp', 'on'], ['feed', 'on'], ['forum', 'on'], ['schedule', 'on']]);
   expect(Object.keys(body.entities)).toEqual(['coverage', 'backfillWorker', 'thaiNer', 'thaiNlp']);
   expect(Object.keys(body.memory)).toEqual(['fanoutReranking', 'consolidationWorker']);
 });

@@ -28,6 +28,8 @@ export type Extension = {
   off?: (env: Env) => string | undefined;
   hooks?: { [K in HookName]?: HookMap[K] };
   jobs?: (ctx: JobContext) => Job[];
+  /** Elysia route modules mounted with the core routes; an extension that is off is not mounted (404). */
+  routes?: () => unknown[];
 };
 
 export function defineExtension(extension: Extension): Extension {
