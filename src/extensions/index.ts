@@ -4,6 +4,7 @@
 import entityBackfill from './entity-backfill/extension.ts';
 import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
+import type { Database } from 'bun:sqlite';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
 export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp];
@@ -12,4 +13,17 @@ let shared: ExtensionRegistry | null = null;
 /** The server's registry, made on first use so ORACLE_DISABLE_EXTENSION is read after the env is loaded. */
 export function extensions(): ExtensionRegistry {
   return shared ??= createExtensionRegistry(BUILTIN_EXTENSIONS);
+}
+
+/** For tests: a registry with another env (ORACLE_DISABLE_EXTENSION), or back to the default with null. */
+export function setExtensionsForTests(registry: ExtensionRegistry | null): void { shared = registry; }
+
+/** Every extension's extra entity names for a document (hook document.entities). */
+export function extraDocumentEntities(sqlite: Database, documentId: string, content: string): string[] {
+  return extensions().invoke('document.entities', sqlite, documentId, content).flat();
+}
+
+/** Every extension's extra entity keys for a query (hook query.entityKeys). */
+export function extraQueryKeys(query: string): string[] {
+  return extensions().invoke('query.entityKeys', query).flat();
 }

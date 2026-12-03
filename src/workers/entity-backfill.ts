@@ -7,7 +7,7 @@ import { entityCollectionName, entityDocumentsFor } from '../vector/entities.ts'
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '../vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '../vector/types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
-import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { extraDocumentEntities } from '../extensions/index.ts';
 
 type Env = Record<string, string | undefined>;
 type Logger = Pick<Console, 'warn' | 'error'>;
@@ -179,7 +179,7 @@ function vectorDoc(doc: IndexedDoc): VectorDocument {
   return { id: doc.id, document: doc.content, metadata: { type: doc.type, source_file: doc.sourceFile, concepts: doc.concepts, tenant_id: doc.tenantId, ...(doc.project ? { project: doc.project } : {}) } };
 }
 // Includes the Thai NER cache, as replaceEntityLinks does; without it every Thai-linked doc looked unrepaired.
-function entityKeys(sqlite: Database, doc: IndexedDoc): Set<string> { return new Set(entityLinksForDocument({ documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts, extraEntities: cachedThaiEntities(sqlite, doc.id, doc.content) }).map((link) => link.entityKey)); }
+function entityKeys(sqlite: Database, doc: IndexedDoc): Set<string> { return new Set(entityLinksForDocument({ documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts, extraEntities: extraDocumentEntities(sqlite, doc.id, doc.content) }).map((link) => link.entityKey)); }
 function report(planned: Plan): EntityBackfillReport { return { ...planned.coverage, scanned: planned.docs.length, linkDocsMissing: planned.linkDocs.length, sidecarDocsMissing: new Set(planned.sidecars.flatMap((item) => item.docs.map((doc) => String(doc.metadata.source_doc_id)))).size, entityDocsPlanned: planned.sidecars.reduce((sum, item) => sum + item.docs.length, 0), models: planned.sidecars.map((item) => item.key) }; }
 function emptyReport(sqlite: Database, input: EntityBackfillOptions): EntityBackfillReport { return { ...readEntityCoverageStats(sqlite, input.tenantId ?? currentTenantId()), scanned: 0, linkDocsMissing: 0, sidecarDocsMissing: 0, entityDocsPlanned: 0, models: [] }; }
 function wroteNothing(applied: EntityBackfillApplied): boolean { return applied.docsRepaired === 0 && applied.linksWritten === 0 && applied.entityDocsWritten === 0; }

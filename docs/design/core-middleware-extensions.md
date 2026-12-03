@@ -1,6 +1,6 @@
 # Design: a small core, a middleware chain, and extensions (backend and frontend)
 
-Status: proposal, 2026-12-03. Phases 1 and 2 built the same day; the rest is not built yet.
+Status: proposal, 2026-12-03. Phases 1-3 built the same day; the rest is not built yet.
 
 The same three layers on both sides, with the same names, so a feature is one extension that brings its
 server part and its UI part together, and can be switched off as one thing.
@@ -129,7 +129,7 @@ export default defineExtension({
 ### Extensions today (phase 2, done 2026-12-03)
 
 - `src/extensions/define.ts`: `defineExtension({ name, what, depends?, off?, hooks?, jobs? })` and
-  `HookMap`, the list of hooks the core asks. One hook so far: `health.collect`.
+  `HookMap`, the list of hooks the core asks. Hooks: `health.collect`, `document.entities`, `query.entityKeys`.
 - `src/extensions/registry.ts`: on / off / failed and why; `invoke(hook)` runs every answer in dependency
   order inside a `hook.<name>/<extension>` span and contains a throw (the extension is marked failed, the
   request still answers); `startJobs` / `stopJobs`; `ORACLE_DISABLE_EXTENSION=<name>,...` (an extension
@@ -162,8 +162,12 @@ export default defineExtension({
 2. **Hooks + extension registry** (done 2026-12-03): `defineExtension`, `invoke` with spans,
    `/api/health -> extensions`, `ORACLE_DISABLE_EXTENSION`, first hook `health.collect`. `alter` waits for
    its first user (`search.candidates`, phase 3).
-3. **Thai NLP as the first extension**: move it into `src/extensions/thai-nlp/` with the manifest above.
-   Done when switching it off removes its job, hooks and health part, and the core tests still pass.
+3. **Thai NLP as the first extension** (done 2026-12-03): `src/extensions/thai-nlp/extension.ts` owns its
+   job, its health part and two hooks, `document.entities` and `query.entityKeys`. The search core and the
+   backfill workers ask the hooks instead of importing Thai code (`extraDocumentEntities`,
+   `extraQueryKeys` in `src/extensions/index.ts`). `ORACLE_DISABLE_EXTENSION=thai-nlp` takes all of it away
+   (tests/search/thai-extension-switch.test.ts). The Thai modules themselves stay in `src/nlp` and
+   `src/search`; moving the files is cosmetic and left out. `alter` is still not needed: both hooks add.
 4. **Jobs owned by the loader**: sleep consolidation, entity backfill and Thai NER on the shared job runner,
    with the option of a worker thread (entity coverage counting is the first one to move off the server thread).
 5. **Frontend registry and slots**: apps/all from a registry, `doc.sidebar` and `dashboard.cards` slots.

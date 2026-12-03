@@ -57,6 +57,11 @@ own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
 - `src/nlp/thai-entities.ts`, `src/workers/thai-ner.ts`: the NER cache and sweep.
 - `src/nlp/thai-chunks.ts`: sentence ends per long line, cached by the line's hash.
 - `src/search/thai-query-keys.ts`: Thai query words as entity keys.
+- `src/extensions/thai-nlp/extension.ts`: all of the above joins the server as one extension. It starts the
+  NER sweep, adds `entities.thaiNer` / `entities.thaiNlp` to `/api/health`, and answers two hooks the search
+  core asks: `document.entities` (names from the cache, for entity links and pointers) and
+  `query.entityKeys` (the Thai word n-grams). `ORACLE_DISABLE_EXTENSION=thai-nlp` switches all of it off;
+  Thai FTS word cuts stay, they are how Thai text is stored.
 
 ## What it is not
 

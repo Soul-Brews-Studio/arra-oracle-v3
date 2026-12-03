@@ -8,7 +8,7 @@
 import type { Database } from 'bun:sqlite';
 import { documentPointers, removeDocumentPointers, type PointerInput } from './pointer-index.ts';
 import { parseIds } from './pointer-ranking.ts';
-import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { extraDocumentEntities } from '../extensions/index.ts';
 
 export function replaceDocumentPointersBatch(sqlite: Database, tenantId: string | undefined, inputs: PointerInput[], replacedIds: Iterable<string> = []): void {
   if (inputs.length === 0) return;
@@ -18,7 +18,7 @@ export function replaceDocumentPointersBatch(sqlite: Database, tenantId: string 
     if (replaced.length > 0) removeDocumentPointers(sqlite, tenant, replaced);
     const adds = new Map<string, { kind: string; key: string; ids: Set<string> }>();
     for (const input of inputs) {
-      for (const p of documentPointers({ ...input, extraEntities: input.extraEntities ?? cachedThaiEntities(sqlite, input.documentId, input.content) })) {
+      for (const p of documentPointers({ ...input, extraEntities: input.extraEntities ?? extraDocumentEntities(sqlite, input.documentId, input.content) })) {
         const id = `${tenant}:${p.kind}:${p.key}`;
         const entry = adds.get(id) ?? { kind: p.kind, key: p.key, ids: new Set<string>() };
         entry.ids.add(input.documentId);

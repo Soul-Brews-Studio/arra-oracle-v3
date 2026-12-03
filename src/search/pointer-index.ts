@@ -7,8 +7,7 @@ import { expansionPhrasesForText } from './acronyms.ts';
 import { conceptValues, dateKeys, dateKeysFromText, parseIds, rankDocs } from './pointer-ranking.ts';
 import { hydratePointerDocs } from './pointer-hydrate.ts';
 import { entityKey } from './entity-ranking.ts';
-import { thaiQueryKeys } from './thai-query-keys.ts';
-import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
@@ -58,7 +57,7 @@ function replaceDocumentPointersUntraced(dbInput: OracleDbInput, input: PointerI
     removeDocumentPointers(db, tenantId, [input.documentId]);
     const now = Date.now();
     const raw = 'prepare' in dbInput ? dbInput : (dbInput as unknown as { $client?: Database }).$client;
-    const extraEntities = input.extraEntities ?? (raw ? cachedThaiEntities(raw, input.documentId, input.content) : []);
+    const extraEntities = input.extraEntities ?? (raw ? extraDocumentEntities(raw, input.documentId, input.content) : []);
     for (const item of documentPointers({ ...input, extraEntities })) {
       const id = pointerId(tenantId, item.kind, item.key);
       const existingRow = db.select({ docIds: schema.oraclePointerIndex.docIds })
@@ -146,7 +145,7 @@ export function queryPointers(query: string): Pointer[] {
     ...expansionPhrasesForText(query).map((expansion) => pointer('entity', expansion)),
     ...words.map((word) => pointer('entity', word)),
     ...dateKeysFromText(query).map((key) => ({ kind: 'date' as const, key, label: key })),
-  ]).slice(0, 24).concat(thaiQueryKeys(query).map((key) => pointer('entity', key))); // Thai: own quota, see thai-query-keys.ts
+  ]).slice(0, 24).concat(extraQueryKeys(query).map((key) => pointer('entity', key))); // extension keys (Thai): own quota
 }
 
 function lookupPointerRows(db: OracleDb, tenantId: string, keys: Pointer[]): PointerRow[] {

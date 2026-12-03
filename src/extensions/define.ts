@@ -8,6 +8,10 @@ type Env = Record<string, string | undefined>;
 export interface HookMap {
   /** One part of GET /api/health. Sections are merged one level deep, so two extensions can share `entities`. */
   'health.collect': () => Record<string, unknown>;
+  /** More entity names for one document, beyond what the core extracts (Thai NER: names from its cache). */
+  'document.entities': (sqlite: Database, documentId: string, content: string) => string[];
+  /** More entity keys for a search query (Thai: word n-grams, since Thai has no spaces). */
+  'query.entityKeys': (query: string) => string[];
 }
 export type HookName = keyof HookMap;
 

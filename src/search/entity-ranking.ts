@@ -7,8 +7,7 @@ import { extractEntities } from '../vector/entities.ts';
 import { expansionPhrasesForText } from './acronyms.ts';
 import { entityKey } from './entity-key.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
-import { cachedThaiEntities } from '../nlp/thai-entities.ts';
-import { thaiQueryKeys } from './thai-query-keys.ts';
+import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
 
 const ENTITY_BOOST_PER_MATCH = 0.08;
@@ -73,7 +72,7 @@ function toDb(input: OracleDbInput): OracleDb {
 function replaceEntityLinksUntraced(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
   const db = toDb(dbInput);
   const raw = ('prepare' in dbInput ? dbInput : (dbInput as unknown as { $client?: Database }).$client);
-  const extraEntities = input.extraEntities ?? (raw ? cachedThaiEntities(raw, input.documentId, input.content) : []);
+  const extraEntities = input.extraEntities ?? (raw ? extraDocumentEntities(raw, input.documentId, input.content) : []);
   const links = entityLinksForDocument({ ...input, extraEntities });
   const tenantId = input.tenantId?.trim() || 'default';
   try {
@@ -197,9 +196,9 @@ function entityKeysForQuery(query: string): string[] {
   for (const word of words) keys.add(entityKey(word));
   for (let i = 0; i < words.length - 1; i += 1) keys.add(entityKey(`${words[i]} ${words[i + 1]}`));
   // Thai has no spaces, so the word loop above sees a whole Thai run as one word and never finds an entity
-  // inside it. thaiQueryKeys adds the run's word n-grams (Intl.Segmenter: cheap, no model on the search path),
-  // which is how a query meets the entities the Thai NER worker linked (src/workers/thai-ner.ts).
-  return [...[...keys].filter(Boolean).slice(0, MAX_ENTITY_QUERY_KEYS), ...thaiQueryKeys(query).filter((k) => !keys.has(k))];
+  // inside it. The thai-nlp extension adds the run's word n-grams through the query.entityKeys hook
+  // (src/search/thai-query-keys.ts: Intl.Segmenter, cheap, no model on the search path).
+  return [...[...keys].filter(Boolean).slice(0, MAX_ENTITY_QUERY_KEYS), ...extraQueryKeys(query).filter((k) => !keys.has(k))];
 }
 
 function isMissingEntityTable(error: unknown): boolean {

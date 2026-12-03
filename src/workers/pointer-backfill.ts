@@ -30,7 +30,7 @@
 import type { Database } from 'bun:sqlite';
 import { documentPointers } from '../search/pointer-index.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
-import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { extraDocumentEntities } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
 
 export interface PointerBackfillOptions {
@@ -151,7 +151,7 @@ function runPointerBackfillUntraced(
         content,
         concepts: doc.concepts ?? undefined,
         timestamp: doc.updatedAt ?? undefined,
-        extraEntities: cachedThaiEntities(sqlite, doc.id, content),
+        extraEntities: extraDocumentEntities(sqlite, doc.id, content),
       });
       for (const item of pointers) {
         const id = `${tenantId}:${item.kind}:${item.key}`;
