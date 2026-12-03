@@ -105,7 +105,9 @@ function ftsSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('FTS healthy', 'database is unavailable');
   try {
     const docs = count('oracle_documents');
-    const indexed = count('oracle_fts');
+    // the FTS shadow table's rows (c0 index, 0042); COUNT(*) FROM oracle_fts walked every row's text:
+    // ~5 s per health call on a 3.8 GB hub, past the Studio's 5 s "server busy" limit.
+    const indexed = count('oracle_fts_content');
     const missing = Math.max(0, docs - indexed);
     const status = docs > 0 && indexed === 0 ? 'degraded' : 'healthy';
     return {

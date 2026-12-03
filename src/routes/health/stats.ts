@@ -54,12 +54,16 @@ function totalDocs(stats: Record<string, unknown>): number {
 function ftsIndexedCount(): number {
   const tenantId = statsTenant();
   if (!tenantId) {
-    return (sqlite.prepare('SELECT COUNT(*) AS count FROM oracle_fts').get() as { count: number }).count;
+    // the shadow table's row count, read from its c0 index, instead of walking every FTS row's text
+    return (sqlite.prepare('SELECT COUNT(*) AS count FROM oracle_fts_content').get() as { count: number }).count;
   }
+  // Walk the tenant's documents by index and probe the FTS id index (0042); never scan oracle_fts.
+  // The old JOIN with COALESCE(tenant_id, 'default') read every FTS row and its text: 3-9 s on a
+  // 3.8 GB hub (328k docs), on the main thread, on every Studio page load. Now 5 ms for 2,630 docs.
+  // tenant_id is NOT NULL DEFAULT 'default' (schema.ts), so a plain = can use idx_documents_tenant.
   return (sqlite.prepare(`
-    SELECT COUNT(*) AS count FROM oracle_fts f
-    JOIN oracle_documents d ON d.id = f.id
-    WHERE COALESCE(d.tenant_id, 'default') = ?
+    SELECT COUNT(*) AS count FROM oracle_documents d
+    WHERE d.tenant_id = ? AND EXISTS (SELECT 1 FROM oracle_fts_content c WHERE c.c0 = d.id)
   `).get(tenantId) as { count: number }).count;
 }
 
