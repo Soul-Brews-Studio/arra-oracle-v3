@@ -1,6 +1,6 @@
 # Design: a small core, a middleware chain, and extensions (backend and frontend)
 
-Status: proposal, 2026-12-03. Nothing here is built yet except what "Today" says exists.
+Status: proposal, 2026-12-03. Phase 1 built the same day; the rest is not built yet.
 
 The same three layers on both sides, with the same names, so a feature is one extension that brings its
 server part and its UI part together, and can be switched off as one thing.
@@ -84,12 +84,22 @@ server part and its UI part together, and can be switched off as one thing.
 
 ## Backend
 
-### Middleware as data
+### Middleware as data (phase 1, done 2026-12-03)
 
-`src/middleware/switches.ts` already holds the 23 entries with names and a `required` reason. Next step:
-each entry also carries `phase` (`fetch`, `request`, `beforeHandle`, `afterHandle`, `error`) and `make`, and
-`server.ts` builds the chain from the sorted list instead of 18 hand-written `.use()` lines. An extension's
-middleware joins the same list with `before`/`after` constraints, for example `before: 'etag'`.
+`MIDDLEWARE` in `src/middleware/switches.ts` is the one ordered list (25 entries: 5 fetch, 20 app), and its
+order is the chain order. `src/middleware/chain.ts` holds how to make each one (`APP_MAKERS`, `FETCH_WRAPS`)
+and builds both chains from the list: `useMiddlewareChain(app)` and `wrapFetchChain(app.fetch)`. `server.ts`
+has no hand-written middleware `.use()` line left (293 -> 248 lines). The two hooks it used to write inline
+are now named entries, both required: `api-token` and `cache-headers`.
+
+- A name with no maker, or a maker with no name, throws at load (`chainGaps()`).
+- `tests/server/middleware-chain.test.ts` pins the list order and the hook order createApp ends up with;
+  swapping `compress` and `etag` turns it red.
+- Same behaviour, checked: the hook order per lifecycle event and the status and headers of 11 requests
+  (CORS preflight, 413, bad tenant, gzip, SPA shell...) are identical before and after, except the two
+  inline hooks' new names.
+- Not done: a `phase` field per entry. The hook order test shows the phases already; it earns its place when
+  an extension adds middleware with `before`/`after` (phase 2).
 
 ### Extensions
 
@@ -132,8 +142,8 @@ export default defineExtension({
 
 ## Phases (one hour each)
 
-1. **Middleware as data**: phase + make in `switches.ts`, chain built from the list, same order, same
-   tests. Done when `server.ts` has no hand-written middleware `.use()` lines.
+1. **Middleware as data** (done 2026-12-03): chain built from the list, same order, order pinned by a
+   test. `server.ts` has no hand-written middleware `.use()` lines.
 2. **Hooks + extension registry**: `defineExtension`, `invoke`/`alter` with spans, `/api/health ->
    extensions`, `ORACLE_DISABLE_EXTENSION`. First hook: `health.collect` (health.ts stops importing every
    subsystem).

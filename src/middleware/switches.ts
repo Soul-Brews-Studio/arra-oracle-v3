@@ -2,6 +2,7 @@
 // The ones that keep tenants apart, check keys, cap bodies or turn errors into responses cannot be turned off;
 // asking for it is refused and said at startup. GET /api/health -> middleware lists what is on, what is off,
 // and what may be turned off, so an operator can see what the server is NOT doing.
+// The list order IS the chain order: src/middleware/chain.ts builds the chain from it (fetch layer first).
 import { Elysia } from 'elysia';
 export { createTelemetry } from '../telemetry/otel.ts'; // ORACLE_OTEL=1, see src/telemetry/otel.ts
 
@@ -31,6 +32,8 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'compress', layer: 'app', what: 'gzip/brotli of large responses' },
   { name: 'spa', layer: 'app', what: 'serves the Studio app shell to browsers' },
   { name: 'etag', layer: 'app', what: 'ETag and 304 Not Modified' },
+  { name: 'api-token', layer: 'app', what: 'API token check on protected /api paths', required: 'authentication' },
+  { name: 'cache-headers', layer: 'app', what: 'no-store and Referrer-Policy on every answer', required: 'private answers must not be cached' },
   { name: 'error', layer: 'app', what: 'turns thrown errors into JSON responses', required: 'error responses' },
 ];
 
