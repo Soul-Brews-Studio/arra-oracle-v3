@@ -12,6 +12,8 @@ import { currentTenantId } from '../middleware/tenant.ts';
 import type { HealthStatus, RegisteredVectorService } from './service-registry.ts';
 import { withYieldingTimeout } from '../util/yielding-timeout.ts';
 import { span } from '../telemetry/otel.ts';
+import { countDocumentStats, type DocumentStats } from '../db/document-stats.ts';
+import { backgroundCached, countOnWorker } from '../db/background-count.ts';
 
 export type VectorBackendEngine = {
   key: string;
@@ -199,30 +201,25 @@ export async function readVectorBackendHealth(): Promise<VectorBackendHealth> {
   };
 }
 
-// Counted on every /api/health call, synchronously. It opened a new connection and ran COUNT(DISTINCT id)
-// each time: 1.1-3.4 s cold on the 248k-doc test hub, holding the server thread. id is the primary key, so
-// COUNT(*) is the same number (5 ms on the tenant index); one read-only connection is kept, and the answer
-// is remembered for ORACLE_VECTOR_DOC_STATS_TTL_MS (10 s) per tenant.
-let docStatsDb: Database | undefined;
-const docStatsCache = new Map<string, { at: number; value: { docs?: number; lastIndexed?: string } }>();
+// Counted for every /api/health call. It opened a new connection and ran COUNT(DISTINCT id) each time, on the
+// server thread: 1.1-3.4 s cold on the 248k-doc test hub. Now src/db/document-stats.ts on the count worker,
+// remembered for ORACLE_VECTOR_DOC_STATS_TTL_MS (10 s) per tenant; `{}` (freshness unknown) until the first count.
+const docStatsCache = new Map<string, { at: number; value: DocumentStats; refreshing?: boolean }>();
 const DOC_STATS_TTL_MS = Number(process.env.ORACLE_VECTOR_DOC_STATS_TTL_MS ?? 10_000);
+let docStatsDb: Database | undefined;
 
-function readSourceDocumentStats(): { docs?: number; lastIndexed?: string } {
+function readSourceDocumentStats(): DocumentStats {
   const tenantId = currentTenantId();
-  const key = tenantId ?? '', now = Date.now(), hit = docStatsCache.get(key);
-  if (hit && now - hit.at < DOC_STATS_TTL_MS) return hit.value;
   try {
     docStatsDb ??= new Database(DB_PATH, { readonly: true });
-    const where = tenantId ? 'WHERE tenant_id = ?' : '';
-    const args = tenantId ? [tenantId] : [];
-    const docs = docStatsDb.query<{ docs: number }, string[]>(`SELECT COUNT(*) AS docs FROM oracle_documents ${where}`).get(...args)?.docs ?? 0;
-    const lastIndexed = docStatsDb.query<{ l: string | null }, string[]>(`SELECT MAX(indexed_at) AS l FROM oracle_documents ${where}`).get(...args)?.l;
-    const value = { docs, ...(lastIndexed && { lastIndexed }) };
-    docStatsCache.set(key, { at: now, value });
-    return value;
+    const db = docStatsDb;
+    return backgroundCached({
+      cache: docStatsCache, key: tenantId ?? '', ttlMs: DOC_STATS_TTL_MS, now: Date.now(), sqlite: db, pending: {},
+      countHere: () => countDocumentStats(db, tenantId),
+      countThere: () => countOnWorker<DocumentStats>('documentStats', db, tenantId),
+      wrap: (run) => span('vector.documentStats', run),
+    });
   } catch {
-    docStatsDb?.close();
-    docStatsDb = undefined;
     return {};
   }
 }

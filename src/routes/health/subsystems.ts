@@ -187,6 +187,7 @@ function mcpSubsystem(toolCount: number): HealthSubsystem {
 
 function entityCoverageSubsystem(stats: EntityCoverageStats): HealthSubsystem {
   if (stats.error) return degraded('entity sidecar coverage', `entity coverage unavailable: ${stats.error}`, { ...stats });
+  if (stats.counting) return healthy('entity sidecar coverage', 'entity coverage: first count since start still running', { ...stats });
   const percent = Number((stats.ratio * 100).toFixed(1));
   const detail = stats.docsIndexed === 0
     ? 'entity sidecar coverage ready; no indexed docs yet'

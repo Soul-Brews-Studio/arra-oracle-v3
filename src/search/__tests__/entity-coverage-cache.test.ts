@@ -1,25 +1,13 @@
-/** /api/health reads entity coverage through a one-minute cache that never recounts inside a request once known. */
+/** /api/health reads entity coverage through a one-minute cache per tenant. Here the count runs in place (no
+ *  worker); the worker rule is tests/db/background-count.test.ts, the worker itself tests/db/count-worker.test.ts. */
+process.env.ORACLE_COUNT_WORKER = '0';
 import { expect, test } from 'bun:test';
 import { cachedEntityCoverageStats } from '../entity-coverage.ts';
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
-
-test('inside the minute the same object; after it, the stale one now and a fresh one after the response', async () => {
+test('inside the minute the same object; after it, a fresh count', () => {
   const first = cachedEntityCoverageStats('cache-test', 1_000_000);
   expect(cachedEntityCoverageStats('cache-test', 1_000_000 + 59_000)).toBe(first);
-  expect(cachedEntityCoverageStats('cache-test', 1_000_000 + 61_000)).toBe(first); // no recount in the request
-  await tick();
-  expect(cachedEntityCoverageStats('cache-test', 1_000_000 + 62_000)).not.toBe(first);
-});
-
-test('a stale entry is recounted once, not once per request', async () => {
-  const first = cachedEntityCoverageStats('once-test', 2_000_000);
-  for (let i = 0; i < 5; i++) expect(cachedEntityCoverageStats('once-test', 2_000_000 + 61_000 + i)).toBe(first);
-  await tick();
-  const second = cachedEntityCoverageStats('once-test', 2_000_000 + 70_000);
-  expect(second).not.toBe(first);
-  await tick();
-  expect(cachedEntityCoverageStats('once-test', 2_000_000 + 70_001)).toBe(second);
+  expect(cachedEntityCoverageStats('cache-test', 1_000_000 + 61_000)).not.toBe(first);
 });
 
 test('tenants are cached apart', () => {
