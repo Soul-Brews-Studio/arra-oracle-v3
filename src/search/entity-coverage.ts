@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { sqlite as defaultSqlite } from '../db/index.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
-import { FTS_BY_ID } from './fts-lookup.ts';
+import { span } from '../telemetry/otel.ts';
 
 export type EntityCoverageStats = {
   docsIndexed: number;
@@ -34,22 +34,24 @@ export function readEntityCoverageStats(
   }
 }
 
+// Both counts start from oracle_fts_content and join documents by primary key. They used to join documents onto
+// FTS_BY_ID, a subquery that also selects every document's text, with COUNT(DISTINCT): on the 248k-document test
+// hub that took 3.7 s + 7.2 s cold for one tenant. Now 0.25 s + 0.7 s (fts ids are unique: one row per document).
 function indexedCount(sqlite: Database, tenantId?: string): number {
   const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
   return count(sqlite, `
-    SELECT COUNT(DISTINCT d.id) AS count
-    FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id
+    SELECT COUNT(*) AS count
+    FROM oracle_fts_content f JOIN oracle_documents d ON d.id = f.c0
     ${where}`, tenantId ? [tenantId] : []);
 }
 
 function linkedCount(sqlite: Database, tenantId?: string): number {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
+  const where = tenantId ? 'WHERE d.tenant_id = ? AND' : 'WHERE';
   return count(sqlite, `
-    SELECT COUNT(DISTINCT d.id) AS count
-    FROM oracle_documents d
-    JOIN ${FTS_BY_ID} f ON f.id = d.id
-    JOIN oracle_entity_links l ON l.document_id = d.id AND l.tenant_id = d.tenant_id
-    ${where}`, tenantId ? [tenantId] : []);
+    SELECT COUNT(*) AS count
+    FROM oracle_fts_content f JOIN oracle_documents d ON d.id = f.c0
+    ${where} EXISTS (SELECT 1 FROM oracle_entity_links l WHERE l.tenant_id = d.tenant_id AND l.document_id = d.id)`,
+    tenantId ? [tenantId] : []);
 }
 
 function stats(indexed: number, linked: number, checkedAt: string, tenantId?: string): EntityCoverageStats {
@@ -80,18 +82,26 @@ function round(value: number): number { return Number(value.toFixed(4)); }
 function message(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
 /**
- * The same numbers, remembered for a minute per tenant. On a 328k-document hub the two counts take
- * ~1.8 s, and /api/health ran them on every call: health alone took 2.3 s, so the Studio's 5 s check
- * read a busy server as "not responding" (2026-11-30). Coverage moves slowly; a minute is fine.
- * The backfill worker keeps calling readEntityCoverageStats directly — it needs the live numbers.
+ * The same numbers, remembered for a minute per tenant, and never recounted inside a request once known.
+ * /api/health reads coverage on every call; counting runs synchronously on the one server thread, so a
+ * recount in the request held every request with it (2.3 s on 2026-11-30; 17.7 s cold on the 248k-doc test
+ * hub, found with ORACLE_OTEL=1). Now: the first read counts; a stale entry is returned as is and recounted
+ * after the response, once per tenant at a time. Coverage moves slowly; a minute-old number is fine.
+ * The backfill worker keeps calling readEntityCoverageStats directly: it needs the live numbers.
  */
 const COVERAGE_TTL_MS = Number(process.env.ORACLE_ENTITY_COVERAGE_TTL_MS ?? 60_000);
-const coverageCache = new Map<string, { at: number; value: EntityCoverageStats }>();
+const coverageCache = new Map<string, { at: number; value: EntityCoverageStats; refreshing?: boolean }>();
 export function cachedEntityCoverageStats(tenantId = currentTenantId(), now = Date.now()): EntityCoverageStats {
   const key = tenantId ?? '';
   const hit = coverageCache.get(key);
-  if (hit && now - hit.at < COVERAGE_TTL_MS) return hit.value;
-  const value = readEntityCoverageStats(defaultSqlite, tenantId);
-  coverageCache.set(key, { at: now, value });
-  return value;
+  if (!hit) {
+    const value = readEntityCoverageStats(defaultSqlite, tenantId);
+    coverageCache.set(key, { at: now, value });
+    return value;
+  }
+  if (now - hit.at >= COVERAGE_TTL_MS && !hit.refreshing) {
+    hit.refreshing = true;
+    setTimeout(() => span('entityCoverage.refresh', () => coverageCache.set(key, { at: Date.now(), value: readEntityCoverageStats(defaultSqlite, tenantId) }), { tenant: key }), 0);
+  }
+  return hit.value;
 }
