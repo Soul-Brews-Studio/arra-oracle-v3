@@ -29,6 +29,7 @@ import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
+import { span } from '../telemetry/otel.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -76,7 +77,7 @@ function runFtsAll<T>(stmt: { all: (...args: any[]) => T[] }, args: unknown[]): 
  * Search Oracle knowledge base with hybrid search (FTS5 + Vector)
  * HTTP server can safely use the configured vector store (LanceDB by default) directly since it's not an MCP server
  */
-export async function handleSearch(
+async function handleSearchUntraced(
   query: string,
   type: string = 'all',
   limit: number = 10,
@@ -520,7 +521,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
 /**
  * Get database statistics
  */
-export function handleStats(dbPath: string) {
+function handleStatsUntraced(dbPath: string) {
   // Total documents using Drizzle
   const totalDocsResult = db.select({ count: sql<number>`count(*)` })
     .from(oracleDocuments)
@@ -833,3 +834,7 @@ export function handleSessionSummary(
 
   return { ok: true, source_file: file, learning_id: id };
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function handleSearch(...args: Parameters<typeof handleSearchUntraced>): ReturnType<typeof handleSearchUntraced> { return span('search.handleSearch', () => handleSearchUntraced(...args)); }
+export function handleStats(...args: Parameters<typeof handleStatsUntraced>): ReturnType<typeof handleStatsUntraced> { return span('stats.handleStats', () => handleStatsUntraced(...args)); }

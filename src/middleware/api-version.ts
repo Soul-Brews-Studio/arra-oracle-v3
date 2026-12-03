@@ -104,10 +104,10 @@ function redirectResponse(location: string, request: Request): Response {
 
 export function createApiVersionHeaderMiddleware() {
   return new Elysia({ name: 'api-version-header' })
-    .onAfterHandle({ as: 'global' }, ({ set }) => {
+    .onAfterHandle({ as: 'global' }, function apiVersionOnAfterHandle({ set }) {
       setVersionHeader(set);
     })
-    .onError({ as: 'global' }, ({ set }) => {
+    .onError({ as: 'global' }, function apiVersionOnError({ set }) {
       setVersionHeader(set);
     });
 }

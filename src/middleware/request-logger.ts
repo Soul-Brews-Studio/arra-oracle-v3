@@ -80,7 +80,7 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
   const log = options.log ?? ((entry: StructuredRequestLogEntry) => console.log(formatRequestLog(entry, format)));
 
   return new Elysia({ name: 'structured-request-logger' })
-    .onRequest(({ request, set }) => {
+    .onRequest(function requestLoggerOnRequest({ request, set }) {
       const correlationId = requestCorrelationId(request);
       const sandbox = sandboxLabel();
       meta.set(request, { startedAt: now(), correlationId, headers: redactHeaders(request.headers), sandbox });
@@ -92,7 +92,7 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
       set.headers['X-Correlation-Id'] = correlationId;
       set.headers[SANDBOX_LABEL_HEADER] = sandbox;
     })
-    .onAfterResponse({ as: 'global' }, ({ request, responseValue, set }) => {
+    .onAfterResponse({ as: 'global' }, function requestLoggerOnAfterResponse({ request, responseValue, set }) {
       const endedAt = now();
       const requestMeta = meta.get(request);
       const startedAt = requestMeta?.startedAt ?? endedAt;

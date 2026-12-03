@@ -8,6 +8,7 @@ import { linkableEntities, writeThaiEntities } from '../nlp/thai-entities.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { replaceEntityLinks } from '../search/entity-ranking.ts';
 import { moveThaiEntityPointers, storedThaiEntities } from '../nlp/thai-pointers.ts';
+import { span } from '../telemetry/otel.ts';
 
 type Env = Record<string, string | undefined>;
 type Doc = { id: string; tenantId: string; concepts: string; content: string; createdAt: number };
@@ -55,26 +56,26 @@ export function pendingThaiDocs(sqlite: Database, limit: number, scan = limit * 
   return out;
 }
 
-export async function runThaiNerSweep(sqlite: Database, input: ThaiNerOptions = {}): Promise<ThaiNerResult> {
+async function runThaiNerSweepUntraced(sqlite: Database, input: ThaiNerOptions = {}): Promise<ThaiNerResult> {
   const started = Date.now(), config = thaiNerConfig(input.env);
   const done = (r: Omit<ThaiNerResult, 'ms'>) => { status.lastRun = new Date(started).toISOString(); status.last = { ...r, ms: Date.now() - started }; return status.last; };
   if (!config.enabled && !input.force) return done({ enabled: false, scanned: 0, withEntities: 0, entities: 0 });
   try {
     const model = await (input.model ?? (() => getOpenThai(input.env)))();
     if (!model) return done({ enabled: true, scanned: 0, withEntities: 0, entities: 0, error: 'OpenThai model not installed (bun scripts/openthai-fetch.ts)' });
-    const docs = pendingThaiDocs(sqlite, input.limit ?? config.limit);
+    const docs = span('thaiNer.pending', () => pendingThaiDocs(sqlite, input.limit ?? config.limit));
     let withEntities = 0, entities = 0;
     for (let k = 0; k < docs.length; k += BATCH) {
       const batch = docs.slice(k, k + BATCH);
-      const found = await model.analyze(batch.map((d) => d.content.slice(0, MAX_CHARS)), { ner: true });
-      batch.forEach((doc, i) => {
+      const found = await span('thaiNer.model', () => model.analyze(batch.map((d) => d.content.slice(0, MAX_CHARS)), { ner: true }), { docs: batch.length });
+      span('thaiNer.write', () => batch.forEach((doc, i) => {
         const kept = linkableEntities(found[i].entities), before = storedThaiEntities(sqlite, doc.id);
         writeThaiEntities(sqlite, { documentId: doc.id, tenantId: doc.tenantId, content: doc.content, entities: kept });
         const input = { documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts };
         replaceEntityLinks(sqlite, input);
         moveThaiEntityPointers(sqlite, { documentId: doc.id, tenantId: doc.tenantId, before, after: kept.map((e) => e.text) }); // a Thai name also finds the doc
         if (kept.length) { withEntities++; entities += kept.length; }
-      });
+      }));
       await new Promise((resolve) => setTimeout(resolve, 0)); // let requests in between batches
     }
     return done({ enabled: true, scanned: docs.length, withEntities, entities });
@@ -100,3 +101,6 @@ export function createThaiNerWorker(sqlite: Database, input: ThaiNerOptions = {}
     stop() { if (timer) clearInterval(timer); timer = null; status.running = false; },
   };
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function runThaiNerSweep(...args: Parameters<typeof runThaiNerSweepUntraced>): ReturnType<typeof runThaiNerSweepUntraced> { return span('worker.thaiNer', () => runThaiNerSweepUntraced(...args)); }

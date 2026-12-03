@@ -31,6 +31,7 @@ import type { Database } from 'bun:sqlite';
 import { documentPointers } from '../search/pointer-index.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { span } from '../telemetry/otel.ts';
 
 export interface PointerBackfillOptions {
   /** Stop after this many documents. Undefined means the whole corpus. */
@@ -116,7 +117,7 @@ const STREAM_SQL = `
   FROM oracle_documents d
   JOIN ${FTS_BY_ID} f ON f.id = d.id`;
 
-export function runPointerBackfill(
+function runPointerBackfillUntraced(
   sqlite: Database,
   opts: PointerBackfillOptions = {},
 ): PointerBackfillResult {
@@ -233,3 +234,6 @@ function writeAccumulated(sqlite: Database, accumulated: Map<string, PointerAccu
     }
   })();
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function runPointerBackfill(...args: Parameters<typeof runPointerBackfillUntraced>): ReturnType<typeof runPointerBackfillUntraced> { return span('worker.pointerBackfill', () => runPointerBackfillUntraced(...args)); }

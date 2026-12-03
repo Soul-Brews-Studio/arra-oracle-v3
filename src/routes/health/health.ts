@@ -20,6 +20,7 @@ import { middlewareSwitches } from '../../middleware/switches.ts';
 import { thaiNlpStatus } from '../../nlp/openthai/index.ts';
 import { cachedEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
 import pkg from '../../../package.json' with { type: 'json' };
+import { span } from '../../telemetry/otel.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
@@ -131,26 +132,26 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
     }
 
     const uptimeSeconds = Number(options.uptimeSeconds?.() ?? process.uptime());
-    const dbStatus = await readDbStatus(options.dbPing);
-    const vector = await readVectorStatus(options.vectorHealth);
-    const pluginItems = await readPluginStatuses(options.pluginStatuses);
-    const vectorServer = await readSafeVectorServerHealth(options.vectorServerHealth);
-    const pluginCount = options.pluginCount ?? (pluginItems.length || installedPluginCount());
+    const dbStatus = await span('health.db', () => readDbStatus(options.dbPing));
+    const vector = await span('health.vector', () => readVectorStatus(options.vectorHealth));
+    const pluginItems = await span('health.plugins', () => readPluginStatuses(options.pluginStatuses));
+    const vectorServer = await span('health.vectorServer', () => readSafeVectorServerHealth(options.vectorServerHealth));
+    const pluginCount = options.pluginCount ?? (pluginItems.length || span('health.scanPlugins', () => installedPluginCount()));
     const pluginStatus = pluginItems.some((plugin) => plugin.status === 'degraded') ? 'degraded' : 'ok';
     const toolCount = mcpTools.length + (options.pluginMcpToolCount ?? 0);
     const vectorRuntime = options.vectorRuntime?.() ?? (options.vectorHealth
       ? { vectorMode: 'embedded' as const }
       : getVectorRuntimeStatus());
-    const embedderStatus = await readHealthEmbedderStatus(options);
+    const embedderStatus = await span('health.embedder', () => readHealthEmbedderStatus(options));
     const serviceUptime = Math.round(uptimeSeconds * 1000) / 1000;
     const vectorIsAvailable = embedderStatus.status === 'degraded' ? false : vectorAvailable(vectorRuntime, vector, vectorServer);
     const vectorStatus = vector.status === 'down' ? 'down' : embedderStatus.status === 'degraded' ? 'degraded' : vector.status;
-    const entityCoverage = options.entityCoverage?.() ?? cachedEntityCoverageStats();
-    const subsystems = await buildHealthSubsystems({
+    const entityCoverage = options.entityCoverage?.() ?? span('health.entityCoverage', () => cachedEntityCoverageStats());
+    const subsystems = await span('health.subsystems', () => buildHealthSubsystems({
       dbStatus, vector, vectorServer, vectorRuntime, pluginStatus, pluginCount,
       toolCount, uptimeSeconds: serviceUptime, embeddingProviders: options.embeddingProviders,
       embeddingProviderSelection: options.embeddingProviderSelection, embedderStatus, entityCoverage,
-    });
+    }));
     const healthStatus = rollupHealthStatus(subsystems);
 
     return {

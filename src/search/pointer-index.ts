@@ -9,6 +9,7 @@ import { hydratePointerDocs } from './pointer-hydrate.ts';
 import { entityKey } from './entity-ranking.ts';
 import { thaiQueryKeys } from './thai-query-keys.ts';
 import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { span } from '../telemetry/otel.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
 type OracleDbInput = OracleDb | Database;
@@ -50,7 +51,7 @@ export function documentPointers(input: PointerInput): Pointer[] {
   ]);
 }
 
-export function replaceDocumentPointers(dbInput: OracleDbInput, input: PointerInput): void {
+function replaceDocumentPointersUntraced(dbInput: OracleDbInput, input: PointerInput): void {
   try {
     const db = toDb(dbInput);
     const tenantId = input.tenantId?.trim() || 'default';
@@ -79,7 +80,7 @@ export function replaceDocumentPointers(dbInput: OracleDbInput, input: PointerIn
   }
 }
 
-export function removeDocumentPointers(dbInput: OracleDbInput, tenantId: string | undefined, documentIds: string[]): void {
+function removeDocumentPointersUntraced(dbInput: OracleDbInput, tenantId: string | undefined, documentIds: string[]): void {
   if (documentIds.length === 0) return;
   try {
     const db = toDb(dbInput);
@@ -111,7 +112,7 @@ export function removeDocumentPointers(dbInput: OracleDbInput, tenantId: string 
   }
 }
 
-export function queryPointerIndex(dbInput: OracleDbInput, options: PointerSearchOptions): PointerSearchResult[] {
+function queryPointerIndexUntraced(dbInput: OracleDbInput, options: PointerSearchOptions): PointerSearchResult[] {
   const db = toDb(dbInput);
   const limit = Math.max(1, Math.min(100, Math.trunc(options.limit ?? 10)));
   const tenantId = options.tenantId?.trim() || 'default';
@@ -175,3 +176,8 @@ function uniquePointers(items: Pointer[]): Pointer[] {
 function adjacent(words: string[]): string[] { return words.slice(0, -1).map((word, i) => `${word} ${words[i + 1]}`); }
 
 function missingPointerTable(error: unknown): boolean { return String(error instanceof Error ? error.message : error).includes('oracle_pointer_index'); }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function replaceDocumentPointers(...args: Parameters<typeof replaceDocumentPointersUntraced>): ReturnType<typeof replaceDocumentPointersUntraced> { return span('pointers.replace', () => replaceDocumentPointersUntraced(...args)); }
+export function removeDocumentPointers(...args: Parameters<typeof removeDocumentPointersUntraced>): ReturnType<typeof removeDocumentPointersUntraced> { return span('pointers.remove', () => removeDocumentPointersUntraced(...args)); }
+export function queryPointerIndex(...args: Parameters<typeof queryPointerIndexUntraced>): ReturnType<typeof queryPointerIndexUntraced> { return span('pointers.query', () => queryPointerIndexUntraced(...args)); }

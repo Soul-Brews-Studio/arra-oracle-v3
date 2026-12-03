@@ -94,7 +94,7 @@ export function createSpaMiddleware(options: SpaOptions = {}) {
   const distDir = options.distDir ?? resolveDistDir(options.env);
   const indexPath = join(distDir, 'index.html');
 
-  return new Elysia({ name: 'spa' }).onRequest(({ request }) => {
+  return new Elysia({ name: 'spa' }).onRequest(function spaOnRequest({ request }) {
     // A build may legitimately be absent (dev, CI, API-only deploys). Checked per
     // request rather than at construction so `bun run build` needs no restart.
     if (!existsSync(indexPath)) return;

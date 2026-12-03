@@ -43,7 +43,7 @@ import { createCompressMiddleware } from './middleware/compress.ts';
 import { createRequestDedupFetch } from './middleware/dedup.ts';
 import { createDbContextFetch } from './middleware/db-context.ts';
 import { createTenantFetch, createTenantMiddleware } from './middleware/tenant.ts';
-import { fetchLayer, logMiddlewareSwitches, mw } from './middleware/switches.ts';
+import { createTelemetry, fetchLayer, logMiddlewareSwitches, mw } from './middleware/switches.ts';
 import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { feedRoutes } from './routes/feed/index.ts';
@@ -124,7 +124,7 @@ function rootCounts(): { documents: number | null; ftsIndexed: number | null; in
 
 export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR, vectorUrl = VECTOR_URL }: CreateAppOptions) {
   const app = new Elysia()
-    .use(mw('request-logger', () => createRequestLoggingMiddleware()) as any)
+    .use(createTelemetry() as any).use(mw('request-logger', () => createRequestLoggingMiddleware()) as any) // telemetry first: it wraps every hook
     .use(mw('correlation', () => createCorrelationMiddleware()) as any)
     .use(mw('tenant', () => createTenantMiddleware()) as any)
     .use(mw('pna-preflight', () => createPrivateNetworkPreflightMiddleware()) as any)
@@ -141,11 +141,11 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
     .use(mw('compress', () => createCompressMiddleware()) as any)
     .use(mw('spa', () => createSpaMiddleware()) as any)
     .use(mw('etag', () => createEtagMiddleware()) as any)
-    .onBeforeHandle(({ request, set }) => {
+    .onBeforeHandle(function serverOnBeforeHandle({ request, set }) {
       const pathname = new URL(request.url).pathname;
       if (isApiPathProtected(pathname) && !isApiAuthorized(request)) { set.status = 401; return unauthorizedApiResponse(); }
     })
-    .onAfterHandle(({ set }) => {
+    .onAfterHandle(function serverOnAfterHandle({ set }) {
       set.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
       set.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin';
     })

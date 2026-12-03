@@ -7,6 +7,7 @@ import { logDocumentAccess } from '../../server/logging.ts';
 import type { SearchResponse } from '../../server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '../../search/query.ts';
 import { FTS_BY_ID, FTS_MATCH_CONTENT } from '../../search/fts-lookup.ts';
+import { span } from '../../telemetry/otel.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -25,7 +26,7 @@ function randomOffset(total: number): number {
   return Math.floor(Math.random() * total);
 }
 
-export function handleTenantSearch(query: string, type = 'all', limit = 10, offset = 0, asOfMs?: number): SearchRouteResponse | null {
+function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, offset = 0, asOfMs?: number): SearchRouteResponse | null {
   const tenantId = currentTenantId();
   if (!tenantId) return null;
 
@@ -169,3 +170,6 @@ export function handleTenantReflect(): Record<string, unknown> | null {
     fts_status: 'healthy',
   };
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function handleTenantSearch(...args: Parameters<typeof handleTenantSearchUntraced>): ReturnType<typeof handleTenantSearchUntraced> { return span('search.tenant', () => handleTenantSearchUntraced(...args)); }

@@ -151,19 +151,19 @@ function preflightResponse(request: Request, policy: CorsPolicy): Response {
 
 export function createCorsMiddleware(policy = parseCorsOrigins()) {
   return new Elysia({ name: 'cors' })
-    .onRequest(({ request }) => {
+    .onRequest(function corsOnRequest({ request }) {
       if (request.method === 'OPTIONS') return preflightResponse(request, policy);
     })
-    .onAfterHandle({ as: 'global' }, ({ request, set }) => {
+    .onAfterHandle({ as: 'global' }, function corsOnAfterHandle({ request, set }) {
       applyCorsHeaders(set.headers, request, policy);
     })
-    .onError({ as: 'global' }, ({ request, set }) => {
+    .onError({ as: 'global' }, function corsOnError({ request, set }) {
       applyCorsHeaders(set.headers, request, policy);
     });
 }
 
 export function createPrivateNetworkPreflightMiddleware(policy = parseCorsOrigins()) {
-  return new Elysia({ name: 'private-network-preflight' }).onRequest(({ request }) => {
+  return new Elysia({ name: 'private-network-preflight' }).onRequest(function corsOnRequest2({ request }) {
     if (request.method === 'OPTIONS' && wantsPrivateNetwork(request)) {
       return preflightResponse(request, policy);
     }

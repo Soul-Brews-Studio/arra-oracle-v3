@@ -9,6 +9,7 @@ import { entityKey } from './entity-key.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
 import { cachedThaiEntities } from '../nlp/thai-entities.ts';
 import { thaiQueryKeys } from './thai-query-keys.ts';
+import { span } from '../telemetry/otel.ts';
 
 const ENTITY_BOOST_PER_MATCH = 0.08;
 const ENTITY_BOOST_CAP = 0.24;
@@ -69,7 +70,7 @@ function toDb(input: OracleDbInput): OracleDb {
   return 'prepare' in input ? drizzle(input, { schema }) : input;
 }
 
-export function replaceEntityLinks(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
+function replaceEntityLinksUntraced(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
   const db = toDb(dbInput);
   const raw = ('prepare' in dbInput ? dbInput : (dbInput as unknown as { $client?: Database }).$client);
   const extraEntities = input.extraEntities ?? (raw ? cachedThaiEntities(raw, input.documentId, input.content) : []);
@@ -115,7 +116,7 @@ export function rerankByEntityLinks<T extends Rankable>(
     .map(({ __entityIndex, ...result }) => result as T & EntityRankFields);
 }
 
-export function entitySignalsForCandidates(
+function entitySignalsForCandidatesUntraced(
   dbInput: OracleDbInput,
   candidateIds: string[],
   query: string,
@@ -193,3 +194,7 @@ function entityKeysForQuery(query: string): string[] {
 function isMissingEntityTable(error: unknown): boolean {
   return String(error instanceof Error ? error.message : error).includes('no such table: oracle_entity_links');
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function replaceEntityLinks(...args: Parameters<typeof replaceEntityLinksUntraced>): ReturnType<typeof replaceEntityLinksUntraced> { return span('entities.replaceLinks', () => replaceEntityLinksUntraced(...args)); }
+export function entitySignalsForCandidates(...args: Parameters<typeof entitySignalsForCandidatesUntraced>): ReturnType<typeof entitySignalsForCandidatesUntraced> { return span('entities.rerankSignals', () => entitySignalsForCandidatesUntraced(...args)); }

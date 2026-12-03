@@ -3,6 +3,7 @@
 // asking for it is refused and said at startup. GET /api/health -> middleware lists what is on, what is off,
 // and what may be turned off, so an operator can see what the server is NOT doing.
 import { Elysia } from 'elysia';
+export { createTelemetry } from '../telemetry/otel.ts'; // ORACLE_OTEL=1, see src/telemetry/otel.ts
 
 type Layer = 'fetch' | 'app';
 type Entry = { name: string; layer: Layer; what: string; required?: string };

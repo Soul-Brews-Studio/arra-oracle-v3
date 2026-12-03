@@ -81,7 +81,7 @@ export function notAcceptableBody(accept: string | null) {
 
 export function createContentTypeMiddleware() {
   return new Elysia({ name: 'content-type-negotiation' })
-    .onBeforeHandle({ as: 'global' }, ({ request, set }) => {
+    .onBeforeHandle({ as: 'global' }, function contentTypeOnBeforeHandle({ request, set }) {
       if (request.method === 'OPTIONS' || skipsJsonContentNegotiation(request)) return;
       const accept = request.headers.get('accept');
       if (acceptsJson(accept)) return;
@@ -90,11 +90,11 @@ export function createContentTypeMiddleware() {
       setJsonContentType(set.headers);
       return notAcceptableBody(accept);
     })
-    .onAfterHandle({ as: 'global' }, ({ request, response, set }) => {
+    .onAfterHandle({ as: 'global' }, function contentTypeOnAfterHandle({ request, response, set }) {
       if (skipsJsonContentNegotiation(request) || responseHasContentType(response)) return;
       setJsonContentType(set.headers);
     })
-    .onError({ as: 'global' }, ({ set }) => {
+    .onError({ as: 'global' }, function contentTypeOnError({ set }) {
       setJsonContentType(set.headers);
     });
 }

@@ -64,7 +64,7 @@ export function createRateLimiterMiddleware(options: RateLimitOptions = {}) {
   const keyFor = options.key ?? clientRateLimitKey;
   const buckets = new Map<string, Bucket>();
 
-  return new Elysia({ name: 'rate-limiter' }).onBeforeHandle({ as: 'global' }, ({ request, set }) => {
+  return new Elysia({ name: 'rate-limiter' }).onBeforeHandle({ as: 'global' }, function rateLimiterOnBeforeHandle({ request, set }) {
     const rule = matchingRateLimitRule(request, rules);
     if (!rule) return;
 
