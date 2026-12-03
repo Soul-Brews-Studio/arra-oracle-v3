@@ -29,6 +29,7 @@ export function createTelemetry(env: Env = process.env): Elysia<any> {
   const { BatchSpanProcessor } = require('@opentelemetry/sdk-trace-base') as typeof import('@opentelemetry/sdk-trace-base');
   const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-http') as typeof import('@opentelemetry/exporter-trace-otlp-http');
   console.log(`Telemetry: OpenTelemetry on, service ${config.serviceName}, OTLP ${config.endpoint}`);
+  watchEventLoop(Number(env.ORACLE_OTEL_LOOP_BLOCK_MS ?? 100));
   return opentelemetry({
     serviceName: config.serviceName,
     spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter({ url: config.endpoint }))],
@@ -61,4 +62,25 @@ export function span<T>(name: string, fn: (span: Span) => T, attributes?: Attrib
     s.end();
     return result;
   });
+}
+
+/**
+ * One `eventLoop.blocked` span for every stall of the server thread longer than `thresholdMs`, placed where
+ * the stall happened. A request span shows a slow request; this shows the synchronous work that made every
+ * request slow at once (a full-table scan in a job, a sync file walk), which no request span contains.
+ * Timers cannot fire during a stall, so the stall is measured as how late a 50 ms tick arrives.
+ */
+let loopWatch: ReturnType<typeof setInterval> | undefined;
+export function watchEventLoop(thresholdMs = 100, tickMs = 50): () => void {
+  if (loopWatch) clearInterval(loopWatch);
+  let expected = performance.now() + tickMs;
+  loopWatch = setInterval(() => {
+    const now = performance.now(), late = now - expected;
+    expected = now + tickMs;
+    if (late < thresholdMs) return;
+    const end = Date.now();
+    tracer().startSpan('eventLoop.blocked', { startTime: end - late, attributes: { 'block.ms': Math.round(late) } }).end(end);
+  }, tickMs);
+  loopWatch.unref?.();
+  return () => { clearInterval(loopWatch); loopWatch = undefined; };
 }

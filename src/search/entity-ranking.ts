@@ -127,8 +127,10 @@ function entitySignalsForCandidatesUntraced(
   const keys = entityKeysForQuery(query);
   if (ids.length === 0 || keys.length === 0) return new Map();
   const linkMap = new Map<string, Map<string, LinkRow>>();
+  const owners = tenantId ? undefined : candidateTenants(db, ids);
   try {
     const rows = db.select({
+      tenantId: schema.oracleEntityLinks.tenantId,
       documentId: schema.oracleEntityLinks.documentId,
       entity: schema.oracleEntityLinks.entity,
       entityKey: schema.oracleEntityLinks.entityKey,
@@ -140,12 +142,14 @@ function entitySignalsForCandidatesUntraced(
           inArray(schema.oracleEntityLinks.documentId, ids),
           eq(schema.oracleEntityLinks.tenantId, tenantId),
         )
-        : and(
+        : and( // no tenant: the candidates' own tenants, so idx_entity_links_tenant_doc applies (else a 3.9M-row scan, 2.2 s)
+          inArray(schema.oracleEntityLinks.tenantId, owners!.size ? [...new Set(owners!.values())] : ['']),
           inArray(schema.oracleEntityLinks.entityKey, keys),
           inArray(schema.oracleEntityLinks.documentId, ids),
         ))
       .all();
     for (const row of rows) {
+      if (owners && owners.get(row.documentId) !== row.tenantId) continue; // a link under another tenant than its document's
       const docLinks = linkMap.get(row.documentId) ?? new Map<string, LinkRow>();
       docLinks.set(row.entityKey, row);
       linkMap.set(row.documentId, docLinks);
@@ -161,6 +165,13 @@ function entitySignalsForCandidatesUntraced(
     const total = matches.reduce((sum, match) => sum + Math.max(1, Number(match.weight) || 1), 0);
     return [id, { score: Math.min(1, total), matches: matches.map((match) => match.entity) }];
   }));
+}
+
+/** Each candidate document's tenant (by primary key): links are written under their document's tenant. */
+function candidateTenants(db: ReturnType<typeof toDb>, ids: string[]): Map<string, string> {
+  const rows = db.select({ id: schema.oracleDocuments.id, tenantId: schema.oracleDocuments.tenantId })
+    .from(schema.oracleDocuments).where(inArray(schema.oracleDocuments.id, ids)).all();
+  return new Map(rows.map((row) => [row.id, row.tenantId]));
 }
 
 function entityKeysForQuery(query: string): string[] {

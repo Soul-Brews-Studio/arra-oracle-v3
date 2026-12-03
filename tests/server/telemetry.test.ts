@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { context, trace, SpanStatusCode } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
-import { createTelemetry, otelConfig, span } from '../../src/telemetry/otel.ts';
+import { createTelemetry, otelConfig, span, watchEventLoop } from '../../src/telemetry/otel.ts';
 
 describe('telemetry switch', () => {
   test('off unless ORACLE_OTEL=1, with an OTLP endpoint that defaults to local', () => {
@@ -46,5 +46,17 @@ describe('span() with an SDK registered', () => {
     const done = exporter.getFinishedSpans();
     expect(done.map((s) => s.name).sort()).toEqual(['async-fail', 'sync-fail']);
     for (const s of done) expect(s.status.code).toBe(SpanStatusCode.ERROR);
+  });
+
+  test('a stall of the server thread becomes one eventLoop.blocked span of about its length', async () => {
+    exporter.reset();
+    const stop = watchEventLoop(100, 20);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    Bun.sleepSync(300); // a synchronous scan, as far as the event loop can tell
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    stop();
+    const blocked = exporter.getFinishedSpans().filter((s) => s.name === 'eventLoop.blocked');
+    expect(blocked.length).toBe(1);
+    expect(Number(blocked[0].attributes['block.ms'])).toBeGreaterThanOrEqual(250);
   });
 });
