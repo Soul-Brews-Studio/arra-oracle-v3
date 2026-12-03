@@ -34,3 +34,15 @@ test('forum off: GET /api/threads answers 404', async () => {
   const res = await createApp({ unifiedPlugins: runtime() }).handle(new Request('http://127.0.0.1/api/threads'));
   expect(res.status).toBe(404);
 });
+
+test('every route extension, switched off alone, takes away only its own routes', () => {
+  const all = paths({});
+  const owned = new Map<string, string[]>();
+  for (const e of BUILTIN_EXTENSIONS.filter((x) => x.routes)) {
+    const off = paths({ ORACLE_DISABLE_EXTENSION: e.name });
+    const gone = [...all].filter((p) => !off.has(p));
+    expect([e.name, gone.length > 0]).toEqual([e.name, true]);
+    expect([...off].every((p) => all.has(p))).toBe(true);
+    for (const p of gone) { expect([p, owned.get(p)]).toEqual([p, undefined]); owned.set(p, [e.name]); }
+  }
+});

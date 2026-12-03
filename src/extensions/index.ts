@@ -8,9 +8,18 @@ import schedule from './schedule/extension.ts';
 import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
 import type { Database } from 'bun:sqlite';
+import canvas from './canvas/extension.ts';
+import traces from './traces/extension.ts';
+import research from './research/extension.ts';
+import verify from './verify/extension.ts';
+import supersede from './supersede/extension.ts';
+import exportExtension from './export/extension.ts';
+import watcher from './watcher/extension.ts';
+import fleetLog from './fleet-log/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
-export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum, schedule];
+export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum, schedule,
+  canvas, traces, research, verify, supersede, exportExtension, watcher, fleetLog];
 
 let shared: ExtensionRegistry | null = null;
 /** The server's registry, made on first use so ORACLE_DISABLE_EXTENSION is read after the env is loaded. */

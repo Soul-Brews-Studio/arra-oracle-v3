@@ -31,7 +31,6 @@ import { logExtensions } from './extensions/registry.ts';
 import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { createHealthRoutes } from './routes/health/index.ts';
-import { createFleetLogRoutes } from './routes/fleet-log/index.ts';
 import { dashboardRoutes } from './routes/dashboard/index.ts';
 import { searchRoutes } from './routes/search/index.ts';
 import { askRoutes } from './routes/ask/index.ts';
@@ -39,10 +38,6 @@ import { vectorRoutes } from './routes/vector/index.ts';
 import { vectorConfigApiRoutes } from './routes/vector/config-api.ts';
 import { conceptsRoutes } from './routes/concepts/index.ts';
 import { knowledgeRoutes } from './routes/knowledge/index.ts';
-import { researchRoutes } from './routes/research/index.ts';
-import { verifyRoutes } from './routes/verify/index.ts';
-import { supersedeRoutes } from './routes/supersede/index.ts';
-import { tracesApi } from './routes/traces/index.ts';
 import { filesRouter } from './routes/files/index.ts';
 import { createPluginsRouter } from './routes/plugins/index.ts';
 import { sessionsRoutes } from './routes/sessions/index.ts';
@@ -51,11 +46,8 @@ import { vaultRoutes } from './routes/vault/index.ts';
 import { createMenuRoutes, menuItemsFromUnifiedPlugins } from './routes/menu/index.ts';
 import { createMcpRoutes, createMcpStreamableRoutes } from './routes/mcp/index.ts';
 import { metricsRoutes } from './routes/metrics/index.ts';
-import { exportRoutes } from './routes/export/index.ts';
 import { memoryRoutes } from './routes/memory/index.ts';
-import { canvasRoutes } from './routes/canvas/index.ts';
 import { tenantsRoutes } from './routes/tenants/index.ts';
-import { watcherRoutes } from './routes/watcher/index.ts';
 import { indexerRoutes } from './routes/indexer/index.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
@@ -141,7 +133,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, dashboardRoutes, searchRoutes, askRoutes, vectorRoutes, vectorConfigApiRoutes, conceptsRoutes, knowledgeRoutes, researchRoutes, verifyRoutes, supersedeRoutes, tracesApi, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), sessionsRoutes, oldStudioCompatRoutes, vaultRoutes, metricsRoutes, exportRoutes, memoryRoutes, canvasRoutes, tenantsRoutes, watcherRoutes, indexerRoutes, createFleetLogRoutes(), arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes() as RouteModule[])];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, dashboardRoutes, searchRoutes, askRoutes, vectorRoutes, vectorConfigApiRoutes, conceptsRoutes, knowledgeRoutes, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), sessionsRoutes, oldStudioCompatRoutes, vaultRoutes, metricsRoutes, memoryRoutes, tenantsRoutes, indexerRoutes, arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes() as RouteModule[])];
   return [...apiModules, createMcpRoutes({ runtimeRef }), createMcpStreamableRoutes(), createMenuRoutes(menuItemsFromUnifiedPlugins(unifiedPlugins.menu))];
 }
 

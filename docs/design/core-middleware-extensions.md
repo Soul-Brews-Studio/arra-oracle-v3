@@ -135,7 +135,7 @@ export default defineExtension({
   request still answers); `startJobs` / `stopJobs`; `ORACLE_DISABLE_EXTENSION=<name>,...` (an extension
   whose dependency is off is off too, with that reason).
 - Built-ins in `src/extensions/<name>/extension.ts`: `memory-consolidation`, `entity-backfill`,
-  `thai-nlp` (jobs and hooks), and `feed`, `forum`, `schedule` (routes, phase 6). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
+  `thai-nlp` (jobs and hooks), and 11 route extensions (phase 6). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
   imports any worker, and `health.ts` no longer imports their status functions.
 - `GET /api/health -> extensions` lists them; startup prints `Extensions: 3 on (...)`.
 - A part merges into the health answer one level deep and never overwrites a key the core wrote.
@@ -177,8 +177,11 @@ export default defineExtension({
 5. **Frontend registry and slots**: apps/all from a registry, `doc.sidebar` and `dashboard.cards` slots.
 6. **Route clusters as extensions** (started 2026-12-03): `forum`, `feed` and `schedule` are extensions with
    `routes`; the registry mounts them with the core routes, so the route set is identical with all on, and
-   `ORACLE_DISABLE_EXTENSION=forum` unmounts `/api/threads` and `/api/thread/*` (404). The other 30 clusters
-   follow the same three-line pattern (`src/extensions/forum/extension.ts`), a few at a time.
+   `ORACLE_DISABLE_EXTENSION=forum` unmounts `/api/threads` and `/api/thread/*` (404). Second batch the same
+   day: canvas, traces, research, verify, supersede, export, watcher, fleet-log (11 route extensions; route
+   set still identical; a test switches each off alone and checks it takes only its own routes). Left in
+   `server.ts`: the core (auth, settings, health, search, tenants, metrics, plugins, MCP, menu) and the
+   bigger features still to move (vector, memory, vault, indexer, sessions, ask, dashboard, compat, arra).
 
 ## Risks
 
