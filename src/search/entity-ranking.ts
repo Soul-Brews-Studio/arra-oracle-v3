@@ -7,6 +7,8 @@ import { extractEntities } from '../vector/entities.ts';
 import { expansionPhrasesForText } from './acronyms.ts';
 import { entityKey } from './entity-key.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
+import { cachedThaiEntities } from '../nlp/thai-entities.ts';
+import { thaiQueryKeys } from './thai-query-keys.ts';
 
 const ENTITY_BOOST_PER_MATCH = 0.08;
 const ENTITY_BOOST_CAP = 0.24;
@@ -39,11 +41,13 @@ export function entityLinksForDocument(input: {
   content: string;
   concepts?: unknown;
   now?: number;
+  /** More entities for this document: the Thai NER cache (replaceEntityLinks reads it when this is absent). */
+  extraEntities?: string[];
 }): EntityLinkRecord[] {
   const tenantId = input.tenantId?.trim() || 'default';
   const now = input.now ?? Date.now();
   const links = new Map<string, { entity: string; weight: number }>();
-  for (const entity of extractEntities(input.content, input.concepts)) {
+  for (const entity of [...extractEntities(input.content, input.concepts), ...(input.extraEntities ?? [])]) {
     const key = entityKey(entity);
     if (!key) continue;
     const existing = links.get(key);
@@ -67,7 +71,9 @@ function toDb(input: OracleDbInput): OracleDb {
 
 export function replaceEntityLinks(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
   const db = toDb(dbInput);
-  const links = entityLinksForDocument(input);
+  const raw = ('prepare' in dbInput ? dbInput : (dbInput as unknown as { $client?: Database }).$client);
+  const extraEntities = input.extraEntities ?? (raw ? cachedThaiEntities(raw, input.documentId, input.content) : []);
+  const links = entityLinksForDocument({ ...input, extraEntities });
   const tenantId = input.tenantId?.trim() || 'default';
   try {
     db.delete(schema.oracleEntityLinks)
@@ -178,7 +184,10 @@ function entityKeysForQuery(query: string): string[] {
     ?.map((word) => word.toLowerCase()).filter((word) => !QUERY_STOPWORDS.has(word)) ?? [];
   for (const word of words) keys.add(entityKey(word));
   for (let i = 0; i < words.length - 1; i += 1) keys.add(entityKey(`${words[i]} ${words[i + 1]}`));
-  return [...keys].filter(Boolean).slice(0, MAX_ENTITY_QUERY_KEYS);
+  // Thai has no spaces, so the word loop above sees a whole Thai run as one word and never finds an entity
+  // inside it. thaiQueryKeys adds the run's word n-grams (Intl.Segmenter: cheap, no model on the search path),
+  // which is how a query meets the entities the Thai NER worker linked (src/workers/thai-ner.ts).
+  return [...[...keys].filter(Boolean).slice(0, MAX_ENTITY_QUERY_KEYS), ...thaiQueryKeys(query).filter((k) => !keys.has(k))];
 }
 
 function isMissingEntityTable(error: unknown): boolean {

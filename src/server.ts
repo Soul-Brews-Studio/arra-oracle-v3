@@ -43,6 +43,7 @@ import { createCompressMiddleware } from './middleware/compress.ts';
 import { createRequestDedupFetch } from './middleware/dedup.ts';
 import { createDbContextFetch } from './middleware/db-context.ts';
 import { createTenantFetch, createTenantMiddleware } from './middleware/tenant.ts';
+import { fetchLayer, logMiddlewareSwitches, mw } from './middleware/switches.ts';
 import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { feedRoutes } from './routes/feed/index.ts';
@@ -78,6 +79,7 @@ import { indexerRoutes } from './routes/indexer/index.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
 import { createSleepConsolidationWorker } from './workers/sleep-consolidation.ts';
 import { createEntityBackfillWorker } from './workers/entity-backfill.ts';
+import { createThaiNerWorker } from './workers/thai-ner.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { createSpaMiddleware } from './middleware/spa.ts';
 import { simpleModeResponse } from './simple-mode.ts';
@@ -122,23 +124,23 @@ function rootCounts(): { documents: number | null; ftsIndexed: number | null; in
 
 export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR, vectorUrl = VECTOR_URL }: CreateAppOptions) {
   const app = new Elysia()
-    .use(createRequestLoggingMiddleware())
-    .use(createCorrelationMiddleware())
-    .use(createTenantMiddleware())
-    .use(createPrivateNetworkPreflightMiddleware())
-    .use(createCorsMiddleware())
-    .use(createApiVersionHeaderMiddleware())
-    .use(createSecurityHeadersMiddleware())
-    .use(createContentTypeMiddleware())
-    .use(createBodyLimitMiddleware())
-    .use(createApiKeyAuthMiddleware())
-    .use(createRateLimiterMiddleware())
-    .use(createMetricsLifecycle())
-    .use(swagger(createOpenApiSwaggerConfig(pkg.version)))
-    .use(createResponseFormatMiddleware())
-    .use(createCompressMiddleware())
-    .use(createSpaMiddleware())
-    .use(createEtagMiddleware())
+    .use(mw('request-logger', () => createRequestLoggingMiddleware()) as any)
+    .use(mw('correlation', () => createCorrelationMiddleware()) as any)
+    .use(mw('tenant', () => createTenantMiddleware()) as any)
+    .use(mw('pna-preflight', () => createPrivateNetworkPreflightMiddleware()) as any)
+    .use(mw('cors', () => createCorsMiddleware()) as any)
+    .use(mw('api-version-header', () => createApiVersionHeaderMiddleware()) as any)
+    .use(mw('security-headers', () => createSecurityHeadersMiddleware()) as any)
+    .use(mw('content-type', () => createContentTypeMiddleware()) as any)
+    .use(mw('body-limit', () => createBodyLimitMiddleware()) as any)
+    .use(mw('api-key-auth', () => createApiKeyAuthMiddleware()) as any)
+    .use(mw('rate-limiter', () => createRateLimiterMiddleware()) as any)
+    .use(mw('metrics', () => createMetricsLifecycle()) as any)
+    .use(mw('swagger', () => swagger(createOpenApiSwaggerConfig(pkg.version))) as any)
+    .use(mw('response-format', () => createResponseFormatMiddleware()) as any)
+    .use(mw('compress', () => createCompressMiddleware()) as any)
+    .use(mw('spa', () => createSpaMiddleware()) as any)
+    .use(mw('etag', () => createEtagMiddleware()) as any)
     .onBeforeHandle(({ request, set }) => {
       const pathname = new URL(request.url).pathname;
       if (isApiPathProtected(pathname) && !isApiAuthorized(request)) { set.status = 401; return unauthorizedApiResponse(); }
@@ -147,7 +149,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
       set.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
       set.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin';
     })
-    .use(createErrorMiddleware())
+    .use(mw('error', () => createErrorMiddleware()) as any)
     .use(gatewayPlugin(dataDir, vectorUrl || undefined))
     .get('/swagger', () => Response.redirect('/api/docs', 308), { detail: { hide: true } })
     .get('/swagger/json', () => Response.redirect('/api/docs/json', 308), { detail: { hide: true } })
@@ -223,10 +225,9 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
     writePidFile({ pid: process.pid, port: Number(PORT), startedAt: new Date().toISOString(), name: 'oracle-http' });
   }
   if (process.env.ORACLE_FILE_WATCHER !== '0') fileWatcherService.start();
-  const consolidationWorker = createSleepConsolidationWorker(sqlite);
-  const entityBackfillWorker = createEntityBackfillWorker(sqlite);
-  for (const worker of [consolidationWorker, entityBackfillWorker]) worker.start();
-  registerGracefulShutdown({ close: async () => { consolidationWorker.stop(); entityBackfillWorker.stop(); } });
+  const workers = [createSleepConsolidationWorker(sqlite), createEntityBackfillWorker(sqlite), createThaiNerWorker(sqlite)];
+  for (const worker of workers) worker.start();
+  registerGracefulShutdown({ close: async () => { for (const worker of workers) worker.stop(); } });
 
   const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
   const pluginWarn = (message: string) => console.warn(message);
@@ -241,7 +242,8 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const app = createApp({ unifiedPlugins, runtimeRef });
   await seedMenus(app, unifiedPlugins);
   await announceStartup(app, startupConfig);
-  const serverFetch = createRequestTimeoutFetch(createRequestDedupFetch(createApiVersionedFetch(createTenantFetch(createDbContextFetch((request: Request) => app.fetch(request))))));
+  logMiddlewareSwitches();
+  const serverFetch = fetchLayer('timeout', createRequestTimeoutFetch)(fetchLayer('dedup', createRequestDedupFetch)(createApiVersionedFetch(createTenantFetch(createDbContextFetch((request: Request) => app.fetch(request))))));
   return { port: Number(PORT), fetch: (raw, server) => { const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };
 }
 

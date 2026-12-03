@@ -1,0 +1,77 @@
+# Thai NLP (optional): OpenThai2.0-NLP-Core-Lite in Bun
+
+arra can run [OpenThai2.0-NLP-Core-Lite](https://huggingface.co/iapp/OpenThai2.0-NLP-Core-Lite)
+(iApp Technology; code Apache-2.0, model CC BY-SA 4.0) for two jobs its built-in Thai handling
+cannot do:
+
+| Switch | What it does | Where the model runs |
+|---|---|---|
+| `ORACLE_THAI_NER=1` | Finds people, organisations, places, facilities and laws in Thai documents and links documents by them (entity links + pointer index). A Thai query that names one finds and boosts those documents. | A background worker, every 10 min |
+| `ORACLE_THAI_CHUNKS=1` | Cuts long Thai lines into vector chunks between sentences instead of every 800 characters. | Before chunking, at index time |
+
+Both are off by default. Search never runs the model: the query side uses `Intl.Segmenter`.
+
+## Install
+
+```bash
+bun scripts/openthai-fetch.ts            # into ~/.arra/openthai, or --dir <path>
+export ORACLE_OPENTHAI_DIR=~/.arra/openthai   # only if not the default
+export ORACLE_THAI_NER=1                  # and/or ORACLE_THAI_CHUNKS=1
+```
+
+The script downloads the package's wheel from PyPI, checks its sha256 and every model file's sha256
+against the model's manifest, and installs `onnxruntime-node` beside it. Nothing is added to arra's
+own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
+
+`GET /api/health` shows `entities.thaiNlp` (installed, switches) and `entities.thaiNer` (last sweep).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ORACLE_OPENTHAI_DIR` | `~/.arra/openthai` | Model folder |
+| `ORACLE_THAI_NER_INTERVAL_MS` | 600000 | Time between NER sweeps |
+| `ORACLE_THAI_NER_LIMIT` | 200 | Documents per sweep (newest first) |
+
+## How it fits
+
+```
+ index time                              background (ORACLE_THAI_NER=1)
+ ----------                              ------------------------------
+ doc -> chunker --(ORACLE_THAI_CHUNKS)    thai-ner worker
+          |   reads oracle_thai_segments     | Thai docs with no cache, or re-indexed since
+          v                                  v
+       FTS + vectors                     OpenThai (own Worker thread)
+                                             | PERSON ORGANIZATION LOCATION FACILITY LAW,
+                                             | Thai letters only, title-less form too
+                                             v
+                                         oracle_thai_entities -> entity links + pointers
+ search time
+ -----------
+ query -> Intl.Segmenter word n-grams -> entity keys / pointers -> candidates + boost
+```
+
+- `src/nlp/openthai/`: the Bun port of the model's runtime (character graph, word cuts, tower,
+  sentence and NER heads, BIO decoding). On 417 vault texts it gave the same words, sentences,
+  clauses and entities as the Python package, at the same speed (4.4 s vs 4.5 s).
+- The model runs on its own thread (`worker-entry.ts`): onnxruntime-node's `run()` is synchronous,
+  and in the server thread a batch stalled every request for up to 572 ms. On the worker: 4 ms.
+- `src/nlp/thai-entities.ts`, `src/workers/thai-ner.ts`: the NER cache and sweep.
+- `src/nlp/thai-chunks.ts`: sentence ends per long line, cached by the line's hash.
+- `src/search/thai-query-keys.ts`: Thai query words as entity keys.
+
+## What it is not
+
+- **Not an embedding model.** The package has no embedding head. Its per-word states are trained
+  for tagging, not similarity. Vectors still come from the configured embedder.
+- **Not a better FTS tokenizer.** arra segments documents and queries the same way and searches a Thai
+  run as a phrase, so `Intl.Segmenter` cuts that look wrong (`บท|เรียน`) still match. Coarser cuts can
+  lose recall (`เรียน` no longer finds `บทเรียน`), and the model is about 230 times slower.
+- **Not tuned for tech notes.** The NER head was trained on Thai news. On a mixed Thai/English vault it
+  read `README` as a place and `serial.log` as an organisation, so only entities with Thai letters
+  are linked; arra's own extractor already links Latin names.
+
+## Upgrading: rebuild entity keys once
+
+`entityKey` used to drop Thai vowel and tone marks (`ดาวจรปัจจุบัน` was stored as `ดาวจรปจจบน`). It now
+keeps them, so pointer rows and entity links written before this change no longer match Thai queries.
+Rebuild them once after upgrading: `bun run pointers:backfill` (whole corpus, one pass). Entity links
+are rewritten as each document is re-indexed or swept by the NER worker.

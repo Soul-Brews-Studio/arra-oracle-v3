@@ -30,6 +30,7 @@
 import type { Database } from 'bun:sqlite';
 import { documentPointers } from '../search/pointer-index.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { cachedThaiEntities } from '../nlp/thai-entities.ts';
 
 export interface PointerBackfillOptions {
   /** Stop after this many documents. Undefined means the whole corpus. */
@@ -149,6 +150,7 @@ export function runPointerBackfill(
         content,
         concepts: doc.concepts ?? undefined,
         timestamp: doc.updatedAt ?? undefined,
+        extraEntities: cachedThaiEntities(sqlite, doc.id, content),
       });
       for (const item of pointers) {
         const id = `${tenantId}:${item.kind}:${item.key}`;

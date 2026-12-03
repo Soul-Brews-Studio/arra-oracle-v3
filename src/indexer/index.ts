@@ -38,7 +38,8 @@ import {
 import { yieldToEventLoop } from './storage.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { storeDocuments } from './storage.ts';
-import { chunkDocumentsForIndexing } from './chunker.ts';
+import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
+import { primeThaiSegments } from '../nlp/thai-chunks.ts';
 import { removeDocumentPointers } from '../search/pointer-index.ts';
 
 export interface IndexOptions {
@@ -126,6 +127,7 @@ export class OracleIndexer {
     if (tenantId && tenantId !== 'default') {
       for (const d of documents) if (!d.id.startsWith(`${tenantId}:`)) d.id = `${tenantId}:${d.id}`;
     }
+    await primeThaiSegments(this.sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
     const indexDocuments = chunkDocumentsForIndexing(documents);
     if (indexDocuments.length !== documents.length) {
       console.log(`Chunked ${documents.length} source documents into ${indexDocuments.length} index chunks`);

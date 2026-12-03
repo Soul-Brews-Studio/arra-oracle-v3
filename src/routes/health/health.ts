@@ -15,6 +15,9 @@ import { healthRollupStatus } from './rollup.ts';
 import { buildHealthSubsystems, drainingSubsystems, rollupHealthStatus, type EmbeddingProviderProbe, type EmbeddingProviderSelection } from './subsystems.ts';
 import { sleepConsolidationStatus } from '../../workers/sleep-consolidation.ts';
 import { entityBackfillStatus } from '../../workers/entity-backfill.ts';
+import { thaiNerStatus } from '../../workers/thai-ner.ts';
+import { middlewareSwitches } from '../../middleware/switches.ts';
+import { thaiNlpStatus } from '../../nlp/openthai/index.ts';
 import { cachedEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
 import pkg from '../../../package.json' with { type: 'json' };
 
@@ -175,8 +178,8 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
       vector,
       vectorServer,
       memory: { fanoutReranking: memoryConfidenceRerankConfig(), consolidationWorker: sleepConsolidationStatus() },
-      entities: { coverage: entityCoverage, backfillWorker: entityBackfillStatus() },
-      mcp: { toolCount },
+      entities: { coverage: entityCoverage, backfillWorker: entityBackfillStatus(), thaiNer: thaiNerStatus(), thaiNlp: thaiNlpStatus() },
+      mcp: { toolCount }, middleware: middlewareSwitches(),
       plugins: { count: pluginCount, status: pluginStatus, items: pluginItems },
       subsystems,
     };

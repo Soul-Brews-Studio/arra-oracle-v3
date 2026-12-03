@@ -11,7 +11,8 @@ import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { replaceEntityLinks } from '../search/entity-ranking.ts';
-import { chunkDocumentsForIndexing } from './chunker.ts';
+import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
+import { primeThaiSegments } from '../nlp/thai-chunks.ts';
 import type { PointerInput } from '../search/pointer-index.ts';
 import { replaceDocumentPointersBatch } from '../search/pointer-batch.ts';
 import type { VectorStoreAdapter } from '../vector/types.ts';
@@ -38,6 +39,7 @@ export async function storeDocuments(
 ): Promise<void> {
   const now = Date.now();
   const tenantId = opts.tenantId ?? tenantIdForWrite();
+  await primeThaiSegments(sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
   const storedDocuments = chunkDocumentsForIndexing(documents);
 
   // Prepare for vector store
