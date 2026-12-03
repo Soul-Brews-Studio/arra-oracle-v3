@@ -57,6 +57,13 @@ const rows = span('vault.scan', () => scanVault(dir), { dir });
 It does not use the plugin's `record()`, which ends its span twice from 1.4.7 on
 (elysiajs/opentelemetry#88, still open).
 
+## Stalls of the server thread
+
+With tracing on, a 50 ms tick records an `eventLoop.blocked` span for every stall of the server thread longer
+than `ORACLE_OTEL_LOOP_BLOCK_MS` (100 ms), placed where it happened, with `block.ms`. Overlay it on the other
+spans of that moment to see what did it. On the test hub this found the counts behind `/api/health`
+(6-15 s per stall). They now run on `src/db/count-worker.ts`: `/api/health` p95 0.71 s -> 0.13 s.
+
 ## Reading a trace
 
 A slow request whose `Handle` span has no slow child is waiting on something that is not traced.
