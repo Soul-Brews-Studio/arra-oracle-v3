@@ -135,7 +135,7 @@ export default defineExtension({
   request still answers); `startJobs` / `stopJobs`; `ORACLE_DISABLE_EXTENSION=<name>,...` (an extension
   whose dependency is off is off too, with that reason).
 - Built-ins in `src/extensions/<name>/extension.ts`: `memory-consolidation`, `entity-backfill`,
-  `thai-nlp` (jobs and hooks), and 17 route extensions (phase 6). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
+  `thai-nlp` (jobs and hooks), and 21 route extensions (phase 6). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
   imports any worker, and `health.ts` no longer imports their status functions.
 - `GET /api/health -> extensions` lists them; startup prints `Extensions: 3 on (...)`.
 - A part merges into the health answer one level deep and never overwrites a key the core wrote.
@@ -180,9 +180,10 @@ export default defineExtension({
    `ORACLE_DISABLE_EXTENSION=forum` unmounts `/api/threads` and `/api/thread/*` (404). Second batch the same
    day: canvas, traces, research, verify, supersede, export, watcher, fleet-log (11 route extensions; route
    set still identical; a test switches each off alone and checks it takes only its own routes). Left in
-   `server.ts`: the core (auth, settings, health, search, tenants, metrics, plugins, MCP, menu) and the
-   bigger features still to move (vector, memory, vault, indexer, arra). Batch 3: concepts, knowledge,
-   sessions, dashboard, ask, old-studio-compat (17 route extensions, 20 in all). A route extension
+   `server.ts`: the core (auth, settings, health, search, tenants, metrics, plugins, MCP, menu, files) and the
+   hub mount (arra, hub, instructions), which the hub door depends on. Batch 3: concepts, knowledge,
+   sessions, dashboard, ask, old-studio-compat. Batch 4: vector, memory, vault, indexer (21 route
+   extensions, 24 in all). A route extension
    `require()`s its route module inside `routes()`: search and the CLI import the registry for its hooks,
    and loading route modules there made an import cycle (watcher route -> file-watcher service).
 

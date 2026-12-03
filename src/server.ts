@@ -32,17 +32,12 @@ import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { createHealthRoutes } from './routes/health/index.ts';
 import { searchRoutes } from './routes/search/index.ts';
-import { vectorRoutes } from './routes/vector/index.ts';
-import { vectorConfigApiRoutes } from './routes/vector/config-api.ts';
 import { filesRouter } from './routes/files/index.ts';
 import { createPluginsRouter } from './routes/plugins/index.ts';
-import { vaultRoutes } from './routes/vault/index.ts';
 import { createMenuRoutes, menuItemsFromUnifiedPlugins } from './routes/menu/index.ts';
 import { createMcpRoutes, createMcpStreamableRoutes } from './routes/mcp/index.ts';
 import { metricsRoutes } from './routes/metrics/index.ts';
-import { memoryRoutes } from './routes/memory/index.ts';
 import { tenantsRoutes } from './routes/tenants/index.ts';
-import { indexerRoutes } from './routes/indexer/index.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
@@ -127,7 +122,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, searchRoutes, vectorRoutes, vectorConfigApiRoutes, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), vaultRoutes, metricsRoutes, memoryRoutes, tenantsRoutes, indexerRoutes, arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes() as RouteModule[])];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, searchRoutes, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes() as RouteModule[])];
   return [...apiModules, createMcpRoutes({ runtimeRef }), createMcpStreamableRoutes(), createMenuRoutes(menuItemsFromUnifiedPlugins(unifiedPlugins.menu))];
 }
 
