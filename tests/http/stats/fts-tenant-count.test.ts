@@ -13,7 +13,7 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'hub.db');
 
 const dbMod = await import('../../../src/db/index.ts');
-const { createStatsEndpoint } = await import('../../../src/routes/health/stats.ts');
+const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
 dbMod.resetDefaultDatabaseForTests(join(root, 'hub.db'));
 
 function insertDoc(id: string, tenantId: string, withFts: boolean) {
@@ -42,7 +42,7 @@ test('hub stats count only the default tenant in FTS, and say what is missing', 
   insertDoc('neo-3', 'neo', true);
 
   const vectorStats = async () => ({ vector: { enabled: true, count: 0, collection: 'c' } });
-  const app = new Elysia({ prefix: '/api' }).use(createStatsEndpoint({ vectorStats, embedderRuntime: async () => ({ status: 'ok', provider: 'test' }) as never }));
+  const app = new Elysia().use(statsRoute.with({ vectorStats, embedderRuntime: async () => ({ status: 'ok', provider: 'test' }) as never }));
   const body = await (await app.handle(new Request('http://local/api/stats'))).json() as Record<string, any>;
 
   expect(body.total_docs ?? body.total).toBe(3);

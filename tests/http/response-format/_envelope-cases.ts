@@ -8,11 +8,11 @@
  */
 import { Elysia } from 'elysia';
 import { createResponseFormatMiddleware } from '../../../src/middleware/response-format.ts';
-import { createDeepHealthEndpoint } from '../../../src/routes/health/deep.ts';
-import { createStatsEndpoint } from '../../../src/routes/health/stats.ts';
-import { createOraclesEndpoint } from '../../../src/routes/health/oracles.ts';
-import { createThorOracleEndpoint } from '../../../src/routes/health/thor.ts';
-import { createOracleProfilesEndpoint } from '../../../src/routes/profile/index.ts';
+import deepHealthRoute from '../../../src/routes/health/deep.ts';
+import statsRoute from '../../../src/routes/health/stats.ts';
+import oraclesRoute from '../../../src/routes/health/oracles.ts';
+import thorRoute from '../../../src/routes/health/thor.ts';
+import profileRoutes from '../../../src/routes/profile/routes.gen.ts';
 import { createMenuEndpoint } from '../../../src/routes/menu/menu.ts';
 import { createCustomMenuRoutes } from '../../../src/routes/menu/custom.ts';
 import { createMetricsRoutes, createMetricsTracker } from '../../../src/routes/metrics/metrics.ts';
@@ -69,12 +69,12 @@ function fixedTracker() {
 }
 
 export const envelopeCases: EnvelopeCase[] = [
-  { where: 'health/thor.ts:7', method: 'GET', path: '/api/oracles/thor', build: () => createThorOracleEndpoint() },
-  { where: 'health/stats.ts:100', method: 'GET', path: '/api/stats', build: () => createStatsEndpoint(statsOptions) },
-  { where: 'health/deep.ts:135', method: 'GET', path: '/api/health/deep', build: () => createDeepHealthEndpoint(deepOptions) },
-  { where: 'health/oracles.ts:118', method: 'GET', path: '/api/oracles', build: () => createOraclesEndpoint() },
-  { where: 'profile/index.ts:54', method: 'GET', path: '/api/oracles/profiles', build: () => createOracleProfilesEndpoint() },
-  { where: 'profile/index.ts:67', method: 'GET', path: '/api/oracles/profiles/thor', build: () => createOracleProfilesEndpoint() },
+  { where: 'health/thor.ts', method: 'GET', path: '/api/oracles/thor', build: () => thorRoute, selfPrefixed: true },
+  { where: 'health/stats.ts', method: 'GET', path: '/api/stats', build: () => statsRoute.with(statsOptions), selfPrefixed: true },
+  { where: 'health/deep.ts', method: 'GET', path: '/api/health/deep', build: () => deepHealthRoute.with(deepOptions), selfPrefixed: true },
+  { where: 'health/oracles.ts', method: 'GET', path: '/api/oracles', build: () => oraclesRoute, selfPrefixed: true },
+  { where: 'profile/profiles-list.ts', method: 'GET', path: '/api/oracles/profiles', build: () => profileRoutes, selfPrefixed: true },
+  { where: 'profile/profile-get.ts', method: 'GET', path: '/api/oracles/profiles/thor', build: () => profileRoutes, selfPrefixed: true },
   { where: 'menu/menu.ts:37', method: 'GET', path: '/api/menu/source', build: () => createMenuEndpoint() },
   { where: 'menu/menu.ts:51', method: 'POST', path: '/api/menu/reload', build: () => createMenuEndpoint() },
   { where: 'menu/custom.ts:37', method: 'GET', path: '/api/menu/custom', build: () => createCustomMenuRoutes() },

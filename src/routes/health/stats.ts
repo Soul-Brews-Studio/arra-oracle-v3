@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { DB_PATH } from '../../config.ts';
 import { isDbLockError, sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
@@ -10,6 +10,7 @@ import { statsTenant, tenantStats } from './tenant-stats.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { parseSpace, type Space } from '../../arra/space.ts';
 import { currentVaultReport } from '../../vault/report.ts';
+import { route } from '../route.ts';
 
 type VectorStats = Awaited<ReturnType<typeof handleVectorStats>>;
 type StatsEndpointOptions = { vectorStats?: () => Promise<VectorStats>; embedderRuntime?: () => Promise<EmbedderRuntimeStatus>; cache?: StatsCache<any> };
@@ -85,7 +86,7 @@ function vectorStatus(stats: VectorStats): VectorStatus {
   return enabled === engines.length ? 'ok' : enabled === 0 ? 'down' : 'degraded';
 }
 
-export function createStatsEndpoint(options: StatsEndpointOptions = {}) {
+export default route('GET /api/stats', (app, path, options: StatsEndpointOptions = {}) => {
   const readVectorStats = options.vectorStats ?? handleVectorStats;
   // Short TTL + in-flight collapsing. Every field below is a live probe, the
   // Studio calls this on each page load, and the server is single-threaded.
@@ -97,7 +98,7 @@ export function createStatsEndpoint(options: StatsEndpointOptions = {}) {
     if (!c) { c = tenant === 'default' && options.cache ? options.cache : createStatsCache<any>(); caches.set(tenant, c); }
     return c;
   };
-  return new Elysia().get('/stats', async ({ query }): Promise<any> => {
+  return app.get(path, async ({ query }): Promise<any> => {
     // ?space= (Studio space switcher, #3110): the document counts for that space only. Without it
     // the Overview cards showed every space's total whatever was picked.
     const space = parseSpaceOrNull((query as { space?: string })?.space);
@@ -135,7 +136,7 @@ export function createStatsEndpoint(options: StatsEndpointOptions = {}) {
       throw err;
     }
   }); }
-}
+});
 
 function parseSpaceOrNull(raw: string | undefined): Space | null {
   try { return parseSpace(raw); } catch { return null; }

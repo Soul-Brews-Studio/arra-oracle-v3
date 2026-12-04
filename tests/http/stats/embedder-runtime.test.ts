@@ -11,8 +11,8 @@ const root = mkdtempSync(join(tmpdir(), 'embedder-runtime-'));
 process.env.ORACLE_DATA_DIR = root;
 
 const dbMod = await import('../../../src/db/index.ts');
-const { createHealthEndpoint } = await import('../../../src/routes/health/health.ts');
-const { createStatsEndpoint } = await import('../../../src/routes/health/stats.ts');
+const { default: healthRoute } = await import('../../../src/routes/health/health.ts');
+const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
 const {
   clearEmbedderRuntimeStatusForTests,
   observeEmbeddingProvider,
@@ -37,9 +37,9 @@ function resetDb(name: string) {
 }
 
 function app() {
-  return new Elysia({ prefix: '/api' })
-    .use(createStatsEndpoint({ vectorStats }))
-    .use(createHealthEndpoint({
+  return new Elysia()
+    .use(statsRoute.with({ vectorStats }))
+    .use(healthRoute.with({
       vectorHealth,
       vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' as const }),
       vectorRuntime: () => ({ vectorMode: 'embedded' as const }),

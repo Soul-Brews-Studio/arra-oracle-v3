@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 test('GET /api/health exposes entity sidecar coverage ratio and worker gate', async () => {
   const previous = process.env.ORACLE_ENTITY_BACKFILL;

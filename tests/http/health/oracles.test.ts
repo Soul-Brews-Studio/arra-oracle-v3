@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
+import profileRoutes from '../../../src/routes/profile/routes.gen.ts';
 import {
   db,
   forumMessages,
@@ -108,9 +109,7 @@ test('GET /api/oracles/thor exposes the dev-research Stormforge profile', async 
 
 
 test('GET /api/oracles/profiles lists Thor from the registry', async () => {
-  const app = createHealthRoutes({
-    vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: '2026-06-16T00:00:00.000Z' }),
-  });
+  const app = profileRoutes;
   const res = await app.handle(new Request('http://local/api/oracles/profiles'));
   const body = await res.json() as Record<string, any>;
 
@@ -121,9 +120,7 @@ test('GET /api/oracles/profiles lists Thor from the registry', async () => {
 });
 
 test('GET /api/oracles/profiles/:slug reads Thor by slug or id', async () => {
-  const app = createHealthRoutes({
-    vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: '2026-06-16T00:00:00.000Z' }),
-  });
+  const app = profileRoutes;
   const res = await app.handle(new Request('http://local/api/oracles/profiles/thor-oracle'));
   const body = await res.json() as Record<string, any>;
 

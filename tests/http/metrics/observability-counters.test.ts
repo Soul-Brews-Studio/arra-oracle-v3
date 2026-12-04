@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 import {
   createMetricsLifecycle,
   createMetricsTracker,

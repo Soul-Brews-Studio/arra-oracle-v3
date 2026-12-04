@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 test('GET /api/health reports vector check failures as down status', async () => {
   const app = createHealthRoutes({

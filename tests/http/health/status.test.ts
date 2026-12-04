@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { DB_PATH } from '../../../src/config.ts';
 import { mcpTools } from '../../../src/tools/mcp-manifest.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 test('GET /api/health reports uptime, DB, vector, MCP, and plugin status', async () => {
   const previous = saveEmbedderEnv();

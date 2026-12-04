@@ -1,7 +1,7 @@
 // GET /api/health lists the extensions (on / off / failed and why), and each extension adds its own part:
 // switching thai-nlp off takes entities.thaiNer and entities.thaiNlp out, the core parts stay.
 import { expect, test } from 'bun:test';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 import { BUILTIN_EXTENSIONS } from '../../../src/extensions/index.ts';
 import { createExtensionRegistry } from '../../../src/extensions/registry.ts';
 

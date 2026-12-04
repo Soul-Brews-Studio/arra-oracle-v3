@@ -6,6 +6,7 @@
 //   PATCH  /api/thread/:id/status  thread-status.ts
 //   GET    /api/threads            threads-list.ts
 import { Elysia } from 'elysia';
+import type { RouteOptions } from '../route.ts';
 import r0 from './thread-create.ts';
 import r1 from './thread-get.ts';
 import r2 from './thread-status.ts';
@@ -17,6 +18,18 @@ export const ROUTES = [
   { spec: 'PATCH /api/thread/:id/status', file: 'thread-status.ts' },
   { spec: 'GET /api/threads', file: 'threads-list.ts' },
 ] as const;
+
+/** What the routes here take, together (each route reads its own part). */
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3>;
+
+/** The routes again, built with these options (tests, server state). */
+export function createRoutes(options = {} as Options) {
+  return new Elysia()
+    .use(r0.with(options))
+    .use(r1.with(options))
+    .use(r2.with(options))
+    .use(r3.with(options));
+}
 
 export default new Elysia()
   .use(r0)

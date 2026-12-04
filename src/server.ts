@@ -31,7 +31,8 @@ import { EXTENSION_ROUTES } from './extensions/routes.ts';
 import { logExtensions } from './extensions/registry.ts';
 import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
-import { createHealthRoutes } from './routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from './routes/health/routes.gen.ts';
+import profileRoutes from './routes/profile/routes.gen.ts';
 import { searchRoutes } from './routes/search/index.ts';
 import { filesRouter } from './routes/files/index.ts';
 import { createPluginsRouter } from './routes/plugins/index.ts';
@@ -123,7 +124,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, searchRoutes, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
   return [...apiModules, createMcpRoutes({ runtimeRef }), createMcpStreamableRoutes(), createMenuRoutes(menuItemsFromUnifiedPlugins(unifiedPlugins.menu))];
 }
 

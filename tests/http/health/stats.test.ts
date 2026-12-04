@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
-import { createStatsEndpoint } from '../../../src/routes/health/stats.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
+import statsRoute from '../../../src/routes/health/stats.ts';
 import { clearEmbedderRuntimeStatusForTests, setEmbedderRuntimeStatus } from '../../../src/vector/embedder-config.ts';
 import { db, getSetting, oracleDocuments, setSetting, settings } from '../../../src/db/index.ts';
 
@@ -50,7 +50,7 @@ test('GET /api/stats surfaces degraded embedder reason', async () => {
     reason: 'ECONNREFUSED 127.0.0.1:11434', checkedAt: 'now',
   });
   try {
-    const app = new Elysia({ prefix: '/api' }).use(createStatsEndpoint({
+    const app = new Elysia().use(statsRoute.with({
       vectorStats: async () => ({ vector: { enabled: true, count: 0, collection: 'oracle_knowledge' }, vectors: [] }),
     }));
     const body = await (await app.handle(new Request('http://local/api/stats'))).json() as Record<string, any>;

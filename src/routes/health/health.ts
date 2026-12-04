@@ -1,4 +1,3 @@
-import { Elysia } from 'elysia';
 import { DB_PATH, PORT } from '../../config.ts';
 import { MCP_SERVER_NAME } from '../../const.ts';
 import { sqlite } from '../../db/index.ts';
@@ -19,6 +18,7 @@ import pkg from '../../../package.json' with { type: 'json' };
 import { span } from '../../telemetry/otel.ts';
 import { extensions as sharedExtensions } from '../../extensions/index.ts';
 import { mergeSections, type ExtensionRegistry } from '../../extensions/registry.ts';
+import { route } from '../route.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
@@ -119,8 +119,8 @@ function installedPluginCount(): number {
   catch { return 0; }
 }
 
-export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
-  return new Elysia().get('/health', async () => {
+export default route('GET /api/health', (app, path, options: HealthEndpointOptions = {}) => {
+  return app.get(path, async () => {
     if (options.isDraining?.()) {
       const healthStatus = 'down';
       return {
@@ -195,6 +195,4 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
       summary: 'Server liveness, dependencies, and runtime counts',
     },
   });
-}
-
-export const healthEndpoint = createHealthEndpoint();
+});

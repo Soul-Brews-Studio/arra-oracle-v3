@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { authRoutes } from '../../../src/routes/auth/index.ts';
 import { updateSettingsRoute } from '../../../src/routes/settings/update.ts';
 import { createFeedRoute } from '../../../src/routes/feed/create.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 import { dashboardRoutes } from '../../../src/routes/dashboard/index.ts';
 import { searchRoutes } from '../../../src/routes/search/index.ts';
 import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';

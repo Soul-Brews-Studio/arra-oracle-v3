@@ -4,7 +4,7 @@ import {
   createApiVersionHeaderMiddleware,
   createApiVersionedFetch,
 } from '../../../src/middleware/api-version.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 function createFetch() {
   const app = new Elysia()

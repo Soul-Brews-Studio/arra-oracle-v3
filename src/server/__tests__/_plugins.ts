@@ -16,7 +16,7 @@ export function apiManifestExamplePlugin(): ServerPlugin {
 
 /** Core search, learn and stats; a standard gateway; opt-in federation and the api-manifest example. */
 export async function testServerPlugins(): Promise<ServerPlugin[]> {
-  const { createHealthRoutes } = await import('../../routes/health/index.ts');
+  const { createRoutes: createHealthRoutes } = await import('../../routes/health/routes.gen.ts');
   const { searchRoutes } = await import('../../routes/search/index.ts');
   const { knowledgeRoutes } = await import('../../routes/knowledge/index.ts');
   const { createFederationRoutes } = await import('../../routes/federation/index.ts');
