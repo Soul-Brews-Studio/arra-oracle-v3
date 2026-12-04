@@ -6,14 +6,13 @@
  * Either:     POST /retire (RETIRED.md row) · POST /hub (MCP arra_hub dispatch)
  */
 
-import { Elysia, t } from 'elysia';
 import { createInvite, listInvites, listNodes, revokeNode } from '../../arra/hub.ts';
 import { joinHub, leaveHub, readFromHub } from '../../arra/hub-client.ts';
 import { discoverHubs } from '../../arra/discover.ts';
 import { retire } from '../../arra/retire.ts';
 import { publicHub, readHubs } from '../../arra/state.ts';
 import { failed } from './guard.ts';
-import { setRemoteReader } from './search.ts';
+import { setRemoteReader } from './search-actions.ts';
 
 // read <id> for a row this node never synced: ask the hub it names (hub:<name>:<path>).
 setRemoteReader(async (id) => {
@@ -45,22 +44,6 @@ export async function hubAction(action: string, a: Args) {
   }
 }
 
-const run = (action: string) => async ({ body, query, set }: { body?: unknown; query?: Args; set: { status?: unknown } }) => {
+export const run = (action: string) => async ({ body, query, set }: { body?: unknown; query?: Args; set: { status?: unknown } }) => {
   try { return await hubAction(action, { ...(query ?? {}), ...((body as Args) ?? {}) }); } catch (error) { return failed(set, error); }
 };
-
-export function createArraHubRoutes() {
-  return new Elysia()
-    .post('/hub/invite', run('invite'), { body: t.Optional(t.Object({ for: t.Optional(t.String()), label: t.Optional(t.String()) })), detail: { tags: ['arra'], summary: 'Hub: one-use invite code (10 min); the node lasts --for' } })
-    .get('/hub/nodes', run('nodes'), { detail: { tags: ['arra'], summary: 'Hub: joined nodes (expiry, last seen, calls) and invites' } })
-    .post('/hub/revoke', run('revoke'), { body: t.Object({ id: t.String(), why: t.Optional(t.String()), successor: t.Optional(t.String()) }), detail: { tags: ['arra'], summary: 'Hub: stop a node token now + RETIRED.md row' } })
-    .post('/join', run('join'), { body: t.Object({ url: t.String(), code: t.String(), label: t.Optional(t.String()) }), detail: { tags: ['arra'], summary: 'Node: join a hub with an invite code' } })
-    .get('/hubs', run('hubs'), { detail: { tags: ['arra'], summary: 'Node: hubs joined (no tokens shown)' } })
-    .post('/hubs/leave', run('leave'), { body: t.Object({ name: t.String() }), detail: { tags: ['arra'], summary: 'Node: drop a hub token locally' } })
-    .get('/discover', run('discover'), { query: t.Object({ port: t.Optional(t.String()), hosts: t.Optional(t.String()) }), detail: { tags: ['arra'], summary: 'Find hubs on the tailnet' } })
-    .post('/retire', run('retire'), { body: t.Object({ thing: t.String(), successor: t.String(), why: t.String(), back: t.Optional(t.String()), vault: t.Optional(t.String()) }), detail: { tags: ['arra'], summary: 'Cease by hand: RETIRED.md row in the vault' } })
-    .post('/hub', async ({ body, set }) => {
-      const { action, ...args } = (body ?? {}) as Args;
-      try { return await hubAction(String(action), args); } catch (error) { return failed(set, error); }
-    }, { detail: { tags: ['arra'], summary: 'MCP arra_hub dispatch' } });
-}

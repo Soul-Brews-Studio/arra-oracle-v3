@@ -1,8 +1,8 @@
 /**
- * /api/arra share · sync · snapshot — the vault half of #3110 (owner-only, mounted by index.ts).
+ * /api/arra share · sync · snapshot — the vault half of #3110 (owner-only); the routes are share.ts, sync.ts, snapshots.ts, snapshot-action.ts, vault-dispatch.ts.
  */
 
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { sqlite } from '../../db/index.ts';
 import { readConfig, readHubs } from '../../arra/state.ts';
 import { listSnapshots } from '../../arra/status.ts';
@@ -59,27 +59,9 @@ export async function snapshotAction(action: string, body: { vault?: string; des
   throw new Error(`unknown snapshot action: ${action} (create, push, pull, list)`);
 }
 
-const SnapshotBody = t.Object({
+export const SnapshotBody = t.Object({
   vault: t.Optional(t.String()),
   dest: t.Optional(t.String()),
   src: t.Optional(t.String()),
   file: t.Optional(t.String()),
 });
-
-export function createArraVaultRoutes() {
-  return new Elysia()
-    .post('/share', async ({ body, set }) => {
-      try { return await shareNote(body); } catch (error) { return failed(set, error); }
-    }, { body: ShareBody, detail: { tags: ['arra'], summary: 'Write one note into an org vault as .md and commit it' } })
-    .post('/sync', async ({ body, set }) => {
-      try { return await syncAll(body?.vault); } catch (error) { return failed(set, error); }
-    }, { body: t.Optional(t.Object({ vault: t.Optional(t.String()) })), detail: { tags: ['arra'], summary: 'Pull connected vaults and index them as hub:<name>' } })
-    .get('/snapshots', () => snapshotAction('list', {}), { detail: { tags: ['arra'], summary: 'List local vector snapshots' } })
-    .post('/snapshot/:action', async ({ params, body, set }) => {
-      try {
-        const result = await snapshotAction(params.action, body ?? {});
-        if (!result.ok) set.status = 409;
-        return result;
-      } catch (error) { return failed(set, error); }
-    }, { body: t.Optional(SnapshotBody), detail: { tags: ['arra'], summary: 'Manual vector snapshot: create, push <dest>, pull <src>' } });
-}

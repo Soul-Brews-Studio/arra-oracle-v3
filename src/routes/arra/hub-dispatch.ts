@@ -1,0 +1,9 @@
+/** POST /api/arra/hub: one entry point for the MCP arra_hub tool, { action, ...args } → hubAction. */
+import { route } from '../route.ts';
+import { failed } from './guard.ts';
+import { hubAction } from './hub-actions.ts';
+
+export default route('POST /api/arra/hub', (app, path) => app.post(path, async ({ body, set }) => {
+  const { action, ...args } = (body ?? {}) as Record<string, any>;
+  try { return await hubAction(String(action), args); } catch (error) { return failed(set, error); }
+}, { detail: { tags: ['arra'], summary: 'MCP arra_hub dispatch' } }));

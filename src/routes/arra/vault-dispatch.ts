@@ -1,0 +1,21 @@
+/** POST /api/arra/vault: one entry point for the MCP arra_vault tool, { action, ...args } → the vault and search actions. */
+import { route } from '../route.ts';
+import { failed } from './guard.ts';
+import { shareNote, snapshotAction, syncAll } from './vault-actions.ts';
+import { readDoc, searchAction } from './search-actions.ts';
+
+export default route('POST /api/arra/vault', (app, path) => app.post(path, async ({ body, set }) => {
+  const { action, ...args } = (body ?? {}) as Record<string, any>;
+  try {
+    if (action === 'share') return await shareNote(args);
+    if (action === 'sync') return await syncAll(args.vault);
+    if (action === 'search') return await searchAction(String(args.q ?? args.query ?? ''), args.limit);
+    if (action === 'read') return await readDoc(String(args.id ?? ''));
+    if (typeof action === 'string' && action.startsWith('snapshot_')) {
+      const result = await snapshotAction(action.slice('snapshot_'.length), args);
+      if (result.ok === false) set.status = 409;
+      return result;
+    }
+    return failed(set, `unknown arra_vault action: ${action}`);
+  } catch (error) { return failed(set, error); }
+}, { detail: { tags: ['arra'], summary: 'MCP arra_vault dispatch: share, sync, search, read, snapshot_*' } }));
