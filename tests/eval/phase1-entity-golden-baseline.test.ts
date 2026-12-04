@@ -49,9 +49,9 @@ beforeAll(async () => {
   const tenant = await import('../../src/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ searchRoutes } = await import('../../src/routes/search/index.ts'));
-  const ask = await import('../../src/routes/ask/index.ts');
-  askRoute = ask.createAskRoutes({ now: () => new Date('2026-07-05T00:00:00.000Z') });
+  ({ default: searchRoutes } = await import('../../src/routes/search/routes.gen.ts'));
+  const ask = await import('../../src/routes/ask/ask.ts');
+  askRoute = ask.default.with({ now: () => new Date('2026-07-05T00:00:00.000Z') });
   ({ entityKey } = await import('../../src/search/entity-ranking.ts'));
   const { createApiVersionedFetch } = await import('../../src/middleware/api-version.ts');
   const { createMemoryFanoutEndpoint } = await import('../../src/routes/memory/fanout.ts');

@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'bun:test';
-import { buildTree } from '../admin.ts';
+import { buildTree } from '../admin-model.ts';
 import { hostMatches } from '../menu.ts';
 
 type Row = Parameters<typeof buildTree>[0][number];

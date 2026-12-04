@@ -33,18 +33,20 @@ import { authRoutes } from './routes/auth/index.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { createRoutes as createHealthRoutes } from './routes/health/routes.gen.ts';
 import profileRoutes from './routes/profile/routes.gen.ts';
-import { searchRoutes } from './routes/search/index.ts';
-import { filesRouter } from './routes/files/index.ts';
-import { createPluginsRouter } from './routes/plugins/index.ts';
-import { createMenuRoutes, menuItemsFromUnifiedPlugins } from './routes/menu/index.ts';
-import { createMcpRoutes, createMcpStreamableRoutes } from './routes/mcp/index.ts';
-import { metricsRoutes } from './routes/metrics/index.ts';
-import { tenantsRoutes } from './routes/tenants/index.ts';
+import searchRoutes from './routes/search/routes.gen.ts';
+import filesRoutes from './routes/files/routes.gen.ts';
+import { createRoutes as createPluginsRouter } from './routes/plugins/routes.gen.ts';
+import { createRoutes as createMenuRoutes } from './routes/menu/routes.gen.ts';
+import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.ts';
+import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
+import { createMcpStreamableRoutes } from './routes/mcp/streamable.ts';
+import metricsRoutes from './routes/metrics/routes.gen.ts';
+import tenantsRoutes from './routes/tenants/routes.gen.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
 import pkg from '../package.json' with { type: 'json' };
-import { arraRoutes, hubRoutes, stampPeerIp, createInstructionsRoutes } from './arra/server-mount.ts';
+import { arraRoutes, hubRoutes, stampPeerIp, instructionsRoutes } from './arra/server-mount.ts';
 
 type UnifiedRuntime = Awaited<ReturnType<typeof loadUnifiedPlugins>>;
 type ServerSpec = { port: number; fetch(request: Request, server?: { requestIP?(r: Request): { address: string } | null }): Response | Promise<Response> }; // server: peer IP for the hub door (#3110)
@@ -124,8 +126,8 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRouter, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, createInstructionsRoutes(pkg.version), ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
-  return [...apiModules, createMcpRoutes({ runtimeRef }), createMcpStreamableRoutes(), createMenuRoutes(menuItemsFromUnifiedPlugins(unifiedPlugins.menu))];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
+  return [...apiModules, createMcpRoutes({ runtimeRef }), createMcpStreamableRoutes(), createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(unifiedPlugins.menu) })];
 }
 
 export function mountRouteModules(app: ElysiaApp, modules: RouteModule[]): void {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { seedUnifiedPluginMenuItems } from '../../../src/plugins/unified-loader.ts';
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
 import { fetchMenuItems } from './unified-plugin-fixture.ts';
 
 describe('GET /api/menu unified plugin empty seed', () => {

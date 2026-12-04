@@ -6,7 +6,7 @@ tree and should not be documented as an active operator path.
 
 Verified source paths:
 
-- `src/routes/federation/index.ts` mounts the route cluster at
+- `src/routes/federation/routes.gen.ts` mounts the route cluster at
   `/api/federation`.
 - `src/federation/capability-provider.ts` owns mesh-node registration,
   capability normalization, and status output.

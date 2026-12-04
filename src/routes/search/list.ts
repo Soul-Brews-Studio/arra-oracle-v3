@@ -2,7 +2,6 @@
  * GET /api/list — paginated document listing with optional type/asOf filters.
  */
 
-import { Elysia } from 'elysia';
 import { sqlite } from '../../db/index.ts';
 import { filterResultsAsOf, parseAsOf } from '../../search/bitemporal.ts';
 import { handleList } from '../../server/handlers.ts';
@@ -11,9 +10,9 @@ import { ListQuery } from './model.ts';
 import { parseOffset, parsePositiveInt } from './query.ts';
 import { handleTenantList } from './tenant-search.ts';
 import { filterBySpace, parseSpace, type Space } from '../../arra/space.ts';
+import { route } from '../route.ts';
 
-export const listEndpoint = new Elysia().get(
-  '/list',
+export default route('GET /api/list', (app, path) => app.get(path,
   ({ query, set }) => {
     const asOf = parseAsOf(query.asOf);
     if (!asOf.ok) {
@@ -54,4 +53,4 @@ export const listEndpoint = new Elysia().get(
       summary: 'List oracle documents with optional asOf valid-time filtering',
     },
   },
-);
+));

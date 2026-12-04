@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
 import { getPluginMenuItems } from '../../../src/routes/plugins/model.ts';
 
 let pluginDir: string;

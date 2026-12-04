@@ -7,17 +7,14 @@
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createMenuEndpoint } from '../../../src/routes/menu/menu.ts';
-import { createMenuSourceAdminRoutes } from '../../../src/routes/menu/admin-source.ts';
+import menuRoutes from '../../../src/routes/menu/routes.gen.ts';
 import { setSetting, getSetting } from '../../../src/db/index.ts';
 import { _resetMenuSource, getMenuConfig } from '../../../src/menu/config.ts';
 import { MENU_GIST_SETTING_KEY } from '../../../src/menu/source-store.ts';
 import { _clearGistCache, _setRetryDelays } from '../../../src/menu/gist.ts';
 
 function buildApp() {
-  return new Elysia({ prefix: '/api' })
-    .use(createMenuEndpoint())
-    .use(createMenuSourceAdminRoutes());
+  return new Elysia().use(menuRoutes);
 }
 
 const ORIG_FETCH = globalThis.fetch;

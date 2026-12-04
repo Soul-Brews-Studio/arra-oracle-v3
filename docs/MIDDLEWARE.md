@@ -66,7 +66,7 @@ Registered by `createApp()` in this order:
 10. `createRateLimiterMiddleware` (`src/middleware/rate-limiter.ts`)
     - Installed with `DEFAULT_RATE_LIMIT_RULES`: `/api/search` 30/min and `/api/learn` 10/min.
     - Profile envs validated by `src/config/schema.ts` and `src/config/profiles.ts`: `ARRA_RATE_LIMIT_ENABLED`, `ARRA_RATE_LIMIT_TOKENS_PER_WINDOW`, `ARRA_RATE_LIMIT_WINDOW_MS`, `ARRA_RATE_LIMIT_BURST`.
-11. `createMetricsLifecycle` (`src/routes/metrics/index.ts`).
+11. `createMetricsLifecycle` (`src/routes/metrics/metrics.ts`).
 12. `swagger({ provider: 'swagger-ui', path: '/api/docs', specPath: '/api/docs/json' })`.
 13. Response shaping: `createResponseFormatMiddleware`, `createCompressMiddleware`, `createEtagMiddleware`.
 14. Inline legacy API-token guard (`src/server/api-token-auth.ts`)

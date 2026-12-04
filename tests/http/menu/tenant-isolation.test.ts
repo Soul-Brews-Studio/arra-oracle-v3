@@ -7,7 +7,7 @@ import { _resetMenuSource } from '../../../src/menu/config.ts';
 import { CUSTOM_MENU_FILE } from '../../../src/menu/custom-store.ts';
 import { _clearGistCache } from '../../../src/menu/gist.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
 
 const ORIGINAL_FETCH = globalThis.fetch;
 const app = createMenuRoutes();

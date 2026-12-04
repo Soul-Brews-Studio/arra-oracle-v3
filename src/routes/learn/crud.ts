@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { and, eq } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import fs from 'fs';
@@ -17,7 +17,7 @@ import {
 } from './safety.ts';
 import { ftsContent as ftsSearchText } from '../../search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '../../search/fts-lookup.ts';
-type LearnDoc = typeof oracleDocuments.$inferSelect;
+export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),
   content: text('content'),
@@ -32,12 +32,12 @@ export type LearnCreateBody = {
   id?: string;
   sourceFile?: string;
 };
-type LearnUpdateBody = Partial<Pick<LearnCreateBody, 'pattern' | 'concepts' | 'origin' | 'project' | 'sourceFile'>> & {
+export type LearnUpdateBody = Partial<Pick<LearnCreateBody, 'pattern' | 'concepts' | 'origin' | 'project' | 'sourceFile'>> & {
   supersededBy?: string | null;
   supersededReason?: string | null;
 };
 const ConceptInput = t.Optional(t.Union([t.Array(t.String()), t.String()]));
-const CreateBody = t.Object({
+export const CreateBody = t.Object({
   pattern: t.Optional(t.String()),
   concepts: ConceptInput,
   source: t.Optional(t.String()),
@@ -46,7 +46,7 @@ const CreateBody = t.Object({
   id: t.Optional(t.String()),
   sourceFile: t.Optional(t.String()),
 });
-const UpdateBody = t.Object({
+export const UpdateBody = t.Object({
   pattern: t.Optional(t.String()),
   concepts: ConceptInput,
   origin: t.Optional(t.Nullable(t.String())),
@@ -105,14 +105,14 @@ function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile
     suffix += 1;
   }
 }
-function rowById(id: string): LearnDoc | undefined {
+export function rowById(id: string): LearnDoc | undefined {
   const tenantId = currentTenantId();
   const base = and(eq(oracleDocuments.id, id), eq(oracleDocuments.type, 'learning'));
   return db.select().from(oracleDocuments)
     .where(tenantId ? and(base, eq(oracleDocuments.tenantId, tenantId)) : base)
     .get();
 }
-function responseRow(row: LearnDoc) {
+export function responseRow(row: LearnDoc) {
   return { ...row, concepts: conceptsFrom(row.concepts) };
 }
 export function createLearning(body: LearnCreateBody) {
@@ -157,7 +157,7 @@ export function createLearning(body: LearnCreateBody) {
   }).run();
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
 }
-function updateLearning(id: string, body: LearnUpdateBody) {
+export function updateLearning(id: string, body: LearnUpdateBody) {
   const existing = rowById(id);
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
   const now = Date.now();
@@ -187,7 +187,7 @@ function updateLearning(id: string, body: LearnUpdateBody) {
   replaceDocumentPointers(sqlite, { documentId: id, tenantId: row.tenantId, content, concepts: nextConcepts, timestamp: now });
   return { status: 200, body: responseRow(row) };
 }
-function softDeleteLearning(id: string) {
+export function softDeleteLearning(id: string) {
   const existing = rowById(id);
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
   const now = Date.now();
@@ -208,30 +208,3 @@ function softDeleteLearning(id: string) {
   replaceDocumentPointers(sqlite, { documentId: id, tenantId: row.tenantId, content: '', concepts: [], timestamp: now });
   return { status: 200, body: { id: row.id, deleted: 'soft', supersededAt: row.supersededAt } };
 }
-export function createLearnCrudRoutes() {
-  return new Elysia()
-    .post('/learn', ({ body, set }) => {
-      const result = createLearning(body as LearnCreateBody);
-      set.status = result.status;
-      return result.body;
-    }, { body: CreateBody, detail: { tags: ['knowledge'], menu: { group: 'hidden' }, summary: 'Create a learning' } })
-    .get('/learn/:id', ({ params, set }) => {
-      const row = rowById(params.id);
-      if (!row) {
-        set.status = 404;
-        return { error: 'Learning not found' };
-      }
-      return responseRow(row);
-    })
-    .put('/learn/:id', ({ params, body, set }) => {
-      const result = updateLearning(params.id, body as LearnUpdateBody);
-      set.status = result.status;
-      return result.body;
-    }, { body: UpdateBody, detail: { tags: ['knowledge'], menu: { group: 'hidden' }, summary: 'Update a learning' } })
-    .delete('/learn/:id', ({ params, set }) => {
-      const result = softDeleteLearning(params.id);
-      set.status = result.status;
-      return result.body;
-    }, { detail: { tags: ['knowledge'], menu: { group: 'hidden' }, summary: 'Soft-delete a learning' } });
-}
-export const learnCrudRoutes = createLearnCrudRoutes();

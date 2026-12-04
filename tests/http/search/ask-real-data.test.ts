@@ -24,8 +24,8 @@ beforeAll(async () => {
   const tenant = await import('../../../src/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
-  route = ask.createAskRoutes({
+  const ask = await import('../../../src/routes/ask/ask.ts');
+  route = ask.default.with({
     client: async (prompt) => {
       capturedPrompt = prompt;
       return { answer: `The oracle cites the indexed rollout note [1].`, citations: [1], noEvidence: false };

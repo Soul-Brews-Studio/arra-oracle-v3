@@ -17,13 +17,13 @@ process.env.ORACLE_REPO_ROOT = root;
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createLearnCrudRoutes } = await import('../../../src/routes/learn/index.ts');
+const { default: learnRoutes } = await import('../../../src/routes/learn/routes.gen.ts');
 const { createExportAppRoutes } = await import('../../../src/routes/export/app.ts');
 const { exportRoutes } = await import('../../../src/routes/export/index.ts');
 
-const app = new Elysia({ prefix: '/api' })
-  .use(createLearnCrudRoutes())
-  .use(createExportAppRoutes());
+const app = new Elysia()
+  .use(learnRoutes)
+  .use(new Elysia({ prefix: '/api' }).use(createExportAppRoutes()));
 
 function request(method: string, path: string, body?: unknown): Promise<Response> {
   const init: RequestInit = { method };

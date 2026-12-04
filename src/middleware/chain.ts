@@ -6,7 +6,7 @@ import { Elysia } from 'elysia';
 import { swagger } from '@elysiajs/swagger';
 import pkg from '../../package.json' with { type: 'json' };
 import { createOpenApiSwaggerConfig } from '../openapi/index.ts';
-import { createMetricsLifecycle } from '../routes/metrics/index.ts';
+import { createMetricsLifecycle } from '../routes/metrics/metrics.ts';
 import { createApiKeyAuthMiddleware } from './auth.ts';
 import { createApiVersionHeaderMiddleware, createApiVersionedFetch } from './api-version.ts';
 import { createBodyLimitMiddleware } from './body-limit.ts';

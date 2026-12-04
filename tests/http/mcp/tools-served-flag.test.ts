@@ -15,7 +15,7 @@
  * endpoint advertising a 404).
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { createMcpRoutes } from '../../../src/routes/mcp/tools.ts';
+import { createRoutes as createMcpRoutes } from '../../../src/routes/mcp/routes.gen.ts';
 import { getEnabledToolNames, loadToolGroupConfig } from '../../../src/config/tool-groups-core.ts';
 
 type ToolsPayload = {

@@ -2,11 +2,11 @@
  * GET /api/reflect — oracle's current self-reflection.
  */
 
-import { Elysia } from 'elysia';
 import { isDbLockError, sqlite } from '../../db/index.ts';
 import { parseConcepts } from '../../search/query.ts';
 import { handleTenantReflect } from './tenant-search.ts';
 import { FTS_CONTENT_BY_ID } from '../../search/fts-lookup.ts';
+import { route } from '../route.ts';
 
 type ReflectRow = { id: string; type: string; source_file: string; concepts: string | null; content: string | null };
 
@@ -53,10 +53,10 @@ function handleGlobalReflect(): Record<string, unknown> {
   }
 }
 
-export const reflectEndpoint = new Elysia().get('/reflect', () => handleTenantReflect() ?? handleGlobalReflect(), {
+export default route('GET /api/reflect', (app, path) => app.get(path, () => handleTenantReflect() ?? handleGlobalReflect(), {
   detail: {
     tags: ['search'],
     menu: { group: 'main', path: '/playground', order: 30 },
     summary: 'Oracle self-reflection snapshot',
   },
-});
+}));

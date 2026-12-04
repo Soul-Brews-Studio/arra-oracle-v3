@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { createMcpRoutes } from '../../src/routes/mcp/index.ts';
+import { createRoutes as createMcpRoutes } from '../../src/routes/mcp/routes.gen.ts';
 import { loadUnifiedPlugins, type UnifiedRuntime } from '../../src/plugins/unified-loader.ts';
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef } from '../../src/plugins/runtime-routes.ts';
 import { swapUnifiedRuntimeWithLifecycle } from '../../src/plugins/runtime-reload.ts';

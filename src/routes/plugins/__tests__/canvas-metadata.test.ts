@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 
 import { canvasPluginMetadataRegistry } from '../../../canvas/metadata.ts';
 import { listCanvasPlugins } from '../../../canvas/plugins.ts';
-import { createPluginsRouter } from '../index.ts';
+import { createRoutes as createPluginsRouter } from '../routes.gen.ts';
 
 describe('/api/plugins?kind=canvas', () => {
   test('returns CanvasPlugin metadata without scanning installed wasm plugins', async () => {

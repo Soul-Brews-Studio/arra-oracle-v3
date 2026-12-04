@@ -2,7 +2,6 @@
  * GET /api/search — hybrid/FTS/vector search with input sanitization.
  */
 
-import { Elysia } from 'elysia';
 import { sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
@@ -17,9 +16,9 @@ import { parseOptionalSearchModel } from './model-key.ts';
 import { parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
 import { handleTenantSearch } from './tenant-search.ts';
 import { filterBySpace, parseSpace, type Space } from '../../arra/space.ts';
+import { route } from '../route.ts';
 
-export const searchEndpoint = new Elysia().get(
-  '/search',
+export default route('GET /api/search', (app, path) => app.get(path,
   async ({ query, set }) => {
     const q = query.q;
     if (!q) {
@@ -111,4 +110,4 @@ export const searchEndpoint = new Elysia().get(
       summary: 'Hybrid search over oracle docs with optional asOf valid-time filtering',
     },
   },
-);
+));

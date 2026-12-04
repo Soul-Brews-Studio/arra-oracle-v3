@@ -1,4 +1,4 @@
-import { Elysia } from 'elysia';
+import { route } from '../route.ts';
 import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
 import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
@@ -87,8 +87,8 @@ function currentPluginTools(options: McpRouteOptions): PluginTool[] {
   return options.runtimeRef?.current.mcpTools ?? readPluginTools(options.pluginTools);
 }
 
-export function createMcpRoutes(options: McpRouteOptions = []) {
-  return new Elysia({ prefix: '/api' }).get('/mcp/tools', () => {
+export default route('GET /api/mcp/tools', (app, path, options: McpRouteOptions = []) => {
+  return app.get(path, () => {
     const coreTools = mcpRestMap.map(coreTool).filter((tool): tool is PublicTool => !!tool);
     const listed = [...coreTools, ...currentPluginTools(options).filter(isValidPluginTool).map(pluginTool)];
 
@@ -118,4 +118,4 @@ export function createMcpRoutes(options: McpRouteOptions = []) {
       summary: 'List MCP tool definitions for frontend browsers',
     },
   });
-}
+});

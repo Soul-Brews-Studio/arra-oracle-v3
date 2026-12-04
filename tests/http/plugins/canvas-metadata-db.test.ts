@@ -14,7 +14,7 @@ process.env.ORACLE_DB_PATH = join(tmp, 'oracle.db');
 const { createDrizzleSqliteBackend } = await import('../../../src/storage/drizzle-sqlite.ts');
 const { registeredCanvasPluginMetadataRegistry } = await import('../../../src/routes/plugins/canvas-metadata-db.ts');
 const { createTenantFetch, DEFAULT_TENANT_ID, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { createPluginsRouter } = await import('../../../src/routes/plugins/index.ts');
+const { createRoutes: createPluginsRouter } = await import('../../../src/routes/plugins/routes.gen.ts');
 
 const storage = createDrizzleSqliteBackend({ dbPath: process.env.ORACLE_DB_PATH });
 const app = new Elysia().use(createPluginsRouter({

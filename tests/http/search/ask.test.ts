@@ -22,8 +22,8 @@ beforeAll(async () => {
   const tenant = await import('../../../src/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
-  route = ask.createAskRoutes({
+  const ask = await import('../../../src/routes/ask/ask.ts');
+  route = ask.default.with({
     client: async (prompt) => ({ answer: `Use the cited oracle source [${prompt.sources[0]?.index}].`, citations: [1], noEvidence: false }),
     now: () => new Date('2026-06-17T00:00:00.000Z'),
   });

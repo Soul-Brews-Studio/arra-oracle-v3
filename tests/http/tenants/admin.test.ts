@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { eq, inArray } from 'drizzle-orm';
 
 const dbMod = await import('../../../src/db/index.ts');
-const { tenantsRoutes } = await import('../../../src/routes/tenants/index.ts');
+const { default: tenantsRoutes } = await import('../../../src/routes/tenants/routes.gen.ts');
 
 const app = new Elysia().use(tenantsRoutes);
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

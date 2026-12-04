@@ -18,7 +18,7 @@ const dbModule = await import('../../../src/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { db, oracleDocuments } = dbModule;
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { verifyRoutes } = await import('../../../src/routes/verify/index.ts');
+const { default: verifyRoutes } = await import('../../../src/routes/verify/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `verify-a-${stamp}`;

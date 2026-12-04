@@ -1,5 +1,5 @@
-import type { MenuItem } from '../../../src/routes/menu/index.ts';
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+import type { MenuItem } from '../../../src/routes/menu/model.ts';
+import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
 import { db, menuItems } from '../../../src/db/index.ts';
 
 type AppLike = { handle(request: Request): Response | Promise<Response> };
@@ -10,7 +10,7 @@ export function clearMenuRows() {
 }
 
 export function createMenuApp(pluginItems: MenuItem[] = []) {
-  return createMenuRoutes(pluginItems);
+  return createMenuRoutes({ pluginItems });
 }
 
 export async function requestJson<T = any>(

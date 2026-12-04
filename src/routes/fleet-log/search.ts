@@ -9,7 +9,7 @@
  * Ordered newest-first, which is what a log console wants and what
  * `idx_fleet_msg_tenant_ts` is built for.
  */
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { desc, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { fleetMessages } from '../../db/fleet-log-schema.ts';
@@ -21,10 +21,10 @@ import {
   type FleetSearchQuery,
 } from './filters.ts';
 import { fleetMessageSchema } from './message-schema.ts';
+import { route } from '../route.ts';
 
-export function createFleetLogSearchEndpoint() {
-  return new Elysia().get(
-    '/fleet-log/search',
+export default route('GET /api/fleet-log/search', (app, path) => {
+  return app.get(path,
     ({ query, set }) => {
       const tenantId = activeTenantId();
       let where;
@@ -87,4 +87,4 @@ export function createFleetLogSearchEndpoint() {
       }),
     },
   );
-}
+});

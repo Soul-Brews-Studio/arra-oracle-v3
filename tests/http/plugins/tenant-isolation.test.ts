@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { Elysia } from 'elysia';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
+import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
 import { pluginByNameRoute } from '../../../src/routes/files/plugin-by-name.ts';
 import { pluginsListRoute } from '../../../src/routes/files/plugins.ts';
 

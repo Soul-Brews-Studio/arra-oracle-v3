@@ -1,3 +1,4 @@
+import { Elysia } from 'elysia';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -34,7 +35,9 @@ beforeAll(async () => {
   db = dbModule.db;
   sqlite = dbModule.sqlite;
   oracleDocuments = dbModule.oracleDocuments;
-  ({ filesRouter } = await import('../../../src/routes/files/index.ts'));
+  const { default: filesRoutes } = await import('../../../src/routes/files/routes.gen.ts');
+  const { pluginByNameRoute } = await import('../../../src/routes/files/plugin-by-name.ts');
+  filesRouter = new Elysia().use(filesRoutes).use(pluginByNameRoute);
   insertDoc(ids.a, tenantA, 'learning', 'alpha tenant file body');
   insertDoc(ids.b, tenantB, 'principle', 'beta tenant file body');
 });

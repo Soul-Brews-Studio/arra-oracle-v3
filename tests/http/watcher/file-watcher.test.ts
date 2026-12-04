@@ -5,7 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createWatcherRoutes } from '../../../src/routes/watcher/index.ts';
+import { createRoutes as createWatcherRoutes } from '../../../src/routes/watcher/routes.gen.ts';
 import { FileWatcherService } from '../../../src/services/file-watcher.ts';
 
 const SCHEMA = `
@@ -87,7 +87,7 @@ describe('watcher HTTP routes', () => {
   });
 
   function fetcher() {
-    const app = new Elysia().use(createWatcherRoutes(service));
+    const app = new Elysia().use(createWatcherRoutes({ service }));
     return createApiVersionedFetch((request) => app.handle(request));
   }
 
