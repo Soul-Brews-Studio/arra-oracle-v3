@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord, MemoryStore } from '../../../src/routes/memory/store.ts';
 import type { MemoryVectorHit, MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
 
@@ -65,7 +65,7 @@ test('GET /api/v1/memory/search ranks a wider candidate pool by confidence befor
     hit(trustedFresh, 0.93),
   ];
   const vector = new RankingVectorIndex(hits);
-  const app = createMemoryRoutes(new RankingStore([staleVectorWin, trustedFresh]) as MemoryStore, vector);
+  const app = createMemoryRoutes({ store: new RankingStore([staleVectorWin, trustedFresh]) as MemoryStore, vectorIndex: vector });
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
   const response = await fetcher(new Request('http://local/api/v1/memory/search?q=oracle&limit=1'));

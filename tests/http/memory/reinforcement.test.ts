@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { eq, inArray } from 'drizzle-orm';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { db, oracleDocuments } from '../../../src/db/index.ts';
-import { createMemoryFanoutEndpoint } from '../../../src/routes/memory/fanout.ts';
+import memoryFanoutRoute from '../../../src/routes/memory/fanout.ts';
 import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
 import type { VectorQueryResult } from '../../../src/vector/types.ts';
 
@@ -26,7 +26,7 @@ function vectorResult(id: string): VectorQueryResult {
 }
 
 function createFetch(id: string, extra: { reinforce?: (ids: string[]) => void | Promise<void> } = {}) {
-  const app = new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const app = new Elysia().use(memoryFanoutRoute.with({
     models: () => models,
     connect: async () => ({ query: async () => vectorResult(id) }),
     ...extra,

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createMemoryFanoutEndpoint } from '../../../src/routes/memory/fanout.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import memoryFanoutRoute from '../../../src/routes/memory/fanout.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord, MemoryStore } from '../../../src/routes/memory/store.ts';
 import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
 import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
@@ -30,7 +30,7 @@ function memoryHarness() {
     async index() { return { indexed: true }; },
     async search(_query, limit) { searchLimits.push(limit); return []; },
   };
-  const app = createMemoryRoutes(store, vectorIndex);
+  const app = createMemoryRoutes({ store, vectorIndex });
   return { fetcher: createApiVersionedFetch((request) => app.handle(request)), recallLimits, searchLimits };
 }
 
@@ -38,7 +38,7 @@ function fanoutHarness() {
   const limits: number[] = [];
   const models: Record<string, EmbeddingModelConfig> = { alpha: { collection: 'alpha', model: 'alpha' } };
   const empty: VectorQueryResult = { ids: [], documents: [], metadatas: [], distances: [] };
-  const app = new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const app = new Elysia().use(memoryFanoutRoute.with({
     models: () => models,
     connect: async () => ({ query: async (_query, limit) => { limits.push(limit); return empty; } }),
   }));

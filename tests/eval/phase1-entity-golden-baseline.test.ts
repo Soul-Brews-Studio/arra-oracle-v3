@@ -54,8 +54,8 @@ beforeAll(async () => {
   askRoute = ask.createAskRoutes({ now: () => new Date('2026-07-05T00:00:00.000Z') });
   ({ entityKey } = await import('../../src/search/entity-ranking.ts'));
   const { createApiVersionedFetch } = await import('../../src/middleware/api-version.ts');
-  const { createMemoryFanoutEndpoint } = await import('../../src/routes/memory/fanout.ts');
-  fanoutFetch = createApiVersionedFetch(createTenantFetch((req) => new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const { default: memoryFanoutRoute } = await import('../../src/routes/memory/fanout.ts');
+  fanoutFetch = createApiVersionedFetch(createTenantFetch((req) => new Elysia().use(memoryFanoutRoute.with({
     models: () => ({ eval: { collection: 'eval', model: 'eval' } }),
     connect: async () => ({ query: async (q) => fanoutResult(q) }),
   })).handle(req)));
