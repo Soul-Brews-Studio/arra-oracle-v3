@@ -3,6 +3,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { BUILTIN_EXTENSIONS, setExtensionsForTests } from '../../src/extensions/index.ts';
 import { createExtensionRegistry } from '../../src/extensions/registry.ts';
+import { EXTENSION_ROUTES } from '../../src/extensions/routes.ts';
 import { createApp } from '../../src/server.ts';
 
 const runtime = () => ({ pluginCount: 0, routes: [], mcpTools: [], menu: [], cliSubcommands: [], servers: [],
@@ -36,13 +37,28 @@ test('forum off: GET /api/threads answers 404', async () => {
 });
 
 test('every route extension, switched off alone, takes away only its own routes', () => {
-  const all = paths({});
+  // federation is opt-in, so the baseline opts it in; then every extension is switched off the same way.
+  const all = paths({ ORACLE_ENABLED_PLUGINS: 'federation' });
   const owned = new Map<string, string[]>();
-  for (const e of BUILTIN_EXTENSIONS.filter((x) => x.routes)) {
-    const off = paths({ ORACLE_DISABLE_EXTENSION: e.name });
+  for (const e of BUILTIN_EXTENSIONS.filter((x) => EXTENSION_ROUTES[x.name])) {
+    const off = paths({ ORACLE_ENABLED_PLUGINS: 'federation', ORACLE_DISABLE_EXTENSION: e.name });
     const gone = [...all].filter((p) => !off.has(p));
     expect([e.name, gone.length > 0]).toEqual([e.name, true]);
     expect([...off].every((p) => all.has(p))).toBe(true);
     for (const p of gone) { expect([p, owned.get(p)]).toEqual([p, undefined]); owned.set(p, [e.name]); }
   }
+});
+
+test('federation is opt-in: off by default, mounted with ORACLE_ENABLED_PLUGINS=federation', async () => {
+  expect(paths({}).has('GET /api/federation/status')).toBe(false);
+  setExtensionsForTests(createExtensionRegistry(BUILTIN_EXTENSIONS, { ORACLE_ENABLED_PLUGINS: 'federation' }, { warn: () => {} }));
+  const res = await createApp({ unifiedPlugins: runtime() }).handle(new Request('http://127.0.0.1/api/federation/status'));
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ ok: true, provider: 'arra-oracle-federation' });
+});
+
+test('route factories come only from the server-side map, and name real extensions', () => {
+  expect(Object.keys(EXTENSION_ROUTES).every((n) => BUILTIN_EXTENSIONS.some((e) => e.name === n))).toBe(true);
+  const registry = createExtensionRegistry(BUILTIN_EXTENSIONS, {}, { warn: () => {} });
+  expect(() => registry.routes({ nope: () => [] })).toThrow('route factories for unknown extensions: nope');
 });

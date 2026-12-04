@@ -24,7 +24,7 @@ export function createExtensionRegistry(list: Extension[], env: Env = process.en
   const asked = new Set((env.ORACLE_DISABLE_EXTENSION ?? '').split(',').map((s) => s.trim()).filter(Boolean));
   const states = new Map<string, ExtensionState>();
   for (const e of ordered(list)) {
-    const base = { name: e.name, what: e.what, hooks: Object.keys(e.hooks ?? {}), jobs: [] as string[], routes: !!e.routes };
+    const base = { name: e.name, what: e.what, hooks: Object.keys(e.hooks ?? {}), jobs: [] as string[], routes: false };
     const missing = (e.depends ?? []).find((d) => states.get(d)?.state !== 'on');
     const why = asked.has(e.name) ? 'ORACLE_DISABLE_EXTENSION'
       : missing ? `needs ${missing}, which is ${states.get(missing)?.state ?? 'missing'}` : e.off?.(env);
@@ -59,10 +59,17 @@ export function createExtensionRegistry(list: Extension[], env: Env = process.en
         } catch (error) { fail(e.name, error); }
       }
     },
-    /** Route modules of every extension that is on, in dependency order. */
-    routes(): unknown[] {
+    /** Route modules of every extension that is on, in dependency order. The factories come from the server
+     *  (src/extensions/routes.ts), never from the definitions: see the note there. A name that is no extension throws. */
+    routes(factories: Record<string, () => unknown[]>): unknown[] {
+      const unknown = Object.keys(factories).filter((name) => !states.has(name));
+      if (unknown.length) throw new Error(`route factories for unknown extensions: ${unknown.join(', ')}`);
+      for (const name of Object.keys(factories)) states.set(name, { ...states.get(name)!, routes: true });
       const out: unknown[] = [];
-      for (const e of on()) { try { out.push(...(e.routes?.() ?? [])); } catch (error) { fail(e.name, error); } }
+      for (const e of on()) {
+        const make = factories[e.name];
+        if (make) try { out.push(...make()); } catch (error) { fail(e.name, error); }
+      }
       return out;
     },
     stopJobs(): void {

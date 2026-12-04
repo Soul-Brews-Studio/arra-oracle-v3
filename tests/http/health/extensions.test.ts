@@ -15,10 +15,12 @@ const health = async (env: Record<string, string>) => {
   return (await app.handle(new Request('http://127.0.0.1/api/health'))).json() as Promise<Record<string, any>>;
 };
 
-test('all built-ins on: each adds its part next to the core one', async () => {
+test('defaults: every built-in on except opt-in federation, each adds its part next to the core one', async () => {
   const body = await health({});
   expect(body.extensions.items.map((e: any) => e.name)).toEqual(BUILTIN_EXTENSIONS.map((e) => e.name));
-  expect(body.extensions.items.every((e: any) => e.state === 'on')).toBe(true);
+  expect(body.extensions.items.filter((e: any) => e.state !== 'on')).toEqual([
+    expect.objectContaining({ name: 'federation', state: 'off', why: 'opt-in: set ORACLE_ENABLED_PLUGINS=federation' }),
+  ]);
   expect(Object.keys(body.entities)).toEqual(['coverage', 'backfillWorker', 'thaiNer', 'thaiNlp']);
   expect(Object.keys(body.memory)).toEqual(['fanoutReranking', 'consolidationWorker']);
 });

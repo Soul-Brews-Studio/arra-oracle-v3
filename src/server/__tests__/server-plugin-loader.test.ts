@@ -13,6 +13,7 @@ import {
 } from '../plugin/loader.ts';
 import { discoverUnifiedManifestPlugins } from '../plugin/unified.ts';
 import type { ServerPlugin } from '../plugin/types.ts';
+import { testServerPlugins } from './_plugins.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-server-plugin-loader-'));
 process.env.ORACLE_DATA_DIR = tmp;
@@ -24,8 +25,7 @@ process.env.HOME = tmp;
 process.env.XDG_CONFIG_HOME = join(tmp, 'xdg');
 
 async function appWithConfig(disabledPlugins: string[], enabledPlugins: string[] = []) {
-  const { createBuiltinServerPlugins } = await import('../plugin/builtin.ts');
-  const loaded = loadServerPlugins(await createBuiltinServerPlugins({ dataDir: tmp }), {
+  const loaded = loadServerPlugins(await testServerPlugins(), {
     disabledPlugins,
     enabledPlugins,
   });
@@ -85,8 +85,7 @@ describe('server plugin loader', () => {
 
   test('config file can disable standard plugins and enable opt-in plugins', async () => {
     writeGlobalConfig({ disabledPlugins: ['gateway'], enabledPlugins: ['plugin-api-example'] });
-    const { createBuiltinServerPlugins } = await import('../plugin/builtin.ts');
-    const loaded = loadServerPlugins(await createBuiltinServerPlugins({ dataDir: tmp }), {
+    const loaded = loadServerPlugins(await testServerPlugins(), {
       disabledPlugins: disabledPluginsFromEnv(),
       enabledPlugins: enabledPluginsFromEnv(),
     });
@@ -97,8 +96,7 @@ describe('server plugin loader', () => {
 
   test('config file cannot disable core server plugins', async () => {
     writeGlobalConfig({ disabledPlugins: ['search'] });
-    const { createBuiltinServerPlugins } = await import('../plugin/builtin.ts');
-    const plugins = await createBuiltinServerPlugins({ dataDir: tmp });
+    const plugins = await testServerPlugins();
     expect(() => loadServerPlugins(plugins, {
       disabledPlugins: disabledPluginsFromEnv(),
       enabledPlugins: enabledPluginsFromEnv(),

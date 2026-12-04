@@ -183,9 +183,13 @@ export default defineExtension({
    `server.ts`: the core (auth, settings, health, search, tenants, metrics, plugins, MCP, menu, files) and the
    hub mount (arra, hub, instructions), which the hub door depends on. Batch 3: concepts, knowledge,
    sessions, dashboard, ask, old-studio-compat. Batch 4: vector, memory, vault, indexer (21 route
-   extensions, 24 in all). A route extension
-   `require()`s its route module inside `routes()`: search and the CLI import the registry for its hooks,
-   and loading route modules there made an import cycle (watcher route -> file-watcher service).
+   extensions, 24 in all). Route code is not in the definitions: each route extension has a `routes.ts`,
+   collected in `src/extensions/routes.ts`, which only `server.ts` imports and hands to `registry.routes()`.
+   Search and the CLI import the definitions for their hooks; route code there made an import cycle
+   (watcher route -> file-watcher service). A lazy `require()` hid it in `bun test` but broke the bundle:
+   `bun build` refused it (top-level await below a required module), and with plain imports the bundled
+   server died at start (tsyringe evaluated before reflect-metadata). Found by the Docker README test,
+   which only runs when Docker is up (2026-12-04).
 
 ## Risks
 
@@ -198,4 +202,6 @@ export default defineExtension({
   Found 2026-12-03: there already is a third, `src/server/plugin/builtin.ts` (`ServerPlugin`, a list of
   built-in route clusters), which `server.ts` never mounts; only its own two tests import it. Retire it as
   the clusters move into `src/extensions/`, so the count goes down, not up.
+  Done 2026-12-04: deleted. The one thing only it carried, the opt-in federation routes, is the `federation`
+  extension (off unless `ORACLE_ENABLED_PLUGINS=federation`); the loader tests build their own plugin list.
 - **Tenant isolation stays core.** No extension can register a hook that runs before tenant resolution.

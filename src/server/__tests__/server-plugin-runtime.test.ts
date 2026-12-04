@@ -11,6 +11,7 @@ import {
   startServerPlugins,
 } from '../plugin/loader.ts';
 import type { ServerPlugin } from '../plugin/types.ts';
+import { testServerPlugins } from './_plugins.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-server-plugin-runtime-'));
 process.env.ORACLE_DATA_DIR = tmp;
@@ -22,8 +23,7 @@ process.env.HOME = tmp;
 process.env.XDG_CONFIG_HOME = join(tmp, 'xdg');
 
 async function appWithConfig(disabledPlugins: string[], enabledPlugins: string[] = []) {
-  const { createBuiltinServerPlugins } = await import('../plugin/builtin.ts');
-  const loaded = loadServerPlugins(await createBuiltinServerPlugins({ dataDir: tmp }), {
+  const loaded = loadServerPlugins(await testServerPlugins(), {
     disabledPlugins,
     enabledPlugins,
   });
@@ -61,8 +61,8 @@ afterAll(async () => {
 
 describe('server plugin runtime', () => {
   test('unified manifest plugin exposes api route and lifecycle from one handler', async () => {
-    const { createBuiltinServerPlugins } = await import('../plugin/builtin.ts');
-    const enabled = enabledServerPlugins(loadServerPlugins(await createBuiltinServerPlugins({ dataDir: tmp }), {
+    const { createUnifiedManifestServerPlugins } = await import('../plugin/unified.ts');
+    const enabled = enabledServerPlugins(loadServerPlugins(await createUnifiedManifestServerPlugins(), {
       enabledPlugins: ['unified-example'],
     }));
     expect(enabled.some((plugin) => plugin.name === 'unified-example')).toBe(true);

@@ -19,7 +19,9 @@ export function sqliteCanLoadExtensions(
   // the probe answers true (the server decides the real engine; the wizard only shows a default).
   const req = (import.meta as unknown as { require?: BunRequire }).require;
   if (!req) return true;
-  req('../db/sqlite-runtime.ts'); // before the probe opens a Database (#3056)
+  // Before the probe opens a Database (#3056). In a bundle (dist/server.js, the Docker image) the relative path
+  // does not exist; there the bundle already ran sqlite-runtime through src/db/index.ts's first import.
+  try { req('../db/sqlite-runtime.ts'); } catch { /* bundled: already loaded */ }
   const { Database } = req('bun:sqlite');
   if (!Database) return true;
   const db = new Database(':memory:');

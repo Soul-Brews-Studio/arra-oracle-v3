@@ -26,12 +26,13 @@ import vectorExtension from './vector/extension.ts';
 import memoryExtension from './memory/extension.ts';
 import vaultExtension from './vault/extension.ts';
 import indexerExtension from './indexer/extension.ts';
+import federation from './federation/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
 export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum, schedule,
   canvas, traces, research, verify, supersede, exportExtension, watcher, fleetLog,
   concepts, knowledge, sessions, dashboard, ask, oldStudioCompat,
-  vectorExtension, memoryExtension, vaultExtension, indexerExtension];
+  vectorExtension, memoryExtension, vaultExtension, indexerExtension, federation];
 
 let shared: ExtensionRegistry | null = null;
 /** The server's registry, made on first use so ORACLE_DISABLE_EXTENSION is read after the env is loaded. */
