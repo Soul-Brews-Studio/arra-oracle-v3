@@ -1,15 +1,16 @@
-import { getTableName } from 'drizzle-orm';
+import type { Database } from 'bun:sqlite';
+import { getTableColumns, getTableName } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ORACLE_DATA_DIR } from '../../config.ts';
-import { db as defaultDb, type DatabaseConnection } from '../../db/index.ts';
+import { sqlite as defaultSqlite, type DatabaseConnection } from '../../db/index.ts';
 import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
-import { isMissingTableError } from '../../db/errors.ts';
+import { countOnWorker, workerAvailable } from '../../db/background-count.ts';
+import { measureExportSize, type ExportSize } from '../../db/export-size.ts';
 
-type ExportRecord = Record<string, unknown>;
 type DumpTable = ReturnType<typeof introspectDrizzleTables>[number];
-type QueryConnection = Pick<DatabaseConnection, 'db'>;
+type QueryConnection = Pick<DatabaseConnection, 'sqlite'>;
 
 export interface ExportStats {
   collections: number;
@@ -23,17 +24,52 @@ export interface ExportStatsDeps {
   exportDir?: string;
 }
 
-function connectionFrom(deps: ExportStatsDeps): QueryConnection {
-  return deps.connection ?? { db: defaultDb };
+const quoteIdent = (name: string) => `"${name.replaceAll('"', '""')}"`;
+
+/*
+ * Rows and export size are computed inside SQLite, one aggregate per table. The route used to select every row
+ * of every table into memory and JSON.stringify each table whole, which answered 500 "Out of memory" on a 4 GB
+ * database (12.4 M rows, 2026-12-04). The aggregate still scans every row (17-37 s there), so it runs on the
+ * count worker (src/db/count-worker.ts) and the answer is kept for SIZE_TTL_MS.
+ *
+ * The byte count is what JSON.stringify gives for the rows Drizzle returns: keys are the property names, text
+ * and numbers json_quote()d, JSON columns minified, booleans true/false, timestamps an ISO string. A blob counts
+ * as a Buffer would ({"type":"Buffer","data":[..]}), about 4 bytes a byte; no exported table has one today.
+ */
+function jsonBytesSql(ident: string, columnType: string): string {
+  if (columnType.includes('Blob')) return `CASE WHEN ${ident} IS NULL THEN 4 ELSE 27 + 4 * length(${ident}) END`;
+  if (columnType === 'SQLiteBoolean') return `CASE WHEN ${ident} IS NULL OR ${ident} THEN 4 ELSE 5 END`;
+  if (columnType === 'SQLiteTimestamp') return `CASE WHEN ${ident} IS NULL THEN 4 ELSE 26 END`;
+  if (columnType === 'SQLiteTextJson') {
+    return `CASE WHEN json_valid(${ident}) THEN length(CAST(json(${ident}) AS BLOB)) ELSE length(CAST(json_quote(${ident}) AS BLOB)) END`;
+  }
+  return `length(CAST(json_quote(${ident}) AS BLOB))`;
 }
 
-function selectRows(connection: QueryConnection, table: DumpTable): ExportRecord[] {
-  try {
-    return (connection.db as any).select().from(table).all() as ExportRecord[];
-  } catch (error) {
-    if (isMissingTableError(error)) return [];
-    throw error;
-  }
+/** SELECT count(*) AS n, sum(<JSON bytes of the row>) AS bytes FROM <table>. */
+export function exportSizeQuery(table: DumpTable): string {
+  const columns = Object.entries(getTableColumns(table));
+  const parts = columns.map(([key, column]) => {
+    const value = jsonBytesSql(quoteIdent((column as { name: string }).name), (column as { columnType: string }).columnType);
+    return `${JSON.stringify(key).length + 1} + ${value}`;
+  });
+  const perRow = `2 + ${Math.max(0, columns.length - 1)} + ${parts.join(' + ') || '0'}`;
+  return `SELECT count(*) AS n, COALESCE(sum(${perRow}), 0) AS bytes FROM ${quoteIdent(getTableName(table))}`;
+}
+
+const SIZE_TTL_MS = 10 * 60_000;
+const sizes = new Map<string, { at: number; value?: ExportSize; running?: Promise<ExportSize> }>();
+
+/** Fresh: the kept answer. Stale: the kept answer, and one recount on the worker. Never counted: wait for it. */
+async function exportSize(sqlite: Database, queries: string[]): Promise<ExportSize> {
+  if (!workerAvailable(sqlite)) return measureExportSize((query) => sqlite.query(query).get(), queries);
+  const entry = sizes.get(sqlite.filename) ?? { at: -Infinity };
+  sizes.set(sqlite.filename, entry);
+  if (entry.value && Date.now() - entry.at < SIZE_TTL_MS) return entry.value;
+  entry.running ??= countOnWorker<ExportSize>('exportSize', sqlite, undefined, queries)
+    .then((value) => Object.assign(entry, { at: Date.now(), value }).value!)
+    .finally(() => { entry.running = undefined; });
+  return entry.value ?? entry.running;
 }
 
 export function formatExportSize(bytes: number): string {
@@ -81,17 +117,8 @@ async function newestFileMtime(dir: string): Promise<Date | undefined> {
 }
 
 export async function buildExportStats(deps: ExportStatsDeps = {}): Promise<ExportStats> {
-  const connection = connectionFrom(deps);
   const tables = introspectDrizzleTables();
-  let totalDocs = 0;
-  let totalBytes = 0;
-
-  for (const table of tables) {
-    const name = getTableName(table);
-    const rows = selectRows(connection, table);
-    totalDocs += rows.length;
-    totalBytes += Buffer.byteLength(JSON.stringify({ [name]: rows }), 'utf8');
-  }
+  const { rows: totalDocs, bytes: totalBytes } = await exportSize(deps.connection?.sqlite ?? defaultSqlite, tables.map(exportSizeQuery));
 
   const lastExport = await newestFileMtime(deps.exportDir ?? path.join(ORACLE_DATA_DIR, 'export-app'));
   return {

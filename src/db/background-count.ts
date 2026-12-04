@@ -16,7 +16,7 @@ export function workerAvailable(sqlite: Database): boolean {
   return Boolean(path) && path !== ':memory:' && process.env.ORACLE_COUNT_WORKER !== '0';
 }
 
-export function countOnWorker<T>(kind: CountKind, sqlite: Database, tenantId?: string): Promise<T> {
+export function countOnWorker<T>(kind: CountKind, sqlite: Database, tenantId?: string, arg?: unknown): Promise<T> {
   if (!worker) {
     worker = new Worker(new URL('./count-worker.ts', import.meta.url).href);
     worker.unref();
@@ -30,7 +30,7 @@ export function countOnWorker<T>(kind: CountKind, sqlite: Database, tenantId?: s
   const id = ++nextId;
   return new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
-    worker!.postMessage({ id, kind, path: sqlite.filename, tenantId });
+    worker!.postMessage({ id, kind, path: sqlite.filename, tenantId, arg });
   });
 }
 

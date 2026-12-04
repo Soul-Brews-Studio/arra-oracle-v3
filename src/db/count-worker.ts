@@ -1,21 +1,28 @@
 // Runs the counts that /api/health shows on their own thread and their own read-only connection, so counting
 // a few hundred thousand rows never stops the server thread (6-15 s per count on the 248k-doc test hub, seen as
-// eventLoop.blocked with ORACLE_OTEL=1). In: { id, kind, path, tenantId }. Out: { id, value } or { id, error }.
+// eventLoop.blocked with ORACLE_OTEL=1). In: { id, kind, path, tenantId, arg }. Out: { id, value } or { id, error }.
 import { Database } from 'bun:sqlite';
 import { countEntityCoverage } from '../search/entity-coverage-count.ts';
 import { countDocumentStats } from './document-stats.ts';
+import { measureExportSize } from './export-size.ts';
 
 declare const self: Worker;
-const COUNTS = { entityCoverage: countEntityCoverage, documentStats: countDocumentStats } as const;
+const COUNTS = {
+  entityCoverage: (db: Database, tenantId?: string) => countEntityCoverage(db, tenantId),
+  documentStats: (db: Database, tenantId?: string) => countDocumentStats(db, tenantId),
+  // arg: the per-table queries built by src/routes/export/stats.ts.
+  exportSize: (db: Database, _tenantId?: string, arg?: unknown) =>
+    measureExportSize((query) => db.query(query).get(), arg as string[]),
+} as const;
 export type CountKind = keyof typeof COUNTS;
 const connections = new Map<string, Database>();
 
-self.onmessage = (event: MessageEvent<{ id: number; kind: CountKind; path: string; tenantId?: string }>) => {
-  const { id, kind, path, tenantId } = event.data;
+self.onmessage = (event: MessageEvent<{ id: number; kind: CountKind; path: string; tenantId?: string; arg?: unknown }>) => {
+  const { id, kind, path, tenantId, arg } = event.data;
   try {
     let db = connections.get(path);
     if (!db) { db = new Database(path, { readonly: true }); connections.set(path, db); }
-    self.postMessage({ id, value: COUNTS[kind](db, tenantId) });
+    self.postMessage({ id, value: COUNTS[kind](db, tenantId, arg) });
   } catch (error) {
     self.postMessage({ id, error: error instanceof Error ? error.message : String(error) });
   }
