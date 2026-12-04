@@ -12,7 +12,7 @@ process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
 const dbModule = await import('../../../src/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { authRoutes } = await import('../../../src/routes/auth/index.ts');
+const { default: authRoutes } = await import('../../../src/routes/auth/routes.gen.ts');
 const { settingsRoutes } = await import('../../../src/routes/settings/index.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

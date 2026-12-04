@@ -1,6 +1,6 @@
 /** Behind `tailscale serve` every request reaches arra from 127.0.0.1; the client is in X-Forwarded-For. */
 import { expect, test } from 'bun:test';
-import { isLocalNetwork, remoteAddress } from '../../../src/routes/auth/index.ts';
+import { isLocalNetwork, remoteAddress } from '../../../src/routes/auth/session.ts';
 
 const server = (address: string) => ({ requestIP: () => ({ address }) });
 const req = (headers: Record<string, string> = {}) => new Request('http://x/', { headers });

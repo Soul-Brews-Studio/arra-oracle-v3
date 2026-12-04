@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { handleDashboardActivity } from '../../server/dashboard.ts';
 import { ActivityQuery, normalizeActivityDays } from './model.ts';
+import { route } from '../route.ts';
 
-export const activityEndpoint = new Elysia().get('/dashboard/activity', ({ query }) => {
+export default route('GET /api/dashboard/activity', (app, path) => app.get(path, ({ query }) => {
   return handleDashboardActivity(normalizeActivityDays(query.days));
 }, {
   query: ActivityQuery,
@@ -11,4 +11,4 @@ export const activityEndpoint = new Elysia().get('/dashboard/activity', ({ query
     menu: { group: 'hidden' },
     summary: 'Activity counts over N days',
   },
-});
+}));

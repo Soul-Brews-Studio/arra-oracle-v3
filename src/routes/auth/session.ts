@@ -1,19 +1,11 @@
 /**
- * Auth routes — /api/auth/{status,login,logout}
- *
- * Shared session helpers live here so the settings/ and feed/ groups
- * can import them for their auth guards without an extra file.
+ * Session helpers shared by the auth routes (/api/auth/*) and the settings/, feed/ and vault/ auth guards.
  */
 
-import { Elysia } from 'elysia';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { getScopedSetting } from '../../db/scoped-settings.ts';
 import { activeTenantId, DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
 import { peerIp } from '../../arra/net.ts';
-import { statusRoute } from './status.ts';
-import { loginRoute } from './login.ts';
-import { logoutRoute } from './logout.ts';
-import { passkeyRoutes } from './passkey.ts';
 
 const SESSION_SECRET = process.env.ORACLE_SESSION_SECRET || crypto.randomUUID();
 export const SESSION_COOKIE_NAME = 'oracle_session';
@@ -152,11 +144,3 @@ export function isAuthenticated(
 
   return verifySessionToken(sessionValue || '', activeTenantId());
 }
-
-export const authRoutes = new Elysia({ prefix: '/api/auth' })
-  .use(statusRoute)
-  .use(loginRoute)
-  .use(logoutRoute)
-  .use(passkeyRoutes);
-
-export * from './model.ts';

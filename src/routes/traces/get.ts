@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { getTenantTrace } from './tenant-scope.ts';
 import { traceIdParam } from './model.ts';
+import { route } from '../route.ts';
 
-export const traceGetRoute = new Elysia().get('/api/traces/:id', ({ params, set }) => {
+export default route('GET /api/traces/:id', (app, path) => app.get(path, ({ params, set }) => {
   const trace = getTenantTrace(params.id);
   if (!trace) {
     set.status = 404;
@@ -16,4 +16,4 @@ export const traceGetRoute = new Elysia().get('/api/traces/:id', ({ params, set 
     menu: { group: 'hidden' },
     summary: 'Get a single trace',
   },
-});
+}));

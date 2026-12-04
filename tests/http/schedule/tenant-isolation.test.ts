@@ -13,7 +13,7 @@ process.env.ORACLE_REPO_ROOT = root;
 
 const dbMod = await import('../../../src/db/index.ts');
 const tenantMod = await import('../../../src/middleware/tenant.ts');
-const routeMod = await import('../../../src/routes/schedule/index.ts');
+const { default: scheduleApi } = await import('../../../src/routes/schedule/routes.gen.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -26,7 +26,7 @@ const date = '2036-04-05';
 type Json = Record<string, any>;
 
 function scheduleRequest(tenantId: string, path: string, init: RequestInit = {}) {
-  return tenantMod.createTenantFetch((request) => routeMod.scheduleApi.handle(request))(new Request(`http://local${path}`, {
+  return tenantMod.createTenantFetch((request) => scheduleApi.handle(request))(new Request(`http://local${path}`, {
     ...init,
     headers: { 'content-type': 'application/json', [tenantMod.TENANT_HEADER]: tenantId, ...(init.headers ?? {}) },
   }));

@@ -14,7 +14,7 @@ let store: typeof import('../../../src/auth/passkey-store.ts');
 
 beforeAll(async () => {
   const { Elysia } = await import('elysia');
-  const { authRoutes } = await import('../../../src/routes/auth/index.ts');
+  const { default: authRoutes } = await import('../../../src/routes/auth/routes.gen.ts');
   store = await import('../../../src/auth/passkey-store.ts');
   app = new Elysia().use(authRoutes);
 });

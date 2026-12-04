@@ -15,7 +15,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { tracesApi } = await import('../../../src/routes/traces/index.ts');
+const { default: tracesApi } = await import('../../../src/routes/traces/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `trace-tenant-a-${stamp}`;

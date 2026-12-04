@@ -13,7 +13,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { createTenantFetch } = await import('../../../src/middleware/tenant.ts');
-const { dashboardRoutes } = await import('../../../src/routes/dashboard/index.ts');
+const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
 
 function restore(name: string, value: string | undefined) {
   if (value === undefined) delete process.env[name];

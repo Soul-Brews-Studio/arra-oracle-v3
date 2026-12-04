@@ -1,10 +1,10 @@
-import { Elysia } from 'elysia';
 import { getScopedSetting, setScopedSetting } from '../../db/scoped-settings.ts';
 import { activeTenantId } from '../../middleware/tenant.ts';
-import { passwordMatches, usablePassword } from '../auth/index.ts';
+import { passwordMatches, usablePassword } from '../auth/session.ts';
 import { UpdateSettingsBody } from './model.ts';
+import { route } from '../route.ts';
 
-export const updateSettingsRoute = new Elysia().post('/', async ({ body, set }) => {
+export default route('POST /api/settings/', (app, path) => app.post(path, async ({ body, set }) => {
   const nextPassword = usablePassword(body.newPassword);
   const currentPassword = usablePassword(body.currentPassword);
 
@@ -78,4 +78,4 @@ export const updateSettingsRoute = new Elysia().post('/', async ({ body, set }) 
     menu: { group: 'hidden' },
     summary: 'Update oracle settings',
   },
-});
+}));

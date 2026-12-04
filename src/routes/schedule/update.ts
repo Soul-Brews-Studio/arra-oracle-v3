@@ -1,9 +1,9 @@
-import { Elysia } from 'elysia';
 import { and, eq } from 'drizzle-orm';
 import { db, schedule } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { parseDate } from '../../tools/schedule.ts';
 import { scheduleIdParam, updateBody } from './model.ts';
+import { route } from '../route.ts';
 
 function readScheduleId(value: string): number | null {
   const id = Number(value);
@@ -20,7 +20,7 @@ function updateValues(body: unknown, updatedAt: number): Record<string, unknown>
   return values;
 }
 
-export const scheduleUpdateRoute = new Elysia().patch('/api/schedule/:id', async ({ params, body, set }) => {
+export default route('PATCH /api/schedule/:id', (app, path) => app.patch(path, async ({ params, body, set }) => {
   const id = readScheduleId(params.id);
   if (!id) {
     set.status = 400;
@@ -47,4 +47,4 @@ export const scheduleUpdateRoute = new Elysia().patch('/api/schedule/:id', async
     menu: { group: 'hidden' },
     summary: 'Update a schedule entry',
   },
-});
+}));

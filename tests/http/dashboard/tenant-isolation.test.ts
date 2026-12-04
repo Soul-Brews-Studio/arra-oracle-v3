@@ -15,7 +15,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { dashboardRoutes } = await import('../../../src/routes/dashboard/index.ts');
+const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `dashboard-a-${stamp}`;
