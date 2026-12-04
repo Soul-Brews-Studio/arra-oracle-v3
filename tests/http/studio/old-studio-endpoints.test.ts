@@ -31,7 +31,8 @@ const { default: healthRoute } = await import('../../../src/routes/health/health
 const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
 const { filesRouter } = await import('../../../src/routes/files/index.ts');
 const { createMenuRoutes } = await import('../../../src/routes/menu/index.ts');
-const { vectorRoutes } = await import('../../../src/routes/vector/index.ts');
+const { default: vectorRoutes } = await import('../../../src/routes/vector/routes.gen.ts');
+const { vectorProxyEndpoint } = await import('../../../src/routes/vector/proxy.ts');
 const { oldStudioCompatRoutes } = await import('../../../src/routes/compat.ts');
 const { searchRoutes } = await import('../../../src/routes/search/index.ts');
 const { default: configEndpoint } = await import('../../../src/routes/indexer/config.ts');
@@ -107,6 +108,7 @@ function auditApp() {
       .use(statsRoute.with({ vectorStats: async () => ({ vector: { enabled: false, count: 0, collection: 'oracle_knowledge' }, vectors: [] }) })))
     .use(filesRouter)
     .use(createMenuRoutes([]))
+    .use(vectorProxyEndpoint)
     .use(vectorRoutes)
     .use(oldStudioCompatRoutes)
     .use(indexerAuditRoutes)

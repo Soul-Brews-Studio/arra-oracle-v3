@@ -5,12 +5,11 @@
  * memory map reflects the full SQLite/FTS corpus, not a partial vector index.
  */
 
-import { Elysia } from 'elysia';
 import { handleMap3d } from '../../server/vector-handlers.ts';
 import { Map3dQuery } from './model.ts';
+import { route } from '../route.ts';
 
-export const map3dEndpoint = new Elysia().get(
-  '/map3d',
+export default route('GET /api/map3d', (app, path) => app.get(path,
   async ({ query, set }) => {
     const model = query.model || undefined;
 
@@ -29,4 +28,4 @@ export const map3dEndpoint = new Elysia().get(
       summary: '3D DB/FTS-backed document globe',
     },
   },
-);
+));

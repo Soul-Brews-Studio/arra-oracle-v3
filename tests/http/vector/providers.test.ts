@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorProvidersEndpoint } from '../../../src/routes/vector/providers.ts';
+import { vectorProvidersRoutes } from './_clusters.ts';
 import { clearProviderDetectionCache } from '../../../src/vector/provider-detection.ts';
 import type { EmbeddingProvider } from '../../../src/vector/types.ts';
 
@@ -9,7 +9,7 @@ function fetcher() {
   const tags = mock(async () => new Response(JSON.stringify({
     models: [{ name: 'bge-m3' }, { name: 'nomic-embed-text' }],
   }), { status: 200 }));
-  const app = new Elysia({ prefix: '/api' }).use(createVectorProvidersEndpoint({
+  const app = new Elysia().use(vectorProvidersRoutes({
     env: { OPENAI_API_KEY: 'sk-test', GEMINI_API_KEY: 'g-test', CF_ACCOUNT_ID: 'cf-account', CF_API_TOKEN: 'cf-token' },
     fetcher: tags as unknown as typeof fetch,
     createProvider: (provider): EmbeddingProvider => ({
@@ -35,7 +35,7 @@ test('GET /api/v1/vector/providers returns detected providers and capabilities',
 });
 
 test('GET /api/v1/vector/providers accepts GOOGLE_API_KEY for Gemini detection', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorProvidersEndpoint({
+  const app = new Elysia().use(vectorProvidersRoutes({
     env: { GOOGLE_API_KEY: 'google-gemini-key' },
     fetcher: mock(async () => new Response('{\"models\":[]}')) as unknown as typeof fetch,
   }));
@@ -51,7 +51,7 @@ test('GET /api/v1/vector/providers accepts GOOGLE_API_KEY for Gemini detection',
 });
 
 test('GET /api/v1/vector/providers reports missing env and failed Ollama probe', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorProvidersEndpoint({
+  const app = new Elysia().use(vectorProvidersRoutes({
     env: {},
     fetcher: mock(async () => new Response('down', { status: 503 })) as unknown as typeof fetch,
   }));
@@ -75,7 +75,7 @@ test('GET /api/v1/vector/providers can use warmed cache without re-probing', asy
   clearProviderDetectionCache();
   let n = 0;
   const tags = mock(async () => Response.json({ models: [{ name: `cached-${++n}` }] })) as unknown as typeof fetch;
-  const app = new Elysia({ prefix: '/api' }).use(createVectorProvidersEndpoint({ env: {}, fetcher: tags }));
+  const app = new Elysia().use(vectorProvidersRoutes({ env: {}, fetcher: tags }));
   const fetch = createApiVersionedFetch((request) => app.handle(request));
 
   const cachedOne = await (await fetch(new Request('http://local/api/v1/vector/providers?cached=true'))).json() as { providers: Array<{ models?: string[] }> };
@@ -103,7 +103,7 @@ test('POST /api/v1/vector/providers/test probes one provider config', async () =
 
 test('POST /api/v1/vector/providers/test forwards fallback chain config', async () => {
   const seen: unknown[] = [];
-  const app = new Elysia({ prefix: '/api' }).use(createVectorProvidersEndpoint({
+  const app = new Elysia().use(vectorProvidersRoutes({
     createProvider: (provider, model, options): EmbeddingProvider => {
       seen.push({ provider, model, options });
       return {
@@ -144,7 +144,7 @@ test('POST /api/v1/vector/providers/test forwards fallback chain config', async 
 });
 
 test('POST /api/v1/vector/providers/test returns 503 when provider probe fails', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorProvidersEndpoint({
+  const app = new Elysia().use(vectorProvidersRoutes({
     createProvider: (provider): EmbeddingProvider => ({
       name: provider,
       dimensions: 0,

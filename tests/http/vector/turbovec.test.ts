@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { vectorConfigApiRoutes } from '../../../src/routes/vector/config.ts';
+import { vectorConfigRoutes } from './_clusters.ts';
 import { createVectorStore } from '../../../src/vector/factory.ts';
 import { TurboVecAdapter } from '../../../src/vector/adapters/turbovec.ts';
 import type { VectorDocument } from '../../../src/vector/types.ts';
@@ -71,7 +71,7 @@ test('factory registers turbovec vector stores with endpoint env fallback', asyn
 });
 
 test('config API accepts turbovec as a collection adapter', async () => {
-  const app = new Elysia().use(vectorConfigApiRoutes);
+  const app = new Elysia().use(vectorConfigRoutes());
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
   const res = await fetcher(new Request('http://local/api/v1/vector/config/turbo', {
     method: 'PUT',

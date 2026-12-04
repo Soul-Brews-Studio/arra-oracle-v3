@@ -17,7 +17,8 @@ import { swagger } from '@elysiajs/swagger';
 import { createCorsMiddleware } from './middleware/cors.ts';
 import { loadVectorConfig, generateDefaultConfig } from './vector/config.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
-import { vectorRoutes } from './routes/vector/index.ts';
+import { vectorProxyEndpoint } from './routes/vector/proxy.ts';
+import vectorRoutes from './routes/vector/routes.gen.ts';
 import { createVectorProxyServer } from './vector/proxy-server.ts';
 import { searchEndpoint } from './routes/search/search.ts';
 
@@ -53,6 +54,7 @@ export function createVectorServerApp() {
     }))
     .use(createVectorProxyServer({ version: pkg.version }))
     .use(new Elysia({ prefix: '/api' }).use(searchEndpoint))
+    .use(vectorProxyEndpoint)
     .use(vectorRoutes);
 }
 

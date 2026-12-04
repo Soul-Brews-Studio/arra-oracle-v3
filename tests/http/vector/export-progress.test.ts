@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
+import { vectorExportRoutes } from './_clusters.ts';
 import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
 
 function createStore(): VectorStoreAdapter {
@@ -31,7 +31,7 @@ function sseData(body: string): Array<Record<string, unknown>> {
 
 test('GET /api/v1/vector/export/progress streams document progress events', async () => {
   const store = createStore();
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({ getStore: () => store }));
+  const app = new Elysia().use(vectorExportRoutes({ getStore: () => store }));
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
   const res = await fetcher(new Request('http://local/api/v1/vector/export/progress?collection=bge-m3'));

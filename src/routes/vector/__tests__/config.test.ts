@@ -8,11 +8,11 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vector-config-route-
 const originalDataDir = process.env.ORACLE_DATA_DIR;
 process.env.ORACLE_DATA_DIR = path.join(tmpRoot, 'data');
 
-const { vectorConfigEndpoint } = await import('../config.ts');
+const { default: vectorRoutes } = await import('../routes.gen.ts');
 const { configPath } = await import('../../../vector/config.ts');
 const { getEmbeddingModels, getVectorStoreConfigByModel } = await import('../../../vector/factory.ts');
 
-const app = new Elysia({ prefix: '/api' }).use(vectorConfigEndpoint);
+const app = new Elysia().use(vectorRoutes);
 
 describe('/api/vector/config', () => {
   test('GET uses default-safe sqlite-vec defaults when no config file exists', async () => {

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorCostEndpoint } from '../../../src/routes/vector/cost.ts';
+import costEstimateRoute from '../../../src/routes/vector/cost.ts';
 
 test('GET /api/v1/vector/cost-estimate reports fallback-chain worst-case spend', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostEndpoint({
+  const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => ({
       docs: { collection: 'oracle_docs', model: 'bge-m3', adapter: 'lancedb' as const },
     }),
@@ -38,7 +38,7 @@ test('GET /api/v1/vector/cost-estimate reports fallback-chain worst-case spend',
 });
 
 test('GET /api/v1/vector/cost-estimate derives fallback chain from config', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostEndpoint({
+  const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => ({
       docs: {
         collection: 'oracle_docs',

@@ -5,8 +5,8 @@ import { db, forumMessages, forumThreads, oracleDocuments, sqlite } from '../../
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
 import forumApi from '../../../src/routes/forum/routes.gen.ts';
 import { searchRoutes } from '../../../src/routes/search/index.ts';
-import { createVectorDocumentsEndpoint } from '../../../src/routes/vector/documents.ts';
-import { mapEndpoint } from '../../../src/routes/vector/map.ts';
+import vectorDocumentsRoute from '../../../src/routes/vector/documents.ts';
+import mapRoute from '../../../src/routes/vector/map.ts';
 import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -83,7 +83,7 @@ afterAll(() => {
 });
 
 test('GET /api/vector/documents hides tenant B vector documents from tenant A', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorDocumentsEndpoint({ getStore: () => createVectorStore() }));
+  const app = new Elysia().use(vectorDocumentsRoute.with({ getStore: () => createVectorStore() }));
   const res = await tenantRequest(app, tenantA, '/api/vector/documents?collection=bge-m3&limit=10');
   const body = await res.json() as { items: Array<{ id: string }>; total: number };
 
@@ -103,7 +103,7 @@ test('GET /api/search hides tenant B FTS rows from tenant A', async () => {
 });
 
 test('GET /api/map hides tenant B document nodes from tenant A', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(mapEndpoint);
+  const app = new Elysia().use(mapRoute);
   const res = await tenantRequest(app, tenantA, '/api/map');
   const body = await res.json() as { documents: Array<{ id: string }>; total: number };
 
