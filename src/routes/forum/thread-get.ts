@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
+import { route } from '../route.ts';
 import { getFullThread } from '../../forum/handler.ts';
 import { parseThreadId, threadIdParam } from './model.ts';
 
-export const threadGetRoute = new Elysia().get('/api/thread/:id', ({ params, set }) => {
+export default route('GET /api/thread/:id', (app, path) => app.get(path, ({ params, set }) => {
   const threadId = parseThreadId(params.id);
   if (!threadId) {
     set.status = 400;
@@ -40,4 +40,4 @@ export const threadGetRoute = new Elysia().get('/api/thread/:id', ({ params, set
     menu: { group: 'hidden' },
     summary: 'Get one forum thread',
   },
-});
+}));

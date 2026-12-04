@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
+import { route } from '../route.ts';
 import { listThreads, getMessages } from '../../forum/handler.ts';
 import { parsePagination, parseThreadStatus, threadsQuery } from './model.ts';
 
-export const threadsListRoute = new Elysia().get('/api/threads', ({ query, set }) => {
+export default route('GET /api/threads', (app, path) => app.get(path, ({ query, set }) => {
   const status = parseThreadStatus(query.status);
   if (status === null) {
     set.status = 400;
@@ -33,4 +33,4 @@ export const threadsListRoute = new Elysia().get('/api/threads', ({ query, set }
     menu: { group: 'main', path: '/', order: 40 },
     summary: 'List forum threads',
   },
-});
+}));

@@ -14,7 +14,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { forumApi } = await import('../../../src/routes/forum/index.ts');
+const { default: forumApi } = await import('../../../src/routes/forum/routes.gen.ts');
 
 const tenantHandler = tenantMod.createTenantFetch((request) => forumApi.handle(request));
 

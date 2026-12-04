@@ -9,7 +9,7 @@ import { searchRoutes } from '../../../src/routes/search/index.ts';
 import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
 import { knowledgeRoutes } from '../../../src/routes/knowledge/index.ts';
 import { supersedeRoutes } from '../../../src/routes/supersede/index.ts';
-import { forumApi } from '../../../src/routes/forum/index.ts';
+import forumApi from '../../../src/routes/forum/routes.gen.ts';
 import { tracesApi } from '../../../src/routes/traces/index.ts';
 import { scheduleApi } from '../../../src/routes/schedule/index.ts';
 import { filesRouter } from '../../../src/routes/files/index.ts';

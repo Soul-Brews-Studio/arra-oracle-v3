@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { inArray } from 'drizzle-orm';
 import { db, forumMessages, forumThreads, oracleDocuments, sqlite } from '../../../src/db/index.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { forumApi } from '../../../src/routes/forum/index.ts';
+import forumApi from '../../../src/routes/forum/routes.gen.ts';
 import { searchRoutes } from '../../../src/routes/search/index.ts';
 import { createVectorDocumentsEndpoint } from '../../../src/routes/vector/documents.ts';
 import { mapEndpoint } from '../../../src/routes/vector/map.ts';

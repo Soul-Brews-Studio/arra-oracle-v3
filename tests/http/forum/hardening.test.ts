@@ -11,7 +11,7 @@ process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
 
 const dbModule = await import('../../../src/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { forumApi } = await import('../../../src/routes/forum/index.ts');
+const { default: forumApi } = await import('../../../src/routes/forum/routes.gen.ts');
 
 function request(pathname: string, init: RequestInit = {}) {
   return forumApi.handle(new Request(`http://local${pathname}`, {
