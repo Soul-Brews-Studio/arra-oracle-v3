@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { createDatabase, oracleDocuments } from '../../../src/db/index.ts';
-import { createExportTestConnectionRoutes } from '../../../src/routes/export/test-connection.ts';
+import exportTestConnectionRoute from '../../../src/routes/export/test-connection.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'arra-export-conn-'));
 const dbPath = join(root, 'oracle.db');
@@ -35,7 +35,7 @@ function post(body: Record<string, unknown>, api = fetcher) {
 }
 
 let tick = 10;
-const fetcher = apiFor(new Elysia({ prefix: '/api' }).use(createExportTestConnectionRoutes({
+const fetcher = apiFor(new Elysia().use(exportTestConnectionRoute.with({
   connection,
   dbPath,
   now: () => new Date('2026-01-02T03:04:05.006Z'),
@@ -66,7 +66,7 @@ describe('POST /api/v1/export/test-connection', () => {
   });
 
   test('returns ok false when the legacy database cannot be opened', async () => {
-    const failing = apiFor(new Elysia({ prefix: '/api' }).use(createExportTestConnectionRoutes({
+    const failing = apiFor(new Elysia().use(exportTestConnectionRoute.with({
       dbPath: join(root, 'missing.db'),
       now: () => new Date('2026-01-02T03:04:05.006Z'),
       clock: () => 20,

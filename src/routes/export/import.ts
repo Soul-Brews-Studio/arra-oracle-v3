@@ -1,5 +1,4 @@
 /** POST /api/export/import - restore uploaded JSON/JSONL/Markdown into a vector collection. */
-import { Elysia } from 'elysia';
 import { getEmbeddingModels, getVectorStoreByModel } from '../../vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '../../vector/types.ts';
 import {
@@ -10,6 +9,7 @@ import {
   type ImportPayload,
   type ImportRow,
 } from './import-parser.ts';
+import { route } from '../route.ts';
 
 type ImportStore = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'addDocuments'>;
 
@@ -61,12 +61,12 @@ async function addInChunks(store: ImportStore, docs: VectorDocument[], chunkSize
   }
 }
 
-export function createExportImportRoutes(deps: ExportImportDeps = {}) {
+export default route('POST /api/export/import', (app, path, deps: ExportImportDeps = {}) => {
   const getModels = deps.getModels ?? getEmbeddingModels;
   const getStore = deps.getStore ?? getVectorStoreByModel;
   const chunkSize = normalizeChunkSize(deps.chunkSize);
 
-  return new Elysia().post('/export/import', async ({ request, set }) => {
+  return app.post(path, async ({ request, set }) => {
     let payload: ImportPayload;
     let parsed: { rows: ImportRow[]; format: ImportFormat };
     try {
@@ -111,6 +111,4 @@ export function createExportImportRoutes(deps: ExportImportDeps = {}) {
       summary: 'Import exported JSON, JSONL, or Markdown into a vector collection',
     },
   });
-}
-
-export const exportImportRoutes = new Elysia({ prefix: '/api' }).use(createExportImportRoutes());
+});

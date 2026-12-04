@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
 import { db, oracleMemories } from '../../../src/db/index.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord } from '../../../src/routes/memory/store.ts';
 import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
 
@@ -40,7 +40,7 @@ class FakeMemoryVectorIndex implements MemoryVectorIndex {
 
 function createHarness() {
   const vectorIndex = new FakeMemoryVectorIndex();
-  const app = createMemoryRoutes(undefined, vectorIndex);
+  const app = createMemoryRoutes({ vectorIndex });
   return { fetcher: createTenantFetch(createApiVersionedFetch((request) => app.handle(request))), vectorIndex };
 }
 
@@ -181,7 +181,7 @@ test('memory search de-duplicates vector hits and preserves fallback metadata', 
     async index() { return { indexed: true }; },
     async search() { return [hit, { ...hit, vectorId: 'memory:ghost-memory:2', score: 0.6 }]; },
   };
-  const app = createMemoryRoutes(store, vectorIndex);
+  const app = createMemoryRoutes({ store, vectorIndex });
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
   const res = await fetcher(new Request('http://local/api/v1/memory/search?q=ghost'));
   const body = await json(res);

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createApiVersionedFetch } from '../../src/middleware/api-version.ts';
-import { createMemoryRoutes } from '../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord, MemoryStore } from '../../src/routes/memory/store.ts';
 import type { MemoryVectorHit, MemoryVectorIndex } from '../../src/routes/memory/vector.ts';
 
@@ -158,7 +158,7 @@ test('golden heat decay: old untouched docs rank below recently used docs', asyn
 });
 
 async function search(records: MemoryRecord[], hits: MemoryVectorHit[], query: string, limit: number): Promise<SearchBody> {
-  const app = createMemoryRoutes(new GoldenStore(records) as MemoryStore, new GoldenVectorIndex(hits));
+  const app = createMemoryRoutes({ store: new GoldenStore(records) as MemoryStore, vectorIndex: new GoldenVectorIndex(hits) });
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
   const response = await fetcher(new Request(`http://local/api/v1/memory/search?q=${encodeURIComponent(query)}&limit=${limit}`));
   expect(response.status).toBe(200);

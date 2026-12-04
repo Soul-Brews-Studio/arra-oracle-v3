@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { db, oracleMemories } from '../../../src/db/index.ts';
 import { buildMorningTape } from '../../../src/routes/memory/morning-tape.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord } from '../../../src/routes/memory/store.ts';
 import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
 
@@ -45,7 +45,7 @@ test('buildMorningTape renders a two-minute recovery document', () => {
 });
 
 test('GET /api/v1/memory/morning-tape includes recent persisted memories', async () => {
-  const app = createMemoryRoutes(undefined, new NoopMemoryVectorIndex());
+  const app = createMemoryRoutes({ vectorIndex: new NoopMemoryVectorIndex() });
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
   const unique = `morning-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const save = await fetcher(new Request('http://local/api/v1/memory/save', {
@@ -72,7 +72,7 @@ test('GET /api/v1/memory/morning-tape includes recent persisted memories', async
 });
 
 test('GET /api/v1/memory/morning-tape can return direct Markdown for boot reading', async () => {
-  const app = createMemoryRoutes(undefined, new NoopMemoryVectorIndex());
+  const app = createMemoryRoutes({ vectorIndex: new NoopMemoryVectorIndex() });
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
   const unique = `markdown-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const save = await fetcher(new Request('http://local/api/v1/memory/save', {

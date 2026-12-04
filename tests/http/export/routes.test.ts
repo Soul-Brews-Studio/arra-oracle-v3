@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createExportRoutes } from '../../../src/routes/export/index.ts';
+import { createRoutes as createExportRoutes } from '../../../src/routes/export/routes.gen.ts';
 import { createExportJobManager } from '../../../src/routes/export/jobs.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'export-routes-'));
@@ -49,7 +49,7 @@ test('POST/GET/download /api/v1/export manages an async export artifact', async 
       };
     },
   });
-  const app = new Elysia().use(createExportRoutes(manager));
+  const app = new Elysia().use(createExportRoutes({ manager }));
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
   const created = await fetcher(new Request('http://local/api/v1/export', {
@@ -93,7 +93,7 @@ test('GET /api/v1/export/progress streams export job progress as SSE', async () 
       return { data: '{"ok":true}', contentType: 'application/json', extension: 'json' };
     },
   });
-  const app = new Elysia().use(createExportRoutes(manager));
+  const app = new Elysia().use(createExportRoutes({ manager }));
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
   await fetcher(new Request('http://local/api/v1/export', {
@@ -119,7 +119,7 @@ test('GET /api/v1/export/progress streams export job progress as SSE', async () 
 
 test('GET /api/v1/export/:id returns 404 for unknown jobs', async () => {
   const manager = createExportJobManager({ outputDir: tmp });
-  const app = new Elysia().use(createExportRoutes(manager));
+  const app = new Elysia().use(createExportRoutes({ manager }));
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
   const status = await fetcher(new Request('http://local/api/v1/export/missing'));

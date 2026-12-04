@@ -14,7 +14,7 @@ suggest-only or explicit supersede, never hard delete.**
 | `oracle_entity_links` | Deterministic entity links are SQL sidecars keyed by tenant, entity key, and document. | `src/db/schema.ts:41-51` |
 | `oracle_memories` | App memories carry valid range, supersede fields, tier/heat, usage. | `src/db/schema.ts:62-82` |
 | Vector collections | `getEmbeddingModels()` reads active vector config; default config has `bge-m3`, `nomic`, `qwen3`. | `src/vector/factory.ts:122-143`; `src/vector/config.ts:55-78` |
-| Memory save | `/api/memory/save` persists then indexes one memory vector doc. | `src/routes/memory/index.ts:21-32`; vector doc shape `src/routes/memory/vector.ts:27-67` |
+| Memory save | `/api/memory/save` persists then indexes one memory vector doc. | `src/routes/memory/save.ts:6-20`; vector doc shape `src/routes/memory/vector.ts:27-67` |
 
 ## 2. Retrieval pipeline and formulas
 
@@ -170,7 +170,7 @@ PR provenance was checked with `git log -S <ENV_KEY>`.
 | `ORACLE_MEMORY_FANOUT_CONFIDENCE_WEIGHT` | `0.25`, `0..1` | Fanout non-RRF confidence budget. | `src/routes/memory/rerank-config.ts:1-5`, `src/routes/memory/rerank-config.ts:27-40` | #2261; exposed in health by #2284 |
 | `ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT` | legacy fallback | Same as above if primary missing. | `src/routes/memory/rerank-config.ts:1-2`, `src/routes/memory/rerank-config.ts:47-55` | #2261 |
 | `ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT` | `0.1`, `0..0.1` | Usage/last-accessed term inside confidence. | `src/routes/memory/confidence.ts:32-43`, `src/routes/memory/confidence.ts:90-108` | #2698 |
-| `ORACLE_RETRIEVE_DEPTH` | `100`, max `500` | Candidate pool depth for search/memory semantic search. | `src/search/retrieve-depth.ts:1-15`; call `src/routes/memory/index.ts:89-103` | #2476 |
+| `ORACLE_RETRIEVE_DEPTH` | `100`, max `500` | Candidate pool depth for search/memory semantic search. | `src/search/retrieve-depth.ts:1-15`; call `src/routes/memory/search.ts:20-21` | #2476 |
 | `ORACLE_SEARCH_RETRIEVE_DEPTH` | legacy fallback | Same as retrieve depth if primary missing. | `src/search/retrieve-depth.ts:4-6` | #2476 |
 | `ORACLE_ASK_LLM` | off | Enables ask synthesis client; `llm:false` bypasses it. | `src/routes/ask/synthesis.ts:74-82`; `src/routes/ask/index.ts:83-84` | #2303 |
 | `ORACLE_ASK_LLM_URL` | none | HTTP endpoint for ask/sleep LLM client. | `src/routes/ask/synthesis.ts:74-82`; sleep use `src/workers/sleep-consolidation-llm.ts:48-51` | #2303 |

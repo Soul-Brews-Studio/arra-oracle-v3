@@ -17,7 +17,7 @@ import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
 import sessionsRoutes from '../../../src/routes/sessions/routes.gen.ts';
 import { createVaultSyncRoute } from '../../../src/routes/vault/sync.ts';
 import { metricsRoutes } from '../../../src/routes/metrics/index.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import { canvasRoutes } from '../../../src/routes/canvas/index.ts';
 import { tenantsRoutes } from '../../../src/routes/tenants/index.ts';
 import { createMcpRoutes } from '../../../src/routes/mcp/index.ts';
