@@ -33,6 +33,14 @@ function walk(dir: string): string[] {
   return out;
 }
 
+function findGenerated(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === '__tests__' || entry.name.startsWith('.')) return [];
+    const full = join(dir, entry.name);
+    return entry.isDirectory() ? findGenerated(full) : entry.name === GEN ? [full] : [];
+  });
+}
+
 /** Every route file, or the reasons the tree breaks the rule. */
 export function scanRoutes(routesDir = ROUTES_DIR): { routes: RouteFile[]; problems: string[] } {
   const routes: RouteFile[] = [];
@@ -105,6 +113,9 @@ export function generate(routesDir = ROUTES_DIR): { outputs: Map<string, string>
   for (const r of routes) byDir.set(r.dir, [...(byDir.get(r.dir) ?? []), r]);
   const outputs = new Map<string, string>();
   for (const [dir, list] of byDir) outputs.set(join(routesDir, dir, GEN), renderGen(list));
+  for (const orphan of findGenerated(routesDir).filter((file) => !outputs.has(file))) {
+    problems.push(`${relative(routesDir, orphan)}: no route files left in this folder; delete it`);
+  }
   return { outputs, problems, routes };
 }
 
