@@ -15,7 +15,7 @@ const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { Elysia } = await import('elysia');
 const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
-const { exportRoutes } = await import('../../../src/routes/export/index.ts');
+const { default: exportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
 
 type Artifact = {
   contentType: string;

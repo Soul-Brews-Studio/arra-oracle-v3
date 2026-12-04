@@ -14,7 +14,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { exportRoutes } = await import('../../../src/routes/export/index.ts');
+const { default: exportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
 
 function app() {
   return new Elysia().use(exportRoutes);

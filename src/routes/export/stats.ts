@@ -1,6 +1,5 @@
 import type { Database } from 'bun:sqlite';
 import { getTableColumns, getTableName } from 'drizzle-orm';
-import { Elysia } from 'elysia';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ORACLE_DATA_DIR } from '../../config.ts';
@@ -8,6 +7,7 @@ import { sqlite as defaultSqlite, type DatabaseConnection } from '../../db/index
 import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
 import { countOnWorker, workerAvailable } from '../../db/background-count.ts';
 import { measureExportSize, type ExportSize } from '../../db/export-size.ts';
+import { route } from '../route.ts';
 
 type DumpTable = ReturnType<typeof introspectDrizzleTables>[number];
 type QueryConnection = Pick<DatabaseConnection, 'sqlite'>;
@@ -129,10 +129,8 @@ export async function buildExportStats(deps: ExportStatsDeps = {}): Promise<Expo
   };
 }
 
-export function createExportStatsRoutes(deps: ExportStatsDeps = {}) {
-  return new Elysia().get('/export/stats', () => buildExportStats(deps), {
+export default route('GET /api/export/stats', (app, path, deps: ExportStatsDeps = {}) => {
+  return app.get(path, () => buildExportStats(deps), {
     detail: { tags: ['export'], summary: 'Export dashboard summary statistics' },
   });
-}
-
-export const exportStatsRoutes = new Elysia({ prefix: '/api' }).use(createExportStatsRoutes());
+});
