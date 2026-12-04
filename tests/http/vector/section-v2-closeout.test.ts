@@ -94,8 +94,9 @@ beforeAll(async () => {
   };
   vectorConfig.writeVectorConfig(config, vectorConfig.configPath(root));
 
-  const { vectorRoutes } = await import('../../../src/routes/vector/index.ts');
-  const app = new Elysia().use(vectorRoutes);
+  const { default: vectorRoutes } = await import('../../../src/routes/vector/routes.gen.ts');
+  const { vectorProxyEndpoint } = await import('../../../src/routes/vector/proxy.ts');
+  const app = new Elysia().use(vectorProxyEndpoint).use(vectorRoutes);
   api = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,

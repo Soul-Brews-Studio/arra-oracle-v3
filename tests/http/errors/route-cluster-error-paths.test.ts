@@ -6,7 +6,7 @@ import { createFeedRoute } from '../../../src/routes/feed/create.ts';
 import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 import { dashboardRoutes } from '../../../src/routes/dashboard/index.ts';
 import { searchRoutes } from '../../../src/routes/search/index.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
+import { vectorExportRoutes } from '../vector/_clusters.ts';
 import { knowledgeRoutes } from '../../../src/routes/knowledge/index.ts';
 import { supersedeRoutes } from '../../../src/routes/supersede/index.ts';
 import forumApi from '../../../src/routes/forum/routes.gen.ts';
@@ -64,7 +64,7 @@ const basicCases: Case[] = [
   { cluster: 'health', app: () => withErrors(createHealthRoutes()), path: '/api/health/missing', status: 404, error: 'Not Found' },
   { cluster: 'dashboard', app: () => withErrors(dashboardRoutes), path: '/api/dashboard/missing', status: 404, error: 'Not Found' },
   { cluster: 'search', app: () => withErrors(searchRoutes), path: '/api/search', status: 400, error: 'Missing query parameter: q' },
-  { cluster: 'vector', app: () => withErrors(new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint())), path: '/api/vector/export?format=bogus', status: 400, error: 'Invalid format' },
+  { cluster: 'vector', app: () => withErrors(new Elysia().use(vectorExportRoutes())), path: '/api/vector/export?format=bogus', status: 400, error: 'Invalid format' },
   { cluster: 'knowledge', app: () => withErrors(knowledgeRoutes), path: '/api/learn', init: jsonPost({}), status: 400, error: 'Missing required field: pattern' },
   { cluster: 'supersede', app: () => withErrors(supersedeRoutes), path: '/api/supersede', init: jsonPost({}), status: 400, error: 'Missing required field: old_path' },
   { cluster: 'forum', app: () => withErrors(forumApi), path: '/api/thread/not-a-number', status: 400, error: 'Invalid thread ID' },
@@ -101,7 +101,7 @@ describe('route-cluster error contracts', () => {
   });
 
   test('vector export DB failures preserve 500 error contract', async () => {
-    const route = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({
+    const route = new Elysia().use(vectorExportRoutes({
       getStore: () => ({ connect: async () => { throw new Error('vector db unavailable'); } } as never),
     }));
     const { res, body } = await hit({ cluster: 'vector', app: () => withErrors(route), path: '/api/vector/export?format=json', status: 500 });

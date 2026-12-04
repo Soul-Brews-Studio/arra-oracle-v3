@@ -7,8 +7,8 @@ const models = {
 };
 
 test('GET /api/v1/vector/cost-estimate compares OpenAI, Gemini, and local costs', async () => {
-  const { createVectorCostEndpoint } = await import('../../../src/routes/vector/cost.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostEndpoint({
+  const { default: costEstimateRoute } = await import('../../../src/routes/vector/cost.ts');
+  const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => models,
     getCount: async () => 34_822,
     detectProviders: async () => ({

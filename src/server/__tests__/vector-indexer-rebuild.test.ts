@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { rebuildVectorCollection } from '../../routes/vector/indexer.ts';
+import { rebuildVectorCollection } from '../../routes/vector/indexer-job.ts';
 import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
 
 const docs: VectorDocument[] = [

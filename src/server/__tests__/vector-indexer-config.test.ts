@@ -14,7 +14,7 @@ process.env.QDRANT_URL = 'http://127.0.0.1:9';
 
 // Dynamic imports after ORACLE_DATA_DIR is set because config.ts freezes env.
 const { writeVectorConfig } = await import('../../vector/config.ts');
-const { vectorIndexerEndpoints } = await import('../../routes/vector/indexer.ts');
+const { default: indexModels } = await import('../../routes/vector/index-models.ts');
 
 describe('vector indexer config', () => {
   test('GET /api/vector/index/models reports configured adapter/provider per collection', async () => {
@@ -42,7 +42,7 @@ describe('vector indexer config', () => {
       },
     });
 
-    const app = new Elysia({ prefix: '/api' }).use(vectorIndexerEndpoints);
+    const app = new Elysia().use(indexModels);
     const response = await app.handle(new Request('http://localhost/api/vector/index/models'));
     const payload = await response.json() as any;
 

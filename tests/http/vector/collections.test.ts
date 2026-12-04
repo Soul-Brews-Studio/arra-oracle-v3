@@ -9,8 +9,9 @@ const root = mkdtempSync(join(tmpdir(), 'vector-collections-api-'));
 process.env.ORACLE_DATA_DIR = root;
 
 const vectorConfig = await import('../../../src/vector/config.ts');
-const { vectorCollectionsRoutes } = await import('../../../src/routes/vector/collections.ts');
-const versionedFetch = createApiVersionedFetch((request) => vectorCollectionsRoutes.handle(request));
+const { vectorCollectionsRoutes } = await import('./_clusters.ts');
+const collectionsApp = vectorCollectionsRoutes();
+const versionedFetch = createApiVersionedFetch((request) => collectionsApp.handle(request));
 
 function seedConfig() {
   const config = vectorConfig.generateDefaultConfig();

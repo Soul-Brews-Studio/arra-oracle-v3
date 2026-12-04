@@ -11,8 +11,7 @@ const root = mkdtempSync(join(tmpdir(), 'vector-export-config-'));
 process.env.ORACLE_DATA_DIR = root;
 
 const vectorConfig = await import('../../../src/vector/config.ts');
-const { vectorConfigApiEndpoint } = await import('../../../src/routes/vector/config.ts');
-const { createVectorExportEndpoint } = await import('../../../src/routes/vector/export.ts');
+const { vectorConfigRoutes, vectorExportRoutes } = await import('./_clusters.ts');
 
 const formats = ['json', 'jsonl', 'csv', 'markdown'] as const;
 const expectedCollections = [
@@ -53,9 +52,9 @@ function seedConfig() {
 }
 
 const seenKeys: string[] = [];
-const app = new Elysia({ prefix: '/api' })
-  .use(vectorConfigApiEndpoint)
-  .use(createVectorExportEndpoint({ getStore: (key) => { seenKeys.push(key ?? ''); return createStore(); } }));
+const app = new Elysia()
+  .use(vectorConfigRoutes())
+  .use(vectorExportRoutes({ getStore: (key) => { seenKeys.push(key ?? ''); return createStore(); } }));
 const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
 async function request(path: string): Promise<Response> {

@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { createTenantFetch, currentTenantId, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
+import { vectorExportRoutes } from '../vector/_clusters.ts';
 import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
 
 type Doc = { id: string; document: string; metadata: Record<string, unknown> };
@@ -39,7 +39,7 @@ function store(options: StoreOptions = {}): VectorStoreAdapter {
 }
 
 function fetcherFor(getStore: () => VectorStoreAdapter) {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({ getStore }));
+  const app = new Elysia().use(vectorExportRoutes({ getStore }));
   return createApiVersionedFetch(createTenantFetch((request) => app.handle(request)));
 }
 
