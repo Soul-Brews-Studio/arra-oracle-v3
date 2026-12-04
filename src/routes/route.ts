@@ -9,6 +9,9 @@
 //   export default route('GET /api/health', (app, path, options: HealthOptions = {}) => app.get(path, ...));
 //   healthRoute.with({ isDraining: () => true })
 //
+// The default route is built when the file loads, so a class or const its build function uses must be declared
+// above the export (functions are hoisted, classes are not; tests/build/bundle-starts.test.ts catches it).
+//
 // scripts/gen-routes.ts reads the spec strings and writes each folder's routes.gen.ts (the list the server
 // mounts) and its table; nothing lists routes by hand. route() checks that the app it got back serves the spec
 // and nothing else, so the spec cannot drift from the code.

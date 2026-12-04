@@ -12,20 +12,6 @@ type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: Or
 export type McpStreamableRoutesOptions =
   Pick<WebStandardStreamableHTTPServerTransportOptions, 'enableJsonResponse'> & HttpOracleMcpServerOptions;
 
-// ALL: the MCP streamable transport answers POST, GET and DELETE on the same path.
-export default route('ALL /mcp', (app, path, options: McpStreamableRoutesOptions = {}) => {
-  const manager = new McpHttpSessionManager(options);
-  return app.all(path, ({ request, set }) => {
-    if (!isMcpStreamableEnabled(options)) {
-      set.status = 404;
-      return { error: 'Not Found' };
-    }
-    return manager.handle(request);
-  }, {
-    detail: { tags: ['mcp'], menu: { group: 'hidden' }, summary: 'Streamable HTTP MCP endpoint' },
-  });
-});
-
 function isMcpStreamableEnabled(options: McpStreamableRoutesOptions): boolean {
   const repoRoot = options.env?.ORACLE_REPO_ROOT;
   return loadToolGroupConfig(repoRoot).mcp !== false;
@@ -99,3 +85,18 @@ function containsInitializeRequest(body: unknown): boolean {
 function jsonRpcError(status: number, code: number, message: string): Response {
   return Response.json({ jsonrpc: '2.0', error: { code, message }, id: null }, { status });
 }
+
+// Declared last: route() builds at load, and McpHttpSessionManager (a class) must exist by then.
+// ALL: the MCP streamable transport answers POST, GET and DELETE on the same path.
+export default route('ALL /mcp', (app, path, options: McpStreamableRoutesOptions = {}) => {
+  const manager = new McpHttpSessionManager(options);
+  return app.all(path, ({ request, set }) => {
+    if (!isMcpStreamableEnabled(options)) {
+      set.status = 404;
+      return { error: 'Not Found' };
+    }
+    return manager.handle(request);
+  }, {
+    detail: { tags: ['mcp'], menu: { group: 'hidden' }, summary: 'Streamable HTTP MCP endpoint' },
+  });
+});
