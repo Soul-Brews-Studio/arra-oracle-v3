@@ -1,9 +1,9 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createReindexRoute } from '../reindex.ts';
+import reindexRoute from '../reindex.ts';
 
 function post(app: Elysia, body: unknown) {
-  return app.handle(new Request('http://localhost/indexer/reindex', {
+  return app.handle(new Request('http://localhost/api/indexer/reindex', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -15,7 +15,7 @@ describe('POST /indexer/reindex', () => {
     const runFull = mock(async ({ repoRoot, append }: { repoRoot?: string | null; append?: boolean }) => ({ ok: true as const, repoRoot: repoRoot ?? '/repo', append: append === true }));
     const runRetros = mock(async (repoRoot: string) => ({ ok: true as const, repoRoot, documents: 0 }));
     const runRetroFile = mock(async (repoRoot: string, filePath: string) => ({ ok: true as const, repoRoot, filePath, documents: 0 }));
-    const app = new Elysia().use(createReindexRoute({
+    const app = new Elysia().use(reindexRoute.with({
       resolveRepoRoot: () => '/repo',
       runFull,
       runRetros,
@@ -38,7 +38,7 @@ describe('POST /indexer/reindex', () => {
     const runFull = mock(async ({ repoRoot, append }: { repoRoot?: string | null; append?: boolean }) => ({ ok: true as const, repoRoot: repoRoot ?? '/repo', append: append === true }));
     const runRetros = mock(async (repoRoot: string) => ({ ok: true as const, repoRoot, documents: 0 }));
     const runRetroFile = mock(async (repoRoot: string, filePath: string) => ({ ok: true as const, repoRoot, filePath, documents: 0 }));
-    const app = new Elysia().use(createReindexRoute({
+    const app = new Elysia().use(reindexRoute.with({
       resolveRepoRoot: () => '/new-root',
       runFull,
       runRetros,
@@ -60,7 +60,7 @@ describe('POST /indexer/reindex', () => {
     const runFull = mock(async ({ repoRoot, append }: { repoRoot?: string | null; append?: boolean }) => ({ ok: true as const, repoRoot: repoRoot ?? '/repo', append: append === true }));
     const runRetros = mock(async (repoRoot: string) => ({ ok: true as const, repoRoot, documents: 3 }));
     const runRetroFile = mock(async (repoRoot: string, filePath: string) => ({ ok: true as const, repoRoot, filePath, documents: 0 }));
-    const app = new Elysia().use(createReindexRoute({
+    const app = new Elysia().use(reindexRoute.with({
       resolveRepoRoot: () => '/oracle',
       runFull,
       runRetros,
@@ -86,7 +86,7 @@ describe('POST /indexer/reindex', () => {
     });
     const runRetros = mock(async (repoRoot: string) => ({ ok: true as const, repoRoot, documents: 0 }));
     const runRetroFile = mock(async (repoRoot: string, filePath: string) => ({ ok: true as const, repoRoot, filePath, documents: 0 }));
-    const app = new Elysia().use(createReindexRoute({
+    const app = new Elysia().use(reindexRoute.with({
       resolveRepoRoot: () => '/repo',
       runFull,
       runRetros,

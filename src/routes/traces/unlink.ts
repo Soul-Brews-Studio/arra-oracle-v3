@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { unlinkTenantTraces } from './tenant-scope.ts';
 import { traceIdParam, unlinkQuery } from './model.ts';
+import { route } from '../route.ts';
 
-export const traceUnlinkRoute = new Elysia().delete('/api/traces/:id/link', async ({ params, query, set }) => {
+export default route('DELETE /api/traces/:id/link', (app, path) => app.delete(path, async ({ params, query, set }) => {
   try {
     const direction = query.direction as 'prev' | 'next';
     if (!direction || !['prev', 'next'].includes(direction)) {
@@ -28,4 +28,4 @@ export const traceUnlinkRoute = new Elysia().delete('/api/traces/:id/link', asyn
     menu: { group: 'hidden' },
     summary: 'Unlink traces in a direction',
   },
-});
+}));

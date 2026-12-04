@@ -15,7 +15,8 @@ process.env.ORACLE_DB_PATH = dbPath;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { setScopedSetting } = await import('../../../src/db/scoped-settings.ts');
-const { authRoutes, isLocalIp } = await import('../../../src/routes/auth/index.ts');
+const { default: authRoutes } = await import('../../../src/routes/auth/routes.gen.ts');
+const { isLocalIp } = await import('../../../src/routes/auth/session.ts');
 
 function restore(name: string, value: string | undefined) {
   if (value === undefined) delete process.env[name];

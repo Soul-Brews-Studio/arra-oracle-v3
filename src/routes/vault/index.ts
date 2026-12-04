@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { SESSION_COOKIE_NAME, isAuthenticated } from '../auth/index.ts';
+import { SESSION_COOKIE_NAME, isAuthenticated } from '../auth/session.ts';
 import { vaultSyncRoute } from './sync.ts';
 
 export const vaultRoutes = new Elysia({ prefix: '/api/vault' })

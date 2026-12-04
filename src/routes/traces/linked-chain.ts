@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { getTenantTrace, getTenantTraceLinkedChain } from './tenant-scope.ts';
 import { traceIdParam } from './model.ts';
+import { route } from '../route.ts';
 
-export const traceLinkedChainRoute = new Elysia().get('/api/traces/:id/linked-chain', async ({ params, set }) => {
+export default route('GET /api/traces/:id/linked-chain', (app, path) => app.get(path, async ({ params, set }) => {
   try {
     if (!getTenantTrace(params.id)) {
       set.status = 404;
@@ -21,4 +21,4 @@ export const traceLinkedChainRoute = new Elysia().get('/api/traces/:id/linked-ch
     menu: { group: 'hidden' },
     summary: 'Walk explicit trace link graph',
   },
-});
+}));

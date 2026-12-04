@@ -3,9 +3,9 @@ import { Elysia } from 'elysia';
 import { createErrorMiddleware } from '../../src/middleware/errors.ts';
 import forumApi from '../../src/routes/forum/routes.gen.ts';
 import { knowledgeRoutes } from '../../src/routes/knowledge/index.ts';
-import { scheduleApi } from '../../src/routes/schedule/index.ts';
+import scheduleApi from '../../src/routes/schedule/routes.gen.ts';
 import { supersedeRoutes } from '../../src/routes/supersede/index.ts';
-import { tracesApi } from '../../src/routes/traces/index.ts';
+import tracesApi from '../../src/routes/traces/routes.gen.ts';
 import { vectorConfigApiEndpoint } from '../../src/routes/vector/config.ts';
 
 const jsonHeaders = { 'content-type': 'application/json' };

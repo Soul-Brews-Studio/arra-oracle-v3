@@ -3,10 +3,10 @@ import { Elysia } from 'elysia';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { scanEndpoint } from '../scan.ts';
+import scanEndpoint from '../scan.ts';
 
 function post(app: Elysia, body: unknown) {
-  return app.handle(new Request('http://localhost/indexer/scan', {
+  return app.handle(new Request('http://localhost/api/indexer/scan', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

@@ -34,7 +34,7 @@ process.env.MAW_JS_URL = String(maw.url).replace(/\/$/, '');
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
 const { createFeedRoute } = await import('../../../src/routes/feed/create.ts');
 const { listFeedRoute } = await import('../../../src/routes/feed/list.ts');
-const { dashboardRoutes } = await import('../../../src/routes/dashboard/index.ts');
+const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
 const dbMod = await import('../../../src/db/index.ts');
 const { learnLog, oracleDocuments, searchLog } = dbMod;
 

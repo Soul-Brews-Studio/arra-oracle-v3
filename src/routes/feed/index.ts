@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { SESSION_COOKIE_NAME, isAuthenticated } from '../auth/index.ts';
+import { SESSION_COOKIE_NAME, isAuthenticated } from '../auth/session.ts';
 import { listFeedRoute } from './list.ts';
 import { createFeedRoute } from './create.ts';
 

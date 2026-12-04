@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { linkTenantTraces } from './tenant-scope.ts';
 import { traceIdParam, linkBody, trimmedString } from './model.ts';
+import { route } from '../route.ts';
 
-export const traceLinkRoute = new Elysia().post('/api/traces/:id/link', async ({ params, body, set }) => {
+export default route('POST /api/traces/:id/link', (app, path) => app.post(path, async ({ params, body, set }) => {
   try {
     const nextId = trimmedString((body as any)?.nextId);
     if (!nextId) {
@@ -28,4 +28,4 @@ export const traceLinkRoute = new Elysia().post('/api/traces/:id/link', async ({
     menu: { group: 'hidden' },
     summary: 'Link two traces',
   },
-});
+}));

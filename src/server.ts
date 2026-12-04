@@ -29,7 +29,7 @@ import { useMiddlewareChain, wrapFetchChain } from './middleware/chain.ts';
 import { extensions } from './extensions/index.ts';
 import { EXTENSION_ROUTES } from './extensions/routes.ts';
 import { logExtensions } from './extensions/registry.ts';
-import { authRoutes } from './routes/auth/index.ts';
+import authRoutes from './routes/auth/routes.gen.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
 import { createRoutes as createHealthRoutes } from './routes/health/routes.gen.ts';
 import profileRoutes from './routes/profile/routes.gen.ts';

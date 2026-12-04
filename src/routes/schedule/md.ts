@@ -1,9 +1,9 @@
-import { Elysia } from 'elysia';
 import { asc, eq } from 'drizzle-orm';
 import fs from 'fs';
 import { SCHEDULE_PATH } from '../../config.ts';
 import { db, schedule } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
+import { route } from '../route.ts';
 
 function tenantMarkdown(tenantId: string): string {
   const events = db.select().from(schedule)
@@ -23,7 +23,7 @@ function tenantMarkdown(tenantId: string): string {
   ].join('\n');
 }
 
-export const scheduleMdRoute = new Elysia().get('/api/schedule/md', ({ set }) => {
+export default route('GET /api/schedule/md', (app, path) => app.get(path, ({ set }) => {
   const tenantId = currentTenantId();
   if (tenantId) return tenantMarkdown(tenantId);
   if (fs.existsSync(SCHEDULE_PATH)) {
@@ -37,4 +37,4 @@ export const scheduleMdRoute = new Elysia().get('/api/schedule/md', ({ set }) =>
     menu: { group: 'hidden' },
     summary: 'Raw schedule markdown',
   },
-});
+}));

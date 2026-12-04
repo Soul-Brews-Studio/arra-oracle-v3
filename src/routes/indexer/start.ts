@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { createVectorStoreForModel, getEmbeddingModels } from '../../vector/factory.ts';
 import { createDatabase } from '../../db/index.ts';
 import { setIndexingStatus } from '../../indexer/status.ts';
@@ -16,6 +16,7 @@ import {
 import type { IndexerConfig } from '../../types.ts';
 import type { VectorDocument } from '../../vector/types.ts';
 import { FTS_BY_ID } from '../../search/fts-lookup.ts';
+import { route } from '../route.ts';
 
 let abortFlag = false;
 export function getAbortFlag() { return abortFlag; }
@@ -70,8 +71,8 @@ function vectorDoc(row: IndexedRow): VectorDocument {
   };
 }
 
-export function createStartRoute(deps: StartRouteDeps = {}) {
-  return new Elysia().post('/indexer/start', async ({ body, set }) => {
+export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps = {}) => {
+  return app.post(path, async ({ body, set }) => {
     const { model, sourcePath, batchSize } = body;
 
     const models = (deps.getModels ?? getEmbeddingModels)();
@@ -203,6 +204,4 @@ export function createStartRoute(deps: StartRouteDeps = {}) {
       summary: 'Start vector indexing job',
     },
   });
-}
-
-export const startEndpoint = createStartRoute();
+});
