@@ -2,4 +2,4 @@
 export { stampPeerIp } from './net.ts';
 export { arraRoutes } from '../routes/arra/index.ts';
 export { hubRoutes } from '../routes/hub/index.ts';
-export { createInstructionsRoutes } from '../routes/instructions/index.ts';
+export { default as instructionsRoutes } from '../routes/instructions/routes.gen.ts';

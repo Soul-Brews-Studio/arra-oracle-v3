@@ -14,11 +14,11 @@ import { getVaultPsiRoot } from '../../vault/handler.ts';
 import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
 import { projectAllowedForTenant } from './tenant.ts';
+import { route } from '../route.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 
-export const fileRoute = new Elysia().get(
-  '/api/file',
+export default route('GET /api/file', (app, routePath) => app.get(routePath,
   ({ query, set }) => {
     const filePath = query.path;
     const project = query.project;
@@ -126,4 +126,4 @@ export const fileRoute = new Elysia().get(
       summary: 'Cross-repo file read with traversal guard',
     },
   },
-);
+));

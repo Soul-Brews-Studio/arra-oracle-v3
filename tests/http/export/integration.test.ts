@@ -17,7 +17,7 @@ process.env.ORACLE_REPO_ROOT = root;
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createLearnCrudRoutes } = await import('../../../src/routes/learn/index.ts');
+const { default: learnRoutes } = await import('../../../src/routes/learn/routes.gen.ts');
 const { default: appCollectionsRoute } = await import('../../../src/routes/export/app-collections.ts');
 const { default: appExportRoute } = await import('../../../src/routes/export/app-export.ts');
 const { default: appRunRoute } = await import('../../../src/routes/export/app-run.ts');
@@ -28,7 +28,7 @@ const createExportAppRoutes = (deps: AppDeps = {}) => new Elysia()
 const { default: exportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
 
 const app = new Elysia()
-  .use(new Elysia({ prefix: '/api' }).use(createLearnCrudRoutes()))
+  .use(learnRoutes)
   .use(createExportAppRoutes());
 
 function request(method: string, path: string, body?: unknown): Promise<Response> {

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Elysia } from "elysia";
 import { loadUnifiedPlugins } from "../../../src/plugins/unified-loader.ts";
-import { createPluginsRouter } from "../../../src/routes/plugins/index.ts";
+import { createRoutes as createPluginsRouter } from "../../../src/routes/plugins/routes.gen.ts";
 import { pluginDir } from "../../plugins/_fixtures.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "arra-plugin-registry-"));

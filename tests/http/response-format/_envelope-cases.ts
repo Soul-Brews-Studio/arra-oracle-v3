@@ -13,9 +13,11 @@ import statsRoute from '../../../src/routes/health/stats.ts';
 import oraclesRoute from '../../../src/routes/health/oracles.ts';
 import thorRoute from '../../../src/routes/health/thor.ts';
 import profileRoutes from '../../../src/routes/profile/routes.gen.ts';
-import { createMenuEndpoint } from '../../../src/routes/menu/menu.ts';
-import { createCustomMenuRoutes } from '../../../src/routes/menu/custom.ts';
-import { createMetricsRoutes, createMetricsTracker } from '../../../src/routes/metrics/metrics.ts';
+import menuSourceRoute from '../../../src/routes/menu/source-get.ts';
+import menuReloadRoute from '../../../src/routes/menu/reload.ts';
+import menuCustomListRoute from '../../../src/routes/menu/custom-list.ts';
+import { createMetricsTracker } from '../../../src/routes/metrics/metrics.ts';
+import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
 
 export type AppLike = { handle(request: Request): Response | Promise<Response> };
 
@@ -75,10 +77,10 @@ export const envelopeCases: EnvelopeCase[] = [
   { where: 'health/oracles.ts', method: 'GET', path: '/api/oracles', build: () => oraclesRoute, selfPrefixed: true },
   { where: 'profile/profiles-list.ts', method: 'GET', path: '/api/oracles/profiles', build: () => profileRoutes, selfPrefixed: true },
   { where: 'profile/profile-get.ts', method: 'GET', path: '/api/oracles/profiles/thor', build: () => profileRoutes, selfPrefixed: true },
-  { where: 'menu/menu.ts:37', method: 'GET', path: '/api/menu/source', build: () => createMenuEndpoint() },
-  { where: 'menu/menu.ts:51', method: 'POST', path: '/api/menu/reload', build: () => createMenuEndpoint() },
-  { where: 'menu/custom.ts:37', method: 'GET', path: '/api/menu/custom', build: () => createCustomMenuRoutes() },
-  { where: 'metrics.ts:237', method: 'GET', path: '/api/metrics', build: () => createMetricsRoutes(fixedTracker()), selfPrefixed: true },
+  { where: 'menu/source-get.ts', method: 'GET', path: '/api/menu/source', build: () => menuSourceRoute, selfPrefixed: true },
+  { where: 'menu/reload.ts', method: 'POST', path: '/api/menu/reload', build: () => menuReloadRoute, selfPrefixed: true },
+  { where: 'menu/custom-list.ts', method: 'GET', path: '/api/menu/custom', build: () => menuCustomListRoute, selfPrefixed: true },
+  { where: 'metrics/metrics-get.ts', method: 'GET', path: '/api/metrics', build: () => metricsRoute.with({ tracker: fixedTracker() }), selfPrefixed: true },
 ];
 
 function compose(instance: EnvelopeCase): Elysia {

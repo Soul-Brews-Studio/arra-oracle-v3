@@ -1,7 +1,7 @@
 /**
  * arra_supersede must leave an audit row.
  *
- * Until this test, only the HTTP route (`src/routes/supersede/create.ts:46`) wrote
+ * Until this test, only the HTTP route (`src/routes/supersede/supersede-create.ts`) wrote
  * `supersede_log`. `runSupersede` — the MCP path — updated `oracle_documents` and returned
  * success without recording anything, so every supersession performed by an agent was invisible
  * to the audit table that exists precisely to record them. Nothing failed; the history was just

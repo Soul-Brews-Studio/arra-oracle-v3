@@ -4,7 +4,7 @@ import { inArray } from 'drizzle-orm';
 import { db, forumMessages, forumThreads, oracleDocuments, sqlite } from '../../../src/db/index.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
 import forumApi from '../../../src/routes/forum/routes.gen.ts';
-import { searchRoutes } from '../../../src/routes/search/index.ts';
+import searchRoutes from '../../../src/routes/search/routes.gen.ts';
 import vectorDocumentsRoute from '../../../src/routes/vector/documents.ts';
 import mapRoute from '../../../src/routes/vector/map.ts';
 import type { VectorStoreAdapter } from '../../../src/vector/types.ts';

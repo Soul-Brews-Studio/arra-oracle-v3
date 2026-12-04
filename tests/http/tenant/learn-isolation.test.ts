@@ -6,7 +6,7 @@ import path from 'path';
 import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '../../../src/db/index.ts';
 
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createLearnCrudRoutes } from '../../../src/routes/learn/crud.ts';
+import learnRoutes from '../../../src/routes/learn/routes.gen.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-tenant-learn-'));
 const previousRoot = process.env.ORACLE_REPO_ROOT;
@@ -17,7 +17,7 @@ const tenantB = `tenant-b-${stamp}`;
 const id = `tenant-learning-${stamp}`;
 
 function fetchLearn(tenantId: string, path: string, init: RequestInit = {}) {
-  return createTenantFetch((request) => createLearnCrudRoutes().handle(request))(new Request(`http://local${path}`, {
+  return createTenantFetch((request) => learnRoutes.handle(request))(new Request(`http://local${path}`, {
     ...init,
     headers: { 'content-type': 'application/json', [TENANT_HEADER]: tenantId, ...(init.headers ?? {}) },
   }));
@@ -32,17 +32,17 @@ afterAll(() => {
 });
 
 test('learn CRUD stamps tenant_id and hides rows from other tenants', async () => {
-  const created = await fetchLearn(tenantA, '/learn', {
+  const created = await fetchLearn(tenantA, '/api/learn', {
     method: 'POST',
     body: JSON.stringify({ id, pattern: `tenant scoped learning ${stamp}`, concepts: ['tenant'] }),
   });
   expect(created.status).toBe(200);
   expect(db.select({ tenantId: oracleDocuments.tenantId }).from(oracleDocuments).where(eq(oracleDocuments.id, id)).get()?.tenantId).toBe(tenantA);
 
-  const denied = await fetchLearn(tenantB, `/learn/${id}`);
+  const denied = await fetchLearn(tenantB, `/api/learn/${id}`);
   expect(denied.status).toBe(404);
 
-  const allowed = await fetchLearn(tenantA, `/learn/${id}`);
+  const allowed = await fetchLearn(tenantA, `/api/learn/${id}`);
   expect(allowed.status).toBe(200);
   expect((await allowed.json() as { id: string }).id).toBe(id);
 });

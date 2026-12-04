@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import pkg from '../../../package.json' with { type: 'json' };
 import { REPO_ROOT } from '../../config.ts';
 import { db, sqlite } from '../../db/index.ts';
@@ -6,6 +6,7 @@ import { chainSearch } from '../../tools/search.ts';
 import type { ToolContext } from '../../tools/types.ts';
 import { ensureVectorStoreConnected } from '../../vector/factory.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
+import { route } from '../route.ts';
 
 const bodySchema = t.Object({
   query: t.String(),
@@ -35,8 +36,7 @@ async function createToolContext(model: string | undefined): Promise<ToolContext
   };
 }
 
-export const chainSearchEndpoint = new Elysia().post(
-  '/v1/search/chain',
+export default route('POST /api/v1/search/chain', (app, path) => app.post(path,
   async ({ body, set }) => {
     const query = body.query.trim();
     if (!query) {
@@ -76,4 +76,4 @@ export const chainSearchEndpoint = new Elysia().post(
     }
   },
   { body: bodySchema },
-);
+));

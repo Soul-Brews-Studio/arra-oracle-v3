@@ -29,12 +29,12 @@ dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { createApp } = await import('../../../src/server.ts');
 const { default: healthRoute } = await import('../../../src/routes/health/health.ts');
 const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
-const { filesRouter } = await import('../../../src/routes/files/index.ts');
-const { createMenuRoutes } = await import('../../../src/routes/menu/index.ts');
+const { default: filesRoutes } = await import('../../../src/routes/files/routes.gen.ts');
+const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
 const { default: vectorRoutes } = await import('../../../src/routes/vector/routes.gen.ts');
 const { vectorProxyEndpoint } = await import('../../../src/routes/vector/proxy.ts');
-const { oldStudioCompatRoutes } = await import('../../../src/routes/compat.ts');
-const { searchRoutes } = await import('../../../src/routes/search/index.ts');
+const { default: oldStudioCompatRoutes } = await import('../../../src/routes/compat/routes.gen.ts');
+const { default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts');
 const { default: configEndpoint } = await import('../../../src/routes/indexer/config.ts');
 const { default: scanEndpoint } = await import('../../../src/routes/indexer/scan.ts');
 const { default: startRoute } = await import('../../../src/routes/indexer/start.ts');
@@ -106,8 +106,8 @@ function auditApp() {
     .use(new Elysia()
       .use(healthRoute.with({ vectorHealth, vectorServerHealth: async () => ({ configured: false, status: 'ok' }), pluginStatuses: () => [] }))
       .use(statsRoute.with({ vectorStats: async () => ({ vector: { enabled: false, count: 0, collection: 'oracle_knowledge' }, vectors: [] }) })))
-    .use(filesRouter)
-    .use(createMenuRoutes([]))
+    .use(filesRoutes)
+    .use(createMenuRoutes({ pluginItems: [] }))
     .use(vectorProxyEndpoint)
     .use(vectorRoutes)
     .use(oldStudioCompatRoutes)

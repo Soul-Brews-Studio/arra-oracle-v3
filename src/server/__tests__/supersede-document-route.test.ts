@@ -16,7 +16,7 @@ process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
 const dbModule = await import('../../db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { db, oracleDocuments } = dbModule;
-const { supersedeRoutes } = await import('../../routes/supersede/index.ts');
+const { default: supersedeRoutes } = await import('../../routes/supersede/routes.gen.ts');
 
 describe('POST /api/supersede/document', () => {
   it('marks oracle_documents supersession using MCP semantics', async () => {

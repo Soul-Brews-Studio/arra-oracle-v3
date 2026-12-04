@@ -21,7 +21,7 @@ Any API route can declare itself as belonging to an external studio by
 adding a `studio:<domain>` tag to its swagger `detail.tags`:
 
 ```ts
-// src/routes/plugins/list.ts
+// src/routes/plugins/registry.ts
 new Elysia().get('/plugins', handler, {
   detail: {
     tags: ['plugins', 'nav:main', 'studio:plugins.example.com'],

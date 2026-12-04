@@ -31,9 +31,9 @@ beforeAll(async () => {
   createTenantFetch = tenant.createTenantFetch;
   runWithTenant = tenant.runWithTenant;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
+  const ask = await import('../../../src/routes/ask/ask.ts');
   handleAsk = (await import('../../../src/tools/ask.ts')).handleAsk;
-  route = ask.createAskRoutes({ now: () => new Date('2026-06-17T00:00:00.000Z') });
+  route = ask.default.with({ now: () => new Date('2026-06-17T00:00:00.000Z') });
 
   insertDoc(staleId, `Superseded ${term} evidence mentions Phoenix.`, {
     supersededBy: currentId,

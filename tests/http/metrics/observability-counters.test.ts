@@ -4,7 +4,7 @@ import { createRoutes as createHealthRoutes } from '../../../src/routes/health/r
 import {
   createMetricsLifecycle,
   createMetricsTracker,
-} from '../../../src/routes/metrics/index.ts';
+} from '../../../src/routes/metrics/metrics.ts';
 
 describe('metrics observability counters', () => {
   test('counts methods, status classes, errors, and response timings', async () => {

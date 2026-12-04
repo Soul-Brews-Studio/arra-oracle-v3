@@ -1,4 +1,3 @@
-import { Elysia } from 'elysia';
 import { and, count, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '../../db/index.ts';
 import { ftsContentIn } from '../../search/fts-lookup.ts';
@@ -126,19 +125,3 @@ export function listLearnEntries(limit = DEFAULT_LEARN_LIMIT, offset = 0) {
     offset,
   };
 }
-
-export function createLearnListRoutes() {
-  return new Elysia().get(
-    '/learn',
-    ({ query }) => listLearnEntries(clampLimit(query?.limit), clampOffset(query?.offset)),
-    {
-      detail: {
-        tags: ['knowledge'],
-        menu: { group: 'main', label: 'Learn', order: 35 },
-        summary: 'List learn entries (paginated)',
-      },
-    },
-  );
-}
-
-export const learnListRoutes = createLearnListRoutes();

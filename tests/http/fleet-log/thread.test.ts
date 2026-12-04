@@ -11,14 +11,14 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../../src/db/index.ts';
 import { fleetMessages } from '../../../src/db/fleet-log-schema.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createFleetLogRoutes } from '../../../src/routes/fleet-log/index.ts';
+import fleetLogRoutes from '../../../src/routes/fleet-log/routes.gen.ts';
 
 const stamp = `${Date.now()}`;
 const TENANT = `fleet-thread-${stamp}`;
 const T0 = 1_750_000_000_000;
 
 function thread(tenantId: string, key: string) {
-  return createTenantFetch((request) => createFleetLogRoutes().handle(request))(
+  return createTenantFetch((request) => fleetLogRoutes.handle(request))(
     new Request(`http://local/api/fleet-log/thread/${encodeURIComponent(key)}`, {
       headers: { [TENANT_HEADER]: tenantId },
     }),

@@ -25,8 +25,8 @@ beforeAll(async () => {
   const tenant = await import('../../../src/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
-  route = ask.createAskRoutes({
+  const ask = await import('../../../src/routes/ask/ask.ts');
+  route = ask.default.with({
     client: async (prompt) => {
       promptSources = prompt.sources.map((source) => source.id);
       return { answer: 'Use the tenant-scoped source [1].', citations: [1], noEvidence: false };

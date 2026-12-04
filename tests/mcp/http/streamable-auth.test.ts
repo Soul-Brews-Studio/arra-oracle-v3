@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createApp } from '../../../src/server.ts';
-import { createMcpStreamableRoutes } from '../../../src/routes/mcp/index.ts';
+import { createMcpStreamableRoutes } from '../../../src/routes/mcp/streamable.ts';
 import type { ToolGroupConfig } from '../../../src/config/tool-groups.ts';
 import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
 

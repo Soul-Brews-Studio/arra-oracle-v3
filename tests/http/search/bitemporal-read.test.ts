@@ -26,7 +26,7 @@ beforeAll(async () => {
   const tenant = await import('../../../src/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ searchRoutes } = await import('../../../src/routes/search/index.ts'));
+  ({ default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts'));
 
   dbModule.db.insert(dbModule.oracleDocuments).values([{
     id: oldDocId,

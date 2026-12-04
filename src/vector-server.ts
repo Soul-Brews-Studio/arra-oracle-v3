@@ -20,7 +20,7 @@ import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
 import { vectorProxyEndpoint } from './routes/vector/proxy.ts';
 import vectorRoutes from './routes/vector/routes.gen.ts';
 import { createVectorProxyServer } from './vector/proxy-server.ts';
-import { searchEndpoint } from './routes/search/search.ts';
+import searchRoute from './routes/search/search.ts';
 
 import pkg from '../package.json' with { type: 'json' };
 
@@ -53,7 +53,7 @@ export function createVectorServerApp() {
       docs: '/swagger',
     }))
     .use(createVectorProxyServer({ version: pkg.version }))
-    .use(new Elysia({ prefix: '/api' }).use(searchEndpoint))
+    .use(searchRoute)
     .use(vectorProxyEndpoint)
     .use(vectorRoutes);
 }

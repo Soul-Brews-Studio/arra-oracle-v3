@@ -1,8 +1,10 @@
+// The vault routes behind the session check: every route in routes.gen.ts answers 401 to a caller that is not
+// authenticated. No route list here: the routes are routes.gen.ts.
 import { Elysia } from 'elysia';
 import { SESSION_COOKIE_NAME, isAuthenticated } from '../auth/session.ts';
-import { vaultSyncRoute } from './sync.ts';
+import routes from './routes.gen.ts';
 
-export const vaultRoutes = new Elysia({ prefix: '/api/vault' })
+export const vaultRoutes = new Elysia()
   .onBeforeHandle(({ server, request, cookie, set }) => {
     const sessionValue = cookie[SESSION_COOKIE_NAME]?.value as string | undefined;
     if (!isAuthenticated(server, request, sessionValue)) {
@@ -10,4 +12,4 @@ export const vaultRoutes = new Elysia({ prefix: '/api/vault' })
       return { error: 'Unauthorized', requiresAuth: true };
     }
   })
-  .use(vaultSyncRoute);
+  .use(routes);

@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import {
   createMetricsLifecycle,
-  createMetricsRoutes,
   createMetricsTracker,
-} from '../../../src/routes/metrics/index.ts';
+} from '../../../src/routes/metrics/metrics.ts';
+import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
 
 test('GET /api/metrics reports lifecycle-tracked runtime counters', async () => {
   let now = 1_000;
@@ -20,7 +20,7 @@ test('GET /api/metrics reports lifecycle-tracked runtime counters', async () => 
       now += 25;
       return { ok: true };
     })
-    .use(createMetricsRoutes(tracker));
+    .use(metricsRoute.with({ tracker }));
 
   const ping = await app.handle(new Request('http://local/api/ping'));
   expect(ping.status).toBe(200);

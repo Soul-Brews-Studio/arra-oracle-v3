@@ -9,16 +9,16 @@
  * `src/db/fleet-log-schema.ts:11`), so an unknown key is an empty thread, not a 404 — the same
  * answer as a thread whose messages have not been ingested yet.
  */
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { fleetMessages } from '../../db/fleet-log-schema.ts';
 import { activeTenantId } from '../../middleware/tenant.ts';
 import { fleetMessageSchema } from './message-schema.ts';
+import { route } from '../route.ts';
 
-export function createFleetLogThreadEndpoint() {
-  return new Elysia().get(
-    '/fleet-log/thread/:key',
+export default route('GET /api/fleet-log/thread/:key', (app, path) => {
+  return app.get(path,
     ({ params }) => {
       const tenantId = activeTenantId();
       const rows = db
@@ -43,4 +43,4 @@ export function createFleetLogThreadEndpoint() {
       }),
     },
   );
-}
+});

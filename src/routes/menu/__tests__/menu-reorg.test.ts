@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { db, menuItems } from '../../../db/index.ts';
 import { seedMenuItems } from '../../../db/seeders/menu-seeder.ts';
-import { buildTree } from '../admin.ts';
+import { buildTree } from '../admin-model.ts';
 
 const CHILD_PATHS = ['/playground', '/plugins', '/evolution', '/pulse', '/map'] as const;
 const ALL_PATHS = ['#tools', '#canvas', '/planets', ...CHILD_PATHS] as const;

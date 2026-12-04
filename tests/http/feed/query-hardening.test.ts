@@ -18,10 +18,9 @@ const maw = Bun.serve({
 process.env.MAW_JS_URL = String(maw.url).replace(/\/$/, '');
 
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { createFeedRoute } = await import('../../../src/routes/feed/create.ts');
-const { listFeedRoute } = await import('../../../src/routes/feed/list.ts');
+const { default: feedRoutes } = await import('../../../src/routes/feed/routes.gen.ts');
 
-const feedApp = new Elysia({ prefix: '/api/feed' }).use(createFeedRoute).use(listFeedRoute);
+const feedApp = feedRoutes;
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantId = `feed-hardening-${stamp}`;
 

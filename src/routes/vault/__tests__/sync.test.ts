@@ -1,11 +1,11 @@
 /**
  * #926 short-term fix: POST /api/vault/sync route wiring.
- * Uses the createVaultSyncRoute factory so migrate + spawn can be stubbed.
+ * Uses vaultSyncRoute.with(deps) so migrate + spawn can be stubbed.
  */
 
 import { describe, it, expect, mock } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createVaultSyncRoute } from '../sync.ts';
+import vaultSyncRoute from '../sync.ts';
 import type { MigrateResult } from '../../../vault/migrate.ts';
 
 const emptyMigrate: MigrateResult = {
@@ -18,7 +18,7 @@ const emptyMigrate: MigrateResult = {
 
 function post(app: Elysia, body: unknown) {
   return app.handle(
-    new Request('http://localhost/sync', {
+    new Request('http://localhost/api/vault/sync', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -30,7 +30,7 @@ describe('POST /sync', () => {
   it('dryRun=true passes through to migrate and never spawns reindex', async () => {
     const migrate = mock(() => ({ ...emptyMigrate, reposFound: 2, filesCopied: 5 }));
     const spawnIndexer = mock(() => {});
-    const app = new Elysia().use(createVaultSyncRoute({ migrate, spawnIndexer }));
+    const app = new Elysia().use(vaultSyncRoute.with({ migrate, spawnIndexer }));
 
     const res = await post(app, { dryRun: true, reindex: true });
     const body = (await res.json()) as any;
@@ -48,7 +48,7 @@ describe('POST /sync', () => {
   it('reindex=true spawns indexer only when files were actually copied', async () => {
     const migrate = mock(() => ({ ...emptyMigrate, reposFound: 3, filesCopied: 42 }));
     const spawnIndexer = mock(() => {});
-    const app = new Elysia().use(createVaultSyncRoute({ migrate, spawnIndexer }));
+    const app = new Elysia().use(vaultSyncRoute.with({ migrate, spawnIndexer }));
 
     const res = await post(app, { reindex: true });
     const body = (await res.json()) as any;
@@ -61,7 +61,7 @@ describe('POST /sync', () => {
   it('reindex=true skips spawn when filesCopied=0', async () => {
     const migrate = mock(() => emptyMigrate);
     const spawnIndexer = mock(() => {});
-    const app = new Elysia().use(createVaultSyncRoute({ migrate, spawnIndexer }));
+    const app = new Elysia().use(vaultSyncRoute.with({ migrate, spawnIndexer }));
 
     const res = await post(app, { reindex: true });
     const body = (await res.json()) as any;
@@ -76,7 +76,7 @@ describe('POST /sync', () => {
       throw new Error('Vault not initialized. Run vault:init first.');
     });
     const spawnIndexer = mock(() => {});
-    const app = new Elysia().use(createVaultSyncRoute({ migrate, spawnIndexer }));
+    const app = new Elysia().use(vaultSyncRoute.with({ migrate, spawnIndexer }));
 
     const res = await post(app, {});
     const body = (await res.json()) as any;

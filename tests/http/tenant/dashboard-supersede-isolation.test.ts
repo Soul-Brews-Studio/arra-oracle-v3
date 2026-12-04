@@ -16,7 +16,7 @@ const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const tenantMod = await import('../../../src/middleware/tenant.ts');
 const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
-const { supersedeRoutes } = await import('../../../src/routes/supersede/index.ts');
+const { default: supersedeRoutes } = await import('../../../src/routes/supersede/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

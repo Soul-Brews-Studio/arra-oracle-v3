@@ -14,7 +14,7 @@ const dbModule = await import('../../../src/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { oracleDocuments, supersedeLog } = dbModule;
 const { createTenantFetch, runWithTenant, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { supersedeRoutes } = await import('../../../src/routes/supersede/index.ts');
+const { default: supersedeRoutes } = await import('../../../src/routes/supersede/routes.gen.ts');
 const { runSupersede } = await import('../../../src/tools/supersede.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

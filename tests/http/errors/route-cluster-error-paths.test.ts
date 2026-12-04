@@ -2,25 +2,25 @@ import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import authRoutes from '../../../src/routes/auth/routes.gen.ts';
 import updateSettingsRoute from '../../../src/routes/settings/update.ts';
-import { createFeedRoute } from '../../../src/routes/feed/create.ts';
+import feedCreateRoute from '../../../src/routes/feed/feed-create.ts';
 import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 import dashboardRoutes from '../../../src/routes/dashboard/routes.gen.ts';
-import { searchRoutes } from '../../../src/routes/search/index.ts';
+import searchRoutes from '../../../src/routes/search/routes.gen.ts';
 import { vectorExportRoutes } from '../vector/_clusters.ts';
 import { knowledgeRoutes } from '../../../src/routes/knowledge/index.ts';
-import { supersedeRoutes } from '../../../src/routes/supersede/index.ts';
+import supersedeRoutes from '../../../src/routes/supersede/routes.gen.ts';
 import forumApi from '../../../src/routes/forum/routes.gen.ts';
 import tracesApi from '../../../src/routes/traces/routes.gen.ts';
 import scheduleApi from '../../../src/routes/schedule/routes.gen.ts';
-import { filesRouter } from '../../../src/routes/files/index.ts';
-import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
+import filesRoutes from '../../../src/routes/files/routes.gen.ts';
+import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
 import sessionsRoutes from '../../../src/routes/sessions/routes.gen.ts';
-import { createVaultSyncRoute } from '../../../src/routes/vault/sync.ts';
-import { metricsRoutes } from '../../../src/routes/metrics/index.ts';
+import vaultSyncRoute from '../../../src/routes/vault/sync.ts';
+import metricsRoutes from '../../../src/routes/metrics/routes.gen.ts';
 import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import { canvasRoutes } from '../../../src/routes/canvas/index.ts';
-import { tenantsRoutes } from '../../../src/routes/tenants/index.ts';
-import { createMcpRoutes } from '../../../src/routes/mcp/index.ts';
+import tenantsRoutes from '../../../src/routes/tenants/routes.gen.ts';
+import { createRoutes as createMcpRoutes } from '../../../src/routes/mcp/routes.gen.ts';
 import indexerRoutes from '../../../src/routes/indexer/routes.gen.ts';
 import { daemonApiPlugin } from '../../../src/routes/indexer-daemon/index.ts';
 import { createErrorMiddleware } from '../../../src/middleware/errors.ts';
@@ -60,7 +60,7 @@ function expectErrorBody(body: Record<string, unknown>, expected?: string) {
 const basicCases: Case[] = [
   { cluster: 'auth', app: () => withErrors(authRoutes), path: '/api/auth/login', init: jsonPost({}), status: 400, error: 'Password required' },
   { cluster: 'settings', app: () => withErrors(updateSettingsRoute), path: '/api/settings', init: jsonPost({ authEnabled: true }), status: 400, error: 'Cannot enable auth without password' },
-  { cluster: 'feed', app: () => withErrors(new Elysia({ prefix: '/api/feed' }).use(createFeedRoute)), path: '/api/feed', init: jsonPost({}), status: 400, error: 'Missing required fields: oracle, event' },
+  { cluster: 'feed', app: () => withErrors(feedCreateRoute), path: '/api/feed', init: jsonPost({}), status: 400, error: 'Missing required fields: oracle, event' },
   { cluster: 'health', app: () => withErrors(createHealthRoutes()), path: '/api/health/missing', status: 404, error: 'Not Found' },
   { cluster: 'dashboard', app: () => withErrors(dashboardRoutes), path: '/api/dashboard/missing', status: 404, error: 'Not Found' },
   { cluster: 'search', app: () => withErrors(searchRoutes), path: '/api/search', status: 400, error: 'Missing query parameter: q' },
@@ -70,7 +70,7 @@ const basicCases: Case[] = [
   { cluster: 'forum', app: () => withErrors(forumApi), path: '/api/thread/not-a-number', status: 400, error: 'Invalid thread ID' },
   { cluster: 'traces', app: () => withErrors(tracesApi), path: '/api/traces/missing', status: 404, error: 'Trace not found' },
   { cluster: 'schedule', app: () => withErrors(scheduleApi), path: '/api/schedule/missing/nope', status: 404, error: 'Not Found' },
-  { cluster: 'files', app: () => withErrors(filesRouter), path: '/api/file', status: 400, error: 'Missing path parameter' },
+  { cluster: 'files', app: () => withErrors(filesRoutes), path: '/api/file', status: 400, error: 'Missing path parameter' },
   { cluster: 'plugins', app: () => withErrors(createPluginsRouter()), path: '/api/plugins/canvas/missing', status: 404, error: 'canvas plugin not found' },
   { cluster: 'sessions', app: () => withErrors(sessionsRoutes), path: '/api/session/s1/summary', init: jsonPost({ summary: '' }), status: 400, error: 'Missing required field: summary' },
   { cluster: 'metrics', app: () => withErrors(metricsRoutes), path: '/api/metrics/missing', status: 404, error: 'Not Found' },
@@ -91,7 +91,7 @@ describe('route-cluster error contracts', () => {
   }
 
   test('vault route failures preserve route-provided 500 message', async () => {
-    const route = new Elysia({ prefix: '/api/vault' }).use(createVaultSyncRoute({
+    const route = new Elysia().use(vaultSyncRoute.with({
       migrate: () => { throw new Error('vault exploded'); },
       spawnIndexer: () => undefined,
     }));

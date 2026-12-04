@@ -11,7 +11,7 @@ process.env.ORACLE_DATA_DIR = root;
 
 const dbMod = await import('../../../src/db/index.ts');
 const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
-const { searchRoutes } = await import('../../../src/routes/search/index.ts');
+const { default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts');
 
 type VectorStats = {
   vector: { enabled: boolean; count: number; collection: string };
