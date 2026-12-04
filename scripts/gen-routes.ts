@@ -17,8 +17,8 @@ import { join, relative } from 'node:path';
 const ROOT = join(import.meta.dir, '..');
 const ROUTES_DIR = join(ROOT, 'src', 'routes');
 const GEN = 'routes.gen.ts';
-const SPEC_RE = /^export default route\((['"])((?:GET|POST|PUT|PATCH|DELETE) \/\S*)\1/m;
-const ANY_ROUTE_RE = /\broute\((['"])(?:GET|POST|PUT|PATCH|DELETE) /g;
+const SPEC_RE = /^export default route\((['"])((?:GET|POST|PUT|PATCH|DELETE|ALL) \/\S*)\1/m;
+const ANY_ROUTE_RE = /\broute\((['"])(?:GET|POST|PUT|PATCH|DELETE|ALL) /g;
 
 export type RouteFile = { dir: string; file: string; spec: string; method: string; path: string };
 

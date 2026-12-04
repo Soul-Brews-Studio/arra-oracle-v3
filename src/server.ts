@@ -39,7 +39,6 @@ import { createRoutes as createPluginsRouter } from './routes/plugins/routes.gen
 import { createRoutes as createMenuRoutes } from './routes/menu/routes.gen.ts';
 import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.ts';
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
-import { createMcpStreamableRoutes } from './routes/mcp/streamable.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/routes.gen.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
@@ -127,7 +126,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
   const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
-  return [...apiModules, createMcpRoutes({ runtimeRef }), createMcpStreamableRoutes(), createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(unifiedPlugins.menu) })];
+  return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(unifiedPlugins.menu) })];
 }
 
 export function mountRouteModules(app: ElysiaApp, modules: RouteModule[]): void {

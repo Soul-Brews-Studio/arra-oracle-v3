@@ -2,22 +2,27 @@
 // Do not edit: run `bun scripts/gen-routes.ts`. tests/build/routes-generated.test.ts fails when it is stale.
 //
 //   GET    /api/mcp/tools  tools.ts
+//   ALL    /mcp            streamable.ts
 import { Elysia } from 'elysia';
 import type { RouteOptions } from '../route.ts';
-import r0 from './tools.ts';
+import r0 from './streamable.ts';
+import r1 from './tools.ts';
 
 export const ROUTES = [
+  { spec: 'ALL /mcp', file: 'streamable.ts' },
   { spec: 'GET /api/mcp/tools', file: 'tools.ts' },
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
   return new Elysia()
-    .use(r0.with(options));
+    .use(r0.with(options))
+    .use(r1.with(options));
 }
 
 export default new Elysia()
-  .use(r0);
+  .use(r0)
+  .use(r1);

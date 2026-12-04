@@ -14,7 +14,7 @@
 // and nothing else, so the spec cannot drift from the code.
 import { Elysia } from 'elysia';
 
-export const ROUTE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
+export const ROUTE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'ALL'] as const;
 export type RouteMethod = (typeof ROUTE_METHODS)[number];
 export type RouteSpec<P extends string = string> = `${RouteMethod} ${P}`;
 
@@ -28,7 +28,7 @@ export type Route<R, D> = R & { [ROUTE_SPEC]: string; with(options: D): R };
 export type RouteOptions<T> = T extends { with(options: infer D): unknown } ? NonNullable<D> : never;
 
 export function parseRouteSpec(spec: string): { method: RouteMethod; path: string } {
-  const match = /^(GET|POST|PUT|PATCH|DELETE) (\/\S*)$/.exec(spec);
+  const match = /^(GET|POST|PUT|PATCH|DELETE|ALL) (\/\S*)$/.exec(spec);
   if (!match) throw new Error(`route spec must be "METHOD /path", got "${spec}"`);
   return { method: match[1] as RouteMethod, path: match[2] };
 }
