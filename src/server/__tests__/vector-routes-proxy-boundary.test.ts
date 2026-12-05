@@ -38,14 +38,22 @@ const remote = Bun.serve({
 
 process.env.VECTOR_URL = `http://127.0.0.1:${remote.port}`;
 
-const { mapEndpoint } = await import('../../routes/vector/map.ts');
-const { map3dEndpoint } = await import('../../routes/vector/map3d.ts');
-const { vectorIndexerEndpoints } = await import('../../routes/vector/indexer.ts');
+const { default: mapRoute } = await import('../../routes/vector/map.ts');
+const { default: map3dRoute } = await import('../../routes/vector/map3d.ts');
+const { default: indexStart } = await import('../../routes/vector/index-start.ts');
+const { default: indexStatus } = await import('../../routes/vector/index-status.ts');
+const { default: indexStop } = await import('../../routes/vector/index-stop.ts');
+const { default: indexModels } = await import('../../routes/vector/index-models.ts');
+const { default: vectorModels } = await import('../../routes/vector/models.ts');
 
-const app = new Elysia({ prefix: '/api' })
-  .use(mapEndpoint)
-  .use(map3dEndpoint)
-  .use(vectorIndexerEndpoints);
+const app = new Elysia()
+  .use(mapRoute)
+  .use(map3dRoute)
+  .use(indexStart)
+  .use(indexStatus)
+  .use(indexStop)
+  .use(indexModels)
+  .use(vectorModels);
 
 describe('VECTOR_URL route boundary', () => {
   test('/api/map returns proxy 503 instead of local vector fallback', async () => {

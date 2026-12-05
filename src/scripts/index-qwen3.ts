@@ -12,6 +12,7 @@ import { createVectorStoreForModel, getEmbeddingModels } from '../vector/factory
 import { Database } from 'bun:sqlite';
 import { DB_PATH } from '../config.ts';
 import { formatIndexProgress, normalizeBatchSize } from './indexer-progress.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 const BATCH_SIZE = normalizeBatchSize(process.env.ORACLE_QWEN3_BATCH_SIZE ?? process.env.ORACLE_EMBED_BATCH_SIZE, 50);
 
@@ -40,7 +41,7 @@ async function main() {
   const rows = db.query(`
     SELECT d.id, d.type, GROUP_CONCAT(f.content, '\n') as content, d.source_file, d.concepts, d.project, d.created_at
     FROM oracle_documents d
-    JOIN oracle_fts f ON d.id = f.id
+    JOIN ${FTS_BY_ID} f ON d.id = f.id
     GROUP BY d.id
     ORDER BY d.created_at DESC
   `).all() as Array<{

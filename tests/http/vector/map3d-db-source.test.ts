@@ -24,8 +24,8 @@ beforeAll(async () => {
   const tenant = await import('../../../src/middleware/tenant.ts');
   tenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const { map3dEndpoint } = await import('../../../src/routes/vector/map3d.ts');
-  app = new Elysia({ prefix: '/api' }).use(map3dEndpoint);
+  const { default: map3dRoute } = await import('../../../src/routes/vector/map3d.ts');
+  app = new Elysia().use(map3dRoute);
   seedDoc('a-1', tenantA, 30);
   seedDoc('a-2', tenantA, 20);
   seedDoc('b-1', tenantB, 10);

@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { createVectorStoreForModel, getEmbeddingModels } from '../../vector/factory.ts';
 import { createDatabase } from '../../db/index.ts';
 import { setIndexingStatus } from '../../indexer/status.ts';
@@ -15,6 +15,8 @@ import {
 } from '../../indexer/vector-index-manifest.ts';
 import type { IndexerConfig } from '../../types.ts';
 import type { VectorDocument } from '../../vector/types.ts';
+import { FTS_BY_ID } from '../../search/fts-lookup.ts';
+import { route } from '../route.ts';
 
 let abortFlag = false;
 export function getAbortFlag() { return abortFlag; }
@@ -69,8 +71,8 @@ function vectorDoc(row: IndexedRow): VectorDocument {
   };
 }
 
-export function createStartRoute(deps: StartRouteDeps = {}) {
-  return new Elysia().post('/indexer/start', async ({ body, set }) => {
+export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps = {}) => {
+  return app.post(path, async ({ body, set }) => {
     const { model, sourcePath, batchSize } = body;
 
     const models = (deps.getModels ?? getEmbeddingModels)();
@@ -122,7 +124,7 @@ export function createStartRoute(deps: StartRouteDeps = {}) {
         SELECT d.id, d.tenant_id, d.type, GROUP_CONCAT(f.content, '\n') as content,
           d.source_file, d.concepts, d.project, d.created_at
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         ${tenantWhere}
         GROUP BY d.id
         ORDER BY d.created_at DESC
@@ -175,7 +177,7 @@ export function createStartRoute(deps: StartRouteDeps = {}) {
             });
           }
         }
-        writeVectorIndexManifest(indexDb, plan);
+        writeVectorIndexManifest(indexDb, plan, applied.failedIds);
 
         if (!abortFlag) {
           setIndexingStatus(indexDb, config, false, rows.length, rows.length);
@@ -202,6 +204,4 @@ export function createStartRoute(deps: StartRouteDeps = {}) {
       summary: 'Start vector indexing job',
     },
   });
-}
-
-export const startEndpoint = createStartRoute();
+});

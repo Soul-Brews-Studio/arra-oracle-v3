@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { DB_PATH } from '../../config.ts';
 import { Database } from 'bun:sqlite';
+import { route } from '../route.ts';
 
-export const progressEndpoint = new Elysia().get('/indexer/progress', async ({ set }) => {
+export default route('GET /api/indexer/progress', (app, path) => app.get(path, async ({ set }) => {
   set.headers['Content-Type'] = 'text/event-stream';
   set.headers['Cache-Control'] = 'no-cache';
   set.headers['Connection'] = 'keep-alive';
@@ -89,4 +89,4 @@ export const progressEndpoint = new Elysia().get('/indexer/progress', async ({ s
     tags: ['indexer'],
     summary: 'SSE stream of indexing progress',
   },
-});
+}));

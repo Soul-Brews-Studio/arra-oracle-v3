@@ -3,6 +3,7 @@ import { runWithTenant } from '../middleware/tenant.ts';
 import { runSupersede } from '../tools/supersede.ts';
 import type { ToolContext } from '../tools/types.ts';
 import { tokenizeForConsolidation } from './tokenize.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 type Db = ToolContext['db'];
 type Logger = Pick<Console, 'log' | 'warn'>;
@@ -102,7 +103,7 @@ function loadDocs(sqlite: Database, options: Resolved): FactDoc[] {
     SELECT d.id, d.tenant_id AS tenantId, d.type, d.source_file AS sourceFile,
       d.updated_at AS updatedAt, coalesce(f.content, '') AS content, d.concepts
     FROM oracle_documents d
-    LEFT JOIN oracle_fts f ON f.id = d.id
+    LEFT JOIN ${FTS_BY_ID} f ON f.id = d.id
     WHERE d.superseded_by IS NULL ${tenant}
     ORDER BY d.updated_at DESC
     LIMIT ?

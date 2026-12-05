@@ -80,25 +80,25 @@ function updateStore(store: unknown, request: Request, requestId: string) {
 export function createCorrelationMiddleware(observer?: ResponseTimingObserver) {
   return new Elysia({ name: 'request-correlation' })
     .state({ requestId: '', requestStartedAtMs: 0, responseTimeMs: 0 })
-    .onRequest(({ request, set, store }) => {
+    .onRequest(function correlationOnRequest({ request, set, store }) {
       const requestId = requestIdFor(request);
       rememberRequestStart(request);
       updateStore(store, request, requestId);
       setRequestIdHeader(set, requestId);
       setResponseTimeHeader(set, request);
     })
-    .derive({ as: 'global' }, ({ request, store }) => {
+    .derive({ as: 'global' }, function correlationDerive({ request, store }) {
       const requestId = requestIdFor(request);
       updateStore(store, request, requestId);
       return { requestId };
     })
-    .onAfterHandle({ as: 'global' }, ({ request, set, store }) => {
+    .onAfterHandle({ as: 'global' }, function correlationOnAfterHandle({ request, set, store }) {
       const requestId = requestIdFor(request);
       updateStore(store, request, requestId);
       setRequestIdHeader(set, requestId);
       setResponseTimeHeader(set, request);
     })
-    .onAfterResponse({ as: 'global' }, ({ request, store }) => {
+    .onAfterResponse({ as: 'global' }, function correlationOnAfterResponse({ request, store }) {
       const requestId = requestIdFor(request);
       updateStore(store, request, requestId);
       const { pathname } = new URL(request.url);

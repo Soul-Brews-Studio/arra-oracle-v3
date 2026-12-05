@@ -11,7 +11,7 @@ process.env.ORACLE_REPO_ROOT = repoRoot;
 
 const dbMod = await import('../../../src/db/index.ts');
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { researchRoutes } = await import('../../../src/routes/research/index.ts');
+const { default: researchRoutes } = await import('../../../src/routes/research/routes.gen.ts');
 
 const app = new Elysia().use(researchRoutes);
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -42,7 +42,7 @@ afterAll(() => {
 });
 
 test('POST /api/research/note rejects missing titles', async () => {
-  const res = await request({ title: '   ', repoEvidence: [{ path: 'src/routes/research/index.ts', summary: 'route' }] });
+  const res = await request({ title: '   ', repoEvidence: [{ path: 'src/routes/research/note.ts', summary: 'route' }] });
   const body = await res.json() as { success: boolean; error: string };
 
   expect(res.status).toBe(400);
@@ -55,7 +55,7 @@ test('POST /api/research/note stores a tenant-scoped research learning', async (
     question: 'Does the dedicated research HTTP route persist notes?',
     recommendation: 'Keep direct route-cluster coverage.',
     repo: 'github.com/Soul-Brews-Studio/arra-oracle-v3',
-    repoEvidence: [{ path: 'src/routes/research/index.ts', summary: 'POST route builds a learning.' }],
+    repoEvidence: [{ path: 'src/routes/research/note.ts', summary: 'POST route builds a learning.' }],
     concepts: ['coverage-gap'],
     project: 'Arra Oracle',
   });

@@ -21,10 +21,11 @@ export function extractConcepts(...texts: string[]): string[] {
     'feature', 'refactor', 'style', 'docs', 'plan', 'task', 'issue'
   ];
 
+  // Whole words (plus plain inflections), not substrings: `includes` tagged `latest` as
+  // `test`, `rapid` as `api`, `prefix` as `fix`, `tissue` as `issue` (#3026).
   for (const keyword of keywords) {
-    if (combined.includes(keyword)) {
-      concepts.add(keyword);
-    }
+    const last = keyword[keyword.length - 1];
+    if (new RegExp(`\\b${keyword}${last}?(?:s|es|d|ed|ing|er|ers)?\\b`).test(combined)) concepts.add(keyword);
   }
 
   for (const keyword of scoredKeywords(combined)) concepts.add(keyword);

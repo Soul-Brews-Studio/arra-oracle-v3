@@ -13,7 +13,6 @@ export const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf-
 
 export const TIER1 = read('.github/workflows/test.yml');
 export const TIER2 = read('.github/workflows/nightly.yml');
-export const TAURI = read('.github/workflows/tauri.yml');
 export const CLAUDE_MD = read('CLAUDE.md');
 
 /**

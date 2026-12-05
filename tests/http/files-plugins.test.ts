@@ -11,18 +11,13 @@ const WASM_HEADER = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]
 let tmp: string;
 const ORIGINAL_DATA_DIR = process.env.ORACLE_DATA_DIR, ORIGINAL_HOME = process.env.HOME;
 const ORIGINAL_PLUGIN_DIR = process.env.ORACLE_PLUGIN_DIR, ORIGINAL_REPO_ROOT = process.env.ORACLE_REPO_ROOT, ORIGINAL_GHQ_ROOT = process.env.GHQ_ROOT;
-// combined: mirrors production — files.ts registers /api/plugins first and
-// shadows plugins.ts. pluginsOnly: canonical dual-layout scanner in isolation.
+// combined: the files routes. pluginsOnly: the plugins/ routes the server serves at /api/plugins.
 let combined: any;
 let pluginsOnly: any;
 
 beforeAll(async () => {
   tmp = mkdtempSync(join(realOs.tmpdir(), 'blue-http-'));
   writeFileSync(join(tmp, 'hello.txt'), 'hello from repo root');
-
-  // files.ts PLUGINS_DIR = ORACLE_DATA_DIR/plugins (flat .wasm only).
-  mkdirSync(join(tmp, 'plugins'), { recursive: true });
-  writeFileSync(join(tmp, 'plugins', 'alpha.wasm'), WASM_HEADER);
 
   // plugins.ts captures PLUGIN_DIR at module load via os.homedir(), which
   // bypasses the HOME env var — mock os before dynamic import.
@@ -60,16 +55,10 @@ beforeAll(async () => {
   mkdirSync(process.env.GHQ_ROOT, { recursive: true });
 
   const { Elysia } = await import('elysia');
-  const { filesRouter } = await import('../../src/routes/files/index.ts');
-  const { pluginsRouter } = await import('../../src/routes/plugins/index.ts');
+  const { default: filesRoutes } = await import('../../src/routes/files/routes.gen.ts');
+  const { default: pluginsRouter } = await import('../../src/routes/plugins/routes.gen.ts');
 
-  // combined: filesRouter only — it already bundles the legacy flat
-  // /api/plugins + /api/plugins/:name (files/plugins.ts + files/plugin-by-name.ts),
-  // shadowing the canonical dual-layout scanner. Mixing in pluginsRouter
-  // here would not change observable behavior because Elysia's parametric
-  // route resolution is first-match on the internal tree — filesRouter
-  // alone is the source of truth for the "combined" contract.
-  combined = new Elysia().use(filesRouter);
+  combined = new Elysia().use(filesRoutes);
   pluginsOnly = new Elysia().use(pluginsRouter);
 });
 
@@ -174,32 +163,6 @@ describe('GET /api/context', () => {
   });
 });
 
-describe('GET /api/plugins (combined app — files.ts handler wins)', () => {
-  test('lists flat .wasm entries from PLUGINS_DIR', async () => {
-    const res = await combined.handle(req('/api/plugins'));
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { plugins: Array<{ name: string; file: string }> };
-    expect(Array.isArray(body.plugins)).toBe(true);
-    const names = body.plugins.map((p) => p.name);
-    expect(names).toContain('alpha');
-  });
-});
-
-describe('GET /api/plugins/:name (combined app)', () => {
-  test('serves wasm bytes with application/wasm content-type', async () => {
-    const res = await combined.handle(req('/api/plugins/alpha'));
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('wasm');
-    const buf = new Uint8Array(await res.arrayBuffer());
-    expect(buf.slice(0, 4)).toEqual(new Uint8Array([0x00, 0x61, 0x73, 0x6d]));
-  });
-
-  test('returns 404 for missing plugin', async () => {
-    const res = await combined.handle(req('/api/plugins/no-such-plugin'));
-    expect(res.status).toBe(404);
-  });
-});
-
 describe('plugins.ts scanner (dual-layout, isolated)', () => {
   test('lists both flat and nested plugins', async () => {
     const res = await pluginsOnly.handle(req('/api/plugins'));
@@ -224,6 +187,14 @@ describe('plugins.ts scanner (dual-layout, isolated)', () => {
     // manifest.wasm was an absolute path; scanner must have used basename.
     expect(nested!.file).toBe('nested-plugin.wasm');
     expect(nested!.version).toBe('2.0.0');
+  });
+
+  test('serves flat wasm bytes with application/wasm content-type', async () => {
+    const res = await pluginsOnly.handle(req('/api/plugins/flat'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('wasm');
+    const buf = new Uint8Array(await res.arrayBuffer());
+    expect(buf.slice(0, 4)).toEqual(new Uint8Array([0x00, 0x61, 0x73, 0x6d]));
   });
 
   test('serves nested wasm bytes via basename fallback', async () => {

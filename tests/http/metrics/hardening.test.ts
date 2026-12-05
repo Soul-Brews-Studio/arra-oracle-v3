@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import {
-  createMetricsRoutes,
   createMetricsTracker,
-} from '../../../src/routes/metrics/index.ts';
+} from '../../../src/routes/metrics/metrics.ts';
+import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
 
 test('metrics tracker ignores duplicate begin calls and clamps backward clocks', () => {
   let now = 1_000;
@@ -29,7 +29,7 @@ test('metrics route returns sanitized memory values when collection fails', asyn
     nowMs: () => 1_000,
     memoryUsage: () => { throw new Error('memory unavailable'); },
   });
-  const res = await createMetricsRoutes(tracker).handle(new Request('http://local/api/metrics'));
+  const res = await metricsRoute.with({ tracker }).handle(new Request('http://local/api/metrics'));
   const body = await res.json() as Record<string, unknown>;
 
   expect(res.status).toBe(200);

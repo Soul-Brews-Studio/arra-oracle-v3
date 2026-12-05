@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
+import { route } from '../route.ts';
 import { getThread, handleThreadMessage } from '../../forum/handler.ts';
 import { optionalThreadId, parseMessageRole, threadCreateBody, trimmedString } from './model.ts';
 
-export const threadCreateRoute = new Elysia().post('/api/thread', async ({ body, set }) => {
+export default route('POST /api/thread', (app, path) => app.post(path, async ({ body, set }) => {
   try {
     const data = body as any;
     const message = trimmedString(data.message);
@@ -52,4 +52,4 @@ export const threadCreateRoute = new Elysia().post('/api/thread', async ({ body,
     menu: { group: 'hidden' },
     summary: 'Post a message to a forum thread',
   },
-});
+}));

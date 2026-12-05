@@ -47,8 +47,9 @@ async function loadMenuModules(root: string) {
   dbMod = await import('../../../src/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   const plugins = await import('../../../src/plugins/unified-loader.ts');
-  const menu = await import('../../../src/routes/menu/index.ts');
-  return { ...plugins, ...menu };
+  const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
+  const { menuItemsFromUnifiedPlugins } = await import('../../../src/routes/menu/unified-plugin-menu.ts');
+  return { ...plugins, createMenuRoutes, menuItemsFromUnifiedPlugins };
 }
 
 test('nearest .maw/plugins entries shadow bundled ARRA menu items', async () => {
@@ -62,7 +63,7 @@ test('nearest .maw/plugins entries shadow bundled ARRA menu items', async () => 
     dirs: defaultUnifiedPluginDirs([join(originalCwd, 'src', 'plugins')]),
     warn: () => {},
   });
-  const app = createMenuRoutes(menuItemsFromUnifiedPlugins(runtime.menu));
+  const app = createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(runtime.menu) });
   const res = await app.handle(new Request('http://local/api/menu'));
   const body = await res.json() as { items: Array<Record<string, unknown>> };
   const arraItems = body.items.filter((item) => item.sourceName === 'arra');

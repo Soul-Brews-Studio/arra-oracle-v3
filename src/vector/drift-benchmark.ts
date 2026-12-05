@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { EmbeddingProvider } from './types.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 export type DriftDoc = { id: string; text: string; sourceFile: string; language: 'thai' | 'other' };
 export type DriftQuery = { id: string; text: string };
@@ -119,7 +120,7 @@ function readSqliteDocs(dbPath?: string): DriftDoc[] {
   try {
     const rows = db.query(`
       SELECT d.id, d.source_file AS sourceFile, f.content
-      FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id
+      FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id
       WHERE COALESCE(d.superseded_by, '') = '' AND LENGTH(f.content) >= 40
       ORDER BY d.indexed_at DESC, d.id ASC LIMIT 1000
     `).all() as Array<{ id: string; sourceFile: string; content: string }>;

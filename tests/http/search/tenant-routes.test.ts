@@ -24,7 +24,7 @@ beforeAll(async () => {
   db = dbModule.db;
   sqlite = dbModule.sqlite;
   oracleDocuments = dbModule.oracleDocuments;
-  ({ searchRoutes } = await import('../../../src/routes/search/index.ts'));
+  ({ default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts'));
   insertDoc(ids.a, tenantA, 'learning', `alpha-only ${sharedTerm}`);
   insertDoc(ids.b, tenantB, 'principle', `beta-only ${sharedTerm}`);
 });

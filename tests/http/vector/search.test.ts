@@ -2,7 +2,7 @@ import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createVectorSearchEndpoint } from '../../../src/routes/vector/search.ts';
+import vectorSearchRoute from '../../../src/routes/vector/search.ts';
 import type { VectorQueryResult } from '../../../src/vector/types.ts';
 
 function createFetch(
@@ -17,7 +17,7 @@ function createFetch(
     query: mock(queryImpl),
     close: mock(async () => {}),
   };
-  const app = new Elysia({ prefix: '/api' }).use(createVectorSearchEndpoint({
+  const app = new Elysia().use(vectorSearchRoute.with({
     getModels: () => Object.fromEntries(collections.map((name) => [name, {}])),
     getStore: (collection) => {
       requested.push(collection ?? '');

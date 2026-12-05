@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db, resetDefaultDatabaseForTests, tenants } from '../../../src/db/index.ts';
 
-import { tenantsRoutes } from '../../../src/routes/tenants/index.ts';
+import tenantsRoutes from '../../../src/routes/tenants/routes.gen.ts';
 
 const tenantId = `admin-tenant-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 

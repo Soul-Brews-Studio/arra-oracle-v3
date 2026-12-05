@@ -49,7 +49,7 @@ export function apiKeyUnauthorizedResponse(reason: AuthFailureReason) {
 }
 
 export function createApiKeyAuthMiddleware() {
-  return new Elysia().onBeforeHandle({ as: 'global' }, ({ request, set }) => {
+  return new Elysia().onBeforeHandle({ as: 'global' }, function authOnBeforeHandle({ request, set }) {
     const key = configuredApiKey();
     const pathname = new URL(request.url).pathname;
     if (!key || isApiKeyAuthBypassed(pathname)) return;

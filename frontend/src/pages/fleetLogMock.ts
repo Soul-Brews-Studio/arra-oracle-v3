@@ -1,3 +1,6 @@
+// Fleet Log contract + fixture (#2765 / #2879). tests/http/fleet-log/contract-matches-frontend.test.ts
+// reads THIS file: FLEET_SEARCH_CONTRACT, FLEET_THREAD_CONTRACT and FLEET_CHANNELS must stay in step
+// with src/routes/fleet-log/. The page now reads the live routes; the fixture backs its "Fixture" view.
 export const FLEET_CHANNELS = ['maw', 'vault', 'webhook', 'discord', 'agent-team', 'git'] as const;
 export type FleetChannel = typeof FLEET_CHANNELS[number];
 export type FleetDirection = 'outbound' | 'inbound' | 'forwarded' | null;

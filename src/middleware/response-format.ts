@@ -43,5 +43,5 @@ export function standardizeJsonResponse(response: unknown, status: unknown): Sta
 
 export function createResponseFormatMiddleware() {
   return new Elysia({ name: 'standard-response-format' })
-    .onAfterHandle({ as: 'global' }, ({ response, set }) => standardizeJsonResponse(response, set.status));
+    .onAfterHandle({ as: 'global' }, function responseFormatOnAfterHandle({ response, set }) { return standardizeJsonResponse(response, set.status); });
 }

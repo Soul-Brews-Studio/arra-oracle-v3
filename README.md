@@ -97,6 +97,10 @@ docker stop "$ARRA_CONTAINER"
 Restart later by re-running the `docker run` block. Your memory remains in the
 Docker volume named by `$ARRA_VOLUME`.
 
+When a request hangs or the server feels slow, two switches name the cause in the log:
+`ORACLE_LOG_REQUEST_START=1` logs each request as it starts, and
+`ORACLE_LOG_SLOW_SQL_MS=500` logs any SQL statement slower than 500 ms with its call site.
+
 ## MCP clients with Docker
 
 Use the stdio image when a desktop or agent needs Oracle MCP tools. It can share
@@ -111,8 +115,22 @@ claude mcp add arra-oracle -- docker run --rm -i \
 claude mcp list
 ```
 
-The MCP surface includes Oracle search, read, learn, recap, profile, research
-note, trace, and tool-catalog capabilities.
+The MCP server lists 37 tools: search, ask, read, learn, list, recap, concepts and
+supersede; sessions, forum threads and traces; the hub and vault (`oracle_hub`,
+`oracle_vault`, `oracle_status`); and calls to other MCP servers (`oracle_mcp_call`).
+
+## Hub, other machines, and passkeys
+
+- **Share memory between machines.** `arra init` gives a folder its own `.arra/` index. On
+  one machine, `arra serve --hub` turns it into a hub. That machine runs `arra hub invite`,
+  and the others use the invite code with `arra join`. See [Vault + hub](docs/vault-hub.md).
+- **Reach it from another machine.** A server started from source listens on `127.0.0.1`
+  only (the Docker image sets `ORACLE_HOST=0.0.0.0`). Over Tailscale, put HTTPS in front
+  of it: `tailscale serve --bg --https=47778 http://127.0.0.1:47778`. Or set `ORACLE_HOST`.
+- **Sign in with a passkey.** Touch ID, Face ID, a phone or a security key all work. Add one
+  in Studio → Settings → Passkeys. Passkeys need HTTPS (or `localhost`). The first passkey
+  needs a one-time code, which only a request made on the server machine itself can get:
+  `curl -s http://127.0.0.1:47778/api/auth/passkey/setup-code`.
 
 ## What ships
 
@@ -123,7 +141,9 @@ note, trace, and tool-catalog capabilities.
 | Simple Mode UI | Browser entry point at `/simple` for health, save, and search. |
 | HTTP API | `/api/v1/search`, `/api/v1/ask`, `/api/v1/learn`, vector status, plugins, menu, and MCP tool discovery. |
 | MCP server | Stdio tool server for Claude, Codex, Docker MCP Toolkit, and agent fleets. |
-| Memory contracts | Confidence-ranked retrieval, reversible supersede history, provenance, and tenant-scoped reads/writes. |
+| Memory contracts | Confidence-ranked retrieval (best chunk per file, Thai-aware keyword search), reversible supersede history, provenance, and tenant-scoped reads/writes. |
+| Hub | Share part of a vault with other machines: invite code, node token, revoke; grouped search, graph, and vault history. |
+| Passkeys | Sign in with Touch ID, Face ID, a phone, or a key at `/api/auth/passkey/*`. |
 | Plugins | Unified manifests for CLI commands, API/menu rows, MCP tools, sidecars, exports, and lifecycle hooks. |
 | Edge/frontends | Cloudflare Worker shapes, Vercel Studio proxy, React/Tauri Studio, and canvas surfaces. |
 
@@ -165,12 +185,13 @@ Useful checks before a PR:
 
 ```bash
 bunx tsc --noEmit
-bun test tests/http/<cluster>/
-bun test tests/docs/link-checker.test.ts
+bun test --isolate tests/http/<cluster>/
+bun test --isolate tests/docs/
 ```
 
-Work targets `alpha`; never push or merge directly to `main`. Keep source, test,
-and docs files at or below 250 lines.
+Always pass `--isolate`: one test's `mock.module()` otherwise leaks into its neighbours.
+`bun test <path>` filters by substring rather than by path. Work targets `alpha`; never
+push or merge directly to `main`. Keep source, test, and docs files at or below 250 lines.
 
 ## More docs
 
@@ -178,6 +199,7 @@ and docs files at or below 250 lines.
 - [Docker MCP Toolkit](docs/DOCKER-MCP-TOOLKIT.md)
 - [HTTP API reference](docs/API-REFERENCE-INDEX.md)
 - [Plugin quickstart](docs/plugin-quickstart.md)
+- [Vault + hub](docs/vault-hub.md) · [Graph and ontology](docs/arra-graph-ontology.md)
 - [DigitalOcean Docker deploy](docs/DEPLOY-DIGITALOCEAN.md)
 - [Local development](docs/LOCAL-DEV.md)
 - [Docs index](docs/README.md)

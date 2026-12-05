@@ -8,7 +8,7 @@ import { formatRequestLog, type RequestLogEntry } from '../../../src/middleware/
 import { createRequestLoggingMiddleware, type StructuredRequestLogEntry } from '../../../src/middleware/request-logger.ts';
 import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
 import { readNestedPlugin } from '../../../src/routes/plugins/model.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-core-hardening-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

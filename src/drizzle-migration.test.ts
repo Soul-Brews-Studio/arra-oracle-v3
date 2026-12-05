@@ -133,9 +133,9 @@ beforeAll(() => {
 
 afterAll(() => {
   db.close();
-  if (fs.existsSync(TEST_DB_PATH)) {
-    fs.unlinkSync(TEST_DB_PATH);
-  }
+  // Windows may keep the SQLite handle locked briefly after close: skip EBUSY, rethrow anything else.
+  try { if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH); }
+  catch (err: any) { if (err?.code !== 'EBUSY') throw err; console.warn(`[test cleanup] skipping locked test DB: ${TEST_DB_PATH}`); }
 });
 
 // ============================================================================

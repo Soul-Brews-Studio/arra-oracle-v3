@@ -60,7 +60,7 @@ function notModified(etag: string): Response {
 }
 
 export function createEtagMiddleware() {
-  return new Elysia({ name: 'etag' }).onAfterHandle({ as: 'global' }, async ({ request, response, set }) => {
+  return new Elysia({ name: 'etag' }).onAfterHandle({ as: 'global' }, async function etagOnAfterHandle({ request, response, set }) {
     if (!isEligibleGet(request, response, set.status, set.headers)) return;
 
     const etag = await etagForBody(response);

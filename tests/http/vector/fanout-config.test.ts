@@ -20,9 +20,9 @@ function queryResult(id: string): VectorQueryResult {
 }
 
 test('GET /api/v1/vector/fanout uses configured fanout selectors and strategy', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
   const calls: string[] = [];
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const app = new Elysia().use(vectorFanoutRoutes({
     cache: new QueryCache<unknown>(),
     getFanoutConfig: () => ({ fanout: ['lancedb', 'turbovec', 'lancedb'], strategy: 'merge' }),
     getModels: () => models,

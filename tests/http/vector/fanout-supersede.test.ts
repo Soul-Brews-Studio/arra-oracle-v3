@@ -16,7 +16,7 @@ beforeAll(async () => {
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
   dbModule = await import('../../../src/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
   const now = Date.now();
   dbModule.db.insert(dbModule.oracleDocuments).values([{
     id: 'fanout-old-doc',
@@ -38,7 +38,7 @@ beforeAll(async () => {
     updatedAt: now,
     indexedAt: now,
   }]).run();
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const app = new Elysia().use(vectorFanoutRoutes({
     cache: new QueryCache<unknown>(),
     getModels: () => ({ local: { collection: 'local_docs', model: 'bge-m3', adapter: 'lancedb' as const } }),
     getStore: async () => ({

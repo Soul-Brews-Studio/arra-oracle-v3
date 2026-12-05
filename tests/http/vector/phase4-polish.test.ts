@@ -19,8 +19,8 @@ function queryResult(ids: string[], distances: number[]): VectorQueryResult {
 }
 
 test('GET /api/v1/vector/fanout merges and deduplicates parallel backend results', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
+  const app = new Elysia().use(vectorFanoutRoutes({
     getModels: () => models,
     getStore: async (key) => ({
       query: mock(async () => key === 'local'
@@ -48,8 +48,8 @@ test('GET /api/v1/vector/fanout merges and deduplicates parallel backend results
 });
 
 test('GET /api/v1/vector/fanout returns partial results and backend errors', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
+  const app = new Elysia().use(vectorFanoutRoutes({
     getModels: () => models,
     getStore: async (key) => ({
       query: mock(async () => {
@@ -75,10 +75,10 @@ test('GET /api/v1/vector/fanout returns partial results and backend errors', asy
 });
 
 test('GET /api/v1/vector/fanout caches and clears query results', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
   const cache = new QueryCache<unknown>();
   const query = mock(async () => queryResult(['cached'], [1]));
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const app = new Elysia().use(vectorFanoutRoutes({
     getModels: () => ({ local: models.local }),
     getStore: async () => ({ query }),
     cache,
@@ -99,8 +99,8 @@ test('GET /api/v1/vector/fanout caches and clears query results', async () => {
 });
 
 test('GET /api/v1/vector/cost-estimate returns token cost and recommendation', async () => {
-  const { createVectorCostEndpoint } = await import('../../../src/routes/vector/cost.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostEndpoint({
+  const { default: costEstimateRoute } = await import('../../../src/routes/vector/cost.ts');
+  const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => models,
     getCount: async (key) => key === 'local' ? 10 : 20,
     detectProviders: async () => ({ providers: [{ type: 'gemini', available: true }] }),

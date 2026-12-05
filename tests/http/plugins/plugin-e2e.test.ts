@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Elysia } from 'elysia';
 import { loadUnifiedPlugins, type UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
 import { stopUnifiedPluginServers } from '../../../src/plugins/unified-server.ts';
-import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
+import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
 import { runCli } from '../../cli/_run.ts';
 
 const previousDirs = process.env.ARRA_PLUGIN_DIRS;

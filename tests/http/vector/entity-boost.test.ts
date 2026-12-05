@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { createTenantFetch, runWithTenant, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createVectorSearchEndpoint } from '../../../src/routes/vector/search.ts';
+import vectorSearchRoute from '../../../src/routes/vector/search.ts';
 import type { VectorQueryResult } from '../../../src/vector/types.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vector-entity-boost-'));
@@ -39,7 +39,7 @@ beforeAll(async () => {
     setScopedSetting('vector.entity_aliases', JSON.stringify({ BETA: 'Alpha Project' }));
   });
 
-  const app = new Elysia({ prefix: '/api' }).use(createVectorSearchEndpoint({
+  const app = new Elysia().use(vectorSearchRoute.with({
     getModels: () => ({ 'bge-m3': {} }),
     getStore: () => ({ connect: mock(async () => {}), ensureCollection: mock(async () => {}), close: mock(async () => {}), query: mock(vectorResult) }),
   }));

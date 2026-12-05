@@ -5,6 +5,7 @@
  * since Drizzle doesn't support virtual tables.
  */
 
+import { normalizeFtsScore } from '../tools/search/helpers.ts';
 import fs from 'fs';
 import path from 'path';
 import { eq, sql, or } from 'drizzle-orm';
@@ -23,6 +24,12 @@ import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
+import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { buildFtsMatchQuery } from '../search/fts-query.ts';
+import { ftsContent } from '../search/fts-write.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
+import { onePerSourceFile } from '../search/one-per-file.ts';
+import { span } from '../telemetry/otel.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -44,16 +51,8 @@ const FTS_TOKEN_LIMIT = 8;
  * made multi-word recall queries overly strict.
  */
 export function buildFtsQuery(query: string): string {
-  const tokens = query
-    .replace(/<[^>]*>/g, ' ')
-    .normalize('NFKC')
-    .match(/[\p{L}\p{N}]+/gu) // no `_`: matches the index tokenizer, see helpers.ts (#2953)
-    ?.map((token) => token.trim())
-    .filter((token) => token.length > 0)
-    .slice(0, FTS_TOKEN_LIMIT) ?? [];
-
-  const uniqueTokens = Array.from(new Set(tokens));
-  return uniqueTokens.map((token) => `"${token.replace(/"/g, '""')}"`).join(' OR ');
+  // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
+  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
@@ -78,7 +77,7 @@ function runFtsAll<T>(stmt: { all: (...args: any[]) => T[] }, args: unknown[]): 
  * Search Oracle knowledge base with hybrid search (FTS5 + Vector)
  * HTTP server can safely use the configured vector store (LanceDB by default) directly since it's not an MCP server
  */
-export async function handleSearch(
+async function handleSearchUntraced(
   query: string,
   type: string = 'all',
   limit: number = 10,
@@ -120,12 +119,10 @@ export async function handleSearch(
       // Native gate passed — re-arm the disabled-warning latch (de-latch) so a
       // later transient disable logs afresh, not suppressed by a stale reason.
       noteLocalVectorEnabled();
-      if (!isVectorSectionEnabled()) {
-        vectorSectionDisabled = true;
-        effectiveMode = 'fts';
-      } else if (vectorIndexMissingReason) {
-        effectiveMode = 'fts';
-      }
+      if (!isVectorSectionEnabled()) { // a silent fallback hid a disabled section for a whole ANE index
+        vectorSectionDisabled = true; effectiveMode = 'fts';
+        warning = 'vector search is off (vector-server.json "enabled" is not true, ORACLE_VECTOR_ENABLED unset); FTS5-only results';
+      } else if (vectorIndexMissingReason) { effectiveMode = 'fts'; warning = `${vectorIndexMissingReason}; FTS5-only results`; }
     }
   }
 
@@ -135,9 +132,7 @@ export async function handleSearch(
 
   // Project filter: if project specified, include project + universal (NULL)
   // If no project, return ALL documents (no filter)
-  const projectFilter = resolvedProject
-    ? '(d.project = ? OR d.project IS NULL)'
-    : '1=1';
+  const projectFilter = `${resolvedProject ? '(d.project = ? OR d.project IS NULL)' : '1=1'} AND COALESCE(d.tenant_id, 'default') = 'default'`; // tenants use handleTenantSearch
   const projectParams = resolvedProject ? [resolvedProject] : [];
 
   // FTS5 search must use raw SQL (Drizzle doesn't support virtual tables)
@@ -152,7 +147,7 @@ export async function handleSearch(
       ftsTotal = (runFtsGet(countStmt, [ftsQuery, ...projectParams]) as { total: number } | null)?.total ?? 0;
 
       const stmt = sqlite.prepare(`
-        SELECT f.id, f.content, d.type, d.source_file, d.concepts, d.project, rank as score
+        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
         FROM oracle_fts f
         JOIN oracle_documents d ON f.id = d.id
         WHERE oracle_fts MATCH ? AND ${projectFilter}
@@ -179,7 +174,7 @@ export async function handleSearch(
       ftsTotal = (runFtsGet(countStmt, [ftsQuery, type, ...projectParams]) as { total: number } | null)?.total ?? 0;
 
       const stmt = sqlite.prepare(`
-        SELECT f.id, f.content, d.type, d.source_file, d.concepts, d.project, rank as score
+        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
         FROM oracle_fts f
         JOIN oracle_documents d ON f.id = d.id
         WHERE oracle_fts MATCH ? AND d.type = ? AND ${projectFilter}
@@ -266,8 +261,8 @@ export async function handleSearch(
     }
   }
 
-  // Apply pagination
-  const results = combined.slice(offset, offset + limit);
+  // Apply pagination (best chunk per file first, #3103)
+  const results = onePerSourceFile(combined).slice(offset, offset + limit);
 
   // Log search
   const searchTime = Date.now() - startTime;
@@ -287,13 +282,11 @@ export async function handleSearch(
 }
 
 /**
- * Normalize FTS5 rank score to 0-1 range (higher = better)
+ * FTS5 bm25 rank -> 0-1, higher = better. bm25 is negative and MORE negative is a BETTER match. The old
+ * `1 / (1 + |rank|)` gave the strongest match the LOWEST score, and fusion sorts descending, so HTTP search
+ * buried its best keyword hit (PR #3029's root cause, still live on delta 2026-11-30). One normalizer with MCP.
  */
-function normalizeRank(rank: number): number {
-  // FTS5 rank is negative (more negative = better match)
-  // Convert to positive 0-1 score
-  return Math.min(1, Math.max(0, 1 / (1 + Math.abs(rank))));
-}
+const normalizeRank = normalizeFtsScore;
 
 /**
  * Combine FTS and vector results with rank-fusion hybrid scoring.
@@ -366,9 +359,7 @@ export function handleReflect() {
     }
 
     // Get content from FTS (must use raw SQL)
-    const content = sqlite.prepare(`
-      SELECT content FROM oracle_fts WHERE id = ?
-    `).get(randomDoc.id) as { content: string } | undefined;
+    const content = sqlite.prepare(FTS_CONTENT_BY_ID).get(randomDoc.id) as { content: string } | undefined;
 
     if (!content) {
       return { error: 'Document content not found in FTS index' };
@@ -421,7 +412,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
       const stmt = sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at, f.content
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         GROUP BY d.source_file
         ORDER BY indexed_at DESC
         LIMIT ? OFFSET ?
@@ -449,7 +440,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
       const stmt = sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at, f.content
         FROM oracle_documents d
-        JOIN oracle_fts f ON d.id = f.id
+        JOIN ${FTS_BY_ID} f ON d.id = f.id
         WHERE d.type = ?
         GROUP BY d.source_file
         ORDER BY indexed_at DESC
@@ -481,7 +472,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
     const stmt = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
       FROM oracle_documents d
-      JOIN oracle_fts f ON d.id = f.id
+      JOIN ${FTS_BY_ID} f ON d.id = f.id
       ORDER BY d.indexed_at DESC
       LIMIT ? OFFSET ?
     `);
@@ -508,7 +499,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
     const stmt = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
       FROM oracle_documents d
-      JOIN oracle_fts f ON d.id = f.id
+      JOIN ${FTS_BY_ID} f ON d.id = f.id
       WHERE d.type = ?
       ORDER BY d.indexed_at DESC
       LIMIT ? OFFSET ?
@@ -530,7 +521,7 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
 /**
  * Get database statistics
  */
-export function handleStats(dbPath: string) {
+function handleStatsUntraced(dbPath: string) {
   // Total documents using Drizzle
   const totalDocsResult = db.select({ count: sql<number>`count(*)` })
     .from(oracleDocuments)
@@ -752,11 +743,12 @@ export function persistLearningDoc(opts: {
   }).run();
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
-  sqlite.prepare(`DELETE FROM oracle_fts WHERE id = ?`).run(id);
+  sqlite.prepare(FTS_DELETE_BY_ID).run(id);
+  // Index the body; the frontmatter is metadata and stays in the file (#3026).
   sqlite.prepare(`
     INSERT INTO oracle_fts (id, content, concepts)
     VALUES (?, ?, ?)
-  `).run(id, frontmatter, conceptsList.join(' '));
+  `).run(id, ftsContent(sqlite, id, indexableBody(frontmatter)), conceptsList.join(' '));
 
   logLearning(id, pattern, opts.source || 'Oracle Learn', conceptsList);
 
@@ -842,3 +834,7 @@ export function handleSessionSummary(
 
   return { ok: true, source_file: file, learning_id: id };
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function handleSearch(...args: Parameters<typeof handleSearchUntraced>): ReturnType<typeof handleSearchUntraced> { return span('search.handleSearch', () => handleSearchUntraced(...args)); }
+export function handleStats(...args: Parameters<typeof handleStatsUntraced>): ReturnType<typeof handleStatsUntraced> { return span('stats.handleStats', () => handleStatsUntraced(...args)); }

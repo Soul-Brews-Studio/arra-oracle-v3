@@ -25,9 +25,9 @@ const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
 const { knowledgeRoutes } = await import('../../../src/routes/knowledge/index.ts');
-const { researchRoutes } = await import('../../../src/routes/research/index.ts');
-const { supersedeRoutes } = await import('../../../src/routes/supersede/index.ts');
-const { createMcpRoutes } = await import('../../../src/routes/mcp/index.ts');
+const { default: researchRoutes } = await import('../../../src/routes/research/routes.gen.ts');
+const { default: supersedeRoutes } = await import('../../../src/routes/supersede/routes.gen.ts');
+const { createRoutes: createMcpRoutes } = await import('../../../src/routes/mcp/routes.gen.ts');
 
 const app = new Elysia()
   .use(knowledgeRoutes)
@@ -122,7 +122,7 @@ describe('HTTP write route hardening', () => {
     const good = await json('POST', '/api/research/note', {
       title: `Stormforge write note ${stamp}`,
       repo: 'github.com/Soul-Brews-Studio/arra-oracle-v3',
-      repoEvidence: [{ path: 'src/routes/research/index.ts', summary: 'HTTP route stores research notes.' }],
+      repoEvidence: [{ path: 'src/routes/research/note.ts', summary: 'HTTP route stores research notes.' }],
       concepts: ['write-hardening'],
     });
     const body = await good.json() as { success: boolean; id: string; file: string };

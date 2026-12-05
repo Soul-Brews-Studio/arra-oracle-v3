@@ -191,8 +191,9 @@ export function resolveWasmPath(name: string, dir = currentPluginDir()): string 
       // fall through to flat
     }
   }
-  const flat = join(dir, `${name}.wasm`);
-  if (existsSync(flat)) return flat;
+  // Contained like the nested layout: a <name>.wasm symlink pointing outside dir is not served.
+  const flat = containedPluginPath(dir, `${name}.wasm`);
+  if (flat && existsSync(flat)) return flat;
   return null;
 }
 

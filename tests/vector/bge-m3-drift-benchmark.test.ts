@@ -14,7 +14,7 @@ describe('bge-m3 drift benchmark harness', () => {
     const dir = temp();
     const dbPath = path.join(dir, 'oracle.db');
     const db = new Database(dbPath);
-    db.exec('CREATE TABLE oracle_documents (id TEXT, source_file TEXT, superseded_by TEXT, indexed_at INTEGER); CREATE TABLE oracle_fts (id TEXT, content TEXT)');
+    db.exec('CREATE TABLE oracle_documents (id TEXT, source_file TEXT, superseded_by TEXT, indexed_at INTEGER); CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts)');
     for (let i = 0; i < 6; i++) insertDoc(db, `en-${i}`, `English deployment memory ${i} has enough text for benchmark sampling.`);
     for (let i = 0; i < 4; i++) insertDoc(db, `th-${i}`, `บันทึกภาษาไทย ${i} สำหรับทดสอบ benchmark ของ bge m3 และ cosine drift`);
     db.close();
@@ -85,6 +85,6 @@ function writeDocs(dir: string) {
 }
 function insertDoc(db: Database, id: string, content: string) {
   db.prepare('INSERT INTO oracle_documents VALUES (?, ?, NULL, ?)').run(id, `ψ/memory/learnings/${id}.md`, Date.now());
-  db.prepare('INSERT INTO oracle_fts VALUES (?, ?)').run(id, content);
+  db.prepare('INSERT INTO oracle_fts (id, content) VALUES (?, ?)').run(id, content);
 }
 function temp(): string { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bge-drift-')); scratch.push(dir); return dir; }

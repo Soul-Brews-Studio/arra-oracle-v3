@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { statfsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DB_PATH, ORACLE_DATA_DIR } from '../../config.ts';
@@ -6,6 +6,7 @@ import { sqlite } from '../../db/index.ts';
 import { readVectorBackendHealth } from '../../vector/health.ts';
 import type { HealthEndpointOptions } from './health.ts';
 import { withEnvelope } from '../response-envelope.ts';
+import { route } from '../route.ts';
 
 type ComponentStatus = 'ok' | 'degraded' | 'down';
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
@@ -126,8 +127,8 @@ function overallStatus(db: { status: string }, vector: { status: ComponentStatus
   return 'ok';
 }
 
-export function createDeepHealthEndpoint(options: DeepHealthOptions = {}) {
-  return new Elysia().get('/health/deep', async () => {
+export default route('GET /api/health/deep', (app, path, options: DeepHealthOptions = {}) => {
+  return app.get(path, async () => {
     const [db, vector] = await Promise.all([timedDbCheck(options.dbPing), readVector(options.vectorHealth)]);
     const disk = readDiskSafe(options);
     const memory = options.memoryUsage?.() ?? process.memoryUsage();
@@ -141,4 +142,4 @@ export function createDeepHealthEndpoint(options: DeepHealthOptions = {}) {
       summary: 'Deep dependency and resource health check',
     },
   });
-}
+});

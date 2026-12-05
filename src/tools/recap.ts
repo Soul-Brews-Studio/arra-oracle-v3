@@ -1,6 +1,8 @@
 import { currentTenantId } from '../middleware/tenant.ts';
 import { MCP_SERVER_NAME } from '../const.ts';
 import type { ToolContext, ToolResponse, OracleRecapInput } from './types.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
 
 type RecapRow = {
   id: string;
@@ -58,7 +60,7 @@ function fetchRows(ctx: ToolContext, limit: number, tenantId: string | undefined
     SELECT d.id, d.type, d.source_file, d.concepts, d.updated_at, d.indexed_at,
       d.project, d.usage_count, d.last_accessed_at, f.content
     FROM oracle_documents d
-    LEFT JOIN oracle_fts f ON d.id = f.id
+    LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
     WHERE d.superseded_by IS NULL ${tenantClause}
     ORDER BY d.usage_count DESC, COALESCE(d.last_accessed_at, d.updated_at) DESC
     LIMIT ?
@@ -160,7 +162,8 @@ function parseConcepts(raw: string | null): string[] {
 }
 
 function firstLine(value: string | null): string {
-  return value?.split('\n').find((line) => line.trim())?.trim() ?? '';
+  // Rows indexed before #3026 still open with a frontmatter fence; never title them `---`.
+  return indexableBody(value ?? '').split('\n').find((line) => line.trim())?.trim() ?? '';
 }
 
 function compact(value: string, max: number): string {

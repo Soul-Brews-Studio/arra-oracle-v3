@@ -2,7 +2,7 @@ import { DB_PATH } from '../../config.ts';
 import { sqlite } from '../../db/index.ts';
 import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '../../vector/embedder-config.ts';
 import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '../../vector/provider-detection.ts';
-import { readEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
+import { cachedEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
 import type { VectorBackendHealth } from '../../vector/health.ts';
 import type { VectorRuntimeStatus } from '../../vector/runtime-status.ts';
 import type { VectorServerHealth } from './vector-server.ts';
@@ -51,7 +51,7 @@ export async function buildHealthSubsystems(input: {
     fts: ftsSubsystem(input.dbStatus),
     vector: vectorSubsystem(input.vector, input.vectorServer, input.vectorRuntime),
     embedder: await embedderSubsystem(input.embeddingProviders, input.vector, input.embeddingProviderSelection, input.embedderStatus),
-    entities: entityCoverageSubsystem(input.entityCoverage ?? readEntityCoverageStats()),
+    entities: entityCoverageSubsystem(input.entityCoverage ?? cachedEntityCoverageStats()),
     mcp: mcpSubsystem(input.toolCount),
     plugins: pluginSubsystem(input.pluginStatus, input.pluginCount),
   });
@@ -105,7 +105,9 @@ function ftsSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('FTS healthy', 'database is unavailable');
   try {
     const docs = count('oracle_documents');
-    const indexed = count('oracle_fts');
+    // the FTS shadow table's rows (c0 index, 0042); COUNT(*) FROM oracle_fts walked every row's text:
+    // ~5 s per health call on a 3.8 GB hub, past the Studio's 5 s "server busy" limit.
+    const indexed = count('oracle_fts_content');
     const missing = Math.max(0, docs - indexed);
     const status = docs > 0 && indexed === 0 ? 'degraded' : 'healthy';
     return {
@@ -185,6 +187,7 @@ function mcpSubsystem(toolCount: number): HealthSubsystem {
 
 function entityCoverageSubsystem(stats: EntityCoverageStats): HealthSubsystem {
   if (stats.error) return degraded('entity sidecar coverage', `entity coverage unavailable: ${stats.error}`, { ...stats });
+  if (stats.counting) return healthy('entity sidecar coverage', 'entity coverage: first count since start still running', { ...stats });
   const percent = Number((stats.ratio * 100).toFixed(1));
   const detail = stats.docsIndexed === 0
     ? 'entity sidecar coverage ready; no indexed docs yet'

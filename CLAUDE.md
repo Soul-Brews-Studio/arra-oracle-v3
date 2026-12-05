@@ -21,7 +21,7 @@ Updated 2026-04-19. These override anything below that conflicts.
 ### Test layout
 - **Nested, one behavior per file** — mirror the route tree:
   `tests/http/<cluster>/<endpoint>.test.ts` (e.g. `tests/http/forum/thread-create.test.ts`).
-- **Always `bun test --isolate <path>`.** `bunfig.toml` sets `roots = ["src", "tests"]`, so
+- **Always `bun test --isolate <path>`.** `bunfig.toml` sets `roots = ["src", "tests", "frontend"]` (frontend = Studio UI unit tests), so
   `bun test --isolate tests/http/forum/` scopes to a cluster. The `--isolate` is not optional:
   without it, a process-wide `mock.module()` in `src/vault/__tests__/handler.test.ts` leaks into
   sibling files and fails two unrelated `syncVault lock` tests. CI has always used `--isolate`;
@@ -46,14 +46,14 @@ Updated 2026-04-19. These override anything below that conflicts.
   `.github/workflows/nightly.yml` runs nightly at 02:00 UTC (09:00 GMT+7) plus manual
   dispatch, and carries the slow directories (`tests/http/` whole 57.2s, `tests/cli/` 47.5s,
   `tests/smoke/` 13.6s), the ones that previously ran **nowhere** (`tests/integration/`,
-  `tests/benchmarks/`, `tests/e2e/`, and the Playwright `tests/ui-audit/`), and `cargo check`.
-  `.github/workflows/tauri.yml` runs that cargo check on PRs that touch `frontend/src-tauri/**`.
+  `tests/benchmarks/`, `tests/e2e/`, and the Playwright `tests/ui-audit/`). No workflow builds Rust:
+  the Tauri shell left with the old `frontend/` on 2026-12-06.
   Tier 1 runs seven `tests/http/` subdirectories as a subset — safe only because tier 2 runs
   the group whole. `tests/build/ci-covers-the-suite.test.ts` reads both workflow files and
   fails if any directory is in neither tier or if a subset is a group's only coverage — there
   is no exclusion list to hide a directory in. Its sibling `tests/build/ci-tier-contract.test.ts`
   fails if a group loses its trailing slash, a tier drops `--isolate`, a retry widens beyond
-  exit 133, Rust returns to the PR gate, or the nightly gains a PR trigger.
+  exit 133, Rust returns to either tier, or the nightly gains a PR trigger.
 - HTTP contract tests are fetch-based against a spawned Elysia server (see `src/integration/http.test.ts` pattern).
 - ⚠️ **Exit 133 is bun crashing, not a test failing.** `bun test --isolate tests/http/` (290
   files) crashes intermittently on bun 1.3.14 — ~1 run in 4 on macOS, no single file at fault
@@ -69,7 +69,15 @@ Updated 2026-04-19. These override anything below that conflicts.
 
 ### Web framework
 - **Elysia** (bun-native, TypeBox schemas, faster). The Hono → Elysia migration is **COMPLETE** — every route cluster in `src/routes/` is a native Elysia sub-app composed in `src/server.ts`; no Hono dependency remains and there is no `src/routes-elysia/` staging dir. maw-js is the reference implementation in this family.
-- New route clusters: add a `new Elysia()` sub-app under `src/routes/<cluster>/` and `.use()` it in `src/server.ts`. `src/routes/health/` is the cleanest reference module.
+- **One file, one route** (2026-12-04). Each route is its own file under `src/routes/<folder>/` and declares
+  what it serves first: `export default route('PATCH /api/thread/:id/status', (app, path) => app.patch(path, ...))`
+  (`src/routes/route.ts`; options as a third argument with a default, `.with(options)` for tests). The spec is the
+  full path. Run `bun scripts/gen-routes.ts` to rewrite the folder's `routes.gen.ts` (its route table, `default`
+  app, `createRoutes(options)`); never list routes by hand. `--table` prints every route. A stale list, two routes
+  in one file, or one route declared twice fails `tests/build/routes-generated.test.ts`. A folder-wide hook stays
+  in a small `index.ts` around `routes.gen.ts`, with no route list (arra, hub, settings, feed, vault). New folder:
+  mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/forum/` is the
+  simplest reference.
 
 ### Runtime
 - **Bun ≥ 1.2.** Use `bun test`, `bun run`, `bunx --bun`. Do not add Node-specific APIs.

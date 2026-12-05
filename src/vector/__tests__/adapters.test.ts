@@ -18,6 +18,7 @@ import { Database } from 'bun:sqlite';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../config/defaults.ts';
 
 /**
  * Probe whether the sqlite-vec (vec0) extension can be loaded.
@@ -128,10 +129,9 @@ describe('EmbeddingProvider', () => {
 // ============================================================================
 
 describe('createVectorStore factory', () => {
-  test('defaults to lancedb', () => {
-    const store = createVectorStore();
-    expect(store.name).toBe('lancedb');
-    expect(store).toBeInstanceOf(LanceDBAdapter);
+  test('defaults to the app default engine (sqlite-vec), the same one the config layer uses', () => {
+    const store = createVectorStore({ dataPath: path.join(os.tmpdir(), `oracle-test-default-${Date.now()}.db`) });
+    expect(store).toBeInstanceOf(DEFAULT_SAFE_VECTOR_ENGINE === 'sqlite-vec' ? SqliteVecAdapter : LanceDBAdapter);
   });
 
   test('creates sqlite-vec', () => {

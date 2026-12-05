@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { searchRoutes } from '../../../src/routes/search/index.ts';
+import searchRoutes from '../../../src/routes/search/routes.gen.ts';
 
 describe('POST /api/v1/search/chain', () => {
   it('is mounted and validates blank queries', async () => {

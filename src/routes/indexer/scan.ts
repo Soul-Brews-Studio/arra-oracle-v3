@@ -1,8 +1,9 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import fs from 'fs';
 import path from 'path';
 import { getAllMarkdownFiles } from '../../indexer/collectors.ts';
 import { normalizeIndexerRepoRoot, resolveIndexerRepoRoot } from '../../indexer/runner.ts';
+import { route } from '../route.ts';
 
 
 function detectFileType(relativePath: string): string {
@@ -24,7 +25,7 @@ function detectFileType(relativePath: string): string {
   return 'unknown';
 }
 
-export const scanEndpoint = new Elysia().post('/indexer/scan', async ({ body }) => {
+export default route('POST /api/indexer/scan', (app, routePath) => app.post(routePath, async ({ body }) => {
   const { sourcePath, types } = body ?? {};
   const repoRoot = sourcePath ? normalizeIndexerRepoRoot(sourcePath) : resolveIndexerRepoRoot();
   const psiPath = path.join(repoRoot, '\u03c8');
@@ -79,4 +80,4 @@ export const scanEndpoint = new Elysia().post('/indexer/scan', async ({ body }) 
     tags: ['indexer'],
     summary: 'Scan directory for .md files',
   },
-});
+}));

@@ -1,79 +1,31 @@
 import type { Database } from 'bun:sqlite';
 import { sqlite as defaultSqlite } from '../db/index.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { span } from '../telemetry/otel.ts';
+import { countEntityCoverage, type EntityCoverageStats } from './entity-coverage-count.ts';
+import { backgroundCached, countOnWorker } from '../db/background-count.ts';
 
-export type EntityCoverageStats = {
-  docsIndexed: number;
-  docsWithEntities: number;
-  docsMissingEntities: number;
-  ratio: number;
-  checkedAt: string;
-  tenantId?: string;
-  error?: string;
-};
+export type { EntityCoverageStats };
 
-type CountRow = { count: number };
-
-export function readEntityCoverageStats(
-  sqlite: Database = defaultSqlite,
-  tenantId = currentTenantId(),
-): EntityCoverageStats {
-  const checkedAt = new Date().toISOString();
-  try {
-    if (!tableExists(sqlite, 'oracle_documents') || !tableExists(sqlite, 'oracle_fts')) {
-      return stats(0, 0, checkedAt, tenantId);
-    }
-    if (!tableExists(sqlite, 'oracle_entity_links')) {
-      const indexed = indexedCount(sqlite, tenantId);
-      return { ...stats(indexed, 0, checkedAt, tenantId), error: 'oracle_entity_links missing' };
-    }
-    return stats(indexedCount(sqlite, tenantId), linkedCount(sqlite, tenantId), checkedAt, tenantId);
-  } catch (error) {
-    return { ...stats(0, 0, checkedAt, tenantId), error: message(error) };
-  }
+export function readEntityCoverageStats(sqlite: Database = defaultSqlite, tenantId = currentTenantId()): EntityCoverageStats {
+  return countEntityCoverage(sqlite, tenantId);
 }
 
-function indexedCount(sqlite: Database, tenantId?: string): number {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
-  return count(sqlite, `
-    SELECT COUNT(DISTINCT d.id) AS count
-    FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id
-    ${where}`, tenantId ? [tenantId] : []);
+/**
+ * The same numbers, remembered for a minute per tenant, and never counted on the server thread: /api/health
+ * reads coverage on every call, and counting held every request with it (2.3 s on 2026-11-30; 15-17 s cold on
+ * the 248k-doc test hub, found with ORACLE_OTEL=1). A stale entry is returned as is and recounted on the count
+ * worker; before the first count finishes the answer says `counting`. See src/db/background-count.ts.
+ * The backfill worker keeps calling readEntityCoverageStats directly: it needs the live numbers.
+ */
+const COVERAGE_TTL_MS = Number(process.env.ORACLE_ENTITY_COVERAGE_TTL_MS ?? 60_000);
+const coverageCache = new Map<string, { at: number; value: EntityCoverageStats; refreshing?: boolean }>();
+export function cachedEntityCoverageStats(tenantId = currentTenantId(), now = Date.now()): EntityCoverageStats {
+  return backgroundCached({
+    cache: coverageCache, key: tenantId ?? '', ttlMs: COVERAGE_TTL_MS, now, sqlite: defaultSqlite,
+    pending: { docsIndexed: 0, docsWithEntities: 0, docsMissingEntities: 0, ratio: 1, checkedAt: new Date(now).toISOString(), counting: true, ...(tenantId ? { tenantId } : {}) },
+    countHere: () => readEntityCoverageStats(defaultSqlite, tenantId),
+    countThere: () => countOnWorker<EntityCoverageStats>('entityCoverage', defaultSqlite, tenantId),
+    wrap: (run) => span('entityCoverage.refresh', run, { tenant: tenantId ?? '' }),
+  });
 }
-
-function linkedCount(sqlite: Database, tenantId?: string): number {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
-  return count(sqlite, `
-    SELECT COUNT(DISTINCT d.id) AS count
-    FROM oracle_documents d
-    JOIN oracle_fts f ON f.id = d.id
-    JOIN oracle_entity_links l ON l.document_id = d.id AND l.tenant_id = d.tenant_id
-    ${where}`, tenantId ? [tenantId] : []);
-}
-
-function stats(indexed: number, linked: number, checkedAt: string, tenantId?: string): EntityCoverageStats {
-  const docsIndexed = Math.max(0, indexed);
-  const docsWithEntities = Math.min(docsIndexed, Math.max(0, linked));
-  const docsMissingEntities = Math.max(0, docsIndexed - docsWithEntities);
-  return {
-    docsIndexed,
-    docsWithEntities,
-    docsMissingEntities,
-    ratio: docsIndexed === 0 ? 1 : round(docsWithEntities / docsIndexed),
-    checkedAt,
-    ...(tenantId ? { tenantId } : {}),
-  };
-}
-
-function count(sqlite: Database, sql: string, params: string[]): number {
-  return (sqlite.query<CountRow, string[]>(sql).get(...params)?.count ?? 0);
-}
-
-function tableExists(sqlite: Database, name: string): boolean {
-  return Boolean(sqlite.query<CountRow, [string]>(
-    "SELECT COUNT(*) AS count FROM sqlite_master WHERE name = ? LIMIT 1",
-  ).get(name)?.count);
-}
-
-function round(value: number): number { return Number(value.toFixed(4)); }
-function message(error: unknown): string { return error instanceof Error ? error.message : String(error); }

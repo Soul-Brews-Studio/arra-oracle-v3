@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { API_VERSION_HEADER, createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorHealthEndpoint } from '../../../src/routes/vector/health.ts';
-import { createVectorModelEndpoints } from '../../../src/routes/vector/indexer.ts';
+import { vectorHealthRoutes } from './_clusters.ts';
+import { vectorModelRoutes } from './_clusters.ts';
 import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
 import type { HealthStatus, RegisteredVectorService, VectorServiceRegistryClient } from '../../../src/vector/service-registry.ts';
 
@@ -29,8 +29,8 @@ const models = {
 } satisfies Record<string, EmbeddingModelConfig>;
 
 function createFetch() {
-  const app = new Elysia({ prefix: '/api' })
-    .use(createVectorHealthEndpoint({
+  const app = new Elysia()
+    .use(vectorHealthRoutes({
       proxy: null,
       detectProviders: async () => ({ providers: [
         { type: 'ollama', available: true },
@@ -51,7 +51,7 @@ function createFetch() {
         ],
       }),
     }))
-    .use(createVectorModelEndpoints({
+    .use(vectorModelRoutes({
       getModels: () => models,
       createStore: (preset) => ({
         connect: async () => {},

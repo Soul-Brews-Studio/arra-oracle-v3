@@ -17,7 +17,7 @@ const { db, oracleDocuments, oracleFts, tenants } = dbMod;
 const { auditLog } = await import('../../../src/storage/audit-log.ts');
 const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { createMemoryConsolidationRoutes } = await import('../../../src/routes/memory/consolidation.ts');
+const { default: memoryRoutes } = await import('../../../src/routes/memory/routes.gen.ts');
 const { clearConsolidationQueueForTests, queueConsolidationSuggestions } = await import('../../../src/workers/consolidation-queue.ts');
 
 type PendingBody = { suggestions: Array<{
@@ -39,7 +39,7 @@ const ids = {
   bOld: `tenant-b-old-${stamp}`,
   bNew: `tenant-b-new-${stamp}`,
 };
-const app = new Elysia({ prefix: '/api' }).use(createMemoryConsolidationRoutes());
+const app = new Elysia().use(memoryRoutes);
 const fetcher = createTenantFetch(createApiVersionedFetch((request) => app.handle(request)));
 const now = Date.parse('2026-06-17T00:00:00.000Z');
 

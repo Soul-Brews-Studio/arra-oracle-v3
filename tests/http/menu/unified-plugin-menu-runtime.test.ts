@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
-import { createMenuRoutes, menuItemsFromUnifiedPlugins } from '../../../src/routes/menu/index.ts';
+import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
+import { menuItemsFromUnifiedPlugins } from '../../../src/routes/menu/unified-plugin-menu.ts';
 import { deleteMenuPath, fetchMenuItems, writeUnifiedPlugin } from './unified-plugin-fixture.ts';
 
 const pluginPath = '/unified-runtime-demo';
@@ -26,7 +27,7 @@ describe('GET /api/menu unified plugin runtime fallback', () => {
       { label: 'Runtime Demo', path: pluginPath, icon: 'sparkles' },
     ]);
     const runtime = await loadUnifiedPlugins({ dirs: [tmp] });
-    const app = createMenuRoutes(menuItemsFromUnifiedPlugins(runtime.menu));
+    const app = createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(runtime.menu) });
 
     const { status, items } = await fetchMenuItems(app);
     const item = items.find((entry) => entry.path === pluginPath);

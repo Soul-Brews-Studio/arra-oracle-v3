@@ -1,9 +1,8 @@
-import { Elysia } from 'elysia';
 import { readFileSync } from 'fs';
 import { pluginNameParams, resolveWasmPath, sanitizePluginName } from './model.ts';
+import { route } from '../route.ts';
 
-export const pluginGetByNameRoute = new Elysia().get(
-  '/api/plugins/:name',
+export default route('GET /api/plugins/:name', (app, path) => app.get(path,
   ({ params, set }) => {
     const name = sanitizePluginName(params.name);
     if (!name) {
@@ -28,4 +27,4 @@ export const pluginGetByNameRoute = new Elysia().get(
       summary: 'Fetch plugin wasm bytes',
     },
   },
-);
+));

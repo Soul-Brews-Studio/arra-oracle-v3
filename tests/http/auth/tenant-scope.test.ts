@@ -17,8 +17,8 @@ process.env.ORACLE_REPO_ROOT = root;
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { authRoutes } = await import('../../../src/routes/auth/index.ts');
-const { sessionsRoutes } = await import('../../../src/routes/sessions/index.ts');
+const { default: authRoutes } = await import('../../../src/routes/auth/routes.gen.ts');
+const { default: sessionsRoutes } = await import('../../../src/routes/sessions/routes.gen.ts');
 const { createTenantFetch, runWithTenant, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
 const { setScopedSetting } = await import('../../../src/db/scoped-settings.ts');
 

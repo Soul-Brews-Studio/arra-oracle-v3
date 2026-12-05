@@ -12,7 +12,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { conceptsRoutes } = await import('../../../src/routes/concepts/index.ts');
+const { default: conceptsRoutes } = await import('../../../src/routes/concepts/routes.gen.ts');
 
 afterAll(() => {
   if (savedDataDir === undefined) delete process.env.ORACLE_DATA_DIR;

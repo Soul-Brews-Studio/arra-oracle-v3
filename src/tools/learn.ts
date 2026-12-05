@@ -4,7 +4,6 @@
  * Add new patterns/learnings to the knowledge base.
  * Exports normalizeProject and extractProjectFromSource for testability.
  */
-
 import path from 'path';
 import fs from 'fs';
 import { oracleDocuments } from '../db/schema.ts';
@@ -12,6 +11,7 @@ import { detectProject } from '../server/project-detect.ts';
 import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factory.ts';
 import { REPO_ROOT } from '../config.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug, uniqueTail } from '../learn/markdown.ts';
+import { ftsContent } from '../search/fts-write.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
 // error in consumers that import learnToolDef synchronously (the tools
@@ -37,6 +37,8 @@ async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts
   return getVaultPsiRootFn;
 }
 import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
+import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { indexableBody } from '../indexer/frontmatter.ts';
 
 /** Coerce concepts to string[] — handles string, array, or undefined from MCP input */
 export function coerceConcepts(concepts: unknown): string[] {
@@ -254,11 +256,9 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
   }).run();
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
-  ctx.sqlite.prepare(`DELETE FROM oracle_fts WHERE id = ?`).run(id);
-  ctx.sqlite.prepare(`
-    INSERT INTO oracle_fts (id, content, concepts)
-    VALUES (?, ?, ?)
-  `).run(id, frontmatter, conceptsList.join(' '));
+  ctx.sqlite.prepare(FTS_DELETE_BY_ID).run(id);
+  const body = indexableBody(frontmatter); // index the body; frontmatter stays in the file (#3026)
+  ctx.sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, ftsContent(ctx.sqlite, id, body), conceptsList.join(' '));
 
   // Vector indexing — two paths:
   //   - Default (env unset): inline embed via Ollama. Keeps DB + lancedb in
@@ -289,7 +289,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
       const vectorStore = await ensureVectorStoreConnected(model);
       await vectorStore.addDocuments([{
         id,
-        document: frontmatter,
+        document: body,
         metadata: {
           type: 'learning',
           source_file: sourceFileRel,
@@ -311,7 +311,9 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
       type: 'text',
       text: JSON.stringify({
         success: true,
-        file: sourceFileRel,
+        // Absolute: a caller cannot know which root a relative path meant (#2931); sourceFileRel below
+        // stays root-relative for the dashboard's /api/file.
+        file: filePath,
         id,
         embedding: embeddingStatus,
         ...(embeddingError && { embeddingError }),

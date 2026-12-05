@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
+import { vectorExportRoutes } from './_clusters.ts';
 import { generateDefaultConfig } from '../../../src/vector/config.ts';
 import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
 
@@ -29,7 +29,7 @@ function createStore(): VectorStoreAdapter {
 test('GET /api/v1/vector/export accepts collection names from model registry deps', async () => {
   const store = createStore();
   const selected: string[] = [];
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({
+  const app = new Elysia().use(vectorExportRoutes({
     getModels: () => ({
       nomic: { collection: 'oracle_knowledge' },
       'bge-m3': { collection: 'oracle_knowledge_bge_m3' },
@@ -60,7 +60,7 @@ test('GET /api/v1/vector/export accepts collection names from model registry dep
 test('GET /api/v1/vector/export aliases legacy bare collection to primary config collection', async () => {
   const store = createStore();
   const selected: string[] = [];
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({
+  const app = new Elysia().use(vectorExportRoutes({
     getConfig: generateDefaultConfig,
     getStore: (collection) => {
       selected.push(collection ?? '');
@@ -81,7 +81,7 @@ test('GET /api/v1/vector/export aliases legacy bare collection to primary config
 test('GET /api/v1/vector/export aliases bare collection when registry only has suffixed collections', async () => {
   const store = createStore();
   const selected: string[] = [];
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({
+  const app = new Elysia().use(vectorExportRoutes({
     getModels: () => ({
       'bge-m3': { collection: 'oracle_knowledge_bge_m3' },
       qwen3: { collection: 'oracle_knowledge_qwen3' },

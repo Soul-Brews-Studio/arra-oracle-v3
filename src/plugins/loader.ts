@@ -5,6 +5,10 @@ import type { LoadedPlugin, PluginManifest, PluginRegistry, PluginType } from '.
 const MANIFEST_FILE = 'plugin.json';
 const DEFAULT_PLUGIN_DIR = join(process.env.HOME || '~', '.oracle', 'plugins');
 
+/** 'healthy' must mean a request path uses the plugin; a spawn or a /health 200 does not (#2913). */
+export const UNROUTED_HTTP = 'running but unrouted: no proxy is mounted for its declared routes';
+export const UNBRIDGED_SUBPROCESS = 'spawned but unbridged: no JSON-RPC handshake, its tools are not discovered';
+
 function pluginDirs(): string[] {
   const extra = process.env.ORACLE_PLUGIN_DIRS?.split(',').map((d) => d.trim()).filter(Boolean) ?? [];
   return [DEFAULT_PLUGIN_DIR, ...extra];
@@ -56,7 +60,12 @@ async function loadHttpPlugin(plugin: LoadedPlugin): Promise<void> {
   for (let i = 0; i < 10; i++) {
     try {
       const res = await fetch(healthUrl, { signal: AbortSignal.timeout(2000) });
-      if (res.ok) { plugin.status = 'healthy'; return; }
+      if (res.ok) {
+        // The process answers, but nothing mounts createSidecarProxy, so its routes 404 (#2913).
+        plugin.status = 'degraded';
+        plugin.error = UNROUTED_HTTP;
+        return;
+      }
     } catch {}
     await Bun.sleep(1000);
   }
@@ -75,7 +84,9 @@ async function loadSubprocessPlugin(plugin: LoadedPlugin): Promise<void> {
       stdout: 'pipe',
     });
     plugin.pid = proc.pid;
-    plugin.status = 'healthy';
+    // Spawned only: SubprocessBridge never handshakes, so no tool is discovered (#2913).
+    plugin.status = 'degraded';
+    plugin.error = UNBRIDGED_SUBPROCESS;
   } catch (err) {
     plugin.status = 'error';
     plugin.error = String(err);

@@ -17,10 +17,10 @@ function applySecurityHeaders(headers: MutableHeaders, hstsEnabled: boolean): vo
 
 export function createSecurityHeadersMiddleware(hstsEnabled = isHstsEnabled()) {
   return new Elysia({ name: 'security-headers' })
-    .onAfterHandle({ as: 'global' }, ({ set }) => {
+    .onAfterHandle({ as: 'global' }, function securityHeadersOnAfterHandle({ set }) {
       applySecurityHeaders(set.headers, hstsEnabled);
     })
-    .onError({ as: 'global' }, ({ set }) => {
+    .onError({ as: 'global' }, function securityHeadersOnError({ set }) {
       applySecurityHeaders(set.headers, hstsEnabled);
     });
 }

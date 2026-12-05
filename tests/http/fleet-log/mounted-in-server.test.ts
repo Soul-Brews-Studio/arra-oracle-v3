@@ -1,7 +1,7 @@
 /**
  * The Fleet Log routes must be mounted in the composed app, not merely written.
  *
- * The other tests in this directory call `createFleetLogRoutes().handle(request)`, exercising
+ * The other tests in this directory call `fleetLogRoutes.handle(request)` (fleet-log/routes.gen.ts), exercising
  * the cluster in isolation — every one of them would still pass if the cluster were never added
  * to `apiModules` in `src/server.ts`. That is the #2877 defect shape: a green suite guarding
  * code production never reaches.

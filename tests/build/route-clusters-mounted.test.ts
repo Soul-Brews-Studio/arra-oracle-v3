@@ -8,7 +8,7 @@
  *
  * That is not hypothetical. It was found in `tests/http/fleet-log/`, where **31 tests passed
  * against a completely unmounted cluster** because they all call
- * `createFleetLogRoutes().handle(request)` — the cluster in isolation. Most route clusters here
+ * `fleetLogRoutes.handle(request)` (fleet-log/routes.gen.ts) — the cluster in isolation. Most route clusters here
  * are tested the same way, which is fine for behaviour and blind to wiring (#2879, #2923).
  *
  * ## Why segments rather than full paths

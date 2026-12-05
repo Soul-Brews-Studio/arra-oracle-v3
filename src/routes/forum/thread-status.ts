@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
+import { route } from '../route.ts';
 import { updateThreadStatus } from '../../forum/handler.ts';
 import { parseThreadId, parseThreadStatus, threadIdParam, threadStatusBody } from './model.ts';
 
-export const threadStatusRoute = new Elysia().patch('/api/thread/:id/status', async ({ params, body, set }) => {
+export default route('PATCH /api/thread/:id/status', (app, path) => app.patch(path, async ({ params, body, set }) => {
   const threadId = parseThreadId(params.id);
   if (!threadId) {
     set.status = 400;
@@ -36,4 +36,4 @@ export const threadStatusRoute = new Elysia().patch('/api/thread/:id/status', as
     menu: { group: 'hidden' },
     summary: 'Update a thread status',
   },
-});
+}));

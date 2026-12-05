@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import { inArray } from 'drizzle-orm';
 import { db, oracleDocuments } from '../../../src/db/index.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

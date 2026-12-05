@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { db, oracleDocuments, oracleMemories, sqlite } from '../../../src/db/index.ts';
 import { readLearningDocuments, storeSqliteDocuments } from '../../../src/indexer/learn-doc-source.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord } from '../../../src/routes/memory/store.ts';
 import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
 
@@ -40,7 +40,7 @@ class CloseoutVectorIndex implements MemoryVectorIndex {
 }
 
 function fetcher(index = new CloseoutVectorIndex()) {
-  const app = createMemoryRoutes(undefined, index);
+  const app = createMemoryRoutes({ vectorIndex: index });
   return createApiVersionedFetch((request) => app.handle(request));
 }
 

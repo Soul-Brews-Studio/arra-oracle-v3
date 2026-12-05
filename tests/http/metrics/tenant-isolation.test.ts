@@ -3,9 +3,9 @@ import { Elysia } from 'elysia';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
 import {
   createMetricsLifecycle,
-  createMetricsRoutes,
   createMetricsTracker,
-} from '../../../src/routes/metrics/index.ts';
+} from '../../../src/routes/metrics/metrics.ts';
+import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
 
 test('GET /api/metrics reports counters for only the active tenant', async () => {
   let now = 1_000;
@@ -21,7 +21,7 @@ test('GET /api/metrics reports counters for only the active tenant', async () =>
       now += request.headers.get(TENANT_HEADER) === 'tenant-a' ? 20 : 40;
       return { ok: true };
     })
-    .use(createMetricsRoutes(tracker));
+    .use(metricsRoute.with({ tracker }));
 
   await handle(app, 'tenant-a', '/api/ping');
   await handle(app, 'tenant-b', '/api/ping');

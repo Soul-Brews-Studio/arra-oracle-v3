@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { listTenantTraces } from './tenant-scope.ts';
 import { listQuery, parsePagination, parseTraceStatus, trimmedString } from './model.ts';
+import { route } from '../route.ts';
 
-export const tracesListRoute = new Elysia().get('/api/traces', ({ query, set }) => {
+export default route('GET /api/traces', (app, path) => app.get(path, ({ query, set }) => {
   const status = parseTraceStatus(query.status);
   if (status === null) {
     set.status = 400;
@@ -28,4 +28,4 @@ export const tracesListRoute = new Elysia().get('/api/traces', ({ query, set }) 
     menu: { group: 'main', path: '/traces', order: 50 },
     summary: 'List traces',
   },
-});
+}));

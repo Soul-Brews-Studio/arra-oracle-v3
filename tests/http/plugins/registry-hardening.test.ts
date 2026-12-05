@@ -7,7 +7,7 @@ import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { createUnifiedRuntimeRef } from '../../../src/plugins/runtime-routes.ts';
 import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
-import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
+import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
 import { pluginDir } from '../../plugins/_fixtures.ts';
 
 let roots: string[] = [];

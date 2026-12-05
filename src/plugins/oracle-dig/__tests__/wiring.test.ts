@@ -8,7 +8,7 @@ import { closeDb, db, oracleFindingEvidence, oracleFindings, resetDefaultDatabas
 import { createApiVersionedFetch } from '../../../middleware/api-version.ts';
 import { OracleMCPServer } from '../../../mcp/server.ts';
 import { loadUnifiedPlugins } from '../../unified-loader.ts';
-import { createPluginsRouter } from '../../../routes/plugins/index.ts';
+import { createRoutes as createPluginsRouter } from '../../../routes/plugins/routes.gen.ts';
 
 const pluginsDir = join(process.cwd(), 'src/plugins');
 const manifestPath = join(pluginsDir, 'oracle-dig/plugin.json');

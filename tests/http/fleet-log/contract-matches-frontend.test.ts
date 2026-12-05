@@ -35,12 +35,12 @@ describe('the declared contracts still exist in the frontend', () => {
 
 describe('the routes implement those exact paths', () => {
   test('search is registered at the declared path', () => {
-    // The cluster mounts with prefix '/api', so the route declares the remainder.
-    expect(SEARCH).toContain("'/fleet-log/search'");
+    // One file, one route: the route declares its full path (src/routes/route.ts).
+    expect(SEARCH).toContain("route('GET /api/fleet-log/search'");
   });
 
   test('thread is registered at the declared path, with :key', () => {
-    expect(THREAD).toContain("'/fleet-log/thread/:key'");
+    expect(THREAD).toContain("route('GET /api/fleet-log/thread/:key'");
   });
 });
 

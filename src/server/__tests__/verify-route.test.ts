@@ -20,7 +20,7 @@ fs.writeFileSync(path.join(repoRoot, 'ψ/memory/learnings/healthy.md'), '# Healt
 const dbModule = await import('../../db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { db, oracleDocuments } = dbModule;
-const { verifyRoutes } = await import('../../routes/verify/index.ts');
+const { default: verifyRoutes } = await import('../../routes/verify/routes.gen.ts');
 
 describe('GET/POST /api/verify', () => {
   it('reports disk-vs-index health and supports orphan flagging through HTTP', async () => {

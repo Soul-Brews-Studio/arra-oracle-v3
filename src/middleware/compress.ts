@@ -106,7 +106,7 @@ export async function compressedResponse(
 }
 
 export function createCompressMiddleware() {
-  return new Elysia({ name: 'response-compression' }).onAfterHandle({ as: 'global' }, ({ request, response, set }) => {
+  return new Elysia({ name: 'response-compression' }).onAfterHandle({ as: 'global' }, function compressOnAfterHandle({ request, response, set }) {
     return compressedResponse(request, response, set.status, set.headers);
   });
 }

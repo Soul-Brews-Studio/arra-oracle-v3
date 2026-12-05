@@ -5,7 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createWatcherRoutes } from '../../../src/routes/watcher/index.ts';
+import { createRoutes as createWatcherRoutes } from '../../../src/routes/watcher/routes.gen.ts';
 import { FileWatcherService } from '../../../src/services/file-watcher.ts';
 
 const SCHEMA = `
@@ -28,6 +28,7 @@ CREATE TABLE oracle_documents (
   last_accessed_at INTEGER
 );
 CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts, tokenize='porter unicode61');
+CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);
 CREATE TABLE indexing_jobs (
   id TEXT PRIMARY KEY,
   doc_id TEXT NOT NULL,
@@ -86,7 +87,7 @@ describe('watcher HTTP routes', () => {
   });
 
   function fetcher() {
-    const app = new Elysia().use(createWatcherRoutes(service));
+    const app = new Elysia().use(createWatcherRoutes({ service }));
     return createApiVersionedFetch((request) => app.handle(request));
   }
 

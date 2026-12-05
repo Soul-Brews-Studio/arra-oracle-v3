@@ -225,3 +225,4 @@ describe('plug-and-play invariant — adding a model never disturbs other models
     expect(finalRows[2]).toEqual({ doc_id: 'doc-B', model_key: 'qwen3' });
   });
 });
+

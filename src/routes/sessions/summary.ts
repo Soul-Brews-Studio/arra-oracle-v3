@@ -1,6 +1,6 @@
-import { Elysia } from 'elysia';
 import { SummaryParams, SummaryBody, MAX_SUMMARY_CHARS } from './model.ts';
 import { persistSessionSummary } from './store.ts';
+import { route } from '../route.ts';
 
 function persistenceError(error: unknown): { status: 400 | 409 | 500; body: { error: string } } {
   const message = error instanceof Error ? error.message : String(error);
@@ -15,8 +15,7 @@ function persistenceError(error: unknown): { status: 400 | 409 | 500; body: { er
   return { status: 500, body: { error: 'Could not persist session summary' } };
 }
 
-export const summaryRoute = new Elysia().post(
-  '/api/session/:id/summary',
+export default route('POST /api/session/:id/summary', (app, path) => app.post(path,
   ({ params, body, set }) => {
     const summary = body.summary.trim();
     if (summary.trim().length === 0) {
@@ -45,4 +44,4 @@ export const summaryRoute = new Elysia().post(
       summary: 'Record a session summary',
     },
   },
-);
+));

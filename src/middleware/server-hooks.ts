@@ -1,0 +1,20 @@
+// The two hooks server.ts used to write inline, as named middleware so they sit in the one ordered list
+// (src/middleware/switches.ts) like every other: the /api token check and the no-store response headers.
+import { Elysia } from 'elysia';
+import { isApiAuthorized, isApiPathProtected, unauthorizedApiResponse } from '../server/api-token-auth.ts';
+
+export function createApiTokenMiddleware() {
+  return new Elysia({ name: 'api-token' })
+    .onBeforeHandle({ as: 'global' }, function apiTokenOnBeforeHandle({ request, set }) {
+      const pathname = new URL(request.url).pathname;
+      if (isApiPathProtected(pathname) && !isApiAuthorized(request)) { set.status = 401; return unauthorizedApiResponse(); }
+    });
+}
+
+export function createCacheHeadersMiddleware() {
+  return new Elysia({ name: 'cache-headers' })
+    .onAfterHandle({ as: 'global' }, function cacheHeadersOnAfterHandle({ set }) {
+      set.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+      set.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin';
+    });
+}

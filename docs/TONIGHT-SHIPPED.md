@@ -211,7 +211,7 @@ and use [FEDERATION.md](./FEDERATION.md) for operator details.
 
 | Feature | Source path | Knob / endpoint |
 | --- | --- | --- |
-| Route plugin | `src/routes/federation/index.ts` | `/api/federation/*` |
+| Route plugin | `src/routes/federation/routes.gen.ts` | `/api/federation/*` |
 | Provider | `src/federation/capability-provider.ts` | `arra-oracle-federation` |
 | Plugin gate | `src/server/plugin/builtin.ts` | `ORACLE_ENABLED_PLUGINS=federation` |
 | Mesh status | route plugin | `GET /api/federation/status` |

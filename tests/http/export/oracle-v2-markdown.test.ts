@@ -12,7 +12,7 @@ process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { exportRoutes } = await import('../../../src/routes/export/index.ts');
+const { default: exportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
 
 function legacyOracle() {
   const seen: string[] = [];

@@ -87,6 +87,29 @@ function tidy(slug: string): string {
   return clamped === slug ? slug : clamped.replace(/-$/, '');
 }
 
+const NON_ASCII = /[^\x00-\x7f]/;
+
+/**
+ * The input window, ending on a word boundary when it can (#3050). A cut through
+ * `ไม้บรรทัดที่ถูกตัดด้วยมีดเล่มเดียวกัน มองไม่เห็น` after "มอ" spells a different word.
+ *
+ * Only fires when the value was truncated AND the window holds non-ASCII text, so every
+ * ASCII slug stays byte-identical (see slug-ascii-identity.test.ts). Boundaries come from
+ * `Intl.Segmenter` (whitespace, plus dictionary words for Thai); if not even one whole
+ * segment fits, the raw cut is kept rather than returning nothing.
+ */
+function windowInput(value: string, maxChars: number): string {
+  const cut = value.substring(0, maxChars);
+  if (value.length <= maxChars || !NON_ASCII.test(cut)) return cut;
+  let end = 0;
+  for (const seg of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(value)) {
+    const segEnd = seg.index + seg.segment.length;
+    if (segEnd > maxChars) break;
+    end = segEnd;
+  }
+  return end > 0 ? value.substring(0, end) : cut;
+}
+
 /**
  * `'  Edge: Pattern / Replay  '` -> `'edge-pattern-replay'`.
  *
@@ -96,8 +119,7 @@ function tidy(slug: string): string {
  */
 export function slugifyTitle(value: string, maxInputChars: number): string {
   return tidy(
-    value
-      .substring(0, maxInputChars)
+    windowInput(value, maxInputChars)
       .toLowerCase()
       .replace(NOT_SLUGGABLE_KEEPING_SPACE, '')
       .replace(/\s+/g, '-')
@@ -115,8 +137,7 @@ export function slugifyTitle(value: string, maxInputChars: number): string {
  */
 export function slugifySnippet(value: string, maxInputChars: number): string {
   return tidy(
-    value
-      .slice(0, maxInputChars)
+    windowInput(value, maxInputChars)
       .toLowerCase()
       .replace(NOT_SLUGGABLE, '-')
       .replace(/^-|-$/g, ''),

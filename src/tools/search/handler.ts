@@ -1,4 +1,5 @@
 import { detectProject } from '../../server/project-detect.ts';
+import { onePerSourceFile } from '../../search/one-per-file.ts';
 import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { rerankByEntityLinks } from '../../search/entity-ranking.ts';
@@ -43,6 +44,8 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const vectorSectionEnabled = requestedMode !== 'fts' && isVectorSectionEnabled();
   let vectorAvailable = requestedMode !== 'fts' ? vectorSectionEnabled : undefined;
   if (requestedMode !== 'fts' && !vectorSectionEnabled) effectiveMode = 'fts';
+  const searchTenant = currentTenantId();
+  if (requestedMode !== 'fts' && searchTenant && searchTenant !== 'default') { effectiveMode = 'fts'; vectorAvailable = false; warning = `tenant ${searchTenant}: keyword search only (vectors hold the default space)`; }
   if (requestedMode !== 'fts' && ctx.vectorStatus === 'degraded') {
     effectiveMode = 'fts';
     vectorAvailable = false;
@@ -73,7 +76,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let vecResults: Awaited<ReturnType<typeof vectorSearch>> = [];
   if (effectiveMode !== 'fts') {
     try {
-      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model);
+      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model, resolvedProject);
     } catch (error) {
       vectorSearchError = true;
       vectorAvailable = false;
@@ -111,11 +114,11 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     }
   }
   const entityBoost = applyEntityLinkBoost(finalResults, entityLinkHits);
-  const temporalResults = filterResultsAsOf(
+  const temporalResults = onePerSourceFile(filterResultsAsOf(
     ctx.sqlite,
     entityBoost.results as unknown as Array<Record<string, unknown>>,
     asOf.value,
-  ) as unknown as typeof entityBoost.results;
+  ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   const totalMatches = temporalResults.length;
   let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);
@@ -128,6 +131,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const searchTime = Date.now() - startTime;
   const metadata = {
     mode,
+    project: resolvedProject,
     limit,
     retrieveDepth,
     offset,

@@ -17,14 +17,27 @@ function skippableFsError(err: unknown): boolean {
   const code = err && typeof err === 'object' && 'code' in err
     ? (err as NodeJS.ErrnoException).code
     : undefined;
-  return code === 'ENOENT' || code === 'ENOTDIR' || code === 'EACCES' || code === 'EPERM';
+  // ELOOP: a symlink that points at itself (neo's vault has one deep in an origin chain) crashed the
+  // whole import; ENAMETOOLONG: link chains that nest past the OS path limit.
+  return code === 'ENOENT' || code === 'ENOTDIR' || code === 'EACCES' || code === 'EPERM' || code === 'ELOOP' || code === 'ENAMETOOLONG';
 }
 
 /**
  * Recursively get all markdown files in a directory
  */
-export function getAllMarkdownFiles(dir: string): string[] {
+const SKIP_DIRS = new Set(['node_modules', '.git']);
+
+/**
+ * Every .md under `dir`, following symlinks once. A vault that links to its own repo
+ * (pulse: ψ/learn/laris-co/pulse-oracle/origin -> pulse-oracle) used to recurse until the stack
+ * blew; each real directory is now walked at most once.
+ */
+export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set()): string[] {
   const files: string[] = [];
+  let real: string;
+  try { real = fs.realpathSync(dir); } catch (err) { if (skippableFsError(err)) return files; throw err; }
+  if (seen.has(real)) return files;
+  seen.add(real);
   let items: string[];
   try {
     items = fs.readdirSync(dir);
@@ -33,6 +46,9 @@ export function getAllMarkdownFiles(dir: string): string[] {
     throw err;
   }
   for (const item of items) {
+    // Dependency trees and git internals are never knowledge: ψ/learn/<owner>/<repo>/origin links into
+    // cloned repos made node_modules READMEs 98% of an import (#3114 item 3).
+    if (SKIP_DIRS.has(item)) continue;
     const fullPath = path.join(dir, item);
     let stat: fs.Stats;
     try {
@@ -42,7 +58,7 @@ export function getAllMarkdownFiles(dir: string): string[] {
       throw err;
     }
     if (stat.isDirectory()) {
-      files.push(...getAllMarkdownFiles(fullPath));
+      files.push(...getAllMarkdownFiles(fullPath, seen));
     } else if (item.endsWith('.md')) {
       files.push(fullPath);
     }

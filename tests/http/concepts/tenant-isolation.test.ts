@@ -14,7 +14,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { conceptsRoutes } = await import('../../../src/routes/concepts/index.ts');
+const { default: conceptsRoutes } = await import('../../../src/routes/concepts/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `concepts-a-${stamp}`;

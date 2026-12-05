@@ -105,14 +105,15 @@ describe('zero-config start without vector index', () => {
     expect(fs.existsSync(lancedbDir)).toBe(false);
   }, 15_000);
 
-  test('quietly degrades hybrid and vector modes to FTS when vector index is absent', async () => {
+  test('degrades hybrid and vector modes to FTS with a reason when vector index is absent', async () => {
     for (const mode of ['hybrid', 'vector'] as const) {
       const { res, data } = await getJson(`/api/search?q=zero-config&mode=${mode}`);
       expect(res.ok).toBe(true);
       expect(Array.isArray(data.results)).toBe(true);
       expect(data.mode).toBe(mode);
       expect(data.vectorAvailable).toBe(false);
-      expect(data).not.toHaveProperty('warning');
+      // #3115: degrade to FTS without error, but say why (a silent fallback hid a disabled index).
+      expect(data.warning).toContain('vector search is off');
     }
 
     const lancedbDir = path.join(tmpRoot, 'data', 'lancedb');

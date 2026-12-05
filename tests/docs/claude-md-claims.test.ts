@@ -54,9 +54,9 @@ describe('framework claims', () => {
     expect(existsSync(join(ROOT, 'src/routes-elysia'))).toBe(false);
   });
 
-  test('src/routes/health/ exists, since CLAUDE.md points newcomers at it', () => {
-    expect(CLAUDE_MD).toContain('src/routes/health/');
-    expect(existsSync(join(ROOT, 'src/routes/health'))).toBe(true);
+  test('src/routes/forum/ exists, since CLAUDE.md points newcomers at it', () => {
+    expect(CLAUDE_MD).toContain('src/routes/forum/');
+    expect(existsSync(join(ROOT, 'src/routes/forum'))).toBe(true);
   });
 });
 
@@ -64,8 +64,8 @@ describe('test-layout claims match bunfig.toml', () => {
   const bunfig = readFileSync(join(ROOT, 'bunfig.toml'), 'utf-8');
 
   test('roots are what CLAUDE.md says', () => {
-    expect(CLAUDE_MD).toContain('roots = ["src", "tests"]');
-    expect(bunfig).toContain('roots = ["src", "tests"]');
+    expect(CLAUDE_MD).toContain('roots = ["src", "tests", "frontend"]');
+    expect(bunfig).toContain('roots = ["src", "tests", "frontend"]');
   });
 
   test('pathIgnorePatterns excludes agents/, and CLAUDE.md says why', () => {

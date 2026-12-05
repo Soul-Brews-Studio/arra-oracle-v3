@@ -27,18 +27,19 @@ const dbModule = await import('../../../src/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 
 const { createApp } = await import('../../../src/server.ts');
-const { createHealthEndpoint } = await import('../../../src/routes/health/health.ts');
-const { createStatsEndpoint } = await import('../../../src/routes/health/stats.ts');
-const { filesRouter } = await import('../../../src/routes/files/index.ts');
-const { createMenuRoutes } = await import('../../../src/routes/menu/index.ts');
-const { vectorRoutes } = await import('../../../src/routes/vector/index.ts');
-const { oldStudioCompatRoutes } = await import('../../../src/routes/compat.ts');
-const { searchRoutes } = await import('../../../src/routes/search/index.ts');
-const { configEndpoint } = await import('../../../src/routes/indexer/config.ts');
-const { scanEndpoint } = await import('../../../src/routes/indexer/scan.ts');
-const { createStartRoute } = await import('../../../src/routes/indexer/start.ts');
-const { progressEndpoint } = await import('../../../src/routes/indexer/progress.ts');
-const { stopEndpoint } = await import('../../../src/routes/indexer/stop.ts');
+const { default: healthRoute } = await import('../../../src/routes/health/health.ts');
+const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
+const { default: filesRoutes } = await import('../../../src/routes/files/routes.gen.ts');
+const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
+const { default: vectorRoutes } = await import('../../../src/routes/vector/routes.gen.ts');
+const { vectorProxyEndpoint } = await import('../../../src/routes/vector/proxy.ts');
+const { default: oldStudioCompatRoutes } = await import('../../../src/routes/compat/routes.gen.ts');
+const { default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts');
+const { default: configEndpoint } = await import('../../../src/routes/indexer/config.ts');
+const { default: scanEndpoint } = await import('../../../src/routes/indexer/scan.ts');
+const { default: startRoute } = await import('../../../src/routes/indexer/start.ts');
+const { default: progressEndpoint } = await import('../../../src/routes/indexer/progress.ts');
+const { default: stopEndpoint } = await import('../../../src/routes/indexer/stop.ts');
 const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
 
 type Endpoint = { method: string; path: string; body?: unknown; expectJson?: boolean };
@@ -89,10 +90,10 @@ function vectorHealth() {
 function auditApp() {
   const tasks: Promise<void>[] = [];
   const sqlite = indexerDb();
-  const indexerAuditRoutes = new Elysia({ prefix: '/api' })
+  const indexerAuditRoutes = new Elysia()
     .use(configEndpoint)
     .use(scanEndpoint)
-    .use(createStartRoute({
+    .use(startRoute.with({
       createDb: () => ({ sqlite } as any),
       createStore: () => fakeStore(),
       getModels: () => ({ nomic: { collection: 'test', model: 'nomic-embed-text' } } as any),
@@ -102,11 +103,12 @@ function auditApp() {
     .use(stopEndpoint);
 
   const app = new Elysia()
-    .use(new Elysia({ prefix: '/api' })
-      .use(createHealthEndpoint({ vectorHealth, vectorServerHealth: async () => ({ configured: false, status: 'ok' }), pluginStatuses: () => [] }))
-      .use(createStatsEndpoint({ vectorStats: async () => ({ vector: { enabled: false, count: 0, collection: 'oracle_knowledge' }, vectors: [] }) })))
-    .use(filesRouter)
-    .use(createMenuRoutes([]))
+    .use(new Elysia()
+      .use(healthRoute.with({ vectorHealth, vectorServerHealth: async () => ({ configured: false, status: 'ok' }), pluginStatuses: () => [] }))
+      .use(statsRoute.with({ vectorStats: async () => ({ vector: { enabled: false, count: 0, collection: 'oracle_knowledge' }, vectors: [] }) })))
+    .use(filesRoutes)
+    .use(createMenuRoutes({ pluginItems: [] }))
+    .use(vectorProxyEndpoint)
     .use(vectorRoutes)
     .use(oldStudioCompatRoutes)
     .use(indexerAuditRoutes)
@@ -163,7 +165,7 @@ function indexerDb() {
       created_at INTEGER NOT NULL, usage_count INTEGER NOT NULL DEFAULT 0,
       last_accessed_at INTEGER
     );
-    CREATE TABLE oracle_fts (id TEXT, content TEXT, concepts TEXT);
+    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE indexing_status (
       id INTEGER PRIMARY KEY, is_indexing INTEGER DEFAULT 0 NOT NULL,
       progress_current INTEGER DEFAULT 0, progress_total INTEGER DEFAULT 0,

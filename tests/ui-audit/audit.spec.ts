@@ -19,8 +19,6 @@ const ROUTES = [
   { path: '/vector/first-run', name: 'vector-first-run' },
   { path: '/vector/index', name: 'vector-index' },
   { path: '/vector/search', name: 'vector-search' },
-  { path: '/vector/settings', name: 'vector-settings' },
-  { path: '/vector/export', name: 'vector-export' },
   { path: '/learn', name: 'learn' },
   { path: '/memory', name: 'memory' },
   { path: '/metrics', name: 'metrics' },

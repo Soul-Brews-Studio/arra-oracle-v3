@@ -1,7 +1,8 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
 import { sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { withEnvelope } from '../response-envelope.ts';
+import { route } from '../route.ts';
 
 function oraclesQuerySchema() {
   return t.Object({ hours: t.Optional(t.String()) });
@@ -56,8 +57,8 @@ interface OraclesResponse {
 
 let oracleCache: { data: OraclesResponse; ts: number; key: string } | null = null;
 
-export function createOraclesEndpoint() {
-  return new Elysia().get('/oracles', ({ query }) => {
+export default route('GET /api/oracles', (app, path) => {
+  return app.get(path, ({ query }) => {
     const parsed = parseInt(query.hours ?? '168');
     const hours = Number.isFinite(parsed) ? parsed : 168;
     const now = Date.now();
@@ -124,4 +125,4 @@ export function createOraclesEndpoint() {
       summary: 'Oracle identities + project activity',
     },
   });
-}
+});

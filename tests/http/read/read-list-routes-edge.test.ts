@@ -22,12 +22,12 @@ mkdirSync(dataDir, { recursive: true });
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { readRoute } = await import('../../../src/routes/files/read.ts');
-const { listEndpoint } = await import('../../../src/routes/search/list.ts');
+const { default: readRoute } = await import('../../../src/routes/files/read.ts');
+const { default: listRoute } = await import('../../../src/routes/search/list.ts');
 
 const app = new Elysia()
   .use(readRoute)
-  .use(new Elysia({ prefix: '/api' }).use(listEndpoint));
+  .use(listRoute);
 
 beforeEach(() => {
   dbMod.sqlite.prepare('DELETE FROM oracle_fts').run();

@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm';
 import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
 import { db, oracleMemories } from '../../../src/db/index.ts';
 import { formatCloseoutMemory } from '../../../src/routes/memory/closeout.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
+import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
 import type { MemoryRecord } from '../../../src/routes/memory/store.ts';
 import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
 
@@ -28,7 +28,7 @@ class CapturingMemoryVectorIndex implements MemoryVectorIndex {
 
 function harness() {
   const vectorIndex = new CapturingMemoryVectorIndex();
-  const app = createMemoryRoutes(undefined, vectorIndex);
+  const app = createMemoryRoutes({ vectorIndex });
   return { fetcher: createApiVersionedFetch((request) => app.handle(request)), vectorIndex };
 }
 

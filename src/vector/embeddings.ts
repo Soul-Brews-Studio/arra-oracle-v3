@@ -17,14 +17,18 @@ export class OllamaEmbeddings implements EmbeddingProvider {
   dimensions: number;
   private baseUrl: string;
   private model: string;
+  private token: string;
   private _dimensionsDetected = false;
   private attempts: number;
   private retryDelayMs: number;
   private batchSize: number;
   private timeoutMs: number;
-  constructor(config: { baseUrl?: string; model?: string } = {}) {
+  constructor(config: { baseUrl?: string; model?: string; token?: string } = {}) {
     this.baseUrl = resolveOllamaBaseUrl(config.baseUrl, process.env.OLLAMA_BASE_URL, process.env.OLLAMA_HOST);
     this.model = config.model || 'nomic-embed-text';
+    // Token-gated remote Ollama: config.token, then ORACLE_OLLAMA_TOKEN, then OLLAMA_TOKEN.
+    // Empty means no Authorization header, so local setups are unchanged.
+    this.token = (config.token || process.env.ORACLE_OLLAMA_TOKEN || process.env.OLLAMA_TOKEN || '').trim();
     this.attempts = positiveInt(process.env.ORACLE_EMBED_ATTEMPTS, 3);
     this.retryDelayMs = positiveInt(process.env.ORACLE_EMBED_RETRY_DELAY_MS, 150);
     this.batchSize = positiveInt(process.env.ORACLE_EMBED_BATCH_SIZE, 50);
@@ -43,6 +47,12 @@ export class OllamaEmbeddings implements EmbeddingProvider {
       'multilingual-e5-large': 1024,
       'multilingual-e5-large-instruct': 1024,
       'snowflake-arctic-embed2': 1024,
+      'embeddinggemma': 768,
+      'embeddinggemma:ane-w8a16': 768,
+      'embeddinggemma2:ane-w16': 768,
+      'nemotron-embed:ane-w16': 2048,
+      'multilingual-e5-small:ane': 384,
+      'multilingual-e5-large-instruct:ane': 1024,
     };
     this.dimensions = KNOWN_DIMS[this.model] || 768;
   }
@@ -65,14 +75,21 @@ export class OllamaEmbeddings implements EmbeddingProvider {
     const isQwen3 = this.model.includes('qwen3-embedding');
     const isE5 = this.model.includes('multilingual-e5') || this.model.includes('/e5-');
     const isBge = this.model.includes('bge');
+    const isNemotron = this.model.includes('nemotron');
+    // EmbeddingGemma v1/v2 task prompts (sentence-transformers config); +0.03 MRR on arra docs, 2026-11-20
+    const isGemma = this.model.includes('embeddinggemma');
     if (type === 'query') {
       if (isQwen3) {
         truncated = `Instruct: Given a search query, retrieve relevant passages that answer the query\nQuery: ${truncated}`;
-      } else if (isBge || isE5) {
+      } else if (isGemma) {
+        truncated = `task: search result | query: ${truncated}`;
+      } else if (isBge || isE5 || isNemotron) {
         truncated = `query: ${truncated}`;
       }
     } else if (type === 'passage') {
-      if (isBge || isE5) {
+      if (isGemma) {
+        truncated = `title: none | text: ${truncated}`;
+      } else if (isBge || isE5 || isNemotron) {
         truncated = `passage: ${truncated}`;
       }
     }
@@ -86,13 +103,18 @@ export class OllamaEmbeddings implements EmbeddingProvider {
       try {
         const response = await fetch(`${this.baseUrl}/api/embed`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          },
           body: JSON.stringify({ model: this.model, input }),
           signal: controller.signal,
         });
         if (!response.ok) {
           const error = await response.text();
-          throw new Error(`Ollama API error (${response.status}): ${error}`);
+          const hint = response.status === 401 || response.status === 403
+            ? ` - set ORACLE_OLLAMA_TOKEN or OLLAMA_TOKEN for ${this.baseUrl}` : '';
+          throw new Error(`Ollama API error (${response.status})${hint}: ${error}`);
         }
         const data = await response.json() as { embeddings?: number[][]; embedding?: number[] };
         const embeddings = data.embeddings ?? (data.embedding ? [data.embedding] : undefined);

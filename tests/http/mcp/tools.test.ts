@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createMcpRoutes } from '../../../src/routes/mcp/index.ts';
+import { createRoutes as createMcpRoutes } from '../../../src/routes/mcp/routes.gen.ts';
 import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
 import { mcpRestMap } from '../../../src/tools/mcp-rest-map.ts';
 import { createUnifiedRuntimeRef } from '../../../src/plugins/runtime-routes.ts';

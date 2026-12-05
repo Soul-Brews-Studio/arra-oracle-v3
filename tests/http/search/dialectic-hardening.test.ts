@@ -24,7 +24,7 @@ beforeAll(async () => {
   const tenant = await import('../../../src/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ searchRoutes } = await import('../../../src/routes/search/index.ts'));
+  ({ default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts'));
   insertDoc(docA, tenantA, `alpha dialectic evidence ${term}`);
   insertDoc(docB, tenantB, `beta dialectic evidence ${term}`);
 });

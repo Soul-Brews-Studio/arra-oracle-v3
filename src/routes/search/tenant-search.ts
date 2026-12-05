@@ -1,3 +1,4 @@
+import { normalizeFtsScore } from '../../tools/search/helpers.ts';
 import { sqlite } from '../../db/index.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '../../search/bitemporal.ts';
@@ -5,12 +6,13 @@ import { isoTimestamp } from '../../search/timestamp.ts';
 import { logDocumentAccess } from '../../server/logging.ts';
 import type { SearchResponse } from '../../server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '../../search/query.ts';
+import { FTS_BY_ID, FTS_MATCH_CONTENT } from '../../search/fts-lookup.ts';
+import { span } from '../../telemetry/otel.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
-function normalizeRank(rank: number): number {
-  return Math.min(1, Math.max(0, 1 / (1 + Math.abs(rank))));
-}
+// Same normalizer as MCP and the default search: the strongest bm25 match scores highest (was inverted).
+const normalizeRank = normalizeFtsScore;
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
   try { return stmt.get(...args); } catch { return null; }
@@ -24,7 +26,7 @@ function randomOffset(total: number): number {
   return Math.floor(Math.random() * total);
 }
 
-export function handleTenantSearch(query: string, type = 'all', limit = 10, offset = 0, asOfMs?: number): SearchRouteResponse | null {
+function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, offset = 0, asOfMs?: number): SearchRouteResponse | null {
   const tenantId = currentTenantId();
   if (!tenantId) return null;
 
@@ -47,7 +49,7 @@ export function handleTenantSearch(query: string, type = 'all', limit = 10, offs
     WHERE oracle_fts MATCH ? ${typeClause} AND d.tenant_id = ? ${temporalClause}
   `), params) as { total: number } | null;
   const rows = runFtsAll(sqlite.prepare(`
-    SELECT f.id, f.content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${temporalJoin}
@@ -103,7 +105,7 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
   const rows = sqlite.prepare(`
     SELECT d.id, d.type, d.source_file, d.concepts, d.project, ${indexedAt} as indexed_at, f.content${temporalSelect}
     FROM oracle_documents d
-    JOIN oracle_fts f ON d.id = f.id
+    JOIN ${FTS_BY_ID} f ON d.id = f.id
     ${temporalJoin}
     WHERE 1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}
     ${groupSql}
@@ -143,7 +145,7 @@ export function handleTenantReflect(): Record<string, unknown> | null {
   const row = sqlite.prepare(`
     SELECT d.id, d.type, d.source_file, d.concepts, f.content
     FROM oracle_documents d
-    LEFT JOIN oracle_fts f ON d.id = f.id
+    LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
     WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')
     LIMIT 1 OFFSET ?
   `).get(tenantId, randomOffset(total)) as ListRow | undefined;
@@ -168,3 +170,6 @@ export function handleTenantReflect(): Record<string, unknown> | null {
     fts_status: 'healthy',
   };
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function handleTenantSearch(...args: Parameters<typeof handleTenantSearchUntraced>): ReturnType<typeof handleTenantSearchUntraced> { return span('search.tenant', () => handleTenantSearchUntraced(...args)); }

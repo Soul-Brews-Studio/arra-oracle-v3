@@ -1,8 +1,9 @@
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
+import { route } from '../route.ts';
 import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
 import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
 import { sanitizePluginName } from './model.ts';
-import { readPluginEnabled, writePluginEnabled } from './state.ts';
+import { readPluginEnabled, writePluginEnabled } from './manifest-state.ts';
 
 type ToggleRuntime = Pick<UnifiedRuntime, 'mcpTools' | 'reload'>;
 
@@ -20,9 +21,9 @@ function mcpToolNames(runtime: Pick<UnifiedRuntime, 'mcpTools'>, plugin: string)
     .sort();
 }
 
-export function createPluginToggleRoute(options: PluginToggleRouteOptions = {}) {
-  return new Elysia().post(
-    '/api/plugins/:name/toggle',
+export default route('POST /api/plugins/:name/toggle', (app, path, options: PluginToggleRouteOptions = {}) => {
+  return app.post(
+    path,
     async ({ params, body, set }) => {
       const runtime = options.runtimeRef?.current ?? options.runtime;
       if (!runtime) {
@@ -58,4 +59,4 @@ export function createPluginToggleRoute(options: PluginToggleRouteOptions = {}) 
       detail: { tags: ['plugins'], summary: 'Enable or disable a plugin and reload runtime MCP tools' },
     },
   );
-}
+});

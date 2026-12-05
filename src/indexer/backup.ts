@@ -8,6 +8,7 @@ import path from 'path';
 import { Database } from 'bun:sqlite';
 import type { IndexerConfig } from '../types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
 
 const DEFAULT_BACKUP_KEEP = 10;
 
@@ -162,7 +163,7 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
     docs = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, f.content
       FROM oracle_documents d
-      JOIN oracle_fts f ON d.id = f.id
+      JOIN ${FTS_BY_ID} f ON d.id = f.id
       ${tenantWhere}
     `).all(...(tenantId ? [tenantId] : [])) as any[];
   } catch (e) {

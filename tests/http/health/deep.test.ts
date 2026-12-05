@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
 
 describe('GET /api/health/deep', () => {
   test('returns DB, vector, disk, and memory details', async () => {

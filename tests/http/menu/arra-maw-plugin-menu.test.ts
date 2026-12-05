@@ -14,7 +14,8 @@ process.env.ORACLE_REPO_ROOT = root;
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { loadUnifiedPlugins } = await import('../../../src/plugins/unified-loader.ts');
-const { createMenuRoutes, menuItemsFromUnifiedPlugins } = await import('../../../src/routes/menu/index.ts');
+const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
+const { menuItemsFromUnifiedPlugins } = await import('../../../src/routes/menu/unified-plugin-menu.ts');
 
 afterAll(() => {
   try { dbMod.closeDb(); } catch {}
@@ -31,7 +32,7 @@ function restore(name: string, value: string | undefined) {
 
 async function fetchMenu() {
   const runtime = await loadUnifiedPlugins({ dirs: [process.cwd()], warn: () => {} });
-  const app = createMenuRoutes(menuItemsFromUnifiedPlugins(runtime.menu));
+  const app = createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(runtime.menu) });
   const res = await app.handle(new Request('http://local/api/menu'));
   return await res.json() as { items: Array<Record<string, unknown>> };
 }

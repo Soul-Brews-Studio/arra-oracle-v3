@@ -58,7 +58,7 @@ delete process.env.ORACLE_DISABLED_TOOLS;
 /**
  * Seed the repo-root tier so it wins resolution. The settings route resolves its
  * write target from `process.env.ORACLE_REPO_ROOT` at REQUEST time
- * (src/routes/settings/tools.ts:24-26), not from the frozen REPO_ROOT constant —
+ * (src/routes/settings/tools-config.ts, repoRoot()), not from the frozen REPO_ROOT constant —
  * that is what keeps this test off the developer's real ~/.arra-oracle-v2 config.
  * The `config_path` assertion below pins that behaviour: if the route ever
  * switches to the module constant, this test fails instead of eating live config.

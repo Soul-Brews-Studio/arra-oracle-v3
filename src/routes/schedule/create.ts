@@ -1,10 +1,10 @@
-import { Elysia } from 'elysia';
 import { db, schedule } from '../../db/index.ts';
 import { tenantIdForWrite } from '../../middleware/tenant.ts';
 import { parseDate } from '../../tools/schedule.ts';
 import { createBody } from './model.ts';
+import { route } from '../route.ts';
 
-export const scheduleCreateRoute = new Elysia().post('/api/schedule', async ({ body }) => {
+export default route('POST /api/schedule', (app, path) => app.post(path, async ({ body }) => {
   const data = body as any;
   const date = parseDate(data.date);
   const now = Date.now();
@@ -37,4 +37,4 @@ export const scheduleCreateRoute = new Elysia().post('/api/schedule', async ({ b
     menu: { group: 'hidden' },
     summary: 'Create a schedule entry',
   },
-});
+}));

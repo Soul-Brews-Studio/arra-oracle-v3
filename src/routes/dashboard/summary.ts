@@ -1,18 +1,10 @@
-import { Elysia } from 'elysia';
 import { handleDashboardSummary } from '../../server/dashboard.ts';
+import { route } from '../route.ts';
 
-export const summaryEndpoint = new Elysia()
-  .get('/dashboard', () => handleDashboardSummary(), {
-    detail: {
-      tags: ['dashboard'],
-      menu: { group: 'hidden' },
-      summary: 'Dashboard summary',
-    },
-  })
-  .get('/dashboard/summary', () => handleDashboardSummary(), {
-    detail: {
-      tags: ['dashboard'],
-      menu: { group: 'hidden' },
-      summary: 'Dashboard summary (alias)',
-    },
-  });
+export default route('GET /api/dashboard', (app, path) => app.get(path, () => handleDashboardSummary(), {
+  detail: {
+    tags: ['dashboard'],
+    menu: { group: 'hidden' },
+    summary: 'Dashboard summary',
+  },
+}));

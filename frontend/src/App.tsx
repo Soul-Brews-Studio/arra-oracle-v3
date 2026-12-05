@@ -1,135 +1,200 @@
-import { useEffect, useMemo, useState } from 'react';
-import { apiClient, type ApiClient } from './api/client';
-import { AppShell } from './components/AppShell';
-import { countPluginSurfaces } from './plugin-surfaces';
-import { AppRouter, DashboardRoutes, SimpleRoutes, isRouteLoading } from './router';
-import type { LoadState, MenuItem, PluginEntry } from './types';
-import type { MetricsSnapshot } from '../../src/server/types';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnected, PageSkeleton } from '@ui-oracle/shared-ui';
+import { Header } from './components/Header';
 
-type DashboardClient = Pick<ApiClient, 'menu' | 'plugins' | 'metrics'>;
-type DashboardKey = 'menu' | 'plugins' | 'metrics';
-export type DashboardErrors = Partial<Record<DashboardKey, string>>;
+import { Overview } from './pages/Overview';
+import { Feed } from './pages/Feed';
+import { DocDetail } from './pages/DocDetail';
+import { Search } from './pages/Search';
+import { Handoff } from './pages/Handoff';
+import { Activity } from './pages/Activity';
+import { Evolution } from './pages/Evolution';
+import { Traces } from './pages/Traces';
+import { Superseded } from './pages/Superseded';
+import { Login } from './pages/Login';
+import { Settings } from './pages/Settings';
+import { Playground } from './pages/Playground';
+import { Compare } from './pages/Compare';
+import { CommandPalette } from './components/CommandPalette';
+import { BackendGate } from './components/BackendGate';
+import { Memory } from './pages/Memory';
+import { Schedule } from './pages/Schedule';
+import { Pulse } from './pages/Pulse';
+import { Plugins } from './pages/Plugins';
+import { Sessions } from './pages/Sessions';
+import { Canvas } from './pages/Canvas';
+import { Planets } from './pages/Planets';
+import { MenuEditor } from './pages/MenuEditor';
+import { Debug } from './pages/Debug';
+import { Hub } from './pages/Hub';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { getStats } from './api/oracle';
+import { setVaultRepo } from './utils/docDisplay';
+import { installUiErrorCapture } from './lib/ui-error-bus';
+import { AskPage } from './pages/ask/AskPage';
+import { McpPage } from './pages/mcp/McpPage';
+import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
+import { MemoryDashboard } from './pages/memory/MemoryDashboard';
+import { MemoryConsolidation } from './pages/memory/MemoryConsolidation';
+import { StatusPage } from './pages/status/StatusPage';
+import { MetricsPage } from './pages/metrics/MetricsPage';
+import { ToolsConfigPage } from './pages/tools-config/ToolsConfigPage';
+import { ExportPage } from './pages/export/ExportPage';
+import { OracleDigPage } from './pages/dig/OracleDigPage';
+import { FleetLogPage } from './pages/fleet-log/FleetLogPage';
+import { LearnPage } from './pages/learn/LearnPage';
+import { ForumPage } from './pages/forum/ForumPage';
+import { VectorArea } from './pages/vector/VectorArea';
+import { Storage } from './pages/storage/Storage';
 
-type LoadStates = Record<DashboardKey, LoadState>;
+// Protected route wrapper
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, authEnabled, isLoading } = useAuth();
+  const location = useLocation();
+  const base = useBase();
 
-export interface DashboardLoadResult {
-  menu: MenuItem[] | null;
-  plugins: PluginEntry[] | null;
-  metrics: MetricsSnapshot | null;
-  errors: DashboardErrors;
-}
+  // The page's frame in grey, on the same grid, instead of a bare "Loading..." (Nat 2026-11-30).
+  if (isLoading) return <PageSkeleton />;
 
-const loadingStates: LoadStates = { menu: 'loading', plugins: 'loading', metrics: 'loading' };
-const idleStates: LoadStates = { menu: 'idle', plugins: 'idle', metrics: 'idle' };
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function stateFor(key: DashboardKey, errors: DashboardErrors): LoadState {
-  return errors[key] ? 'error' : 'ready';
-}
-
-export async function loadDashboardData(client: DashboardClient = apiClient): Promise<DashboardLoadResult> {
-  const [menu, plugins, metrics] = await Promise.allSettled([
-    client.menu(),
-    client.plugins(),
-    client.metrics(),
-  ]);
-  const errors: DashboardErrors = {};
-  if (menu.status === 'rejected') errors.menu = `Menu: ${errorText(menu.reason)}`;
-  if (plugins.status === 'rejected') errors.plugins = `Plugins: ${errorText(plugins.reason)}`;
-  if (metrics.status === 'rejected') errors.metrics = `Metrics: ${errorText(metrics.reason)}`;
-
-  return {
-    menu: menu.status === 'fulfilled' ? menu.value.items : null,
-    plugins: plugins.status === 'fulfilled' ? plugins.value.plugins : null,
-    metrics: metrics.status === 'fulfilled' ? metrics.value : null,
-    errors,
-  };
-}
-
-function DashboardApp() {
-  const [states, setStates] = useState<LoadStates>(idleStates);
-  const [menu, setMenu] = useState<MenuItem[]>([]);
-  const [plugins, setPlugins] = useState<PluginEntry[]>([]);
-  const [metrics, setMetrics] = useState<MetricsSnapshot | null>(null);
-  const [errors, setErrors] = useState<DashboardErrors>({});
-  const [updatedAt, setUpdatedAt] = useState('never');
-
-  async function load() {
-    setStates(loadingStates);
-    const result = await loadDashboardData();
-    if (result.menu) setMenu(result.menu);
-    if (result.plugins) setPlugins(result.plugins);
-    if (result.metrics) setMetrics(result.metrics);
-    setErrors(result.errors);
-    setStates({
-      menu: stateFor('menu', result.errors),
-      plugins: stateFor('plugins', result.errors),
-      metrics: stateFor('metrics', result.errors),
-    });
-    setUpdatedAt(new Date().toLocaleTimeString());
+  if (authEnabled && !isAuthenticated) {
+    return <Navigate to={withBase(base, '/login')} state={{ from: location }} replace />;
   }
 
-  async function refreshMetrics() {
-    setStates((current) => ({ ...current, metrics: 'loading' }));
-    try {
-      setMetrics(await apiClient.metrics());
-      setErrors(({ metrics: _metrics, ...rest }) => rest);
-      setStates((current) => ({ ...current, metrics: 'ready' }));
-      setUpdatedAt(new Date().toLocaleTimeString());
-    } catch (err) {
-      setErrors((current) => ({ ...current, metrics: `Metrics: ${errorText(err)}` }));
-      setStates((current) => ({ ...current, metrics: 'error' }));
-    }
-  }
+  return <>{children}</>;
+}
+
+// ⌘K command palette — shared by standalone and combined mounts.
+function CommandPaletteHotkey() {
+  const [showCmdK, setShowCmdK] = useState(false);
 
   useEffect(() => {
-    void load();
-    const timer = window.setInterval(() => void refreshMetrics(), 5_000);
-    return () => window.clearInterval(timer);
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setShowCmdK(s => !s);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  const surfaceCount = useMemo(() => countPluginSurfaces(plugins), [plugins]);
-  const loading = isRouteLoading(states.menu) || isRouteLoading(states.plugins);
-  const metricsLoading = isRouteLoading(states.metrics);
-  const error = Object.values(errors).filter(Boolean).join(' · ');
-  const refresh = () => void load();
+  if (!showCmdK) return null;
+  return <CommandPalette onClose={() => setShowCmdK(false)} />;
+}
+
+// Standalone-only header: hidden on /login (relative to the active base).
+function StandaloneHeader() {
+  const location = useLocation();
+  const base = useBase();
+  const isLoginPage = location.pathname === withBase(base, '/login');
+  if (isLoginPage) return null;
+  return <Header />;
+}
+
+/**
+ * StudioRoutes — the named, relativized routes fragment.
+ *
+ * - No <BrowserRouter>: nested under <Route path="/studio/*"> in combined mode,
+ *   or under root standalone.
+ * - When `header` is true (standalone), renders the conditional <Header/>
+ *   (hidden on /login). apps/all omits it and renders one unified header.
+ * - Includes the ⌘K CommandPalette in both modes.
+ */
+export function StudioRoutes({ header = false }: { header?: boolean }) {
+  useEffect(() => {
+    installUiErrorCapture(); // app-wide client-error capture for HUGINN (/__debug)
+    // Skip while manually disconnected — BackendGate promises not to probe
+    // any host until the user hits Connect, and this call runs above the
+    // gate (HUGINN's /__debug must stay reachable even when disconnected).
+    if (isManuallyDisconnected()) return;
+    getStats().then(stats => {
+      if (stats.vault_repo) setVaultRepo(stats.vault_repo);
+    }).catch(() => {});
+  }, []);
 
   return (
-    <AppShell
-      error={error}
-      loading={loading}
-      menuCount={menu.length}
-      pluginCount={plugins.length}
-      surfaceCount={surfaceCount}
-      metrics={metrics}
-      metricsLoading={metricsLoading}
-      updatedAt={updatedAt}
-      onRefresh={refresh}
-    >
-      <DashboardRoutes
-        menu={menu}
-        plugins={plugins}
-        states={states}
-        metrics={metrics}
-        surfaceCount={surfaceCount}
-        updatedAt={updatedAt}
-        onRefresh={refresh}
-      />
-    </AppShell>
+    <Routes>
+      {/* HUGINN — secret observability page. No menu entry (URL-only), and
+          mounted OUTSIDE BackendGate + AuthProvider so it stays reachable even
+          when the backend is down — debugging that is the whole point. */}
+      <Route path="__debug" element={<Debug />} />
+      <Route path="debug" element={<Debug />} />
+      <Route path="*" element={<GatedStudio header={header} />} />
+    </Routes>
   );
 }
 
-function isSimpleRoute(): boolean {
-  return typeof window !== 'undefined' && window.location.pathname === '/simple';
+function GatedStudio({ header }: { header: boolean }) {
+  return (
+    <BackendGate>
+      <AuthProvider>
+        {header && <StandaloneHeader />}
+        <CommandPaletteHotkey />
+        <Routes>
+          <Route path="login" element={<Login />} />
+          <Route index element={<RequireAuth><Overview /></RequireAuth>} />
+          <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
+          <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
+          <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
+          <Route path="playground" element={<RequireAuth><Playground /></RequireAuth>} />
+          <Route path="compare" element={<RequireAuth><Compare /></RequireAuth>} />
+          {/* Memory hosts every data-backed view of the corpus (Map / Planets /
+              Map 3D / Graph 3D) behind one switcher; ?view= selects. */}
+          <Route path="map" element={<RequireAuth><Memory /></RequireAuth>} />
+          <Route path="graph" element={<GraphRedirect />} />
+          <Route path="graph3d" element={<GraphRedirect />} />
+          <Route path="handoff" element={<RequireAuth><Handoff /></RequireAuth>} />
+          <Route path="activity" element={<RequireAuth><Activity /></RequireAuth>} />
+          <Route path="evolution" element={<RequireAuth><Evolution /></RequireAuth>} />
+          <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
+          <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
+          <Route path="superseded" element={<RequireAuth><Superseded /></RequireAuth>} />
+          <Route path="pulse" element={<RequireAuth><Pulse /></RequireAuth>} />
+          <Route path="sessions" element={<RequireAuth><Sessions /></RequireAuth>} />
+          <Route path="sessions/:id" element={<RequireAuth><Sessions /></RequireAuth>} />
+          <Route path="canvas" element={<RequireAuth><Canvas /></RequireAuth>} />
+          <Route path="planets" element={<RequireAuth><Planets /></RequireAuth>} />
+          <Route path="plugins" element={<RequireAuth><Plugins /></RequireAuth>} />
+          <Route path="schedule" element={<RequireAuth><Schedule /></RequireAuth>} />
+          <Route path="hub" element={<RequireAuth><Hub /></RequireAuth>} />
+          <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
+          <Route path="menu" element={<RequireAuth><MenuEditor /></RequireAuth>} />
+          <Route path="ask" element={<RequireAuth><AskPage /></RequireAuth>} />
+          <Route path="tools/mcp" element={<RequireAuth><McpPage /></RequireAuth>} />
+          <Route path="tools/mcp/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
+          <Route path="memory" element={<RequireAuth><MemoryDashboard /></RequireAuth>} />
+          <Route path="memory/consolidation" element={<RequireAuth><MemoryConsolidation /></RequireAuth>} />
+          <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
+          <Route path="tools/metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
+          <Route path="tools/config" element={<RequireAuth><ToolsConfigPage /></RequireAuth>} />
+          <Route path="export" element={<RequireAuth><ExportPage /></RequireAuth>} />
+          <Route path="oracle-dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
+          <Route path="dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
+          <Route path="fleet-log" element={<RequireAuth><FleetLogPage /></RequireAuth>} />
+          <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
+          <Route path="forum" element={<RequireAuth><ForumPage /></RequireAuth>} />
+          <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
+          <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
+        </Routes>
+      </AuthProvider>
+    </BackendGate>
+  );
+}
+
+// Base-aware redirect for legacy /graph and /graph3d -> /map.
+function GraphRedirect() {
+  const base = useBase();
+  return <Navigate to={withBase(base, '/map')} replace />;
 }
 
 export default function App() {
   return (
-    <AppRouter>
-      {isSimpleRoute() ? <SimpleRoutes /> : <DashboardApp />}
-    </AppRouter>
+    <BrowserRouter>
+      <BasePathProvider value="">
+        <StudioRoutes header />
+        <BuildFooter />
+      </BasePathProvider>
+    </BrowserRouter>
   );
 }

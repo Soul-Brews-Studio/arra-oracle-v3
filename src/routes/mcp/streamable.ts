@@ -1,4 +1,3 @@
-import { Elysia } from 'elysia';
 import { WebStandardStreamableHTTPServerTransport, type WebStandardStreamableHTTPServerTransportOptions } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
@@ -7,23 +6,11 @@ import { OracleMCPServer } from '../../mcp/server.ts';
 import { createHttpOracleMcpServer } from '../../mcp/http-server.ts';
 import { requireMcpBearerAuth } from '../../mcp/http-auth.ts';
 import { loadToolGroupConfig } from '../../config/tool-groups-core.ts';
+import { route } from '../route.ts';
 
 type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: OracleMCPServer };
 export type McpStreamableRoutesOptions =
   Pick<WebStandardStreamableHTTPServerTransportOptions, 'enableJsonResponse'> & HttpOracleMcpServerOptions;
-
-export function createMcpStreamableRoutes(options: McpStreamableRoutesOptions = {}) {
-  const manager = new McpHttpSessionManager(options);
-  return new Elysia({ name: 'mcp-streamable-http' }).all('/mcp', ({ request, set }) => {
-    if (!isMcpStreamableEnabled(options)) {
-      set.status = 404;
-      return { error: 'Not Found' };
-    }
-    return manager.handle(request);
-  }, {
-    detail: { tags: ['mcp'], menu: { group: 'hidden' }, summary: 'Streamable HTTP MCP endpoint' },
-  });
-}
 
 function isMcpStreamableEnabled(options: McpStreamableRoutesOptions): boolean {
   const repoRoot = options.env?.ORACLE_REPO_ROOT;
@@ -98,3 +85,18 @@ function containsInitializeRequest(body: unknown): boolean {
 function jsonRpcError(status: number, code: number, message: string): Response {
   return Response.json({ jsonrpc: '2.0', error: { code, message }, id: null }, { status });
 }
+
+// Declared last: route() builds at load, and McpHttpSessionManager (a class) must exist by then.
+// ALL: the MCP streamable transport answers POST, GET and DELETE on the same path.
+export default route('ALL /mcp', (app, path, options: McpStreamableRoutesOptions = {}) => {
+  const manager = new McpHttpSessionManager(options);
+  return app.all(path, ({ request, set }) => {
+    if (!isMcpStreamableEnabled(options)) {
+      set.status = 404;
+      return { error: 'Not Found' };
+    }
+    return manager.handle(request);
+  }, {
+    detail: { tags: ['mcp'], menu: { group: 'hidden' }, summary: 'Streamable HTTP MCP endpoint' },
+  });
+});

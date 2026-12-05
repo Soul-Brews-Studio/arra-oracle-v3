@@ -17,7 +17,7 @@ process.env.ORACLE_REPO_ROOT = root;
 
 const dbMod = await import('../../../src/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { sessionsRoutes } = await import('../../../src/routes/sessions/index.ts');
+const { default: sessionsRoutes } = await import('../../../src/routes/sessions/routes.gen.ts');
 const { persistSessionSummary } = await import('../../../src/routes/sessions/store.ts');
 const { MAX_SUMMARY_CHARS } = await import('../../../src/routes/sessions/model.ts');
 const { createTenantFetch, DEFAULT_TENANT_ID, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');

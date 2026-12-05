@@ -1,7 +1,7 @@
-import { Elysia } from 'elysia';
-import { SESSION_COOKIE_NAME } from './index.ts';
+import { SESSION_COOKIE_NAME } from './session.ts';
+import { route } from '../route.ts';
 
-export const logoutRoute = new Elysia().post('/logout', ({ cookie }) => {
+export default route('POST /api/auth/logout', (app, path) => app.post(path, ({ cookie }) => {
   cookie[SESSION_COOKIE_NAME].set({
     value: '',
     expires: new Date(0),
@@ -15,4 +15,4 @@ export const logoutRoute = new Elysia().post('/logout', ({ cookie }) => {
     menu: { group: 'hidden' },
     summary: 'Clear session cookie',
   },
-});
+}));
