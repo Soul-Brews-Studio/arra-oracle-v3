@@ -38,6 +38,23 @@ const GRANDFATHERED: Record<string, number> = {
   'src/tools/learn.ts': 324,
   'cli/src/cli.ts': 286,
   'src/vector/__tests__/benchmark.ts': 278,
+  // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
+  // not written here: these may only shrink.
+  'frontend/src/pages/Map.tsx': 1427,
+  'frontend/src/pages/Graph.tsx': 1334,
+  'frontend/src/pages/Graph3D.tsx': 1237,
+  'frontend/src/pages/Traces.tsx': 934,
+  'frontend/src/pages/Pulse.tsx': 711,
+  'frontend/src/pages/DocDetail.tsx': 432,
+  'frontend/src/pages/Playground.tsx': 428,
+  'frontend/src/api/oracle.ts': 419,
+  'frontend/src/pages/Debug.tsx': 368,
+  'frontend/src/pages/Overview.tsx': 355,
+  'frontend/src/pages/Activity.tsx': 308,
+  'frontend/src/pages/Settings.tsx': 303,
+  'frontend/src/hooks/useHandTracking.ts': 279,
+  'frontend/shared-ui/src/components/AppHeader/AppHeader.tsx': 277,
+  'frontend/src/pages/Compare.tsx': 270,
 };
 
 /**

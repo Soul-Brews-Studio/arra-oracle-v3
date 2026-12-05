@@ -1,6 +1,6 @@
 #!/bin/bash
 # Setup arra-oracle-v3
-# Note: frontend/ was archived to the oracle vault on 2026-04-19 — UI now lives in Soul-Brews-Studio/oracle-studio.
+# Note: frontend/ is the Studio web UI (moved in from ui-oracle apps/studio on 2026-12-06).
 set -e
 
 echo "🔧 Installing root dependencies..."

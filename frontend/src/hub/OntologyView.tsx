@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { apiUrl } from '@ui-oracle/shared-ui';
 import { graphApi as defaultApi, OSSIE_URL, type GraphApi, type OssieDoc, type SchemaGraph } from './graph-api';
 import { GraphCanvas, KIND_NAME, Legend } from './GraphCanvas';
 import { Card, ErrorLine, ghost } from './ui';
@@ -30,7 +31,7 @@ export function OntologyView({ api = defaultApi, initial = null }: { api?: Graph
     <Card title="What arra stores" right={
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-2 py-2 text-sm text-text-muted"><input type="checkbox" className="h-4 w-4" checked={showValues} onChange={(e) => setShowValues(e.target.checked)} /> show fields</label>
-        <a className={ghost} href={OSSIE_URL} download="arra.ontology.json">Ossie JSON</a>
+        <a className={ghost} href={apiUrl(OSSIE_URL)} download="arra.ontology.json">Ossie JSON</a>
       </div>
     }>
       <div className="mb-3 space-y-2">
@@ -39,7 +40,7 @@ export function OntologyView({ api = defaultApi, initial = null }: { api?: Graph
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         {schema ? <GraphCanvas nodes={visible.nodes} edges={visible.edges} selected={selected} onSelect={setSelected} edgeLabels size={900} spread={showValues ? 2.2 : 3} />
-          : <div className="flex h-[620px] items-center justify-center rounded-2xl bg-field text-sm text-text-muted">Loading…</div>}
+          : <div className="flex h-[360px] sm:h-[620px] items-center justify-center rounded-xl bg-field text-sm text-text-muted">Loading…</div>}
         <aside data-testid="ontology-detail" className="space-y-3 rounded-lg border border-border bg-field p-4 text-sm">
           {!concept && <p className="text-text-muted">{doc?.description ?? ''}</p>}
           {concept && (

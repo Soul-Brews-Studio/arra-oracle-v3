@@ -21,7 +21,7 @@ Updated 2026-04-19. These override anything below that conflicts.
 ### Test layout
 - **Nested, one behavior per file** — mirror the route tree:
   `tests/http/<cluster>/<endpoint>.test.ts` (e.g. `tests/http/forum/thread-create.test.ts`).
-- **Always `bun test --isolate <path>`.** `bunfig.toml` sets `roots = ["src", "tests"]`, so
+- **Always `bun test --isolate <path>`.** `bunfig.toml` sets `roots = ["src", "tests", "frontend"]` (frontend = Studio UI unit tests), so
   `bun test --isolate tests/http/forum/` scopes to a cluster. The `--isolate` is not optional:
   without it, a process-wide `mock.module()` in `src/vault/__tests__/handler.test.ts` leaks into
   sibling files and fails two unrelated `syncVault lock` tests. CI has always used `--isolate`;

@@ -69,7 +69,6 @@ describe('Cloudflare deploy metadata', () => {
 
     for (const command of [
       'bun run cloudflare:mcp:dry-run',
-      'bun run cloudflare:studio:dry-run',
       'bun run cloudflare:federation:dry-run',
     ]) {
       expect(docs).toContain(command);
@@ -81,13 +80,11 @@ describe('Cloudflare deploy metadata', () => {
       'ORACLE_URL',
       'ORACLE_HTTP_URL',
       'ORACLE_API',
-      'ORACLE_MCP_URL',
       'ARRA_API_TOKEN',
       'ARRA_API_KEY',
       'ORACLE_TENANT_ID',
       'ORACLE_DB',
       'ORACLE_TENANTS_TABLE',
-      'ASSETS',
       'TUNNEL_URL',
       'FEDERATION_TOKEN',
       'federationToken',
@@ -103,10 +100,6 @@ describe('Cloudflare deploy metadata', () => {
       'cloudflare:mcp:dev': 'wrangler dev --config workers/mcp/wrangler.jsonc',
       'cloudflare:mcp:deploy': 'wrangler deploy --config workers/mcp/wrangler.jsonc',
       'cloudflare:mcp:dry-run': 'wrangler deploy --dry-run --config workers/mcp/wrangler.jsonc',
-      'cloudflare:studio:dev': 'cd frontend && bun run build && cd .. && wrangler dev --config workers/studio/wrangler.jsonc',
-      'cloudflare:studio:deploy': 'cd frontend && bun run build && cd .. && wrangler deploy --config workers/studio/wrangler.jsonc',
-      'cloudflare:studio:dry-run':
-        'cd frontend && bun run build && cd .. && wrangler deploy --dry-run --config workers/studio/wrangler.jsonc',
       'cloudflare:federation:dev': 'wrangler dev --config workers/federation/wrangler.jsonc',
       'cloudflare:federation:deploy': 'wrangler deploy --config workers/federation/wrangler.jsonc',
       'cloudflare:federation:dry-run': 'wrangler deploy --dry-run --config workers/federation/wrangler.jsonc',

@@ -1,3 +1,4 @@
+import { apiUrl } from '@ui-oracle/shared-ui';
 /** Graph + ontology calls for the hub UI (#3110 graph view); same owner-only /api/arra routes. */
 
 import { OwnerOnlyError } from './api';
@@ -15,7 +16,9 @@ export interface OssieDoc {
 }
 export interface ReadDoc { id: string; title: string; source: string; type: string; source_file: string; created_by: string | null; superseded_by: string | null; content: string }
 
-type Fetcher = typeof fetch;
+type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+/** Studio talks to the backend its host picker points at, not to the page's own origin. */
+const hostFetch: Fetcher = (input, init) => fetch(typeof input === 'string' ? apiUrl(input) : input, init);
 
 async function get<T>(path: string, fetcher: Fetcher): Promise<T> {
   const res = await fetcher(path, { headers: { accept: 'application/json' } });
@@ -27,7 +30,7 @@ async function get<T>(path: string, fetcher: Fetcher): Promise<T> {
 
 export const OSSIE_URL = '/api/v1/arra/ontology?format=ossie';
 
-export function createGraphApi(fetcher: Fetcher = fetch) {
+export function createGraphApi(fetcher: Fetcher = hostFetch) {
   return {
     graph: (source: string, limit: number) =>
       get<MemoryGraph>(`/api/v1/arra/graph?limit=${limit}${source ? `&source=${encodeURIComponent(source)}` : ''}`, fetcher),

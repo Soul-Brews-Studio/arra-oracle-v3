@@ -8,7 +8,8 @@
 # excluded below; see pathIgnorePatterns. This comment previously claimed
 # bun skipped them, and it did not — `bun test --isolate tests/e2e/` failed
 # with "Playwright Test did not expect test.describe() to be called here".
-roots = ["src", "tests"]
+# frontend/ holds the Studio UI unit tests (frontend/src, frontend/shared-ui).
+roots = ["src", "tests", "frontend"]
 # Apply the same extension-capable-SQLite setup the server entrypoint uses
 # (src/index.ts), before any test file's own `new Database()` runs. Without
 # this, isSqliteVecAvailable() in src/vector/__tests__/adapters.test.ts probes

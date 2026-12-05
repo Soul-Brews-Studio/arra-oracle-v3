@@ -6,7 +6,6 @@ name: Test
 # Rust/Tauri that most PRs never touch, and 27s on a docs step that duplicates a
 # directory already in the loop below. Both are gone from this file:
 #
-#   Rust/Tauri  -> .github/workflows/tauri.yml (runs on PRs that touch it) and nightly
 #   the slow test directories -> .github/workflows/nightly.yml
 #
 # Tier 1 + tier 2 must cover EVERY directory that holds tests. That union is not a
@@ -80,7 +79,7 @@ jobs:
           set -euo pipefail
           for group in \
             src/ \
-            tests/build/ tests/docs/ tests/frontend/ tests/mcp/ tests/vector/ \
+            tests/build/ tests/docs/ frontend/src/ frontend/shared-ui/ tests/mcp/ tests/vector/ \
             tests/plugins/ tests/storage/ tests/workers/ tests/tools/ \
             tests/config/ tests/process-manager/ tests/lifecycle/ \
             tests/export/ tests/services/ tests/knowledge/ tests/forum/ tests/eval/ \

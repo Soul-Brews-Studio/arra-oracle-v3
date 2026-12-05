@@ -1,30 +1,55 @@
 {
-  "name": "arra-oracle-frontend",
-  "version": "0.1.0",
-  "private": true,
+  "name": "oracle-studio",
+  "version": "0.8.0",
   "type": "module",
+  "description": "Arra Oracle Studio \u2014 the built-in web UI (moved from ui-oracle apps/studio @3fcf538)",
+  "engines": {
+    "bun": ">=1.2.0"
+  },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "tauri:dev": "cargo tauri dev",
-    "tauri:build": "cargo tauri build"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "bunx playwright test",
+    "test:ui": "bunx playwright test --ui",
+    "shot": "bun e2e/shot.ts",
+    "check:spacing": "bun scripts/check-spacing.mjs"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.0",
-    "@vitejs/plugin-react": "^5.1.1",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@simplewebauthn/browser": "^13",
+    "@types/three": "^0.182.0",
+    "@ui-oracle/shared-ui": "workspace:*",
+    "knowledge-map-3d": "github:Bombbaza/Multi-Planet-System-Knowledge-Map-3D",
+    "ml5": "1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.17.0",
-    "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.0",
-    "vite": "^7.3.0"
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.11.0",
+    "recharts": "^3.6.0",
+    "remark-gfm": "^4.0.1",
+    "three": "^0.182.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.0",
-    "@tauri-apps/api": "^2.11.0",
-    "@tauri-apps/cli": "^2.11.2",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3"
-  }
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.62.0",
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "tailwindcss": "^4.2.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.4",
+    "vite": "^7.2.4"
+  },
+  "author": "Soul Brews Studio",
+  "license": "BUSL-1.1"
 }

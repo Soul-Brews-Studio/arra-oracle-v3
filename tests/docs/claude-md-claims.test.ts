@@ -64,8 +64,8 @@ describe('test-layout claims match bunfig.toml', () => {
   const bunfig = readFileSync(join(ROOT, 'bunfig.toml'), 'utf-8');
 
   test('roots are what CLAUDE.md says', () => {
-    expect(CLAUDE_MD).toContain('roots = ["src", "tests"]');
-    expect(bunfig).toContain('roots = ["src", "tests"]');
+    expect(CLAUDE_MD).toContain('roots = ["src", "tests", "frontend"]');
+    expect(bunfig).toContain('roots = ["src", "tests", "frontend"]');
   });
 
   test('pathIgnorePatterns excludes agents/, and CLAUDE.md says why', () => {

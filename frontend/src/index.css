@@ -1,0 +1,191 @@
+@import "tailwindcss";
+@source "../shared-ui/src/**/*.{ts,tsx}";
+
+@theme {
+  --color-bg-primary: #0a0a0f;
+  --color-bg-secondary: #0f0f1a;
+  --color-bg-card: #0f0f14;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --color-border-hover: rgba(255, 255, 255, 0.12);
+  --color-accent: #64b5f6;
+  --color-accent-hover: #42a5f5;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-text-primary: #e0e0e0;
+  --color-text-secondary: #888;
+  --color-text-muted: #666;
+  --color-type-learning: #60a5fa;
+  --color-type-principle: #c084fc;
+  --color-type-retro: #4ade80;
+  --color-type-trace: #38bdf8;
+  --color-type-thread: #a78bfa;
+  --color-type-resonance: #fb7185;
+  --color-type-handoff: #22d3ee;
+}
+
+/* Legacy CSS variable bridge — keeps existing CSS modules working during migration */
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #0f0f1a;
+  --bg-card: #0f0f14;
+  --border: rgba(255, 255, 255, 0.08);
+  --text-primary: #e0e0e0;
+  --text-secondary: #888;
+  --text-muted: #666;
+  --accent: #64b5f6;
+  --accent-hover: #42a5f5;
+  --success: #4ade80;
+  --warning: #fbbf24;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+/* Prose styles for rendered Markdown (Handoff, etc.) */
+.prose-handoff h1,
+.prose-handoff h2,
+.prose-handoff h3 {
+  margin: 16px 0 8px;
+  color: var(--text-primary);
+}
+.prose-handoff h1 { font-size: 20px; }
+.prose-handoff h2 { font-size: 17px; }
+.prose-handoff h3 { font-size: 15px; }
+.prose-handoff p { margin: 8px 0; }
+.prose-handoff ul,
+.prose-handoff ol { margin: 8px 0; padding-left: 24px; }
+.prose-handoff li { margin: 4px 0; }
+.prose-handoff code {
+  background: var(--bg-secondary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.prose-handoff pre {
+  background: var(--bg-secondary);
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.prose-handoff pre code { background: none; padding: 0; }
+.prose-handoff hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+.prose-handoff strong { color: var(--accent); }
+
+/* Proximity labels for Map 3D view (imperatively managed) */
+.proximity-label {
+  position: absolute;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 1), 0 1px 3px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.15s ease-out;
+  pointer-events: none;
+  letter-spacing: 0.3px;
+}
+
+/* Pulsing dot animation for Map search indicator */
+@keyframes search-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.animate-search-pulse {
+  animation: search-pulse 1s infinite;
+}
+
+/* HUD slider styles (Graph/Graph3D) */
+.hud-slider {
+  width: 100%;
+  margin-top: 4px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #333;
+  border-radius: 2px;
+  outline: none;
+}
+.hud-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  background: #a78bfa;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.hud-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: #a78bfa;
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+
+/* Playground page animations */
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@keyframes badgePulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+@import "./hub/hub-theme.css";
+
+/* Reserve the scrollbar lane on every page, so a long page and a short one centre the same
+   column at the same x (a 5px jump at 1440 otherwise). */
+html { scrollbar-gutter: stable; }

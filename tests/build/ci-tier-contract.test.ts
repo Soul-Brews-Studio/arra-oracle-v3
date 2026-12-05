@@ -14,7 +14,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
   CLAUDE_MD,
-  TAURI,
   tier1Entries,
   tier2Entries,
   TIER1,
@@ -79,19 +78,10 @@ describe('both tiers run the command the docs tell contributors to run', () => {
     expect(gmt7).toBeLessThanOrEqual(10);
   });
 
-  test('the PR gate carries no Rust toolchain', () => {
-    // 124s of a 377s gate (33%) on a directory most PRs never touch. It moved to
-    // tauri.yml (path-filtered) and to the nightly, and must not drift back.
+  test('no workflow carries a Rust toolchain', () => {
+    // The Tauri shell left with the old frontend/ on 2026-12-06; nothing here builds Rust now.
     expect(TIER1).not.toContain('cargo check');
-    expect(TIER1).not.toContain('rust-toolchain');
-    expect(TAURI).toContain('cargo check');
-
-    // Path-filtered, or it is the same 124s bill with an extra file. And the nightly runs
-    // the same check unconditionally, so a shared-dependency break cannot hide behind the
-    // filter for more than a day.
-    expect(triggerBlock(TAURI)).toContain('paths:');
-    expect(triggerBlock(TAURI)).toContain('frontend/src-tauri/**');
-    expect(TIER2).toContain('cargo check');
+    expect(TIER2).not.toContain('cargo check');
   });
 
   test('CLAUDE.md tells contributors to use --isolate', () => {

@@ -1,3 +1,4 @@
+import { apiUrl } from '@ui-oracle/shared-ui';
 /**
  * Hub UI API client (#3110). Every call goes to routes the CLI and MCP already use:
  *   /api/v1/arra/*        owner API, loopback only: status, nodes, invite, revoke, search
@@ -40,9 +41,11 @@ export interface SearchResult { query: string; groups: SearchGroup[]; notes?: st
 
 export interface NewInvite { hub: string; code: string; label: string; grant: string; codeExpiresAt: string }
 
-type Fetcher = typeof fetch;
+type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+/** Studio talks to the backend its host picker points at, not to the page's own origin. */
+const hostFetch: Fetcher = (input, init) => fetch(typeof input === 'string' ? apiUrl(input) : input, init);
 
-async function call<T>(path: string, init: RequestInit = {}, fetcher: Fetcher = fetch): Promise<T> {
+async function call<T>(path: string, init: RequestInit = {}, fetcher: Fetcher = hostFetch): Promise<T> {
   const res = await fetcher(path, {
     ...init,
     headers: { accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers },
@@ -53,7 +56,7 @@ async function call<T>(path: string, init: RequestInit = {}, fetcher: Fetcher = 
   return body;
 }
 
-export function createHubApi(fetcher: Fetcher = fetch) {
+export function createHubApi(fetcher: Fetcher = hostFetch) {
   return {
     status: () => call<ArraStatus>('/api/v1/arra/status', {}, fetcher),
     publicHub: () => call<PublicHub>('/api/v1/federation/hub', {}, fetcher),

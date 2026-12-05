@@ -1,3 +1,4 @@
+import { apiUrl } from '@ui-oracle/shared-ui';
 /** Live hub topology for the Topology tab (#3110): GET /api/v1/arra/topology, owner only. */
 
 import { OwnerOnlyError, type HubNodeRow } from './api';
@@ -18,9 +19,11 @@ export interface Topology {
   ossie: OssieStatus;
 }
 
-type Fetcher = typeof fetch;
+type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+/** Studio talks to the backend its host picker points at, not to the page's own origin. */
+const hostFetch: Fetcher = (input, init) => fetch(typeof input === 'string' ? apiUrl(input) : input, init);
 
-export function createTopologyApi(fetcher: Fetcher = fetch) {
+export function createTopologyApi(fetcher: Fetcher = hostFetch) {
   return {
     topology: async (): Promise<Topology> => {
       const res = await fetcher('/api/v1/arra/topology', { headers: { accept: 'application/json' } });
