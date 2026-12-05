@@ -88,7 +88,7 @@ export function mcpToolFiltersFromSearch(search = ''): McpToolFilterDefaults {
 // ── Route paths (shareable URLs) ──
 
 export function mcpToolPath(name: string): string {
-  return `/mcp/tools/${encodeURIComponent(name)}`;
+  return `/tools/mcp/${encodeURIComponent(name)}`;
 }
 
 export function mcpToolsPath(filters: { q?: string; source?: string } = {}): string {
@@ -98,11 +98,11 @@ export function mcpToolsPath(filters: { q?: string; source?: string } = {}): str
   if (q) params.set('q', q);
   if (source && source !== 'all') params.set('source', source);
   const query = params.toString();
-  return query ? `/mcp?${query}` : '/mcp';
+  return query ? `/tools/mcp?${query}` : '/tools/mcp';
 }
 
 export function toolBrowserReturnPath(tool?: McpTool | null): string {
-  if (!tool) return '/mcp';
+  if (!tool) return '/tools/mcp';
   if (sourceKind(tool) === 'plugin') return mcpToolsPath({ q: tool.plugin ?? tool.name, source: 'plugin' });
   return mcpToolsPath({ q: tool.name, source: 'core' });
 }

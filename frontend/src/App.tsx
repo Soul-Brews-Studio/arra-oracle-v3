@@ -161,12 +161,12 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
           <Route path="menu" element={<RequireAuth><MenuEditor /></RequireAuth>} />
           <Route path="ask" element={<RequireAuth><AskPage /></RequireAuth>} />
-          <Route path="mcp" element={<RequireAuth><McpPage /></RequireAuth>} />
-          <Route path="mcp/tools/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
+          <Route path="tools/mcp" element={<RequireAuth><McpPage /></RequireAuth>} />
+          <Route path="tools/mcp/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
           <Route path="memory" element={<RequireAuth><MemoryDashboard /></RequireAuth>} />
           <Route path="memory/consolidation" element={<RequireAuth><MemoryConsolidation /></RequireAuth>} />
           <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
-          <Route path="metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
+          <Route path="tools/metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
           <Route path="tools/config" element={<RequireAuth><ToolsConfigPage /></RequireAuth>} />
           <Route path="export" element={<RequireAuth><ExportPage /></RequireAuth>} />
           <Route path="oracle-dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
