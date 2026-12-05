@@ -13,6 +13,20 @@ endpoints filter="":
       bun scripts/gen-routes.ts --table | rg -i -- "{{filter}}"
     fi
 
+# List every Studio page: PAGE PATH COMPONENT MENU. Optional filter, e.g. `just pages vector`.
+pages filter="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "{{filter}}" ]; then
+      bun scripts/gen-routes.ts --pages
+    else
+      bun scripts/gen-routes.ts --pages | rg -i -- "{{filter}}"
+    fi
+
+# Endpoints and pages together.
+all:
+    @bun scripts/gen-routes.ts --table --pages
+
 # Count endpoints per HTTP method.
 endpoints-count:
     @bun scripts/gen-routes.ts --table | awk '{print $1}' | sort | uniq -c | sort -rn

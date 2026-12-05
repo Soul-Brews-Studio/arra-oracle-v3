@@ -10,6 +10,7 @@
  *   bun scripts/gen-routes.ts           # write every routes.gen.ts
  *   bun scripts/gen-routes.ts --check   # exit 1 if any routes.gen.ts is missing or stale (the test runs this)
  *   bun scripts/gen-routes.ts --table   # print the whole table: METHOD  PATH  FILE
+ *   bun scripts/gen-routes.ts --pages   # print every Studio page: PAGE  PATH  COMPONENT  MENU (scripts/list-pages.ts)
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -125,8 +126,11 @@ if (import.meta.main) {
     console.error(problems.join('\n'));
     process.exit(1);
   }
-  if (process.argv.includes('--table')) {
-    console.log(tableLines(routes, true).join('\n'));
+  if (process.argv.includes('--table') || process.argv.includes('--pages')) {
+    if (process.argv.includes('--table')) console.log(tableLines(routes, true).join('\n'));
+    if (process.argv.includes('--pages')) {
+      await (await import('./list-pages.ts')).printPages();
+    }
   } else if (process.argv.includes('--check')) {
     const stale = [...outputs].filter(([file, text]) => !existsSync(file) || readFileSync(file, 'utf-8') !== text);
     if (stale.length) {
