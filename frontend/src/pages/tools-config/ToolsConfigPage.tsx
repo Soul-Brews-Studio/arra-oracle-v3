@@ -46,7 +46,7 @@ export function ToolsConfigPage() {
   return (
     <PageShell width="reading">
       <PageHeader
-        title="MCP Tools"
+        title="Tools config"
         subtitle={config ? `${servedSummary(config)} · changes apply without a restart (the config file is watched)` : 'Which MCP tools this oracle serves'}
         actions={<button type="button" className={BTN} onClick={() => void refresh()} disabled={loading}>Reload</button>}
       />

@@ -17,23 +17,31 @@ export const SECTIONS: Section[] = [
     { label: 'Summary', path: '/', match: (p) => p === '/' },
     { label: 'Activity', path: '/activity' },
     { label: 'Pulse', path: '/pulse' },
+    { label: 'Status', path: '/status' },
+    { label: 'Metrics', path: '/tools/metrics' },
   ] },
   { key: 'search', label: 'Search', tabs: [
     { label: 'Search', path: '/search', match: (p) => under('/search')(p) || under('/doc')(p) },
-    { label: 'Compare methods', path: '/vector', match: (p) => p === '/vector' || p === '/vector/' || p === '/playground' },
-    { label: 'Compare models', path: '/vector/compare', match: (p) => p === '/vector/compare' || p === '/compare' },
+    { label: 'Ask', path: '/ask' },
+    { label: 'Vector', path: '/vector', match: (p) => under('/vector')(p) && !under('/vector/compare')(p) },
+    { label: 'Compare methods', path: '/playground' },
+    { label: 'Compare models', path: '/compare', match: (p) => under('/compare')(p) || under('/vector/compare')(p) },
   ] },
+  // Feed and Schedule left the bar on 2026-12-05: in this build they only hopped to feed./schedule.buildwithoracle.com,
+  // which do not resolve. Their routes stay (see pages/Feed.tsx) for the combined bundle.
   { key: 'memory', label: 'Memory', tabs: [
-    { label: 'Feed', path: '/feed' },
     { label: 'Map', path: '/map', match: memoryView(null) },
     { label: 'Planets', path: '/map?view=planets', match: memoryView('planets') },
     { label: 'Map 3D', path: '/map?view=map3d', match: memoryView('map3d') },
     { label: 'Graph 3D', path: '/map?view=graph3d', match: memoryView('graph3d') },
     { label: 'Canvas', path: '/canvas' },
+    { label: 'Tiers', path: '/memory' },
+    { label: 'Learn', path: '/learn' },
+    { label: 'Dig', path: '/oracle-dig', match: (p) => under('/oracle-dig')(p) || under('/dig')(p) },
   ] },
   { key: 'workspace', label: 'Workspace', tabs: [
     { label: 'Forum', path: '/forum' },
-    { label: 'Schedule', path: '/schedule' },
+    { label: 'Fleet log', path: '/fleet-log' },
   ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },
@@ -43,11 +51,15 @@ export const SECTIONS: Section[] = [
     { label: 'Handoff', path: '/handoff' },
   ] },
   { key: 'hub', label: 'Hub', tabs: [{ label: 'Hub', path: '/hub' }] },
+  // Indexer left on 2026-12-05: /indexer has no route here (blank page); the index lives at /vector/index.
   { key: 'settings', label: 'Settings', tabs: [
     { label: 'Access', path: '/settings' },
-    { label: 'Indexer', path: '/indexer' },
     { label: 'Plugins', path: '/plugins' },
     { label: 'Menu editor', path: '/menu' },
+    { label: 'MCP tools', path: '/tools/mcp' },
+    { label: 'Tools config', path: '/tools/config' },
+    { label: 'Storage', path: '/storage' },
+    { label: 'Export', path: '/export' },
   ] },
 ];
 

@@ -11,11 +11,16 @@ describe('seven-section navigation', () => {
   test('every page lands in exactly one section', () => {
     const cases: Record<string, string> = {
       '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
+      '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
-      '/feed': 'memory', '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory', '/canvas': 'memory',
-      '/forum': 'workspace', '/forum/thread/1': 'workspace', '/schedule': 'workspace',
+      '/ask': 'search', '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
+      '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory', '/canvas': 'memory',
+      '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
+      '/forum': 'workspace', '/forum/thread/1': 'workspace', '/fleet-log': 'workspace',
       '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
-      '/hub': 'hub', '/settings': 'settings', '/indexer': 'settings', '/plugins': 'settings', '/menu': 'settings',
+      '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
+      '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
+      '/storage': 'settings', '/export': 'settings',
     };
     for (const [url, key] of Object.entries(cases)) expect([url, section(url)]).toEqual([url, key]);
     for (const url of Object.keys(cases)) {
@@ -34,6 +39,8 @@ describe('seven-section navigation', () => {
   });
   test('unknown paths belong to no section', () => {
     expect(section('/nope')).toBeNull();
+    expect(section('/feed')).toBeNull();
+    expect(section('/schedule')).toBeNull();
     expect(section('/overview-ish')).toBeNull();
   });
 });

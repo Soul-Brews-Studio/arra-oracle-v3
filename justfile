@@ -23,6 +23,10 @@ pages filter="":
       bun scripts/gen-routes.ts --pages | rg -i -- "{{filter}}"
     fi
 
+# Studio navigation map: section > tab > page, XX for a tab that breaks or a page no tab reaches.
+nav:
+    bun scripts/nav-map.ts --check
+
 # Endpoints and pages together.
 all:
     @bun scripts/gen-routes.ts --table --pages
