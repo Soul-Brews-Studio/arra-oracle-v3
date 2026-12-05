@@ -1,5 +1,8 @@
-// The Vector area: one page shell, one tab row, nested routes under /vector/*.
+// The Vector area: one page shell, nested routes under /vector/*.
 // Mount once in App.tsx as <Route path="vector/*" element={<VectorArea />} />.
+// Two rows, like every other page (2026-12-05): the header's tab row is the Search section's pages
+// (Search · Ask · Vector · Compare …), so you can leave Vector sideways; Vector's own views sit in a
+// second row under it. Before, Vector's views replaced the section row and Vector was the only page without it.
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppLink, PageHeader, PageShell, PillRow, pillClass } from '@ui-oracle/shared-ui';
 import { VectorOverview } from './VectorOverview';
@@ -15,18 +18,23 @@ export function VectorArea() {
   const { pathname } = useLocation();
   const active = activeVectorTab(pathname);
   const tab = VECTOR_TABS.find((t) => t.key === active) ?? VECTOR_TABS[0];
-  const tabs = (
-    <PillRow label="Vector sections">
-      {VECTOR_TABS.map((t) => (
-        <AppLink key={t.key} to={t.path} role="tab" aria-selected={t.key === active} className={pillClass(t.key === active)}>
-          {t.label}
-        </AppLink>
-      ))}
-    </PillRow>
-  );
   return (
     <PageShell width="wide">
-      <PageHeader title="Vector" subtitle={tab.subtitle} tabs={tabs} />
+      <PageHeader title="Vector" subtitle={tab.subtitle} />
+      <PillRow label="Vector views" className="-mt-4 mb-8">
+        {VECTOR_TABS.map((t) => (
+          <AppLink
+            key={t.key}
+            to={t.path}
+            role="tab"
+            aria-selected={t.key === active}
+            aria-current={t.key === active ? 'page' : undefined}
+            className={pillClass(t.key === active)}
+          >
+            {t.label}
+          </AppLink>
+        ))}
+      </PillRow>
       <Routes>
         <Route index element={<VectorOverview />} />
         <Route path="search" element={<VectorSearch />} />
