@@ -30,7 +30,14 @@ export function createUnifiedPluginRouteMount(
   options: RuntimeRouteMountOptions = {},
 ) {
   return new Elysia({ name: 'unified:runtime-routes' }).onRequest(async ({ request }) => {
-    if (routeDecision(options.localRoutes?.() ?? [], request, false).kind === 'allowed') return;
+    const local = options.localRoutes?.() ?? [];
+    // A server route with a fixed path always wins. A server route that only matches through a
+    // `:param` (GET /api/plugins/:name, the wasm route) must not swallow a plugin's own fixed path
+    // (GET /api/plugins/oracle-dig): that 404'd every plugin API living under /api/plugins/<name>.
+    if (routeDecision(local.filter(isStatic), request, false).kind === 'allowed') return;
+    const exact = runtimeRouteFor(runtimeRef.current.routes, request, true);
+    if (exact.kind === 'route') return exact.app.handle(request);
+    if (routeDecision(local, request, false).kind === 'allowed') return;
     const match = runtimeRouteFor(runtimeRef.current.routes, request);
     if (match.kind === 'none') return;
     if (match.kind === 'method-not-allowed') {
@@ -43,10 +50,15 @@ export function createUnifiedPluginRouteMount(
   });
 }
 
-function runtimeRouteFor(routes: ElysiaApp[], request: Request): RuntimeRouteDecision {
+function isStatic(route: RouteLike): boolean {
+  return !route.path.includes(':') && !route.path.includes('*');
+}
+
+function runtimeRouteFor(routes: ElysiaApp[], request: Request, staticOnly = false): RuntimeRouteDecision {
   const allowed = new Set<string>();
   for (const app of routes) {
-    const decision = routeDecision((app.routes ?? []) as RouteLike[], request, true);
+    const own = (app.routes ?? []) as RouteLike[];
+    const decision = routeDecision(staticOnly ? own.filter(isStatic) : own, request, !staticOnly);
     if (decision.kind === 'allowed') return { kind: 'route', app };
     if (decision.kind === 'method-not-allowed') decision.allowed.forEach((method) => allowed.add(method));
   }
