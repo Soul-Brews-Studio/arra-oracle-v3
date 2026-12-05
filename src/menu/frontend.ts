@@ -9,6 +9,17 @@ const items: MenuItem[] = [
   { path: '/map', label: 'Map', group: 'tools', order: 82, source: 'page', studio: 'canvas.buildwithoracle.com', query: { plugin: 'map' } },
   { path: '/compare', label: 'Compare', group: 'tools', order: 83, source: 'page' },
   { path: '/evolution', label: 'Evolution', group: 'tools', order: 84, source: 'page' },
+  { path: '/memory', label: 'Memory tier', group: 'tools', order: 85, source: 'page' },
+  { path: '/memory/consolidation', label: 'Consolidation', group: 'tools', order: 86, source: 'page' },
+  { path: '/mcp', label: 'MCP Tools', group: 'tools', order: 87, source: 'page' },
+  { path: '/status', label: 'Status', group: 'tools', order: 60, source: 'page' },
+  { path: '/metrics', label: 'Metrics', group: 'tools', order: 61, source: 'page' },
+  { path: '/tools/config', label: 'Tools config', group: 'tools', order: 62, source: 'page' },
+  { path: '/export', label: 'Export', group: 'tools', order: 63, source: 'page' },
+  { path: '/fleet-log', label: 'Fleet Log', group: 'tools', order: 41, source: 'page' },
+  { path: '/forum', label: 'Forum', group: 'main', order: 40, source: 'page' },
+  { path: '/vector', label: 'Vector', group: 'main', order: 11, source: 'page' },
+  { path: '/storage', label: 'Storage', group: 'tools', order: 64, source: 'page' },
   { path: '/settings', label: 'Settings', group: 'hidden', order: 99, source: 'page' },
 ];
 

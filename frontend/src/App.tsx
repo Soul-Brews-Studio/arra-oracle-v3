@@ -32,6 +32,21 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { getStats } from './api/oracle';
 import { setVaultRepo } from './utils/docDisplay';
 import { installUiErrorCapture } from './lib/ui-error-bus';
+import { AskPage } from './pages/ask/AskPage';
+import { McpPage } from './pages/mcp/McpPage';
+import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
+import { MemoryDashboard } from './pages/memory/MemoryDashboard';
+import { MemoryConsolidation } from './pages/memory/MemoryConsolidation';
+import { StatusPage } from './pages/status/StatusPage';
+import { MetricsPage } from './pages/metrics/MetricsPage';
+import { ToolsConfigPage } from './pages/tools-config/ToolsConfigPage';
+import { ExportPage } from './pages/export/ExportPage';
+import { OracleDigPage } from './pages/dig/OracleDigPage';
+import { FleetLogPage } from './pages/fleet-log/FleetLogPage';
+import { LearnPage } from './pages/learn/LearnPage';
+import { ForumPage } from './pages/forum/ForumPage';
+import { VectorArea } from './pages/vector/VectorArea';
+import { Storage } from './pages/storage/Storage';
 
 // Protected route wrapper
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -145,6 +160,22 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="hub" element={<RequireAuth><Hub /></RequireAuth>} />
           <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
           <Route path="menu" element={<RequireAuth><MenuEditor /></RequireAuth>} />
+          <Route path="ask" element={<RequireAuth><AskPage /></RequireAuth>} />
+          <Route path="mcp" element={<RequireAuth><McpPage /></RequireAuth>} />
+          <Route path="mcp/tools/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
+          <Route path="memory" element={<RequireAuth><MemoryDashboard /></RequireAuth>} />
+          <Route path="memory/consolidation" element={<RequireAuth><MemoryConsolidation /></RequireAuth>} />
+          <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
+          <Route path="metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
+          <Route path="tools/config" element={<RequireAuth><ToolsConfigPage /></RequireAuth>} />
+          <Route path="export" element={<RequireAuth><ExportPage /></RequireAuth>} />
+          <Route path="oracle-dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
+          <Route path="dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
+          <Route path="fleet-log" element={<RequireAuth><FleetLogPage /></RequireAuth>} />
+          <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
+          <Route path="forum" element={<RequireAuth><ForumPage /></RequireAuth>} />
+          <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
+          <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
         </Routes>
       </AuthProvider>
     </BackendGate>

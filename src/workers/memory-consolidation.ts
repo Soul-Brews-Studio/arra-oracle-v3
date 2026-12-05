@@ -16,7 +16,7 @@
  *
  * **If you wire it, update all three:** this comment, the "Memory-table worker" row in
  * `docs/architecture/memory-layer.md`, and the empty state in
- * `frontend/src/pages/MemoryDashboardPage.tsx`, which currently tells users memories are
+ * `frontend/src/pages/memory/MemoryEmptyState.tsx`, which currently tells users memories are
  * written by hand.
  */
 
