@@ -38,7 +38,12 @@ export function VectorOverview() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-mono text-sm text-text-secondary">{summary}</span>
-        <button type="button" className={ghostBtn} onClick={load} disabled={state === 'loading'}>Refresh</button>
+        <div className="flex gap-2">
+          {cards.length > 0 && cards.every((c) => !c.count) && (
+            <AppLink to="/vector/first-run" className={ghostBtn}>First run</AppLink>
+          )}
+          <button type="button" className={ghostBtn} onClick={load} disabled={state === 'loading'}>Refresh</button>
+        </div>
       </div>
       {error && <Notice tone="err" title="Could not load all vector status.">{error}</Notice>}
       {exporter.error && <Notice tone="err" title="Vector export failed.">{exporter.error}</Notice>}
@@ -56,7 +61,8 @@ export function VectorOverview() {
           </div>
           {cards.length === 0 ? (
             <EmptyState title="No vector collections are registered.">
-              Configure collections in <AppLink to="/vector/settings" className="text-accent">Settings</AppLink>.
+              <AppLink to="/vector/first-run" className="text-accent">Run first-time setup</AppLink>, or configure
+              collections in <AppLink to="/storage" className="text-accent">Settings › Storage</AppLink>.
             </EmptyState>
           ) : (
             <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">

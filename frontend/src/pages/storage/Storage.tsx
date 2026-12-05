@@ -1,9 +1,11 @@
-// Storage backend viewer: active backend, paths, migration state, embedder collections.
+// Storage backend viewer: active backend, paths, migration state, embedder collections, and the vector
+// settings that used to be /vector/settings (moved here 2026-12-05; that URL now redirects to this page).
 import { useEffect, useMemo, useState } from 'react';
-import { AppLink, PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
 import { getSettingsSystem, type SettingsSystemResponse } from '../../api/storage';
 import { embedderLine, storageSummaryRows } from './lib/storage';
 import { Card, ghostBtn, Loading, Notice, Pill } from '../vector/ui';
+import { VectorSettings } from '../vector/VectorSettings';
 
 export function Storage() {
   const [settings, setSettings] = useState<SettingsSystemResponse | null>(null);
@@ -46,8 +48,7 @@ export function Storage() {
               </article>
             ))}
           </section>
-          <Card label="Embedder" title={embedderLine(settings)}
-            actions={<AppLink to="/vector/settings" className={ghostBtn}>Vector settings</AppLink>}>
+          <Card label="Embedder" title={embedderLine(settings)}>
             {settings.embedder?.collections?.length ? (
               <div className="grid gap-2">
                 {settings.embedder.collections.map((c) => (
@@ -63,6 +64,10 @@ export function Storage() {
           </Card>
         </div>
       )}
+      <section aria-label="Vector settings" className="mt-8 flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-text-primary">Vector search</h2>
+        <VectorSettings />
+      </section>
     </PageShell>
   );
 }
