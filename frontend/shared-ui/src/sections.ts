@@ -1,6 +1,7 @@
 /**
  * The one navigation model (Nat 2026-11-25, from a Codex UX review): seven sections in the top bar, and
- * each section's pages as one tab row under the page title. Paths are the combined app's (apps/all), where
+ * each section's pages as one tab row in the header's tinted tray, right under the bar (moved there from
+ * under the page title on 2026-12-06; see SectionNav.tsx). Paths are the combined app's (apps/all), where
  * studio sits at the root and the sibling apps at /forum, /schedule, /vector, /canvas, /indexer, /feed.
  * Filters (Feed type, Forum status, date ranges) are not tabs: they stay beside the list they filter.
  */

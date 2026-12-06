@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { SectionTabs } from './SectionNav';
+import { createPortal } from 'react-dom';
+import { SectionTabs, useCurrentTab, useSubnavSlot } from './SectionNav';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -8,9 +9,9 @@ interface PageHeaderProps {
   /** Right-aligned controls (refresh, filters, a status pill), on the tab row so they never move the title block. */
   actions?: ReactNode;
   className?: string;
-  /** Show the section's page tabs under the title (default). Off for pages that render them elsewhere. */
+  /** Show the section's page tabs under the title (default) when the app has no section header. */
   sectionTabs?: boolean;
-  /** A page's own tabs (Hub: Status, Topology, …) on the same row, instead of the section's. */
+  /** A page's own tabs (Hub: Status, Topology, …). With the section header they go into its tray. */
   tabs?: ReactNode;
 }
 
@@ -24,10 +25,17 @@ interface PageHeaderProps {
  * Measured with /opt/tmp/arra-3110/ux/grid.sh. data-page-title / data-page-tabs mark the rows for it.
  */
 export function PageHeader({ title, subtitle, actions, className = '', sectionTabs = true, tabs }: PageHeaderProps) {
+  // With the section header (Nat 2026-12-06) the tabs live in the header tray and the title is the tab's
+  // label, so the page does not name itself twice. Detail pages under a tab keep their own title.
+  const slot = useSubnavSlot();
+  const tab = useCurrentTab();
+  const shown = slot && tab ? tab.label : title;
+  const inlineTabs = slot ? null : tabs ?? (sectionTabs ? <SectionTabs /> : null);
   return (
     <>
-      <header className={`mb-4 min-w-0 ${className}`} data-page-title>
-        <h1 className="truncate text-[26px] md:text-[32px] leading-tight font-bold text-text-primary">{title}</h1>
+      {slot && tabs && createPortal(tabs, slot)}
+      <header className={`${inlineTabs || actions ? 'mb-4' : 'mb-8'} min-w-0 ${className}`} data-page-title>
+        <h1 className="truncate text-[26px] md:text-[32px] leading-tight font-bold text-text-primary">{shown}</h1>
         <p
           className="mt-2 h-6 truncate text-base leading-6 text-text-secondary [&_*]:!inline [&_*]:!m-0 [&_*]:ml-2"
           title={typeof subtitle === 'string' ? subtitle : undefined}
@@ -35,9 +43,9 @@ export function PageHeader({ title, subtitle, actions, className = '', sectionTa
           {subtitle ?? ' '}
         </p>
       </header>
-      {(sectionTabs || tabs || actions) && (
+      {(inlineTabs || actions) && (
         <div className="mb-8 flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3" data-page-tabs>
-          {tabs ?? (sectionTabs ? <SectionTabs /> : <span />)}
+          {inlineTabs ?? <span />}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}

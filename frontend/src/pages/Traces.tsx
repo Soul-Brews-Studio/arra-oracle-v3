@@ -318,7 +318,7 @@ export function Traces() {
         <span className="text-[11px] px-2.5 py-1 rounded-xl uppercase font-semibold tracking-wide" style={{ background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa' }}>reviewed</span>
       );
       default: return (
-        <span className="text-[11px] px-2.5 py-1 rounded-xl uppercase font-semibold tracking-wide" style={{ background: 'rgba(100, 100, 100, 0.2)', color: '#666' }}>raw</span>
+        <span className="text-[11px] px-2.5 py-1 rounded-xl uppercase font-semibold tracking-wide" style={{ background: 'rgba(100, 100, 100, 0.2)', color: '#8c8c8c' }}>raw</span>
       );
     }
   }

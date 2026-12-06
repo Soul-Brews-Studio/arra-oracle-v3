@@ -14,7 +14,7 @@ import bakedMenu from '../../baked-menu';
 import { reorderNavSet, type MenuConfig } from './reorder';
 import { SubNav } from '../SubNav';
 import { keepInApp, leavesSelfServedApp } from './external';
-import { SectionLinks } from '../SectionNav';
+import { SectionLinks, SectionSubnav } from '../SectionNav';
 import { SpaceSwitcher } from './SpaceSwitcher';
 import { PAGE_COLUMN } from '../../tokens';
 
@@ -181,8 +181,7 @@ export function AppHeader({
     const r = reorderNavSet(nav, menuConfig);
     return { ...r, main: keepInApp(r.main), tools: keepInApp(r.tools) };
   }, [nav, menuConfig]);
-  // Phones: the nav row folds behind one Menu button (it wrapped to three rows
-  // and pushed every page halfway down the screen). Closes on navigation.
+  // Phones: the extras fold behind one Menu button; the section row scrolls sideways. Closes on navigation.
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -190,7 +189,7 @@ export function AppHeader({
 
   return (
     <header
-      className="sticky top-0 z-50 backdrop-blur-xl"
+      className="group/hdr sticky top-0 z-50 backdrop-blur-xl"
       style={{
         background: 'rgba(10, 10, 15, 0.7)',
         borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
@@ -236,7 +235,7 @@ export function AppHeader({
 
       <nav
         id="app-main-nav"
-        className={`${menuOpen ? 'flex' : 'hidden'} md:flex flex-wrap items-center gap-1 pb-3 ${PAGE_COLUMN} transition-opacity duration-150 ${
+        className={`${sections ? 'flex flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap' : `${menuOpen ? 'flex' : 'hidden'} md:flex flex-wrap`} items-center gap-1 pb-3 ${PAGE_COLUMN} transition-opacity duration-150 ${
           loaded || sections ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -267,6 +266,7 @@ export function AppHeader({
           {topRowExtras}
         </div>
       )}
+      {sections && <SectionSubnav />}
       {!sections && menuConfig?.subnav && menuConfig.subnav.length > 0 && (
         <SubNav items={menuConfig.subnav} />
       )}

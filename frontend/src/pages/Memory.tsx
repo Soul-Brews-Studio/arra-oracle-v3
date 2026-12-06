@@ -1,4 +1,3 @@
-import { SceneTabBar, SCENE_BAR_H } from '@ui-oracle/shared-ui';
 import { useSearchParams } from 'react-router-dom';
 import { Map } from './Map';
 import { Planets } from './Planets';
@@ -37,10 +36,8 @@ export function Memory() {
   // Switching views is a plain link now (section tabs carry ?view=); it drops ?q= as it always did.
 
   return (
-    <div className="relative" style={{ ['--scene-bar-h' as string]: `${SCENE_BAR_H}px` }}>
-      {/* Memory's pages as the section tab row, on the page column above the scene (it floated at the
-          scene's top-left corner, 12px from the edge, off every other page's left edge: grid review 2026-11-30). */}
-      <SceneTabBar />
+    <div className="relative">
+      {/* Memory's pages are the header's tab tray now (2026-12-06): the scene starts right under the header. */}
 
       {/* Only the active view is mounted — each builds a full Three.js scene, so
           keeping the others alive would burn GPU and memory for nothing. */}

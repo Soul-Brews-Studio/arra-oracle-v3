@@ -5,8 +5,9 @@ import { execSync } from 'child_process'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
-// Get version and git info
-const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8'))
+// The UI carries the repo's CalVer (root package.json, scripts/calver.ts), the same scheme as the API.
+// It used to read frontend/package.json, a semver (0.8.0) nobody bumped, so the chip showed two schemes.
+const pkg = JSON.parse(readFileSync(resolve(__dirname, '..', 'package.json'), 'utf-8'))
 const gitHash = (() => {
   try { return execSync('git rev-parse --short HEAD').toString().trim() }
   catch { return 'dev' }

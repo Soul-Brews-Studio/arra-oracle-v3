@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { SceneTabBar, SCENE_BAR_H, useNavTo } from '@ui-oracle/shared-ui';
-import { useLocation } from 'react-router-dom';
+import { useNavTo } from '@ui-oracle/shared-ui';
 import { usePlanetsData } from '../hooks/usePlanetsData';
 import { usePlanetsSearch } from '../hooks/usePlanetsSearch';
 import { PlanetsCanvas } from '../components/planets/PlanetsCanvas';
@@ -12,8 +11,6 @@ import { TYPE_COLORS } from '../lib/type-colors';
 
 export function Planets() {
   const navigate = useNavTo();
-  // Inside Memory the section tab bar is Memory's; only the standalone /planets route draws its own.
-  const standalone = useLocation().pathname.replace(/\/$/, '').endsWith('/planets');
   const data = usePlanetsData();
   const search = usePlanetsSearch();
   const [visibleTypes, setVisibleTypes] = useState<Set<string>>(() => new Set(Object.keys(TYPE_COLORS)));
@@ -43,7 +40,7 @@ export function Planets() {
   if (data.error) return <PlanetsEmpty message={data.error} />;
   if (data.documents.length === 0) return <PlanetsEmpty />;
 
-  const scene = (
+  return (
     <div className="flex h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px))] overflow-hidden bg-black">
       <div className="flex-1 relative overflow-hidden">
         <PlanetsCanvas
@@ -74,13 +71,6 @@ export function Planets() {
         model={data.model}
         onSetModel={data.setModel}
       />
-    </div>
-  );
-  if (!standalone) return scene;
-  return (
-    <div style={{ ['--scene-bar-h' as string]: `${SCENE_BAR_H}px` }}>
-      <SceneTabBar />
-      {scene}
     </div>
   );
 }

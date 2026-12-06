@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { PageHeader, PillRow, pillClass } from '@ui-oracle/shared-ui';
+import { PageHeader, subTabClass } from '@ui-oracle/shared-ui';
 import { hubApi as defaultApi, OwnerOnlyError, type ArraStatus, type HubApi, type HubNodeRow, type InviteRow, type PublicHub } from './api';
 import { TABS, tabFromHash, type Tab } from './format';
 import { GraphView } from './GraphView';
@@ -54,11 +54,11 @@ export function HubApp({ api = defaultApi }: { api?: HubApi }) {
   return (
     <div className="min-w-0">
       <PageHeader title="Hub" subtitle="Machines that joined this hub, how they connect, and what arra stores." tabs={
-        <PillRow label="hub pages">
+        <>
           {TABS.map((t) => (
-            <a key={t} href={`#/${t}`} role="tab" aria-selected={tab === t} aria-current={tab === t ? 'page' : undefined} className={`focus-ring ${pillClass(tab === t)}`}>{LABEL[t]}</a>
+            <a key={t} href={`#/${t}`} role="tab" aria-selected={tab === t} aria-current={tab === t ? 'page' : undefined} className={`focus-ring ${subTabClass(tab === t)}`}>{LABEL[t]}</a>
           ))}
-        </PillRow>
+        </>
       } actions={
         <>
           <span className="text-sm font-semibold text-text">{hubName ? `hub:${hubName}` : 'not a hub'}</span>

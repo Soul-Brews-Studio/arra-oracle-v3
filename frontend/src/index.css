@@ -13,8 +13,11 @@
   --color-success: #4ade80;
   --color-warning: #fbbf24;
   --color-text-primary: #e0e0e0;
-  --color-text-secondary: #888;
-  --color-text-muted: #666;
+  /* Contrast measured (dark, /ux-color-contrast 2026-12-06): secondary #A8A8A8 on page 8.4, on the header
+     tray 7.8; muted #8C8C8C on page 5.9, on cards 5.7. Before: muted #666 was 3.6 (failed AA). There is no
+     light theme yet: add its pairs here when one exists. */
+  --color-text-secondary: #a8a8a8;
+  --color-text-muted: #8c8c8c;
   --color-type-learning: #60a5fa;
   --color-type-principle: #c084fc;
   --color-type-retro: #4ade80;
@@ -31,8 +34,8 @@
   --bg-card: #0f0f14;
   --border: rgba(255, 255, 255, 0.08);
   --text-primary: #e0e0e0;
-  --text-secondary: #888;
-  --text-muted: #666;
+  --text-secondary: #a8a8a8;
+  --text-muted: #8c8c8c;
   --accent: #64b5f6;
   --accent-hover: #42a5f5;
   --success: #4ade80;

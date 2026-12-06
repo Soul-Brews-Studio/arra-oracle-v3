@@ -3,16 +3,19 @@ interface VersionChipProps {
   backendVersion?: string | null;
 }
 
+/** `v26.12.5-alpha.1042+6ea96af8` -> `26.12.5-alpha.1042`, to compare with the API's version. */
+export function calverOf(build: string): string {
+  return build.replace(/^v/, '').split('+')[0];
+}
+
 /**
- * Compact version chip — shows the frontend build version; when a backend
- * version is supplied, appends it in accent color.
- *
- * Both halves are LABELLED (`ui` / `api`) because they are different schemes
- * from different sources and were easy to confuse: `ui` is this bundle's
- * `v<pkg>+<gitHash>` (stamped at build time by vite), `api` is the backend's
- * CalVer read from its package.json via GET /api/health.
+ * Compact version chip. Both halves use the repo's CalVer (scripts/calver.ts): the UI's is stamped at build
+ * time by vite (`v<calver>+<gitHash>`), the API's comes from GET /api/health. When they are the same release
+ * the chip shows one version; the `api` half appears only when the backend runs a different one.
  */
 export function VersionChip({ backendVersion }: VersionChipProps) {
+  const same = backendVersion != null && calverOf(backendVersion) === calverOf(__APP_VERSION__);
+  if (same) backendVersion = null;
   const title = backendVersion
     ? `frontend build ${__APP_VERSION__} · backend ${backendVersion}`
     : `frontend build ${__APP_VERSION__}`;
@@ -21,9 +24,8 @@ export function VersionChip({ backendVersion }: VersionChipProps) {
       className="text-[10px] font-medium text-text-muted bg-bg-card px-1.5 py-0.5 rounded"
       title={title}
     >
-      <span className="text-text-muted/60">ui </span>
       {__APP_VERSION__}
-      {backendVersion && <span className="text-text-muted/60"> · api </span>}
+      {backendVersion && <span> · api </span>}
       {backendVersion && <span className="text-accent/80">{backendVersion}</span>}
     </span>
   );
