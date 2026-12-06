@@ -31,7 +31,7 @@ export function BackendChip({ ping, intervalMs = 15000 }: BackendChipProps) {
     };
   }, [ping, intervalMs]);
 
-  const label = status === 'checking' ? 'checking…' : status === 'live' ? 'live' : 'demo mode';
+  const label = status === 'checking' ? 'checking…' : status === 'live' ? 'live' : 'offline'; // ping failed: the backend is unreachable (was "demo mode", which showed no demo data)
   const c: { bg: string; border: string; dot: string } = CHIP_COLORS[status];
 
   return (
