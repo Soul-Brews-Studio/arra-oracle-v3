@@ -9,8 +9,9 @@ const ROLE: Record<SpaceInfo['role'], string> = { self: 'local', owner: 'owner',
 /**
  * Header space picker (#3110): a button + list, not the browser's select (Nat: "drop down is not
  * cool"). All spaces · This machine · each hub, with its role and note count. Keyboard: Enter or
- * Space opens, arrows move, Enter picks, Escape closes. Shown only when /api/arra/spaces answers
- * (the owner's machine) and there is more than one space.
+ * Space opens, arrows move, Enter picks, Escape closes. Shown whenever /api/arra/spaces answers (the
+ * owner's machine) or another oracle is hosted here. With one space it is a plain read-only chip, so
+ * every page still says where its data comes from (Nat 2026-12-06: "แสดงตลอด").
  */
 export function SpaceSwitcher() {
   const [spaces, setSpaces] = useState<SpaceInfo[] | null>(null);
@@ -41,7 +42,17 @@ export function SpaceSwitcher() {
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
-  if ((!spaces || spaces.length < 2) && oracles.length === 0) return null;
+  if (!spaces && oracles.length === 0) return null;
+  const chip = 'flex max-w-[220px] items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 py-1 text-[12px] text-text-primary';
+  if ((spaces?.length ?? 0) < 2 && oracles.length === 0) {
+    const only = spaces?.[0]?.label ?? 'This machine';
+    return (
+      <div className={`${chip} font-sans`} role="status" aria-label={`Space: ${only}`} title="The only space on this arra">
+        <span className="text-text-secondary">Space</span>
+        <span className="truncate font-medium">{only}</span>
+      </div>
+    );
+  }
 
   const own = spaces ?? [];
   const options = [{ id: 'all', label: 'All spaces', docs: own.reduce((s, x) => s + x.docs, 0), role: null as SpaceInfo['role'] | null, expired: false }, ...own, ...oracles];
@@ -71,7 +82,7 @@ export function SpaceSwitcher() {
         aria-expanded={open}
         aria-label={`Space: ${current.label}`}
         onClick={() => { setCursor(Math.max(0, options.indexOf(current))); setOpen((o) => !o); }}
-        className="flex max-w-[220px] cursor-pointer items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 py-1 text-[12px] text-text-primary transition-colors hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className={`${chip} cursor-pointer transition-colors hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}
       >
         <span className="text-text-secondary">Space</span>
         <span className="truncate font-medium">{current.label}</span>
