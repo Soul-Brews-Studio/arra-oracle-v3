@@ -33,7 +33,7 @@
 
 .modal {
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 16px;
   width: 100%;
   max-width: 500px;
@@ -45,7 +45,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .title {
@@ -88,7 +88,7 @@
 .input {
   width: 100%;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   color: var(--text-primary);
   padding: 14px 16px;
   border-radius: 8px;

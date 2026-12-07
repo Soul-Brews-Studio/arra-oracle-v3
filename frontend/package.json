@@ -2,7 +2,7 @@
   "name": "oracle-studio",
   "version": "0.8.0",
   "type": "module",
-  "description": "Arra Oracle Studio \u2014 the built-in web UI (moved from ui-oracle apps/studio @3fcf538)",
+  "description": "Arra Oracle Studio — the built-in web UI (moved from ui-oracle apps/studio @3fcf538)",
   "engines": {
     "bun": ">=1.2.0"
   },
@@ -41,6 +41,7 @@
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "daisyui": "5",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",

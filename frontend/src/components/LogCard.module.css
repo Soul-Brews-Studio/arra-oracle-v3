@@ -1,7 +1,7 @@
 .card {
   display: block;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 16px;

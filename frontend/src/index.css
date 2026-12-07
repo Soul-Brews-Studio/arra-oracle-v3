@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @source "../shared-ui/src/**/*.{ts,tsx}";
 
+@import "./daisy.css";
+
 @theme {
   --color-bg-primary: #0a0a0f;
   --color-bg-secondary: #0f0f1a;
@@ -32,7 +34,8 @@
   --bg-primary: #0a0a0f;
   --bg-secondary: #0f0f1a;
   --bg-card: #0f0f14;
-  --border: rgba(255, 255, 255, 0.08);
+  /* was --border until 2026-12-07: daisyUI owns --border (a width, 1px); a colour there broke its toggle */
+  --line: rgba(255, 255, 255, 0.08);
   --text-primary: #e0e0e0;
   --text-secondary: #a8a8a8;
   --text-muted: #8c8c8c;
@@ -115,7 +118,7 @@ a {
 .prose-handoff pre code { background: none; padding: 0; }
 .prose-handoff hr {
   border: none;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   margin: 16px 0;
 }
 .prose-handoff strong { color: var(--accent); }
@@ -188,6 +191,18 @@ a {
 }
 
 @import "./hub/hub-theme.css";
+
+/* Every page's actions are one control height (grid review 2026-12-07: they measured 26 to 43 px across 21
+   pages): daisyUI's field unit x 8 = 32px, the btn-sm height, so a page's own button classes cannot drift. */
+[data-page-actions] > button,
+[data-page-actions] > a {
+  height: calc(var(--size-field, 0.25rem) * 8);
+  min-height: 0;
+  padding-block: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
 
 /* Reserve the scrollbar lane on every page, so a long page and a short one centre the same
    column at the same x (a 5px jump at 1440 otherwise). */

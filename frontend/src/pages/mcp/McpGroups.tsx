@@ -22,17 +22,16 @@ function ToolRow({ tool, served, busy, onToggle }: { tool: McpTool; served?: boo
         <p className="line-clamp-2 text-sm text-text-secondary">{tool.description || 'No description supplied.'}</p>
       </AppLink>
       {onToggle && (
-        <button
-          type="button"
+        <input
+          type="checkbox"
           role="switch"
           aria-checked={!!served}
           aria-label={`${served ? 'Stop serving' : 'Serve'} ${tool.name}`}
+          checked={!!served}
           disabled={busy}
-          onClick={onToggle}
-          className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${served ? 'border-accent/60 bg-accent/30' : 'border-border bg-white/[0.04]'}`}
-        >
-          <span className={`absolute top-0.5 rounded-full transition-all ${served ? 'left-[22px] bg-accent' : 'left-0.5 bg-white/40'}`} style={{ width: 18, height: 18 }} />
-        </button>
+          onChange={onToggle}
+          className="toggle toggle-sm toggle-primary shrink-0"
+        />
       )}
     </div>
   );
@@ -65,7 +64,7 @@ export function McpGroups({ tools, config, busy, onSubmit }: {
                 type="button"
                 disabled={busy}
                 onClick={() => onSubmit(toggleGroup(config!, key))}
-                className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs text-text-secondary transition-colors hover:border-accent hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn btn-sm border-border bg-transparent text-xs font-normal text-text-secondary hover:border-accent hover:text-text-primary"
               >
                 {state === 'none' ? `Serve all ${key}` : `Stop all ${key}`}
               </button>

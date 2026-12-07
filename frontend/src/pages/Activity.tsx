@@ -87,14 +87,8 @@ export function Activity() {
     ? Math.round(activity.searches.reduce((sum, s) => sum + s.search_time_ms, 0) / activity.searches.length)
     : 0;
 
-  if (loading && !summary) {
-    // the title block first, like every page, so nothing jumps when the data lands (grid review 2026-12-07)
-    return (
-      <PageShell width="wide">
-        <PageHeader title="Activity" subtitle="Search logs and learning history" />
-        <div className="text-text-muted">Loading activity data…</div>
-      </PageShell>
-    );
+  if (loading && !summary) { // the title first, like every page, so nothing jumps when the data lands
+    return <PageShell width="wide"><PageHeader title="Activity" subtitle="Search logs and learning history" /><div className="text-text-muted">Loading activity data…</div></PageShell>;
   }
 
   return (

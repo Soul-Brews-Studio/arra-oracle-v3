@@ -1,6 +1,7 @@
 import { groupLabel, mcpToolSourceLabel, sourceKind, toolMode, type McpTool } from './toolView';
 
-const BADGE = 'px-1.5 py-0.5 rounded text-[10px] font-mono border';
+// daisyUI badge-sm (trial 2026-12-07): one height for every badge, 20px, from the theme's size unit
+const BADGE = 'badge badge-sm font-mono text-[10px]';
 
 export function ToolBadges({ tool }: { tool: McpTool }) {
   const mode = toolMode(tool);
@@ -24,7 +25,7 @@ export function RetryButton({ onClick, label = 'Retry' }: { onClick: () => void;
     <button
       type="button"
       onClick={onClick}
-      className="cursor-pointer rounded-lg border border-border px-3 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-hover hover:text-text-primary"
+      className="btn btn-sm border-border bg-transparent font-mono text-xs font-normal text-text-secondary hover:border-border-hover hover:text-text-primary"
     >
       {label}
     </button>

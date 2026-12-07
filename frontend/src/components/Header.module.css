@@ -4,7 +4,7 @@
   align-items: center;
   padding: 12px 24px;
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -46,7 +46,7 @@
 .divider {
   width: 1px;
   height: 16px;
-  background: var(--border);
+  background: var(--line);
   margin: 0 8px;
 }
 
@@ -85,7 +85,7 @@
   top: calc(100% + 4px);
   right: 0;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 4px;
   min-width: 140px;
@@ -137,7 +137,7 @@
 .dividerSmall {
   width: 1px;
   height: 12px;
-  background: var(--border);
+  background: var(--line);
   margin: 0 4px;
 }
 
