@@ -10,11 +10,11 @@ import { Map3dQuery } from './model.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/map3d', (app, path) => app.get(path,
-  async ({ query, set }) => {
+  async ({ query, set, request }) => {
     const model = query.model || undefined;
 
     try {
-      return await handleMap3d(model);
+      return await handleMap3d(model, request);
     } catch (e: any) {
       set.status = 500;
       return { error: e.message, documents: [], total: 0 };
