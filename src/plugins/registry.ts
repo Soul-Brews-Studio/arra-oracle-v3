@@ -36,6 +36,10 @@ export interface LoadedPluginRegistryEntry {
   modified: string;
 }
 
+function entrySize(path: string): number {
+  try { return statSync(path).size; } catch { return 0; }
+}
+
 function manifestModified(plugin: LoadedUnifiedPlugin): string {
   return statSync(join(plugin.dir, 'plugin.json')).mtime.toISOString();
 }
@@ -93,8 +97,10 @@ export function pluginRegistryFromLoadedPlugins(
       proxy: plugin.manifest.proxy,
       cliSubcommands: publicCliSubcommands(plugin.manifest),
       exportFormats: publicExportFormats(plugin.manifest),
-      file: '',
-      size: 0,
+      // Where the plugin really lives (~/.maw/plugins/<name>/..., a repo's .maw/plugins). Empty before 2026-12-07, so
+      // the Plugins page showed nothing and the response's `dir` (~/.oracle/plugins, often missing) looked like the source.
+      file: plugin.entryPath,
+      size: entrySize(plugin.entryPath),
       modified: manifestModified(plugin),
     };
   });
