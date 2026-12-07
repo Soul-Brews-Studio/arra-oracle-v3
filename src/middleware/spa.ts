@@ -110,7 +110,10 @@ export function createSpaMiddleware(options: SpaOptions = {}) {
         return new Response(Bun.file(asset), { headers: { 'content-type': contentTypeFor(pathname) } });
       }
     }
-    if (isReservedPath(pathname)) return;
+    // /plugins/:name is a Studio page too (one plugin's details, 2026-12-07): a browser asking for HTML on a path
+    // with no file extension gets the app shell; files and JSON clients keep the reservation.
+    const pluginPage = /^\/plugins\/[^/.]+\/?$/.test(pathname) && wantsHtml(request);
+    if (isReservedPath(pathname) && !pluginPage) return;
 
     // Real build artefacts (/assets/*, favicon, …) are served regardless of Accept.
     if (pathname !== '/') {

@@ -35,10 +35,15 @@ export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension, federation];
 
 let shared: ExtensionRegistry | null = null;
+let pluginOff: (name: string) => string | undefined = () => undefined;
 /** The server's registry, made on first use so ORACLE_DISABLE_EXTENSION is read after the env is loaded. */
 export function extensions(): ExtensionRegistry {
-  return shared ??= createExtensionRegistry(BUILTIN_EXTENSIONS);
+  return shared ??= createExtensionRegistry(BUILTIN_EXTENSIONS, process.env, console, pluginOff);
 }
+
+/** Set at server start, before the registry is made (src/catalog/boot.ts): why an extension is off because the plugin
+ *  it belongs to is. Workers and the CLI never set it, so their hooks run as before. */
+export function setExtensionPluginSwitch(next: (name: string) => string | undefined): void { pluginOff = next; }
 
 /** For tests: a registry with another env (ORACLE_DISABLE_EXTENSION), or back to the default with null. */
 export function setExtensionsForTests(registry: ExtensionRegistry | null): void { shared = registry; }

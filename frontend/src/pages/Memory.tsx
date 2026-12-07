@@ -2,6 +2,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Map } from './Map';
 import { Planets } from './Planets';
 import { PluginScene } from '../components/PluginScene';
+import { pluginOptions, useCatalog } from '../plugins/catalog';
+import { PluginOff } from '../plugins/PluginGate';
 
 /**
  * Memory — one home for every view of the document universe.
@@ -12,6 +14,10 @@ import { PluginScene } from '../components/PluginScene';
  * user cares about, so the data-backed views are gathered here behind one
  * switcher. Canvas stays what it actually is — a sandbox for plugins that draw
  * procedural scenes rather than your knowledge.
+ *
+ * Since 2026-12-07 each view is its own plugin (map, planets, map3d, graph3d, all reading viz-data;
+ * docs/design/everything-is-a-plugin.md): a view whose plugin is off shows why instead of its scene,
+ * and the 3D views get their settings and any extending plugin's wrapper from the catalog.
  *
  * The active view lives in `?view=` so a particular view is linkable/shareable.
  */
@@ -30,10 +36,19 @@ function isViewId(v: string | null): v is ViewId {
 
 export function Memory() {
   const [params] = useSearchParams();
+  const catalog = useCatalog();
   const raw = params.get('view');
-  const view: ViewId = isViewId(raw) ? raw : 'map';
+  // No ?view=: the first view whose plugin is on (Map, unless it was turned off).
+  const firstOn = VIEWS.find((v) => catalog?.get(v.id)?.enabled !== false)?.id ?? 'map';
+  const view: ViewId = isViewId(raw) ? raw : firstOn;
+  const plugin = catalog?.get(view);
 
   // Switching views is a plain link now (section tabs carry ?view=); it drops ?q= as it always did.
+
+  if (plugin && !plugin.enabled) {
+    return <div className="mx-auto max-w-2xl px-4 py-12"><PluginOff plugin={plugin} /></div>;
+  }
+  const chain = plugin?.pageChains.find((c) => c.path === `/map?view=${view}`)?.modules;
 
   return (
     <div className="relative">
@@ -45,7 +60,7 @@ export function Memory() {
       {view === 'planets' && <Planets />}
       {(view === 'map3d' || view === 'graph3d') && (
         <div className="h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px))] w-full">
-          <PluginScene plugin={view} />
+          <PluginScene plugin={view} modules={chain} options={pluginOptions(plugin)} />
         </div>
       )}
     </div>

@@ -4,7 +4,6 @@ import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnecte
 import { Header } from './components/Header';
 
 import { Overview } from './pages/Overview';
-import { Feed } from './pages/Feed';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
 import { Handoff } from './pages/Handoff';
@@ -19,32 +18,22 @@ import { Compare } from './pages/Compare';
 import { CommandPalette } from './components/CommandPalette';
 import { BackendGate } from './components/BackendGate';
 import { Memory } from './pages/Memory';
-import { Schedule } from './pages/Schedule';
-import { Pulse } from './pages/Pulse';
 import { Plugins } from './pages/Plugins';
-import { Sessions } from './pages/Sessions';
-import { Canvas } from './pages/Canvas';
-import { Planets } from './pages/Planets';
+import { PluginDetail } from './pages/plugins/PluginDetail';
+import { pluginRoutes } from './plugins/pages';
 import { MenuEditor } from './pages/MenuEditor';
 import { Debug } from './pages/Debug';
-import { Hub } from './pages/Hub';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { getStats } from './api/oracle';
 import { setVaultRepo } from './utils/docDisplay';
 import { installUiErrorCapture } from './lib/ui-error-bus';
-import { AskPage } from './pages/ask/AskPage';
 import { McpPage } from './pages/mcp/McpPage';
 import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
-import { MemoryDashboard } from './pages/memory/MemoryDashboard';
-import { MemoryConsolidation } from './pages/memory/MemoryConsolidation';
 import { StatusPage } from './pages/status/StatusPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
 import { ToolsConfigPage } from './pages/tools-config/ToolsConfigPage';
 import { ExportPage } from './pages/export/ExportPage';
-import { OracleDigPage } from './pages/dig/OracleDigPage';
-import { FleetLogPage } from './pages/fleet-log/FleetLogPage';
 import { LearnPage } from './pages/learn/LearnPage';
-import { ForumPage } from './pages/forum/ForumPage';
 import { VectorArea } from './pages/vector/VectorArea';
 import { Storage } from './pages/storage/Storage';
 
@@ -134,7 +123,6 @@ function GatedStudio({ header }: { header: boolean }) {
         <Routes>
           <Route path="login" element={<Login />} />
           <Route index element={<RequireAuth><Overview /></RequireAuth>} />
-          <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
           <Route path="playground" element={<RequireAuth><Playground /></RequireAuth>} />
@@ -150,30 +138,19 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="superseded" element={<RequireAuth><Superseded /></RequireAuth>} />
-          <Route path="pulse" element={<RequireAuth><Pulse /></RequireAuth>} />
-          <Route path="sessions" element={<RequireAuth><Sessions /></RequireAuth>} />
-          <Route path="sessions/:id" element={<RequireAuth><Sessions /></RequireAuth>} />
-          <Route path="canvas" element={<RequireAuth><Canvas /></RequireAuth>} />
-          <Route path="planets" element={<RequireAuth><Planets /></RequireAuth>} />
           <Route path="plugins" element={<RequireAuth><Plugins /></RequireAuth>} />
-          <Route path="schedule" element={<RequireAuth><Schedule /></RequireAuth>} />
-          <Route path="hub" element={<RequireAuth><Hub /></RequireAuth>} />
+          <Route path="plugins/:name" element={<RequireAuth><PluginDetail /></RequireAuth>} />
+          {/* Pages of plugins that can be off, each behind its plugin's gate (frontend/src/plugins/pages.tsx). */}
+          {pluginRoutes((page) => <RequireAuth>{page}</RequireAuth>)}
           <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
           <Route path="menu" element={<RequireAuth><MenuEditor /></RequireAuth>} />
-          <Route path="ask" element={<RequireAuth><AskPage /></RequireAuth>} />
           <Route path="tools/mcp" element={<RequireAuth><McpPage /></RequireAuth>} />
           <Route path="tools/mcp/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
-          <Route path="memory" element={<RequireAuth><MemoryDashboard /></RequireAuth>} />
-          <Route path="memory/consolidation" element={<RequireAuth><MemoryConsolidation /></RequireAuth>} />
           <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
           <Route path="tools/metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
           <Route path="tools/config" element={<RequireAuth><ToolsConfigPage /></RequireAuth>} />
           <Route path="export" element={<RequireAuth><ExportPage /></RequireAuth>} />
-          <Route path="oracle-dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
-          <Route path="dig" element={<RequireAuth><OracleDigPage /></RequireAuth>} />
-          <Route path="fleet-log" element={<RequireAuth><FleetLogPage /></RequireAuth>} />
           <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
-          <Route path="forum" element={<RequireAuth><ForumPage /></RequireAuth>} />
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
         </Routes>

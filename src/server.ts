@@ -28,6 +28,7 @@ import { logMiddlewareSwitches } from './middleware/switches.ts';
 import { useMiddlewareChain, wrapFetchChain } from './middleware/chain.ts';
 import { extensions } from './extensions/index.ts';
 import { EXTENSION_ROUTES } from './extensions/routes.ts';
+import { wireCatalog } from './catalog/boot.ts';
 import { logExtensions } from './extensions/registry.ts';
 import authRoutes from './routes/auth/routes.gen.ts';
 import { settingsRoutes } from './routes/settings/index.ts';
@@ -152,6 +153,8 @@ export async function startServer(options: StartServerOptions = {}): Promise<Ret
 }
 
 export async function createStartedApp(options: StartServerOptions = {}): Promise<ServerSpec> {
+  const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
+  wireCatalog(pluginDirs); // first: the plugin switch decides which extensions, jobs and plugins start (src/catalog)
   const startupConfig = validateStartupEnv();
   warnIfLegacyDataDir();
   resetIndexerStatus();
@@ -168,7 +171,6 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   extensions().startJobs({ sqlite }); // background jobs belong to extensions: src/extensions/
   registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
-  const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
   const pluginWarn = (message: string) => console.warn(message);
   const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn });
   await unifiedPlugins.init();

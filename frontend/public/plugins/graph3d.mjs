@@ -47,7 +47,11 @@ const TYPE_COLOR = {
   retro: 0xf472b6,
 };
 const DEFAULT_COLOR = 0x64748b;
+// Settings (plugin catalog, src/catalog/builtin.ts): ctx.options.radius / spin, these are the defaults.
 const RADIUS = 5;
+const SPIN = 0.0015;
+
+const num = (value, fallback) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
 
 async function fetchGraph() {
   const ctrl = new AbortController();
@@ -63,19 +67,24 @@ async function fetchGraph() {
   }
 }
 
-function anchorFor(index, total) {
+function anchorFor(index, total, radius) {
   const phi = Math.acos(1 - (2 * (index + 0.5)) / total);
   const theta = Math.PI * (1 + Math.sqrt(5)) * index;
   return [
-    RADIUS * Math.sin(phi) * Math.cos(theta),
-    RADIUS * Math.sin(phi) * Math.sin(theta),
-    RADIUS * Math.cos(phi),
+    radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.sin(phi) * Math.sin(theta),
+    radius * Math.cos(phi),
   ];
 }
 
 export default {
   name: "graph3d",
-  mount({ scene, camera, THREE }) {
+  // Points a plugin that extends graph3d may fill: nodeColor(node, earlier) -> 0xRRGGBB, or undefined to keep the colour.
+  hookPoints: ["nodeColor"],
+  mount({ scene, camera, THREE, options = {}, hooks = {} }) {
+    const radius = num(options.radius, RADIUS);
+    const spin = num(options.spin, SPIN);
+    const colorOf = (n) => hooks.nodeColor?.(n) ?? TYPE_COLOR[n.type] ?? DEFAULT_COLOR;
     camera.position.z = 12;
 
     const geometry = new THREE.BufferGeometry();
@@ -105,11 +114,11 @@ export default {
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const ci = conceptIdx.get(n.concepts?.[0] ?? "_");
-        const [ax, ay, az] = anchorFor(ci, concepts.length);
+        const [ax, ay, az] = anchorFor(ci, concepts.length, radius);
         positions[i * 3 + 0] = ax + (Math.random() - 0.5) * 0.6;
         positions[i * 3 + 1] = ay + (Math.random() - 0.5) * 0.6;
         positions[i * 3 + 2] = az + (Math.random() - 0.5) * 0.6;
-        tmpColor.setHex(TYPE_COLOR[n.type] ?? DEFAULT_COLOR);
+        tmpColor.setHex(colorOf(n));
         colors[i * 3 + 0] = tmpColor.r;
         colors[i * 3 + 1] = tmpColor.g;
         colors[i * 3 + 2] = tmpColor.b;
@@ -125,7 +134,7 @@ export default {
 
     return {
       tick() {
-        points.rotation.y += 0.0015;
+        points.rotation.y += spin;
       },
       dispose() {
         scene.remove(points);

@@ -46,3 +46,13 @@ test('startup log names what is on and why the rest is not', () => {
   logExtensions(createExtensionRegistry([part('a', {}), part('b', {})], { ORACLE_DISABLE_EXTENSION: 'b' }, quiet), (l) => lines.push(l));
   expect(lines).toEqual(['Extensions: 1 on (a), 1 not', 'Extension b off: ORACLE_DISABLE_EXTENSION']);
 });
+
+test('an extension whose plugin is off is off, with the plugin as the reason; the env switch is read first', () => {
+  const pluginOff = (name: string) => (name === 'feed' || name === 'forum' ? `plugin ${name} is off (turned off)` : undefined);
+  const r = createExtensionRegistry([part('feed', {}), part('forum', {}), part('uses-feed', {}, ['feed']), part('fine', {})],
+    { ORACLE_DISABLE_EXTENSION: 'forum' }, quiet, pluginOff);
+  expect(r.states().map((s) => [s.name, s.state, s.why])).toEqual([
+    ['feed', 'off', 'plugin feed is off (turned off)'], ['forum', 'off', 'ORACLE_DISABLE_EXTENSION'],
+    ['uses-feed', 'off', 'needs feed, which is off'], ['fine', 'on', undefined],
+  ]);
+});

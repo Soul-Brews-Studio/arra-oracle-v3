@@ -1,67 +1,28 @@
 /**
  * The Studio header's two-level menu (Nat 2026-11-25): sections in the top bar, and each section's pages as tabs in
- * the tray under it. This file holds the default and the rules; GET /api/menu/nav serves the saved menu if there is
- * one (src/menu/nav-store.ts), the header draws whatever it gets, and the MCP tools oracle_menu / oracle_menu_set
- * read and write the same thing. frontend/shared-ui/src/sections.ts keeps a copy of the default for when the server
+ * the tray under it. Since 2026-12-07 every tab belongs to a plugin (src/catalog/): this file holds the rules and the
+ * default (what the built-in plugins declare); GET /api/menu/nav builds the live header (src/menu/nav-store.ts), the
+ * header draws whatever it gets, and the MCP tools oracle_menu / oracle_menu_set read and write the same thing. frontend/shared-ui/src/sections.ts keeps a copy of the default for when the server
  * cannot be reached; tests/build/studio-nav-default.test.ts fails if the two differ.
  *
  * A tab is active when the URL is its path or under it, or under one of `also`. A `?key=value` in the path must match
  * too. The root path `/` matches only itself. When several tabs match, the most specific wins: a matching query
- * first, then the longest path. No server imports, so the frontend copy can be checked against it.
+ * first, then the longest path. No server imports (src/catalog's builders are pure too), so the frontend copy can be
+ * checked against it.
  */
 
+import { BUILTIN_PLUGINS } from '../catalog/builtin.ts';
+import { buildNav } from '../catalog/nav-build.ts';
+import { resolveCatalog } from '../catalog/resolve.ts';
+import { NAV_LIMITS, isPagePath } from '../catalog/sections.ts';
+
+export { NAV_LIMITS };
 export interface NavTab { label: string; path: string; also?: string[] }
 export interface NavSection { key: string; label: string; tabs: NavTab[] }
 
-export const DEFAULT_NAV: NavSection[] = [
-  { key: 'overview', label: 'Overview', tabs: [
-    { label: 'Summary', path: '/' },
-    { label: 'Activity', path: '/activity' },
-    { label: 'Pulse', path: '/pulse' },
-    { label: 'Status', path: '/status' },
-    { label: 'Metrics', path: '/tools/metrics' },
-  ] },
-  { key: 'search', label: 'Search', tabs: [
-    { label: 'Search', path: '/search', also: ['/doc'] },
-    { label: 'Ask', path: '/ask' },
-    { label: 'Vector', path: '/vector' },
-    { label: 'Compare methods', path: '/playground' },
-    { label: 'Compare models', path: '/compare', also: ['/vector/compare'] },
-  ] },
-  { key: 'memory', label: 'Memory', tabs: [
-    { label: 'Map', path: '/map' },
-    { label: 'Planets', path: '/map?view=planets', also: ['/planets'] },
-    { label: 'Map 3D', path: '/map?view=map3d' },
-    { label: 'Graph 3D', path: '/map?view=graph3d' },
-    { label: 'Canvas', path: '/canvas' },
-    { label: 'Tiers', path: '/memory' },
-    { label: 'Learn', path: '/learn' },
-    { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
-  ] },
-  { key: 'workspace', label: 'Workspace', tabs: [
-    { label: 'Forum', path: '/forum' },
-    { label: 'Fleet log', path: '/fleet-log' },
-  ] },
-  { key: 'history', label: 'History', tabs: [
-    { label: 'Traces', path: '/traces' },
-    { label: 'Sessions', path: '/sessions' },
-    { label: 'Evolution', path: '/evolution' },
-    { label: 'Superseded', path: '/superseded' },
-    { label: 'Handoff', path: '/handoff' },
-  ] },
-  { key: 'hub', label: 'Hub', tabs: [{ label: 'Hub', path: '/hub' }] },
-  { key: 'settings', label: 'Settings', tabs: [
-    { label: 'Access', path: '/settings' },
-    { label: 'Plugins', path: '/plugins' },
-    { label: 'Menu editor', path: '/menu' },
-    { label: 'MCP tools', path: '/tools/mcp' },
-    { label: 'Tools config', path: '/tools/config' },
-    { label: 'Storage', path: '/storage' },
-    { label: 'Export', path: '/export' },
-  ] },
-];
-
-export const NAV_LIMITS = { sections: 12, tabs: 20, label: 40, also: 10, path: 200 } as const;
+/** The header with every built-in plugin at its defaults and nothing saved: what the built-in manifests declare
+ *  (src/catalog/builtin.ts). The live header adds installed plugins and the Menu editor's layout (nav-store.ts). */
+export const DEFAULT_NAV: NavSection[] = buildNav(resolveCatalog({ builtin: BUILTIN_PLUGINS }), null).sections;
 
 const KEY = /^[a-z][a-z0-9-]{0,31}$/;
 
@@ -69,11 +30,6 @@ function label(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const text = value.trim();
   return text.length >= 1 && text.length <= NAV_LIMITS.label ? text : null;
-}
-
-/** A Studio page: starts with one `/` (not `//host`), no spaces. */
-function isPagePath(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= NAV_LIMITS.path && /^\/(?!\/)\S*$/.test(value);
 }
 
 /** Checks a whole menu and returns it trimmed, or the first problem found, named by where it is. */

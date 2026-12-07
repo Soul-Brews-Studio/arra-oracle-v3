@@ -61,13 +61,17 @@ function warn(options: UnifiedLoaderOptions, message: string): void {
   options.warn?.(`[unified-plugin] ${message}`);
 }
 
+let pluginSwitch: ((name: string, manifestEnabled: boolean) => boolean) | null = null;
+/** Set at server start (src/catalog/boot.ts): the plugin catalog's switch decides; plugin.json `enabled` is its default. */
+export function setUnifiedPluginSwitch(next: typeof pluginSwitch): void { pluginSwitch = next; }
+
 async function readPluginDir(dir: string, options: UnifiedLoaderOptions): Promise<LoadedUnifiedPlugin | null> {
   const path = join(dir, 'plugin.json');
   if (!existsSync(path)) return null;
   try {
     const raw = await Bun.file(path).json();
     const manifest = normalizeUnifiedPluginManifest(raw);
-    if (manifest.enabled === false) return null;
+    if (!(pluginSwitch ? pluginSwitch(manifest.name, manifest.enabled !== false) : manifest.enabled !== false)) return null;
     return { manifest, dir, entryPath: resolveContainedPluginEntry(dir, manifest.entry) };
   } catch (error) {
     warn(options, `skipped ${dir}: ${error instanceof Error ? error.message : String(error)}`);

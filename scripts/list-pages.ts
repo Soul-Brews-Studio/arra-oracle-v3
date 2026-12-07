@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 /**
- * list-pages.ts: every Studio page path, read from the <Route> elements of frontend/src/App.tsx.
+ * list-pages.ts: every Studio page path, read from the <Route> elements of frontend/src/App.tsx and the plugin
+ * pages of frontend/src/plugins/pages.tsx.
  *
  * A route ending in `/*` mounts a component with its own <Routes> (e.g. vector/* -> VectorArea); that file is
  * read too, so /vector/search and /vector/index are listed. Each page is joined with its menu entry: the live
@@ -17,6 +18,9 @@ import menu from '../src/menu/frontend.ts';
 const ROOT = join(import.meta.dir, '..');
 const APP = join(ROOT, 'frontend', 'src', 'App.tsx');
 const ROUTE_RE = /<Route\s+(?:index\b|path="([^"]+)")[^\n]*?element=\{(.*)\}\s*\/>/g;
+// Pages a plugin gates (frontend/src/plugins/pages.tsx): `{ plugin: 'feed', path: 'feed', element: <Feed /> }`.
+const PLUGIN_PAGES = join(ROOT, 'frontend', 'src', 'plugins', 'pages.tsx');
+const PLUGIN_PAGE_RE = /\{\s*plugin:\s*'[^']+',\s*path:\s*'([^']+)',\s*element:\s*(<[^}]*?\/>)\s*\}/g;
 const IMPORT_RE = /import\s+(?:(\w+)|\{([^}]+)\})\s+from\s+'(\.[^']+)'/g;
 
 export type Page = { path: string; component: string; file: string; menu?: string };
@@ -69,6 +73,16 @@ function pagesIn(file: string, prefix: string, seen: Set<string>): Page[] {
   return out;
 }
 
+function pluginPages(): Page[] {
+  if (!existsSync(PLUGIN_PAGES)) return [];
+  const text = readFileSync(PLUGIN_PAGES, 'utf-8');
+  const imports = importsOf(PLUGIN_PAGES, text);
+  return [...text.matchAll(PLUGIN_PAGE_RE)].map((m) => {
+    const component = componentOf(m[2]);
+    return { path: join2('/', m[1]), component, file: relative(ROOT, imports.get(component) ?? PLUGIN_PAGES) };
+  });
+}
+
 type MenuEntry = { path: string; label: string; group: string; order: number };
 
 export async function liveMenu(base = process.env.ORACLE_URL ?? 'http://127.0.0.1:47778'): Promise<MenuEntry[] | undefined> {
@@ -83,7 +97,7 @@ export async function liveMenu(base = process.env.ORACLE_URL ?? 'http://127.0.0.
 
 export function listPages(items: MenuEntry[] = menu): Page[] {
   const byPath = new Map(items.map((item) => [item.path, `${item.group}:${item.order} ${item.label}`]));
-  const pages = pagesIn(APP, '/', new Set());
+  const pages = [...pagesIn(APP, '/', new Set()), ...pluginPages()];
   const unique = new Map(pages.map((p) => [p.path, { ...p, menu: byPath.get(p.path) }]));
   return [...unique.values()].sort((a, b) => a.path.localeCompare(b.path));
 }

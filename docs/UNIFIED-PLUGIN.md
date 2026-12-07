@@ -62,13 +62,62 @@ loads normalized manifests at boot, then registers whichever surfaces are presen
 - `server` entries are autostarted unless `autostart: false`, get `PORT` /
   `ARRA_PLUGIN_PORT`, must pass `healthPath` (default `/health`), and are proxied
   behind `/api/plugins/<name>/server/*`.
-- `menu[]` entries are seeded into `menu_items` as plugin-owned rows.
+- `menu[]` entries are seeded into `menu_items` as plugin-owned rows, and draw
+  Studio header tabs through the plugin catalog (below).
 - `mcpTools[]` are advertised by `/api/mcp/tools`, appended to MCP stdio
   `tools/list`, and dispatched through `UnifiedRuntime.callMcpTool()`.
 - `cliSubcommands[]` are collected as registry metadata for the CLI loader.
 
 Missing surfaces are skipped. Invalid or failing plugin manifests are warned and
 ignored so one plugin cannot prevent the server from booting.
+
+## Studio fields: the plugin catalog (2026-12-07)
+
+Every Studio page, header tab and built-in server feature now belongs to a plugin
+(`docs/design/everything-is-a-plugin.md`). Built-ins are defined in
+`src/catalog/builtin.ts`; an installed `plugin.json` adds these keys:
+
+```jsonc
+{
+  "name": "heat",
+  "tier": "extra",
+  "extends": "map3d",
+  "menu": [
+    { "section": "memory", "label": "Heat", "path": "/heat", "order": 90 },
+    { "label": "Heat map", "path": "/map?view=map3d" }
+  ],
+  "pages": [
+    { "path": "/heat", "mjs": "heat-page.mjs" },
+    { "path": "/map?view=map3d", "mjs": "heat.mjs" }
+  ],
+  "configSchema": { "type": "object", "properties": { "radius": { "type": "number", "minimum": 1, "maximum": 30 } } },
+  "config": { "radius": 6 }
+}
+```
+
+- `menu[].section`: a header section key (`overview`, `search`, `memory`, `workspace`,
+  `history`, `hub`, `settings`, or a new key, placed before Settings). No section:
+  Hub. `hidden: true` (or `group: "hidden"`): listed in the Menu editor, unticked.
+  `also`: more paths that light the tab.
+- `pages[].mjs`: a module in the plugin's own folder, served by
+  `GET /api/plugins/<name>/ui/<file>` only while the plugin is on, only when named
+  here, never through a symlink out. It exports
+  `{ name, hookPoints?, hooks?, mount(ctx, next?) -> { tick?, dispose? } }`;
+  `ctx.options` holds the plugin's settings.
+- `configSchema` draws the form on `/plugins/<name>`; `config` gives the starting
+  values. A value saved in the Studio or with `oracle_plugin_set` wins.
+- `extends`: the child is on only while its base is. A menu entry on a base path
+  relabels that tab, a setting the base has gets a new default, and a page on a
+  base path wraps the base module (`next(ctx)` lets the base draw). Anything on a
+  new path stays the child's own.
+- `enabled: false` is the default until someone chooses; the choice lives in the
+  settings row `plugin_state`, not in the file.
+
+List with `GET /api/plugins/catalog` or MCP `oracle_plugins`; change with the
+Plugins page, `POST /api/plugins/catalog/:name` or MCP `oracle_plugin_set`. Off
+takes the plugin's tabs, its pages and the plugins that need it at once. An
+installed plugin's MCP tools and API reload at once; a built-in plugin's routes
+and jobs follow at the next restart.
 
 ## MCP tool runtime
 
@@ -147,9 +196,9 @@ keep working because no static tool names change.
   bridge during migration.
 - **InstalledPlugin/WasmPlugin** remains the local install/menu scanner. It can
   read unified `menu[]` later, but it should not execute renderer or MCP code.
-- **CanvasPlugin** remains frontend bundled renderer code. Unified manifests may
-  expose metadata/menu entries for canvas plugins, but must not imply dynamic
-  unsigned React/Three execution.
+- **CanvasPlugin** remains frontend bundled renderer code for the built-ins. An
+  installed plugin may add `.mjs` page modules from its own local folder (decided
+  2026-12-07: local plugin dirs only, nothing fetched from elsewhere, no React).
 - **CLI plugins** keep their current `cli` key until the CLI loader consumes
   `cliSubcommands[]` directly.
 

@@ -55,3 +55,11 @@ test('a /plugins/ path with no file in the build still falls through to the rout
   const res = await app.handle(new Request('http://localhost/plugins/nope.mjs'));
   expect(res.headers.get('content-type') ?? '').not.toContain('javascript');
 });
+
+test('a browser opening /plugins/<name> gets the app shell; a JSON client and a missing file do not', async () => {
+  const page = await html('/plugins/map3d');
+  expect(page.status).toBe(200);
+  expect(page.headers.get('content-type')).toContain('text/html');
+  const json = await app.handle(new Request('http://localhost/plugins/map3d'));
+  expect(json.headers.get('content-type') ?? '').not.toContain('text/html');
+});

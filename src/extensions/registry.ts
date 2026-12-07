@@ -1,5 +1,6 @@
 // The extension registry: who is on, off or failed, and why; hooks with spans and error containment;
-// jobs started and stopped in one place. ORACLE_DISABLE_EXTENSION=thai-nlp,entity-backfill switches off by name.
+// jobs started and stopped in one place. ORACLE_DISABLE_EXTENSION=thai-nlp,entity-backfill switches off by name; so does
+// turning off the plugin an extension belongs to (src/catalog, read once when the registry is made: next start).
 import { span } from '../telemetry/otel.ts';
 import type { Extension, HookMap, HookName, Job, JobContext } from './define.ts';
 
@@ -20,14 +21,15 @@ function ordered(list: Extension[]): Extension[] {
   return out;
 }
 
-export function createExtensionRegistry(list: Extension[], env: Env = process.env, log: Pick<Console, 'warn'> = console) {
+export function createExtensionRegistry(list: Extension[], env: Env = process.env, log: Pick<Console, 'warn'> = console,
+  pluginOff: (name: string) => string | undefined = () => undefined) {
   const asked = new Set((env.ORACLE_DISABLE_EXTENSION ?? '').split(',').map((s) => s.trim()).filter(Boolean));
   const states = new Map<string, ExtensionState>();
   for (const e of ordered(list)) {
     const base = { name: e.name, what: e.what, hooks: Object.keys(e.hooks ?? {}), jobs: [] as string[], routes: false };
     const missing = (e.depends ?? []).find((d) => states.get(d)?.state !== 'on');
     const why = asked.has(e.name) ? 'ORACLE_DISABLE_EXTENSION'
-      : missing ? `needs ${missing}, which is ${states.get(missing)?.state ?? 'missing'}` : e.off?.(env);
+      : missing ? `needs ${missing}, which is ${states.get(missing)?.state ?? 'missing'}` : pluginOff(e.name) ?? e.off?.(env);
     states.set(e.name, why ? { ...base, state: 'off', why } : { ...base, state: 'on' });
   }
   const on = () => ordered(list).filter((e) => states.get(e.name)!.state === 'on');

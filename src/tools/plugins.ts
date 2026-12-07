@@ -1,0 +1,79 @@
+/**
+ * MCP door to the plugin catalog (Nat 2026-12-07: "make we can config and list over mcp"): oracle_plugins lists every
+ * plugin, oracle_plugin_set turns one on or off, changes its settings, or resets it. Thin callers, like ./menu.ts: in
+ * HTTP-proxy mode the MCP server forwards them through mcp-rest-map to /api/plugins/catalog; embedded, the handler
+ * sends the same request to the same routes in-process. Either way the rules that run are src/catalog/catalog.ts's.
+ */
+import type { ToolResponse } from './types.ts';
+
+type Handle = { handle(request: Request): Promise<Response> };
+let routes: Handle | null = null;
+
+async function catalogApi(): Promise<Handle> {
+  if (!routes) {
+    const [{ Elysia }, list, set] = await Promise.all([
+      import('elysia'),
+      import('../routes/plugins/catalog-list.ts'),
+      import('../routes/plugins/catalog-set.ts'),
+    ]);
+    routes = new Elysia().use(list.default).use(set.default);
+  }
+  return routes;
+}
+
+async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<ToolResponse> {
+  const api = await catalogApi();
+  const res = await api.handle(new Request(`http://arra.local${path}`, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }));
+  const text = await res.text();
+  return { content: [{ type: 'text', text }], ...(res.ok ? {} : { isError: true }) };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export const pluginsToolDef = {
+  name: 'oracle_plugins',
+  description: 'Every arra plugin: each Studio page, header tab and server feature belongs to one. Returns { plugins, counts, outline }; each plugin has tier (core = ships with arra, some cannot be turned off; standard = ships with arra, on by default; extra = installed), enabled and why, menu (its header tabs), pages, config (settings with current values), depends, extends/children, surfaces (MCP tools, API, CLI of installed plugins). name = one plugin, tier = only that tier. Change one with oracle_plugin_set. Same as GET /api/plugins/catalog.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      name: { type: 'string', description: 'one plugin, e.g. "map3d"' },
+      tier: { type: 'string', enum: ['core', 'standard', 'extra'] },
+    },
+  },
+};
+
+export async function handlePlugins(input: unknown): Promise<ToolResponse> {
+  const args = isRecord(input) ? input : {};
+  const query = new URLSearchParams();
+  if (typeof args.name === 'string' && args.name) query.set('name', args.name);
+  if (typeof args.tier === 'string' && args.tier) query.set('tier', args.tier);
+  const qs = query.toString();
+  return call('GET', `/api/plugins/catalog${qs ? `?${qs}` : ''}`);
+}
+
+export const pluginSetToolDef = {
+  name: 'oracle_plugin_set',
+  description: 'Turn a plugin on or off, change its settings, or reset it (read them first with oracle_plugins). Required plugins (search, knowledge, dashboard, admin, viz-data) cannot be turned off. Off takes its header tabs and pages with it at once, and also turns off the plugins that need it (alsoOff in the answer). An installed plugin\'s MCP tools and API follow at once (reloaded: true); a built-in plugin\'s server routes and jobs follow at the next restart (restart in the answer). config = { setting: value }, checked against the plugin\'s settings; null takes one back to its default. reset = true forgets the switch and the settings. Same as POST /api/plugins/catalog/:name.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      name: { type: 'string', description: 'the plugin, e.g. "planets"' },
+      enabled: { type: 'boolean', description: 'true = on, false = off' },
+      config: { type: 'object', description: 'settings to change, e.g. { "spread": 12 }; null = back to the default' },
+      reset: { type: 'boolean', description: 'true: back to the defaults (switch and settings)' },
+    },
+    required: ['name'],
+  },
+};
+
+export async function handlePluginSet(input: unknown): Promise<ToolResponse> {
+  const args = isRecord(input) ? input : {};
+  if (typeof args.name !== 'string' || !args.name) {
+    return { content: [{ type: 'text', text: JSON.stringify({ error: 'name is required (oracle_plugins lists them)' }) }], isError: true };
+  }
+  return call('POST', `/api/plugins/catalog/${encodeURIComponent(args.name)}`, args);
+}

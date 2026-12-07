@@ -1,0 +1,99 @@
+/**
+ * The plugin catalog in the Studio (GET /api/plugins/catalog, src/catalog/ on the server): which plugins are on, why
+ * one is off, each one's settings and page modules. One shared store, fetched once per page load and again after a
+ * change, so the Plugins page, the gates on plugin pages and the Memory view switcher agree.
+ */
+import { useEffect, useSyncExternalStore } from 'react';
+import { loadSections } from '@ui-oracle/shared-ui';
+import { API_BASE } from '../api/oracle';
+
+export type Tier = 'core' | 'standard' | 'extra';
+export interface ConfigField { type: 'number' | 'string' | 'boolean'; default?: unknown; value: unknown; description?: string; minimum?: number; maximum?: number; enum?: unknown[] }
+export interface CatalogPlugin {
+  name: string;
+  what: string;
+  tier: Tier;
+  required?: boolean;
+  depends?: string[];
+  extends?: string;
+  children: string[];
+  extensions?: string[];
+  api?: string[];
+  hooks?: string[];
+  pages?: Array<{ path: string; react?: string; mjs?: string }>;
+  menu?: Array<{ section?: string; label: string; path: string; hidden?: boolean }>;
+  pageChains: Array<{ path: string; modules: Array<{ plugin: string; url: string }> }>;
+  config: Record<string, ConfigField>;
+  source: 'builtin' | 'installed' | 'builtin+installed';
+  version?: string;
+  enabled: boolean;
+  why?: string;
+  surfaces: string[];
+  restartToApply: boolean;
+  pending?: string;
+}
+
+let current: Map<string, CatalogPlugin> | null = null;
+let inflight: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+const notify = () => { for (const listener of listeners) listener(); };
+
+/** Ask the server once per page load unless `force`; a failed answer keeps what we had (null = not known yet). */
+export function loadCatalog(force = false): Promise<void> {
+  if (inflight && !force) return inflight;
+  inflight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/plugins/catalog`);
+      if (!res.ok) return;
+      const json = await res.json();
+      if (!Array.isArray(json?.plugins)) return;
+      current = new Map((json.plugins as CatalogPlugin[]).map((plugin) => [plugin.name, plugin]));
+      notify();
+    } catch {
+      // Server unreachable: pages stay open (the gate only closes on a known "off").
+    }
+  })();
+  return inflight;
+}
+
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+const snapshot = () => current;
+
+/** Every plugin by name, or null until the server answered. */
+export function useCatalog(): Map<string, CatalogPlugin> | null {
+  useEffect(() => { void loadCatalog(); }, []);
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+/** One plugin, or undefined (not known yet, or no such plugin). */
+export function usePlugin(name: string): CatalogPlugin | undefined {
+  return useCatalog()?.get(name);
+}
+
+/** The settings as plain values, for a page module's ctx.options. */
+export function pluginOptions(plugin: CatalogPlugin | undefined): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(plugin?.config ?? {}).map(([key, field]) => [key, field.value]));
+}
+
+export interface PluginChange { enabled?: boolean; config?: Record<string, unknown | null>; reset?: boolean }
+
+/** POST /api/plugins/catalog/:name, then refresh the catalog and the header (its tabs follow the switch). */
+export async function changePlugin(name: string, change: PluginChange): Promise<{ restart?: string; alsoOff: string[]; alsoOn: string[] }> {
+  const res = await fetch(`${API_BASE}/plugins/catalog/${encodeURIComponent(name)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(change),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error ?? `plugin ${name}: ${res.status}`);
+  await Promise.all([loadCatalog(true), loadSections(true)]);
+  return { restart: json.restart, alsoOff: json.alsoOff ?? [], alsoOn: json.alsoOn ?? [] };
+}
+
+export const TIER_LABEL: Record<Tier, string> = { core: 'Core', standard: 'Standard', extra: 'Extra' };
+/** Paper "09 /menu · Studio header as rows": the chip says which tier gave the tab. core blue, standard purple, extra green. */
+export const TIER_CHIP: Record<Tier, string> = {
+  core: 'border-transparent bg-[#64B5F6]/[0.12] text-[#90CAF9]',
+  standard: 'border-transparent bg-[#C084FC]/[0.12] text-[#D8B4FE]',
+  extra: 'border-transparent bg-[#4ADE80]/[0.12] text-[#86EFAC]',
+};

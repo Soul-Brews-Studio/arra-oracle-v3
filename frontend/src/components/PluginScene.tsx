@@ -1,38 +1,72 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { apiUrl } from '../api/oracle';
 
 /**
- * Full-bleed Three.js host for an ESM visual plugin from `public/plugins/`.
+ * Full-bleed Three.js host for an ESM visual plugin.
  *
  * This is the same mount contract the Canvas page uses — a module whose default
- * export has `{ name, mount({scene, camera, renderer, THREE}) }` returning an
- * optional `{ tick, dispose }`. Extracted so the Memory view switcher can host
- * the data-backed plugins (map3d, graph3d) inline instead of sending the user
- * to a separate top-level page.
+ * export has `{ name, mount(ctx) }` returning an optional `{ tick, dispose }`, with
+ * ctx = { scene, camera, renderer, THREE, options, hooks }. Extracted so the Memory
+ * view switcher can host the data-backed plugins (map3d, graph3d) inline.
+ *
+ * Extend (docs/design/everything-is-a-plugin.md, step 4): `modules` is the page's chain from the
+ * plugin catalog, base module first, then one wrapper per plugin that extends it. A wrapper exports
+ * `{ name, mount(ctx, next), hooks? }`: it calls `next(ctx)` to let the base draw, adds its own
+ * layer, and returns the view (chaining dispose if it added anything). Its `hooks` fill the points
+ * the base promises (map3d and graph3d call `ctx.hooks.nodeColor(item)`); a hook gets the earlier
+ * one as its last argument and may return undefined to leave the colour to it. `options` are the
+ * plugin's settings (Settings, Plugins, or the MCP tool oracle_plugin_set).
  */
 type PluginInstance = { tick?: () => void; dispose?: () => void };
+type Hook = (...args: unknown[]) => unknown;
+type Ctx = {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  renderer: THREE.WebGLRenderer;
+  THREE: typeof THREE;
+  options: Record<string, unknown>;
+  hooks: Record<string, Hook>;
+};
 type PluginModule = {
   default: {
     name: string;
-    mount: (ctx: {
-      scene: THREE.Scene;
-      camera: THREE.PerspectiveCamera;
-      renderer: THREE.WebGLRenderer;
-      THREE: typeof THREE;
-    }) => PluginInstance;
+    mount?: (ctx: Ctx, next: (ctx: Ctx) => PluginInstance) => PluginInstance | undefined;
+    hooks?: Record<string, Hook>;
   };
 };
 
 interface Props {
-  /** Plugin basename under /plugins, e.g. "map3d" or "graph3d". */
+  /** Plugin basename, e.g. "map3d" or "graph3d" (its module defaults to /plugins/<name>.mjs). */
   plugin: string;
+  /** The page's module chain from the catalog: base first, then each extending plugin's wrapper. */
+  modules?: Array<{ plugin: string; url: string }>;
+  /** The plugin's settings, handed to every module as ctx.options. */
+  options?: Record<string, unknown>;
 }
 
-export function PluginScene({ plugin }: Props) {
+/** Built-in modules come from the Studio build; an installed plugin's from the backend (/api/plugins/:name/ui/...). */
+const moduleHref = (url: string) => (url.startsWith('/api/') ? apiUrl(url) : url);
+
+/** Chain each module's hooks: a later hook wraps the earlier one (passed as its last argument). */
+function chainHooks(mods: PluginModule['default'][]): Record<string, Hook> {
+  const hooks: Record<string, Hook> = {};
+  for (const mod of mods) {
+    for (const [name, hook] of Object.entries(mod.hooks ?? {})) {
+      const earlier = hooks[name];
+      hooks[name] = (...args) => hook(...args, earlier);
+    }
+  }
+  return hooks;
+}
+
+export function PluginScene({ plugin, modules, options }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const urls = (modules?.length ? modules.map((m) => m.url) : [`/plugins/${plugin}.mjs`]).join('\n');
+  const optionsKey = JSON.stringify(options ?? {});
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -72,9 +106,18 @@ export function PluginScene({ plugin }: Props) {
 
     (async () => {
       try {
-        const mod: PluginModule = await import(/* @vite-ignore */ `/plugins/${plugin}.mjs`);
+        const loaded: PluginModule[] = await Promise.all(urls.split('\n').map((url) => import(/* @vite-ignore */ moduleHref(url))));
         if (disposed) return;
-        instance = mod.default.mount({ scene, camera, renderer, THREE });
+        const [base, ...wrappers] = loaded.map((mod) => mod.default);
+        const ctx: Ctx = { scene, camera, renderer, THREE, options: JSON.parse(optionsKey), hooks: chainHooks(wrappers) };
+        let mount = (c: Ctx): PluginInstance => base.mount?.(c, () => ({})) ?? {};
+        for (const wrapper of wrappers) {
+          if (!wrapper.mount) continue;
+          const next = mount;
+          const own = wrapper.mount;
+          mount = (c) => own(c, next) ?? {};
+        }
+        instance = mount(ctx);
       } catch (err) {
         console.error('plugin load failed:', err);
         if (!disposed) setError(err instanceof Error ? err.message : String(err));
@@ -96,7 +139,7 @@ export function PluginScene({ plugin }: Props) {
       instance.dispose?.();
       renderer.dispose();
     };
-  }, [plugin]);
+  }, [plugin, urls, optionsKey]);
 
   return (
     <div ref={wrapRef} className="w-full h-full relative" style={{ background: '#05050a' }}>

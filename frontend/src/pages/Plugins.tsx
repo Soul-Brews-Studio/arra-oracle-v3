@@ -1,170 +1,111 @@
-import { useState, useEffect } from 'react';
-import { PageShell, PageHeader } from '@ui-oracle/shared-ui';
-import { getPlugins, loadPlugin } from '../api/oracle';
-import type { PluginInfo } from '../api/oracle';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { changePlugin, TIER_CHIP, TIER_LABEL, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { WasmPlugins } from '../components/plugins/WasmPlugins';
+
+/**
+ * Every plugin, by tier (docs/design/everything-is-a-plugin.md): each Studio page, header tab and server feature
+ * belongs to one. Turn one on or off here; open it for its settings. Agents do the same with the MCP tools
+ * oracle_plugins and oracle_plugin_set. The WASM console that used to be this whole page is its last section.
+ */
+const TIER_NOTE: Record<Tier, string> = {
+  core: 'Ships with arra. The locked ones are needed by every page; the map views can be turned off.',
+  standard: 'Ships with arra, on by default, can be turned off.',
+  extra: 'Installed in a plugin folder (maw plugin install owner/repo). Most add CLI commands or MCP tools.',
+};
+
+const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap';
+
+function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: boolean; onToggle: () => void }) {
+  const tabs = plugin.menu?.length ?? 0;
+  const settings = Object.keys(plugin.config).length;
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/plugins/${plugin.name}`} className="font-mono text-sm font-semibold text-text-primary hover:text-accent">{plugin.name}</Link>
+          <span className={`${CHIP} ${TIER_CHIP[plugin.tier]}`}>{plugin.tier}</span>
+          {plugin.source !== 'builtin' && <span className={`${CHIP} border-border text-text-secondary`}>installed{plugin.version ? ` ${plugin.version}` : ''}</span>}
+          {plugin.extends && <span className={`${CHIP} border-border text-text-secondary`}>extends {plugin.extends}</span>}
+          {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
+        </div>
+        <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.what || plugin.surfaces.join(', ') || '-'}</p>
+        {!plugin.enabled && plugin.why && <p className="mt-0.5 text-xs text-amber-300">off: {plugin.why}</p>}
+      </div>
+      <span className="w-24 shrink-0 text-right text-xs text-text-muted">
+        {tabs ? `${tabs} tab${tabs > 1 ? 's' : ''}` : ''}{tabs && settings ? ', ' : ''}{settings ? `${settings} setting${settings > 1 ? 's' : ''}` : ''}
+      </span>
+      {plugin.required ? (
+        <span className="w-20 shrink-0 text-right text-xs text-text-muted" title={plugin.why}>required</span>
+      ) : (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={plugin.enabled}
+          aria-label={`${plugin.name} ${plugin.enabled ? 'on' : 'off'}`}
+          disabled={busy}
+          onClick={onToggle}
+          className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${plugin.enabled ? 'border-accent/60 bg-accent/30' : 'border-border bg-bg-card'}`}
+        >
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full transition-all ${plugin.enabled ? 'left-6 bg-accent' : 'left-1 bg-text-muted'}`} />
+        </button>
+      )}
+    </li>
+  );
+}
 
 export function Plugins() {
-  const [plugins, setPlugins] = useState<PluginInfo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [active, setActive] = useState<{ name: string; instance: WebAssembly.Instance; exports: string[] } | null>(null);
-  const [output, setOutput] = useState<string[]>([]);
-  const [args, setArgs] = useState('');
+  const catalog = useCatalog();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const all = catalog ? [...catalog.values()] : [];
+  const on = all.filter((p) => p.enabled).length;
 
-  useEffect(() => {
-    getPlugins().then(d => { setPlugins(d.plugins); setLoading(false); }).catch(() => setLoading(false));
-  }, []);
-
-  async function loadWasm(name: string) {
-    setOutput([`Loading ${name}.wasm...`]);
+  async function toggle(plugin: CatalogPlugin) {
+    setBusy(plugin.name);
+    setError(null);
+    setNote(null);
     try {
-      const inst = await loadPlugin(name);
-      const exports = Object.keys(inst.exports);
-      setActive({ name, instance: inst, exports });
-      setOutput(prev => [...prev, `✓ Loaded. Exports: ${exports.join(', ')}`]);
-    } catch (e: any) {
-      setOutput(prev => [...prev, `✗ Failed: ${e.message}`]);
+      const result = await changePlugin(plugin.name, { enabled: !plugin.enabled });
+      const parts = [`${plugin.name} is ${plugin.enabled ? 'off' : 'on'}`];
+      if (result.alsoOff.length) parts.push(`also off: ${result.alsoOff.join(', ')}`);
+      if (result.alsoOn.length) parts.push(`also on: ${result.alsoOn.join(', ')}`);
+      if (result.restart) parts.push(result.restart);
+      setNote(parts.join('; '));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
     }
-  }
-
-  function callExport(fnName: string) {
-    if (!active) return;
-    const fn = active.instance.exports[fnName];
-    if (typeof fn !== 'function') {
-      setOutput(prev => [...prev, `${fnName} is not a function (${typeof fn})`]);
-      return;
-    }
-    const parsed = args.trim() ? args.split(',').map(s => {
-      const n = Number(s.trim());
-      return isNaN(n) ? s.trim() : n;
-    }) : [];
-    try {
-      const result = fn(...parsed);
-      setOutput(prev => [...prev, `${fnName}(${parsed.join(', ')}) → ${result}`]);
-    } catch (e: any) {
-      setOutput(prev => [...prev, `${fnName}(${parsed.join(', ')}) ✗ ${e.message}`]);
-    }
-  }
-
-  function readMemory() {
-    if (!active) return;
-    const mem = active.instance.exports.memory;
-    if (!(mem instanceof WebAssembly.Memory)) {
-      setOutput(prev => [...prev, 'No exported memory']);
-      return;
-    }
-    const bytes = new Uint8Array(mem.buffer);
-    // Find first null or read first 256 bytes
-    let end = 0;
-    while (end < 256 && bytes[end] !== 0) end++;
-    const text = new TextDecoder().decode(bytes.slice(0, end));
-    setOutput(prev => [...prev, `memory[0..${end}]: "${text}"`]);
-  }
-
-  function formatSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes}B`;
-    return `${(bytes / 1024).toFixed(1)}KB`;
   }
 
   return (
     <PageShell width="reading">
-        <PageHeader title="WASM Plugins" subtitle={`${plugins.length} loaded`} />
-
-        {/* Plugin cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-          {loading && <div className="text-white/30 font-mono text-sm col-span-2">Loading...</div>}
-          {plugins.map(p => (
-            <button
-              key={p.name}
-              onClick={() => loadWasm(p.name)}
-              className={`text-left px-5 py-4 rounded-xl border transition-all cursor-pointer ${
-                active?.name === p.name
-                  ? 'border-[#64b5f6]/40 bg-[#64b5f6]/10'
-                  : 'border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]'
-              }`}
-            >
-              <div className="flex items-center gap-3 mb-1.5">
-                <span className="text-base font-mono font-bold text-white">{p.name}</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-white/50 bg-white/[0.05] border border-white/[0.08]">
-                  {p.version ?? '—'}
-                </span>
-                <span className="text-[10px] font-mono text-white/30 ml-auto">{formatSize(p.size)}</span>
-              </div>
-              {p.description && (
-                <div className="text-xs font-mono text-white/50 line-clamp-2 mb-1">{p.description}</div>
-              )}
-              <div className="text-xs font-mono text-white/35">{p.file}</div>
-            </button>
-          ))}
-          {!loading && plugins.length === 0 && (
-            <div className="col-span-2 text-white/40 font-mono text-sm space-y-3">
-              <div>No plugins installed yet.</div>
-              <div>Install the sample plugin:</div>
-              <pre className="px-4 py-3 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-white/60 overflow-x-auto whitespace-pre">
-{`bunx --bun arra-cli@github:Soul-Brews-Studio/arra-oracle-v3 \\
-  plugin install github.com/Soul-Brews-Studio/arra-wasm-hello`}
-              </pre>
-              <div>Or drop a .wasm file into ~/.oracle/plugins/</div>
-            </div>
-          )}
-        </div>
-
-        {/* Active plugin console */}
-        {active && (
-          <div className="rounded-xl border border-white/[0.08] overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center gap-3 px-5 py-3 border-b border-white/[0.06]">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="font-mono font-bold text-white">{active.name}.wasm</span>
-              <span className="text-xs font-mono text-white/30">
-                {active.exports.filter(e => e !== 'memory').length} functions
-              </span>
-            </div>
-
-            {/* Export buttons */}
-            <div className="flex items-center gap-2 px-5 py-3 border-b border-white/[0.06] flex-wrap">
-              {active.exports.map(name => (
-                <button
-                  key={name}
-                  onClick={() => name === 'memory' ? readMemory() : callExport(name)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-[#64b5f6]/30 text-[#64b5f6] bg-[#64b5f6]/10 hover:bg-[#64b5f6]/20 transition-all cursor-pointer"
-                >
-                  {name === 'memory' ? '🧠 read memory' : `${name}()`}
-                </button>
-              ))}
-            </div>
-
-            {/* Args input */}
-            <div className="flex items-center gap-2 px-5 py-2.5 border-b border-white/[0.06]">
-              <span className="text-xs font-mono text-white/40">args:</span>
-              <input
-                type="text"
-                value={args}
-                onChange={e => setArgs(e.target.value)}
-                placeholder="7, 8"
-                className="flex-1 bg-transparent border-none outline-none text-sm font-mono text-white placeholder:text-white/20 [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden"
-                style={{ WebkitAppearance: 'none' } as React.CSSProperties}
-                inputMode="text"
-              />
-            </div>
-
-            {/* Output console */}
-            <div className="px-5 py-4 max-h-[400px] overflow-auto font-mono text-sm leading-relaxed">
-              {output.map((line, i) => (
-                <div key={i} className={`${
-                  line.startsWith('✓') ? 'text-emerald-400'
-                  : line.startsWith('✗') ? 'text-red-400'
-                  : line.includes('→') ? 'text-[#64b5f6]'
-                  : 'text-white/50'
-                }`}>
-                  {line}
-                </div>
-              ))}
-              {output.length === 0 && (
-                <span className="text-white/20">Click a function to call it</span>
-              )}
-            </div>
-          </div>
-        )}
+      <PageHeader title="Plugins" subtitle={catalog ? `${all.length} plugins, ${on} on, ${all.length - on} off` : 'Loading…'} />
+      <p className="mb-6 text-sm text-text-secondary">
+        Every page, header tab and server feature belongs to a plugin. A plugin that is off takes its tabs and pages with it.
+        Agents use the MCP tools <code>oracle_plugins</code> and <code>oracle_plugin_set</code>.
+      </p>
+      {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
+      {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
+      {(['core', 'standard', 'extra'] as Tier[]).map((tier) => {
+        const list = all.filter((p) => p.tier === tier);
+        if (!list.length) return null;
+        return (
+          <section key={tier} aria-labelledby={`tier-${tier}`} className="mb-8">
+            <h2 id={`tier-${tier}`} className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
+              {TIER_LABEL[tier]} <span className="font-normal normal-case text-text-muted">{list.length}</span>
+            </h2>
+            <p className="mb-2 mt-1 text-xs text-text-muted">{TIER_NOTE[tier]}</p>
+            <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
+              {list.map((plugin) => <PluginRow key={plugin.name} plugin={plugin} busy={busy === plugin.name} onToggle={() => void toggle(plugin)} />)}
+            </ul>
+          </section>
+        );
+      })}
+      <WasmPlugins />
     </PageShell>
   );
 }

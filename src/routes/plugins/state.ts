@@ -1,6 +1,8 @@
 import { t } from 'elysia';
 import { route } from '../route.ts';
 import { sanitizePluginName } from './model.ts';
+import { forgetPluginChoice } from '../../catalog/state.ts';
+import { forgetInstalledScan } from '../../catalog/installed.ts';
 import { writePluginEnabled } from './manifest-state.ts';
 
 export default route('PATCH /api/plugins/:name/state', (app, path) => app.patch(
@@ -11,6 +13,8 @@ export default route('PATCH /api/plugins/:name/state', (app, path) => app.patch(
       set.status = 404;
       return { error: 'plugin manifest not found', name: sanitizePluginName(params.name) };
     }
+    forgetPluginChoice(result.name, 'enabled'); // plugin.json decides again (src/catalog/state.ts)
+    forgetInstalledScan();
     return {
       ok: true,
       plugin: result.name,
