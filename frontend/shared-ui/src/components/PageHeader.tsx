@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { SectionTabs, useCurrentTab, useSubnavSlot } from './SectionNav';
 
 interface PageHeaderProps {
@@ -11,7 +10,11 @@ interface PageHeaderProps {
   className?: string;
   /** Show the section's page tabs under the title (default) when the app has no section header. */
   sectionTabs?: boolean;
-  /** A page's own tabs (Hub: Status, Topology, …). With the section header they go into its tray. */
+  /**
+   * A page's own tabs, drawn under the title only in apps WITHOUT the section header. With the header, the menu alone
+   * fills the tray: Hub portaled its tabs into it until 2026-12-07, and a second Hub tab then gave one tray two
+   * owners (one row, two underlines). Tabs a page needs in the header are menu entries (src/catalog/builtin.ts).
+   */
   tabs?: ReactNode;
 }
 
@@ -33,7 +36,6 @@ export function PageHeader({ title, subtitle, actions, className = '', sectionTa
   const inlineTabs = slot ? null : tabs ?? (sectionTabs ? <SectionTabs /> : null);
   return (
     <>
-      {slot && tabs && createPortal(tabs, slot)}
       <header className={`${inlineTabs || actions ? 'mb-4' : 'mb-8'} min-w-0 ${className}`} data-page-title>
         <h1 className="truncate text-[26px] md:text-[32px] leading-tight font-bold text-text-primary">{shown}</h1>
         <p

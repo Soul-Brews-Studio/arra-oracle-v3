@@ -8,12 +8,14 @@
  * Pure: no server imports.
  */
 import type { NavSection, NavTab } from '../menu/studio-nav.ts';
-import { BUILTIN_SECTIONS, LAST_SECTION, NAV_LIMITS, isPagePath, sectionKeyOf, sectionLabel } from './sections.ts';
+import { BUILTIN_SECTIONS, DEFAULT_SECTION, LAST_SECTION, NAV_LIMITS, PLUGINS_PAGE_ID, isPagePath, sectionKeyOf, sectionLabel } from './sections.ts';
 import type { CatalogPlugin, Tier } from './types.ts';
 
 export interface NavEntry {
   id: string; plugin: string; tier: Tier; label: string; path: string; also?: string[];
   section: string; order: number; hiddenByDefault: boolean; on: boolean;
+  /** The entry named no section: it goes beside the Plugins page (sections.ts PLUGINS_PAGE_ID). */
+  homeless?: boolean;
 }
 export interface LayoutTab { id: string; label?: string; path?: string; also?: string[] }
 export interface LayoutSection { key: string; label: string; tabs: LayoutTab[] }
@@ -45,10 +47,11 @@ export function navEntries(catalog: CatalogPlugin[]): NavEntry[] {
       if (!isPagePath(entry.path) || seen.has(id)) continue;
       seen.add(id);
       const also = (entry.also ?? []).filter(isPagePath).slice(0, NAV_LIMITS.also);
+      const section = sectionKeyOf(entry.section);
       out.push({
         id, plugin: plugin.name, tier: plugin.tier, label: entry.label.trim().slice(0, NAV_LIMITS.label) || plugin.name,
-        path: entry.path, ...(also.length ? { also } : {}), section: sectionKeyOf(entry.section),
-        order: entry.order ?? 1000, hiddenByDefault: entry.hidden === true, on: plugin.enabled,
+        path: entry.path, ...(also.length ? { also } : {}), section: section ?? DEFAULT_SECTION,
+        order: entry.order ?? 1000, hiddenByDefault: entry.hidden === true, on: plugin.enabled, ...(section ? {} : { homeless: true }),
       });
     }
   }
@@ -118,9 +121,11 @@ export function buildNav(catalog: CatalogPlugin[], layout: Layout | null): { row
     }
     rows.push(out);
   }
-  for (const entry of entries) {
-    if (placed.has(entry.id)) continue;
-    let target = rows.find((s) => s.key === entry.section);
+  for (const found of entries) {
+    if (placed.has(found.id)) continue;
+    const home = found.homeless ? rows.find((s) => s.rows.some((row) => row.id === PLUGINS_PAGE_ID)) : undefined;
+    const entry = home ? { ...found, section: home.key } : found;
+    let target = home ?? rows.find((s) => s.key === entry.section);
     if (!target) addSection(rows, (target = { key: entry.section, label: sectionLabel(entry.section), rows: [] }));
     const isNew = !!known && !known.has(entry.id) && !entry.hiddenByDefault;
     target.rows.push(entryRow(entry, entry.section, entry.label, hidden.has(entry.id) || entry.hiddenByDefault, isNew));

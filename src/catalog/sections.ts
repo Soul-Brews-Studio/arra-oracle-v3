@@ -1,8 +1,9 @@
 /**
  * The Studio header's sections, in bar order. A plugin's menu entry names one of these keys; an entry that names
- * none goes to `hub` (decided 2026-12-07, open question 2 of docs/design/everything-is-a-plugin.md: only `arra` is
- * affected, and Hub is where the fleet's other tools already live). A key that is not here makes a new section,
- * placed before Settings, labelled from the key.
+ * none goes beside the Plugins page, wherever the Menu editor put that page (nav-build.ts). It went to `hub` until
+ * 2026-12-07: arra's tab then gave Hub two tabs, the Hub page portaled its own tabs into the same tray, and Nat saw
+ * one row with two underlines. A key that is not here makes a new section, placed before Settings, labelled from
+ * the key.
  */
 export interface SectionDef { key: string; label: string }
 
@@ -16,7 +17,10 @@ export const BUILTIN_SECTIONS: SectionDef[] = [
   { key: 'settings', label: 'Settings' },
 ];
 
-export const DEFAULT_SECTION = 'hub';
+/** The Plugins page; a menu entry with no section joins the section that holds it. */
+export const PLUGINS_PAGE_ID = 'admin:/plugins';
+/** Where such an entry goes when the Plugins page is not in the menu: the Plugins page's own default section. */
+export const DEFAULT_SECTION = 'settings';
 export const LAST_SECTION = 'settings';
 
 /** What the header holds at most (src/menu/studio-nav.ts validateNav enforces the same on a saved menu). */
@@ -29,9 +33,9 @@ export function isPagePath(value: unknown): value is string {
 
 const SECTION_KEY = /^[a-z][a-z0-9-]{0,31}$/;
 
-/** The section a menu entry lands in: its own key when it is a usable one, else `hub`. */
-export function sectionKeyOf(raw: unknown): string {
-  return typeof raw === 'string' && SECTION_KEY.test(raw) ? raw : DEFAULT_SECTION;
+/** The section a menu entry names, when it is a usable key; null when it names none (see PLUGINS_PAGE_ID). */
+export function sectionKeyOf(raw: unknown): string | null {
+  return typeof raw === 'string' && SECTION_KEY.test(raw) ? raw : null;
 }
 
 /** "fleet-tools" -> "Fleet tools", for a section only a plugin names. */

@@ -6,9 +6,10 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { PageHeader, subTabClass } from '@ui-oracle/shared-ui';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { PageHeader } from '@ui-oracle/shared-ui';
 import { hubApi as defaultApi, OwnerOnlyError, type ArraStatus, type HubApi, type HubNodeRow, type InviteRow, type PublicHub } from './api';
-import { TABS, tabFromHash, type Tab } from './format';
+import { tabFromHash, tabFromSearch, type Tab } from './format';
 import { GraphView } from './GraphView';
 import { InviteView } from './InviteView';
 import { OntologyView } from './OntologyView';
@@ -22,7 +23,10 @@ import { ErrorLine, OwnerOnly } from './ui';
 const LABEL: Record<Tab, string> = { status: 'Status', topology: 'Topology', nodes: 'Nodes', history: 'History', search: 'Search', graph: 'Graph', ontology: 'Ontology', invite: 'Invite' };
 
 export function HubApp({ api = defaultApi }: { api?: HubApi }) {
-  const [tab, setTab] = useState<Tab>(() => (typeof location === 'undefined' ? 'status' : tabFromHash(location.hash)));
+  // The tabs are the header tray's links (/hub?tab=topology); an old #/topology link is moved there once.
+  const { search, hash } = useLocation();
+  const navigate = useNavigate();
+  const tab = tabFromSearch(search);
   const [owner, setOwner] = useState<boolean | null>(null);
   const [status, setStatus] = useState<ArraStatus | null>(null);
   const [publicHub, setPublicHub] = useState<PublicHub | null>(null);
@@ -45,21 +49,14 @@ export function HubApp({ api = defaultApi }: { api?: HubApi }) {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash(location.hash));
-    addEventListener('hashchange', onHash);
-    return () => removeEventListener('hashchange', onHash);
-  }, []);
+    const old = tabFromHash(hash);
+    if (hash && old !== 'status') navigate(`/hub?tab=${old}`, { replace: true });
+  }, [hash, navigate]);
 
   const hubName = status?.hub?.name ?? publicHub?.hub ?? null;
   return (
     <div className="min-w-0">
-      <PageHeader title="Hub" subtitle="Machines that joined this hub, how they connect, and what arra stores." tabs={
-        <>
-          {TABS.map((t) => (
-            <a key={t} href={`#/${t}`} role="tab" aria-selected={tab === t} aria-current={tab === t ? 'page' : undefined} className={`focus-ring ${subTabClass(tab === t)}`}>{LABEL[t]}</a>
-          ))}
-        </>
-      } actions={
+      <PageHeader title={LABEL[tab]} subtitle="Machines that joined this hub, how they connect, and what arra stores." actions={
         <>
           <span className="text-sm font-semibold text-text">{hubName ? `hub:${hubName}` : 'not a hub'}</span>
           <span data-testid="viewer" className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${owner ? 'status-ok' : 'status-warn'}`}>

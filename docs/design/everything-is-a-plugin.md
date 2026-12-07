@@ -131,8 +131,13 @@ Lightest first.
    `pages[].mjs` (or a wrapper on its base's page), inside its folder (a symlink out is refused), while the
    plugin is on, `nosniff`. Nothing is fetched from elsewhere; signatures can come later if remote installs
    ever serve pages. No React from manifests: React pages stay in the build.
-2. **A tab with no section goes to Hub** (`src/catalog/sections.ts`). Only `arra` is affected, and Hub is
-   where the fleet's other tools already live. A key that is not built in makes a new section before Settings.
+2. **A tab with no section goes beside the Plugins page** (`src/catalog/sections.ts`, `nav-build.ts`), wherever the
+   Menu editor put that page; Settings when it is not in the menu. Only `arra` is affected: its one tab opens its own
+   settings. It went to Hub first, and that broke Hub: the Hub page drew its own tabs (Status, Topology, …) into the
+   header tray, so a second Hub tab gave the tray two owners, one row with two underlines (Nat, 2026-12-07). Hub's
+   tabs are now the hub plugin's menu entries (`/hub?tab=topology`, …) and only the menu fills the tray; a page's own
+   `tabs` show under its title only in apps without the section header. A key that is not built in makes a new
+   section before Settings.
 3. **Required: `search`, `knowledge`, `dashboard`, `admin`, `viz-data`.** Every other plugin, `planets` and
    `map3d` included, can be turned off. Without these five the Studio has no home, no search, no memory, no
    way back to the Plugins page, or no data for the four map views.
@@ -143,7 +148,7 @@ Lightest first.
    (`installed.ts`) and the saved switches and settings (settings row `plugin_state`) into one list
    (`resolve.ts`). `nav-build.ts` builds the header from it; the Menu editor's layout (`studio_nav`, now
    `{ v: 2, sections, hidden }`, tabs named `plugin:path`) sits on top. A menu saved before (an array) is read
-   as a menu sent by hand. The default header is the same 7 sections and 33 tabs as before
+   as a menu sent by hand. The default header has 7 sections and 40 tabs: the 33 from before plus Hub's own 7
    (`tests/build/studio-nav-default.test.ts`).
 2. **`viz-data`, `map3d`, `graph3d`** are core plugins; `map3d.mjs` and `graph3d.mjs` read `ctx.options`
    (spread, limit, spin, radius) and call `ctx.hooks.nodeColor`.

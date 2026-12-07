@@ -61,3 +61,16 @@ test('a saved tab whose plugin is gone, or a custom tab with a bad path, is drop
   const { rows } = buildNav(catalog(), layout);
   expect(rows.find((s) => s.key === 'x')?.rows.map((r) => r.id)).toEqual(['hub:/hub']);
 });
+
+test('a tab that names no section goes beside the Plugins page, wherever the layout put that page (not into Hub)', () => {
+  const arra = { name: 'arra', what: 'A plugin whose only page is its settings', tier: 'extra' as const, menu: [{ label: 'ARRA Oracle', path: '/plugins/arra' }] };
+  const withArra = resolveCatalog({ builtin: [...BUILTIN_PLUGINS, arra] });
+  expect(row(buildNav(withArra, null).rows, 'arra:/plugins/arra')).toMatchObject({ section: 'settings', marks: [] });
+  const layout: Layout = { sections: [{ key: 'plugins', label: 'Plugins', tabs: [{ id: 'admin:/plugins' }] }], hidden: [] };
+  const { rows, sections } = buildNav(withArra, layout);
+  expect(row(rows, 'arra:/plugins/arra')).toMatchObject({ section: 'plugins', marks: ['new'], manifest: { section: 'plugins' } });
+  expect(sections.find((s) => s.key === 'plugins')?.tabs.map((t) => t.label)).toEqual(['Plugins', 'ARRA Oracle']);
+  // Hub's tray is the hub plugin's own tabs only; the page no longer draws a second row into it.
+  expect(sections.find((s) => s.key === 'hub')?.tabs.map((t) => t.label))
+    .toEqual(['Status', 'Topology', 'Nodes', 'History', 'Search', 'Graph', 'Ontology', 'Invite']);
+});

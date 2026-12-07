@@ -56,7 +56,16 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Superseded', path: '/superseded' },
     { label: 'Handoff', path: '/handoff' },
   ] },
-  { key: 'hub', label: 'Hub', tabs: [{ label: 'Hub', path: '/hub' }] },
+  { key: 'hub', label: 'Hub', tabs: [
+    { label: 'Status', path: '/hub' },
+    { label: 'Topology', path: '/hub?tab=topology' },
+    { label: 'Nodes', path: '/hub?tab=nodes' },
+    { label: 'History', path: '/hub?tab=history' },
+    { label: 'Search', path: '/hub?tab=search' },
+    { label: 'Graph', path: '/hub?tab=graph' },
+    { label: 'Ontology', path: '/hub?tab=ontology' },
+    { label: 'Invite', path: '/hub?tab=invite' },
+  ] },
   { key: 'settings', label: 'Settings', tabs: [
     { label: 'Access', path: '/settings' },
     { label: 'Plugins', path: '/plugins' },

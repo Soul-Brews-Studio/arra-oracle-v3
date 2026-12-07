@@ -13,6 +13,12 @@ export function tabFromHash(hash: string): Tab {
   return (TABS as readonly string[]).includes(name) ? name as Tab : 'status';
 }
 
+/** The tab a /hub URL shows: `?tab=` (the header tray's links, src/catalog/builtin.ts HUB_TABS), else Status. */
+export function tabFromSearch(search: string): Tab {
+  const name = new URLSearchParams(search).get('tab') ?? '';
+  return (TABS as readonly string[]).includes(name) ? name as Tab : 'status';
+}
+
 /** 100.111.101.21 → 100.x.x.x; fd7a:115c:a1e0::1 → fd7a:x; anything else unchanged. */
 export function maskIp(ip: string | null | undefined): string {
   if (!ip) return '-';
