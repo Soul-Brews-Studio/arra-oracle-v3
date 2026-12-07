@@ -8,29 +8,45 @@ import type { Database } from 'bun:sqlite';
 import type { CountKind } from './count-worker.ts';
 
 type Entry<T> = { at: number; value: T; refreshing?: boolean };
-let worker: Worker | undefined, nextId = 0;
+type Lane = 'scan' | 'count';
+const workers = new Map<Lane, Worker>();
+let nextId = 0;
 const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+
+// A worker answers one message at a time. Scans that read a big column of every row get their own worker, so a quick
+// count never queues behind one: on a 524k-document index the concept scan took 56 s cold, and /api/stats waited
+// behind it until Bun closed the idle connection (2026-12-07).
+const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'exportSize']);
+export function laneFor(kind: CountKind): Lane {
+  return SCANS.has(kind) ? 'scan' : 'count';
+}
 
 export function workerAvailable(sqlite: Database): boolean {
   const path = sqlite.filename;
   return Boolean(path) && path !== ':memory:' && process.env.ORACLE_COUNT_WORKER !== '0';
 }
 
+function workerFor(lane: Lane): Worker {
+  let worker = workers.get(lane);
+  if (worker) return worker;
+  worker = new Worker(new URL('./count-worker.ts', import.meta.url).href);
+  worker.unref();
+  worker.onmessage = (event: MessageEvent<{ id: number; value?: unknown; error?: string }>) => {
+    const pending = waiting.get(event.data.id);
+    waiting.delete(event.data.id);
+    if (event.data.error === undefined) pending?.resolve(event.data.value);
+    else pending?.reject(new Error(event.data.error));
+  };
+  workers.set(lane, worker);
+  return worker;
+}
+
 export function countOnWorker<T>(kind: CountKind, sqlite: Database, tenantId?: string, arg?: unknown): Promise<T> {
-  if (!worker) {
-    worker = new Worker(new URL('./count-worker.ts', import.meta.url).href);
-    worker.unref();
-    worker.onmessage = (event: MessageEvent<{ id: number; value?: unknown; error?: string }>) => {
-      const pending = waiting.get(event.data.id);
-      waiting.delete(event.data.id);
-      if (event.data.error === undefined) pending?.resolve(event.data.value);
-      else pending?.reject(new Error(event.data.error));
-    };
-  }
+  const worker = workerFor(laneFor(kind));
   const id = ++nextId;
   return new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
-    worker!.postMessage({ id, kind, path: sqlite.filename, tenantId, arg });
+    worker.postMessage({ id, kind, path: sqlite.filename, tenantId, arg });
   });
 }
 

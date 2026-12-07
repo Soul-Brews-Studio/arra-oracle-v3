@@ -1,12 +1,13 @@
 import { t } from 'elysia';
 import { DB_PATH } from '../../config.ts';
-import { isDbLockError, sqlite } from '../../db/index.ts';
+import { isDbLockError } from '../../db/index.ts';
+import { documentInventory, spaceInventory } from '../../db/cached-inventory.ts';
+import type { DocumentInventory } from '../../db/document-inventory.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { readEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '../../vector/embedder-config.ts';
-import { handleStats } from '../../server/handlers.ts';
 import { handleVectorStats } from '../../server/vector-handlers.ts';
 import { createStatsCache, type StatsCache } from './stats-cache.ts';
-import { statsTenant, tenantStats } from './tenant-stats.ts';
+import { isIndexingNow, statsTenant } from './tenant-stats.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { parseSpace, type Space } from '../../arra/space.ts';
 import { currentVaultReport } from '../../vault/report.ts';
@@ -47,36 +48,22 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function totalDocs(stats: Record<string, unknown>): number {
-  const total = stats.total_docs ?? stats.total;
-  return typeof total === 'number' && Number.isFinite(total) ? total : 0;
+// The document fields, from counts the worker made (src/db/cached-inventory.ts). The two shapes are the ones
+// tenantStats() and handleStats() returned while they counted on the server thread: 0.3-10 s per call on a
+// 524k-document index, holding every other request (2026-12-07).
+function documentFields(inventory: DocumentInventory, tenantId: string | null) {
+  const indexing = isIndexingNow();
+  return tenantId
+    ? { total: inventory.total, total_docs: inventory.total, by_type: inventory.byType, indexing, tenant: { id: tenantId, scope: 'tenant_id' } }
+    : { total: inventory.total, by_type: inventory.byType, is_indexing: indexing, database: DB_PATH };
 }
 
-function ftsIndexedCount(): number {
-  const tenantId = statsTenant();
-  if (!tenantId) {
-    // the shadow table's row count, read from its c0 index, instead of walking every FTS row's text
-    return (sqlite.prepare('SELECT COUNT(*) AS count FROM oracle_fts_content').get() as { count: number }).count;
-  }
-  // Walk the tenant's documents by index and probe the FTS id index (0042); never scan oracle_fts.
-  // The old JOIN with COALESCE(tenant_id, 'default') read every FTS row and its text: 3-9 s on a
-  // 3.8 GB hub (328k docs), on the main thread, on every Studio page load. Now 5 ms for 2,630 docs.
-  // tenant_id is NOT NULL DEFAULT 'default' (schema.ts), so a plain = can use idx_documents_tenant.
-  return (sqlite.prepare(`
-    SELECT COUNT(*) AS count FROM oracle_documents d
-    WHERE d.tenant_id = ? AND EXISTS (SELECT 1 FROM oracle_fts_content c WHERE c.c0 = d.id)
-  `).get(tenantId) as { count: number }).count;
-}
-
-function readFtsHealth(total: number): { status: FtsStatus; indexed: number; missing: number; error?: string } {
-  try {
-    const indexed = ftsIndexedCount();
-    const missing = Math.max(0, total - indexed);
-    const status: FtsStatus = total === 0 ? 'empty' : indexed === 0 ? 'missing' : missing > 0 ? 'partial' : 'healthy';
-    return { status, indexed, missing };
-  } catch (error) {
-    return { status: 'unavailable', indexed: 0, missing: total, error: errorMessage(error) };
-  }
+function ftsHealth(inventory: DocumentInventory): { status: FtsStatus; indexed: number; missing: number; error?: string } {
+  const { total, ftsIndexed: indexed } = inventory;
+  if (indexed === null) return { status: 'unavailable', indexed: 0, missing: total, error: inventory.ftsError ?? 'unreadable' };
+  const missing = Math.max(0, total - indexed);
+  const status: FtsStatus = total === 0 ? 'empty' : indexed === 0 ? 'missing' : missing > 0 ? 'partial' : 'healthy';
+  return { status, indexed, missing };
 }
 
 function vectorStatus(stats: VectorStats): VectorStatus {
@@ -103,7 +90,7 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
     // the Overview cards showed every space's total whatever was picked.
     const space = parseSpaceOrNull((query as { space?: string })?.space);
     const all = await statsCached();
-    return space ? { ...all, ...spaceCounts(sqlite, space), space } : all;
+    return space ? { ...all, ...(await spaceInventory(space)), space } : all;
   }, {
     response: withEnvelope(statsResponseSchema()),
     detail: {
@@ -116,11 +103,13 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
 
   function statsCached(): Promise<any> { return cacheFor(currentTenantId() ?? 'default').get(async () => {
     try {
-      const stats = tenantStats() ?? handleStats(DB_PATH);
+      const tenantId = statsTenant();
+      const inventory = await documentInventory(tenantId);
+      const stats = documentFields(inventory, tenantId);
       const vault = currentVaultReport();
       const vaultRepo = vault.repo;
       const vaultFields = { vault_repo: vaultRepo, vault_path: vault.path, vault_state: vault.state };
-      const fts = readFtsHealth(totalDocs(stats));
+      const fts = ftsHealth(inventory);
       const embedder = await (options.embedderRuntime?.() ?? readEmbedderRuntimeStatus());
       const embedderFields = { embedder_provider: embedder.provider, ...(embedder.reason ? { vector_reason: embedder.reason } : {}) };
       try {
@@ -140,14 +129,4 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
 
 function parseSpaceOrNull(raw: string | undefined): Space | null {
   try { return parseSpace(raw); } catch { return null; }
-}
-
-/** total_docs + by_type for one space (same rule as sourceOf: hub:* origins vs everything else). */
-function spaceCounts(db: typeof sqlite, space: Space) {
-  const where = space === 'self' ? "(origin IS NULL OR origin NOT LIKE 'hub:%')" : 'origin = ?';
-  const rows = db.query(`SELECT type, count(*) AS n FROM oracle_documents WHERE superseded_by IS NULL AND ${where} GROUP BY type`)
-    .all(...(space === 'self' ? [] : [space])) as Array<{ type: string; n: number }>;
-  const by_type = Object.fromEntries(rows.map((r) => [r.type, r.n]));
-  const total = rows.reduce((t, r) => t + r.n, 0);
-  return { total, total_docs: total, by_type };
 }

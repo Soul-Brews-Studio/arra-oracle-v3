@@ -8,9 +8,14 @@ import { join } from 'path';
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 const savedMawUrl = process.env.MAW_JS_URL;
+const savedCountEnv = [process.env.ORACLE_COUNT_WORKER, process.env.ORACLE_DASHBOARD_CONCEPTS_TTL_MS] as const;
 const root = mkdtempSync(join(tmpdir(), 'feed-tenant-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
+// The summary's concept totals come from the count worker, and its first answer says `counting`. This file checks
+// which tenant's rows each total includes, so it counts inline and uncached (src/db/background-count.ts).
+process.env.ORACLE_COUNT_WORKER = '0';
+process.env.ORACLE_DASHBOARD_CONCEPTS_TTL_MS = '0';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-feed-a-${stamp}`;
@@ -86,6 +91,10 @@ afterAll(() => {
   else process.env.ORACLE_DB_PATH = savedDbPath;
   if (savedMawUrl === undefined) delete process.env.MAW_JS_URL;
   else process.env.MAW_JS_URL = savedMawUrl;
+  if (savedCountEnv[0] === undefined) delete process.env.ORACLE_COUNT_WORKER;
+  else process.env.ORACLE_COUNT_WORKER = savedCountEnv[0];
+  if (savedCountEnv[1] === undefined) delete process.env.ORACLE_DASHBOARD_CONCEPTS_TTL_MS;
+  else process.env.ORACLE_DASHBOARD_CONCEPTS_TTL_MS = savedCountEnv[1];
 });
 
 test('/api/feed stores and lists only selected tenant feed events', async () => {

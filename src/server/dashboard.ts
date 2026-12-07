@@ -10,6 +10,7 @@ import type { DashboardSummary, DashboardActivity, DashboardGrowth } from './typ
 import { activeTenantId } from '../middleware/tenant.ts';
 import { parseConceptList, safeIsoTime } from '../dashboard/normalize.ts';
 import { cachedDashboardConcepts } from '../dashboard/cached-concepts.ts';
+import { documentInventory } from '../db/cached-inventory.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -24,25 +25,12 @@ function scoped<T extends TenantTable>(table: T, condition?: SQL): SQL {
 /**
  * Dashboard summary - aggregated stats for the dashboard
  */
-export function handleDashboardSummary(): DashboardSummary {
-  // Document counts
-  const docScope = scoped(oracleDocuments);
-  const totalDocsQuery = db.select({ count: sql<number>`count(*)` }).from(oracleDocuments);
-  const totalDocsResult = (docScope ? totalDocsQuery.where(docScope) : totalDocsQuery).get();
-  const totalDocs = totalDocsResult?.count || 0;
-
-  const byTypeQuery = db.select({
-    type: oracleDocuments.type,
-    count: sql<number>`count(*)`
-  })
-    .from(oracleDocuments)
-    .$dynamic();
-  const byTypeResults = (docScope ? byTypeQuery.where(docScope) : byTypeQuery)
-    .groupBy(oracleDocuments.type)
-    .all();
-
-  // Concept totals read every document's concepts: counted on the worker, never here (src/dashboard/cached-concepts.ts).
-  const concepts = cachedDashboardConcepts(activeTenantId());
+export async function handleDashboardSummary(): Promise<DashboardSummary> {
+  // Document totals and concept totals walk every document of the tenant: both are counted on the worker, never
+  // here (src/db/cached-inventory.ts, src/dashboard/cached-concepts.ts).
+  const tenantId = activeTenantId();
+  const inventory = await documentInventory(tenantId);
+  const concepts = cachedDashboardConcepts(tenantId);
 
   // Activity counts (last 7 days)
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -66,25 +54,16 @@ export function handleDashboardSummary(): DashboardSummary {
     learnings7d = learnResult?.count || 0;
   } catch {}
 
-  // Health status
-  const lastIndexedQuery = db.select({ lastIndexed: sql<number | null>`max(${oracleDocuments.indexedAt})` }).from(oracleDocuments);
-  const lastIndexedResult = (docScope ? lastIndexedQuery.where(docScope) : lastIndexedQuery).get();
-
   return {
-    documents: {
-      total: totalDocs,
-      by_type: byTypeResults.reduce((acc, row) => ({ ...acc, [row.type]: row.count }), {})
-    },
+    documents: { total: inventory.total, by_type: inventory.byType },
     concepts,
     activity: {
       searches_7d: searches7d,
       learnings_7d: learnings7d
     },
     health: {
-      fts_status: totalDocs > 0 ? 'healthy' : 'empty',
-      last_indexed: lastIndexedResult?.lastIndexed
-        ? new Date(lastIndexedResult.lastIndexed).toISOString()
-        : null
+      fts_status: inventory.total > 0 ? 'healthy' : 'empty',
+      last_indexed: inventory.lastIndexed ? new Date(inventory.lastIndexed).toISOString() : null,
     }
   };
 }
