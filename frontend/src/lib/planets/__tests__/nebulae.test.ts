@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { buildNebulae, overlap } from '../nebulae';
+import { buildNebulae, MAX_NEBULAE, overlap } from '../nebulae';
 
 const center = (n: number) => ({ cx: n, cy: 0, cz: 0 });
 
@@ -79,5 +79,30 @@ describe('buildNebulae', () => {
     ]);
     const centers = new Map([['a', center(0)], ['b', center(10)]]);
     expect(buildNebulae(concepts, centers, { minShared: 2 }).length).toBe(1);
+  });
+});
+
+describe('buildNebulae cap', () => {
+  it('keeps only the strongest pairs, strongest first', () => {
+    const base = ['p', 'q', 'r'];
+    const concepts = new Map<string, Set<string>>();
+    const centers = new Map<string, { cx: number; cy: number; cz: number }>();
+    for (let i = 0; i < 30; i++) {
+      concepts.set(`c${i}`, new Set([...base, ...Array.from({ length: i }, (_, k) => `u${i}-${k}`)]));
+      centers.set(`c${i}`, center(i));
+    }
+    const all = buildNebulae(concepts, centers, { maxNebulae: 10_000 });
+    expect(all.length).toBe(435);
+    const top = buildNebulae(concepts, centers, { maxNebulae: 5 });
+    expect(top.length).toBe(5);
+    expect(top[0].strength).toBeGreaterThanOrEqual(top[4].strength);
+    expect(top[4].strength).toBeGreaterThanOrEqual(Math.max(...all.slice(5).map((n) => n.strength)));
+  });
+
+  it('caps at MAX_NEBULAE by default', () => {
+    const concepts = new Map<string, Set<string>>();
+    const centers = new Map<string, { cx: number; cy: number; cz: number }>();
+    for (let i = 0; i < 40; i++) { concepts.set(`c${i}`, new Set(['p', 'q', 'r'])); centers.set(`c${i}`, center(i)); }
+    expect(buildNebulae(concepts, centers).length).toBe(MAX_NEBULAE);
   });
 });

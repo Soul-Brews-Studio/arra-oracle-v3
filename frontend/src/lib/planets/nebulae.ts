@@ -10,7 +10,12 @@ export interface ClusterCenterLite {
 
 export interface NebulaOptions {
   minShared?: number;
+  /** Keep only the strongest pairs. Each nebula is its own particle cloud (1,200-3,200 points, one draw
+   *  call), so 413 clusters made 60,942 nebulae and froze the Planets page (2026-12-07). */
+  maxNebulae?: number;
 }
+
+export const MAX_NEBULAE = 120;
 
 export function buildNebulae(
   projectConcepts: Map<string, Set<string>>,
@@ -18,34 +23,39 @@ export function buildNebulae(
   options: NebulaOptions = {},
 ): NebulaMeta[] {
   const minShared = options.minShared ?? 3;
+  const maxNebulae = options.maxNebulae ?? MAX_NEBULAE;
   const keys = Array.from(projectConcepts.keys())
     .filter((k) => clusterCenters.has(k))
     .sort();
 
-  const out: NebulaMeta[] = [];
+  // Score every pair first (cheap), then build only the strongest ones.
+  const pairs: { a: string; b: string; jaccard: number }[] = [];
   for (let i = 0; i < keys.length; i++) {
+    const A = projectConcepts.get(keys[i]);
+    if (!A) continue;
     for (let j = i + 1; j < keys.length; j++) {
-      const a = keys[i];
-      const b = keys[j];
-      const A = projectConcepts.get(a);
-      const B = projectConcepts.get(b);
-      if (!A || !B) continue;
+      const B = projectConcepts.get(keys[j]);
+      if (!B) continue;
       const { shared, jaccard } = overlap(A, B);
-      if (shared < minShared) continue;
-      const ca = clusterCenters.get(a);
-      const cb = clusterCenters.get(b);
-      if (!ca || !cb) continue;
-      out.push({
-        id: `neb-${a}-${b}`,
-        clusterA: a,
-        clusterB: b,
-        cx: (ca.cx + cb.cx) / 2,
-        cy: (ca.cy + cb.cy) / 2,
-        cz: (ca.cz + cb.cz) / 2,
-        strength: jaccard,
-        color: conceptHueColor(sharedConcepts(A, B)),
-      });
+      if (shared >= minShared) pairs.push({ a: keys[i], b: keys[j], jaccard });
     }
+  }
+  pairs.sort((x, y) => y.jaccard - x.jaccard || (x.a + x.b).localeCompare(y.a + y.b));
+
+  const out: NebulaMeta[] = [];
+  for (const { a, b, jaccard } of pairs.slice(0, maxNebulae)) {
+    const ca = clusterCenters.get(a)!;
+    const cb = clusterCenters.get(b)!;
+    out.push({
+      id: `neb-${a}-${b}`,
+      clusterA: a,
+      clusterB: b,
+      cx: (ca.cx + cb.cx) / 2,
+      cy: (ca.cy + cb.cy) / 2,
+      cz: (ca.cz + cb.cz) / 2,
+      strength: jaccard,
+      color: conceptHueColor(sharedConcepts(projectConcepts.get(a)!, projectConcepts.get(b)!)),
+    });
   }
   return out;
 }
