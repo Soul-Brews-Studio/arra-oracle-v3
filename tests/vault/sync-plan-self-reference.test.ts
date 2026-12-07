@@ -1,8 +1,8 @@
 /**
  * A vault sync must refuse to sync a repository into itself (#2856).
  *
- * `vault_repo` holds a **ghq repo spec**, not a path, and `resolveVaultPath()` runs
- * `ghq list -p <spec>` to get a repository ROOT. So the natural-looking setting
+ * `vault_repo` holds a **ghq repo spec**, not a path, and `resolveVaultPath()` finds `<spec>`
+ * under the ghq root (`ghqFindLocal`) to get a repository ROOT. So the natural-looking setting
  * `vault_repo = "Soul-Brews-Studio/arra-oracle-v3"` — the shape you would reach for if you
  * decided this repo's own ψ/ were the canonical vault — resolves the vault to this very
  * checkout.
