@@ -85,12 +85,17 @@ export function countSpace(db: Database, space: string): SpaceCounts {
 }
 
 /** Distinct files per type (a type's count above is chunks: one file is many rows). 0.6 s on 530k documents, so it
- *  runs on the worker's scan lane (src/db/cached-inventory.ts filesByType). Nat 2026-12-07: "learning 400k vs retro
+ *  runs on the worker's count lane (the scan lane holds the 56 s concept scan after a restart) (src/db/cached-inventory.ts filesByType). Nat 2026-12-07: "learning 400k vs retro
  *  33k" was 56,200 files vs 2,151. */
 export function countFilesByType(db: Database, tenantId?: string): Record<string, number> {
-  const where = tenantId ? 'WHERE tenant_id = ?' : '';
-  const rows = db.query<{ type: string; n: number }, string[]>(
-    `SELECT type, COUNT(DISTINCT source_file) AS n FROM oracle_documents ${where} GROUP BY type`,
-  ).all(...(tenantId ? [tenantId] : []));
-  return Object.fromEntries(rows.map((row) => [row.type, row.n]));
+  // Per tenant, each on idx_documents_tenant_type_active_updated (0.6 s on 530k). Without a tenant the same GROUP BY
+  // had no index to use and took 15 s; across tenants the counts are summed (a file in two tenants counts twice).
+  const tenants = tenantId ? [tenantId]
+    : db.query<{ t: string }, []>('SELECT DISTINCT tenant_id AS t FROM oracle_documents').all().map((row) => row.t);
+  const out: Record<string, number> = {};
+  const perTenant = db.query<{ type: string; n: number }, [string]>(
+    'SELECT type, COUNT(DISTINCT source_file) AS n FROM oracle_documents WHERE tenant_id = ? GROUP BY type',
+  );
+  for (const t of tenants) for (const row of perTenant.all(t)) out[row.type] = (out[row.type] ?? 0) + row.n;
+  return out;
 }

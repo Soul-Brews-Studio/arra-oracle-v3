@@ -90,8 +90,9 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
     // ?space= (Studio space switcher, #3110): the document counts for that space only. Without it
     // the Overview cards showed every space's total whatever was picked.
     const space = parseSpaceOrNull((query as { space?: string })?.space);
-    const all = await statsCached();
-    return space ? { ...all, ...(await spaceInventory(space)), space } : all;
+    const [all, files] = await Promise.all([statsCached(), filesNow()]);
+    const withFiles = files ? { ...all, by_type_files: files } : all;
+    return space ? { ...withFiles, ...(await spaceInventory(space)), space } : withFiles;
   }, {
     response: withEnvelope(statsResponseSchema()),
     detail: {
@@ -102,15 +103,17 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
     },
   });
 
+  // Files per type, outside the stats cache so a cold first answer without them is not kept: once the count lane has
+  // counted (0.6 s), every answer carries them. A cold count never holds the cards back.
+  function filesNow(): Promise<Record<string, number> | undefined> {
+    return Promise.race([filesByType(statsTenant()).catch(() => undefined), Bun.sleep(150).then(() => undefined)]);
+  }
+
   function statsCached(): Promise<any> { return cacheFor(currentTenantId() ?? 'default').get(async () => {
     try {
       const tenantId = statsTenant();
-      // Files per type ride along when counted; a cold count (0.6 s, scan lane) does not hold the cards back.
-      const [inventory, files] = await Promise.all([
-        documentInventory(tenantId),
-        Promise.race([filesByType(tenantId).catch(() => undefined), Bun.sleep(250).then(() => undefined)]),
-      ]);
-      const stats = { ...documentFields(inventory, tenantId), ...(files ? { by_type_files: files } : {}) };
+      const inventory = await documentInventory(tenantId);
+      const stats = documentFields(inventory, tenantId);
       const vault = currentVaultReport();
       const vaultRepo = vault.repo;
       const vaultFields = { vault_repo: vaultRepo, vault_path: vault.path, vault_state: vault.state };

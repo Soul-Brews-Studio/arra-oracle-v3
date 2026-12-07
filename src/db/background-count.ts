@@ -16,7 +16,7 @@ const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (er
 // A worker answers one message at a time. Scans that read a big column of every row get their own worker, so a quick
 // count never queues behind one: on a 524k-document index the concept scan took 56 s cold, and /api/stats waited
 // behind it until Bun closed the idle connection (2026-12-07).
-const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'exportSize', 'filesByType']);
+const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'exportSize']);
 // The map3d globe has a lane of its own too: behind the 56 s concept scan, Planets got no answer before Bun closed
 // the connection at ~12 s (2026-12-07).
 export function laneFor(kind: CountKind): Lane {

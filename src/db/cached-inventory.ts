@@ -56,7 +56,7 @@ export function map3dBody(tenantId: string | null): Promise<string> {
   return cachedOnWorker<string>('map3dBody', tenantId ?? undefined, undefined, MAP3D_TTL_MS);
 }
 
-/** Distinct files per type for one tenant (null: the whole index), counted on the scan lane. */
+/** Distinct files per type for one tenant (null: the whole index), counted on the count lane. */
 export function filesByType(tenantId: string | null): Promise<Record<string, number>> {
   if (!workerAvailable(sqlite)) return Promise.resolve(countFilesByType(sqlite, tenantId ?? undefined));
   return cachedOnWorker<Record<string, number>>('filesByType', tenantId ?? undefined);
