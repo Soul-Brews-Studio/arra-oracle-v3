@@ -14,7 +14,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 
 const dbMod = await import('../index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { NEWEST_INDEXED_SQL } = await import('../document-inventory.ts');
+const { NEWEST_INDEXED_SQL, SOURCE_COUNTS_SQL, spaceCountsSql } = await import('../document-inventory.ts');
 const { laneFor } = await import('../background-count.ts');
 
 function plan(sql: string, ...args: string[]): string {
@@ -39,9 +39,19 @@ test('the newest indexed time across tenants reads that index alone', () => {
   expect(plan(NEWEST_INDEXED_SQL.all)).toContain('SCAN oracle_documents USING COVERING INDEX idx_documents_tenant_indexed');
 });
 
+// The header's space switcher asks on every page load. Reading the rows for their origin took 11.3 s cold, and Bun
+// closed the first request after a restart before the count came back (2026-12-07).
+test("the header's per-source counts read one covering index, never the document rows", () => {
+  expect(plan(SOURCE_COUNTS_SQL, 'default')).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=? AND tenant_id=?)');
+});
+
+test("this machine's space counts read the same index", () => {
+  expect(plan(spaceCountsSql('self'))).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=?)');
+});
+
 // A worker answers one message at a time: a quick count queued behind the 56 s concept scan made /api/stats wait
 // until Bun closed the idle connection.
 test('the counts behind /api/stats and the summary never share a worker with a scan', () => {
-  for (const kind of ['documentInventory', 'spaceCounts', 'documentStats'] as const) expect(laneFor(kind)).toBe('count');
+  for (const kind of ['documentInventory', 'spaceCounts', 'sourceCounts', 'documentStats'] as const) expect(laneFor(kind)).toBe('count');
   for (const kind of ['dashboardConcepts', 'entityCoverage', 'exportSize'] as const) expect(laneFor(kind)).toBe('scan');
 });

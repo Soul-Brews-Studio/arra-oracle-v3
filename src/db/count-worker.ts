@@ -5,7 +5,7 @@ import { Database } from 'bun:sqlite';
 import { countEntityCoverage } from '../search/entity-coverage-count.ts';
 import { countDashboardConcepts } from '../dashboard/concept-counts.ts';
 import { countDocumentStats } from './document-stats.ts';
-import { countDocumentInventory, countSpace } from './document-inventory.ts';
+import { countDocsBySource, countDocumentInventory, countSpace } from './document-inventory.ts';
 import { measureExportSize } from './export-size.ts';
 
 declare const self: Worker;
@@ -18,6 +18,8 @@ const COUNTS = {
   documentInventory: (db: Database, tenantId?: string) => countDocumentInventory(db, tenantId),
   // arg: the Studio space of GET /api/stats?space= (`self` or `hub:<name>`).
   spaceCounts: (db: Database, _tenantId?: string, arg?: unknown) => countSpace(db, String(arg)),
+  // GET /api/arra/spaces: live documents per source for one tenant.
+  sourceCounts: (db: Database, tenantId?: string) => countDocsBySource(db, tenantId ?? 'default'),
   // arg: the per-table queries built by src/routes/export/stats.ts.
   exportSize: (db: Database, _tenantId?: string, arg?: unknown) =>
     measureExportSize((query) => db.query(query).get(), arg as string[]),

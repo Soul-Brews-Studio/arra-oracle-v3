@@ -330,6 +330,13 @@
       "when": 1796630000000,
       "tag": "0046_documents_tenant_indexed_index",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796640000000,
+      "tag": "0047_documents_live_origin_index",
+      "breakpoints": true
     }
   ]
 }

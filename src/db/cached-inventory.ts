@@ -6,7 +6,7 @@
 import { sqlite } from './index.ts';
 import { countOnWorker, workerAvailable } from './background-count.ts';
 import type { CountKind } from './count-worker.ts';
-import { countDocumentInventory, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
+import { countDocsBySource, countDocumentInventory, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
 
 const TTL_MS = Number(process.env.ORACLE_INVENTORY_TTL_MS ?? 30_000);
 type Entry = { at: number; value?: unknown; next?: Promise<unknown> };
@@ -38,4 +38,10 @@ export function documentInventory(tenantId: string | null): Promise<DocumentInve
 export function spaceInventory(space: string): Promise<SpaceCounts> {
   if (!workerAvailable(sqlite)) return Promise.resolve(countSpace(sqlite, space));
   return cachedOnWorker<SpaceCounts>('spaceCounts', undefined, space);
+}
+
+/** Live documents per source (`self`, `hub:<name>`) for one tenant: the Studio header's space switcher. */
+export function sourceInventory(tenantId: string): Promise<Record<string, number>> {
+  if (!workerAvailable(sqlite)) return Promise.resolve(countDocsBySource(sqlite, tenantId));
+  return cachedOnWorker<Record<string, number>>('sourceCounts', tenantId);
 }

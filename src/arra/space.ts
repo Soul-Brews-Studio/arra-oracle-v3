@@ -30,9 +30,11 @@ export function filterBySpace<T extends { id?: string }>(sqlite: Database, rows:
   return rows.filter((r) => r.id && origin.has(r.id) && sourceOf(origin.get(r.id)) === space);
 }
 
-/** Every space this arra can show: itself, the hub it owns (if any), and each hub it joined. */
-export function listSpaces(sqlite: Database, dir?: string): SpaceInfo[] {
-  const counts = docCountsBySource(sqlite);
+/**
+ * Every space this arra can show: itself, the hub it owns (if any), and each hub it joined. `counts` defaults to a
+ * count on this thread; GET /api/arra/spaces passes the count worker's (src/db/cached-inventory.ts).
+ */
+export function listSpaces(sqlite: Database, dir?: string, counts: Record<string, number> = docCountsBySource(sqlite)): SpaceInfo[] {
   const config = readConfig(dir);
   const ownVault = config?.hub ? `hub:${config.vaults[0]?.name ?? ''}` : null;
   const spaces: SpaceInfo[] = [{ id: SELF, label: 'This machine', docs: counts[SELF] ?? 0, role: 'self' }];

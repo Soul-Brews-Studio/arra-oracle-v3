@@ -5,10 +5,10 @@ import { mkdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-// GET /api/stats and the dashboard summary must not count documents on the server's own connection. Those counts
-// walk every document; on a 524k-document index they held the one server thread for 0.3-10 s per call, and every
-// other request waited (2026-12-07). Here the server connection throws on any document count, so the totals in the
-// answers can only have come from the count worker's connection.
+// GET /api/stats, the dashboard summary and GET /api/arra/spaces must not count documents on the server's own
+// connection. Those counts walk every document; on a 524k-document index they held the one server thread for 0.3-10 s
+// per call, and every other request waited (2026-12-07). Here the server connection throws on any document count, so
+// the totals in the answers can only have come from the count worker's connection.
 const saved = { dir: process.env.ORACLE_DATA_DIR, db: process.env.ORACLE_DB_PATH, worker: process.env.ORACLE_COUNT_WORKER };
 const root = join(tmpdir(), `arra-off-thread-${Date.now()}-${Math.random().toString(16).slice(2)}`);
 const dbPath = join(root, 'oracle.db');
@@ -22,6 +22,7 @@ dbMod.resetDefaultDatabaseForTests(dbPath);
 const tenantMod = await import('../../../src/middleware/tenant.ts');
 const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
 const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
+const { default: spacesRoute } = await import('../../../src/routes/arra/spaces.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const now = Date.now();
@@ -83,4 +84,13 @@ test('GET /api/dashboard/summary carries document totals counted by the worker',
   expect(response.status).toBe(200);
   expect(body.documents).toEqual({ total: 3, by_type: { learning: 2, retro: 1 } });
   expect(body.health.last_indexed).toBe(new Date(now).toISOString());
+});
+
+// The header's space switcher asks on every page load; its 1-3 s count made the header's 2 s ping time out.
+test('GET /api/arra/spaces carries per-space document counts from the worker', async () => {
+  const response = await new Elysia().use(spacesRoute).handle(new Request('http://local/api/arra/spaces'));
+  const body = await response.json() as { ok: boolean; spaces: Array<{ id: string; docs: number }> };
+  expect(response.status).toBe(200);
+  expect(body.ok).toBe(true);
+  expect(body.spaces[0]).toMatchObject({ id: 'self', docs: 3 });
 });

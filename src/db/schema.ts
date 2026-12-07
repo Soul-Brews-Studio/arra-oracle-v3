@@ -39,6 +39,8 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   index('idx_documents_tenant_created').on(table.tenantId, table.createdAt),
   // The newest indexed_at per tenant, and across tenants (migration 0046, src/db/document-inventory.ts).
   index('idx_documents_tenant_indexed').on(table.tenantId, table.indexedAt),
+  // Live documents per source and per space read this index alone (migration 0047, src/db/document-inventory.ts).
+  index('idx_documents_live_tenant_origin_type').on(table.supersededBy, table.tenantId, table.origin, table.type),
 ]);
 export const oracleFts = sqliteTable('oracle_fts', { id: text('id'), content: text('content'), concepts: text('concepts') });
 /** Original text of FTS rows whose Thai was word-segmented for indexing (src/search/fts-write.ts). */

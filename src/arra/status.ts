@@ -12,6 +12,7 @@ import { resolveEmbeddingModel, resolveEmbeddingProviderSelection } from '../vec
 import { headSha, isDirty } from './git.ts';
 import { dataDir, isExpired, publicHub, readConfig, readHubs, readHubState } from './state.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { countDocsBySource } from '../db/document-inventory.ts';
 
 export const SELF = 'self';
 
@@ -26,14 +27,12 @@ export function embedderInfo() {
   return { provider: sel.provider, model, url: process.env.ORACLE_EMBEDDER_URL?.trim() || null };
 }
 
-/** Docs per source for ONE tenant (the request's, else default): other oracles hosted here are not "self". */
+/**
+ * Docs per source for ONE tenant (the request's, else default): other oracles hosted here are not "self". This walks
+ * every live document: GET /api/arra/spaces reads it from the count worker instead (src/db/cached-inventory.ts).
+ */
 export function docCountsBySource(sqlite: Database, tenantId: string = currentTenantId() ?? 'default'): Record<string, number> {
-  const rows = sqlite.query(
-    `SELECT CASE WHEN origin LIKE 'hub:%' THEN origin ELSE 'self' END AS source, count(*) AS n
-       FROM oracle_documents WHERE superseded_by IS NULL AND COALESCE(tenant_id, 'default') = ?
-      GROUP BY source ORDER BY source`,
-  ).all(tenantId) as Array<{ source: string; n: number }>;
-  return Object.fromEntries(rows.map((r) => [r.source, r.n]));
+  return countDocsBySource(sqlite, tenantId);
 }
 
 export function listSnapshots(dir = dataDir()): Array<{ file: string; bytes: number }> {
