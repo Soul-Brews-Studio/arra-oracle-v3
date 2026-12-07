@@ -31,7 +31,23 @@ export interface PluginHost {
   config: { get(): Promise<Record<string, unknown>>; set(values: Record<string, unknown>): Promise<unknown> };
   menu: { get(): Promise<unknown>; set(sections: unknown[]): Promise<unknown> };
   live: { stats(since: number): Promise<{ searches: number; learnings: number; since: number } | null> };
+  /** A named dataset the host fetches and shares across plugins (cached 60 s): see DATASETS. */
+  data<T = unknown>(name: DatasetName, params?: Record<string, string>): Promise<T>;
 }
+
+/**
+ * Data the host sends in by name, so a plugin asks for "map3d", not for an endpoint (Nat 2026-12-07: "host send
+ * data in the brain plugin"). One fetch serves every plugin that asks within 60 s (Map, Brain, Map 3D share map3d).
+ */
+export const DATASETS = {
+  map3d: '/api/map3d',
+  oracles: '/api/oracles',
+  stats: '/api/stats',
+  metrics: '/api/metrics',
+  search: '/api/v1/search',
+} as const;
+export type DatasetName = keyof typeof DATASETS;
+const shared = new Map<string, { at: number; value: Promise<unknown> }>();
 
 /** The tray (third header row) folds away while a scene asks, and comes back when it unmounts. */
 export function setSubnav(mode: SubnavMode) {
@@ -41,9 +57,11 @@ export function setSubnav(mode: SubnavMode) {
 
 export function createHost(plugin: string, slots: { setTitle: (t: SceneTitle) => void; controls: HTMLElement | null }): PluginHost {
   const fetchJson = async <T,>(path: string, init?: RequestInit): Promise<T> => {
-    const res = await fetch(apiUrl(path), { ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
+    // content-type only with a body: a bare GET stays a simple request, as the plugin's own fetch was (no preflight)
+    const headers = init?.body ? { 'content-type': 'application/json', ...(init.headers ?? {}) } : init?.headers;
+    const res = await fetch(apiUrl(path), { ...init, headers });
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((body as { error?: string } | null)?.error ?? `${path}: HTTP ${res.status}`);
+    if (!res.ok) throw new Error((body as { error?: string } | null)?.error ?? `${init?.method ?? 'GET'} ${path}: HTTP ${res.status}`);
     return ((body as { data?: T } | null)?.data ?? body) as T;
   };
   const post = (path: string, body: unknown) => fetchJson(path, { method: 'POST', body: JSON.stringify(body) });
@@ -66,5 +84,14 @@ export function createHost(plugin: string, slots: { setTitle: (t: SceneTitle) =>
     },
     menu: { get: () => fetchJson('/api/menu/nav'), set: (sections) => post('/api/menu/nav', { sections }) },
     live: { stats: async (since) => (await liveSocket()?.stats(since)) ?? null },
+    data: <T,>(name: DatasetName, params?: Record<string, string>) => {
+      const path = `${DATASETS[name]}${params ? `?${new URLSearchParams(params)}` : ''}`;
+      const hit = shared.get(path);
+      if (hit && Date.now() - hit.at < 60_000) return hit.value as Promise<T>;
+      const value = fetchJson<T>(path);
+      shared.set(path, { at: Date.now(), value });
+      value.catch(() => shared.delete(path));   // a failed fetch is not remembered
+      return value;
+    },
   };
 }

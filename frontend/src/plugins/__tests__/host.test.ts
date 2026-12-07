@@ -36,3 +36,24 @@ test('menu.set posts the whole menu to /api/menu/nav; a refused change rejects w
   globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'sections[0].tabs[0].path must start with /' }), { status: 400 })) as unknown as typeof fetch;
   await expect(host().menu.set([{ key: 'x', label: 'X', tabs: [{ label: 'a', path: 'nope' }] }])).rejects.toThrow('must start with /');
 });
+
+test('data(name) is one fetch shared by every plugin that asks within a minute; a failure is not remembered', async () => {
+  let n = 0;
+  globalThis.fetch = (async () => { n++; return reply({ total: 1, documents: [] }); }) as unknown as typeof fetch;
+  const a = createHost('brain-view', { setTitle: () => {}, controls: null }), b = createHost('map3d', { setTitle: () => {}, controls: null });
+  await Promise.all([a.data('map3d'), b.data('map3d'), a.data('map3d')]);
+  expect(n).toBe(1);
+  globalThis.fetch = (async () => new Response('{}', { status: 503 })) as unknown as typeof fetch;
+  await expect(a.data('oracles')).rejects.toThrow('GET /api/oracles: HTTP 503');
+  globalThis.fetch = (async () => reply({ projects: [] })) as unknown as typeof fetch;
+  expect(await a.data('oracles')).toEqual({ projects: [] });
+});
+
+test('a GET carries no content-type (a simple request, no CORS preflight, as a plugin\'s own fetch); a POST does', async () => {
+  const seen: Array<Record<string, string> | undefined> = [];
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => { seen.push(init?.headers as Record<string, string> | undefined); return reply({ ok: true }); }) as unknown as typeof fetch;
+  await host().fetchJson('/api/oracles');
+  await host().config.set({ app: 'office' });
+  expect(seen[0]?.['content-type']).toBeUndefined();
+  expect(seen[1]?.['content-type']).toBe('application/json');
+});
