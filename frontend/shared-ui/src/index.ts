@@ -76,3 +76,4 @@ export { cached, cacheBus, localStore, idbStore } from './cache';
 export type { CacheEntry, CachePolicy, InvalidationEvent, CacheStore } from './cache';
 
 export { askHost } from './components/AppHeader/HostPicker';
+export { UI } from './ui-classes';
