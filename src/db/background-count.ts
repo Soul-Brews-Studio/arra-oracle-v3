@@ -8,7 +8,7 @@ import type { Database } from 'bun:sqlite';
 import type { CountKind } from './count-worker.ts';
 
 type Entry<T> = { at: number; value: T; refreshing?: boolean };
-type Lane = 'scan' | 'count';
+type Lane = 'scan' | 'count' | 'map3d';
 const workers = new Map<Lane, Worker>();
 let nextId = 0;
 const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
@@ -17,7 +17,10 @@ const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (er
 // count never queues behind one: on a 524k-document index the concept scan took 56 s cold, and /api/stats waited
 // behind it until Bun closed the idle connection (2026-12-07).
 const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'exportSize']);
+// The map3d globe has a lane of its own too: behind the 56 s concept scan, Planets got no answer before Bun closed
+// the connection at ~12 s (2026-12-07).
 export function laneFor(kind: CountKind): Lane {
+  if (kind === 'map3dBody') return 'map3d';
   return SCANS.has(kind) ? 'scan' : 'count';
 }
 

@@ -28,12 +28,21 @@ const EMPTY_ORACLES = {
   total_identities: 0,
 };
 
+type Built = { documents: MapDocument[]; clusters: ClusterMeta[]; nebulae: NebulaMeta[]; stats: Stats | null };
+
+// The last built scene per model, kept for the life of the tab. Coming back to Planets (another tab, Back) used to
+// read 52 MB of map JSON again and rebuild 413 clusters over 50,000 documents before drawing anything: seconds of
+// black canvas (Nat, 2026-12-07). Now it draws the kept scene at once; reload() still fetches fresh.
+const built = new Map<string, Built>();
+const keyOf = (model?: string) => model ?? 'default';
+
 export function usePlanetsData(initialModel?: string): UsePlanetsData {
-  const [documents, setDocuments] = useState<MapDocument[]>([]);
-  const [clusters, setClusters] = useState<ClusterMeta[]>([]);
-  const [nebulae, setNebulae] = useState<NebulaMeta[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const kept = built.get(keyOf(initialModel));
+  const [documents, setDocuments] = useState<MapDocument[]>(kept?.documents ?? []);
+  const [clusters, setClusters] = useState<ClusterMeta[]>(kept?.clusters ?? []);
+  const [nebulae, setNebulae] = useState<NebulaMeta[]>(kept?.nebulae ?? []);
+  const [stats, setStats] = useState<Stats | null>(kept?.stats ?? null);
+  const [loading, setLoading] = useState(!kept);
   const [error, setError] = useState<string | null>(null);
   const [model, setModel] = useState<string | undefined>(initialModel);
   const [tick, setTick] = useState(0);
@@ -43,6 +52,15 @@ export function usePlanetsData(initialModel?: string): UsePlanetsData {
 
   useEffect(() => {
     const id = ++reqId.current;
+    const have = built.get(keyOf(model));
+    if (have && tick === 0) {
+      setDocuments(have.documents);
+      setClusters(have.clusters);
+      setNebulae(have.nebulae);
+      setStats(have.stats);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -69,6 +87,7 @@ export function usePlanetsData(initialModel?: string): UsePlanetsData {
           oracles.projects,
           statsResp ?? undefined,
         );
+        built.set(keyOf(model), { documents: graph.documents, clusters: graph.clusters, nebulae: graph.nebulae, stats: statsResp });
         setDocuments(graph.documents);
         setClusters(graph.clusters);
         setNebulae(graph.nebulae);

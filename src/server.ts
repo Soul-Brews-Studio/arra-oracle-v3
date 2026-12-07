@@ -142,8 +142,13 @@ function assertRouteModule(mod: unknown, index: number): asserts mod is RouteMod
   }
 }
 
+// Bun closes a connection that sends nothing for 10 s by default. Slow answers wait on a worker instead of blocking
+// the thread (src/db/background-count.ts), and a cold one can wait longer than that: right after a restart /api/stats
+// and /api/map3d came back as "000 after 12 s" while the thread was idle (2026-12-07). 120 s lets them finish.
+export const SERVER_IDLE_TIMEOUT_S = 120;
+
 export async function startServer(options: StartServerOptions = {}): Promise<ReturnType<typeof Bun.serve>> {
-  return Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname() });
+  return Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname(), idleTimeout: SERVER_IDLE_TIMEOUT_S });
 }
 
 export async function createStartedApp(options: StartServerOptions = {}): Promise<ServerSpec> {
