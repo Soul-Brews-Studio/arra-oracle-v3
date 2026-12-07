@@ -17,7 +17,7 @@ const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (er
 // count never queues behind one: on a 524k-document index the concept scan took 56 s cold, and /api/stats waited
 // behind it until Bun closed the idle connection (2026-12-07).
 // tableRows (the Export page's rows per table) counts 6 M entity links and 3 M audit rows: a scan, not a quick count.
-const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'exportSize', 'tableRows']);
+const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'exportSize', 'tableRows', 'oracleActivity']);
 // The map3d globe has a lane of its own too: behind the 56 s concept scan, Planets got no answer before Bun closed
 // the connection at ~12 s (2026-12-07).
 export function laneFor(kind: CountKind): Lane {

@@ -8,6 +8,8 @@ import { countDocumentStats } from './document-stats.ts';
 import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace } from './document-inventory.ts';
 import { countTableRows, measureExportSize } from './export-size.ts';
 import { buildMap3dBody } from './map3d-body.ts';
+import { countFtsRows } from './fts-counts-core.ts';
+import { readOracleActivity } from './oracle-activity.ts';
 
 declare const self: Worker;
 const COUNTS = {
@@ -31,6 +33,10 @@ const COUNTS = {
   filesByType: (db: Database, tenantId?: string) => countFilesByType(db, tenantId),
   // GET /api/map3d: the globe's JSON text (src/db/map3d-body.ts).
   map3dBody: (db: Database, tenantId?: string) => buildMap3dBody(db, tenantId),
+  // GET /api/health's FTS line (src/db/fts-counts.ts).
+  ftsCounts: (db: Database) => countFtsRows(db),
+  // arg: the window in hours. GET /api/oracles (src/db/oracle-activity.ts): groups every document by project.
+  oracleActivity: (db: Database, tenantId?: string, arg?: unknown) => readOracleActivity(db, tenantId, Number(arg)),
 } as const;
 export type CountKind = keyof typeof COUNTS;
 const connections = new Map<string, Database>();

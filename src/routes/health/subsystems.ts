@@ -1,5 +1,6 @@
 import { DB_PATH } from '../../config.ts';
 import { sqlite } from '../../db/index.ts';
+import { cachedFtsCounts } from '../../db/fts-counts.ts';
 import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '../../vector/embedder-config.ts';
 import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '../../vector/provider-detection.ts';
 import { cachedEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
@@ -87,13 +88,19 @@ function backendSubsystem(uptimeSeconds: number): HealthSubsystem {
   };
 }
 
+// The write probe takes SQLite's write lock: behind an indexer's write it waits out busy_timeout on the server
+// thread. A healthy answer is kept 30 s, so the Studio's poll does not queue there every time.
+let lastWritable = 0;
+
 function databaseSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('database writable', dbStatus.error, { path: DB_PATH });
+  if (Date.now() - lastWritable < 30_000) return healthy('database writable', `SQLite connected and writable at ${DB_PATH}`, { path: DB_PATH, writable: true });
   try {
     sqlite.exec('SAVEPOINT oracle_health_write');
     sqlite.prepare("UPDATE settings SET updated_at = updated_at WHERE key = '__oracle_health_probe__'").run();
     sqlite.exec('ROLLBACK TO oracle_health_write');
     sqlite.exec('RELEASE oracle_health_write');
+    lastWritable = Date.now();
     return healthy('database writable', `SQLite connected and writable at ${DB_PATH}`, { path: DB_PATH, writable: true });
   } catch (error) {
     try { sqlite.exec('ROLLBACK TO oracle_health_write'); sqlite.exec('RELEASE oracle_health_write'); } catch {}
@@ -104,10 +111,9 @@ function databaseSubsystem(dbStatus: DbStatus): HealthSubsystem {
 function ftsSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('FTS healthy', 'database is unavailable');
   try {
-    const docs = count('oracle_documents');
-    // the FTS shadow table's rows (c0 index, 0042); COUNT(*) FROM oracle_fts walked every row's text:
-    // ~5 s per health call on a 3.8 GB hub, past the Studio's 5 s "server busy" limit.
-    const indexed = count('oracle_fts_content');
+    // counted on the worker, kept a minute (src/db/fts-counts.ts): 9.5 s on the server thread on a cold start.
+    const { documents: docs, indexed, counting } = cachedFtsCounts();
+    if (counting) return healthy('FTS healthy', 'FTS counts: first count since start still running', { counting: true });
     const missing = Math.max(0, docs - indexed);
     const status = docs > 0 && indexed === 0 ? 'degraded' : 'healthy';
     return {
@@ -203,10 +209,6 @@ function pluginSubsystem(status: 'ok' | 'degraded', count: number): HealthSubsys
 
 function vectorDocCount(vector?: VectorBackendHealth): number {
   return (vector?.engines ?? []).reduce((sum, engine) => sum + Math.max(0, Number(engine.count ?? 0)), 0);
-}
-
-function count(table: string): number {
-  return (sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number }).count;
 }
 
 function healthy(label: string, detail: string, data?: Record<string, unknown>): HealthSubsystem {

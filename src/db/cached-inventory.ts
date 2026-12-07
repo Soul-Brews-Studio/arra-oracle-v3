@@ -7,6 +7,7 @@ import { sqlite } from './index.ts';
 import { countOnWorker, workerAvailable } from './background-count.ts';
 import type { CountKind } from './count-worker.ts';
 import { buildMap3dBody } from './map3d-body.ts';
+import { readOracleActivity, type OracleActivity } from './oracle-activity.ts';
 import { countTableRows } from './export-size.ts';
 import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
 
@@ -69,4 +70,10 @@ export function filesByType(tenantId: string | null): Promise<Record<string, num
 export function tableRowCounts(queries: Array<[string, string]>): Promise<Record<string, number>> {
   if (!workerAvailable(sqlite)) return Promise.resolve(countTableRows((query) => sqlite.query(query).get(), queries));
   return cachedOnWorker<Record<string, number>>('tableRows', undefined, JSON.stringify(queries), 5 * 60_000);
+}
+
+/** GET /api/oracles' identities and projects for one tenant and window, on the scan lane, kept a minute. */
+export function oracleActivity(tenantId: string | null, hours: number): Promise<OracleActivity> {
+  if (!workerAvailable(sqlite)) return Promise.resolve(readOracleActivity(sqlite, tenantId ?? undefined, hours));
+  return cachedOnWorker<OracleActivity>('oracleActivity', tenantId ?? undefined, String(hours), 60_000);
 }
