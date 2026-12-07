@@ -44,7 +44,7 @@ export function ToolsConfigPage() {
   }, []);
 
   return (
-    <PageShell width="reading">
+    <PageShell width="wide">
       <PageHeader
         title="Tools config"
         subtitle={config ? `${servedSummary(config)} · changes apply without a restart (the config file is watched)` : 'Which MCP tools this oracle serves'}

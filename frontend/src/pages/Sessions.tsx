@@ -102,7 +102,7 @@ export function Sessions() {
     const empty = threads.length === 0 && learnings.length === 0 && traces.length === 0;
 
     return (
-      <PageShell width="reading">
+      <PageShell width="wide">
         <div>
           <button
             onClick={() => navigate('/sessions')}
@@ -200,7 +200,7 @@ export function Sessions() {
   }
 
   return (
-    <PageShell width="reading">
+    <PageShell width="wide">
       <div>
         <PageHeader title="Sessions" subtitle={`${sessions.length} recent`} />
 

@@ -34,20 +34,26 @@ export function PageHeader({ title, subtitle, actions, className = '', sectionTa
   const tab = useCurrentTab();
   const shown = slot && tab ? tab.label : title;
   const inlineTabs = slot ? null : tabs ?? (sectionTabs ? <SectionTabs /> : null);
+  // With the section header there is no tab row under the title, so actions sit on the title row, right-aligned
+  // (grid review 2026-12-07: a lone Reload on its own row pushed MCP tools / Tools config content 72px down).
+  const actionsBeside = !inlineTabs && !!actions;
   return (
     <>
-      <header className={`${inlineTabs || actions ? 'mb-4' : 'mb-8'} min-w-0 ${className}`} data-page-title>
-        <h1 className="truncate text-[26px] md:text-[32px] leading-tight font-bold text-text-primary">{shown}</h1>
-        <p
-          className="mt-2 h-6 truncate text-base leading-6 text-text-secondary [&_*]:!inline [&_*]:!m-0 [&_*]:ml-2"
-          title={typeof subtitle === 'string' ? subtitle : undefined}
-        >
-          {subtitle ?? ' '}
-        </p>
+      <header className={`${inlineTabs ? 'mb-4' : 'mb-8'} flex min-w-0 items-start justify-between gap-6 ${className}`} data-page-title>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[26px] md:text-[32px] leading-tight font-bold text-text-primary">{shown}</h1>
+          <p
+            className="mt-2 h-6 truncate text-base leading-6 text-text-secondary [&_*]:!inline [&_*]:!m-0 [&_*]:ml-2"
+            title={typeof subtitle === 'string' ? subtitle : undefined}
+          >
+            {subtitle ?? ' '}
+          </p>
+        </div>
+        {actionsBeside && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pt-1" data-page-actions>{actions}</div>}
       </header>
-      {(inlineTabs || actions) && (
+      {inlineTabs && (
         <div className="mb-8 flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3" data-page-tabs>
-          {inlineTabs ?? <span />}
+          {inlineTabs}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}

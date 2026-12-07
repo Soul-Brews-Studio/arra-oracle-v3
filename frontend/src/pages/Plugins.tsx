@@ -82,7 +82,7 @@ export function Plugins() {
   }
 
   return (
-    <PageShell width="reading">
+    <PageShell width="wide">
       <PageHeader title="Plugins" subtitle={catalog ? `${all.length} plugins, ${on} on, ${all.length - on} off` : 'Loading…'} />
       <p className="mb-6 text-sm text-text-secondary">
         Every page, header tab and server feature belongs to a plugin. A plugin that is off takes its tabs and pages with it.

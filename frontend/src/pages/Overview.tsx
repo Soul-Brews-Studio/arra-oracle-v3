@@ -74,7 +74,7 @@ export function Overview() {
   }
 
   return (
-    <PageShell width="reading">
+    <PageShell width="wide">
       <style>{wisdomAnimationStyle}</style>
 
       <PageHeader title="Oracle Overview" subtitle="Your knowledge base at a glance" />

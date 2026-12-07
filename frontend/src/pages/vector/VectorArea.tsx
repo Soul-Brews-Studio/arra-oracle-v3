@@ -19,7 +19,7 @@ export function VectorArea() {
   return (
     <PageShell width="wide">
       <PageHeader title="Vector" subtitle={vectorSubtitle(pathname)} />
-      <nav aria-label="Vector views" className="-mt-4 mb-8 border-b border-border">
+      <nav aria-label="Vector views" className="mb-8 border-b border-border">
         <div role="tablist" aria-label="Vector views" className="flex gap-6 overflow-x-auto overflow-y-hidden">
           {VECTOR_TABS.map((t) => {
             const on = t.key === active;

@@ -13,13 +13,13 @@ function ToolCard({ tool }: { tool: McpTool }) {
     <AppLink
       to={mcpToolPath(tool.name)}
       aria-label={`Open schema detail for ${tool.name}`}
-      className="block rounded-xl border border-border bg-bg-card px-5 py-4 no-underline transition-colors hover:border-border-hover"
+      className="block px-4 py-3 no-underline transition-colors hover:bg-white/[0.03]"
     >
-      <div className="mb-1.5 flex flex-wrap items-center gap-3">
+      <div className="mb-1 flex flex-wrap items-center gap-2.5">
         <span className="break-all font-mono text-sm font-bold text-white">{tool.name}</span>
         <ToolBadges tool={tool} />
       </div>
-      <p className="line-clamp-2 font-mono text-xs text-white/50">{tool.description || 'No description supplied.'}</p>
+      <p className="line-clamp-2 text-sm text-text-secondary">{tool.description || 'No description supplied.'}</p>
     </AppLink>
   );
 }
@@ -48,7 +48,7 @@ export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; init
     : 'Live tool schemas from /api/mcp/tools';
 
   return (
-    <PageShell width="reading">
+    <PageShell width="wide">
       <PageHeader
         title="MCP Tools"
         subtitle={subtitle}
@@ -91,7 +91,8 @@ export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; init
       {state === 'ready' && visible.length > 0 && (
         <>
           <p className="mb-3 font-mono text-xs text-text-muted" aria-live="polite">{visible.length}/{tools.length} shown</p>
-          <div role="list" aria-label="MCP tool results" className="flex flex-col gap-3">
+          {/* one bordered list with dividers, like Plugins (grid review 2026-12-07): 45 separate cards made a 5,000 px page */}
+          <div role="list" aria-label="MCP tool results" className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
             {visible.map((tool) => (
               <div role="listitem" key={`${tool.source ?? 'core'}:${tool.name}`}><ToolCard tool={tool} /></div>
             ))}
