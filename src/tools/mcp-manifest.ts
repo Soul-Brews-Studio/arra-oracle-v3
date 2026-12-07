@@ -30,6 +30,7 @@ import { reflectToolDef, handleReflect } from './reflect.ts';
 import { verifyToolDef, handleVerify } from './verify.ts';
 import { mcpCallToolDef, mcpListToolsToolDef, handleMcpCall, handleMcpListTools } from './mcp-in.ts';
 import { arraHubToolDef, arraStatusToolDef, arraVaultToolDef, handleArraHub, handleArraStatus, handleArraVault } from './arra.ts';
+import { handleMenu, handleMenuSet, menuSetToolDef, menuToolDef } from './menu.ts';
 type Runtime = { version: string; getToolCtx: () => Promise<ToolContext> };
 export type RuntimeMcpHandler = (input: unknown, runtime: Runtime) => Promise<ToolResponse> | ToolResponse;
 export interface RuntimeMcpToolManifest extends Omit<UnifiedMcpToolManifest, 'handler'> {
@@ -69,6 +70,8 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(arraStatusToolDef, 'knowledge', true, 'handleArraStatus', handleArraStatus),
   noCtxTool(arraVaultToolDef, 'knowledge', false, 'handleArraVault', handleArraVault),
   noCtxTool(arraHubToolDef, 'knowledge', false, 'handleArraHub', handleArraHub),
+  noCtxTool(menuToolDef, 'knowledge', true, 'handleMenu', handleMenu),
+  noCtxTool(menuSetToolDef, 'knowledge', false, 'handleMenuSet', handleMenuSet),
   ctxTool(handoffToolDef, 'session', false, 'handleHandoff', handleHandoff),
   ctxTool(inboxToolDef, 'session', true, 'handleInbox', handleInbox),
   // Reading the session corpus (#3017) and writing a summary back (#3018) shipped as exports

@@ -4,7 +4,7 @@ import { resolveToolName } from '../mcp/aliases.ts';
 
 export const TOOL_GROUPS = {
   search: ['oracle_search', 'oracle_search_chain', 'oracle_read', 'oracle_list', 'oracle_concepts', 'oracle_ask'],
-  knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note', 'oracle_status', 'oracle_vault', 'oracle_hub'],
+  knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note', 'oracle_status', 'oracle_vault', 'oracle_hub', 'oracle_menu', 'oracle_menu_set'],
   // The oracle_session_* tools appear here as well as in mcp-manifest.ts: every built-in must be
   // disableable by config (tests/mcp/tool-registry-invariant.test.ts) — a tool an operator cannot
   // turn off is one they cannot govern.

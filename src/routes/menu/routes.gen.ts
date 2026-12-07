@@ -12,6 +12,8 @@
 //   POST   /api/menu/items            item-create.ts
 //   DELETE /api/menu/items/:id        item-delete.ts
 //   PATCH  /api/menu/items/:id        item-update.ts
+//   GET    /api/menu/nav              nav-get.ts
+//   POST   /api/menu/nav              nav-set.ts
 //   POST   /api/menu/reload           reload.ts
 //   POST   /api/menu/reorder          reorder.ts
 //   POST   /api/menu/reset-all        reset-all.ts
@@ -35,16 +37,18 @@ import r7 from './menu-create.ts';
 import r8 from './menu-delete.ts';
 import r9 from './menu-list.ts';
 import r10 from './menu-update.ts';
-import r11 from './reload.ts';
-import r12 from './reorder.ts';
-import r13 from './reset-all.ts';
-import r14 from './reset.ts';
-import r15 from './search.ts';
-import r16 from './source-clear.ts';
-import r17 from './source-get.ts';
-import r18 from './source-official.ts';
-import r19 from './source-set.ts';
-import r20 from './tree.ts';
+import r11 from './nav-get.ts';
+import r12 from './nav-set.ts';
+import r13 from './reload.ts';
+import r14 from './reorder.ts';
+import r15 from './reset-all.ts';
+import r16 from './reset.ts';
+import r17 from './search.ts';
+import r18 from './source-clear.ts';
+import r19 from './source-get.ts';
+import r20 from './source-official.ts';
+import r21 from './source-set.ts';
+import r22 from './tree.ts';
 
 export const ROUTES = [
   { spec: 'POST /api/menu/custom', file: 'custom-create.ts' },
@@ -58,6 +62,8 @@ export const ROUTES = [
   { spec: 'DELETE /api/menu/:id', file: 'menu-delete.ts' },
   { spec: 'GET /api/menu', file: 'menu-list.ts' },
   { spec: 'PUT /api/menu/:id', file: 'menu-update.ts' },
+  { spec: 'GET /api/menu/nav', file: 'nav-get.ts' },
+  { spec: 'POST /api/menu/nav', file: 'nav-set.ts' },
   { spec: 'POST /api/menu/reload', file: 'reload.ts' },
   { spec: 'POST /api/menu/reorder', file: 'reorder.ts' },
   { spec: 'POST /api/menu/reset-all', file: 'reset-all.ts' },
@@ -71,7 +77,7 @@ export const ROUTES = [
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17> & RouteOptions<typeof r18> & RouteOptions<typeof r19> & RouteOptions<typeof r20>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17> & RouteOptions<typeof r18> & RouteOptions<typeof r19> & RouteOptions<typeof r20> & RouteOptions<typeof r21> & RouteOptions<typeof r22>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -96,7 +102,9 @@ export function createRoutes(options = {} as Options) {
     .use(r17.with(options))
     .use(r18.with(options))
     .use(r19.with(options))
-    .use(r20.with(options));
+    .use(r20.with(options))
+    .use(r21.with(options))
+    .use(r22.with(options));
 }
 
 export default new Elysia()
@@ -120,4 +128,6 @@ export default new Elysia()
   .use(r17)
   .use(r18)
   .use(r19)
-  .use(r20);
+  .use(r20)
+  .use(r21)
+  .use(r22);

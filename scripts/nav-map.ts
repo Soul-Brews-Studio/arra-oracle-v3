@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * nav-map.ts: the Studio navigation as a table — every top-bar section, every tab under it, the page each tab
- * opens — plus the pages no tab reaches. Static: reads frontend/shared-ui/src/sections.ts and the router
- * (scripts/list-pages.ts); no browser, no server.
+ * opens — plus the pages no tab reaches. Static: reads the default menu in frontend/shared-ui/src/sections.ts and the
+ * router (scripts/list-pages.ts); no browser, no server. The header may draw a saved menu instead (GET /api/menu/nav).
  *
  *   bun scripts/nav-map.ts           # print the map
  *   bun scripts/nav-map.ts --check   # same, exit 1 on any XX row or orphan page (tests/build/nav-map.test.ts)
@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SECTIONS, sectionFor } from '../frontend/shared-ui/src/sections.ts';
+import { DEFAULT_SECTIONS, sectionFor } from '../frontend/shared-ui/src/sections.ts';
 import { listPages, type Page } from './list-pages.ts';
 
 const ROOT = join(import.meta.dir, '..');
@@ -40,7 +40,7 @@ function leavesSite(page: Page): boolean {
 }
 
 export function navMap(pages: Page[] = listPages()) {
-  const rows: NavRow[] = SECTIONS.flatMap((s) =>
+  const rows: NavRow[] = DEFAULT_SECTIONS.flatMap((s) =>
     s.tabs.map((t) => {
       const page = pageFor(pages, t.path);
       const problem = !page ? 'no such page (router has no route)' : leavesSite(page) ? 'leaves the site' : undefined;
@@ -64,7 +64,7 @@ export function navLines({ rows, orphans, offBar }: ReturnType<typeof navMap>): 
   out.push(orphans.length ? `XX  orphan pages (router has them, no tab reaches them): ${orphans.map((p) => p.path).join(' ')}` : 'OK  orphan pages: none');
   out.push(`--  off the bar on purpose: ${offBar.map((p) => p.path).join(' ')}`);
   const bad = rows.filter((r) => r.problem).length + orphans.length;
-  out.push(`sections=${SECTIONS.length} tabs=${rows.length} pages=${rows.length - rows.filter((r) => !r.page).length} bad=${bad}`);
+  out.push(`sections=${DEFAULT_SECTIONS.length} tabs=${rows.length} pages=${rows.length - rows.filter((r) => !r.page).length} bad=${bad}`);
   return out;
 }
 

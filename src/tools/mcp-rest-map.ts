@@ -98,6 +98,9 @@ const mcpRestMapEntries = [
   { name: 'oracle_status', remoteable: true, method: 'GET', path: '/api/arra/status' },
   { name: 'oracle_vault', remoteable: true, method: 'POST', path: '/api/arra/vault', body: 'args' },
   { name: 'oracle_hub', remoteable: true, method: 'POST', path: '/api/arra/hub', body: 'args' },
+  // The Studio header menu (src/menu/studio-nav.ts): read it, or save the whole menu / reset it.
+  { name: 'oracle_menu', remoteable: true, method: 'GET', path: '/api/menu/nav' },
+  { name: 'oracle_menu_set', remoteable: true, method: 'POST', path: '/api/menu/nav', body: 'args' },
   { name: 'oracle_handoff', remoteable: true, method: 'POST', path: '/api/handoff', body: 'args' },
   { name: 'oracle_inbox', remoteable: true, method: 'GET', path: '/api/inbox', query: pagingQuery },
   // The session corpus routes landed in #3020 under /api/lens/*. They are remoteable: proxying

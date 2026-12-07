@@ -18,6 +18,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { GistSourceConfig } from '../components/menu/GistSourceConfig';
+import { HeaderMenuPanel } from '../components/menu/HeaderMenuPanel';
 import type { MenuItem } from '../components/menu/SortableRow';
 import { TreeRow } from '../components/menu/TreeRow';
 import { NodeEditDialog } from '../components/menu/NodeEditDialog';
@@ -182,11 +183,15 @@ export function MenuEditor() {
   return (
     <PageShell width="wide">
       <PageHeader
-        title="Menu Editor"
-        subtitle={<>Tree view — drag ⋮⋮ to reorder within siblings. Click <span className="text-accent">edit</span> to change parent, host, or group. {items.length} items.</>}
+        title="Menu editor"
+        subtitle={<>The Studio header first. Below it, the route menu (GET /api/menu): drag ⋮⋮ to reorder within siblings, <span className="text-accent">edit</span> to change parent, host, or group. {items.length} items.</>}
         actions={<button onClick={addCustom} className="px-4 py-2 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent border border-accent/40 text-sm font-medium">+ Add Custom Item</button>}
       />
 
+      <HeaderMenuPanel showToast={showToast} />
+
+      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-text-secondary">Route menu</h2>
+      <p className="mb-3 text-xs text-text-secondary">The header of apps without sections, and anything that reads GET /api/menu. It does not change the Studio header above.</p>
       <GistSourceConfig onChanged={load} showToast={showToast} />
 
       {loading && <div className="text-sm text-text-secondary">Loading…</div>}

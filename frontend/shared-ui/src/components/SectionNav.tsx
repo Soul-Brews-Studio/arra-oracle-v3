@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { SECTIONS, sectionFor, tabMatches, type SectionTab } from '../sections';
+import { getSections, locate, subscribeSections, type Section, type SectionTab } from '../sections';
+import { loadSections } from '../sections-load';
 import { PillRow, pillClass } from './Pills';
 import { PAGE_COLUMN } from '../tokens';
 
@@ -23,13 +24,27 @@ export function subTabClass(active: boolean): string {
   }`;
 }
 
-/** Top bar: the seven sections. Plain router links (absolute paths), so they work inside any mounted app. */
-export function SectionLinks({ className = '' }: { className?: string }) {
+/** The header's menu: the server's (GET /api/menu/nav) once it answers, and again whenever the Menu editor saves. */
+export function useSections(): Section[] {
+  useEffect(() => { void loadSections(); }, []);
+  return useSyncExternalStore(subscribeSections, getSections, getSections);
+}
+
+/** Where the URL sits in the menu: its section and its one active tab (the most specific match). */
+function useLocated() {
+  const sections = useSections();
   const { pathname, search } = useLocation();
-  const current = sectionFor(pathname, new URLSearchParams(search));
+  const params = new URLSearchParams(search);
+  return { sections, pathname, search, here: locate(pathname, params, sections) };
+}
+
+/** Top bar: the sections. Plain router links (absolute paths), so they work inside any mounted app. */
+export function SectionLinks({ className = '' }: { className?: string }) {
+  const { sections, here } = useLocated();
+  const current = here?.section ?? null;
   return (
     <>
-      {SECTIONS.map((s) => {
+      {sections.map((s) => {
         const active = current?.key === s.key;
         return (
           <Link
@@ -62,10 +77,8 @@ export function SectionLinks({ className = '' }: { className?: string }) {
 
 /** The current section's tab, when the URL is that tab's own page (not a detail page under it). */
 export function useCurrentTab(): SectionTab | null {
-  const { pathname, search } = useLocation();
-  const params = new URLSearchParams(search);
-  const section = sectionFor(pathname, params);
-  return section?.tabs.find((t) => tabMatches(t, pathname, params) && pathname === t.path.split('?')[0]) ?? null;
+  const { pathname, here } = useLocated();
+  return here && pathname === here.tab.path.split('?')[0] ? here.tab : null;
 }
 
 /** The header's tab tray, once it is in the document (null in apps without the section header). */
@@ -82,9 +95,8 @@ export function useSubnavSlot(): HTMLElement | null {
  */
 export function SectionSubnav() {
   const ref = useRef<HTMLDivElement>(null);
-  const { pathname, search } = useLocation();
-  const params = new URLSearchParams(search);
-  const section = sectionFor(pathname, params);
+  const { pathname, search, here } = useLocated();
+  const section = here?.section ?? null;
   const tabs = section && section.tabs.length > 1 ? section.tabs : [];
   useEffect(() => {
     const header = ref.current?.closest('header');
@@ -108,10 +120,10 @@ export function SectionSubnav() {
         aria-label={section ? `${section.label} pages` : 'pages'}
         className="hidden has-[a]:flex gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-t-lg bg-accent/5 px-2.5 pt-2.5"
       >
-        {tabs.map((t) => {
-          const active = tabMatches(t, pathname, params);
+        {tabs.map((t, i) => {
+          const active = here?.tab === t;
           return (
-            <Link key={t.path} to={t.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={subTabClass(active)}>
+            <Link key={`${i}:${t.path}`} to={t.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={subTabClass(active)}>
               {t.label}
             </Link>
           );
@@ -124,16 +136,15 @@ export function SectionSubnav() {
 
 /** Apps without the section header: the section's pages as one pill row in the page. */
 export function SectionTabs({ className = '' }: { className?: string }) {
-  const { pathname, search } = useLocation();
-  const params = new URLSearchParams(search);
-  const section = sectionFor(pathname, params);
+  const { here } = useLocated();
+  const section = here?.section ?? null;
   if (!section || section.tabs.length < 2) return null;
   return (
     <PillRow label={`${section.label} pages`} className={className}>
-      {section.tabs.map((t) => {
-        const active = tabMatches(t, pathname, params);
+      {section.tabs.map((t, i) => {
+        const active = here?.tab === t;
         return (
-          <Link key={t.path} to={t.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={pillClass(active)}>
+          <Link key={`${i}:${t.path}`} to={t.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={pillClass(active)}>
             {t.label}
           </Link>
         );
