@@ -46,3 +46,13 @@ test('the live server upgrades only a WebSocket request for the ping path, at it
   expect(upgradePingSocket(ws('/api/ping/ws'), undefined)).toBe(false);
   expect(seen).toHaveLength(2);
 });
+
+test('the same socket answers the header session counters ({"stats":{"since"}}), and pong to anything else', async () => {
+  const live = createPingSocket(pingSocketUrl('/api', base));
+  const stats = await live.stats(Date.now() - 60_000, 3000);
+  expect(stats).not.toBeNull();
+  expect(typeof stats!.searches).toBe('number');
+  expect(typeof stats!.learnings).toBe('number');
+  expect(await live.ping(2000)).toBe(true);   // a stats reply never settles a waiting ping, and the reverse
+  live.close();
+});

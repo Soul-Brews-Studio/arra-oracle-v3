@@ -30,10 +30,14 @@ function hk(key: string): string {
 
 /** Ping the backend — used by the header status chip. One WebSocket, not a fetch per check (./ping-socket.ts). */
 let socket: PingSocket | null = null;
-export async function ping(): Promise<boolean> {
-  if (typeof WebSocket === 'undefined') return false;
+/** The one live socket the header uses for ping and session counters (WS /api/ping/ws). */
+export function liveSocket(): PingSocket | null {
+  if (typeof WebSocket === 'undefined') return null;
   socket ??= createPingSocket(pingSocketUrl(API_BASE, location.href));
-  return socket.ping(2000);
+  return socket;
+}
+export async function ping(): Promise<boolean> {
+  return (await liveSocket()?.ping(2000)) ?? false;
 }
 
 // Cache TTLs — see Phase 2 of #41. Invalidation tags drive `cacheBus.invalidate(tag)`.

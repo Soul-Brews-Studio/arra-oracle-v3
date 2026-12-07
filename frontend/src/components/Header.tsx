@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppHeader, AppLink as Link } from '@ui-oracle/shared-ui';
 import { useAuth } from '../contexts/AuthContext';
-import { API_BASE, ping } from '../api/oracle';
+import { liveSocket, ping } from '../api/oracle';
 import menuConfig from '../../menu.json';
 
 /** Studio-specific extras: session duration, search/learning counters, settings link, logout. */
@@ -18,15 +18,9 @@ function StudioExtras() {
 
   useEffect(() => {
     const loadStats = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/session/stats?since=${sessionStart}`);
-        if (res.ok) {
-          const data = await res.json();
-          setStats({ searches: data.searches, learnings: data.learnings });
-        }
-      } catch {
-        // Ignore — counters just stay at 0.
-      }
+      // over the ping socket, not a fetch (Nat 2026-12-07: "ping + stat go ws"); no answer keeps the last counts
+      const data = await liveSocket()?.stats(sessionStart);
+      if (data) setStats({ searches: data.searches, learnings: data.learnings });
     };
     loadStats();
     const id = setInterval(loadStats, 30000);
