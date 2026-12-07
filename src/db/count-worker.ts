@@ -3,6 +3,7 @@
 // eventLoop.blocked with ORACLE_OTEL=1). In: { id, kind, path, tenantId, arg }. Out: { id, value } or { id, error }.
 import { Database } from 'bun:sqlite';
 import { countEntityCoverage } from '../search/entity-coverage-count.ts';
+import { countDashboardConcepts } from '../dashboard/concept-counts.ts';
 import { countDocumentStats } from './document-stats.ts';
 import { measureExportSize } from './export-size.ts';
 
@@ -10,6 +11,8 @@ declare const self: Worker;
 const COUNTS = {
   entityCoverage: (db: Database, tenantId?: string) => countEntityCoverage(db, tenantId),
   documentStats: (db: Database, tenantId?: string) => countDocumentStats(db, tenantId),
+  // GET /api/dashboard/summary's concept totals: every document's concepts column (src/dashboard/cached-concepts.ts).
+  dashboardConcepts: (db: Database, tenantId?: string) => countDashboardConcepts(db, tenantId ?? 'default'),
   // arg: the per-table queries built by src/routes/export/stats.ts.
   exportSize: (db: Database, _tenantId?: string, arg?: unknown) =>
     measureExportSize((query) => db.query(query).get(), arg as string[]),

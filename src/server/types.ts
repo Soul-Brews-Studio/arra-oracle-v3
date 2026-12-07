@@ -75,6 +75,8 @@ export interface DashboardSummary {
   concepts: {
     total: number;
     top: Array<{ name: string; count: number }>;
+    /** True until the first background count finishes (src/dashboard/cached-concepts.ts). */
+    counting?: boolean;
   };
   activity: {
     searches_7d: number;

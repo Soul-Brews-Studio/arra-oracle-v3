@@ -9,6 +9,9 @@ import { db, oracleDocuments, searchLog, learnLog } from '../db/index.ts';
 import type { DashboardSummary, DashboardActivity, DashboardGrowth } from './types.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { parseConceptList, safeIsoTime } from '../dashboard/normalize.ts';
+import { cachedDashboardConcepts } from '../dashboard/cached-concepts.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 
 type TenantTable = { tenantId: unknown };
@@ -38,27 +41,8 @@ export function handleDashboardSummary(): DashboardSummary {
     .groupBy(oracleDocuments.type)
     .all();
 
-  // Concept counts - need to parse JSON concepts from all documents
-  const conceptsFilter = and(
-    sql`${oracleDocuments.concepts} IS NOT NULL`,
-    sql`${oracleDocuments.concepts} != '[]'`
-  );
-  const conceptsResult = db.select({ concepts: oracleDocuments.concepts })
-    .from(oracleDocuments)
-    .where(scoped(oracleDocuments, conceptsFilter))
-    .all();
-
-  const conceptCounts = new Map<string, number>();
-  for (const row of conceptsResult) {
-    for (const concept of parseConceptList(row.concepts)) {
-      conceptCounts.set(concept, (conceptCounts.get(concept) || 0) + 1);
-    }
-  }
-
-  const topConcepts = Array.from(conceptCounts.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
+  // Concept totals read every document's concepts: counted on the worker, never here (src/dashboard/cached-concepts.ts).
+  const concepts = cachedDashboardConcepts(activeTenantId());
 
   // Activity counts (last 7 days)
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -91,10 +75,7 @@ export function handleDashboardSummary(): DashboardSummary {
       total: totalDocs,
       by_type: byTypeResults.reduce((acc, row) => ({ ...acc, [row.type]: row.count }), {})
     },
-    concepts: {
-      total: conceptCounts.size,
-      top: topConcepts
-    },
+    concepts,
     activity: {
       searches_7d: searches7d,
       learnings_7d: learnings7d
@@ -177,43 +158,31 @@ export function handleDashboardGrowth(period: string = 'week'): DashboardGrowth 
     quarter: 90
   };
   const days = daysMap[period] || 7;
+  const start = Date.now() - days * DAY_MS;
+  const end = start + days * DAY_MS;
 
-  // Get daily document counts
-  const data: DashboardGrowth['data'] = [];
+  // One grouped pass per table, not one count per day: each daily count walked every tenant document, because no
+  // index covered created_at (7, 30 or 90 walks per call, on the server thread). idx_documents_tenant_created
+  // (migration 0045) makes the pass a range scan over the window only.
+  const documents = dailyCounts(oracleDocuments, start, end);
+  let searches = new Map<number, number>();
+  try { searches = dailyCounts(searchLog, start, end); } catch {}
 
-  for (let i = 0; i < days; i++) {
-    const dayStart = Date.now() - (days - i) * 24 * 60 * 60 * 1000;
-    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
-    const date = new Date(dayStart).toISOString().split('T')[0];
-
-    // Documents created that day
-    const docsResult = db.select({ count: sql<number>`count(*)` })
-      .from(oracleDocuments)
-      .where(scoped(oracleDocuments, and(
-        gte(oracleDocuments.createdAt, dayStart),
-        lt(oracleDocuments.createdAt, dayEnd)
-      )))
-      .get();
-
-    // Searches that day
-    let searchCount = 0;
-    try {
-      const searchResult = db.select({ count: sql<number>`count(*)` })
-        .from(searchLog)
-        .where(scoped(searchLog, and(
-          gte(searchLog.createdAt, dayStart),
-          lt(searchLog.createdAt, dayEnd)
-        )))
-        .get();
-      searchCount = searchResult?.count || 0;
-    } catch {}
-
-    data.push({
-      date,
-      documents: docsResult?.count || 0,
-      searches: searchCount
-    });
-  }
-
+  const data: DashboardGrowth['data'] = Array.from({ length: days }, (_, day) => ({
+    date: new Date(start + day * DAY_MS).toISOString().split('T')[0],
+    documents: documents.get(day) ?? 0,
+    searches: searches.get(day) ?? 0,
+  }));
   return { period, days, data };
+}
+
+/** Rows per day in [start, end), keyed by day index from `start`. */
+function dailyCounts(table: typeof oracleDocuments | typeof searchLog, start: number, end: number): Map<number, number> {
+  const day = sql<number>`cast((${table.createdAt} - ${start}) / ${DAY_MS} as integer)`;
+  const rows = db.select({ day, count: sql<number>`count(*)` })
+    .from(table as typeof oracleDocuments)
+    .where(scoped(table, and(gte(table.createdAt, start), lt(table.createdAt, end))))
+    .groupBy(day)
+    .all();
+  return new Map(rows.map((row) => [Number(row.day), row.count]));
 }

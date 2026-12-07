@@ -30,7 +30,7 @@ function hk(key: string): string {
 /** Ping the backend — used by the header status chip. */
 export async function ping(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/stats`, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(`${API_BASE}/ping`, { signal: AbortSignal.timeout(2000) }); // /stats counted on every ping
     return res.ok;
   } catch {
     return false;

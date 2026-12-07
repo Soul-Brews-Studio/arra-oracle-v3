@@ -35,6 +35,8 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   index('idx_documents_usage_heat').on(table.usageCount, table.lastAccessedAt),
   index('idx_documents_tenant_type_active_updated').on(table.tenantId, table.type, table.supersededAt, table.updatedAt),
   index('idx_documents_tenant_valid_time').on(table.tenantId, table.validTime),
+  // Dashboard growth counts documents per day (migration 0045, src/server/dashboard.ts).
+  index('idx_documents_tenant_created').on(table.tenantId, table.createdAt),
 ]);
 export const oracleFts = sqliteTable('oracle_fts', { id: text('id'), content: text('content'), concepts: text('concepts') });
 /** Original text of FTS rows whose Thai was word-segmented for indexing (src/search/fts-write.ts). */
