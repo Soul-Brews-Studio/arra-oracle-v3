@@ -43,6 +43,8 @@ import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.t
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/routes.gen.ts';
+import { map3dBody } from './db/cached-inventory.ts';
+import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
@@ -184,10 +186,17 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const app = createApp({ unifiedPlugins, runtimeRef });
   await seedMenus(app, unifiedPlugins);
   await announceStartup(app, startupConfig);
+  warmMap3d();
   logMiddlewareSwitches();
   logExtensions(extensions());
   const serverFetch = wrapFetchChain((request: Request) => app.fetch(request));
   return { port: Number(PORT), websocket: pingSocket, fetch: (raw, server) => { if (upgradePingSocket(raw, server)) return undefined; const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };
+}
+
+/** Build the Map / Brain globe on the worker just after boot: cold it takes longer than the 30 s request timeout,
+ *  so the first visitor after a restart got a 408 and an empty scene (2026-12-08). Kept 30 min, refreshed behind. */
+function warmMap3d(): void {
+  setTimeout(() => { void map3dBody(DEFAULT_TENANT_ID).catch(() => {}); }, 2_000).unref();
 }
 
 function resetIndexerStatus(): void {
