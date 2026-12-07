@@ -5,7 +5,7 @@ import { mkdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-// GET /api/stats, the dashboard summary and GET /api/arra/spaces must not count documents on the server's own
+// GET /api/stats, the dashboard summary, GET /api/arra/spaces and the graph must not count documents on the server's own
 // connection. Those counts walk every document; on a 524k-document index they held the one server thread for 0.3-10 s
 // per call, and every other request waited (2026-12-07). Here the server connection throws on any document count, so
 // the totals in the answers can only have come from the count worker's connection.
@@ -23,6 +23,7 @@ const tenantMod = await import('../../../src/middleware/tenant.ts');
 const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
 const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
 const { default: spacesRoute } = await import('../../../src/routes/arra/spaces.ts');
+const { default: graphRoute } = await import('../../../src/routes/arra/graph.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const now = Date.now();
@@ -39,7 +40,7 @@ const now = Date.now();
 const original = { query: dbMod.sqlite.query, prepare: dbMod.sqlite.prepare };
 function refuseDocumentCounts<F extends (sql: string, ...rest: never[]) => unknown>(run: F): F {
   return ((sql: string, ...rest: never[]) => {
-    if (/count\s*\(/i.test(sql) && /oracle_documents|oracle_fts/i.test(sql)) {
+    if (/count\s*\(|select\s+distinct/i.test(sql) && /oracle_documents|oracle_fts/i.test(sql)) {
       throw new Error(`document count on the server thread: ${sql.replace(/\s+/g, ' ').slice(0, 100)}`);
     }
     return run(sql, ...rest);
@@ -93,4 +94,15 @@ test('GET /api/arra/spaces carries per-space document counts from the worker', a
   expect(response.status).toBe(200);
   expect(body.ok).toBe(true);
   expect(body.spaces[0]).toMatchObject({ id: 'self', docs: 3 });
+});
+
+// The Graph tab sorted every document on the server thread (9.1 s) and then counted them; the drawn documents are an
+// index walk now, and the left-out count and the source list come from the worker (2026-12-07).
+test('GET /api/arra/graph draws documents and takes its totals from the worker', async () => {
+  const response = await new Elysia().use(graphRoute).handle(new Request('http://local/api/arra/graph?limit=2'));
+  const body = await response.json() as { ok: boolean; nodes: Array<{ kind: string }>; sources: string[]; omitted: { documents: number } };
+  expect(response.status).toBe(200);
+  expect(body.nodes.filter((node) => node.kind === 'Document')).toHaveLength(2);
+  expect(body.omitted.documents).toBe(1);
+  expect(body.sources).toEqual(['self']);
 });

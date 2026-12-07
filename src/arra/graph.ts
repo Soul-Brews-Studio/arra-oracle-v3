@@ -39,19 +39,34 @@ export function readRetired(file: string): Array<{ when: string; thing: string; 
     .map(([when, thing, why, successor, , by]) => ({ when, thing, why, successor, by }));
 }
 
-export function buildGraph(sqlite: Database, opts: { source?: string; limit?: number } = {}, dir = dataDir()): MemoryGraph {
+/**
+ * Which documents a graph draws: one tenant, optionally one source, newest first. tenant_id is NOT NULL (migration
+ * 0022), so a plain `=` walks idx_documents_tenant_indexed backwards and stops after `limit` rows. The old
+ * COALESCE(d.tenant_id, 'default') could use no index: every Graph tab sorted all 524k rows on the server thread,
+ * 9.1 s, and the whole Studio waited (2026-12-07).
+ */
+export function graphQuery(source: string | undefined, tenant: string): { where: string; params: string[] } {
+  const sourceWhere = source === SELF ? "(d.origin IS NULL OR d.origin NOT LIKE 'hub:%')" : source ? 'd.origin = ?' : '1=1';
+  return { where: `WHERE ${sourceWhere} AND d.tenant_id = ?`, params: [...(source && source !== SELF ? [source] : []), tenant] };
+}
+
+export const GRAPH_ROWS_SQL = (where: string) => `SELECT d.id, d.type, d.source_file, d.concepts, d.origin, d.superseded_by
+    FROM oracle_documents d ${where} ORDER BY d.indexed_at DESC LIMIT ?`;
+
+/**
+ * `total` and `sources` walk every document. GET /api/arra/graph passes them from the count worker's cache
+ * (src/db/cached-inventory.ts); without them they are counted here, as the CLI and the tests do.
+ */
+export function buildGraph(sqlite: Database, opts: { source?: string; limit?: number; total?: number; sources?: string[] } = {}, dir = dataDir()): MemoryGraph {
   const limit = Math.max(1, Math.min(opts.limit ?? 150, 1000));
   // One tenant per graph, like search and stats: the default graph no longer draws hosted oracles' notes.
   const tenant = currentTenantId() ?? 'default';
-  const sourceWhere = opts.source === SELF ? "(d.origin IS NULL OR d.origin NOT LIKE 'hub:%')" : opts.source ? 'd.origin = ?' : '1=1';
-  const where = `WHERE ${sourceWhere} AND COALESCE(d.tenant_id, 'default') = ?`;
-  const params = [...(opts.source && opts.source !== SELF ? [opts.source] : []), tenant];
-  const total = (sqlite.query(`SELECT COUNT(*) AS n FROM oracle_documents d ${where}`).get(...params) as { n: number }).n;
+  const { where, params } = graphQuery(opts.source, tenant);
+  const total = opts.total ?? (sqlite.query(`SELECT COUNT(*) AS n FROM oracle_documents d ${where}`).get(...params) as { n: number }).n;
   // Documents first, text second. oracle_fts.id is UNINDEXED, so the old LEFT JOIN ON f.id = d.id scanned
   // the whole FTS table once per document row: on a 328k-row hub one Graph tab held the server for
   // minutes (2026-11-30). Now: pick the rows, then read their text in ONE pass over the FTS table.
-  const rows = sqlite.query(`SELECT d.id, d.type, d.source_file, d.concepts, d.origin, d.superseded_by
-    FROM oracle_documents d ${where} ORDER BY d.indexed_at DESC LIMIT ?`).all(...params, limit) as DocRow[];
+  const rows = sqlite.query(GRAPH_ROWS_SQL(where)).all(...params, limit) as DocRow[];
   if (rows.length) {
     const text = new Map((sqlite.query(ftsContentIn(rows.length))
       .all(...rows.map((r) => r.id)) as Array<{ id: string; content: string }>).map((t) => [t.id, t.content]));
@@ -111,7 +126,7 @@ export function buildGraph(sqlite: Database, opts: { source?: string; limit?: nu
     if (named && nodes.has(`node:${named}`)) edges.push({ from: rid, to: `node:${named}`, kind: 'retires' });
   });
 
-  const sources = (sqlite.query(`SELECT DISTINCT COALESCE(origin, '') AS o FROM oracle_documents`).all() as Array<{ o: string }>)
+  const sources = opts.sources ?? (sqlite.query(`SELECT DISTINCT COALESCE(origin, '') AS o FROM oracle_documents`).all() as Array<{ o: string }>)
     .map((r) => sourceOf(r.o || null));
   return {
     nodes: [...nodes.values()], edges, sources: [...new Set(sources)].sort(),
