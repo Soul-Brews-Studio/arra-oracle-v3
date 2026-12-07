@@ -26,6 +26,7 @@ import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
+import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
@@ -91,7 +92,8 @@ async function handleSearchUntraced(
   // Auto-detect project from cwd if not explicitly specified
   const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
   const startTime = Date.now();
-  const ftsQuery = buildFtsQuery(query);
+  // common terms ("oracle" in 407,911 docs) leave the OR clause when a rarer term is there: src/search/common-terms.ts
+  const ftsQuery = buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonTerms(sqlite) });
   const retrieveDepth = candidatePoolSize(limit);
   if (!ftsQuery) {
     return { results: [], total: 0, limit, offset, query };

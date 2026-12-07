@@ -20,6 +20,12 @@ export interface FtsMatchOptions {
   augment?: boolean;
   /** Max fragments kept (HTTP 8, tenant/MCP 32). */
   tokenLimit?: number;
+  /**
+   * True for a term in so many documents that ORing it in only adds noise ("oracle" in an oracle vault: 407,911
+   * of 524,191). When at least one other term is not common, common ones leave the OR clause; phrases keep them.
+   * src/search/common-terms.ts decides it from the index (2026-12-08).
+   */
+  isCommon?: (term: string) => boolean;
 }
 
 const quote = (t: string) => `"${t.replace(/"/g, '""')}"`;
@@ -40,7 +46,8 @@ export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): s
   }
   const capped = tokens.slice(0, tokenLimit);
   if (capped.length === 0) return '';
-  const orClause = [...new Set(capped)].join(' OR ');
+  const rare = opts.isCommon ? capped.filter((t) => !opts.isCommon!(t.slice(1, -1))) : capped;
+  const orClause = [...new Set(rare.length ? rare : capped)].join(' OR ');
   const phraseClause = [...new Set(phrases)].join(' OR ');
   return phraseClause ? `${phraseClause} OR ${orClause}` : orClause;
 }

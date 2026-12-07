@@ -13,8 +13,8 @@ const FTS_TOKEN_LIMIT = 32;
 export const POINTER_ONLY_WEIGHT = Number(process.env.ORACLE_POINTER_ONLY_WEIGHT ?? 0.25);
 
 /** Sanitize FTS5 query — shared builder (OR + phrase clause per opaque token). */
-export function sanitizeFtsQuery(query: string): string {
-  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT });
+export function sanitizeFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
+  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT, isCommon });
 }
 
 /**

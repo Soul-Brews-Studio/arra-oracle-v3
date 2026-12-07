@@ -16,6 +16,7 @@ import type { ToolContext, ToolResponse, OracleSearchInput } from '../types.ts';
 import { applyEntityLinkBoost, hasEntityLinkSearchHook, queryEntityLinks } from './entities.ts';
 import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
+import { commonTerms } from '../../search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
 
 let logSearchFn: typeof import('../../server/logging.ts').logSearch | null = null;
@@ -34,7 +35,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   if (!asOf.ok) throw new Error(asOf.error);
 
   const augmentedQuery = augmentQueryWithAcronyms(query);
-  const safeQuery = sanitizeFtsQuery(augmentedQuery);
+  const safeQuery = sanitizeFtsQuery(augmentedQuery, commonTerms(ctx.sqlite));   // src/search/common-terms.ts
   const retrieveDepth = candidatePoolSize(limit);
   const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
   let warning: string | undefined;
