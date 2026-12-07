@@ -7,7 +7,7 @@ import { sqlite } from './index.ts';
 import { countOnWorker, workerAvailable } from './background-count.ts';
 import type { CountKind } from './count-worker.ts';
 import { buildMap3dBody } from './map3d-body.ts';
-import { countDocsBySource, countDocumentInventory, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
+import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
 
 const TTL_MS = Number(process.env.ORACLE_INVENTORY_TTL_MS ?? 30_000);
 type Entry = { at: number; value?: unknown; next?: Promise<unknown> };
@@ -54,4 +54,10 @@ const MAP3D_TTL_MS = 30 * 60 * 1000;
 export function map3dBody(tenantId: string | null): Promise<string> {
   if (!workerAvailable(sqlite)) return Promise.resolve(buildMap3dBody(sqlite, tenantId));
   return cachedOnWorker<string>('map3dBody', tenantId ?? undefined, undefined, MAP3D_TTL_MS);
+}
+
+/** Distinct files per type for one tenant (null: the whole index), counted on the scan lane. */
+export function filesByType(tenantId: string | null): Promise<Record<string, number>> {
+  if (!workerAvailable(sqlite)) return Promise.resolve(countFilesByType(sqlite, tenantId ?? undefined));
+  return cachedOnWorker<Record<string, number>>('filesByType', tenantId ?? undefined);
 }

@@ -49,7 +49,7 @@ const GRANDFATHERED: Record<string, number> = {
   'frontend/src/pages/Playground.tsx': 428,
   'frontend/src/api/oracle.ts': 419,
   'frontend/src/pages/Debug.tsx': 368,
-  'frontend/src/pages/Overview.tsx': 355,
+  'frontend/src/pages/Overview.tsx': 344,
   'frontend/src/pages/Activity.tsx': 308,
   'frontend/src/pages/Settings.tsx': 303,
   'frontend/src/hooks/useHandTracking.ts': 279,

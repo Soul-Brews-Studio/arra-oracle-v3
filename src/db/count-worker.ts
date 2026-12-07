@@ -5,7 +5,7 @@ import { Database } from 'bun:sqlite';
 import { countEntityCoverage } from '../search/entity-coverage-count.ts';
 import { countDashboardConcepts } from '../dashboard/concept-counts.ts';
 import { countDocumentStats } from './document-stats.ts';
-import { countDocsBySource, countDocumentInventory, countSpace } from './document-inventory.ts';
+import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace } from './document-inventory.ts';
 import { measureExportSize } from './export-size.ts';
 import { buildMap3dBody } from './map3d-body.ts';
 
@@ -24,6 +24,8 @@ const COUNTS = {
   // arg: the per-table queries built by src/routes/export/stats.ts.
   exportSize: (db: Database, _tenantId?: string, arg?: unknown) =>
     measureExportSize((query) => db.query(query).get(), arg as string[]),
+  // GET /api/stats by_type_files: distinct files per type.
+  filesByType: (db: Database, tenantId?: string) => countFilesByType(db, tenantId),
   // GET /api/map3d: the globe's JSON text (src/db/map3d-body.ts).
   map3dBody: (db: Database, tenantId?: string) => buildMap3dBody(db, tenantId),
 } as const;

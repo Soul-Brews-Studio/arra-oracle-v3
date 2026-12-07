@@ -1,7 +1,7 @@
 import { t } from 'elysia';
 import { DB_PATH } from '../../config.ts';
 import { isDbLockError } from '../../db/index.ts';
-import { documentInventory, spaceInventory } from '../../db/cached-inventory.ts';
+import { documentInventory, filesByType, spaceInventory } from '../../db/cached-inventory.ts';
 import type { DocumentInventory } from '../../db/document-inventory.ts';
 import { currentTenantId } from '../../middleware/tenant.ts';
 import { readEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '../../vector/embedder-config.ts';
@@ -25,6 +25,7 @@ function statsResponseSchema() {
     total: t.Optional(t.Number()),
     total_docs: t.Optional(t.Number()),
     by_type: t.Record(t.String(), t.Number()),
+    by_type_files: t.Optional(t.Record(t.String(), t.Number())),
     is_indexing: t.Optional(t.Boolean()),
     indexing: t.Optional(t.Boolean()),
     vector: t.Optional(t.Object({ enabled: t.Boolean(), count: t.Number(), collection: t.String() })),
@@ -104,8 +105,12 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
   function statsCached(): Promise<any> { return cacheFor(currentTenantId() ?? 'default').get(async () => {
     try {
       const tenantId = statsTenant();
-      const inventory = await documentInventory(tenantId);
-      const stats = documentFields(inventory, tenantId);
+      // Files per type ride along when counted; a cold count (0.6 s, scan lane) does not hold the cards back.
+      const [inventory, files] = await Promise.all([
+        documentInventory(tenantId),
+        Promise.race([filesByType(tenantId).catch(() => undefined), Bun.sleep(250).then(() => undefined)]),
+      ]);
+      const stats = { ...documentFields(inventory, tenantId), ...(files ? { by_type_files: files } : {}) };
       const vault = currentVaultReport();
       const vaultRepo = vault.repo;
       const vaultFields = { vault_repo: vaultRepo, vault_path: vault.path, vault_state: vault.state };

@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { PageShell, PageHeader, AppLink as Link } from '@ui-oracle/shared-ui';
 import { getStats, reflect, stripProjectPrefix } from '../api/oracle';
 import type { Document, Stats } from '../api/oracle';
+import { CountCard, filesOf } from '../components/overview/CountCard';
 
 // Inline keyframe styles for the wisdom card animations
 const wisdomAnimationStyle = `
@@ -89,22 +90,10 @@ export function Overview() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
-          <div className="text-[32px] font-bold text-accent mb-1">{stats?.total?.toLocaleString() || 0}</div>
-          <div className="text-xs uppercase text-text-muted tracking-wide">Documents</div>
-        </div>
-        <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
-          <div className="text-[32px] font-bold text-accent mb-1">{(stats?.by_type?.learning || 0).toLocaleString()}</div>
-          <div className="text-xs uppercase text-text-muted tracking-wide">Learnings</div>
-        </div>
-        <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
-          <div className="text-[32px] font-bold text-accent mb-1">{(stats?.by_type?.retro || 0).toLocaleString()}</div>
-          <div className="text-xs uppercase text-text-muted tracking-wide">Retros</div>
-        </div>
-        <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
-          <div className="text-[32px] font-bold text-accent mb-1">{stats?.by_type?.principle || 0}</div>
-          <div className="text-xs uppercase text-text-muted tracking-wide">Principles</div>
-        </div>
+        <CountCard label="Documents" chunks={stats?.total || 0} files={filesOf(stats?.by_type_files)} />
+        <CountCard label="Learnings" chunks={stats?.by_type?.learning || 0} files={filesOf(stats?.by_type_files, ['learning'])} />
+        <CountCard label="Retros" chunks={stats?.by_type?.retro || 0} files={filesOf(stats?.by_type_files, ['retro'])} />
+        <CountCard label="Principles" chunks={stats?.by_type?.principle || 0} files={filesOf(stats?.by_type_files, ['principle'])} />
         <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
           <div className={`text-[32px] font-bold mb-1 ${stats?.is_stale ? 'text-accent' : 'text-success'}`}>
             {stats?.is_stale ? 'Stale' : 'Healthy'}

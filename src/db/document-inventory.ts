@@ -83,3 +83,14 @@ export function countSpace(db: Database, space: string): SpaceCounts {
   const total = rows.reduce((sum, row) => sum + row.n, 0);
   return { total, total_docs: total, by_type: Object.fromEntries(rows.map((row) => [row.type, row.n])) };
 }
+
+/** Distinct files per type (a type's count above is chunks: one file is many rows). 0.6 s on 530k documents, so it
+ *  runs on the worker's scan lane (src/db/cached-inventory.ts filesByType). Nat 2026-12-07: "learning 400k vs retro
+ *  33k" was 56,200 files vs 2,151. */
+export function countFilesByType(db: Database, tenantId?: string): Record<string, number> {
+  const where = tenantId ? 'WHERE tenant_id = ?' : '';
+  const rows = db.query<{ type: string; n: number }, string[]>(
+    `SELECT type, COUNT(DISTINCT source_file) AS n FROM oracle_documents ${where} GROUP BY type`,
+  ).all(...(tenantId ? [tenantId] : []));
+  return Object.fromEntries(rows.map((row) => [row.type, row.n]));
+}
