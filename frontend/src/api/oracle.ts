@@ -213,30 +213,7 @@ export interface MapDocument {
   created_at: string | null;
 }
 
-// Get active Oracles
-export interface OracleIdentity {
-  oracle_name: string;
-  source: string;
-  last_seen: number;
-  actions: number;
-}
-export interface OracleProject {
-  project: string;
-  docs: number;
-  types: number;
-  last_indexed: number;
-}
-export async function getOracles(): Promise<{
-  identities: OracleIdentity[];
-  projects: OracleProject[];
-  total_projects: number;
-  total_identities: number;
-}> {
-  return cached(hk('oracles'), ONE_HOUR, async () => { // an hour, then revalidate: a day-old copy showed projects a cleanup had removed
-    const res = await fetch(`${API_BASE}/oracles`);
-    return res.json();
-  }, { tag: 'oracles' });
-}
+export { getOracles, type OracleIdentity, type OracleProject } from './oracles';
 
 export async function getMap(): Promise<{ documents: MapDocument[]; total: number }> {
   const res = await fetch(`${API_BASE}/map`);
