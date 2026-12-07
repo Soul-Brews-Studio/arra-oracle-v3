@@ -25,8 +25,10 @@ export default defineConfig({
     port: 3000,
     allowedHosts: true,
     proxy: {
+      // FRONTEND_PROXY_TARGET is the documented name (docs/LOCAL-DEV.md, playwright.config.ts, the frontend-proxy
+      // integration test); the Studio moved in on 2026-12-05 read only ORACLE_API_URL, so those proxied to :47778.
       '/api': {
-        target: process.env.ORACLE_API_URL || 'http://localhost:47778'
+        target: process.env.FRONTEND_PROXY_TARGET || process.env.ORACLE_API_URL || 'http://localhost:47778'
       }
     }
   }
