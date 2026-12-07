@@ -1,5 +1,5 @@
-export type McpRestMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
-export type McpRestBodyMode = 'args' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill';
+export type McpRestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+export type McpRestBodyMode = 'args' | 'args-except-path' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill';
 
 export type McpRestQueryBinding = Readonly<{
   arg: string;
@@ -101,6 +101,9 @@ const mcpRestMapEntries = [
   // The Studio header menu (src/menu/studio-nav.ts): read it, or save the whole menu / reset it.
   { name: 'oracle_menu', remoteable: true, method: 'GET', path: '/api/menu/nav' },
   { name: 'oracle_menu_set', remoteable: true, method: 'POST', path: '/api/menu/nav', body: 'args' },
+  { name: 'oracle_vector_config', remoteable: true, method: 'GET', path: '/api/vector/config' },
+  { name: 'oracle_vector_set', remoteable: true, method: 'PUT', path: '/api/vector/config/:collection', pathParams: ['collection'], body: 'args-except-path' },
+  { name: 'oracle_vector_test', remoteable: true, method: 'POST', path: '/api/vector/config/:collection/test', pathParams: ['collection'] },
   { name: 'oracle_plugins', remoteable: true, method: 'GET', path: '/api/plugins/catalog', query: [{ arg: 'name', param: 'name' }, { arg: 'tier', param: 'tier' }] },
   { name: 'oracle_plugin_set', remoteable: true, method: 'POST', path: '/api/plugins/catalog/:name', pathParams: ['name'], body: 'args' },
   { name: 'oracle_plugin_install', remoteable: true, method: 'POST', path: '/api/plugins/install', body: 'args' },

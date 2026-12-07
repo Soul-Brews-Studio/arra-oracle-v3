@@ -25,7 +25,7 @@ describe('pure MCP REST map', () => {
     expect(remoteableMcpRestMap.length).toBeGreaterThan(0);
     for (const entry of remoteableMcpRestMap) {
       expect(entry.path).toStartWith('/api/');
-      expect(['GET', 'POST', 'PATCH', 'DELETE']).toContain(entry.method);
+      expect(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']).toContain(entry.method);
       expect(entry.remoteable).toBe(true);
     }
   });

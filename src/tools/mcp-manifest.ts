@@ -31,6 +31,7 @@ import { verifyToolDef, handleVerify } from './verify.ts';
 import { mcpCallToolDef, mcpListToolsToolDef, handleMcpCall, handleMcpListTools } from './mcp-in.ts';
 import { arraHubToolDef, arraStatusToolDef, arraVaultToolDef, handleArraHub, handleArraStatus, handleArraVault } from './arra.ts';
 import { handleMenu, handleMenuSet, menuSetToolDef, menuToolDef } from './menu.ts';
+import { handleVectorConfig, handleVectorSet, handleVectorTest, vectorConfigToolDef, vectorSetToolDef, vectorTestToolDef } from './vector.ts';
 import {
   handlePluginInstall, handlePlugins, handlePluginSet, handlePluginUninstall, pluginInstallToolDef, pluginSetToolDef, pluginsToolDef, pluginUninstallToolDef,
 } from './plugins.ts';
@@ -75,6 +76,9 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(arraHubToolDef, 'knowledge', false, 'handleArraHub', handleArraHub),
   noCtxTool(menuToolDef, 'knowledge', true, 'handleMenu', handleMenu),
   noCtxTool(menuSetToolDef, 'knowledge', false, 'handleMenuSet', handleMenuSet),
+  noCtxTool(vectorConfigToolDef, 'knowledge', true, 'handleVectorConfig', handleVectorConfig),
+  noCtxTool(vectorSetToolDef, 'knowledge', false, 'handleVectorSet', handleVectorSet),
+  noCtxTool(vectorTestToolDef, 'knowledge', true, 'handleVectorTest', handleVectorTest),
   noCtxTool(pluginsToolDef, 'knowledge', true, 'handlePlugins', handlePlugins),
   noCtxTool(pluginSetToolDef, 'knowledge', false, 'handlePluginSet', handlePluginSet),
   noCtxTool(pluginInstallToolDef, 'knowledge', false, 'handlePluginInstall', handlePluginInstall),

@@ -6,7 +6,7 @@ import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest
 const EMBEDDED_API_VALUES = new Set(['embedded', 'embed', 'off', 'none', 'false', '0']);
 
 type ProxyRequest = {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   query?: Record<string, unknown>;
   body?: unknown;
@@ -88,6 +88,7 @@ function bodyFromMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown
   switch (entry.body) {
     case undefined: return undefined;
     case 'args': return args;
+    case 'args-except-path': return Object.fromEntries(Object.entries(args).filter(([k]) => !entry.pathParams?.includes(k)));
     case 'thread-message': {
       const body: Record<string, unknown> = { message: args.message, thread_id: args.threadId, title: args.title, role: args.role ?? 'claude', model: args.model };
       if (args.reopen !== undefined) body.reopen = args.reopen;
