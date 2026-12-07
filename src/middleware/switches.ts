@@ -26,11 +26,13 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'body-limit', layer: 'app', what: 'caps request body size', required: 'memory safety' },
   { name: 'api-key-auth', layer: 'app', what: 'API key check', required: 'authentication' },
   { name: 'rate-limiter', layer: 'app', what: 'per-client request rate cap' },
+  // spa answers in its onRequest hook, so it comes before metrics: a response from there never reaches the hooks
+  // where metrics ends a request, and each one stayed "active" for good (240 on an idle server, 2026-12-08)
+  { name: 'spa', layer: 'app', what: 'serves the Studio app shell to browsers' },
   { name: 'metrics', layer: 'app', what: 'request counters and timings for /api/metrics' },
   { name: 'swagger', layer: 'app', what: '/api/docs and the OpenAPI spec' },
   { name: 'response-format', layer: 'app', what: 'response envelope and format negotiation' },
   { name: 'compress', layer: 'app', what: 'gzip/brotli of large responses' },
-  { name: 'spa', layer: 'app', what: 'serves the Studio app shell to browsers' },
   { name: 'etag', layer: 'app', what: 'ETag and 304 Not Modified' },
   { name: 'api-token', layer: 'app', what: 'API token check on protected /api paths', required: 'authentication' },
   { name: 'cache-headers', layer: 'app', what: 'no-store and Referrer-Policy on every answer', required: 'private answers must not be cached' },

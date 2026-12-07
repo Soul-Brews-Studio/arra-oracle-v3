@@ -18,8 +18,8 @@ test('the list order: fetch layer outermost first, then the app chain', () => {
   expect(MIDDLEWARE.map((m) => m.name)).toEqual([
     'timeout', 'dedup', 'api-versioned', 'tenant-fetch', 'db-context',
     'request-logger', 'correlation', 'tenant', 'pna-preflight', 'cors', 'api-version-header', 'security-headers',
-    'content-type', 'body-limit', 'api-key-auth', 'rate-limiter', 'metrics', 'swagger', 'response-format',
-    'compress', 'spa', 'etag', 'api-token', 'cache-headers', 'error',
+    'content-type', 'body-limit', 'api-key-auth', 'rate-limiter', 'spa', 'metrics', 'swagger', 'response-format',
+    'compress', 'etag', 'api-token', 'cache-headers', 'error',
   ]);
 });
 
