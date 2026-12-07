@@ -33,6 +33,8 @@ export interface SearchResult {
 export interface SearchResponse {
   results: SearchResult[];
   total: number;
+  /** total is a floor: more documents matched than src/search/fts-count.ts counts (FTS_COUNT_CAP) */
+  totalCapped?: boolean;
   offset: number;
   limit: number;
   query?: string;

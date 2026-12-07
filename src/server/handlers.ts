@@ -25,6 +25,7 @@ import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLoca
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
@@ -128,7 +129,7 @@ async function handleSearchUntraced(
 
   // FTS5 search (skip only when the effective mode is vector-only)
   let ftsResults: SearchResult[] = [];
-  let ftsTotal = 0;
+  let ftsTotal = 0, ftsCapped = false;   // counted up to FTS_COUNT_CAP (src/search/fts-count.ts)
 
   // Project filter: if project specified, include project + universal (NULL)
   // If no project, return ALL documents (no filter)
@@ -138,13 +139,7 @@ async function handleSearchUntraced(
   // FTS5 search must use raw SQL (Drizzle doesn't support virtual tables)
   if (effectiveMode !== 'vector') {
     if (type === 'all') {
-      const countStmt = sqlite.prepare(`
-        SELECT COUNT(*) as total
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
-        WHERE oracle_fts MATCH ? AND ${projectFilter}
-      `);
-      ftsTotal = (runFtsGet(countStmt, [ftsQuery, ...projectParams]) as { total: number } | null)?.total ?? 0;
+      ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
 
       const stmt = sqlite.prepare(`
         SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
@@ -165,13 +160,7 @@ async function handleSearchUntraced(
         score: normalizeRank(row.score)
       }));
     } else {
-      const countStmt = sqlite.prepare(`
-        SELECT COUNT(*) as total
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
-        WHERE oracle_fts MATCH ? AND d.type = ? AND ${projectFilter}
-      `);
-      ftsTotal = (runFtsGet(countStmt, [ftsQuery, type, ...projectParams]) as { total: number } | null)?.total ?? 0;
+      ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, `d.type = ? AND ${projectFilter}`, [type, ...projectParams], runFtsGet));
 
       const stmt = sqlite.prepare(`
         SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
@@ -272,6 +261,7 @@ async function handleSearchUntraced(
   return {
     results,
     total,
+    ...(ftsCapped && total === FTS_COUNT_CAP ? { totalCapped: true } : {}),
     offset,
     limit,
     mode: requestedMode,

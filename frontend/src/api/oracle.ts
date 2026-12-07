@@ -74,7 +74,7 @@ export interface Document {
 
 export interface SearchResult {
   results: Document[];
-  total: number;
+  total: number; totalCapped?: boolean; // capped: total is a floor (the server counts to 10,000)
   query: string;
 }
 

@@ -39,6 +39,7 @@ export function Search() {
   const [results, setResults] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
+  const [capped, setCapped] = useState(false);   // the server stops counting at 10,000 (src/search/fts-count.ts)
   const [searched, setSearched] = useState(false);
   const [recent, setRecent] = useState<string[]>(() => getRecent());
 
@@ -59,6 +60,7 @@ export function Search() {
       const data = await search(q, 'all', 50);
       setResults(data.results);
       setTotal(data.total);
+      setCapped(Boolean(data.totalCapped));
       setRecent(rememberSearch(q));
     } finally {
       setLoading(false);
@@ -106,7 +108,7 @@ export function Search() {
       {!loading && searched && (
         <div className="mt-6">
           <p className="text-text-secondary text-sm mb-6">
-            {total} results for "{searchParams.get('q')}"
+            {total.toLocaleString()}{capped ? '+' : ''} results for "{searchParams.get('q')}"
           </p>
 
           {results.length > 0 ? (
