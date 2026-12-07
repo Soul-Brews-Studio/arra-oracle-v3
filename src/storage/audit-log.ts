@@ -20,6 +20,8 @@ export type AuditLogEntry = typeof auditLog.$inferSelect;
 export type AuditLogOptions = {
   actor?: () => string | undefined;
   now?: () => number;
+  /** Also audit writes made outside any request (the indexer, jobs, boot). Default: ORACLE_AUDIT_SYSTEM=1. */
+  includeSystem?: boolean;
 };
 
 const writeOperations = new Set(['insert', 'update', 'delete', 'replace']);
@@ -78,6 +80,9 @@ export function createAuditLogObserver(
     if (!isWriteQuery(query) || isAuditLogQuery(query)) return;
 
     const requestId = currentDbRequestId();
+    // Writes outside a request are the indexer's (2026-12-07: 3,328,931 of 3,329,280 rows, 1.1 GB of a 7.5 GB db,
+    // read by nobody, and one extra INSERT per indexed row). Who changed what over HTTP/MCP is what an audit is for.
+    if (!requestId && !options.actor && !(options.includeSystem ?? process.env.ORACLE_AUDIT_SYSTEM === '1')) return;
     db.insert(auditLog).values({
       who: options.actor?.() ?? defaultActor(requestId),
       what: normalizeAuditQuery(query),
