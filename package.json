@@ -1,6 +1,6 @@
 {
   "name": "arra-oracle-v3",
-  "version": "26.12.5-alpha.1042",
+  "version": "26.12.7-alpha.2220",
   "description": "Arra Oracle - MCP Memory Layer with semantic search, philosophy, and knowledge management",
   "type": "module",
   "workspaces": [
