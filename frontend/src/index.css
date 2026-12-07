@@ -67,6 +67,9 @@ a {
    "scroll to the top or the bottom and it flickers"). */
 html, body { overscroll-behavior-y: none; }
 
+/* A scene can fold the header's page-tab row (plugins/host.ts setSubnav); the header's height variable follows. */
+html[data-subnav="collapsed"] header [data-subnav] { display: none !important; }
+
 /* Dark scrollbars */
 ::-webkit-scrollbar {
   width: 8px;

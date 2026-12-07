@@ -1,0 +1,70 @@
+/**
+ * The plugin SDK's host side: what a page module (ESM, or a WASM app behind its glue) can ask of Studio and of
+ * the arra server, as ctx.host — and as window.arraHost while the scene is mounted, so wasm-bindgen code reaches
+ * it with a plain extern (office-8bit's bridge reads window globals the same way). docs/design/plugin-sdk.md.
+ *
+ * Slots the engine owns (Nat 2026-12-07: "we have to cut the slot and hold it there"): the title row under the
+ * submenu (title(), controls) — a plugin fills them and never places its own header. Data in: api/fetchJson and
+ * live.stats over the ping socket. Back out: navigate, chrome.subnav, config (the plugin's own settings, the same
+ * POST the Plugins page and oracle_plugin_set use) and menu (the header, as oracle_menu_set).
+ */
+import { apiUrl, liveSocket } from '../api/oracle';
+
+export type SceneTitle = { title: string; meta?: string; icon?: string };
+export type SubnavMode = 'shown' | 'collapsed';
+
+export interface PluginHost {
+  /** The plugin's name in the catalog. */
+  plugin: string;
+  /** Fill the engine's title slot: { title, meta?, icon? (an <svg> string) }. */
+  title(t: SceneTitle): void;
+  /** The right-hand slot of the title row: append your controls here (removed for you on unmount). */
+  controls: HTMLElement | null;
+  /** URL of a file this plugin serves beside its page (ui[] in plugin.json): wasm glue, .wasm, sprites. */
+  ui(file: string): string;
+  /** `/api/...` on the server this Studio is connected to. */
+  api(path: string): string;
+  fetchJson<T = unknown>(path: string, init?: RequestInit): Promise<T>;
+  /** Go to another Studio page (keeps ?host= and history). */
+  navigate(path: string): void;
+  chrome: { subnav(mode: SubnavMode): void };
+  config: { get(): Promise<Record<string, unknown>>; set(values: Record<string, unknown>): Promise<unknown> };
+  menu: { get(): Promise<unknown>; set(sections: unknown[]): Promise<unknown> };
+  live: { stats(since: number): Promise<{ searches: number; learnings: number; since: number } | null> };
+}
+
+/** The tray (third header row) folds away while a scene asks, and comes back when it unmounts. */
+export function setSubnav(mode: SubnavMode) {
+  if (mode === 'collapsed') document.documentElement.dataset.subnav = 'collapsed';
+  else delete document.documentElement.dataset.subnav;
+}
+
+export function createHost(plugin: string, slots: { setTitle: (t: SceneTitle) => void; controls: HTMLElement | null }): PluginHost {
+  const fetchJson = async <T,>(path: string, init?: RequestInit): Promise<T> => {
+    const res = await fetch(apiUrl(path), { ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((body as { error?: string } | null)?.error ?? `${path}: HTTP ${res.status}`);
+    return ((body as { data?: T } | null)?.data ?? body) as T;
+  };
+  const post = (path: string, body: unknown) => fetchJson(path, { method: 'POST', body: JSON.stringify(body) });
+  return {
+    plugin,
+    title: (t) => slots.setTitle(t),
+    controls: slots.controls,
+    ui: (file) => apiUrl(`/api/plugins/${encodeURIComponent(plugin)}/ui/${encodeURIComponent(file)}`),
+    api: apiUrl,
+    fetchJson,
+    navigate: (path) => { history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate')); },
+    chrome: { subnav: setSubnav },
+    config: {
+      get: async () => {
+        const list = await fetchJson<Array<{ name: string; config?: Record<string, { value?: unknown }> }>>('/api/plugins/catalog');
+        const me = (Array.isArray(list) ? list : (list as { plugins?: typeof list }).plugins ?? []).find((p) => p.name === plugin);
+        return Object.fromEntries(Object.entries(me?.config ?? {}).map(([k, f]) => [k, f?.value]));
+      },
+      set: (values) => post(`/api/plugins/catalog/${encodeURIComponent(plugin)}`, { config: values }),
+    },
+    menu: { get: () => fetchJson('/api/menu/nav'), set: (sections) => post('/api/menu/nav', { sections }) },
+    live: { stats: async (since) => (await liveSocket()?.stats(since)) ?? null },
+  };
+}

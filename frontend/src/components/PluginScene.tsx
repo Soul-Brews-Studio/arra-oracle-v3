@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { apiUrl } from '../api/oracle';
+import { createHost, setSubnav, type PluginHost, type SceneTitle } from '../plugins/host';
+import { SceneBar } from '../plugins/SceneBar';
 
 /**
  * Full-bleed Three.js host for an ESM visual plugin.
@@ -33,6 +35,8 @@ type Ctx = {
   api: (path: string) => string;
   options: Record<string, unknown>;
   hooks: Record<string, Hook>;
+  /** The SDK (src/plugins/host.ts): engine slots, data in, config and navigation back out. Also window.arraHost. */
+  host: PluginHost;
 };
 type PluginModule = {
   default: {
@@ -49,6 +53,8 @@ interface Props {
   modules?: Array<{ plugin: string; url: string }>;
   /** The plugin's settings, handed to every module as ctx.options. */
   options?: Record<string, unknown>;
+  /** The engine's title row above the scene (plugin views in Memory): its default title, until host.title(). */
+  bar?: SceneTitle;
 }
 
 /** Built-in modules come from the Studio build; an installed plugin's from the backend (/api/plugins/:name/ui/...). */
@@ -66,8 +72,10 @@ function chainHooks(mods: PluginModule['default'][]): Record<string, Hook> {
   return hooks;
 }
 
-export function PluginScene({ plugin, modules, options }: Props) {
+export function PluginScene({ plugin, modules, options, bar }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const [title, setTitle] = useState<SceneTitle | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -115,7 +123,9 @@ export function PluginScene({ plugin, modules, options }: Props) {
         const loaded: PluginModule[] = await Promise.all(urls.split('\n').map((url) => import(/* @vite-ignore */ moduleHref(url))));
         if (disposed) return;
         const [base, ...wrappers] = loaded.map((mod) => mod.default);
-        const ctx: Ctx = { scene, camera, renderer, THREE, el: wrap, api: apiUrl, options: JSON.parse(optionsKey), hooks: chainHooks(wrappers) };
+        const host = createHost(plugin, { setTitle, controls: controlsRef.current });
+        (window as unknown as { arraHost?: PluginHost }).arraHost = host;
+        const ctx: Ctx = { scene, camera, renderer, THREE, el: wrap, api: apiUrl, options: JSON.parse(optionsKey), hooks: chainHooks(wrappers), host };
         let mount = (c: Ctx): PluginInstance => base.mount?.(c, () => ({})) ?? {};
         for (const wrapper of wrappers) {
           if (!wrapper.mount) continue;
@@ -144,11 +154,14 @@ export function PluginScene({ plugin, modules, options }: Props) {
       ro.disconnect();
       instance.dispose?.();
       renderer.dispose();
+      controlsRef.current?.replaceChildren();   // the plugin's controls leave with it
+      setSubnav('shown');                       // a scene that folded the tray gives it back
+      delete (window as unknown as { arraHost?: PluginHost }).arraHost;
     };
   }, [plugin, urls, optionsKey]);
 
-  return (
-    <div ref={wrapRef} className="w-full h-full relative" style={{ background: '#05050a' }}>
+  const box = (
+    <div ref={wrapRef} className={bar ? 'w-full min-h-0 flex-1 relative' : 'w-full h-full relative'} style={{ background: '#05050a' }}>
       <canvas ref={canvasRef} className="w-full h-full block" />
       {loading && !error && (
         <div className="absolute inset-0 flex items-center justify-center text-text-muted text-sm pointer-events-none">
@@ -161,6 +174,13 @@ export function PluginScene({ plugin, modules, options }: Props) {
           <div className="text-text-muted text-xs font-mono max-w-lg break-words">{error}</div>
         </div>
       )}
+    </div>
+  );
+  if (!bar) return box;
+  return (
+    <div className="flex h-full w-full flex-col">
+      <SceneBar ref={controlsRef} title={title ?? bar} />
+      {box}
     </div>
   );
 }

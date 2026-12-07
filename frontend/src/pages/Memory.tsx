@@ -48,7 +48,7 @@ export function Memory() {
     if (!added.plugin.enabled) return <div className="mx-auto max-w-2xl px-4 py-12"><PluginOff plugin={added.plugin} /></div>;
     return (
       <div className={`${SCENE_HEIGHT} w-full`}>
-        <PluginScene plugin={added.plugin.name} modules={added.modules} options={pluginOptions(added.plugin)} />
+        <PluginScene plugin={added.plugin.name} modules={added.modules} options={pluginOptions(added.plugin)} bar={{ title: added.plugin.menu?.[0]?.label ?? added.plugin.name }} />
       </div>
     );
   }
