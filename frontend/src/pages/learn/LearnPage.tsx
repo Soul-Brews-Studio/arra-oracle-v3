@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { PageHeader, PageShell, askConfirm } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { learnClient, type LearnClient, type LearnEntry } from '../../api/learn';
 import { LearnEntryList, LearnForm } from './LearnForm';
 import {
@@ -13,7 +13,7 @@ import {
   type LearnPageState,
 } from './learnModel';
 
-const searchClass = 'w-full max-w-xs bg-bg-secondary border border-border text-text-primary px-3 py-2 rounded-lg text-sm font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted';
+const searchClass = `${UI.input} max-w-xs`;
 
 function message(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);

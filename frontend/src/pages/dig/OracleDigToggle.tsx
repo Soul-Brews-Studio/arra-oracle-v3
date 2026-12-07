@@ -2,6 +2,7 @@
 // The retired control faked a local "enabled" state when the endpoint failed; this one reports the
 // backend's real answer and never claims a state the server did not confirm.
 import { useEffect, useState } from 'react';
+import { UI } from '@ui-oracle/shared-ui';
 import { DIG_TOGGLE_ENDPOINT, fetchDigPluginStatus, toggleDigPlugin, type DigPluginStatus } from '../../api/dig';
 
 export function OracleDigToggle() {
@@ -47,7 +48,7 @@ export function OracleDigToggle() {
           <p className="mt-1 font-mono text-[11px] text-text-muted">POST {DIG_TOGGLE_ENDPOINT}</p>
         </div>
         <label className={`flex shrink-0 items-center gap-2 rounded-lg border border-border bg-bg-secondary px-3 py-2 text-sm text-text-primary ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
-          <input type="checkbox" checked={enabled} disabled={disabled} onChange={(event) => void toggle(event.currentTarget.checked)} />
+          <input type="checkbox" className={UI.toggle} checked={enabled} disabled={disabled} onChange={(event) => void toggle(event.currentTarget.checked)} />
           {saving ? 'Saving…' : enabled ? 'Enabled' : 'Disabled'}
         </label>
       </div>

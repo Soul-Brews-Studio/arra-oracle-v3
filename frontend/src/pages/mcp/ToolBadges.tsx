@@ -1,3 +1,4 @@
+import { UI } from '@ui-oracle/shared-ui';
 import { groupLabel, mcpToolSourceLabel, sourceKind, toolMode, type McpTool } from './toolView';
 
 // daisyUI badge-sm (trial 2026-12-07): one height for every badge, 20px, from the theme's size unit
@@ -25,7 +26,7 @@ export function RetryButton({ onClick, label = 'Retry' }: { onClick: () => void;
     <button
       type="button"
       onClick={onClick}
-      className="btn btn-sm border-border bg-transparent font-mono text-xs font-normal text-text-secondary hover:border-border-hover hover:text-text-primary"
+      className={`${UI.btn} font-mono text-xs`}
     >
       {label}
     </button>

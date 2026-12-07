@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { UI } from '@ui-oracle/shared-ui';
 import { getPlugins, loadPlugin } from '../../api/oracle';
 import type { PluginInfo } from '../../api/oracle';
 
@@ -126,7 +127,7 @@ export function WasmPlugins() {
                 <button
                   key={name}
                   onClick={() => name === 'memory' ? readMemory() : callExport(name)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-[#64b5f6]/30 text-[#64b5f6] bg-[#64b5f6]/10 hover:bg-[#64b5f6]/20 transition-all cursor-pointer"
+                  className={`${UI.btnXs} font-mono`}
                 >
                   {name === 'memory' ? '🧠 read memory' : `${name}()`}
                 </button>

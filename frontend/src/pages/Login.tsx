@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PageShell, useNavTo } from '@ui-oracle/shared-ui';
+import { PageShell, UI, useNavTo } from '@ui-oracle/shared-ui';
 import { useAuth } from '../contexts/AuthContext';
 import { passkeyBlocker, signInWithPasskey } from '../api/passkey';
 
@@ -66,7 +66,7 @@ export function Login() {
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full bg-bg-secondary border border-border text-text-primary px-4 py-3.5 rounded-lg text-base font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted"
+              className={UI.input}
               autoFocus
             />
           </div>
@@ -74,7 +74,7 @@ export function Login() {
           <button
             type="submit"
             disabled={loading || !password.trim()}
-            className="w-full bg-accent border-none text-white px-4 py-3 rounded-lg text-base font-medium cursor-pointer transition-colors duration-200 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`${UI.btnPrimary} w-full`}
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
@@ -85,7 +85,7 @@ export function Login() {
             type="button"
             onClick={handlePasskey}
             disabled={loading}
-            className="w-full mt-3 bg-transparent border border-border text-text-primary px-4 py-3 rounded-lg text-base font-medium cursor-pointer transition-colors duration-200 hover:border-accent hover:text-accent disabled:opacity-50"
+            className={`${UI.btn} mt-3 w-full`}
           >
             Sign in with a passkey
           </button>

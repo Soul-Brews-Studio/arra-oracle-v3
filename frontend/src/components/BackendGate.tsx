@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '../api/oracle';
+import { UI } from '@ui-oracle/shared-ui';
 import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
 
 /**
@@ -91,7 +92,7 @@ function BusyBanner({ onRetry }: { onRetry: () => void }) {
     <div role="status" data-backend-busy className="sticky top-0 z-50 flex items-center justify-center gap-3 border-b border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.12)] px-4 py-2 text-[13px] text-[#fbbf24]">
       <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#f59e0b]" />
       <span>{hostLabel()} is busy (no answer in 5s). Pages fill in when it answers; checking again every 5s.</span>
-      <button type="button" onClick={onRetry} className="rounded-md border border-[rgba(245,158,11,0.5)] px-2 py-0.5 text-[12px] hover:bg-[rgba(245,158,11,0.15)]">
+      <button type="button" onClick={onRetry} className={`${UI.btnXs} border-[rgba(245,158,11,0.5)] text-[#fbbf24] hover:bg-[rgba(245,158,11,0.15)]`}>
         Check now
       </button>
     </div>
@@ -116,13 +117,13 @@ function DisconnectedLanding({ onConnect }: { onConnect: () => void }) {
         <div className="flex flex-wrap gap-3 justify-center">
           <button
             onClick={onConnect}
-            className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:opacity-90"
+            className={UI.btnPrimary}
           >
             Connect
           </button>
           <button
             onClick={handleChangeHost}
-            className="px-4 py-2 rounded-lg border border-border text-text-primary text-sm font-medium hover:bg-bg-hover"
+            className={UI.btn}
           >
             Change host
           </button>
@@ -204,13 +205,13 @@ function UnreachableLanding({
         <div className="flex flex-wrap gap-3">
           <button
             onClick={onRetry}
-            className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:opacity-90"
+            className={UI.btnPrimary}
           >
             Retry
           </button>
           <button
             onClick={handleChangeHost}
-            className="px-4 py-2 rounded-lg border border-border text-text-primary text-sm font-medium hover:bg-bg-hover"
+            className={UI.btn}
           >
             Change host
           </button>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { learn } from '../api/oracle';
+import { UI } from '@ui-oracle/shared-ui';
 import styles from './QuickLearn.module.css';
 
 export function QuickLearn() {
@@ -96,7 +97,7 @@ export function QuickLearn() {
                   value={pattern}
                   onChange={e => setPattern(e.target.value)}
                   placeholder="Describe the pattern, principle, or lesson..."
-                  className={styles.textarea}
+                  className={UI.textarea}
                   rows={4}
                   autoFocus
                 />
@@ -109,7 +110,7 @@ export function QuickLearn() {
                   value={concepts}
                   onChange={e => setConcepts(e.target.value)}
                   placeholder="git, safety, trust"
-                  className={styles.input}
+                  className={UI.input}
                 />
               </div>
 
@@ -122,7 +123,7 @@ export function QuickLearn() {
               <button
                 type="submit"
                 disabled={loading || !pattern.trim()}
-                className={styles.submitBtn}
+                className={`${UI.btnPrimary} w-full`}
               >
                 {loading ? 'Saving...' : 'Save Learning'}
               </button>

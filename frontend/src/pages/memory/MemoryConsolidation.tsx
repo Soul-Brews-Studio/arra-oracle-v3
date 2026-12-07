@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppLink as Link, EmptyState, PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { AppLink as Link, EmptyState, PageHeader, PageShell, UI } from '@ui-oracle/shared-ui';
 import { approveSuggestion, listConsolidationSuggestions, rejectSuggestion } from '../../api/memory';
 import { queueSummary, type ConsolidationSuggestion } from './consolidationModel';
 import { QueueSummary, SuggestionCard } from './SuggestionCard';
-import { ErrorNote, buttonClass, ghostButtonClass } from './ui';
+import { ErrorNote, ghostButtonClass } from './ui';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type ReviewAction = 'approve' | 'reject';
@@ -84,10 +84,10 @@ export function MemoryConsolidation({ client = consolidationQueueClient, initial
           {items.map((item) => (
             <SuggestionCard key={item.id} item={item} actions={(
               <>
-                <button className={ghostButtonClass} disabled={Boolean(busy[item.id])} type="button" onClick={() => void review(item, 'reject')}>
+                <button className={UI.btn} disabled={Boolean(busy[item.id])} type="button" onClick={() => void review(item, 'reject')}>
                   {busy[item.id] === 'reject' ? 'Rejecting…' : 'Reject'}
                 </button>
-                <button className={buttonClass} disabled={Boolean(busy[item.id])} type="button" onClick={() => void review(item, 'approve')}>
+                <button className={UI.btnPrimary} disabled={Boolean(busy[item.id])} type="button" onClick={() => void review(item, 'approve')}>
                   {busy[item.id] === 'approve' ? 'Approving…' : 'Approve'}
                 </button>
               </>

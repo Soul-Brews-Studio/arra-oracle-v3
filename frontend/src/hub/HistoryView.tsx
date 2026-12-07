@@ -6,11 +6,11 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import { OwnerOnlyError } from './api';
 import { historyApi, type FileChange, type History, type HistoryApi, type VaultAt } from './history-api';
 import { HistoryTimeline } from './HistoryTimeline';
-import { Badge, Card, ErrorLine, OwnerOnly, ghost } from './ui';
+import { Badge, Card, ErrorLine, OwnerOnly } from './ui';
 
 const TONE: Record<FileChange['status'], 'success' | 'warning' | 'danger' | 'neutral'> = { added: 'success', modified: 'warning', deleted: 'danger', renamed: 'neutral' };
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -41,7 +41,7 @@ export function HistoryView({ api = historyApi }: { api?: HistoryApi }) {
         {at && (
           <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${past ? 'border-warn-border bg-warn-bg text-warn-text' : 'border-border bg-surface text-text-muted'}`}>
             <span>{past ? 'You are looking at the vault as it was on ' : 'Now: '}<b>{when(at.at)}</b> · {at.subject}</span>
-            {past && <button type="button" className={ghost} onClick={() => setSha(history.head)}>Back to now</button>}
+            {past && <button type="button" className={UI.btn} onClick={() => setSha(history.head)}>Back to now</button>}
           </div>
         )}
         <Card title={`Notes then${at ? ` (${at.notes.length})` : ''}`}>

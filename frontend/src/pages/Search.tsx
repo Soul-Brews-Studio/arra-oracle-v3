@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, EmptyState } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
@@ -89,13 +89,13 @@ export function Search() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search for patterns, principles, learnings..."
-          className="flex-1 min-w-0 bg-bg-card border border-border text-text-primary px-5 py-4 rounded-lg text-base outline-none transition-colors duration-200 focus:border-accent placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden"
+          className={`${UI.input} flex-1 min-w-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
         <button
           type="submit"
-          className="bg-accent border-none text-white px-8 py-4 rounded-lg text-base font-medium cursor-pointer transition-colors duration-200 hover:bg-accent-hover"
+          className={UI.btnPrimary}
         >
           Search
         </button>
@@ -133,7 +133,7 @@ export function Search() {
                     try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
                     setRecent([]);
                   }}
-                  className="text-text-muted text-xs underline-offset-2 hover:text-accent hover:underline"
+                  className={UI.btnGhost}
                 >
                   clear
                 </button>

@@ -1,8 +1,8 @@
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import { useState } from 'react';
 import type { HubApi, HubNodeRow, InviteRow } from './api';
 import { ago, maskIp, stateTone } from './format';
-import { Badge, Card, danger, ErrorLine, ghost, input } from './ui';
+import { Badge, Card, ErrorLine } from './ui';
 
 interface Props { api: HubApi; nodes: HubNodeRow[]; invites: InviteRow[]; onChange: () => void; showIps: boolean }
 
@@ -23,12 +23,12 @@ export function NodesView({ api, nodes, invites, onChange, showIps }: Props) {
   const expiry = (n: HubNodeRow) => (n.state === 'revoked' ? `revoked ${ago(n.revokedAt)}` : n.expiresAt ? n.left : 'forever');
   const revokeControls = (n: HubNodeRow) => (
     <>
-      {n.state !== 'revoked' && revoking !== n.id && <button className={danger} onClick={() => { setRevoking(n.id); setError(null); }}>Revoke</button>}
+      {n.state !== 'revoked' && revoking !== n.id && <button className={UI.btnDanger} onClick={() => { setRevoking(n.id); setError(null); }}>Revoke</button>}
       {revoking === n.id && (
         <div className="flex flex-wrap gap-2 sm:justify-end">
-          <input className={`${input} w-full sm:w-48`} placeholder="why (RETIRED.md row)" value={why} onChange={(e) => setWhy(e.target.value)} />
-          <button className={danger} disabled={busy} onClick={() => revoke(n.id)}>Confirm revoke</button>
-          <button className={ghost} onClick={() => setRevoking(null)}>Cancel</button>
+          <input className={`${UI.input} sm:w-48`} placeholder="why (RETIRED.md row)" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <button className={UI.btnDanger} disabled={busy} onClick={() => revoke(n.id)}>Confirm revoke</button>
+          <button className={UI.btn} onClick={() => setRevoking(null)}>Cancel</button>
         </div>
       )}
     </>
@@ -36,7 +36,7 @@ export function NodesView({ api, nodes, invites, onChange, showIps }: Props) {
 
   return (
     <div className="space-y-4">
-      <Card title={`Nodes (${nodes.length})`} right={<button className={ghost} onClick={onChange}>Refresh</button>}>
+      <Card title={`Nodes (${nodes.length})`} right={<button className={UI.btn} onClick={onChange}>Refresh</button>}>
         {nodes.length === 0 && <EmptyState title="No node has joined yet." >Make an invite.</EmptyState>}
         {nodes.length > 0 && <ul className="grid gap-4 sm:hidden" aria-label="nodes">
           {nodes.map((n) => (

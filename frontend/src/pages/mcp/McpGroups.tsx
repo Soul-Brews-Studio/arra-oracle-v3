@@ -1,4 +1,4 @@
-import { AppLink } from '@ui-oracle/shared-ui';
+import { AppLink, UI } from '@ui-oracle/shared-ui';
 import { groupState, toggleGroup, toggleTool, type ToolConfig } from '../tools-config/toolsConfigModel';
 import { mcpToolPath, type McpTool } from './toolView';
 import { ToolBadges } from './ToolBadges';
@@ -30,7 +30,7 @@ function ToolRow({ tool, served, busy, onToggle }: { tool: McpTool; served?: boo
           checked={!!served}
           disabled={busy}
           onChange={onToggle}
-          className="toggle toggle-sm toggle-primary shrink-0"
+          className={`${UI.toggle} shrink-0`}
         />
       )}
     </div>
@@ -64,7 +64,7 @@ export function McpGroups({ tools, config, busy, onSubmit }: {
                 type="button"
                 disabled={busy}
                 onClick={() => onSubmit(toggleGroup(config!, key))}
-                className="btn btn-sm border-border bg-transparent text-xs font-normal text-text-secondary hover:border-accent hover:text-text-primary"
+                className={UI.btn}
               >
                 {state === 'none' ? `Serve all ${key}` : `Stop all ${key}`}
               </button>

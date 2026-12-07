@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PageHeader, PageShell, Segmented } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, Segmented, UI } from '@ui-oracle/shared-ui';
 import { exportProgressUrl, listExportCollections, runExport } from '../../api/export';
 import { errorText } from '../status/envelope';
 import { applyPatch, IDLE_PROGRESS, progressPatch, type ExportDownloadLink, type ExportProgressState } from './exportJob';
 import { collectionLabel, DEFAULT_V2_URL, normalizeBackendUrl, type ExportCollection, type ExportFormat, type ExportSource } from './exportModel';
-import { FormatPicker, INPUT, PRIMARY, ProgressCard, Section, SECONDARY } from './ExportParts';
+import { FormatPicker, ProgressCard, Section } from './ExportParts';
 
 const V2_URL_KEY = 'arra-oracle:export-v2-url';
 const SOURCES = [{ key: 'local', label: 'This oracle' }, { key: 'oracle-v2', label: 'Oracle v2 backend' }];
@@ -114,8 +114,8 @@ export function ExportPage() {
       {source === 'oracle-v2' && (
         <Section title="Oracle v2 backend" subtitle="This server fetches from the old backend for you — the URL only has to be reachable from the oracle." className="mb-6">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input className={INPUT} value={v2Url} placeholder={DEFAULT_V2_URL} onChange={(e) => setV2Url(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') listV2(); }} aria-label="Oracle v2 URL" />
-            <button type="button" className={PRIMARY} onClick={listV2} disabled={loadState === 'loading'}>List collections</button>
+            <input className={UI.input} value={v2Url} placeholder={DEFAULT_V2_URL} onChange={(e) => setV2Url(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') listV2(); }} aria-label="Oracle v2 URL" />
+            <button type="button" className={UI.btnPrimary} onClick={listV2} disabled={loadState === 'loading'}>List collections</button>
           </div>
         </Section>
       )}
@@ -124,13 +124,13 @@ export function ExportPage() {
       {loadState === 'error' && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg text-sm mb-6 border border-red-400/25 bg-red-400/10 text-red-300">
           <span>Could not load collections: {loadError}</span>
-          <button type="button" className={SECONDARY} onClick={() => (source === 'local' ? void load('local', '') : listV2())}>Retry</button>
+          <button type="button" className={UI.btn} onClick={() => (source === 'local' ? void load('local', '') : listV2())}>Retry</button>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2 mb-6">
         <Section title="Collection" subtitle={loadState === 'ready' ? `${collections.length} available` : undefined}>
-          <select className={INPUT} aria-label="Export collection" disabled={!collections.length || busy} value={collection} onChange={(e) => { setCollection(e.target.value); resetRun(); }}>
+          <select className={`${UI.select} w-full`} aria-label="Export collection" disabled={!collections.length || busy} value={collection} onChange={(e) => { setCollection(e.target.value); resetRun(); }}>
             {collections.length ? collections.map((c) => <option key={c.id} value={c.id}>{collectionLabel(c)}</option>) : <option value="">No collections loaded</option>}
           </select>
           {selected?.description && <p className="mt-2 text-xs text-text-secondary">{selected.description}</p>}
@@ -140,13 +140,13 @@ export function ExportPage() {
           {source === 'local' && (
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 text-sm text-text-primary">
               <span>Include graph relationships in the file</span>
-              <input type="checkbox" checked={includeGraph} onChange={(e) => { setIncludeGraph(e.target.checked); resetRun(); }} />
+              <input type="checkbox" className={UI.toggle} checked={includeGraph} onChange={(e) => { setIncludeGraph(e.target.checked); resetRun(); }} />
             </label>
           )}
         </Section>
         <Section title="Format">
           <FormatPicker formats={formats.length ? formats : ['json']} value={format} onChange={(f) => { setFormat(f); resetRun(); }} />
-          <button type="button" className={`${PRIMARY} mt-4`} disabled={!collection || loadState !== 'ready' || busy} onClick={() => void start()}>
+          <button type="button" className={`${UI.btnPrimary} mt-4`} disabled={!collection || loadState !== 'ready' || busy} onClick={() => void start()}>
             {busy ? 'Exporting…' : 'Export and prepare download'}
           </button>
         </Section>

@@ -6,7 +6,8 @@ import {
 } from './lib/indexing';
 import { errorText, type VectorIndexModelEntry, type VectorIndexStatusResponse } from './lib/types';
 import { VectorIndexCost } from './VectorIndexCost';
-import { Card, ghostBtn, Loading, Notice, primaryBtn, ProgressBar, Stat } from './ui';
+import { UI } from '@ui-oracle/shared-ui';
+import { Card, Loading, Notice, ProgressBar, Stat } from './ui';
 
 export function VectorIndex() {
   const [models, setModels] = useState<Record<string, VectorIndexModelEntry>>({});
@@ -70,10 +71,10 @@ export function VectorIndex() {
     <div className="flex flex-col gap-4">
       <Card label="Index manager" title="Active job"
         actions={<>
-          <button type="button" className={primaryBtn} disabled={!firstModel || blocked} onClick={() => firstModel && void reindex(firstModel)}>
+          <button type="button" className={UI.btnPrimary} disabled={!firstModel || blocked} onClick={() => firstModel && void reindex(firstModel)}>
             Index now{firstModel ? ` (${firstModel})` : ''}
           </button>
-          <button type="button" className={ghostBtn} onClick={() => void refreshStatus().catch((c) => setError(errorText(c)))}>Refresh</button>
+          <button type="button" className={UI.btn} onClick={() => void refreshStatus().catch((c) => setError(errorText(c)))}>Refresh</button>
         </>}>
         <p className="text-sm text-text-primary">{statusSummary(status)}</p>
         <p className="mt-1 text-[13px] text-[#fbbf24]">Gap: {gapLabel(models, status)}</p>
@@ -102,7 +103,7 @@ export function VectorIndex() {
                     <h3 className="font-mono font-medium text-accent [overflow-wrap:anywhere]">{key}</h3>
                     <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{model.collection}</p>
                   </div>
-                  <button type="button" className={ghostBtn} disabled={blocked} onClick={() => void reindex(key)}>
+                  <button type="button" className={UI.btnXs} disabled={blocked} onClick={() => void reindex(key)}>
                     {starting === key ? 'Starting…' : active ? 'Reindexing…' : 'Reindex'}
                   </button>
                 </div>

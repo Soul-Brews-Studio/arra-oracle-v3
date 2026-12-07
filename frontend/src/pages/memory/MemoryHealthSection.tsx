@@ -4,7 +4,8 @@ import { searchMemoryHealth } from '../../api/memory';
 import { memoryHealthStatus } from './memorySignals';
 import { MemoryHealthPanel } from './MemoryHealthPanel';
 import { MemoryInsights } from './MemoryInsights';
-import { ErrorNote, SectionTitle, buttonClass, inputClass } from './ui';
+import { UI } from '@ui-oracle/shared-ui';
+import { ErrorNote, SectionTitle } from './ui';
 
 type SearchState = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -47,9 +48,9 @@ export function MemoryHealthSection() {
           Inspect heat-score, last-recalled and recall counts from memory search results.
         </SectionTitle>
         <form aria-label="Memory health search form" role="search" className="flex flex-col gap-2 sm:flex-row" onSubmit={submit}>
-          <input aria-label="Memory search query" className={`${inputClass} flex-1`} placeholder="Search memory health…" type="search"
+          <input aria-label="Memory search query" className={`${UI.input} flex-1`} placeholder="Search memory health…" type="search"
             value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
-          <button className={buttonClass} disabled={state === 'loading' || !query.trim()} type="submit">
+          <button className={UI.btnPrimary} disabled={state === 'loading' || !query.trim()} type="submit">
             {state === 'loading' ? 'Inspecting…' : 'Inspect health'}
           </button>
         </form>

@@ -5,7 +5,8 @@ import {
   ADAPTER_OPTIONS, draftFrom, isDirty, rowStatus, VECTOR_PROVIDERS, type VectorConfigDraft, type VectorConfigRow,
 } from './lib/config';
 import type { VectorConfigApi } from './useVectorConfig';
-import { Card, Field, ghostBtn, inputCls, Pill, primaryBtn, type Tone } from './ui';
+import { UI } from '@ui-oracle/shared-ui';
+import { Card, Field, Pill, type Tone } from './ui';
 
 function statusTone(status: string): Tone {
   if (status === 'ok') return 'ok';
@@ -62,38 +63,38 @@ export function VectorConfigRows({ cfg }: { cfg: VectorConfigApi }) {
               {row.health?.error && <p className="mt-1 text-xs text-[#ef4444]">{row.health.error}</p>}
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                 <Field label="Model">
-                  <input className={inputCls} value={d.model} onChange={(e) => edit(row, { model: e.target.value })} />
+                  <input className={UI.input} value={d.model} onChange={(e) => edit(row, { model: e.target.value })} />
                 </Field>
                 <Field label="Provider">
-                  <select className={inputCls} value={d.provider} onChange={(e) => edit(row, { provider: e.target.value })}>
+                  <select className={`${UI.select} w-full`} value={d.provider} onChange={(e) => edit(row, { provider: e.target.value })}>
                     {[...new Set([d.provider, ...VECTOR_PROVIDERS])].map((p) => <option key={p} value={p}>{p}</option>)}
                   </select>
                 </Field>
                 <Field label="Adapter">
-                  <select className={inputCls} value={d.adapter}
+                  <select className={`${UI.select} w-full`} value={d.adapter}
                     onChange={(e) => edit(row, { adapter: ADAPTER_OPTIONS.find((a) => a === e.target.value) ?? d.adapter })}>
                     {ADAPTER_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
                   </select>
                 </Field>
                 <Field label="Service">
-                  <input className={inputCls} placeholder="registry key" value={d.service} onChange={(e) => edit(row, { service: e.target.value })} />
+                  <input className={UI.input} placeholder="registry key" value={d.service} onChange={(e) => edit(row, { service: e.target.value })} />
                 </Field>
                 <Field label="Endpoint">
-                  <input className={inputCls} placeholder="http://127.0.0.1:6333" value={d.endpoint} onChange={(e) => edit(row, { endpoint: e.target.value })} />
+                  <input className={UI.input} placeholder="http://127.0.0.1:6333" value={d.endpoint} onChange={(e) => edit(row, { endpoint: e.target.value })} />
                 </Field>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <label className="mr-2 flex items-center gap-2 text-sm text-text-primary">
-                  <input type="checkbox" checked={d.enabled} onChange={(e) => edit(row, { enabled: e.target.checked })} />
+                  <input type="checkbox" className={UI.checkbox} checked={d.enabled} onChange={(e) => edit(row, { enabled: e.target.checked })} />
                   Enabled
                 </label>
-                <button type="button" className={primaryBtn} disabled={!isDirty(row, d) || busy} onClick={() => void save(row)}>
+                <button type="button" className={UI.btnPrimary} disabled={!isDirty(row, d) || busy} onClick={() => void save(row)}>
                   {cfg.busy === `save:${row.key}` ? 'Saving…' : 'Save'}
                 </button>
-                <button type="button" className={ghostBtn} disabled={busy} onClick={() => test(row)}>
+                <button type="button" className={UI.btn} disabled={busy} onClick={() => test(row)}>
                   {cfg.busy === `test:${row.key}` ? 'Testing…' : 'Test'}
                 </button>
-                <button type="button" className={ghostBtn} disabled={row.primary || busy} onClick={() => setPrimary(row)}>
+                <button type="button" className={UI.btn} disabled={row.primary || busy} onClick={() => setPrimary(row)}>
                   {cfg.busy === `primary:${row.key}` ? 'Setting…' : 'Set primary'}
                 </button>
               </div>

@@ -4,7 +4,7 @@ import {
   type CollisionDetection, type DragEndEvent, type DragOverEvent,
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { PageHeader, PageShell, askConfirm, askText, loadSections } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, UI, askConfirm, askText, loadSections } from '@ui-oracle/shared-ui';
 import { API_BASE } from '../api/oracle';
 import { MenuLegend } from '../components/menu/MenuLegend';
 import { SectionBlock } from '../components/menu/SectionBlock';
@@ -22,7 +22,6 @@ import {
  */
 const DROP = 'drop:';
 const isSection = (id: string) => id.startsWith(SECTION_ID);
-const BTN = 'rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40';
 
 /** A section only lands between sections; a row lands on a row first, else on the list of an open section. */
 const collide: CollisionDetection = (args) => {
@@ -158,12 +157,12 @@ export function MenuEditor() {
         {status && <span className={`rounded border px-2 py-0.5 text-[11px] ${status.cls}`}>{status.text}</span>}
         <span className="text-xs text-text-secondary">{shownCount} of {rowCount} tabs in the header{fresh ? ` · ${fresh} new` : ''}</span>
         <span className="grow" />
-        <button type="button" disabled={busy || !nav || (nav.source === 'default' && !dirty)} className={`${BTN} border-border text-text-secondary hover:text-text-primary`}
+        <button type="button" disabled={busy || !nav || (nav.source === 'default' && !dirty)} className={UI.btn}
           onClick={async () => { if (await askConfirm({ title: 'Undo every change and go back to each plugin’s own layout?', confirm: 'Reset all' })) void send({ reset: true }, 'Back to the plugins’ layout'); }}>
           Reset all changes
         </button>
-        <button type="button" disabled={busy || !dirty} onClick={() => nav && setDraft(nav.rows)} className={`${BTN} border-border text-text-secondary hover:text-text-primary`}>Discard</button>
-        <button type="button" disabled={busy || !dirty} onClick={() => void send(toBody(draft), 'Header saved')} className={`${BTN} border-accent/40 bg-accent/20 font-medium text-accent hover:bg-accent/30`}>Save</button>
+        <button type="button" disabled={busy || !dirty} onClick={() => nav && setDraft(nav.rows)} className={UI.btn}>Discard</button>
+        <button type="button" disabled={busy || !dirty} onClick={() => void send(toBody(draft), 'Header saved')} className={UI.btnPrimary}>Save</button>
       </div>
       <div className="mb-4"><MenuLegend /></div>
       {nav?.warning && <p className="mb-3 text-xs text-amber-300">{nav.warning}</p>}
@@ -198,7 +197,7 @@ export function MenuEditor() {
       {nav && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button type="button" disabled={draft.length >= NAV_LIMITS.sections} onClick={() => void addSection()}
-            className="rounded-lg border border-dashed border-border px-3 py-2 text-[13px] text-text-secondary hover:border-accent/50 hover:text-accent disabled:opacity-40">
+            className={`${UI.btn} border-dashed`}>
             + Add section
           </button>
           <span className="text-xs text-text-muted">{draft.length} of {NAV_LIMITS.sections} sections · up to {NAV_LIMITS.tabs} tabs each · an empty section is not saved</span>

@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { askText } from '@ui-oracle/shared-ui';
-import { CHECK, GHOST, HeaderRow } from './HeaderRow';
+import { UI, askText } from '@ui-oracle/shared-ui';
+import { GHOST, HeaderRow } from './HeaderRow';
 import { NAV_LIMITS, SECTION_ID, customRow, type NavRow, type RowSection } from './menu-draft';
 
 /**
@@ -48,7 +48,7 @@ export function SectionBlock({ section, index, sections, onChange, onPatchRow, o
         <button type="button" aria-expanded={open} aria-label={`${open ? 'Fold' : 'Open'} ${section.label}`} onClick={() => setOpen((o) => !o)} className="w-4 shrink-0 text-left text-[11px] text-text-primary">{open ? '▾' : '▸'}</button>
         <input
           type="checkbox"
-          className={CHECK}
+          className={UI.checkbox}
           checked={allShown}
           ref={(el) => { if (el) el.indeterminate = shown > 0 && !allShown; }}
           onChange={(e) => setAll(e.target.checked)}

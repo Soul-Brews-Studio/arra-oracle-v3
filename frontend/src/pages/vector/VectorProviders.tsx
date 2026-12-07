@@ -1,11 +1,11 @@
 // Embedding providers (detect + probe) and the vector service registry (register/test/remove).
 import { useEffect, useState } from 'react';
-import { askConfirm } from '@ui-oracle/shared-ui';
+import { askConfirm, UI } from '@ui-oracle/shared-ui';
 import {
   getProviders, getServices, registerService, testProvider, testService, unregisterService,
 } from '../../api/vector';
 import { errorText, type VectorProvider, type VectorService } from './lib/types';
-import { Card, dangerBtn, Field, ghostBtn, inputCls, Notice, Pill, primaryBtn } from './ui';
+import { Card, Field, Notice, Pill } from './ui';
 
 function providerDetail(p: VectorProvider): string {
   const models = p.models?.slice(0, 3).join(', ') || 'no models reported';
@@ -58,7 +58,7 @@ export function VectorProviders() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card label="Embedding" title="Providers"
-        actions={<button type="button" className={ghostBtn} onClick={() => void load()}>Refresh</button>}>
+        actions={<button type="button" className={UI.btn} onClick={() => void load()}>Refresh</button>}>
         <p className="mb-3 font-mono text-xs text-text-muted">{available}/{providers.length} providers available</p>
         <div className="grid gap-2" role="radiogroup" aria-label="Embedding provider">
           {providers.map((p) => (
@@ -73,7 +73,7 @@ export function VectorProviders() {
           ))}
           {!providers.length && <p className="text-sm text-text-muted">Provider detection has not returned results yet.</p>}
         </div>
-        <button type="button" className={`${primaryBtn} mt-3`} disabled={!selected || Boolean(busy)}
+        <button type="button" className={`${UI.btnPrimary} mt-3`} disabled={!selected || Boolean(busy)}
           onClick={() => void act(`provider:${selected}`, () => testProvider(selected),
             (r) => (r.success ? `${r.provider} probe passed (${r.dimensions ?? 'unknown'} dims).` : `${r.provider} probe failed${r.error ? `: ${r.error}` : ''}.`))}>
           {busy.startsWith('provider:') ? 'Testing…' : `Test ${selected}`}
@@ -81,10 +81,10 @@ export function VectorProviders() {
       </Card>
       <Card label="Storage services" title="Service registry">
         <div className="grid gap-2 sm:grid-cols-2">
-          <Field label="Name"><input className={inputCls} placeholder="turbovec" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="Endpoint"><input className={inputCls} placeholder="http://127.0.0.1:8787" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} /></Field>
+          <Field label="Name"><input className={UI.input} placeholder="turbovec" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="Endpoint"><input className={UI.input} placeholder="http://127.0.0.1:8787" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} /></Field>
         </div>
-        <button type="button" className={`${primaryBtn} mt-3`} disabled={!name.trim() || !endpoint.trim() || Boolean(busy)}
+        <button type="button" className={`${UI.btnPrimary} mt-3`} disabled={!name.trim() || !endpoint.trim() || Boolean(busy)}
           onClick={() => void act('register', () => registerService({ name: name.trim(), type: 'proxy', endpoint: endpoint.trim() }),
             () => `Registered ${name.trim()} service.`)}>
           {busy === 'register' ? 'Registering…' : 'Register proxy service'}
@@ -97,12 +97,12 @@ export function VectorProviders() {
                 <span className="block text-xs text-text-muted [overflow-wrap:anywhere]">{s.type} · {s.endpoint ?? 'builtin'} · {s.health?.status ?? 'unknown'}</span>
               </div>
               <div className="flex gap-2">
-                <button type="button" className={ghostBtn} disabled={Boolean(busy)}
+                <button type="button" className={UI.btn} disabled={Boolean(busy)}
                   onClick={() => void act(`service:${s.name}`, () => testService(s.name), (r) => `${s.name} service health: ${r.status}.`)}>
                   {busy === `service:${s.name}` ? 'Testing…' : 'Test'}
                 </button>
                 {s.type !== 'builtin' && (
-                  <button type="button" className={dangerBtn} disabled={Boolean(busy)} onClick={() => void remove(s.name)}>
+                  <button type="button" className={UI.btnDanger} disabled={Boolean(busy)} onClick={() => void remove(s.name)}>
                     {busy === `remove:${s.name}` ? 'Removing…' : 'Remove'}
                   </button>
                 )}

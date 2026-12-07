@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppHeader, AppLink as Link } from '@ui-oracle/shared-ui';
+import { AppHeader, AppLink as Link, UI } from '@ui-oracle/shared-ui';
 import { useAuth } from '../contexts/AuthContext';
 import { liveSocket, ping } from '../api/oracle';
 import menuConfig from '../../menu.json';
@@ -49,7 +49,7 @@ function StudioExtras() {
       {authEnabled && isAuthenticated && (
         <button
           onClick={logout}
-          className="p-1.5 rounded-md text-text-muted hover:text-red-500 hover:bg-red-500/10 bg-transparent border-none cursor-pointer transition-all duration-150"
+          className={`${UI.btnGhost} btn-square hover:bg-red-500/10 hover:text-red-500`}
           title="Sign out"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

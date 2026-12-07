@@ -10,7 +10,7 @@
  * "What is arra doing + what's failing, right now." The observability raven.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PageShell, PageHeader } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, UI } from '@ui-oracle/shared-ui';
 import { getDebugActions, getDebugErrors, isUnavailable } from '../api/debug';
 import type { DebugAction, DebugError } from '../api/debug';
 import {
@@ -194,7 +194,7 @@ export function Debug() {
             </span>
             <button
               onClick={() => setPaused((p) => !p)}
-              className="px-3 py-1.5 rounded-lg border border-border text-text-primary font-medium hover:bg-bg-elevated"
+              className={UI.btn}
             >
               {paused ? 'Resume' : 'Pause'}
             </button>
@@ -277,7 +277,7 @@ function StreamPane({
           {onClear && rows.length > 0 && (
             <button
               onClick={onClear}
-              className="text-[11px] text-text-muted hover:text-accent underline-offset-2 hover:underline"
+              className={UI.btnGhost}
             >
               clear
             </button>

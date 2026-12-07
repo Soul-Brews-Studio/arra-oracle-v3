@@ -8,8 +8,8 @@ import { HostPicker } from './HostPicker';
 import { MainNav } from './MainNav';
 import { ToolsDropdown } from './ToolsDropdown';
 import { useBackendVersion, useMenu } from './use-menu';
-import type { CrossOriginResolver, NavItem, NavSet } from './nav-types';
-import { buildNavSet } from './nav-types';
+import { buildNavSet, type CrossOriginResolver, type NavItem, type NavSet } from './nav-types';
+import { UI } from '../../ui-classes';
 import bakedMenu from '../../baked-menu';
 import { reorderNavSet, type MenuConfig } from './reorder';
 import { SubNav } from '../SubNav';
@@ -226,7 +226,7 @@ export function AppHeader({
             aria-expanded={menuOpen}
             aria-controls="app-main-nav"
             onClick={() => setMenuOpen((o) => !o)}
-            className="px-3 py-1.5 rounded-lg border border-border text-[13px] font-sans text-text-primary bg-transparent cursor-pointer"
+            className={`${UI.btn} font-sans`}
           >
             {menuOpen ? 'Close' : 'Menu'}
           </button>

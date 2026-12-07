@@ -1,4 +1,4 @@
-import { askConfirm } from '@ui-oracle/shared-ui';
+import { UI, askConfirm } from '@ui-oracle/shared-ui';
 import { useEffect, useState } from 'react';
 import { addPasskey, listPasskeys, passkeyBlocker, removePasskey, type Passkey } from '../api/passkey';
 
@@ -42,7 +42,7 @@ export function PasskeysCard() {
     try { await removePasskey(k.id); await refresh(); } catch (e) { setNote({ ok: false, text: (e as Error).message }); }
   }
 
-  const input = 'bg-bg-secondary border border-border text-text-primary px-3.5 py-2.5 rounded-lg text-[15px] outline-none focus:border-accent placeholder:text-text-muted';
+  const input = UI.input;
   const here = keys.filter((k) => !rpId || k.rpId === rpId);
 
   return (
@@ -69,7 +69,7 @@ export function PasskeysCard() {
                   {k.backedUp ? 'synced' : 'this device only'} · added {when(k.createdAt)} · last used {when(k.lastUsedAt)}
                 </span>
               </div>
-              <button type="button" onClick={() => remove(k)} className="text-sm text-[#ef4444] border border-[rgba(239,68,68,0.5)] rounded-lg px-3 py-1.5 hover:bg-[rgba(239,68,68,0.1)]">
+              <button type="button" onClick={() => remove(k)} className={UI.btnDanger}>
                 Remove
               </button>
             </li>
@@ -88,7 +88,7 @@ export function PasskeysCard() {
           )}
           <div>
             <button type="button" onClick={add} disabled={busy}
-              className="bg-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-accent-hover disabled:opacity-50">
+              className={UI.btnPrimary}>
               {busy ? 'Waiting for your passkey…' : 'Add a passkey'}
             </button>
           </div>

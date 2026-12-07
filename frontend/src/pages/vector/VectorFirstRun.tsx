@@ -1,7 +1,7 @@
 // Optional first-run wizard: Welcome → Backend → Vault + index (cost) → Done.
 // sqlite-vec is chosen automatically by the backend; this page reviews it and starts the first index.
 import { useEffect, useState } from 'react';
-import { AppLink } from '@ui-oracle/shared-ui';
+import { AppLink, UI } from '@ui-oracle/shared-ui';
 import { getCostEstimate, getStats, reloadVectorConfig, startIndex } from '../../api/vector';
 import {
   FIRST_RUN_STEPS, firstRunCopy, firstRunReadiness, readFirstRunComplete, resolveFirstRun, writeFirstRunComplete,
@@ -10,7 +10,7 @@ import {
 import { formatCost } from './lib/indexing';
 import { errorText, type VectorCostEstimate, type VectorStatsResponse } from './lib/types';
 import { useVectorConfig } from './useVectorConfig';
-import { Card, ghostBtn, Loading, Notice, primaryBtn, Stat } from './ui';
+import { Card, Loading, Notice, Stat } from './ui';
 
 export function VectorFirstRun() {
   const cfg = useVectorConfig();
@@ -113,17 +113,17 @@ export function VectorFirstRun() {
         )}
         {step === 3 && (
           <div className="mt-4 flex flex-wrap gap-2">
-            <AppLink to="/vector" className={primaryBtn}>Open Vector overview</AppLink>
-            <AppLink to="/vector/index" className={ghostBtn}>Open Index tab</AppLink>
+            <AppLink to="/vector" className={UI.btnPrimary}>Open Vector overview</AppLink>
+            <AppLink to="/vector/index" className={UI.btn}>Open Index tab</AppLink>
           </div>
         )}
 
         <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
-          <button type="button" className={ghostBtn} disabled={step === 0 || busy} onClick={() => setStep((step - 1) as FirstRunStep)}>Back</button>
-          {step === 0 && <button type="button" className={primaryBtn} disabled={busy} onClick={() => void detect()}>{busy ? 'Detecting…' : 'Detect local defaults'}</button>}
-          {step === 2 && <button type="button" className={primaryBtn} disabled={busy} onClick={() => void index()}>{busy ? 'Starting…' : `Start indexing ${resolution.key}`}</button>}
-          {step < 3 && <button type="button" className={ghostBtn} disabled={busy} onClick={() => setStep((step + 1) as FirstRunStep)}>Next</button>}
-          {complete && <button type="button" className={ghostBtn} onClick={reset}>Reset setup flag</button>}
+          <button type="button" className={UI.btn} disabled={step === 0 || busy} onClick={() => setStep((step - 1) as FirstRunStep)}>Back</button>
+          {step === 0 && <button type="button" className={UI.btnPrimary} disabled={busy} onClick={() => void detect()}>{busy ? 'Detecting…' : 'Detect local defaults'}</button>}
+          {step === 2 && <button type="button" className={UI.btnPrimary} disabled={busy} onClick={() => void index()}>{busy ? 'Starting…' : `Start indexing ${resolution.key}`}</button>}
+          {step < 3 && <button type="button" className={UI.btn} disabled={busy} onClick={() => setStep((step + 1) as FirstRunStep)}>Next</button>}
+          {complete && <button type="button" className={UI.btn} onClick={reset}>Reset setup flag</button>}
         </div>
       </Card>
       {message && <Notice tone="ok">{message}</Notice>}

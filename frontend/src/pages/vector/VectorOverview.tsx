@@ -1,6 +1,6 @@
 // Vector overview: stats, health (providers/services/storage/freshness), per-collection cards.
 import { useEffect, useMemo, useState } from 'react';
-import { AppLink, EmptyState } from '@ui-oracle/shared-ui';
+import { AppLink, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { getIndexModels, getVectorHealth } from '../../api/vector';
 import {
   buildVectorCollectionCards, docCountLabel, docsLabel, freshnessLine, pendingLine, providerSummary,
@@ -9,7 +9,7 @@ import {
 import { errorText, type LoadState, type VectorHealthResponse, type VectorIndexModelsResponse } from './lib/types';
 import type { VectorExportFormatOption } from './lib/exporting';
 import { useVectorExport } from './useVectorExport';
-import { Card, ghostBtn, inputCls, Loading, Notice, Pill, Stat } from './ui';
+import { Card, Loading, Notice, Pill, Stat } from './ui';
 
 export function VectorOverview() {
   const [models, setModels] = useState<VectorIndexModelsResponse | null>(null);
@@ -40,9 +40,9 @@ export function VectorOverview() {
         <span className="font-mono text-sm text-text-secondary">{summary}</span>
         <div className="flex gap-2">
           {cards.length > 0 && cards.every((c) => !c.count) && (
-            <AppLink to="/vector/first-run" className={ghostBtn}>First run</AppLink>
+            <AppLink to="/vector/first-run" className={UI.btn}>First run</AppLink>
           )}
-          <button type="button" className={ghostBtn} onClick={load} disabled={state === 'loading'}>Refresh</button>
+          <button type="button" className={UI.btn} onClick={load} disabled={state === 'loading'}>Refresh</button>
         </div>
       </div>
       {error && <Notice tone="err" title="Could not load all vector status.">{error}</Notice>}
@@ -121,11 +121,11 @@ function CollectionCard({ card, formats, busy, onExport }: {
       </dl>
       {card.healthDetail && <p className="mt-2 text-xs text-[#ef4444] [overflow-wrap:anywhere]">{card.healthDetail}</p>}
       <div className="mt-3 flex gap-2">
-        <select aria-label={`Export format for ${card.collection}`} className={`${inputCls} min-w-0 flex-1`}
+        <select aria-label={`Export format for ${card.collection}`} className={`${UI.select} min-w-0 flex-1`}
           value={format} disabled={Boolean(busy)} onChange={(e) => setFormat(e.target.value)}>
           {formats.map((f) => <option key={f.format} value={f.format}>{f.label}</option>)}
         </select>
-        <button type="button" className={ghostBtn} disabled={Boolean(busy)} onClick={() => onExport(card.collection, format)}>
+        <button type="button" className={UI.btn} disabled={Boolean(busy)} onClick={() => onExport(card.collection, format)}>
           {busy ? 'Exporting…' : 'Export'}
         </button>
       </div>

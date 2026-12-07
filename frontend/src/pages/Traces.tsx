@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useNavTo, EmptyState, PageHeader } from '@ui-oracle/shared-ui';
+import { useNavTo, EmptyState, PageHeader, UI } from '@ui-oracle/shared-ui';
 import { SidebarLayout, TOOLS_NAV } from '../components/SidebarLayout';
 import { getDocDisplayInfo } from '../utils/docDisplay';
 import { Spinner } from '../components/ui/Spinner';
@@ -594,7 +594,7 @@ export function Traces() {
         <div className="flex justify-between items-center mb-8">
           <button
             onClick={() => navigate('/traces')}
-            className="inline-block bg-none border-none text-text-secondary text-sm cursor-pointer p-0 transition-colors duration-200 hover:text-accent"
+            className={UI.btnGhost}
           >
             ← Back to Traces
           </button>
@@ -611,8 +611,7 @@ export function Traces() {
                   {position > 0 ? (
                     <button
                       onClick={() => navigate(`/traces/${chain[0].traceId}`)}
-                      className="py-1.5 px-3 rounded-md text-[13px] text-accent border border-accent cursor-pointer transition-all duration-200 hover:bg-accent hover:text-white"
-                      style={{ background: 'rgba(167, 139, 250, 0.15)' }}
+                      className={UI.btn}
                       title="First"
                     >
                       ⏮
@@ -623,8 +622,7 @@ export function Traces() {
                   {position > 0 ? (
                     <button
                       onClick={() => navigate(`/traces/${chain[position - 1].traceId}`)}
-                      className="py-1.5 px-3 rounded-md text-[13px] text-accent border border-accent cursor-pointer transition-all duration-200 hover:bg-accent hover:text-white"
-                      style={{ background: 'rgba(167, 139, 250, 0.15)' }}
+                      className={UI.btn}
                       title="Previous"
                     >
                       ←
@@ -651,8 +649,7 @@ export function Traces() {
                   {position < chain.length - 1 ? (
                     <button
                       onClick={() => navigate(`/traces/${chain[position + 1].traceId}`)}
-                      className="py-1.5 px-3 rounded-md text-[13px] text-accent border border-accent cursor-pointer transition-all duration-200 hover:bg-accent hover:text-white"
-                      style={{ background: 'rgba(167, 139, 250, 0.15)' }}
+                      className={UI.btn}
                       title="Next"
                     >
                       →
@@ -663,8 +660,7 @@ export function Traces() {
                   {position < chain.length - 1 ? (
                     <button
                       onClick={() => navigate(`/traces/${chain[chain.length - 1].traceId}`)}
-                      className="py-1.5 px-3 rounded-md text-[13px] text-accent border border-accent cursor-pointer transition-all duration-200 hover:bg-accent hover:text-white"
-                      style={{ background: 'rgba(167, 139, 250, 0.15)' }}
+                      className={UI.btn}
                       title="Last"
                     >
                       ⏭

@@ -1,7 +1,7 @@
 /** Small shared pieces of the hub UI. */
 
 import type { ReactNode } from 'react';
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import { Badge as StudioBadge, Glass, StatCard, type BadgeTone } from './kit';
 
 /** Hub pages are a Studio route (#3110): cards, stats and badges are Studio's own components. */
@@ -43,7 +43,7 @@ export function ErrorLine({ error }: { error: string | null }) {
 }
 
 export const button = 'focus-ring rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40';
-export const primary = `${button} bg-accent-solid text-on-accent hover:bg-accent-hover`;
-export const danger = `${button} border border-err-border text-err-text hover:bg-err-bg`;
-export const ghost = `${button} border border-accent-border text-accent hover:bg-accent-soft`;
-export const input = 'focus-ring rounded-xl border border-border bg-field px-3 py-2 text-sm text-text placeholder:text-text-muted focus:border-accent focus:outline-none';
+export const primary = UI.btnPrimary;
+export const danger = UI.btnDanger;
+export const ghost = UI.btn;
+export const input = UI.input;

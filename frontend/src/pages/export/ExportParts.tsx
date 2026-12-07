@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import { UI } from '@ui-oracle/shared-ui';
 import { formatBytes } from '../metrics/metricsModel';
 import { statusText, type ExportDownloadLink, type ExportProgressState } from './exportJob';
 import { EXPORT_FORMATS, type ExportFormat } from './exportModel';
 
 export const INPUT = 'w-full min-w-0 bg-bg-secondary border border-border text-text-primary px-3.5 py-2.5 rounded-lg text-[14px] font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted disabled:opacity-50';
-export const PRIMARY = 'bg-accent border-none text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors duration-200 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed';
-export const SECONDARY = 'bg-bg-card border border-border text-text-secondary px-4 py-2 rounded-lg cursor-pointer text-[13px] transition-all duration-200 hover:text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed';
+export const PRIMARY = UI.btnPrimary;
+export const SECONDARY = UI.btn;
 
 export function Section({ title, subtitle, children, className = '' }: { title: string; subtitle?: string; children: ReactNode; className?: string }) {
   return (

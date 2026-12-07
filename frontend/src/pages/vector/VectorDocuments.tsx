@@ -1,13 +1,13 @@
 // Vector documents: page through one collection's indexed rows, expand for content + metadata.
 import { useEffect, useMemo, useState } from 'react';
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import { getDocuments, getIndexModels } from '../../api/vector';
 import {
   docPreview, documentsStatus, DOCUMENTS_PAGE_LIMIT, normalizeVectorCollections, normalizeVectorDocuments, rowsLabel,
   type VectorDocCollection, type VectorDocument,
 } from './lib/documents';
 import { errorText, type LoadState } from './lib/types';
-import { Field, ghostBtn, inputCls, Notice } from './ui';
+import { Field, Notice } from './ui';
 
 export function VectorDocuments() {
   const [collections, setCollections] = useState<VectorDocCollection[]>([]);
@@ -67,7 +67,7 @@ export function VectorDocuments() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="w-full max-w-md">
           <Field label="Collection">
-            <select aria-label="Vector collection" className={inputCls} value={collection}
+            <select aria-label="Vector collection" className={UI.select} value={collection}
               onChange={(e) => { setCollection(e.target.value); setPage(1); }}>
               {collections.length ? collections.map((c) => (
                 <option key={c.collection} value={c.collection}>{c.key} · {c.collection}{c.count !== undefined ? ` (${c.count})` : ''}</option>
@@ -114,9 +114,9 @@ export function VectorDocuments() {
         </div>
       )}
       <div className="flex items-center justify-between gap-3">
-        <button type="button" className={ghostBtn} disabled={page <= 1 || state === 'loading'} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</button>
+        <button type="button" className={UI.btn} disabled={page <= 1 || state === 'loading'} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</button>
         <span className="font-mono text-xs text-text-muted">{rowsLabel(page, DOCUMENTS_PAGE_LIMIT, total)}</span>
-        <button type="button" className={ghostBtn} disabled={!hasNext || state === 'loading'} onClick={() => setPage((p) => p + 1)}>Next</button>
+        <button type="button" className={UI.btn} disabled={!hasNext || state === 'loading'} onClick={() => setPage((p) => p + 1)}>Next</button>
       </div>
     </div>
   );

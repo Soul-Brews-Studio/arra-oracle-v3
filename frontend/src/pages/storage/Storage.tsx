@@ -1,10 +1,10 @@
 // Storage backend viewer: active backend, paths, migration state, embedder collections, and the vector
 // settings that used to be /vector/settings (moved here 2026-12-05; that URL now redirects to this page).
 import { useEffect, useMemo, useState } from 'react';
-import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, UI } from '@ui-oracle/shared-ui';
 import { getSettingsSystem, type SettingsSystemResponse } from '../../api/storage';
 import { embedderLine, storageSummaryRows } from './lib/storage';
-import { Card, ghostBtn, Loading, Notice, Pill } from '../vector/ui';
+import { Card, Loading, Notice, Pill } from '../vector/ui';
 import { VectorSettings } from '../vector/VectorSettings';
 
 export function Storage() {
@@ -32,7 +32,7 @@ export function Storage() {
       <PageHeader
         title="Storage"
         subtitle="Active backend, resolved paths and migration readiness."
-        actions={<button type="button" className={ghostBtn} onClick={() => void load()} disabled={loading}>
+        actions={<button type="button" className={UI.btn} onClick={() => void load()} disabled={loading}>
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>}
       />

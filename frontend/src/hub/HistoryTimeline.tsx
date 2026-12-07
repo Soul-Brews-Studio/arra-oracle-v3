@@ -1,6 +1,7 @@
 /** The right-hand rail of the History tab: every vault commit, newest on top. Click one to travel there. */
 
 import type { EventKind, HistoryEvent } from './history-api';
+import { UI } from '@ui-oracle/shared-ui';
 import { ago } from './format';
 
 const DOT: Record<EventKind, string> = {
@@ -28,7 +29,7 @@ export function HistoryTimeline({ events, head, selected, onPick }: { events: Hi
               <span className="flex items-center gap-2 text-xs text-text-muted">
                 <span style={{ color: DOT[e.kind] }}>{WORD[e.kind]}</span>
                 {e.sha === head && <span className="rounded bg-accent-soft px-1.5 text-accent">now</span>}
-                {e.snapshots.length > 0 && <span className="rounded border border-border px-1.5" title={e.snapshots.join('\n')}>backup</span>}
+                {e.snapshots.length > 0 && <span className={UI.badge} title={e.snapshots.join('\n')}>backup</span>}
               </span>
               <span className={`mt-0.5 block truncate text-sm ${on ? 'font-semibold text-accent' : 'text-text'}`}>{what(e)}</span>
               <span className="mt-0.5 block text-xs text-text-muted">{ago(e.at)} · <span className="font-mono">{e.short}</span> · {e.author}</span>

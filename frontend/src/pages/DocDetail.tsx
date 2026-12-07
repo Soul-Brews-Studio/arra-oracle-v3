@@ -1,5 +1,5 @@
 import { useParams, useLocation } from 'react-router-dom';
-import { PageShell, EmptyState, AppLink as Link, useNavTo } from '@ui-oracle/shared-ui';
+import { PageShell, EmptyState, AppLink as Link, UI, useNavTo } from '@ui-oracle/shared-ui';
 import { useState, useEffect, useCallback } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -264,7 +264,7 @@ export function DocDetail() {
         <EmptyState title={error || 'Document not found'}>
           <button
             onClick={() => navigate(-1)}
-            className="mt-2 bg-bg-card border border-border text-text-primary px-4 py-2 rounded-lg cursor-pointer text-sm hover:border-accent transition-colors duration-200"
+            className={`${UI.btn} mt-2`}
           >
             Go Back
           </button>
@@ -280,7 +280,7 @@ export function DocDetail() {
     <article className="max-w-[720px]">
       <button
         onClick={() => navigate(-1)}
-        className="inline-block bg-transparent border-none text-text-secondary text-sm cursor-pointer p-0 mb-8 transition-colors duration-200 hover:text-accent"
+        className={`${UI.btnGhost} mb-8`}
       >
         ← Back to Feed
       </button>
@@ -322,7 +322,7 @@ export function DocDetail() {
           <button
             onClick={() => neighbors.prev && goToDoc(neighbors.prev)}
             disabled={!neighbors.prev}
-            className="flex items-center gap-2.5 bg-bg-card border border-border text-text-primary py-3 px-5 rounded-[10px] cursor-pointer text-sm transition-all duration-200 hover:enabled:border-accent hover:enabled:bg-[rgba(167,139,250,0.1)] disabled:opacity-30 disabled:cursor-not-allowed"
+            className={`${UI.btn} gap-2.5`}
           >
             <span className="inline-flex items-center justify-center w-6 h-6 bg-[rgba(167,139,250,0.2)] border border-[rgba(167,139,250,0.3)] rounded-md text-xs font-semibold text-accent font-mono">K</span>
             <span className="text-text-secondary">Previous</span>
@@ -331,7 +331,7 @@ export function DocDetail() {
           <button
             onClick={() => neighbors.next && goToDoc(neighbors.next)}
             disabled={!neighbors.next}
-            className="flex items-center gap-2.5 bg-bg-card border border-border text-text-primary py-3 px-5 rounded-[10px] cursor-pointer text-sm transition-all duration-200 hover:enabled:border-accent hover:enabled:bg-[rgba(167,139,250,0.1)] disabled:opacity-30 disabled:cursor-not-allowed"
+            className={`${UI.btn} gap-2.5`}
           >
             <span className="text-text-secondary">Next</span>
             <span className="inline-flex items-center justify-center w-6 h-6 bg-[rgba(167,139,250,0.2)] border border-[rgba(167,139,250,0.3)] rounded-md text-xs font-semibold text-accent font-mono">J</span>

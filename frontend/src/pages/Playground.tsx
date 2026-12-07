@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { PageShell, PageHeader, AppLink as Link } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, UI, AppLink as Link } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 
@@ -109,13 +109,13 @@ export function Playground() {
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Type a query to compare FTS, Vector, and Hybrid..."
-              className="flex-1 min-w-0 py-3.5 px-[18px] rounded-[10px] text-[15px] text-text-primary border border-border outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted backdrop-blur-lg [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden"
-              style={{ WebkitAppearance: 'none', background: 'rgba(20, 20, 35, 0.6)' }}
+              className={`${UI.input} flex-1 min-w-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
+              style={{ WebkitAppearance: 'none' }}
               autoFocus
             />
             <button
               type="submit"
-              className="bg-accent border-none text-white py-3.5 px-7 rounded-[10px] text-[15px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-accent-hover hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed"
+              className={`${UI.btnPrimary} whitespace-nowrap`}
               disabled={loading}
             >
               Compare
@@ -157,13 +157,13 @@ export function Playground() {
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search query..."
-              className="flex-1 min-w-0 py-3.5 px-[18px] rounded-[10px] text-[15px] text-text-primary border border-border outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted backdrop-blur-lg [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden"
-              style={{ WebkitAppearance: 'none', background: 'rgba(20, 20, 35, 0.6)' }}
+              className={`${UI.input} flex-1 min-w-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
+              style={{ WebkitAppearance: 'none' }}
               autoFocus
             />
             <button
               type="submit"
-              className="bg-accent border-none text-white py-3.5 px-7 rounded-[10px] text-[15px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-accent-hover hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed"
+              className={`${UI.btnPrimary} whitespace-nowrap`}
               disabled={loading}
             >
               {loading ? 'Searching...' : 'Compare'}

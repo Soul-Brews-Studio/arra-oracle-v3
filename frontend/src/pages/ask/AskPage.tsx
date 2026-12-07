@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EmptyState, PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, UI } from '@ui-oracle/shared-ui';
 import { postAsk } from '../../api/ask';
 import { asOfInputToIso, askSummary, type AskRequest, type AskResponse } from './askModel';
 import { AskResult, WarningPanel } from './AskResult';
@@ -8,9 +8,6 @@ import { AskResult, WarningPanel } from './AskResult';
 type PageState = 'idle' | 'loading' | 'ready' | 'error';
 type AskClient = (request: AskRequest) => Promise<AskResponse>;
 type Props = { client?: AskClient; initialResponse?: AskResponse; initialQuestion?: string };
-
-const FIELD =
-  'w-full rounded-lg border border-border bg-bg-primary px-4 py-3 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent';
 
 export function AskPage({ client = postAsk, initialResponse, initialQuestion = '' }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,7 +45,7 @@ export function AskPage({ client = postAsk, initialResponse, initialQuestion = '
         <label className="mb-1.5 block font-mono text-xs text-text-muted" htmlFor="ask-question">question</label>
         <textarea
           id="ask-question"
-          className={`${FIELD} min-h-24 resize-y`}
+          className={`${UI.textarea} min-h-24 resize-y`}
           placeholder="What does the Oracle know about…"
           value={question}
           onChange={(e) => setQuestion(e.currentTarget.value)}
@@ -59,12 +56,12 @@ export function AskPage({ client = postAsk, initialResponse, initialQuestion = '
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="flex-1">
             <span className="mb-1.5 block font-mono text-xs text-text-muted">as of (optional)</span>
-            <input className={FIELD} type="datetime-local" value={asOf} onChange={(e) => setAsOf(e.currentTarget.value)} />
+            <input className={UI.input} type="datetime-local" value={asOf} onChange={(e) => setAsOf(e.currentTarget.value)} />
           </label>
           <button
             type="submit"
             disabled={loading || !question.trim()}
-            className="cursor-pointer rounded-lg border border-accent/30 bg-accent/15 px-5 py-3 font-mono text-sm font-bold text-accent transition-colors hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+            className={UI.btnPrimary}
           >
             {loading ? 'Consulting…' : 'Ask'}
           </button>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, Segmented, EmptyState, AppLink as Link } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, Segmented, EmptyState, UI, AppLink as Link } from '@ui-oracle/shared-ui';
 import { getDashboardSummary, getDashboardActivity, getDashboardGrowth } from '../api/oracle';
 import type { DashboardSummary, DashboardActivity, DashboardGrowth } from '../api/oracle';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -180,9 +180,7 @@ export function Activity() {
           <button
             type="button"
             onClick={() => loadData()}
-            className={`bg-transparent border border-border text-text-secondary w-8 h-8 rounded-lg cursor-pointer text-lg flex items-center justify-center transition-all duration-200 hover:enabled:border-accent hover:enabled:text-accent hover:enabled:bg-[rgba(167,139,250,0.1)] disabled:opacity-50 disabled:cursor-not-allowed ${
-              loading ? 'animate-spin' : ''
-            }`}
+            className={`${UI.btnGhost} btn-square text-lg ${loading ? 'animate-spin' : ''}`}
             disabled={loading}
             title="Refresh data"
           >
@@ -238,7 +236,7 @@ export function Activity() {
                 </Link>
                 <button
                   type="button"
-                  className="bg-[#f59e0b] border-none text-bg-primary px-3 py-1.5 rounded-md cursor-pointer text-[13px] font-medium transition-all duration-200 flex items-center gap-1 hover:bg-[#d97706] hover:-translate-y-px"
+                  className={UI.btnXs}
                   onClick={() => {
                     const event = new CustomEvent('quicklearn:open', { detail: { query: g.query } });
                     window.dispatchEvent(event);

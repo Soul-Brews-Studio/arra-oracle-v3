@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { EmptyState, PageHeader, PageShell, askConfirm } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField } from '../../plugins/catalog';
 
 /**
@@ -8,7 +8,6 @@ import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigFie
  * and its settings as a form (docs/design/everything-is-a-plugin.md, "Settings, no code"). The same changes go
  * through the MCP tool oracle_plugin_set.
  */
-const INPUT = 'w-full rounded-md border border-border bg-bg-card px-2 py-1.5 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-accent';
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4';
 
 function Field({ name, field, value, onChange }: { name: string; field: ConfigField; value: unknown; onChange: (v: unknown) => void }) {
@@ -19,15 +18,15 @@ function Field({ name, field, value, onChange }: { name: string; field: ConfigFi
       <label htmlFor={id} className="font-mono text-sm text-text-primary">{name}</label>
       <div>
         {field.enum ? (
-          <select id={id} value={String(value)} onChange={(e) => onChange(field.enum!.find((o) => String(o) === e.target.value))} className={INPUT}>
+          <select id={id} value={String(value)} onChange={(e) => onChange(field.enum!.find((o) => String(o) === e.target.value))} className={`${UI.select} w-full`}>
             {field.enum.map((option) => <option key={String(option)} value={String(option)}>{String(option)}</option>)}
           </select>
         ) : field.type === 'boolean' ? (
-          <input id={id} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
+          <input id={id} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className={UI.toggle} />
         ) : (
           <input id={id} type={field.type === 'number' ? 'number' : 'text'} value={value === undefined || value === null ? '' : String(value)}
             step="any" min={field.minimum} max={field.maximum}
-            onChange={(e) => onChange(field.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} className={INPUT} />
+            onChange={(e) => onChange(field.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} className={UI.input} />
         )}
         <p className="mt-0.5 text-xs text-text-muted">{field.description ?? ''}{range}{field.default !== undefined ? `, default ${JSON.stringify(field.default)}` : ''}</p>
       </div>
@@ -108,7 +107,7 @@ export function PluginDetail() {
         <span className="grow" />
         {!plugin.required && (
           <button type="button" disabled={busy} onClick={() => void run({ enabled: !plugin.enabled }, `${plugin.name} is ${plugin.enabled ? 'off' : 'on'}`)}
-            className="rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 text-sm text-accent hover:bg-accent/25 disabled:opacity-40">
+            className={UI.btn}>
             {plugin.enabled ? 'Turn off' : 'Turn on'}
           </button>
         )}
@@ -122,10 +121,10 @@ export function PluginDetail() {
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run({ config: changed }, 'Settings saved'); }}>
             {fields.map(([key, field]) => <Field key={key} name={key} field={field} value={draft[key]} onChange={(v) => setDraft((d) => ({ ...d, [key]: v }))} />)}
             <div className="flex gap-2 pt-2">
-              <button type="submit" disabled={busy || !Object.keys(changed).length} className="rounded-lg border border-accent/40 bg-accent/20 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/30 disabled:opacity-40">Save settings</button>
+              <button type="submit" disabled={busy || !Object.keys(changed).length} className={UI.btnPrimary}>Save settings</button>
               <button type="button" disabled={busy}
                 onClick={async () => { if (await askConfirm({ title: `Back to the defaults for ${plugin.name}? (switch and settings)`, confirm: 'Reset' })) void run({ reset: true }, 'Back to the defaults'); }}
-                className="rounded-lg border border-border px-3 py-1.5 text-sm text-text-secondary hover:text-text-primary disabled:opacity-40">Reset to defaults</button>
+                className={UI.btn}>Reset to defaults</button>
             </div>
           </form>
         )}

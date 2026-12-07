@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AppLink as Link, PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { AppLink as Link, PageHeader, PageShell, UI } from '@ui-oracle/shared-ui';
 import { fetchMemoryRecall, fetchMemoryStats } from '../../api/memory';
 import type { RankedMemory } from './memoryModel';
 import type { MemoryStatsResponse } from './memoryStats';
 import { MemoryDashboardContent, type LoadState } from './MemoryDashboardContent';
 import { MemoryHealthSection } from './MemoryHealthSection';
 import { MemoryStatsPanel } from './MemoryStatsPanel';
-import { buttonClass, ghostButtonClass, inputClass } from './ui';
 
 function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -59,15 +58,15 @@ export function MemoryDashboard() {
       <PageHeader
         title="Memory"
         subtitle="The hand-written memory tier — separate from the document corpus; these counts do not track it."
-        actions={<Link to="/memory/consolidation" className={ghostButtonClass}>Consolidation queue</Link>}
+        actions={<Link to="/memory/consolidation" className={UI.btn}>Consolidation queue</Link>}
       />
       <div className="grid min-w-0 gap-6">
         <form aria-label="Memory dashboard filters" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_auto]" onSubmit={submit}>
-          <input aria-label="Memory dashboard query" className={inputClass} value={query} type="search"
+          <input aria-label="Memory dashboard query" className={UI.input} value={query} type="search"
             onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Filter memories by source, title, tag…" />
-          <input aria-label="Valid-time snapshot" className={`${inputClass} [color-scheme:dark]`} value={asOf} type="datetime-local"
+          <input aria-label="Valid-time snapshot" className={`${UI.input} [color-scheme:dark]`} value={asOf} type="datetime-local"
             onChange={(event) => setAsOf(event.currentTarget.value)} />
-          <button className={buttonClass} disabled={state === 'loading'} type="submit">{state === 'loading' ? 'Loading…' : 'Refresh'}</button>
+          <button className={UI.btnPrimary} disabled={state === 'loading'} type="submit">{state === 'loading' ? 'Loading…' : 'Refresh'}</button>
         </form>
         <MemoryStatsPanel stats={stats} error={statsError || undefined} />
         <MemoryDashboardContent items={items} total={total} asOf={responseAsOf} state={state} error={error} filtered={filtered} />

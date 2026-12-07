@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { apiUrl } from '@ui-oracle/shared-ui';
+import { UI, apiUrl } from '@ui-oracle/shared-ui';
 import { graphApi as defaultApi, OSSIE_URL, type GraphApi, type OssieDoc, type SchemaGraph } from './graph-api';
 import { GraphCanvas, KIND_NAME, Legend } from './GraphCanvas';
-import { Card, ErrorLine, ghost } from './ui';
+import { Card, ErrorLine } from './ui';
 
 export function OntologyView({ api = defaultApi, initial = null }: { api?: GraphApi; initial?: { schema: SchemaGraph; doc: OssieDoc } | null }) {
   const [schema, setSchema] = useState<SchemaGraph | null>(initial?.schema ?? null);
@@ -30,8 +30,8 @@ export function OntologyView({ api = defaultApi, initial = null }: { api?: Graph
   return (
     <Card title="What arra stores" right={
       <div className="flex items-center gap-2">
-        <label className="flex items-center gap-2 py-2 text-sm text-text-muted"><input type="checkbox" className="h-4 w-4" checked={showValues} onChange={(e) => setShowValues(e.target.checked)} /> show fields</label>
-        <a className={ghost} href={apiUrl(OSSIE_URL)} download="arra.ontology.json">Ossie JSON</a>
+        <label className="flex items-center gap-2 py-2 text-sm text-text-muted"><input type="checkbox" className={UI.checkbox} checked={showValues} onChange={(e) => setShowValues(e.target.checked)} /> show fields</label>
+        <a className={UI.btn} href={apiUrl(OSSIE_URL)} download="arra.ontology.json">Ossie JSON</a>
       </div>
     }>
       <div className="mb-3 space-y-2">

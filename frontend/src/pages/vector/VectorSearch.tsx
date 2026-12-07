@@ -2,7 +2,7 @@
 // which replaces the retired separate "results" page.
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import { getIndexModels, vectorSearch } from '../../api/vector';
 import {
   collectionLabel, collectionsFromModels, contentPreview, distanceLabel, distancePercent, FALLBACK_COLLECTIONS,
@@ -10,7 +10,7 @@ import {
 } from './lib/search';
 import { errorText, type LoadState, type VectorSearchResult } from './lib/types';
 import { MemoryHealthPanel } from '../memory/MemoryHealthPanel';
-import { inputCls, Notice, Pill, primaryBtn, ProgressBar, Stat } from './ui';
+import { Notice, Pill, ProgressBar, Stat } from './ui';
 
 export function VectorSearch() {
   const [params, setParams] = useSearchParams();
@@ -79,12 +79,12 @@ export function VectorSearch() {
   return (
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} aria-label="Vector search" className="grid gap-2 md:grid-cols-[minmax(0,1fr)_16rem_auto]">
-        <input type="search" aria-label="Vector search query" className={inputCls} placeholder="Search vector memory…"
+        <input type="search" aria-label="Vector search query" className={UI.input} placeholder="Search vector memory…"
           value={query} onChange={(e) => setQuery(e.target.value)} />
-        <select aria-label="Vector collection" className={inputCls} value={model} onChange={(e) => setModel(e.target.value)}>
+        <select aria-label="Vector collection" className={`${UI.select} w-full`} value={model} onChange={(e) => setModel(e.target.value)}>
           {collections.map((c) => <option key={c.key} value={c.key}>{collectionLabel(c)}</option>)}
         </select>
-        <button type="submit" className={primaryBtn} disabled={state === 'loading' || !query.trim()}>
+        <button type="submit" className={UI.btnPrimary} disabled={state === 'loading' || !query.trim()}>
           {state === 'loading' ? 'Searching…' : 'Search'}
         </button>
       </form>

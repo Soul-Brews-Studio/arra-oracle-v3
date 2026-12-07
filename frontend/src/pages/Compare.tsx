@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, EmptyState, useNavTo } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, EmptyState, UI, useNavTo } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { Spinner } from '../components/ui/Spinner';
@@ -117,7 +117,7 @@ export function Compare() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search across all models..."
-          className="flex-1 min-w-0 basis-full sm:basis-0 sm:min-w-[200px] bg-bg-card border border-border text-text-primary px-4 py-3 rounded-lg text-[15px] outline-none focus:border-accent transition-colors duration-150 placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden"
+          className={`${UI.input} flex-1 min-w-0 basis-full sm:basis-0 sm:min-w-[200px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
@@ -139,7 +139,7 @@ export function Compare() {
         </div>
         <button
           type="submit"
-          className="bg-accent border-none text-white px-4 py-2 rounded-lg text-[15px] font-medium cursor-pointer hover:bg-accent-hover"
+          className={UI.btnPrimary}
         >
           Compare
         </button>
@@ -152,7 +152,7 @@ export function Compare() {
             {['คุณภาพอากาศ air quality', 'trust safety', 'vector embedding', 'oracle philosophy', 'git workflow'].map(term => (
               <button
                 key={term}
-                className="bg-bg-card border border-border text-text-secondary px-3.5 py-2 rounded-full cursor-pointer text-[13px] transition-all duration-150 hover:border-accent hover:text-accent"
+                className={`${UI.btnXs} rounded-full`}
                 onClick={() => { setQuery(term); doCompare(term, mode); }}
               >
                 {term}

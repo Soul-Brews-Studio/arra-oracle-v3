@@ -1,4 +1,5 @@
 // Vector settings: master switch + backend, per-collection config, providers + services.
+import { UI } from '@ui-oracle/shared-ui';
 import { patchVectorConfig, reloadVectorConfig } from '../../api/vector';
 import {
   adapterStatus, currentAdapter, enabledSummary, healthStats, patchAllCollections, SWITCHABLE_BACKENDS,
@@ -6,7 +7,7 @@ import {
 import { useVectorConfig } from './useVectorConfig';
 import { VectorConfigRows } from './VectorConfigRows';
 import { VectorProviders } from './VectorProviders';
-import { Card, Field, ghostBtn, inputCls, Loading, Notice, Stat } from './ui';
+import { Card, Field, Loading, Notice, Stat } from './ui';
 
 export function VectorSettings() {
   const cfg = useVectorConfig();
@@ -36,7 +37,7 @@ export function VectorSettings() {
       {cfg.loading && !config ? <Loading>Loading vector config…</Loading> : (
         <>
           <Card label="Vector search" title="Enable and choose a backend"
-            actions={<button type="button" className={ghostBtn} disabled={Boolean(busy)}
+            actions={<button type="button" className={UI.btn} disabled={Boolean(busy)}
               onClick={() => void cfg.run('reload', reloadVectorConfig, 'Reloaded vector config cache.', false)}>
               {busy === 'reload' ? 'Reloading…' : 'Reload config'}
             </button>}>
@@ -51,13 +52,13 @@ export function VectorSettings() {
             )}
             <div className="mt-4 flex flex-wrap items-end gap-4">
               <label className="flex items-center gap-2 text-sm text-text-primary">
-                <input type="checkbox" checked={allEnabled} disabled={Boolean(busy) || !rows.length}
+                <input type="checkbox" className={UI.toggle} checked={allEnabled} disabled={Boolean(busy) || !rows.length}
                   onChange={(e) => toggleAll(e.target.checked)} />
                 {busy === 'toggle' ? 'Saving…' : allEnabled ? 'Enabled' : 'Disabled'}
               </label>
               <div className="w-48">
                 <Field label="Backend adapter">
-                  <select className={inputCls} value={SWITCHABLE_BACKENDS.some((a) => a === adapter) ? adapter : ''}
+                  <select className={UI.select} value={SWITCHABLE_BACKENDS.some((a) => a === adapter) ? adapter : ''}
                     disabled={Boolean(busy) || !rows.length} onChange={(e) => switchBackend(e.target.value)}>
                     {!SWITCHABLE_BACKENDS.some((a) => a === adapter) && <option value="">{adapter}</option>}
                     {SWITCHABLE_BACKENDS.map((a) => <option key={a} value={a}>{a}</option>)}

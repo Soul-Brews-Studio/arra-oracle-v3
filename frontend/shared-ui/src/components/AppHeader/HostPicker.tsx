@@ -1,6 +1,7 @@
 import { clearStoredHost, hostLabel, isDefault, setManuallyDisconnected, setStoredHost } from '../../host';
 import { localStore, idbStore } from '../../cache';
 import { askText } from '../AppDialog';
+import { UI } from '../../ui-classes';
 
 /** Ask for a new Oracle host in an in-app dialog (no browser prompt). Returns false on Cancel. Empty = default. */
 export async function askHost(): Promise<boolean> {
@@ -49,10 +50,8 @@ export function HostPicker() {
       <button
         onClick={onClick}
         title={`Click to change host. Currently: ${hostLabel()}`}
-        className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-all duration-150 ${
-          isDefault
-            ? 'border-border text-text-muted hover:bg-bg-card'
-            : 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'
+        className={`${UI.btn} gap-1.5 ${
+          isDefault ? '' : 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'
         }`}
       >
         <span
@@ -63,7 +62,7 @@ export function HostPicker() {
       <button
         onClick={onDisconnect}
         title="Disconnect — stop connecting to any backend until you reconnect"
-        className="flex items-center gap-1 px-2 py-0.5 rounded-md border border-border text-text-muted hover:border-red-400/40 hover:bg-red-400/10 hover:text-red-400 transition-all duration-150"
+        className={UI.btnDanger}
       >
         Disconnect
       </button>

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { PillRow, pillClass } from '@ui-oracle/shared-ui';
+import { PillRow, pillClass, UI } from '@ui-oracle/shared-ui';
 import type { DigEvidenceKind } from '../../api/dig';
 import { CONFIDENCE_OPTIONS, EVIDENCE_KINDS, FINDING_TOPICS, type OracleDigFilters } from './digModel';
 
-const inputClass = 'min-w-0 bg-bg-secondary border border-border text-text-primary px-3 py-2 rounded-lg text-sm font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted';
+const inputClass = `${UI.input} min-w-0`;
 const labelClass = 'flex min-w-0 flex-col gap-1.5 text-[11px] font-mono uppercase tracking-wide text-text-muted';
-const ghostButton = 'bg-transparent border border-border text-text-secondary px-3 py-2 rounded-lg text-sm cursor-pointer transition-colors duration-200 hover:text-text-primary hover:border-accent';
+const ghostButton = UI.btn;
 
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return <label className={labelClass} htmlFor={id}>{label}{children}</label>;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EmptyState, PageHeader, PageShell, PageSkeleton, Segmented } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, PageSkeleton, Segmented, UI } from '@ui-oracle/shared-ui';
 import {
   filterMcpTools, groupLabel, isSourceFilter, mcpToolSourceCounts,
   type McpTool, type McpToolSourceFilter,
@@ -51,7 +51,7 @@ export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; init
           value={filter}
           onChange={(e) => { setFilter(e.target.value); syncUrl(e.target.value, source); }}
           placeholder="Filter tools, groups, descriptions…"
-          className="flex-1 rounded-lg border border-border bg-bg-card px-4 py-2.5 font-mono text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
+          className={`${UI.input} flex-1 font-mono`}
         />
         <Segmented
           label="Tool source"

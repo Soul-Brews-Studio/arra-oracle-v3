@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { graphApi as defaultApi, type GraphApi, type MemoryGraph, type ReadDoc } from './graph-api';
 import { GraphCanvas, KIND_NAME, Legend } from './GraphCanvas';
-import { Card, ErrorLine, ghost, input } from './ui';
+import { UI } from '@ui-oracle/shared-ui';
+import { Card, ErrorLine } from './ui';
 
 const KINDS = ['Document', 'Concept', 'Source', 'Vault', 'Node', 'RetiredEntry'];
 
@@ -33,11 +34,11 @@ export function GraphView({ api = defaultApi, initial = null }: { api?: GraphApi
     <div className="space-y-5">
       <Card title="Memory graph" right={
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <label className="text-text-muted">source <select aria-label="source" className={input} value={source} onChange={(e) => setSource(e.target.value)}>
+          <label className="text-text-muted">source <select aria-label="source" className={UI.select} value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="">all</option>
             {(graph?.sources ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
           </select></label>
-          <label className="text-text-muted">documents <select aria-label="limit" className={input} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
+          <label className="text-text-muted">documents <select aria-label="limit" className={UI.select} value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
             {[50, 150, 400].map((n) => <option key={n} value={n}>{n}</option>)}
           </select></label>
         </div>
@@ -55,7 +56,7 @@ export function GraphView({ api = defaultApi, initial = null }: { api?: GraphApi
             {!node && <p className="text-text-muted">Tap a dot. A note opens here; topics, sources and vaults light up what they link to.</p>}
             {node && <div><div className="text-xs uppercase tracking-wider text-text-muted">{KIND_NAME[node.kind] ?? node.kind}</div><div className="mt-1 text-text">{node.label}</div>
               {node.detail && <div className="mt-1 break-all font-mono text-xs text-text-muted">{node.detail}</div>}</div>}
-            {node?.kind === 'Source' && <button className={ghost} onClick={() => setSource(node.label)}>Show only {node.label}</button>}
+            {node?.kind === 'Source' && <button className={UI.btn} onClick={() => setSource(node.label)}>Show only {node.label}</button>}
             {doc && (
               <div className="space-y-2 border-t border-border pt-3">
                 <div className="font-mono text-xs text-text-muted">{doc.source} · {doc.type}{doc.created_by ? ` · by ${doc.created_by}` : ''}</div>

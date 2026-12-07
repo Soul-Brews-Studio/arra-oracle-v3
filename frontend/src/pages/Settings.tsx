@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { PageShell, PageHeader, askConfirm } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { getSettings, updateSettings, type Settings as SettingsType } from '../api/oracle';
 import { useAuth } from '../contexts/AuthContext';
 import { PasskeysCard } from '../components/PasskeysCard';
@@ -183,7 +183,7 @@ export function Settings() {
                 type="password"
                 value={currentPassword}
                 onChange={e => setCurrentPassword(e.target.value)}
-                className="bg-bg-secondary border border-border text-text-primary px-3.5 py-3 rounded-lg text-[15px] font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted"
+                className={UI.input}
                 placeholder="Enter current password"
               />
             </div>
@@ -197,7 +197,7 @@ export function Settings() {
               type="password"
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
-              className="bg-bg-secondary border border-border text-text-primary px-3.5 py-3 rounded-lg text-[15px] font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted"
+              className={UI.input}
               placeholder="Enter new password"
             />
           </div>
@@ -208,7 +208,7 @@ export function Settings() {
               type="password"
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
-              className="bg-bg-secondary border border-border text-text-primary px-3.5 py-3 rounded-lg text-[15px] font-[inherit] outline-none focus:border-accent transition-colors duration-200 placeholder:text-text-muted"
+              className={UI.input}
               placeholder="Confirm new password"
             />
           </div>
@@ -217,7 +217,7 @@ export function Settings() {
             <button
               type="submit"
               disabled={saving || !newPassword}
-              className="bg-accent border-none text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors duration-200 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
+              className={UI.btnPrimary}
             >
               {saving ? 'Saving...' : settings?.hasPassword ? 'Change Password' : 'Set Password'}
             </button>
@@ -227,7 +227,7 @@ export function Settings() {
                 type="button"
                 onClick={handleRemovePassword}
                 disabled={saving || (settings?.hasPassword && !currentPassword)}
-                className="bg-transparent border border-[rgba(239,68,68,0.5)] text-[#ef4444] px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all duration-200 hover:bg-[rgba(239,68,68,0.1)] disabled:opacity-50 disabled:cursor-not-allowed"
+                className={UI.btnDanger}
               >
                 Remove Password
               </button>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, UI } from '@ui-oracle/shared-ui';
 import { getHealth, getVectorHealth } from '../../api/ops';
 import { errorText } from './envelope';
 import {
@@ -44,7 +44,7 @@ export function StatusPage() {
       type="button"
       onClick={() => { setState('loading'); void load(); }}
       disabled={state === 'loading'}
-      className="bg-bg-card border border-border text-text-secondary px-4 py-2 rounded-lg cursor-pointer text-[13px] transition-all duration-200 hover:text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed"
+      className={UI.btn}
     >
       {state === 'loading' ? 'Checking…' : 'Refresh'}
     </button>

@@ -1,4 +1,4 @@
-import { EmptyState, PageHeader } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, UI } from '@ui-oracle/shared-ui';
 import { useState, useEffect } from 'react';
 import { SidebarLayout, TOOLS_NAV } from '../components/SidebarLayout';
 import { getDocDisplayInfo } from '../utils/docDisplay';
@@ -182,7 +182,7 @@ export function Superseded() {
               <button
                 onClick={() => setPage(p => Math.max(0, p - 1))}
                 disabled={page === 0}
-                className="bg-bg-card border border-border text-text-secondary px-4 py-2 rounded-lg cursor-pointer text-[13px] transition-all duration-200 hover:bg-accent hover:text-white hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed"
+                className={UI.btn}
               >
                 {'\u2190'} Prev
               </button>
@@ -192,7 +192,7 @@ export function Superseded() {
               <button
                 onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
                 disabled={page >= totalPages - 1}
-                className="bg-bg-card border border-border text-text-secondary px-4 py-2 rounded-lg cursor-pointer text-[13px] transition-all duration-200 hover:bg-accent hover:text-white hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed"
+                className={UI.btn}
               >
                 Next {'\u2192'}
               </button>

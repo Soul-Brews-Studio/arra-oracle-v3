@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import type { HubApi, PublicHub } from './api';
 import { ago, maskIp, shortSha } from './format';
 import { topologyApi as defaultTopologyApi, type Topology, type TopologyApi } from './topology-api';
@@ -13,7 +13,7 @@ import { TopologyCanvas } from './TopologyCanvas';
 import { TopologyStack } from './TopologyStack';
 import { TopologyLegend } from './TopologyLegend';
 import { statusLine } from './topology-words';
-import { Card, danger, ErrorLine, ghost, input, Stat } from './ui';
+import { Card, ErrorLine, Stat } from './ui';
 
 export const REFRESH_MS = 5000;
 
@@ -59,8 +59,8 @@ export function TopologyView({ api, owner, publicHub, showIps, topoApi = default
   const toolbar = (
     <div className="flex flex-wrap items-center gap-3 text-sm text-text-muted">
       <span data-testid="updated">{owner ? (t ? `updated ${ago(t.at)}` : 'loading…') : 'public card'}</span>
-      <label className="flex items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4" checked={live} onChange={(e) => setLive(e.target.checked)} /> refresh every 5s</label>
-      <button className={ghost} onClick={() => void load()}>Refresh</button>
+      <label className="flex items-center gap-2 py-2"><input type="checkbox" className={UI.checkbox} checked={live} onChange={(e) => setLive(e.target.checked)} /> refresh every 5s</label>
+      <button className={UI.btn} onClick={() => void load()}>Refresh</button>
     </div>
   );
 
@@ -110,8 +110,8 @@ export function TopologyView({ api, owner, publicHub, showIps, topoApi = default
               ? <p className="text-err-text">Revoked {ago(node.revokedAt)}: {node.revokeReason}</p>
               : (
                 <div className="flex flex-wrap items-center gap-3">
-                  <input className={`${input} w-72 py-2`} placeholder="why (goes into RETIRED.md)" value={why} onChange={(e) => setWhy(e.target.value)} />
-                  <button className={`${danger} px-4 py-2`} disabled={busy} onClick={() => revoke(node.id)}>Revoke {node.label}</button>
+                  <input className={`${UI.input} w-72!`} placeholder="why (goes into RETIRED.md)" value={why} onChange={(e) => setWhy(e.target.value)} />
+                  <button className={UI.btnDanger} disabled={busy} onClick={() => revoke(node.id)}>Revoke {node.label}</button>
                 </div>
               )}
           </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AppLink as Link, useNavTo, PageShell, PageHeader, EmptyState } from '@ui-oracle/shared-ui';
+import { AppLink as Link, useNavTo, PageShell, PageHeader, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { API_BASE } from '../api/oracle';
 import { Spinner } from '../components/ui/Spinner';
 
@@ -106,7 +106,7 @@ export function Sessions() {
         <div>
           <button
             onClick={() => navigate('/sessions')}
-            className="text-xs font-mono text-text-secondary hover:text-text-primary mb-4 bg-transparent border-none cursor-pointer p-0"
+            className={`${UI.btnGhost} mb-4 font-mono`}
           >
             ← All sessions
           </button>

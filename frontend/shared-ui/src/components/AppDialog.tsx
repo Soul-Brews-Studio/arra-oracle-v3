@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { UI } from '../ui-classes';
 
 /**
  * In-app dialogs instead of the browser's prompt() / confirm() (Nat 2026-11-30: "popup like this not cool,
@@ -41,8 +42,6 @@ function Frame({ title, body, children, onCancel }: { title: string; body?: stri
   );
 }
 
-const btn = 'rounded-lg px-4 py-2 text-sm font-medium';
-
 function TextDialog({ o, done }: { o: TextOpts; done: (v: string | null) => void }) {
   const [value, setValue] = useState(o.value ?? '');
   const ref = useRef<HTMLInputElement>(null);
@@ -51,17 +50,17 @@ function TextDialog({ o, done }: { o: TextOpts; done: (v: string | null) => void
     <Frame title={o.title} body={o.body} onCancel={() => done(null)}>
       <form className="mt-4" onSubmit={(e) => { e.preventDefault(); done(value.trim()); }}>
         <input ref={ref} value={value} onChange={(e) => setValue(e.target.value)} placeholder={o.placeholder}
-          className="w-full rounded-lg border border-border bg-bg-secondary px-3.5 py-2.5 font-mono text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-accent" />
+          className={`${UI.input} font-mono`} />
         {o.examples?.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {o.examples.map((x) => (
-              <button key={x} type="button" onClick={() => setValue(x)} className="rounded-md border border-border px-2 py-0.5 font-mono text-xs text-text-secondary hover:border-accent hover:text-accent">{x}</button>
+              <button key={x} type="button" onClick={() => setValue(x)} className={`${UI.btnXs} font-mono`}>{x}</button>
             ))}
           </div>
         ) : null}
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => done(null)} className={`${btn} border border-border text-text-primary hover:bg-bg-hover`}>Cancel</button>
-          <button type="submit" className={`${btn} bg-accent text-white hover:opacity-90`}>{o.confirm ?? 'OK'}</button>
+          <button type="button" onClick={() => done(null)} className={UI.btn}>Cancel</button>
+          <button type="submit" className={UI.btnPrimary}>{o.confirm ?? 'OK'}</button>
         </div>
       </form>
     </Frame>
@@ -74,9 +73,9 @@ function ConfirmDialog({ o, done }: { o: ConfirmOpts; done: (v: boolean) => void
   return (
     <Frame title={o.title} body={o.body} onCancel={() => done(false)}>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={() => done(false)} className={`${btn} border border-border text-text-primary hover:bg-bg-hover`}>Cancel</button>
+        <button type="button" onClick={() => done(false)} className={UI.btn}>Cancel</button>
         <button ref={ref} type="button" onClick={() => done(true)}
-          className={`${btn} ${o.danger ? 'bg-[#dc2626] text-white hover:bg-[#b91c1c]' : 'bg-accent text-white hover:opacity-90'}`}>
+          className={o.danger ? UI.btnDanger : UI.btnPrimary}>
           {o.confirm ?? 'OK'}
         </button>
       </div>

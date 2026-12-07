@@ -1,6 +1,7 @@
 // Small building blocks for the memory pages, in old Studio's flat dark vocabulary
 // (rounded-xl, border-white/[0.08], bg-white/[0.03], font-mono labels, #64b5f6 accent).
 import { useId, type ReactNode } from 'react';
+import { UI } from '@ui-oracle/shared-ui';
 
 export type Tone = 'accent' | 'good' | 'warn' | 'bad' | 'muted';
 
@@ -22,12 +23,9 @@ const fillTones: Record<Tone, string> = {
 
 export const panelClass = 'rounded-xl border border-white/[0.08] bg-white/[0.03]';
 export const labelClass = 'text-[10px] font-mono uppercase tracking-wider text-white/40';
-export const inputClass =
-  'min-w-0 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-sm font-mono text-white placeholder:text-white/25 outline-none focus:border-[#64b5f6]/40';
-export const buttonClass =
-  'rounded-lg border border-[#64b5f6]/30 bg-[#64b5f6]/10 px-4 py-2 text-xs font-mono font-bold text-[#64b5f6] transition-all hover:bg-[#64b5f6]/20 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
-export const ghostButtonClass =
-  'rounded-lg border border-white/[0.08] px-4 py-2 text-xs font-mono text-white/60 transition-all hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
+export const inputClass = `${UI.input} min-w-0 font-mono`;
+export const buttonClass = UI.btnPrimary;
+export const ghostButtonClass = UI.btn;
 
 export function Chip({ tone = 'muted', children, label }: { tone?: Tone; children: ReactNode; label?: string }) {
   return (

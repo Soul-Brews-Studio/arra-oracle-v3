@@ -1,3 +1,4 @@
+import { UI } from '@ui-oracle/shared-ui';
 import { groupState, type ToolConfig } from './toolsConfigModel';
 
 const STATE_LABEL = { all: 'all on', some: 'partial', none: 'all off' } as const;
@@ -47,7 +48,7 @@ export function GroupCard({ config, group, busy, onToggleGroup, onToggleTool }: 
           type="button"
           disabled={busy}
           onClick={() => onToggleGroup(group)}
-          className="border border-border bg-bg-secondary text-text-secondary px-4 py-2 rounded-md text-[13px] font-medium cursor-pointer transition-all duration-200 hover:text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed"
+          className={UI.btn}
         >
           {state === 'none' ? `Enable ${group}` : `Disable ${group}`}
         </button>

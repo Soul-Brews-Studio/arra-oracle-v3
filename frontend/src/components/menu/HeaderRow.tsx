@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { UI } from '@ui-oracle/shared-ui';
 import { TIER_CHIP } from '../../plugins/catalog';
 import { marksOf, queryKeys, type NavRow, type RowMark, type RowSection } from './menu-draft';
 
@@ -17,7 +18,6 @@ export const MARK_CHIP: Record<RowMark, string> = {
   off: 'border-border text-text-muted',
   custom: 'border-[#14B8A6]/40 bg-[#14B8A6]/10 text-[#5EEAD4]',
 };
-export const CHECK = 'h-4 w-4 shrink-0 cursor-pointer accent-[#3B82F6]';
 export const QUERY_CHIP = 'rounded border border-[#14B8A6]/30 bg-[#14B8A6]/10 py-0.5 text-center font-mono text-[11px] text-[#5EEAD4]';
 export const GHOST = 'w-7 shrink-0 text-left text-xs text-text-secondary hover:text-accent focus-visible:outline-2 focus-visible:outline-accent';
 
@@ -47,7 +47,7 @@ export function HeaderRow({ row, index, sectionKey, sections, onPatch, onMove, o
     >
       <button type="button" {...attributes} {...listeners} aria-label={`Drag ${row.label}`} className="w-5 shrink-0 cursor-grab text-sm leading-[18px] text-text-secondary active:cursor-grabbing">⋮⋮</button>
       <span className="w-4 shrink-0 text-[11px] text-text-secondary">·</span>
-      <input type="checkbox" className={CHECK} checked={!row.hidden} onChange={(e) => onPatch({ hidden: !e.target.checked })} aria-label={`Show ${row.label} in the header`} />
+      <input type="checkbox" className={`${UI.checkbox} shrink-0`} checked={!row.hidden} onChange={(e) => onPatch({ hidden: !e.target.checked })} aria-label={`Show ${row.label} in the header`} />
       <span className="w-10 shrink-0 font-mono text-text-secondary">#{index + 1}</span>
       <input
         ref={labelRef}
@@ -60,7 +60,7 @@ export function HeaderRow({ row, index, sectionKey, sections, onPatch, onMove, o
       <span className={`min-w-0 grow truncate font-mono ${dim ? 'text-text-muted line-through' : 'text-text-secondary'}`}>
         {row.path}{row.also?.map((p) => <span key={p} className="text-accent"> + {p}</span>)}
       </span>
-      <select value={sectionKey} onChange={(e) => onMove(e.target.value)} aria-label={`Section of ${row.label}`} className="w-24 shrink-0 rounded-md border border-border bg-transparent px-2 py-1 text-[11px] text-text-primary">
+      <select value={sectionKey} onChange={(e) => onMove(e.target.value)} aria-label={`Section of ${row.label}`} className={`${UI.select} w-24 shrink-0`}>
         {sections.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
       <span className={`w-[92px] shrink-0 truncate rounded py-[3px] text-center text-[11px] ${row.tier ? TIER_CHIP[row.tier] : 'text-text-muted'}`} title={row.plugin ? `from the ${row.plugin} plugin (${row.tier})` : 'your own tab'}>

@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { PageHeader } from '@ui-oracle/shared-ui';
+import { PageHeader, UI } from '@ui-oracle/shared-ui';
 import { hubApi as defaultApi, OwnerOnlyError, type ArraStatus, type HubApi, type HubNodeRow, type InviteRow, type PublicHub } from './api';
 import { tabFromHash, tabFromSearch, type Tab } from './format';
 import { GraphView } from './GraphView';
@@ -62,7 +62,7 @@ export function HubApp({ api = defaultApi }: { api?: HubApi }) {
           <span data-testid="viewer" className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${owner ? 'status-ok' : 'status-warn'}`}>
             {owner === null ? 'checking…' : owner ? 'owner (this machine)' : 'visitor (read-only)'}
           </span>
-          {owner && <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" className="h-4 w-4 accent-[var(--color-accent)]" checked={showIps} onChange={(e) => setShowIps(e.target.checked)} /> show addresses</label>}
+          {owner && <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" className={UI.checkbox} checked={showIps} onChange={(e) => setShowIps(e.target.checked)} /> show addresses</label>}
         </>
       } />
       <div className="grid min-w-0 gap-4">

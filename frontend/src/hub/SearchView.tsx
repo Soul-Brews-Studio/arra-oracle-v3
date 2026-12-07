@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { HubApi, SearchResult } from './api';
-import { Card, ErrorLine, input, primary } from './ui';
+import { UI } from '@ui-oracle/shared-ui';
+import { Card, ErrorLine } from './ui';
 
 export function SearchView({ api, initial = '' }: { api: HubApi; initial?: string }) {
   const [q, setQ] = useState(initial);
@@ -20,8 +21,8 @@ export function SearchView({ api, initial = '' }: { api: HubApi; initial?: strin
     <div className="space-y-5">
       <Card title="Search, grouped by source">
         <form onSubmit={run} className="flex flex-wrap gap-2">
-          <input className={`${input} min-w-0 flex-1`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="query  ·  self: only mine  ·  shared: only hubs" aria-label="query" />
-          <button className={primary} disabled={busy || !q.trim()}>{busy ? 'Searching…' : 'Search'}</button>
+          <input className={`${UI.input} min-w-0 flex-1`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="query  ·  self: only mine  ·  shared: only hubs" aria-label="query" />
+          <button className={UI.btnPrimary} disabled={busy || !q.trim()}>{busy ? 'Searching…' : 'Search'}</button>
         </form>
         <ErrorLine error={error} />
         <p className="mt-3 text-xs text-text-muted">Scores compare only inside one group: self and each hub are ranked separately.</p>
