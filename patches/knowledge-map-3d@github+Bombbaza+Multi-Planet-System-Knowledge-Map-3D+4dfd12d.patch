@@ -1,5 +1,58 @@
+diff --git a/src/KnowledgeMap.module.css b/src/KnowledgeMap.module.css
+index 65a234b312f7fdb57e96cce6d53b05246a73dd7e..ab098526766ae2ed01c17d3c5ff63421e0d68124 100644
+--- a/src/KnowledgeMap.module.css
++++ b/src/KnowledgeMap.module.css
+@@ -152,20 +152,38 @@
+ }
+ 
+ /* ---------- cluster labels ---------- */
++/* Positioned by transform from the frame loop (no layout per frame). The dark halo is map-label
++   practice: it keeps a name legible over bright stars without a coloured glow. */
+ .clusterLabel {
+   position: absolute;
+-  font-size: 10px;
+-  font-weight: 700;
+-  text-transform: uppercase;
+-  letter-spacing: 1.5px;
++  left: 0;
++  top: 0;
++  max-width: 220px;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  font-size: 11px;
++  font-weight: 500;
++  line-height: 1.25;
++  letter-spacing: 0.01em;
+   white-space: nowrap;
+   pointer-events: none;
+-  transform: translateX(-50%);
+-  text-shadow:
+-    0 0 12px currentColor,
+-    0 0 4px rgba(0, 0, 0, 1),
+-    0 1px 3px rgba(0, 0, 0, 0.9);
+-  transition: opacity 0.3s ease-out;
++  will-change: transform, opacity;
++  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9);
++  animation: clusterLabelIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
++}
++
++.clusterLabelMajor {
++  font-size: 13px;
++  font-weight: 600;
++}
++
++@keyframes clusterLabelIn {
++  from { filter: blur(3px); }
++  to { filter: blur(0); }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .clusterLabel { animation: none; }
+ }
+ 
+ /* ---------- tooltip — glassmorphism ---------- */
 diff --git a/src/KnowledgeMap.tsx b/src/KnowledgeMap.tsx
-index 3867c84..a657108 100644
+index 3867c84cf0f5934527062b67820f3dce634ef877..42c2f5c71902ff6a6a7edc592670f9e64dc15d15 100644
 --- a/src/KnowledgeMap.tsx
 +++ b/src/KnowledgeMap.tsx
 @@ -238,7 +238,7 @@ export function KnowledgeMap({
@@ -88,7 +141,7 @@ index 3867c84..a657108 100644
      const width = container.clientWidth;
      const height = container.clientHeight;
  
-@@ -776,57 +814,128 @@ export function KnowledgeMap({
+@@ -776,57 +814,151 @@ export function KnowledgeMap({
  
      const planetGeometry = new THREE.SphereGeometry(0.08, 10, 10);
      const moonGeometry = new THREE.SphereGeometry(0.04, 6, 6);
@@ -234,8 +287,6 @@ index 3867c84..a657108 100644
        scene.add(mesh);
 -      meshes.push(mesh);
 -      meshById.set(doc.id, mesh);
--    });
--    meshesRef.current = meshes;
 +      return { mesh, emissiveArr, alphaArr, baseScale, emissiveAttr, alphaAttr };
 +    }
 +
@@ -243,6 +294,30 @@ index 3867c84..a657108 100644
 +    const moon = buildInstanced(moonGeometry, moonDocs, 'moon', 0.5, 0.9);
 +    const planetInstanced = planet.mesh;
 +    const moonInstanced = moon.mesh;
++
++    // Per-planet orbit constants, computed once. The frame loop used to redo a Map lookup, the
++    // cluster-basis maths and half its trigonometry for each of 50,000 planets on every frame, then
++    // build every instance matrix through an Object3D (arra, 2026-12-07).
++    const PO = 16;
++    const planetPos = planetDocs.map((d) => posById.get(d.id) ?? null);
++    const planetOrbit = new Float64Array(planetDocs.length * PO);
++    const planetHasOrbit = new Uint8Array(planetDocs.length);
++    planetDocs.forEach((doc, i) => {
++      const base = clusterBases.get(doc.clusterId);
++      if (!base) return;
++      const ecc = 0.02 + ((doc.orbitPhase * 7.3 + doc.orbitRadius * 3.1) % 1.0) * 0.23;
++      const incl = (doc.orbitPhase * 2.7) % 1.0 * 0.6 - 0.3;
++      const omega = (doc.orbitPhase * 4.1) % (Math.PI * 2);
++      const cosI = Math.cos(incl), sinI = Math.sin(incl);
++      planetOrbit.set([
++        doc.orbitRadius, doc.orbitRadius * Math.sqrt(1 - ecc * ecc), ecc, Math.cos(omega), Math.sin(omega),
++        base.ux * cosI + base.nx * sinI, base.uy * cosI + base.ny * sinI, base.uz * cosI + base.nz * sinI,
++        base.vx, base.vy, base.vz, base.cx, base.cy, base.cz, doc.orbitPhase, doc.orbitSpeed * 0.25,
++      ], i * PO);
++      planetHasOrbit[i] = 1;
+     });
+-    meshesRef.current = meshes;
++    const vpMatrix = new THREE.Matrix4();
 +    // meshesRef kept for API stability; per-doc meshes no longer exist.
 +    meshesRef.current = [];
  
@@ -254,7 +329,7 @@ index 3867c84..a657108 100644
  
      // ---- Mouse handlers ----
      function onMouseDown(e: MouseEvent) {
-@@ -846,7 +955,8 @@ export function KnowledgeMap({
+@@ -846,7 +978,8 @@ export function KnowledgeMap({
          raycaster.setFromCamera(mouse, camera);
          const intersects = raycaster.intersectObjects(allInteractable);
          if (intersects.length > 0) {
@@ -264,7 +339,7 @@ index 3867c84..a657108 100644
            if (obj.userData.isCluster) {
              const cluster = obj.userData.cluster as ClusterMeta;
              if (onClusterClick) {
-@@ -854,9 +964,11 @@ export function KnowledgeMap({
+@@ -854,9 +987,11 @@ export function KnowledgeMap({
              } else {
                zoomToCluster(cluster);
              }
@@ -279,7 +354,7 @@ index 3867c84..a657108 100644
            }
          }
        }
-@@ -882,14 +994,20 @@ export function KnowledgeMap({
+@@ -882,14 +1017,20 @@ export function KnowledgeMap({
        const intersects = raycaster.intersectObjects(allInteractable);
  
        if (intersects.length > 0) {
@@ -304,7 +379,7 @@ index 3867c84..a657108 100644
          }
        } else {
          setHoveredDoc(null);
-@@ -900,7 +1018,7 @@ export function KnowledgeMap({
+@@ -900,7 +1041,7 @@ export function KnowledgeMap({
      function onWheel(e: WheelEvent) {
        e.preventDefault();
        const delta = e.deltaY > 0 ? 1.08 : 0.92;
@@ -313,7 +388,43 @@ index 3867c84..a657108 100644
      }
  
      function onMouseLeave() {
-@@ -1132,6 +1250,8 @@ export function KnowledgeMap({
+@@ -939,17 +1080,33 @@ export function KnowledgeMap({
+       }
+     }
+ 
+-    // Cluster label elements
++    // Cluster labels. One element per cluster, but the frame loop shows only the ones that fit
++    // (biggest cluster first, no overlaps, at most MAX_CLUSTER_LABELS): 413 labels drawn at once
++    // were an unreadable pile (arra, 2026-12-07).
++    const MAX_CLUSTER_LABELS = 36;
++    const MAJOR_CLUSTER_LABELS = 12;
++    const LABEL_GAP = 6;
+     const clusterLabelEls: HTMLDivElement[] = [];
++    const labelOrder = clusters.map((_, i) => i).sort((a, b) => clusters[b].docCount - clusters[a].docCount);
++    const labelSize: { w: number; h: number }[] = [];
++    const labelShown: boolean[] = [];
++    const labelOpacity: string[] = [];
++    const placedRects: number[] = [];
+     if (labelsContainer) {
+       clusters.forEach((cluster, i) => {
+         const el = document.createElement('div');
+         el.className = styles.clusterLabel;
+-        el.textContent = cluster.label.toUpperCase();
++        el.textContent = cluster.label;
++        el.title = cluster.label;
+         el.style.color = CLUSTER_PALETTE_CSS[i % CLUSTER_PALETTE_CSS.length];
++        el.style.visibility = 'hidden';
+         labelsContainer.appendChild(el);
+         clusterLabelEls.push(el);
+       });
++      labelOrder.slice(0, MAJOR_CLUSTER_LABELS).forEach((i) => clusterLabelEls[i].classList.add(styles.clusterLabelMajor));
++      // Measure every label in one layout pass; the frame loop never reads layout.
++      clusterLabelEls.forEach((el, i) => { labelSize[i] = { w: el.offsetWidth, h: el.offsetHeight }; labelShown[i] = false; labelOpacity[i] = ''; });
++      clusterLabelEls.forEach((el) => { el.style.display = 'none'; el.style.visibility = ''; });
+     }
+ 
+     // === Star Birth Effect System ===
+@@ -1132,6 +1289,8 @@ export function KnowledgeMap({
  
      // === Animation loop ===
      let time = 0;
@@ -322,70 +433,208 @@ index 3867c84..a657108 100644
      const dt = 1 / 60;
      const tempVec = new THREE.Vector3();
      const lookAtVec = new THREE.Vector3();
-@@ -1216,7 +1336,7 @@ export function KnowledgeMap({
-           Math.pow(camera.position.y - cluster.cy, 2) +
-           Math.pow(camera.position.z - cluster.cz, 2)
-         );
--        if (camDistToCluster > 35) {
-+        if (camDistToCluster > labelDistFor()) {
-           el.style.display = 'none';
-           return;
+@@ -1161,6 +1320,7 @@ export function KnowledgeMap({
+       camera.position.z = laZ + Math.cos(camAngleX.current.x) * Math.cos(camAngleY.current.x) * dist;
+       lookAtVec.set(laX, laY, laZ);
+       camera.lookAt(lookAtVec);
++      camera.updateMatrixWorld(); // labels and planets below project with this frame's camera
+ 
+       const matches = matchIdsRef.current;
+       const hasSearch = matches.size > 0;
+@@ -1199,133 +1359,133 @@ export function KnowledgeMap({
          }
-@@ -1237,11 +1357,11 @@ export function KnowledgeMap({
+       });
+ 
+-      // Update cluster label positions
+-      clusterLabelEls.forEach((el, i) => {
+-        if (i >= clusters.length) return;
++      // Place cluster labels the way a map does: biggest cluster first, skip any label that would
++      // overlap one already placed or leave the view. While searching, only matched clusters are named.
++      placedRects.length = 0;
++      const maxLabelDist = labelDistFor();
++      for (const i of labelOrder) {
++        const el = clusterLabelEls[i];
++        if (!el) continue;
+         const cluster = clusters[i];
+-        tempVec.set(cluster.cx, cluster.cy + cluster.radius * 0.5 + 0.5, cluster.cz);
+-        tempVec.project(camera);
+-
+-        if (tempVec.z > 1) {
+-          el.style.display = 'none';
+-          return;
++        let show = placedRects.length < MAX_CLUSTER_LABELS * 4 && (!hasSearch || matchedClusters.has(cluster.id));
++        let px = 0, py = 0, camDistToCluster = 0;
++        if (show) {
++          tempVec.set(cluster.cx, cluster.cy + cluster.radius * 0.5 + 0.5, cluster.cz);
++          tempVec.project(camera);
++          camDistToCluster = Math.hypot(camera.position.x - cluster.cx, camera.position.y - cluster.cy, camera.position.z - cluster.cz);
++          px = (tempVec.x + 1) * 0.5 * w;
++          py = (1 - (tempVec.y + 1) * 0.5) * h;
++          const sz = labelSize[i];
++          const x0 = px - sz.w / 2 - LABEL_GAP, x1 = px + sz.w / 2 + LABEL_GAP;
++          const y0 = py - LABEL_GAP, y1 = py + sz.h + LABEL_GAP;
++          show = tempVec.z <= 1 && camDistToCluster <= maxLabelDist && x0 >= 0 && x1 <= w && y0 >= 0 && y1 <= h;
++          for (let r = 0; show && r < placedRects.length; r += 4) {
++            if (x0 < placedRects[r + 2] && x1 > placedRects[r] && y0 < placedRects[r + 3] && y1 > placedRects[r + 1]) show = false;
++          }
++          if (show) placedRects.push(x0, y0, x1, y1);
+         }
+-
+-        const camDistToCluster = Math.sqrt(
+-          Math.pow(camera.position.x - cluster.cx, 2) +
+-          Math.pow(camera.position.y - cluster.cy, 2) +
+-          Math.pow(camera.position.z - cluster.cz, 2)
+-        );
+-        if (camDistToCluster > 35) {
++        if (show) {
++          el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translateX(-50%)`;
++          // Nearer clusters read a little stronger; the floor keeps every palette colour at AA on black.
++          const op = (0.8 + 0.2 * (1 - Math.min(1, camDistToCluster / maxLabelDist))).toFixed(2);
++          if (op !== labelOpacity[i]) { el.style.opacity = op; labelOpacity[i] = op; }
++          if (!labelShown[i]) { el.style.display = ''; labelShown[i] = true; }
++        } else if (labelShown[i]) {
+           el.style.display = 'none';
+-          return;
++          labelShown[i] = false;
+         }
+-
+-        const px = (tempVec.x + 1) * 0.5 * w;
+-        const py = (1 - (tempVec.y + 1) * 0.5) * h;
+-        el.style.left = `${px}px`;
+-        el.style.top = `${py}px`;
+-        el.style.display = '';
+-
+-        if (hasSearch) {
+-          el.style.opacity = matchedClusters.has(cluster.id) ? '1' : '0.15';
+-        } else {
+-          el.style.opacity = '0.85';
+-        }
+-      });
++      }
+ 
        // === Orbital animation: planets ===
        const nearby: { screenDist: number; ndcX: number; ndcY: number; doc: MapDocument; color: string }[] = [];
- 
+-
 -      for (const doc of planetDocs) {
 -        const mesh = meshById.get(doc.id);
 -        if (!mesh) continue;
 -        const baseScl = mesh.userData.baseScale as number;
 -        const mat = mesh.material as THREE.MeshStandardMaterial;
++      // Keep only the closest LABEL_POOL_SIZE, in order. Collecting every planet near the cursor and
++      // sorting them each frame (tens of thousands at 50,000 docs) cost more than drawing the scene.
++      const pushNearby = (screenDist: number, ndcX: number, ndcY: number, doc: MapDocument) => {
++        if (nearby.length === LABEL_POOL_SIZE && screenDist >= nearby[LABEL_POOL_SIZE - 1].screenDist) return;
++        if (nearby.length === LABEL_POOL_SIZE) nearby.pop();
++        let at = nearby.length;
++        while (at > 0 && nearby[at - 1].screenDist > screenDist) at--;
++        nearby.splice(at, 0, { screenDist, ndcX, ndcY, doc, color: TYPE_COLORS[doc.type] || TYPE_COLORS.unknown || '#666' });
++      };
++
++      const vp = vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
++      const im = planetInstanced.instanceMatrix.array as Float32Array;
++      const magnifyRadius = 0.5;
++      const TAU = Math.PI * 2;
 +      for (let pIdx = 0; pIdx < planetDocs.length; pIdx++) {
-+        const doc = planetDocs[pIdx];
-+        const pos = posById.get(doc.id);
++        const pos = planetPos[pIdx];
 +        if (!pos) continue;
-+        const baseScl = planet.baseScale[pIdx];
++        const doc = planetDocs[pIdx];
          const isMatched = hasSearch && (matches.has(doc.id) || (doc.chunkIds?.some(cid => matches.has(cid)) ?? false));
          const isFaded = hasSearch && !isMatched;
  
-@@ -1274,11 +1394,11 @@ export function KnowledgeMap({
-           const px = base.cx + rx * tux + ry * base.vx;
-           const py = base.cy + rx * tuy + ry * base.vy;
-           const pz = base.cz + rx * tuz + ry * base.vz;
+-        const base = clusterBases.get(doc.clusterId);
+-        if (base && !prefersReduced) {
+-          const a = doc.orbitRadius;
+-          const ecc = 0.02 + ((doc.orbitPhase * 7.3 + doc.orbitRadius * 3.1) % 1.0) * 0.23;
+-          const b = a * Math.sqrt(1 - ecc * ecc);
+-
+-          const M = (doc.orbitPhase + time * doc.orbitSpeed * 0.25) % (Math.PI * 2);
+-
++        let px = pos.x, py = pos.y, pz = pos.z;
++        if (planetHasOrbit[pIdx] && !prefersReduced) {
++          const o = pIdx * PO;
++          const ecc = planetOrbit[o + 2];
++          const M = (planetOrbit[o + 14] + time * planetOrbit[o + 15]) % TAU;
+           let E = M + ecc * Math.sin(M);
+           E = E - (E - ecc * Math.sin(E) - M) / (1 - ecc * Math.cos(E));
+-          E = E - (E - ecc * Math.sin(E) - M) / (1 - ecc * Math.cos(E));
+-
+-          const ox = a * (Math.cos(E) - ecc);
+-          const oy = b * Math.sin(E);
+-
+-          const incl = (doc.orbitPhase * 2.7) % 1.0 * 0.6 - 0.3;
+-          const cosI = Math.cos(incl), sinI = Math.sin(incl);
+-          const tux = base.ux * cosI + base.nx * sinI;
+-          const tuy = base.uy * cosI + base.ny * sinI;
+-          const tuz = base.uz * cosI + base.nz * sinI;
+-
+-          const omega = (doc.orbitPhase * 4.1) % (Math.PI * 2);
+-          const cosW = Math.cos(omega), sinW = Math.sin(omega);
+-          const rx = ox * cosW - oy * sinW;
+-          const ry = ox * sinW + oy * cosW;
+-
+-          const px = base.cx + rx * tux + ry * base.vx;
+-          const py = base.cy + rx * tuy + ry * base.vy;
+-          const pz = base.cz + rx * tuz + ry * base.vz;
 -          mesh.position.set(px, py, pz);
++          const sinE = Math.sin(E), cosE = Math.cos(E);
++          E = E - (E - ecc * sinE - M) / (1 - ecc * cosE);
++          const ox = planetOrbit[o] * (Math.cos(E) - ecc);
++          const oy = planetOrbit[o + 1] * Math.sin(E);
++          const rx = ox * planetOrbit[o + 3] - oy * planetOrbit[o + 4];
++          const ry = ox * planetOrbit[o + 4] + oy * planetOrbit[o + 3];
++          px = planetOrbit[o + 11] + rx * planetOrbit[o + 5] + ry * planetOrbit[o + 8];
++          py = planetOrbit[o + 12] + rx * planetOrbit[o + 6] + ry * planetOrbit[o + 9];
++          pz = planetOrbit[o + 13] + rx * planetOrbit[o + 7] + ry * planetOrbit[o + 10];
 +          pos.set(px, py, pz);
          }
  
-         // Dock magnification
+-        // Dock magnification
 -        tempVec.copy(mesh.position).project(camera);
-+        tempVec.copy(pos).project(camera);
-         const screenDist = Math.sqrt(
-           Math.pow((tempVec.x - mx) * aspectRatio, 2) +
-           Math.pow(tempVec.y - my, 2)
-@@ -1290,13 +1410,17 @@ export function KnowledgeMap({
- 
-         let scale = baseScl * magnifyFactor;
-         if (isMatched) scale *= 1.4;
+-        const screenDist = Math.sqrt(
+-          Math.pow((tempVec.x - mx) * aspectRatio, 2) +
+-          Math.pow(tempVec.y - my, 2)
+-        );
+-        const magnifyRadius = 0.5;
+-        const magnifyFactor = screenDist < magnifyRadius
+-          ? 1 + 0.6 * Math.pow(1 - screenDist / magnifyRadius, 2)
+-          : 1;
+-
+-        let scale = baseScl * magnifyFactor;
+-        if (isMatched) scale *= 1.4;
 -        mesh.scale.setScalar(scale);
-+        instDummy.position.copy(pos);
-+        instDummy.scale.setScalar(scale);
-+        instDummy.updateMatrix();
-+        planetInstanced.setMatrixAt(pIdx, instDummy.matrix);
- 
-         const baseGlow = isFaded ? 0.1 : 0.5;
+-
+-        const baseGlow = isFaded ? 0.1 : 0.5;
 -        mat.emissiveIntensity = baseGlow + (magnifyFactor - 1) * 0.6;
 -        if (isMatched) mat.emissiveIntensity = 1.0;
 -        if (hovered?.id === doc.id) mat.emissiveIntensity = 1.2;
 -        mat.opacity = isFaded ? 0.04 : 1.0;
-+        let emis = baseGlow + (magnifyFactor - 1) * 0.6;
+-
+-        if (!isFaded && screenDist < 0.5 && tempVec.z < 1) {
+-          nearby.push({ screenDist, ndcX: tempVec.x, ndcY: tempVec.y, doc, color: TYPE_COLORS[doc.type] || TYPE_COLORS.unknown || '#666' });
+-        }
++        // Dock magnification: project with the frame's view-projection matrix, inline.
++        const iw = 1 / (vp[3] * px + vp[7] * py + vp[11] * pz + vp[15]);
++        const ndcX = (vp[0] * px + vp[4] * py + vp[8] * pz + vp[12]) * iw;
++        const ndcY = (vp[1] * px + vp[5] * py + vp[9] * pz + vp[13]) * iw;
++        const ndcZ = (vp[2] * px + vp[6] * py + vp[10] * pz + vp[14]) * iw;
++        const ddx = (ndcX - mx) * aspectRatio, ddy = ndcY - my;
++        const screenDist = Math.sqrt(ddx * ddx + ddy * ddy);
++        const near = screenDist < magnifyRadius ? 1 - screenDist / magnifyRadius : 0;
++        const magnifyFactor = 1 + 0.6 * near * near;
++
++        // Instance matrix written in place: uniform scale + translation (no rotation is ever set).
++        const scale = planet.baseScale[pIdx] * magnifyFactor * (isMatched ? 1.4 : 1);
++        const m = pIdx * 16;
++        im[m] = scale; im[m + 5] = scale; im[m + 10] = scale;
++        im[m + 12] = px; im[m + 13] = py; im[m + 14] = pz;
++
++        let emis = (isFaded ? 0.1 : 0.5) + (magnifyFactor - 1) * 0.6;
 +        if (isMatched) emis = 1.0;
-+        if (hovered?.id === doc.id) emis = 1.2;
++        if (hovered !== null && hovered !== undefined && hovered.id === doc.id) emis = 1.2;
 +        planet.emissiveArr[pIdx] = emis;
 +        planet.alphaArr[pIdx] = isFaded ? 0.04 : 1.0;
- 
-         if (!isFaded && screenDist < 0.5 && tempVec.z < 1) {
-           nearby.push({ screenDist, ndcX: tempVec.x, ndcY: tempVec.y, doc, color: TYPE_COLORS[doc.type] || TYPE_COLORS.unknown || '#666' });
-@@ -1304,28 +1428,28 @@ export function KnowledgeMap({
++
++        if (!isFaded && screenDist < 0.5 && ndcZ < 1) pushNearby(screenDist, ndcX, ndcY, doc);
        }
  
        // === Orbital animation: moons ===
@@ -424,7 +673,7 @@ index 3867c84..a657108 100644
          const screenDist = Math.sqrt(
            Math.pow((tempVec.x - mx) * aspectRatio, 2) +
            Math.pow(tempVec.y - my, 2)
-@@ -1337,13 +1461,17 @@ export function KnowledgeMap({
+@@ -1337,21 +1497,24 @@ export function KnowledgeMap({
  
          let scale = baseScl * magnifyFactor;
          if (isMatched) scale *= 1.3;
@@ -446,8 +695,17 @@ index 3867c84..a657108 100644
 +        moon.alphaArr[mIdx] = isFaded ? 0.03 : 0.9;
  
          if (!isFaded && screenDist < 0.4 && tempVec.z < 1) {
-           nearby.push({ screenDist, ndcX: tempVec.x, ndcY: tempVec.y, doc, color: TYPE_COLORS[doc.type] || TYPE_COLORS.unknown || '#666' });
-@@ -1670,29 +1798,42 @@ export function KnowledgeMap({
+-          nearby.push({ screenDist, ndcX: tempVec.x, ndcY: tempVec.y, doc, color: TYPE_COLORS[doc.type] || TYPE_COLORS.unknown || '#666' });
++          pushNearby(screenDist, tempVec.x, tempVec.y, doc);
+         }
+       }
+ 
+       // Position proximity labels
+-      nearby.sort((a, b) => a.screenDist - b.screenDist);
+       for (let li = 0; li < labelPool.length; li++) {
+         const el = labelPool[li];
+         if (li < nearby.length) {
+@@ -1670,29 +1833,42 @@ export function KnowledgeMap({
          const forceStrength = 0.025;
          const gwBaseFreq = 18;
  
@@ -512,7 +770,7 @@ index 3867c84..a657108 100644
  
          for (const cmesh of clusterMeshes) {
            const dx = cmesh.position.x - sn.origin.x;
-@@ -1715,6 +1856,25 @@ export function KnowledgeMap({
+@@ -1715,6 +1891,25 @@ export function KnowledgeMap({
          }
        }
  
@@ -538,7 +796,7 @@ index 3867c84..a657108 100644
        composer.render();
        animRef.current = requestAnimationFrame(animate);
      }
-@@ -1733,10 +1893,12 @@ export function KnowledgeMap({
+@@ -1733,10 +1928,12 @@ export function KnowledgeMap({
        container.removeEventListener('mouseleave', onMouseLeave);
        window.removeEventListener('resize', onResize);
  
@@ -555,7 +813,7 @@ index 3867c84..a657108 100644
        clusterMeshes.forEach((mesh) => {
          (mesh.material as THREE.Material).dispose();
          scene.remove(mesh);
-@@ -1812,6 +1974,24 @@ export function KnowledgeMap({
+@@ -1812,6 +2009,24 @@ export function KnowledgeMap({
  
          <div ref={containerRef} className={styles.threeCanvas} />
          <div ref={labelsRef} className={styles.labelsOverlay} />
@@ -580,7 +838,7 @@ index 3867c84..a657108 100644
  
          {hoveredDoc && (
            <div className={styles.tooltip}>
-@@ -1845,7 +2025,7 @@ export function KnowledgeMap({
+@@ -1845,7 +2060,7 @@ export function KnowledgeMap({
                className={styles.zoomBtn}
              >+</button>
              <button
