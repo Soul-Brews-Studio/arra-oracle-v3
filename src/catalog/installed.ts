@@ -44,6 +44,7 @@ export function scanPluginDirs(baseDirs: string[]): InstalledPlugin[] {
     let entries: string[];
     try { entries = existsSync(base) ? readdirSync(base) : []; } catch { continue; }
     for (const entry of entries) {
+      if (entry.startsWith('.')) continue; // .installing-*, .removed: install.ts's own folders
       const dir = join(base, entry);
       if (!existsSync(join(dir, 'plugin.json')) || !isContainedPluginPath(base, dir)) continue;
       const plugin = readInstalled(dir);

@@ -114,7 +114,12 @@ Every Studio page, header tab and built-in server feature now belongs to a plugi
   settings row `plugin_state`, not in the file.
 
 List with `GET /api/plugins/catalog` or MCP `oracle_plugins`; change with the
-Plugins page, `POST /api/plugins/catalog/:name` or MCP `oracle_plugin_set`. Off
+Plugins page, `POST /api/plugins/catalog/:name` or MCP `oracle_plugin_set`.
+Install from GitHub with `POST /api/plugins/install` or MCP `oracle_plugin_install`
+(`owner/repo`, optional `ref`; cloned into `$MAW_PLUGINS_DIR` or `~/.maw/plugins`;
+starts off unless `enable: true`). Uninstall with `POST /api/plugins/uninstall` or
+MCP `oracle_plugin_uninstall`: the folder moves to `.removed/`, nothing is deleted;
+built-ins are turned off instead. Off
 takes the plugin's tabs, its pages and the plugins that need it at once. An
 installed plugin's MCP tools and API reload at once; a built-in plugin's routes
 and jobs follow at the next restart.

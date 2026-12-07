@@ -158,8 +158,16 @@ Lightest first.
    sections, rename in place, untick to hide, custom tabs and sections, reset. `GET /api/menu` and its routes
    stay for the CLI and other apps; it never drew the Studio header.
 
-Turn on, off, configure: the Plugins page (`/plugins`, `/plugins/:name`), `POST /api/plugins/catalog/:name`,
-or MCP `oracle_plugin_set`. List: `GET /api/plugins/catalog` or MCP `oracle_plugins`.
+Over MCP, the whole cycle (Nat: "start with the list then ... enable/disable/install/uninstall"):
+
+| Do | MCP tool | HTTP |
+| --- | --- | --- |
+| list | `oracle_plugins` (`name`, `tier`) | `GET /api/plugins/catalog` |
+| on, off, settings, reset | `oracle_plugin_set` | `POST /api/plugins/catalog/:name` |
+| install from GitHub (starts off) | `oracle_plugin_install` (`source`, `ref`, `enable`) | `POST /api/plugins/install` |
+| uninstall (folder to `.removed/`) | `oracle_plugin_uninstall` (`name`) | `POST /api/plugins/uninstall` |
+
+Built-ins cannot be uninstalled; off is their uninstall. The Plugins page does the first two.
 
 ## Step 7, next: a plugin that is a whole Elysia app
 

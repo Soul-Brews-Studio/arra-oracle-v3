@@ -65,3 +65,14 @@ test('mistakes come back as errors and change nothing', async () => {
   expect(bad.isError).toBe(true);
   expect(body(await handlePlugins({ name: 'map3d' })).plugin.config.spread.value).toBe(8);
 });
+
+test('install and uninstall are listed too, map to their routes, and refuse what they must', async () => {
+  const { handlePluginInstall, handlePluginUninstall } = await import('../../src/tools/plugins.ts');
+  expect(mcpToolByName.get('oracle_plugin_install')?.readOnly).toBe(false);
+  expect(mcpRestMapByName.get('oracle_plugin_install')).toMatchObject({ method: 'POST', path: '/api/plugins/install', body: 'args' });
+  expect(mcpRestMapByName.get('oracle_plugin_uninstall')).toMatchObject({ method: 'POST', path: '/api/plugins/uninstall', body: 'args' });
+  const notGithub = await handlePluginInstall({ source: 'https://evil.example/x/y' });
+  expect(notGithub.isError).toBe(true);
+  const builtin = await handlePluginUninstall({ name: 'planets' });
+  expect(body(builtin).error).toContain('turn it off instead');
+});

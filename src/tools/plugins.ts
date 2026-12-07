@@ -1,6 +1,7 @@
 /**
- * MCP door to the plugin catalog (Nat 2026-12-07: "make we can config and list over mcp"): oracle_plugins lists every
- * plugin, oracle_plugin_set turns one on or off, changes its settings, or resets it. Thin callers, like ./menu.ts: in
+ * MCP door to the plugin catalog (Nat 2026-12-07: "make we can config and list over mcp", then "enable/disable/
+ * install/uninstall"): oracle_plugins lists every plugin, oracle_plugin_set turns one on or off, changes its settings,
+ * or resets it, oracle_plugin_install adds one from GitHub, oracle_plugin_uninstall removes an installed one. Thin callers, like ./menu.ts: in
  * HTTP-proxy mode the MCP server forwards them through mcp-rest-map to /api/plugins/catalog; embedded, the handler
  * sends the same request to the same routes in-process. Either way the rules that run are src/catalog/catalog.ts's.
  */
@@ -11,12 +12,14 @@ let routes: Handle | null = null;
 
 async function catalogApi(): Promise<Handle> {
   if (!routes) {
-    const [{ Elysia }, list, set] = await Promise.all([
+    const [{ Elysia }, list, set, install, uninstall] = await Promise.all([
       import('elysia'),
       import('../routes/plugins/catalog-list.ts'),
       import('../routes/plugins/catalog-set.ts'),
+      import('../routes/plugins/install.ts'),
+      import('../routes/plugins/uninstall.ts'),
     ]);
-    routes = new Elysia().use(list.default).use(set.default);
+    routes = new Elysia().use(list.default).use(set.default).use(install.default).use(uninstall.default);
   }
   return routes;
 }
@@ -76,4 +79,36 @@ export async function handlePluginSet(input: unknown): Promise<ToolResponse> {
     return { content: [{ type: 'text', text: JSON.stringify({ error: 'name is required (oracle_plugins lists them)' }) }], isError: true };
   }
   return call('POST', `/api/plugins/catalog/${encodeURIComponent(args.name)}`, args);
+}
+
+export const pluginInstallToolDef = {
+  name: 'oracle_plugin_install',
+  description: 'Install an arra plugin from GitHub: source = "owner/repo" or https://github.com/owner/repo, ref = a branch or tag (optional). Cloned into the plugin dir maw uses (~/.maw/plugins); its plugin.json must pass the loader\'s checks; a name already installed or built in is refused. It starts OFF unless enable = true (installing runs none of its code; turning it on does): check it with oracle_plugins name=..., then oracle_plugin_set enabled=true. Same as POST /api/plugins/install.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      source: { type: 'string', description: 'GitHub repo, e.g. "laris-co/maw-solar-plugin"' },
+      ref: { type: 'string', description: 'branch or tag (default: the repo default branch)' },
+      enable: { type: 'boolean', description: 'true: turn it on right after installing (default false)' },
+    },
+    required: ['source'],
+  },
+};
+
+export async function handlePluginInstall(input: unknown): Promise<ToolResponse> {
+  return call('POST', '/api/plugins/install', isRecord(input) ? input : {});
+}
+
+export const pluginUninstallToolDef = {
+  name: 'oracle_plugin_uninstall',
+  description: 'Uninstall an installed arra plugin: its folder moves to <plugin dir>/.removed/<name>-<time> (nothing is deleted; move it back to restore) and its switch and settings are forgotten. Built-in plugins cannot be uninstalled: turn them off with oracle_plugin_set enabled=false. Same as POST /api/plugins/uninstall.',
+  inputSchema: {
+    type: 'object',
+    properties: { name: { type: 'string', description: 'the installed plugin, e.g. "solar"' } },
+    required: ['name'],
+  },
+};
+
+export async function handlePluginUninstall(input: unknown): Promise<ToolResponse> {
+  return call('POST', '/api/plugins/uninstall', isRecord(input) ? input : {});
 }

@@ -94,7 +94,7 @@ export async function discoverUnifiedPluginManifests(
       continue;
     }
     for (const entry of entries) {
-      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+      if ((!entry.isDirectory() && !entry.isSymbolicLink()) || entry.name.startsWith('.')) continue;
       const pluginDir = join(baseDir, entry.name);
       if (!isContainedPluginPath(baseDir, pluginDir)) { warn(options, `skipped ${pluginDir}: plugin directory symlink escapes plugin root`); continue; }
       const loaded = await readPluginDir(pluginDir, options);
