@@ -18,6 +18,9 @@ const sampleArgs: Record<string, unknown> = {
   prevTraceId: 'trace-0',
   nextTraceId: 'trace-1',
   direction: 'forward',
+  // the vector config tools take a collection, the plugin settings tool a plugin name (mcp-rest-map.ts)
+  collection: 'oracle_knowledge_bge_m3',
+  name: 'brain-view',
 };
 
 describe('HTTP proxy MCP REST map', () => {
