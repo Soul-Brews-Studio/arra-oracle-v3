@@ -56,6 +56,8 @@ export interface PluginDef {
   hooks?: string[];
   /** The base plugin this one changes: it inherits the base's pages, menu and config and writes only what differs. */
   extends?: string;
+  /** More module files of an installed plugin that its pages import (`import "./brain-time.mjs"`), served like them. */
+  ui?: string[];
 }
 
 /** Where a plugin came from. `builtin+installed`: a built-in whose server half is a plugin.json (oracle-dig). */

@@ -17,6 +17,10 @@ import { apiUrl } from '../api/oracle';
  * the base promises (map3d and graph3d call `ctx.hooks.nodeColor(item)`); a hook gets the earlier
  * one as its last argument and may return undefined to leave the colour to it. `options` are the
  * plugin's settings (Settings, Plugins, or the MCP tool oracle_plugin_set).
+ *
+ * `el` is the scene's own box (position: relative, the canvas fills it): a module may put its controls, legend and
+ * panels in it, and removes them in dispose. `api(path)` turns `/api/...` into the URL of the server this Studio is
+ * connected to (?host=), which a module's relative fetch would miss. Added 2026-12-07 for brain-view.
  */
 type PluginInstance = { tick?: () => void; dispose?: () => void };
 type Hook = (...args: unknown[]) => unknown;
@@ -25,6 +29,8 @@ type Ctx = {
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   THREE: typeof THREE;
+  el: HTMLDivElement;
+  api: (path: string) => string;
   options: Record<string, unknown>;
   hooks: Record<string, Hook>;
 };
@@ -109,7 +115,7 @@ export function PluginScene({ plugin, modules, options }: Props) {
         const loaded: PluginModule[] = await Promise.all(urls.split('\n').map((url) => import(/* @vite-ignore */ moduleHref(url))));
         if (disposed) return;
         const [base, ...wrappers] = loaded.map((mod) => mod.default);
-        const ctx: Ctx = { scene, camera, renderer, THREE, options: JSON.parse(optionsKey), hooks: chainHooks(wrappers) };
+        const ctx: Ctx = { scene, camera, renderer, THREE, el: wrap, api: apiUrl, options: JSON.parse(optionsKey), hooks: chainHooks(wrappers) };
         let mount = (c: Ctx): PluginInstance => base.mount?.(c, () => ({})) ?? {};
         for (const wrapper of wrappers) {
           if (!wrapper.mount) continue;

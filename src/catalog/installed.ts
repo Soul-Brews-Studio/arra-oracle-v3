@@ -122,6 +122,7 @@ export function readInstalled(dir: string): InstalledPlugin | null {
     config: configOf(manifest.configSchema, manifest.config),
     ...(strings(extra.hooks).length ? { hooks: strings(extra.hooks) } : {}),
     ...(typeof extra.extends === 'string' ? { extends: extra.extends } : {}),
+    ...(strings(extra.ui).some((file) => UI_FILE.test(file)) ? { ui: strings(extra.ui).filter((file) => UI_FILE.test(file)) } : {}),
   };
   return { def, version: manifest.version, dir, manifestEnabled: manifest.enabled !== false, surfaces: manifestSurfaces(manifest) };
 }

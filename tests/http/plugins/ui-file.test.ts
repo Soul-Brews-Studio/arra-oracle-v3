@@ -60,7 +60,7 @@ test('a page module of its own is served too', async () => {
 test('a file the manifest does not name is not served, nor is a name with a folder or a leading dot', async () => {
   const unnamed = await get('/api/plugins/heat/ui/secret.mjs');
   expect(unnamed.status).toBe(404);
-  expect((await unnamed.json() as { error: string }).error).toBe('the plugin does not name that file in pages[].mjs');
+  expect((await unnamed.json() as { error: string }).error).toBe('the plugin does not name that file in pages[].mjs or ui[]');
   expect((await get('/api/plugins/heat/ui/plugin.json')).status).toBe(400);
   expect((await get('/api/plugins/heat/ui/.heat.mjs')).status).toBe(400);
   expect([400, 404]).toContain((await get('/api/plugins/heat/ui/..%2Fplugin.json')).status);

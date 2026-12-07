@@ -4,6 +4,7 @@ import { Planets } from './Planets';
 import { PluginScene } from '../components/PluginScene';
 import { pluginOptions, useCatalog } from '../plugins/catalog';
 import { PluginOff } from '../plugins/PluginGate';
+import { pluginView } from '../plugins/views';
 
 /**
  * Memory — one home for every view of the document universe.
@@ -38,6 +39,18 @@ export function Memory() {
   const [params] = useSearchParams();
   const catalog = useCatalog();
   const raw = params.get('view');
+  // A view an installed plugin adds (?view=brain from brain-view): its own page chain, its settings, its gate.
+  const added = isViewId(raw) ? undefined : pluginView(catalog, raw);
+  // Not known until the catalog answers: wait for it rather than build the Map scene and throw it away.
+  if (raw && !isViewId(raw) && !catalog) return <div className="px-4 py-12 text-center text-sm text-text-muted">Loading…</div>;
+  if (added) {
+    if (!added.plugin.enabled) return <div className="mx-auto max-w-2xl px-4 py-12"><PluginOff plugin={added.plugin} /></div>;
+    return (
+      <div className="h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px))] w-full">
+        <PluginScene plugin={added.plugin.name} modules={added.modules} options={pluginOptions(added.plugin)} />
+      </div>
+    );
+  }
   // No ?view=: the first view whose plugin is on (Map, unless it was turned off).
   const firstOn = VIEWS.find((v) => catalog?.get(v.id)?.enabled !== false)?.id ?? 'map';
   const view: ViewId = isViewId(raw) ? raw : firstOn;
