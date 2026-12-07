@@ -62,6 +62,11 @@ a {
   min-height: 100vh;
 }
 
+/* Studio is an app, not a document: no rubber-band bounce at the top or bottom. On a full-screen scene the page
+   cannot scroll, so every wheel at an edge bounced the whole page and the WebGL canvas with it (Nat 2026-12-07:
+   "scroll to the top or the bottom and it flickers"). */
+html, body { overscroll-behavior-y: none; }
+
 /* Dark scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
