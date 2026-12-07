@@ -64,6 +64,7 @@ export default {
 | `ui(file)` | URL of a file in `ui[]` (glue, `.wasm`, sprites) | `GET /api/plugins/:name/ui/:file` |
 | `api(path)` / `fetchJson(path, init?)` | arra's HTTP API on the connected server (unwraps `{ data }`) | `?host=`-aware |
 | `live.stats(since)` | session counters over the live socket | `WS /api/ping/ws` |
+| `data(name, params?)` | a named dataset the host fetches once and shares: `map3d oracles stats metrics search` | `DATASETS`, cached 60 s |
 | `navigate(path)` | go to another Studio page | history + popstate |
 | `chrome.subnav('collapsed' \| 'shown')` | fold or show the page-tab row | `html[data-subnav]` |
 | `config.get()` / `config.set(values)` | read or change this plugin's own settings | `POST /api/plugins/catalog/:name` |
@@ -97,6 +98,16 @@ Build, as office-8bit's `build.sh` does: `cargo build --release --target wasm32-
 `wasm-bindgen … --target web --out-dir <plugin folder>`. The Rust side reaches the host through `window.arraHost`
 (`js_sys::Reflect::get(&window, "arraHost")`, or a `#[wasm_bindgen] extern "C"` block bound to it), the same way
 office-8bit's `bridge.rs` already reads `window.__oracle_agents`.
+
+### WASM that replaces a plugin's own maths: same bytes, not "close"
+
+brain-view moves its layout passes to `brain_layout.wasm` (raw `wasm32-unknown-unknown`, no wasm-bindgen: the page
+copies positions into the module's memory, calls `relax` / `robust`, copies them back). Its rule, from Nat's "make it
+exactly the same as the past": the picture must not move. JavaScript keeps a `Float32Array` but sums in f64 and
+rounds only on store, so the Rust sums in f64 and stores f32; `Math.hypot` is V8's and JavaScriptCore's Kahan
+algorithm, not `sqrt(x²+y²+z²)`; sorting uses `total_cmp` (-0 before +0, as a typed-array sort). Its
+`tests/equiv.test.mjs` compares bytes against the JS and against the commit before WASM; an f32 build fails it.
+Real brain (10,322 files, 15,304 links): identical in bun and Chrome 158; Chrome 17.8 ms JS, 6.5 ms WASM.
 
 ### office-8bit, concretely
 
