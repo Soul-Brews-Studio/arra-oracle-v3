@@ -61,7 +61,8 @@ test('a file the manifest does not name is not served, nor is a name with a fold
   const unnamed = await get('/api/plugins/heat/ui/secret.mjs');
   expect(unnamed.status).toBe(404);
   expect((await unnamed.json() as { error: string }).error).toBe('the plugin does not name that file in pages[].mjs or ui[]');
-  expect((await get('/api/plugins/heat/ui/plugin.json')).status).toBe(400);
+  // .json is an asset type since the WASM slot (2026-12-07), so the manifest is refused as unnamed (404), not by type
+  expect((await get('/api/plugins/heat/ui/plugin.json')).status).toBe(404);
   expect((await get('/api/plugins/heat/ui/.heat.mjs')).status).toBe(400);
   expect([400, 404]).toContain((await get('/api/plugins/heat/ui/..%2Fplugin.json')).status);
 });

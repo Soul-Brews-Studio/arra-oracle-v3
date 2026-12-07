@@ -60,7 +60,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 const TIERS: Tier[] = ['core', 'standard', 'extra'];
 /** A module file in the plugin's own folder: no directories, no dot files. */
-export const UI_FILE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(mjs|js)$/;
+/** Files a plugin may serve beside its pages: modules, a WASM app (wasm-bindgen glue + .wasm) and its assets. */
+export const UI_FILE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(mjs|js|wasm|json|png|webp|jpg|svg|css)$/;
 
 function menuOf(raw: unknown[]): MenuEntry[] {
   return raw.filter(isRecord).map((item) => ({

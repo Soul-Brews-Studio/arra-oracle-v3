@@ -14,9 +14,14 @@ import { UI_FILE, installedPlugins } from '../../catalog/installed.ts';
 import { isContainedPluginPath } from '../../plugins/path-containment.ts';
 import { route } from '../route.ts';
 
+const MIME: Record<string, string> = {
+  mjs: 'text/javascript; charset=utf-8', js: 'text/javascript; charset=utf-8', wasm: 'application/wasm',
+  json: 'application/json; charset=utf-8', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', svg: 'image/svg+xml', css: 'text/css; charset=utf-8',
+};
+
 export default route('GET /api/plugins/:name/ui/:file', (app, path) => app.get(path, ({ params, set }) => {
   const notFound = (why: string) => { set.status = 404; return { error: why, name: params.name, file: params.file }; };
-  if (!UI_FILE.test(params.file)) { set.status = 400; return { error: 'a UI file is a .mjs or .js name, no folders' }; }
+  if (!UI_FILE.test(params.file)) { set.status = 400; return { error: 'a UI file is a module, .wasm or asset name (mjs js wasm json png webp jpg svg css), no folders' }; }
   const all = readCatalog();
   const plugin = all.find((p) => p.name === params.name);
   if (!plugin?.uiFiles) return notFound('no installed plugin of that name serves UI files');
@@ -29,8 +34,9 @@ export default route('GET /api/plugins/:name/ui/:file', (app, path) => app.get(p
   const dir = installedPlugins().find((p) => p.def.name === params.name)?.dir;
   const full = dir ? join(dir, params.file) : '';
   if (!dir || !existsSync(full) || !isContainedPluginPath(dir, full)) return notFound('file not found in the plugin folder');
+  // .wasm must be application/wasm or WebAssembly.instantiateStreaming refuses it (the WASM slot, plugin-sdk.md)
   return new Response(Bun.file(full), {
-    headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' },
+    headers: { 'content-type': MIME[params.file.split('.').pop() ?? ''] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' },
   });
 }, {
   params: t.Object({ name: t.String({ minLength: 1 }), file: t.String({ minLength: 1 }) }),
