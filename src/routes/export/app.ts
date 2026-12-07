@@ -1,5 +1,5 @@
 // The export app (Studio's export page): formats, table reads and the graph, shared by the app-*.ts routes.
-import { getTableName } from 'drizzle-orm';
+import { count, getTableName } from 'drizzle-orm';
 import { db as defaultDb, type DatabaseConnection } from '../../db/index.ts';
 import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
 import { tenantWhereFor } from './tenant.ts';
@@ -60,6 +60,20 @@ export function selectRows(connection: QueryConnection, table: DumpTable): Expor
     return (where ? query.where(where) : query).all() as ExportRecord[];
   } catch (error) {
     if (isMissingTableError(error)) return [];
+    throw error;
+  }
+}
+
+/** Rows in one table for the Export page. COUNT(*), never selectRows(...).length: on a 530k-document index that loaded
+ *  every row of every table to count them and held the event loop for 217 s (2026-12-07), so every other request
+ *  (an MCP call included) waited behind the Export page. */
+export function countRows(connection: QueryConnection, table: DumpTable): number {
+  try {
+    const query = (connection.db as any).select({ n: count() }).from(table);
+    const where = tenantWhereFor(table);
+    return Number(((where ? query.where(where) : query).all() as Array<{ n: number }>)[0]?.n ?? 0);
+  } catch (error) {
+    if (isMissingTableError(error)) return 0;
     throw error;
   }
 }

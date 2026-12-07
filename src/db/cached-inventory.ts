@@ -7,6 +7,7 @@ import { sqlite } from './index.ts';
 import { countOnWorker, workerAvailable } from './background-count.ts';
 import type { CountKind } from './count-worker.ts';
 import { buildMap3dBody } from './map3d-body.ts';
+import { countTableRows } from './export-size.ts';
 import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
 
 const TTL_MS = Number(process.env.ORACLE_INVENTORY_TTL_MS ?? 30_000);
@@ -60,4 +61,12 @@ export function map3dBody(tenantId: string | null): Promise<string> {
 export function filesByType(tenantId: string | null): Promise<Record<string, number>> {
   if (!workerAvailable(sqlite)) return Promise.resolve(countFilesByType(sqlite, tenantId ?? undefined));
   return cachedOnWorker<Record<string, number>>('filesByType', tenantId ?? undefined);
+}
+
+/** Rows per table for the Export page, on the worker and kept 5 minutes. As selectRows(...).length on the server
+ *  thread this took 217 s on a 530k-document index (6.25 M entity links, 3.3 M audit rows); even COUNT(*) is seconds
+ *  there, so it stays off the thread that answers every other request (2026-12-07: an MCP call waited 2m29s). */
+export function tableRowCounts(queries: Array<[string, string]>): Promise<Record<string, number>> {
+  if (!workerAvailable(sqlite)) return Promise.resolve(countTableRows((query) => sqlite.query(query).get(), queries));
+  return cachedOnWorker<Record<string, number>>('tableRows', undefined, JSON.stringify(queries), 5 * 60_000);
 }

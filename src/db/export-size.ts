@@ -20,3 +20,18 @@ export function measureExportSize(get: (query: string) => unknown, queries: stri
   }
   return { rows, bytes };
 }
+
+/** Rows per table for GET /api/export/app/collections: one `SELECT count(*) AS n FROM <table> [WHERE tenant]` per
+ *  [name, query], run on the count worker. A table that does not exist yet counts 0. */
+export function countTableRows(get: (query: string) => unknown, queries: Array<[string, string]>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [name, query] of queries) {
+    try {
+      out[name] = Number((get(query) as { n?: unknown } | null)?.n) || 0;
+    } catch (error) {
+      if (!/\bno such table\s*:/i.test(String(error instanceof Error ? error.message : error))) throw error;
+      out[name] = 0;
+    }
+  }
+  return out;
+}
