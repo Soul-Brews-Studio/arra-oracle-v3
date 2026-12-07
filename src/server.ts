@@ -1,4 +1,5 @@
 import { Elysia } from 'elysia';
+import { pingSocket, upgradePingSocket } from './routes/health/ping-ws.ts';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { configure, writePidFile, removePidFile } from './process-manager/index.ts';
@@ -49,7 +50,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { arraRoutes, hubRoutes, stampPeerIp, instructionsRoutes } from './arra/server-mount.ts';
 
 type UnifiedRuntime = Awaited<ReturnType<typeof loadUnifiedPlugins>>;
-type ServerSpec = { port: number; fetch(request: Request, server?: { requestIP?(r: Request): { address: string } | null }): Response | Promise<Response> }; // server: peer IP for the hub door (#3110)
+type ServerSpec = { port: number; websocket: typeof pingSocket; fetch(request: Request, server?: { requestIP?(r: Request): { address: string } | null; upgrade?(r: Request, options: { data: unknown }): boolean }): Response | undefined | Promise<Response> }; // server: peer IP for the hub door (#3110)
 type ElysiaApp = Elysia<any, any, any, any, any, any, any>;
 type RouteModule = Parameters<ElysiaApp['use']>[0];
 export interface StartServerOptions { writePidFile?: boolean }
@@ -186,7 +187,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   logMiddlewareSwitches();
   logExtensions(extensions());
   const serverFetch = wrapFetchChain((request: Request) => app.fetch(request));
-  return { port: Number(PORT), fetch: (raw, server) => { const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };
+  return { port: Number(PORT), websocket: pingSocket, fetch: (raw, server) => { if (upgradePingSocket(raw, server)) return undefined; const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };
 }
 
 function resetIndexerStatus(): void {

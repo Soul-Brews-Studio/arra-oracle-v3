@@ -9,6 +9,7 @@ import { getSpace } from '@ui-oracle/shared-ui';
 // See ./host.ts for the full API (setStoredHost, clearStoredHost, getRecentHosts, wsUrl…).
 import { apiUrl } from './host';
 import { cached } from '../lib/cache';
+import { createPingSocket, pingSocketUrl, type PingSocket } from './ping-socket';
 export { apiUrl } from './host';
 
 /** Resolved base for Oracle API (e.g. `/api` or `https://mba.wg:47778/api`). */
@@ -27,14 +28,12 @@ function hk(key: string): string {
   return `${API_BASE}::${key}`;
 }
 
-/** Ping the backend — used by the header status chip. */
+/** Ping the backend — used by the header status chip. One WebSocket, not a fetch per check (./ping-socket.ts). */
+let socket: PingSocket | null = null;
 export async function ping(): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_BASE}/ping`, { signal: AbortSignal.timeout(2000) }); // /stats counted on every ping
-    return res.ok;
-  } catch {
-    return false;
-  }
+  if (typeof WebSocket === 'undefined') return false;
+  socket ??= createPingSocket(pingSocketUrl(API_BASE, location.href));
+  return socket.ping(2000);
 }
 
 // Cache TTLs — see Phase 2 of #41. Invalidation tags drive `cacheBus.invalidate(tag)`.

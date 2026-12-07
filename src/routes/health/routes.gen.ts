@@ -6,27 +6,30 @@
 //   GET    /api/oracles       oracles.ts
 //   GET    /api/oracles/thor  thor.ts
 //   GET    /api/ping          ping.ts
+//   WS     /api/ping/ws       ping-ws.ts
 //   GET    /api/stats         stats.ts
 import { Elysia } from 'elysia';
 import type { RouteOptions } from '../route.ts';
 import r0 from './deep.ts';
 import r1 from './health.ts';
 import r2 from './oracles.ts';
-import r3 from './ping.ts';
-import r4 from './stats.ts';
-import r5 from './thor.ts';
+import r3 from './ping-ws.ts';
+import r4 from './ping.ts';
+import r5 from './stats.ts';
+import r6 from './thor.ts';
 
 export const ROUTES = [
   { spec: 'GET /api/health/deep', file: 'deep.ts' },
   { spec: 'GET /api/health', file: 'health.ts' },
   { spec: 'GET /api/oracles', file: 'oracles.ts' },
+  { spec: 'WS /api/ping/ws', file: 'ping-ws.ts' },
   { spec: 'GET /api/ping', file: 'ping.ts' },
   { spec: 'GET /api/stats', file: 'stats.ts' },
   { spec: 'GET /api/oracles/thor', file: 'thor.ts' },
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -36,7 +39,8 @@ export function createRoutes(options = {} as Options) {
     .use(r2.with(options))
     .use(r3.with(options))
     .use(r4.with(options))
-    .use(r5.with(options));
+    .use(r5.with(options))
+    .use(r6.with(options));
 }
 
 export default new Elysia()
@@ -45,4 +49,5 @@ export default new Elysia()
   .use(r2)
   .use(r3)
   .use(r4)
-  .use(r5);
+  .use(r5)
+  .use(r6);
