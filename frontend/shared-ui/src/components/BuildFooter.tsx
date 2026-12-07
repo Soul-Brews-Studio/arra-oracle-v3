@@ -1,7 +1,9 @@
+import { useEffect, useRef } from 'react';
 /**
  * End-of-page footer showing the frontend build version and build date.
  * In document flow (not fixed): a fixed stamp sat on top of legends, graphs and
- * menu rows. Full-screen scenes simply scroll a few pixels to reach it.
+ * menu rows. It publishes its height as --app-footer-h, which full-screen scenes subtract (SCENE_HEIGHT), so a
+ * scene page fits the viewport exactly instead of scrolling the scene's top under the sticky header.
  * Version comes from __APP_VERSION__ (v<pkg>+<gitHash>) and the date from
  * __BUILD_DATE__ (ISO string), both injected by each app's vite.config.ts.
  */
@@ -19,11 +21,22 @@ function formatBuildDate(iso: string): string {
 }
 
 export function BuildFooter() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const set = () => document.documentElement.style.setProperty('--app-footer-h', `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const version = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
   const built =
     typeof __BUILD_DATE__ !== 'undefined' ? formatBuildDate(__BUILD_DATE__) : 'dev';
   return (
     <footer
+      ref={ref}
       className="flex justify-center py-3"
       aria-label="build info"
     >

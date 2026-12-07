@@ -18,6 +18,14 @@ export function PageColumn({ children, className = '' }: { children: ReactNode; 
 export const SCENE_BAR_H = 56;
 
 /**
+ * The one height of a full-screen scene (Map, Planets, Memory views): the viewport minus the sticky header, the
+ * scene tab bar and the build footer, so the page never scrolls. It used to leave the footer out and let the page
+ * scroll 40 px to reach it; any scroll then slid the scene's top under the sticky header, hiding Brain's search
+ * bar (Nat, 2026-12-07). Header and footer publish their real heights (SectionSubnav, BuildFooter).
+ */
+export const SCENE_HEIGHT = 'h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px)-var(--app-footer-h,0px))]';
+
+/**
  * The section's page tabs above a full-screen scene (Map, Planets, Map 3D, Graph 3D, Canvas), on the page
  * column instead of floating in the scene's top-left corner. Wrap the scene in an element that sets
  * --scene-bar-h so the scene shrinks by exactly this bar.

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useNavTo } from '@ui-oracle/shared-ui';
+import { useNavTo, SCENE_HEIGHT } from '@ui-oracle/shared-ui';
 import { usePlanetsData } from '../hooks/usePlanetsData';
 import { usePlanetsSearch } from '../hooks/usePlanetsSearch';
 import { PlanetsCanvas } from '../components/planets/PlanetsCanvas';
@@ -41,7 +41,7 @@ export function Planets() {
   if (data.documents.length === 0) return <PlanetsEmpty />;
 
   return (
-    <div className="flex h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px))] overflow-hidden bg-black">
+    <div className={`flex ${SCENE_HEIGHT} overflow-hidden bg-black`}>
       <div className="flex-1 relative overflow-hidden">
         <PlanetsCanvas
           documents={filteredDocs}

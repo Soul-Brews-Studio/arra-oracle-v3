@@ -1,3 +1,4 @@
+import { SCENE_HEIGHT } from '@ui-oracle/shared-ui';
 import { useSearchParams } from 'react-router-dom';
 import { Map } from './Map';
 import { Planets } from './Planets';
@@ -46,7 +47,7 @@ export function Memory() {
   if (added) {
     if (!added.plugin.enabled) return <div className="mx-auto max-w-2xl px-4 py-12"><PluginOff plugin={added.plugin} /></div>;
     return (
-      <div className="h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px))] w-full">
+      <div className={`${SCENE_HEIGHT} w-full`}>
         <PluginScene plugin={added.plugin.name} modules={added.modules} options={pluginOptions(added.plugin)} />
       </div>
     );
@@ -72,7 +73,7 @@ export function Memory() {
       {view === 'map' && <Map />}
       {view === 'planets' && <Planets />}
       {(view === 'map3d' || view === 'graph3d') && (
-        <div className="h-[calc(100dvh-var(--app-header-h,100px)-var(--scene-bar-h,0px))] w-full">
+        <div className={`${SCENE_HEIGHT} w-full`}>
           <PluginScene plugin={view} modules={chain} options={pluginOptions(plugin)} />
         </div>
       )}
