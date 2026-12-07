@@ -35,6 +35,7 @@ import { ExportPage } from './pages/export/ExportPage';
 import { LearnPage } from './pages/learn/LearnPage';
 import { VectorArea } from './pages/vector/VectorArea';
 import { Storage } from './pages/storage/Storage';
+import { AuditPage } from './pages/audit/AuditPage';
 
 // Protected route wrapper
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -152,6 +153,7 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
+          <Route path="audit" element={<RequireAuth><AuditPage /></RequireAuth>} />
         </Routes>
       </AuthProvider>
     </BackendGate>

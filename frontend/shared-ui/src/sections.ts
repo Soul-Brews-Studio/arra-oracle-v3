@@ -72,6 +72,7 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Menu editor', path: '/menu' },
     { label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'] },
     { label: 'Storage', path: '/storage' },
+    { label: 'Audit log', path: '/audit' },
     { label: 'Export', path: '/export' },
   ] },
 ];

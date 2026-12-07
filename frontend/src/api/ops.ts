@@ -6,6 +6,7 @@ import { envelopeError, isRecord, readJsonBody, unwrapEnvelope } from '../pages/
 import type { HealthView, VectorHealthView } from '../pages/status/statusModel';
 import { parseMetrics, type MetricsSnapshot } from '../pages/metrics/metricsModel';
 import { parseToolConfig, TOOLS_ENDPOINT, type ToolConfig } from '../pages/tools-config/toolsConfigModel';
+import type { AuditPage } from '../pages/audit/auditView';
 
 const V1 = `${API_BASE}/v1`;
 
@@ -52,4 +53,12 @@ export async function saveEnabledTools(enabled: string[]): Promise<ToolConfig> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled_tools: enabled }),
   }));
+}
+
+/** One page of the audit log, one entry per request (GET /api/v1/audit, src/storage/audit-read.ts). */
+export async function getAudit(opts: { before?: number | null; who?: string; limit?: number } = {}): Promise<AuditPage> {
+  const q = new URLSearchParams({ limit: String(opts.limit ?? 50) });
+  if (opts.before) q.set('before', String(opts.before));
+  if (opts.who) q.set('who', opts.who);
+  return await getJson(`/audit?${q}`) as AuditPage;
 }

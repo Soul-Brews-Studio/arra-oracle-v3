@@ -43,6 +43,7 @@ import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.t
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/routes.gen.ts';
+import auditRoutes from './routes/audit/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
@@ -129,7 +130,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, arraRoutes, hubRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, auditRoutes, arraRoutes, hubRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
   return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(unifiedPlugins.menu) })];
 }
 
