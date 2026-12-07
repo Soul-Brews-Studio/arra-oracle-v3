@@ -103,14 +103,14 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     menu: HUB_TABS.map(([label, tab], i) => ({ section: 'hub', label, path: tab ? `/hub?tab=${tab}` : '/hub', order: 10 * (i + 1) })) },
   { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and export', tier: 'core', required: true, extensions: ['export'],
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
-      { path: '/menu', react: 'MenuEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'ToolsConfigPage' },
+      { path: '/menu', react: 'MenuEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
       { path: '/storage', react: 'Storage' }, { path: '/export', react: 'ExportPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
       { section: 'settings', label: 'Menu editor', path: '/menu', order: 30 },
-      { section: 'settings', label: 'MCP tools', path: '/tools/mcp', order: 40 },
-      { section: 'settings', label: 'Tools config', path: '/tools/config', order: 50 },
+      // MCP tools and Tools config were one list twice (merged 2026-12-07): /tools/config now opens the same page
+      { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
       { section: 'settings', label: 'Export', path: '/export', order: 70 },
     ] },

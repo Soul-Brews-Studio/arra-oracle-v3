@@ -31,7 +31,6 @@ import { McpPage } from './pages/mcp/McpPage';
 import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
 import { StatusPage } from './pages/status/StatusPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
-import { ToolsConfigPage } from './pages/tools-config/ToolsConfigPage';
 import { ExportPage } from './pages/export/ExportPage';
 import { LearnPage } from './pages/learn/LearnPage';
 import { VectorArea } from './pages/vector/VectorArea';
@@ -148,7 +147,7 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="tools/mcp/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
           <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
           <Route path="tools/metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
-          <Route path="tools/config" element={<RequireAuth><ToolsConfigPage /></RequireAuth>} />
+          <Route path="tools/config" element={<RequireAuth><McpPage /></RequireAuth>} />
           <Route path="export" element={<RequireAuth><ExportPage /></RequireAuth>} />
           <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />

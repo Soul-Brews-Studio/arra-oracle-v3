@@ -1,31 +1,20 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AppLink, EmptyState, PageHeader, PageShell, PageSkeleton, Segmented } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, PageSkeleton, Segmented } from '@ui-oracle/shared-ui';
 import {
-  filterMcpTools, groupLabel, isSourceFilter, mcpToolPath, mcpToolSourceCounts,
+  filterMcpTools, groupLabel, isSourceFilter, mcpToolSourceCounts,
   type McpTool, type McpToolSourceFilter,
 } from './toolView';
-import { RetryButton, ToolBadges } from './ToolBadges';
+import { RetryButton } from './ToolBadges';
+import { McpGroups } from './McpGroups';
+import { useToolConfig } from '../tools-config/useToolConfig';
+import { servedSummary } from '../tools-config/toolsConfigModel';
+import { AlwaysOn, SourceBanner } from '../tools-config/ToolsConfigParts';
 import { useMcpTools, type ToolFetcher } from './useMcpTools';
-
-function ToolCard({ tool }: { tool: McpTool }) {
-  return (
-    <AppLink
-      to={mcpToolPath(tool.name)}
-      aria-label={`Open schema detail for ${tool.name}`}
-      className="block px-4 py-3 no-underline transition-colors hover:bg-white/[0.03]"
-    >
-      <div className="mb-1 flex flex-wrap items-center gap-2.5">
-        <span className="break-all font-mono text-sm font-bold text-white">{tool.name}</span>
-        <ToolBadges tool={tool} />
-      </div>
-      <p className="line-clamp-2 text-sm text-text-secondary">{tool.description || 'No description supplied.'}</p>
-    </AppLink>
-  );
-}
 
 export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; initialTools?: McpTool[] } = {}) {
   const { tools, state, error, reload } = useMcpTools(fetcher, initialTools);
+  const tc = useToolConfig(!fetcher && !initialTools);
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState(params.get('q') ?? params.get('query') ?? '');
   const sourceParam = params.get('source');
@@ -44,7 +33,7 @@ export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; init
   const groups = useMemo(() => new Set(tools.map(groupLabel)).size, [tools]);
   const loading = state === 'loading';
   const subtitle = state === 'ready'
-    ? `${tools.length} tools · ${groups} groups · ${counts.core} core · ${counts.plugin} plugin`
+    ? `${tc.config ? `${servedSummary(tc.config)} · ` : `${tools.length} tools · `}${groups} groups · ${counts.core} core · ${counts.plugin} plugin`
     : 'Live tool schemas from /api/mcp/tools';
 
   return (
@@ -52,7 +41,7 @@ export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; init
       <PageHeader
         title="MCP Tools"
         subtitle={subtitle}
-        actions={<RetryButton label={loading ? 'Loading…' : 'Reload'} onClick={() => void reload()} />}
+        actions={<RetryButton label={loading ? 'Loading…' : 'Reload'} onClick={() => { void reload(); void tc.refresh(); }} />}
       />
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -91,13 +80,16 @@ export function McpPage({ fetcher, initialTools }: { fetcher?: ToolFetcher; init
       {state === 'ready' && visible.length > 0 && (
         <>
           <p className="mb-3 font-mono text-xs text-text-muted" aria-live="polite">{visible.length}/{tools.length} shown</p>
-          {/* one bordered list with dividers, like Plugins (grid review 2026-12-07): 45 separate cards made a 5,000 px page */}
-          <div role="list" aria-label="MCP tool results" className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
-            {visible.map((tool) => (
-              <div role="listitem" key={`${tool.source ?? 'core'}:${tool.name}`}><ToolCard tool={tool} /></div>
-            ))}
-          </div>
+          <McpGroups tools={visible} config={tc.config} busy={tc.busy} onSubmit={(enabled) => void tc.submit(enabled)} />
         </>
+      )}
+      {tc.error && <p className="mt-6 rounded-lg border border-red-400/25 bg-red-400/10 px-4 py-3 text-sm text-red-300">Tool switches: {tc.error}</p>}
+      {tc.saved && <p className="mt-6 rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-300">{tc.saved}</p>}
+      {tc.config && state === 'ready' && (
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          <SourceBanner config={tc.config} />
+          <AlwaysOn tools={tc.config.always_on_tools} />
+        </div>
       )}
     </PageShell>
   );
