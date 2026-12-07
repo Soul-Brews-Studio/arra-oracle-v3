@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { eq } from 'drizzle-orm';
 import { db, tenants } from '../../db/index.ts';
 import { DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
 
@@ -16,7 +17,10 @@ export function normalizeTenantId(value: string): string | null {
   return TENANT_ID_PATTERN.test(id) ? id : null;
 }
 
+/** The default tenant row, created once. GET /api/tenants calls this on every list: it used to run the INSERT ... ON
+ *  CONFLICT DO NOTHING each time, a write on a read that the audit log recorded on every Studio page load. */
 export function ensureDefaultTenant() {
+  if (db.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, DEFAULT_TENANT_ID)).get()) return;
   db.insert(tenants).values({
     id: DEFAULT_TENANT_ID,
     name: 'Default tenant',
