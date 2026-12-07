@@ -232,7 +232,7 @@ export async function getOracles(): Promise<{
   total_projects: number;
   total_identities: number;
 }> {
-  return cached(hk('oracles'), ONE_DAY, async () => {
+  return cached(hk('oracles'), ONE_HOUR, async () => { // an hour, then revalidate: a day-old copy showed projects a cleanup had removed
     const res = await fetch(`${API_BASE}/oracles`);
     return res.json();
   }, { tag: 'oracles' });
@@ -246,7 +246,7 @@ export async function getMap(): Promise<{ documents: MapDocument[]; total: numbe
 export async function getMap3d(model?: string): Promise<{ documents: MapDocument[]; total: number; pca_info?: any }> {
   const params = model ? `?model=${encodeURIComponent(model)}` : '';
   const key = hk(`map3d:${model ?? 'default'}`);
-  return cached(key, ONE_DAY, async () => {
+  return cached(key, ONE_HOUR, async () => { // an hour, as getOracles: the index changes under it
     const res = await fetch(`${API_BASE}/map3d${params}`);
     const data = await res.json();
     // Don't cache empty responses — collection may be populating, retry next click
