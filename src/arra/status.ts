@@ -44,10 +44,14 @@ export function listSnapshots(dir = dataDir()): Array<{ file: string; bytes: num
     .map((file) => ({ file, bytes: fs.statSync(path.join(snapDir, file)).size }));
 }
 
-export function buildStatus(sqlite: Database, dir = dataDir()) {
+type VaultGit = { sha: string | null; dirty: boolean | null };
+
+/** `live` carries what the HTTP route read off the server thread (counts from the worker, git spawned async); the CLI
+ *  leaves it out and reads both here. */
+export function buildStatus(sqlite: Database, dir = dataDir(), live?: { bySource: Record<string, number>; git: Map<string, VaultGit> }) {
   const config = readConfig(dir);
   const state = readHubState(dir);
-  const bySource = docCountsBySource(sqlite);
+  const bySource = live?.bySource ?? docCountsBySource(sqlite);
   const now = new Date();
   return {
     ok: true,
@@ -58,12 +62,11 @@ export function buildStatus(sqlite: Database, dir = dataDir()) {
     repoRoot: process.env.ORACLE_REPO_ROOT?.trim() || null,
     docs: { total: Object.values(bySource).reduce((a, b) => a + b, 0), bySource },
     embedder: embedderInfo(),
-    vaults: (config?.vaults ?? []).map((v) => ({
-      ...v,
-      exists: fs.existsSync(v.path),
-      sha: fs.existsSync(v.path) ? headSha(v.path) : null,
-      dirty: fs.existsSync(v.path) ? isDirty(v.path) : null,
-    })),
+    vaults: (config?.vaults ?? []).map((v) => {
+      const exists = fs.existsSync(v.path);
+      const g = live?.git.get(v.path);
+      return { ...v, exists, sha: exists ? (g ? g.sha : headSha(v.path)) : null, dirty: exists ? (g ? g.dirty : isDirty(v.path)) : null };
+    }),
     hubs: readHubs(dir).map(publicHub),
     hub: config?.hub
       ? {
