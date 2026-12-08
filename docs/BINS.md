@@ -26,16 +26,12 @@ Do not rely on the old `arra-oracle` name unless a downstream package explicitly
 provides it. New docs should use `arra-oracle-v3` for the server and `arra` for
 operator/plugin commands.
 
-## Federation opt-in
+## Federation plugin
 
-Bare `arra-oracle-v3 serve` serves core HTTP APIs but does not mount the
-optional `/api/federation/*` mesh capability provider.
-
-Enable federation explicitly through the plugin allow-list:
+Bare `arra-oracle-v3 serve` serves core HTTP APIs but not the `/api/federation/status`, `capabilities` and
+`mesh/*` mesh capability provider: that is the plugin `arra-federation` (`ORACLE_ENABLED_PLUGINS=federation` no longer
+does anything). Install the plugin to get the routes:
 
 ```bash
-ORACLE_ENABLED_PLUGINS=federation arra-oracle-v3 serve
+maw plugin install Soul-Brews-Studio/arra-federation
 ```
-
-`ORACLE_DISABLED_PLUGINS=federation` wins over an enable switch when both are
-set, so deployment configs can force federation off.

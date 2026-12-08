@@ -204,6 +204,7 @@ export default defineExtension({
   the clusters move into `src/extensions/`, so the count goes down, not up.
   Done 2026-12-04: deleted. The one thing only it carried, the opt-in federation routes, is the `federation`
   extension (off unless `ORACLE_ENABLED_PLUGINS=federation`); the loader tests build their own plugin list.
+  Moved 2026-12-08 to the plugin `arra-federation` (#3138, `docs/RETIRED.md`).
 - **Tenant isolation stays core.** No extension can register a hook that runs before tenant resolution.
 
 ## Routes: one file, one route (2026-12-04)
