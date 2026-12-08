@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readInstalled } from '@/catalog/installed.ts';
-import { deriveProvides, filterByProvides, providesMatch, providesOf } from '@/plugins/provides.ts';
+import { KNOWN_PROVIDES, deriveProvides, filterByProvides, providesMatch, providesOf } from '@/plugins/provides.ts';
 import { normalizeUnifiedPluginManifest } from '@/plugins/unified-manifest.ts';
 import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
@@ -55,4 +55,11 @@ test('matching is case-insensitive; an empty filter keeps everything', () => {
   expect(filterByProvides(list, 'embedder')).toEqual([{ provides: ['Embedder'] }]);
   expect(filterByProvides(list, '')).toHaveLength(3);
   expect(providesMatch(undefined, 'mcp')).toBe(false);
+});
+
+test('a manifest with vectorEngines provides vector; an empty one does not', () => {
+  expect(deriveProvides({ vectorEngines: { qdrant: { endpoint: 'http://local' } } })).toEqual(['vector']);
+  expect(deriveProvides({ vectorEngines: [{ name: 'chroma' }], server: { command: 'bun' } })).toEqual(['vector', 'server']);
+  expect(deriveProvides({ vectorEngines: {} })).toEqual([]);
+  expect(KNOWN_PROVIDES).toContain('vector');
 });
