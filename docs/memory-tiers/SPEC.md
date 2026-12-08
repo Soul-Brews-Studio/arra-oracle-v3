@@ -29,8 +29,7 @@ Superseded sits in History behind a third tab row. That is why the tier is a fir
 
 ## Decisions
 
-**Default tiers, in ladder order** — `principle` (Principle: rules we live by, written on purpose, boost, never
-fades), `resonance` (Resonance: who the oracle is, folder `ψ/memory/resonance/**`, boost, never fades), `experience`
+**Default tiers, in ladder order** — `resonance` (Resonance: who the oracle is, folder `ψ/memory/resonance/**`, boost, never fades), `experience`
 (Experience: lived, not just read, happened 3+ times, boost, slow), `learning` (default), `retro`, `dream` (search only when asked),
 `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`), which is not a tier:
 a superseded note keeps its tier. Users add their own (e.g. a handoff or inbox tier) in the editor.
@@ -43,7 +42,7 @@ search, notes kept. `archive` cannot be renamed or deleted; Superseded cannot be
 Bible). Experience = observed, matching "Patterns Over Intentions". Old type `pattern` maps to `experience`.
 
 **Where a note's tier comes from, first match wins** — `tier:` frontmatter (if the key is in the list) → folder rule
-of a tier (`from` globs) → old type map (`principle`→principle, `pattern`→experience, `retro`→retro, rest→learning) →
+of a tier (`from` globs) → old type map (`principle`→resonance, `pattern`→experience, `retro`→retro, rest→learning) →
 `learning`. An unknown `tier:` key lands in `learning` and logs one warning. Consequence: renaming a tier's key sends its
 notes back to learning — the editor therefore makes the key read-only once created.
 
@@ -79,6 +78,5 @@ names the tier. `boost` tiers multiply the score by 1.25.
 ---
 Lenses: /oracle-prism --preset design (User, Maintainer, Breaker, Simplifier, Integrator) · single context · 2026-12-08
 
-**Bible is split into Principle and Resonance** (Nat, 2026-12-08). Measured: all 7,938 `type=principle` rows are
-resonance files, so the folder rule puts them in Resonance and Principle starts at 0. Consequence: an empty Principle
-tab on day one is correct, not a lost backfill.
+**Bible became Resonance** (Nat, 2026-12-08: split into Principle + Resonance, then "remove Principle"). Measured:
+all 7,938 `type=principle` rows are resonance files, so old type `principle` maps to `resonance`.
