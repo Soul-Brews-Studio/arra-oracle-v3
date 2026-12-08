@@ -35,7 +35,7 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     ] },
   { name: 'viz-data', what: 'Map and graph data for the map views, no page of its own', tier: 'core', required: true,
     api: ['/api/map', '/api/map3d', '/api/graph'] },
-  { name: 'memory-tiers', what: 'Memory tiers and consolidation review', tier: 'standard',
+  { name: 'memory-tiers', what: 'Memory tiers and consolidation review', tier: 'standard', extensions: ['memory', 'memory-consolidation'],
     pages: [{ path: '/memory', react: 'MemoryDashboard' }, { path: '/memory/consolidation', react: 'MemoryConsolidation' }],
     menu: [{ section: 'memory', label: 'Tiers', path: '/memory', order: 60 }] },
   { name: 'knowledge', what: 'Learn, traces, evolution, superseded and handoff', tier: 'core', required: true,
