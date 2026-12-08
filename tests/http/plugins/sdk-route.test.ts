@@ -5,19 +5,19 @@ import sdkRoute from '@/routes/plugins/sdk.ts';
 import { SDK_FEATURES, SDK_VERSION } from '@/plugins/sdk/version.ts';
 
 describe('GET /api/plugins/sdk', () => {
-  test('{ version: "0.2.2", features: [...] }', async () => {
+  test('{ version: "0.2.3", features: [...] }', async () => {
     const res = await new Elysia().use(sdkRoute).handle(new Request('http://local/api/plugins/sdk'));
     expect(res.status).toBe(200);
     const body = await res.json() as { version: string; features: string[] };
-    expect(body.version).toBe('0.2.2');
+    expect(body.version).toBe('0.2.3');
     expect(body.version).toBe(SDK_VERSION);
     expect(body.features).toEqual([...SDK_FEATURES]);
-    expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines']));
+    expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders']));
   });
 
   test('is served by the app, ahead of GET /api/plugins/:name', async () => {
     const { createRoutes } = await import('@/routes/plugins/routes.gen.ts');
     const res = await new Elysia().use(createRoutes()).handle(new Request('http://local/api/plugins/sdk'));
-    expect((await res.json() as { version: string }).version).toBe('0.2.2');
+    expect((await res.json() as { version: string }).version).toBe('0.2.3');
   });
 });

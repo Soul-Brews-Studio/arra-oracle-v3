@@ -154,6 +154,8 @@ export interface PluginHandlerContext {
   params?: Record<string, unknown>;
   query?: Record<string, unknown>;
   body?: unknown;
+  /** The request's bytes, untouched, on an `apiRoutes[]` entry with `"rawBody": true` (then `body` is undefined and `request` is still unread). */
+  rawBody?: Uint8Array;
   config: Record<string, unknown>;
   host: PluginHost;
   signal: AbortSignal;
