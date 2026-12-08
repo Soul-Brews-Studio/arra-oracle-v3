@@ -50,7 +50,7 @@ oracle_pair"). Tools on every arra:
   `arra.search/1` {q, limit} → {results:[{id,title,score}]}, `arra.ask/1` {question} → {answer, sources},
   `arra.tiers/1` {} → {tiers}. `oracle_fed_discover {}` lists peers × tools by interface;
   `oracle_fed_call {interface, args, peers:"all"}` fans out and merges (RRF for search), each row tagged with its peer.
-- **Names: `<peer>__<tool>`** (Nat: "pair with neo-oracle … like mcp_neo_xxx"). `neo-oracle` → peer `neo`,
+- **Names: `<peer>__<tool>`** (convention: docs/conventions/mcp-tool-names.md) (Nat: "pair with neo-oracle … like mcp_neo_xxx"). `neo-oracle` → peer `neo`,
   `oracle_search` → `neo__search`; Claude shows `mcp__arra-delta__neo__search` (its own `mcp__` is already there, so
   no second `mcp_`). Dots are out: tool names must match `^[a-zA-Z0-9_-]{1,64}$`. Budget: 64 − len(`mcp__<server>__`)
   (47 for arra-delta); longer names end in a 6-char hash. Local tools keep `oracle_`, so they never clash; a second
