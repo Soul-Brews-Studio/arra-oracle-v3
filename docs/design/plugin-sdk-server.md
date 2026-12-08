@@ -1,4 +1,4 @@
-# Plugin SDK, server half: `ctx.host` (SDK 0.3.0, #3133, #3153)
+# Plugin SDK, server half: `ctx.host` (SDK 0.2.2, #3133, #3153)
 
 The browser half is [plugin-sdk.md](plugin-sdk.md); both are numbered by `SDK_VERSION`.
 
@@ -36,21 +36,25 @@ that imports core directly still can.
 ## Asking for members: the `host` block
 
 ```json
-{ "sdk": "^0.3.0", "host": { "needs": ["db", "documents.search", "events", "vector"], "write": ["db", "vector"] } }
+{ "sdk": "^0.2.2", "host": { "needs": ["db", "documents.search", "events", "vector"], "write": ["db", "vector"] } }
 ```
 
 `sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
 `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` (all seven) or one of
 `documents.search|get|list|learn|supersede|index|bumpUsage`. `write` may name `db`, `menu` and `vector`: the members that read and
 write say so twice; a member that only writes (`audit`, `indexing`, `documents.learn|supersede|index|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
-(`plugin "x" needs host.teleport, which SDK 0.3.0 does not have`) and none of its surfaces mount. Capability names are
+(`plugin "x" needs host.teleport, which SDK 0.2.2 does not have`) and none of its surfaces mount. Capability names are
 public surface: renaming one is a minor bump.
 
 ## Versioning
 
-`SDK_VERSION = '0.3.0'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 a minor bump may break a
-plugin and a patch never does. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
-block**: one asking for a newer SDK (or an older minor, since `^0.2.0` excludes 0.3.0) is `degraded` with both numbers in
+`SDK_VERSION = '0.2.2'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
+member, need or method is a patch (0.2.1 `auth`, 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage`,
+`tenant.current()`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
+pinned `^0.2.0` (federation, oracle-dig, canvas, watcher, fleet-log) keeps loading on every 0.2.x, and one that needs a
+member pins the patch that added it (`^0.2.2` for `vector`, `^0.2.1` for `auth`): an older server refuses it instead of
+running it without the member. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
+block**: one asking for a newer SDK (`^0.2.3` on 0.2.2, `^0.3.0`) is `degraded` with both numbers in
 the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).

@@ -182,7 +182,7 @@ Real brain (10,322 files, 15,304 links): identical in bun and Chrome 158; Chrome
 - Its hub page (`web/hub.html`) is replaced by the title row and the controls slot (app picker as a select).
 - `?app=` selection becomes a plugin setting (`configSchema`), so the Plugins page and `oracle_plugin_set` switch it.
 
-## The server half: `ctx.host` (SDK 0.3.0)
+## The server half: `ctx.host` (SDK 0.2.2)
 
 Everything above is the browser half. Handlers on the server get one `ctx.host` object (db, documents, vector, entities, audit, llm,
 indexing, events, settings, tenant, menu, other plugins), numbered by the same SDK version: see [plugin-sdk-server.md](plugin-sdk-server.md).

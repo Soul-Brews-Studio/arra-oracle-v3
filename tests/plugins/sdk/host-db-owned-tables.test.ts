@@ -28,7 +28,7 @@ describe('host.db and plugin-owned tables', () => {
       entry: ENTRY,
     });
     const manifest = JSON.parse(readFileSync(join(pluginDir, 'plugin.json'), 'utf8'));
-    Object.assign(manifest, { host: { needs: ['db'], write: ['db'] }, sdk: '^0.3.0' });
+    Object.assign(manifest, { host: { needs: ['db'], write: ['db'] }, sdk: '^0.2.0' });
     manifest.mcpTools = ['add', 'list', 'wipeCore'].map((handler) => ({ name: `nb_${handler.toLowerCase()}`, description: 't', inputSchema: {}, handler }));
     writeFileSync(join(pluginDir, 'plugin.json'), JSON.stringify(manifest));
 

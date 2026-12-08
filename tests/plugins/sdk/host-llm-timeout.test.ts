@@ -13,7 +13,7 @@ afterAll(() => { setHostLlmClient(null); rmSync(tmp, { recursive: true, force: t
 test('a handler that times out while host.llm.ask waits: the ask rejects, and the client saw the signal abort', async () => {
   let clientSignal: AbortSignal | undefined;
   setHostLlmClient(() => (_prompt, signal) => { clientSignal = signal; return new Promise(() => {}); });
-  pluginDir(tmp, 'asker', { host: { needs: ['llm'] }, sdk: '^0.3.0', mcpTools: [{ name: 'asker_tool', description: 't', inputSchema: {}, handler: 'run' }] },
+  pluginDir(tmp, 'asker', { host: { needs: ['llm'] }, sdk: '^0.2.2', mcpTools: [{ name: 'asker_tool', description: 't', inputSchema: {}, handler: 'run' }] },
     `export async function run(ctx) {
   try { await ctx.host.llm.ask({ instruction: 'i', question: 'q' }); } catch (error) { globalThis.__askRejected = error?.message ?? String(error); throw error; }
 }\n`);

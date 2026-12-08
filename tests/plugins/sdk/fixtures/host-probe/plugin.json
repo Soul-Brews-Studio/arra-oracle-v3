@@ -2,7 +2,7 @@
   "name": "host-probe",
   "version": "1.0.0",
   "entry": "./index.ts",
-  "sdk": "^0.3.0",
+  "sdk": "^0.2.2",
   "description": "Fixture for #3133: every handler receives ctx.host.",
   "config": {
     "greeting": "hello",

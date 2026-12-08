@@ -12,7 +12,7 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 test("discoverPlugins drops a refused unified plugin and keeps the rest", async () => {
   pluginDir(tmp, "wants-future", { sdk: "^9.0.0", host: {}, cli: { command: "future", help: "h" } });
-  pluginDir(tmp, "fine-now", { sdk: "^0.3.0", host: {}, cli: { command: "now", help: "h" } });
+  pluginDir(tmp, "fine-now", { sdk: "^0.2.0", host: {}, cli: { command: "now", help: "h" } });
   const unifiedPlugins = await discoverUnifiedPluginManifests({ dirs: [tmp], warn: () => {} });
   expect(unifiedPlugins.map((p) => [p.manifest.name, Boolean(p.refused)])).toEqual([["wants-future", true], ["fine-now", false]]);
   const result = await discoverPlugins({ unifiedPlugins, userPluginDir: join(tmp, "none"), bundledPluginDir: join(tmp, "none") });
