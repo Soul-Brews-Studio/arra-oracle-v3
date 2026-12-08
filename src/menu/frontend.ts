@@ -2,7 +2,6 @@ import type { MenuItem } from '../routes/menu/model.ts';
 
 const items: MenuItem[] = [
   { path: '/hub', label: 'Hub', group: 'main', order: 45, source: 'page' },
-  { path: '/schedule', label: 'Schedule', group: 'tools', order: 75, source: 'page', studio: 'schedule.buildwithoracle.com' },
   { path: '/map', label: 'Map', group: 'tools', order: 82, source: 'page', studio: 'canvas.buildwithoracle.com', query: { plugin: 'map' } },
   { path: '/compare', label: 'Compare', group: 'tools', order: 83, source: 'page' },
   { path: '/evolution', label: 'Evolution', group: 'tools', order: 84, source: 'page' },
@@ -13,7 +12,6 @@ const items: MenuItem[] = [
   { path: '/tools/metrics', label: 'Metrics', group: 'tools', order: 61, source: 'page' },
   { path: '/tools/config', label: 'Tools config', group: 'tools', order: 62, source: 'page' },
   { path: '/export', label: 'Export', group: 'tools', order: 63, source: 'page' },
-  { path: '/forum', label: 'Forum', group: 'main', order: 40, source: 'page' },
   { path: '/vector', label: 'Vector', group: 'main', order: 11, source: 'page' },
   { path: '/storage', label: 'Storage', group: 'tools', order: 64, source: 'page' },
   { path: '/settings', label: 'Settings', group: 'hidden', order: 99, source: 'page' },

@@ -5,9 +5,9 @@
  * the catalog then lists the built-in plugins only. It also runs the one-time views migration (migrate-views.ts).
  */
 import { extensions, setExtensionPluginSwitch } from '../extensions/index.ts';
-import { setUnifiedPluginSwitch } from '../plugins/unified-loader.ts';
+import { setUnifiedPluginSwitch, setUnifiedRescanListener } from '../plugins/unified-loader.ts';
 import { configureCatalog, extensionSwitch, pluginSwitch } from './catalog.ts';
-import { configureInstalledPlugins } from './installed.ts';
+import { configureInstalledPlugins, forgetInstalledScan } from './installed.ts';
 import { migrateViewsSettings } from './migrate-views.ts';
 
 export function wireCatalog(pluginDirs: string[]): void {
@@ -17,6 +17,7 @@ export function wireCatalog(pluginDirs: string[]): void {
   if (moved.error) console.warn(`[Catalog] views migration skipped: ${moved.error}`);
   configureInstalledPlugins(pluginDirs);
   setUnifiedPluginSwitch(pluginSwitch);
+  setUnifiedRescanListener(forgetInstalledScan); // a reload of the plugin runtime drops the catalog's kept scan too (#3154)
   setExtensionPluginSwitch(extensionSwitch());
   configureCatalog({ extensionStates: () => extensions().states() });
 }

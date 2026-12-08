@@ -94,23 +94,6 @@ export interface OracleVerifyInput {
   type?: string;
 }
 
-export interface OracleScheduleAddInput {
-  date: string;
-  event: string;
-  time?: string;
-  notes?: string;
-  recurring?: 'daily' | 'weekly' | 'monthly';
-}
-
-export interface OracleScheduleListInput {
-  date?: string;
-  from?: string;
-  to?: string;
-  filter?: string;
-  status?: 'pending' | 'done' | 'cancelled' | 'all';
-  limit?: number;
-}
-
 export interface OracleReadInput {
   file?: string;
   id?: string;

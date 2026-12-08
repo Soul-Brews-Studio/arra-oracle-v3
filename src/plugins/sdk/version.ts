@@ -11,16 +11,18 @@
  * 0.2.1 `auth` (`host.auth`, built on the feed split's branch, #3139, and shipped here with the rest).
  * 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage` and `tenant.current()` (#3153);
  * `documents.index` (#3145) was added at 0.2.0's number before this rule and is held under `^0.2.0` pins as it is.
+ * `documents.retrieve` (#3136, the evidence step of the old `POST /api/ask`) was added at 0.2.2's number, like `documents.index`: a plugin
+ * that needs it names it in `host.needs`, and an older server refuses an unknown need, so no running plugin can notice it.
  */
 export const SDK_VERSION = '0.2.2';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
 
-/** What a `host.needs` entry may name. A `documents` entry means all seven documents.* calls. */
+/** What a `host.needs` entry may name. A `documents` entry means all eight documents.* calls. */
 export const NEEDS = [
   'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing',
-  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage',
+  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve',
 ] as const;
 
 /**

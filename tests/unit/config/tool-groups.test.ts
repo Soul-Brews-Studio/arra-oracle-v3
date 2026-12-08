@@ -15,9 +15,10 @@ import {
 
 describe('tool-groups', () => {
   it('defines groups with correct tool counts', () => {
-    expect(Object.keys(TOOL_GROUPS)).toHaveLength(7);
-    expect(TOOL_GROUPS.search).toHaveLength(6);
-    expect(TOOL_GROUPS.search).toContain('oracle_ask');
+    expect(Object.keys(TOOL_GROUPS)).toHaveLength(6); // the forum group left with the arra-forum plugin (#3148)
+    // oracle_ask left core for the arra-ask plugin (#3136): a plugin tool names its own group (`search` in its plugin.json).
+    expect(TOOL_GROUPS.search).toHaveLength(5);
+    expect(TOOL_GROUPS.search).not.toContain('oracle_ask');
     // 18: oracle_tools (the tool switch) joined the knowledge group beside oracle_plugin_set.
     expect(TOOL_GROUPS.knowledge).toHaveLength(18);
     expect(TOOL_GROUPS.knowledge).toContain('oracle_tools');
@@ -47,7 +48,7 @@ describe('tool-groups', () => {
   it('keeps always-on bridge tools enabled by default but still disableable', () => {
     const config: ToolGroupConfig = {
       search: false, knowledge: false, session: false,
-      forum: false, oracle: false, trace: false, standalone: false,
+      oracle: false, trace: false, standalone: false,
     };
     for (const tool of ALWAYS_ON_TOOLS) {
       expect(ALL_TOOL_NAMES.has(tool)).toBe(true);
@@ -64,7 +65,7 @@ describe('tool-groups', () => {
   it('returns empty set when all groups enabled', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
+      oracle: true, trace: true, standalone: true,
     };
     expect(getDisabledTools(config).size).toBe(0);
   });
@@ -72,7 +73,7 @@ describe('tool-groups', () => {
   it('disables correct tools when groups are off', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: false, standalone: true,
+      oracle: true, trace: false, standalone: true,
     };
     const disabled = getDisabledTools(config);
     expect(disabled.has('oracle_trace')).toBe(true);
@@ -90,33 +91,32 @@ describe('tool-groups', () => {
   it('disabled_tools adds per-tool blocks on top of group config', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
-      disabled_tools: ['oracle_supersede', 'oracle_thread_update'],
+      oracle: true, trace: true, standalone: true,
+      disabled_tools: ['oracle_supersede', 'oracle_verify'],
     };
     const disabled = getDisabledTools(config);
     expect(disabled.has('oracle_supersede')).toBe(true);
-    expect(disabled.has('oracle_thread_update')).toBe(true);
+    expect(disabled.has('oracle_verify')).toBe(true);
     expect(disabled.has('oracle_learn')).toBe(false);
     expect(disabled.has('oracle_profile')).toBe(false);
-    expect(disabled.has('oracle_thread')).toBe(false);
+    expect(disabled.has('oracle_reflect')).toBe(false);
   });
 
   it('enabled_tools whitelist overrides group-disabled', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: false, oracle: true, trace: true, standalone: true,
-      enabled_tools: ['oracle_thread_read'],
+      oracle: true, trace: true, standalone: false,
+      enabled_tools: ['oracle_verify'],
     };
     const disabled = getDisabledTools(config);
-    expect(disabled.has('oracle_thread')).toBe(true);
-    expect(disabled.has('oracle_thread_update')).toBe(true);
-    expect(disabled.has('oracle_thread_read')).toBe(false);
+    expect(disabled.has('oracle_reflect')).toBe(true);
+    expect(disabled.has('oracle_verify')).toBe(false);
   });
 
   it('enabled_tools whitelist overrides a per-tool block (whitelist wins last)', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
+      oracle: true, trace: true, standalone: true,
       disabled_tools: ['oracle_supersede'],
       enabled_tools: ['oracle_supersede'],
     };
@@ -126,7 +126,7 @@ describe('tool-groups', () => {
   it('ignores unknown tool names in disabled_tools and enabled_tools', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
+      oracle: true, trace: true, standalone: true,
       disabled_tools: ['typo_search', 'oracle_search'],
       enabled_tools: ['also_typo'],
     };
@@ -148,7 +148,7 @@ describe('tool-groups', () => {
   it('defaults to manifest order when no plugin manifest is present', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
+      oracle: true, trace: true, standalone: true,
     };
     const names = getEnabledToolNames(config);
 
@@ -160,7 +160,7 @@ describe('tool-groups', () => {
   it('plugin manifest controls enablement and weight order', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
+      oracle: true, trace: true, standalone: true,
       plugins: [
         { name: 'dig', enabled: true, tier: 'standard', weight: 10 },
         { name: 'trace', enabled: false, tier: 'standard', weight: 1 },
@@ -178,7 +178,7 @@ describe('tool-groups', () => {
   it('legacy flat disabled/enabled tools override manifest and normalize aliases', () => {
     const config: ToolGroupConfig = {
       search: true, knowledge: true, session: true,
-      forum: true, oracle: true, trace: true, standalone: true,
+      oracle: true, trace: true, standalone: true,
       plugins: [{ name: 'search', enabled: true }],
       disabled_tools: ['oracle_search'],
       enabled_tools: ['arra_trace_get'],

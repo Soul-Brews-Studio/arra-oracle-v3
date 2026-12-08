@@ -20,7 +20,7 @@ type ZodLike = {
 };
 
 const TENANT_ARG = 'tenantId';
-const NUMBER_ARGS = new Set(['limit', 'offset', 'threadId', 'agentCount', 'durationMs']);
+const NUMBER_ARGS = new Set(['limit', 'offset', 'agentCount', 'durationMs']);
 const BOOLEAN_ARGS = new Set(['check', 'includeChain', 'promoteToLearning', 'reopen']);
 const ARRAY_ARGS = new Set(['concepts', 'foundFiles', 'foundCommits', 'foundIssues', 'foundRetrospectives', 'foundLearnings']);
 const BODY_FIELDS: Record<string, readonly string[]> = {
@@ -86,8 +86,6 @@ function argsFor(entry: RemoteableMcpRestEntry): string[] {
 }
 
 function bodyArgs(name: string, mode: McpRestBodyMode): readonly string[] {
-  if (mode === 'thread-message') return ['message', 'threadId', 'title', 'role', 'model', 'reopen'];
-  if (mode === 'thread-status') return ['threadId', 'status'];
   if (mode === 'trace-link') return ['prevTraceId', 'nextTraceId'];
   if (mode === 'trace-distill') return ['traceId', 'awakening', 'promoteToLearning', 'oracle', 'theme', 'concepts', 'source', 'finding', 'metadata'];
   return BODY_FIELDS[name] ?? [];
@@ -131,10 +129,6 @@ function pathFor(entry: RemoteableMcpRestEntry, input: ToolInput): string | null
 function bodyFor(entry: RemoteableMcpRestEntry, input: ToolInput): unknown {
   const mode = entry.body;
   if (!mode) return undefined;
-  if (mode === 'thread-message') {
-    return { message: input.message, thread_id: input.threadId, title: input.title, role: input.role ?? 'claude', model: input.model, reopen: input.reopen };
-  }
-  if (mode === 'thread-status') return { status: input.status };
   if (mode === 'trace-link') return { nextId: input.nextTraceId };
   const body = pickBody(bodyArgs(entry.name, mode), input);
   if (mode === 'trace-distill') delete body.traceId;

@@ -3,7 +3,6 @@ import { ALWAYS_ON_TOOLS } from '../config/tool-groups.ts';
 import { GUIDE_TOOL_NAME, guideToolDefinition, guideToolResponse } from '../mcp/guide.ts';
 import type { ToolContext, ToolResponse } from './types.ts';
 import { recapToolDef, handleRecap } from './recap.ts';
-import { askToolDef, handleAsk } from './ask.ts';
 import { chainSearchToolDef, handleChainSearch } from './chain-search.ts';
 import { searchToolDef, handleSearch } from './search.ts';
 import { readToolDef, handleRead } from './read.ts';
@@ -17,7 +16,6 @@ import { handoffToolDef, handleHandoff } from './handoff.ts';
 import { inboxToolDef, handleInbox } from './inbox.ts';
 import { sessionListToolDef, sessionGetToolDef, sessionSearchToolDef, handleSessionList, handleSessionGet, handleSessionSearch } from './sessions.ts';
 import { sessionSummarizeToolDef, handleSessionSummarize } from './session-summary.ts';
-import { forumToolDefs, handleThread, handleThreads, handleThreadRead, handleThreadUpdate } from './forum.ts';
 import { traceToolDefs, handleTrace, handleTraceList, handleTraceGet, handleTraceLink, handleTraceUnlink, handleTraceChain } from './trace.ts';
 import {
   oracleProfileToolDef,
@@ -57,14 +55,12 @@ function noCtxTool<I>(def: ToolDef, group: string, readOnly: boolean, handlerId:
   return { ...def, group, readOnly, enabledByDefault: true, handlerId, handler: (input) => fn(input as I) };
 }
 
-const forumHandlers: Array<(input: unknown) => Promise<ToolResponse>> = [handleThread, handleThreads, handleThreadRead, handleThreadUpdate] as Array<(input: unknown) => Promise<ToolResponse>>;
 const traceHandlers: Array<(input: unknown) => Promise<ToolResponse>> = [handleTrace, handleTraceList, handleTraceGet, handleTraceLink, handleTraceUnlink, handleTraceChain] as Array<(input: unknown) => Promise<ToolResponse>>;
 const traceReadOnly = [false, true, true, false, false, true];
 
 export const mcpTools: RuntimeMcpToolManifest[] = [
   { ...guideToolDefinition(), group: 'guide', readOnly: true, enabledByDefault: true, handlerId: 'guide', handler: (_input, runtime) => guideToolResponse(runtime.version) },
   ctxTool(recapToolDef, 'oracle', true, 'handleRecap', handleRecap),
-  noCtxTool(askToolDef, 'search', true, 'handleAsk', handleAsk),
   ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch),
   ctxTool(chainSearchToolDef, 'search', false, 'handleChainSearch', handleChainSearch),
   ctxTool(readToolDef, 'search', true, 'handleRead', handleRead),
@@ -97,7 +93,6 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   ctxTool(sessionGetToolDef, 'session', true, 'handleSessionGet', handleSessionGet),
   ctxTool(sessionSearchToolDef, 'session', true, 'handleSessionSearch', handleSessionSearch),
   ctxTool(sessionSummarizeToolDef, 'session', false, 'handleSessionSummarize', handleSessionSummarize),
-  ...forumToolDefs.map((def, index) => noCtxTool(def, 'forum', index !== 0 && index !== 3, forumHandlers[index].name, forumHandlers[index])),
   noCtxTool(oracleProfileToolDef, 'oracle', true, 'handleOracleProfile', handleOracleProfile),
   ...traceToolDefs.map((def, index) => noCtxTool(def, index === 0 ? 'trace' : 'dig', traceReadOnly[index], traceHandlers[index].name, traceHandlers[index])),
   noCtxTool(oracleTraceDistillToolDef, 'trace', false, 'handleOracleTraceDistill', handleOracleTraceDistill),

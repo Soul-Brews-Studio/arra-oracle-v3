@@ -1,8 +1,6 @@
 export {
   consultLog,
   documentAccess,
-  forumMessages,
-  forumThreads,
   indexingJobs,
   indexingStatus,
   learnLog,
@@ -16,6 +14,6 @@ export {
   vectorIndexManifest,
 } from './schema.ts';
 export { exportJobs } from './export-schema.ts';
-export { activityLog, menuItems, schedule, settings, supersedeLog } from './logistics-schema.ts';
+export { activityLog, menuItems, settings, supersedeLog } from './logistics-schema.ts';
 export { pluginMetadata, pluginTables } from './plugin-schema.ts';
 export { auditLog } from '../storage/audit-log.ts';

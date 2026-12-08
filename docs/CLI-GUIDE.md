@@ -118,7 +118,7 @@ show 28 core tools before plugin tools.
 | `oracle_mcp_list_tools` | read | List tools from another stdio MCP server. |
 | `oracle_mcp_call` | write | Call one external MCP tool. |
 
-### Threads
+### Threads (the `forum` plugin)
 
 | Tool | Mode | Use |
 | --- | --- | --- |

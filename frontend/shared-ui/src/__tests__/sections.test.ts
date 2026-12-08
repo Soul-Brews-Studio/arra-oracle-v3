@@ -7,9 +7,9 @@ const tab = (url: string) => { const { p, q } = at(url); return activeTab(p, q)?
 
 afterEach(() => setSections(DEFAULT_SECTIONS));
 
-describe('seven-section navigation', () => {
-  test('seven sections, no Tools', () => {
-    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Workspace', 'History', 'Hub', 'Settings']);
+describe('six-section navigation', () => {
+  test('six sections, no Tools (Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'History', 'Hub', 'Settings']);
     expect(getSections()).toBe(DEFAULT_SECTIONS);
   });
   test('every page lands in exactly one section', () => {
@@ -17,9 +17,8 @@ describe('seven-section navigation', () => {
       '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
-      '/ask': 'search', '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
+      '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
-      '/forum': 'workspace', '/forum/thread/1': 'workspace',
       '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
