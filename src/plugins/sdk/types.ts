@@ -8,7 +8,7 @@ export type HostJson = null | boolean | number | string | HostJson[] | { [key: s
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `documents` or one of `documents.search|get|list|learn|supersede`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `documents` or one of `documents.search|get|list|learn|supersede|index`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set). */
   write?: string[];
@@ -35,13 +35,18 @@ export interface HostTenant {
   dataPath(path: string): string;
 }
 
-/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede. */
+/** What `documents.index` did: the stored document ids, the vector jobs queued, and what failed without stopping it. */
+export interface HostIndexResult { ids: string[]; jobs: number; errors: string[] }
+
+/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer. */
 export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
+  /** Store the documents of one ψ/learn Markdown file (under `repoRoot`, default core's) and queue their vector jobs; a file outside ψ/learn is refused. */
+  index?(file: string, opts?: { repoRoot?: string }): Promise<HostIndexResult>;
 }
 
 export interface HostEvents {
