@@ -18,7 +18,7 @@ describe('tool-groups', () => {
     expect(Object.keys(TOOL_GROUPS)).toHaveLength(7);
     expect(TOOL_GROUPS.search).toHaveLength(6);
     expect(TOOL_GROUPS.search).toContain('oracle_ask');
-    expect(TOOL_GROUPS.knowledge).toHaveLength(16);
+    expect(TOOL_GROUPS.knowledge).toHaveLength(17);
     expect(TOOL_GROUPS.knowledge).toContain('oracle_vector_set');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_status');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_vault');
@@ -28,6 +28,7 @@ describe('tool-groups', () => {
     expect(TOOL_GROUPS.knowledge).toContain('oracle_plugins');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_plugin_set');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_plugin_install');
+    expect(TOOL_GROUPS.knowledge).toContain('oracle_plugin_index');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_plugin_uninstall');
     expect(TOOL_GROUPS.oracle).toEqual(['oracle_profile', 'oracle_recap']);
     expect(TOOL_GROUPS.trace).toHaveLength(7);

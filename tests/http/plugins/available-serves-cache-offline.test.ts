@@ -21,7 +21,8 @@ test('the first answer is cached on disk, in the data dir', async () => {
 
 test('when the index is down and the copy is old, the old copy answers with a warning', async () => {
   const cache = JSON.parse(readFileSync(indexCachePath(), 'utf8'));
-  writeFileSync(indexCachePath(), JSON.stringify({ ...cache, fetchedAt: Date.now() - 2 * 60 * 60 * 1000 }));
+  const old = Object.fromEntries(Object.entries(cache.sources).map(([url, copy]) => [url, { ...(copy as object), fetchedAt: Date.now() - 2 * 60 * 60 * 1000 }]));
+  writeFileSync(indexCachePath(), JSON.stringify({ ...cache, sources: old }));
   index.down();
   forgetIndexMemo();
   const json = await get();

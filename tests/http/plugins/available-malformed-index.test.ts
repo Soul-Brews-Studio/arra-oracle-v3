@@ -50,6 +50,6 @@ test('entries that are not pointers to a GitHub repo are skipped and counted; th
     'junk',
   ] });
   const { json } = await get();
-  expect(json.plugins).toEqual([{ name: 'good', repo: 'acme/good', provides: ['mcp'], description: 'ok', installed: false, source: 'acme/good' }]);
+  expect(json.plugins).toEqual([{ name: 'good', repo: 'acme/good', provides: ['mcp'], description: 'ok', installed: false, source: 'acme/good', index: expect.any(String) }]);
   expect(json.warnings).toEqual(['plugin index: 4 invalid entries skipped']);
 });

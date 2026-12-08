@@ -3,10 +3,10 @@ import { sessionFetch } from "./session-api.ts";
 
 /**
  * `arra plugin ls --provides <value>` lists the server's catalog plugins that provide <value> (GET /api/plugins/catalog
- * ?provides=); `arra plugin search [text] [--provides <value>]` lists plugins in the static index that are not
- * installed yet (GET /api/plugins/available), each with the `source` to give `POST /api/plugins/install`.
+ * ?provides=); `arra plugin search [text] [--provides <value>] [--index <name>]` lists plugins in the static indexes that are
+ * not installed yet (GET /api/plugins/available), each with its `index` and the `source` to give `POST /api/plugins/install`.
  */
-export interface ProvidesArgs { provides?: string; text: string[]; error?: string }
+export interface ProvidesArgs { provides?: string; index?: string; text: string[]; error?: string }
 
 export function parseProvidesArgs(args: string[]): ProvidesArgs {
   const out: ProvidesArgs = { text: [] };
@@ -16,6 +16,10 @@ export function parseProvidesArgs(args: string[]): ProvidesArgs {
       const value = a === "--provides" ? args[++i] : a.slice("--provides=".length);
       if (!value || value.startsWith("--")) return { ...out, error: "--provides needs a value, e.g. --provides embedder" };
       out.provides = value;
+    } else if (a === "--index" || a.startsWith("--index=")) {
+      const value = a === "--index" ? args[++i] : a.slice("--index=".length);
+      if (!value || value.startsWith("--")) return { ...out, error: "--index needs an index name, e.g. --index fleet (arra plugin index list shows them)" };
+      out.index = value;
     } else if (["--json", "--yml", "--yaml"].includes(a)) {
       // consumed by emit()
     } else if (a.startsWith("-")) {
@@ -53,13 +57,13 @@ export async function pluginsListProvides(args: string[]): Promise<number> {
   return 0;
 }
 
-/** `plugin search [text] [--provides <value>]`: plugins in the static index that are not installed. */
+/** `plugin search [text] [--provides <value>] [--index <name>]`: plugins in the static indexes that are not installed. */
 export async function pluginsSearch(args: string[]): Promise<number> {
   const parsed = parseProvidesArgs(args);
   if (parsed.error) { console.error(`\x1b[31m✗\x1b[0m ${parsed.error}`); return 1; }
-  const got = await getJson("/api/plugins/available", { provides: parsed.provides, q: parsed.text.join(" ") });
+  const got = await getJson("/api/plugins/available", { provides: parsed.provides, q: parsed.text.join(" "), index: parsed.index });
   if (!got.ok) { console.error(`\x1b[31m✗\x1b[0m ${got.error}`); return 1; }
   for (const warning of got.json?.warnings ?? []) console.error(`\x1b[33m!\x1b[0m ${warning}`);
-  emit({ plugins: got.json?.plugins ?? [], index: got.json?.index }, args);
+  emit({ plugins: got.json?.plugins ?? [], indexes: got.json?.indexes ?? [] }, args);
   return 0;
 }

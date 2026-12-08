@@ -1,154 +1,81 @@
 /**
- * Plugins that exist but are not installed (#3126). One static JSON file is the registry:
+ * Plugins that exist but are not installed (#3126). A static JSON file is the registry, and there may be several:
  *
  *   { "version": 1, "plugins": [{ "name", "repo": "owner/repo", "provides": [...], "description", "minArra" }] }
  *
- * Its URL is `ORACLE_PLUGIN_INDEX` (default: a raw file in the Soul-Brews-Studio/arra-plugins repo, which may not
- * exist yet). It is fetched at most once an hour and kept on disk under the oracle data dir; when the fetch fails the
- * last good copy answers, and when there is none the list is empty with a warning. Nothing here throws to a caller.
+ * Where the URLs come from is index-sources.ts: `ORACLE_PLUGIN_INDEX` (one URL, or a comma/space separated list),
+ * else `<oracle data dir>/plugin-indexes.json`, else the public default (a raw file in the
+ * Soul-Brews-Studio/arra-plugins repo, which may not exist yet). Each source is fetched at most once an hour and kept
+ * on disk under the oracle data dir (index-fetch.ts, index-cache.ts, index-load.ts); when its fetch fails the last good
+ * copy answers, and when there is none that source is empty with a warning. One source failing never hides another's
+ * entries, and nothing here throws to a caller.
+ *
+ * A private source (a `tokenEnv` in plugin-indexes.json) gets its token as a bearer header, to its own origin only (index-fetch.ts).
+ * The index files can be managed over HTTP, MCP and the CLI (index-config.ts). Warnings carry `[name]` when there are several sources.
+ *
+ * Merge: sources in order; the first source to list a plugin name wins, and each row carries `index: <source name>`.
+ * Installed and built-in plugins are hidden. The answer also says, per index, how many entries it listed (`indexes`)
+ * and how many distinct plugins were listed in all (`listed`), so "all installed" differs from "empty" and "down".
  *
  * An index entry is a pointer, never a manifest: only name, repo, provides, description and minArra are read, each
  * checked, and nothing is installed or run. Installing still goes through src/catalog/install.ts, which clones the repo
  * and validates its own plugin.json.
  */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
 import { providesMatch } from '../plugins/provides.ts';
-import { ORACLE_DATA_DIR_NAME } from '../const.ts';
 import { BUILTIN_PLUGINS } from './builtin.ts';
-import { githubSource } from './install.ts';
 import { installedPlugins } from './installed.ts';
+import { loadIndex, type IndexResult } from './index-load.ts';
+import type { IndexEntry } from './index-parse.ts';
+import { pluginIndexSources } from './index-sources.ts';
 
-export const DEFAULT_PLUGIN_INDEX = 'https://raw.githubusercontent.com/Soul-Brews-Studio/arra-plugins/main/index.json';
-export const INDEX_TTL_MS = 60 * 60 * 1000;
-const RETRY_AFTER_FAIL_MS = 60 * 1000;
-const FETCH_TIMEOUT_MS = 5000;
-const MAX_BYTES = 1_000_000;
-const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+export { indexCachePath } from './index-cache.ts';
+export { forgetIndexMemo, INDEX_TTL_MS, loadIndex, type IndexResult } from './index-load.ts';
+export { parseIndexEntries, type IndexEntry } from './index-parse.ts';
+export { DEFAULT_PLUGIN_INDEX, pluginIndexSources, type IndexSource } from './index-sources.ts';
 
-export interface IndexEntry { name: string; repo: string; provides: string[]; description: string; minArra?: string }
-/** `source` is what to hand to POST /api/plugins/install (the repo, owner/repo). */
-export interface AvailablePlugin extends IndexEntry { installed: false; source: string }
-export interface IndexResult {
-  entries: IndexEntry[];
+/** `source` is what to hand to POST /api/plugins/install (the repo, owner/repo); `index` names the index that listed it. */
+export interface AvailablePlugin extends IndexEntry { installed: false; source: string; index: string }
+/** One index in the answer: `count` is the entries it listed, before the installed filter; `private` is true when the source has a tokenEnv (the answer never carries the variable's name or value). */
+export interface IndexSummary { name: string; url: string; source: IndexResult['origin']; from: IndexResult['from']; fetchedAt?: string; count: number; private: boolean }
+export interface AvailableAnswer {
+  plugins: AvailablePlugin[];
+  count: number;
+  /** Distinct plugins the indexes listed (after `?index=`), before the installed, `provides` and `q` filters. */
+  listed: number;
   warnings: string[];
-  url: string;
-  /** network: just fetched. cache: a copy under an hour old. stale: the fetch failed, an older copy answered. none: nothing. */
-  from: 'network' | 'cache' | 'stale' | 'none';
-  fetchedAt?: string;
+  /** The first index, as before there were several. */
+  index?: { url: string; from: IndexResult['from']; fetchedAt?: string };
+  indexes: IndexSummary[];
 }
 
-export function indexUrl(): string { return process.env.ORACLE_PLUGIN_INDEX?.trim() || DEFAULT_PLUGIN_INDEX; }
-export function indexCachePath(): string {
-  return join(process.env.ORACLE_DATA_DIR?.trim() || join(homedir(), ORACLE_DATA_DIR_NAME), 'plugin-index-cache.json');
+/** Every source, loaded side by side; a failing one is empty with a warning and the rest are untouched. */
+export async function loadIndexes(options: { now?: number } = {}): Promise<{ results: IndexResult[]; warnings: string[] }> {
+  const { sources, warnings } = pluginIndexSources();
+  return { results: await Promise.all(sources.map((source) => loadIndex(source, options))), warnings };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
-
-/** Entries that pass the checks (a name, an owner/repo GitHub source), the rest counted. Pointer fields only. */
-export function parseIndexEntries(raw: unknown): { entries: IndexEntry[]; skipped: number } | null {
-  if (!isRecord(raw) || raw.version !== 1 || !Array.isArray(raw.plugins)) return null;
-  const entries: IndexEntry[] = [];
-  const seen = new Set<string>();
-  for (const item of raw.plugins) {
-    const name = isRecord(item) ? text(item.name, 64) : '';
-    const repo = isRecord(item) ? text(item.repo, 140) : '';
-    if (!isRecord(item) || !NAME.test(name) || !REPO.test(repo) || !githubSource(repo) || seen.has(name)) continue;
-    seen.add(name);
-    const provides = Array.isArray(item.provides) ? [...new Set(item.provides.map((v) => text(v, 40)).filter(Boolean))] : [];
-    entries.push({ name, repo, provides, description: text(item.description, 500), ...(text(item.minArra, 40) ? { minArra: text(item.minArra, 40) } : {}) });
-  }
-  return { entries, skipped: raw.plugins.length - entries.length };
-}
-
-interface CacheFile { url: string; fetchedAt: number; entries: IndexEntry[] }
-
-function readCache(url: string): CacheFile | null {
-  try {
-    const raw: unknown = JSON.parse(readFileSync(indexCachePath(), 'utf8'));
-    if (!isRecord(raw) || raw.url !== url || typeof raw.fetchedAt !== 'number') return null;
-    const parsed = parseIndexEntries({ version: 1, plugins: raw.entries });
-    return parsed ? { url, fetchedAt: raw.fetchedAt, entries: parsed.entries } : null;
-  } catch { return null; }
-}
-
-function writeCache(file: CacheFile): void {
-  try {
-    const path = indexCachePath();
-    mkdirSync(dirname(path), { recursive: true });
-    const tmp = `${path}.${process.pid}.tmp`;
-    writeFileSync(tmp, JSON.stringify(file));
-    renameSync(tmp, path);
-  } catch { /* a cache that cannot be written only costs a fetch next time */ }
-}
-
-async function fetchIndex(url: string): Promise<{ entries: IndexEntry[]; skipped: number }> {
-  if (!/^https?:\/\//i.test(url)) throw new Error('ORACLE_PLUGIN_INDEX must be an http(s) URL');
-  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const body = await res.text();
-  if (body.length > MAX_BYTES) throw new Error('index is larger than 1 MB');
-  let json: unknown;
-  try { json = JSON.parse(body); } catch { throw new Error('index is not JSON'); }
-  const parsed = parseIndexEntries(json);
-  if (!parsed) throw new Error('index is malformed (expected {"version":1,"plugins":[...]})');
-  return parsed;
-}
-
-const inflight = new Map<string, Promise<IndexResult>>();
-const failedAt = new Map<string, number>();
-/** Forget in-memory state (tests): the failure memo and any fetch in flight. The disk cache stays. */
-export function forgetIndexMemo(): void { inflight.clear(); failedAt.clear(); }
-
-async function load(url: string, now: number): Promise<IndexResult> {
-  const cached = readCache(url);
-  const when = (at: number) => new Date(at).toISOString();
-  if (cached && now - cached.fetchedAt >= 0 && now - cached.fetchedAt < INDEX_TTL_MS) {
-    return { entries: cached.entries, warnings: [], url, from: 'cache', fetchedAt: when(cached.fetchedAt) };
-  }
-  const fallback = (why: string): IndexResult => cached
-    ? { entries: cached.entries, warnings: [`plugin index not refreshed (${why}); showing the copy from ${when(cached.fetchedAt)}`], url, from: 'stale', fetchedAt: when(cached.fetchedAt) }
-    : { entries: [], warnings: [`plugin index unavailable (${why}): ${url}`], url, from: 'none' };
-  const lastFail = failedAt.get(url);
-  if (lastFail !== undefined && now - lastFail < RETRY_AFTER_FAIL_MS) return fallback('the last fetch just failed');
-  try {
-    const { entries, skipped } = await fetchIndex(url);
-    failedAt.delete(url);
-    writeCache({ url, fetchedAt: now, entries });
-    return { entries, warnings: skipped ? [`plugin index: ${skipped} invalid entr${skipped === 1 ? 'y' : 'ies'} skipped`] : [], url, from: 'network', fetchedAt: when(now) };
-  } catch (error) {
-    failedAt.set(url, now);
-    return fallback(error instanceof Error ? error.message : String(error));
-  }
-}
-
-/** The index: from disk under an hour old, else fetched; the last good copy when the fetch fails. Never throws. */
-export async function loadIndex(options: { now?: number } = {}): Promise<IndexResult> {
-  const url = indexUrl();
-  const now = options.now ?? Date.now();
-  const running = inflight.get(url);
-  if (running) return running;
-  const job = load(url, now).catch((error): IndexResult => ({ entries: [], warnings: [`plugin index failed: ${String(error)}`], url, from: 'none' }))
-    .finally(() => { inflight.delete(url); });
-  inflight.set(url, job);
-  return job;
-}
-
-export interface AvailableAnswer { plugins: AvailablePlugin[]; count: number; warnings: string[]; index: { url: string; from: IndexResult['from']; fetchedAt?: string } }
-
-/** Index entries that are not installed (nor built in), each with `installed: false` and the `source` to install from. */
-export async function availablePlugins(filter: { provides?: string; q?: string } = {}): Promise<AvailableAnswer> {
-  const result = await loadIndex();
+/** Index entries that are not installed (nor built in), each with `installed: false`, the `source` to install from and its `index`. */
+export async function availablePlugins(filter: { provides?: string; q?: string; index?: string } = {}): Promise<AvailableAnswer> {
+  const { results, warnings: sourceWarnings } = await loadIndexes();
   const have = new Set<string>(BUILTIN_PLUGINS.map((plugin) => plugin.name));
-  const warnings = [...result.warnings];
+  const warnings = [...sourceWarnings, ...results.flatMap((r) => r.warnings.map((w) => (results.length > 1 ? `[${r.name}] ${w}` : w)))];
   try { for (const plugin of installedPlugins()) have.add(plugin.def.name); } catch (error) { warnings.push(`installed plugins not read: ${String(error)}`); }
+
+  const merged = new Map<string, { entry: IndexEntry; index: string }>();
+  for (const result of results) for (const entry of result.entries) if (!merged.has(entry.name)) merged.set(entry.name, { entry, index: result.name });
+  const wanted = filter.index?.trim();
+  if (wanted && !results.some((r) => r.name === wanted)) warnings.push(`no plugin index is named "${wanted}"`);
+  const listed = [...merged.values()].filter((item) => !wanted || item.index === wanted);
+
   const q = filter.q?.trim().toLowerCase();
-  const plugins = result.entries
-    .filter((entry) => !have.has(entry.name) && providesMatch(entry.provides, filter.provides))
-    .filter((entry) => !q || `${entry.name} ${entry.description} ${entry.provides.join(' ')}`.toLowerCase().includes(q))
-    .map((entry): AvailablePlugin => ({ ...entry, installed: false, source: entry.repo }));
-  return { plugins, count: plugins.length, warnings, index: { url: result.url, from: result.from, ...(result.fetchedAt ? { fetchedAt: result.fetchedAt } : {}) } };
+  const plugins = listed
+    .filter(({ entry }) => !have.has(entry.name) && providesMatch(entry.provides, filter.provides))
+    .filter(({ entry }) => !q || `${entry.name} ${entry.description} ${entry.provides.join(' ')}`.toLowerCase().includes(q))
+    .map(({ entry, index }): AvailablePlugin => ({ ...entry, installed: false, source: entry.repo, index }));
+  const indexes = results.map((r): IndexSummary => ({ name: r.name, url: r.url, source: r.origin, from: r.from, ...(r.fetchedAt ? { fetchedAt: r.fetchedAt } : {}), count: r.entries.length, private: r.private }));
+  const first = results[0];
+  return {
+    plugins, count: plugins.length, listed: listed.length, warnings, indexes,
+    ...(first ? { index: { url: first.url, from: first.from, ...(first.fetchedAt ? { fetchedAt: first.fetchedAt } : {}) } } : {}),
+  };
 }
