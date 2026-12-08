@@ -8,7 +8,7 @@ import type { UnifiedApiRouteManifest } from './unified-manifest.ts';
 import type { LoadedUnifiedPlugin } from './unified-discovery.ts';
 import { runPluginWithErrorContainment } from './error-containment.ts';
 import { responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
-import { pluginDbBlock } from './plugin-db.ts';
+import { pluginDbBlock, pluginHasNoLocalDb } from './plugin-db.ts';
 import { readRawBody } from './raw-body.ts';
 import { createHost } from './sdk/host.ts';
 import { mergedConfig } from './sdk/members.ts';
@@ -62,13 +62,14 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
     if (typeof fn !== 'function') throw new Error(`handler not found: ${handler}`);
     const abort = new AbortController();
     const { name, version, config, depends, host: hostBlock } = plugin.manifest;
-    const host = createHost({ name, version, dir: plugin.dir, config, depends, host: hostBlock }, {
+    const savedConfig = !pluginHasNoLocalDb(plugin); // proxy mode: the saved plugin_state lives in the local database, which that process never opens
+    const host = createHost({ name, version, dir: plugin.dir, config, depends, host: hostBlock, savedConfig }, {
       request: ctx.request,
       signal: abort.signal,
       callPlugin: callPlugin && ((target, name, args) => callPlugin(plugin, target, name, args)),
     });
     try {
-      return await withPluginTimeout(() => fn({ ...ctx, config: mergedConfig(plugin.manifest), host, signal: abort.signal }), timeoutMs);
+      return await withPluginTimeout(() => fn({ ...ctx, config: mergedConfig({ name, config, savedConfig }), host, signal: abort.signal }), timeoutMs);
     } catch (error) { abort.abort(error); throw error; } // a timed-out handler can see it: `ctx.signal.aborted`
   });
   return result.ok ? result.value : { ok: false, error: result.error };

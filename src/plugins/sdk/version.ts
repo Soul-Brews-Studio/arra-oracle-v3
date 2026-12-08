@@ -16,6 +16,8 @@
  * 0.2.3 `documents.learn` takes `{ id, sourceFile, createdBy }` and writes under the active tenant (`learnIdentity`, #3142); an `apiRoutes[]`
  * entry may say `rawBody: true` and gets `ctx.rawBody` (`rawBody`, #3140 #3146); a plugin vector engine is sent `x-arra-collection` and
  * `x-arra-engine-config` on every request (`engineHeaders`, #3143); `host.vector.connect()` stores have `queryById` (`vectorQueryById`, #3149). Core also listens to `hub:vault-changed` and `hub:knock` from a plugin named `hub`.
+ *
+ * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
 export const SDK_VERSION = '0.2.3';
 
