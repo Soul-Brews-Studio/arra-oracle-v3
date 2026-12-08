@@ -35,8 +35,12 @@ review gate (memory tiers phase 2). Laris-internal notes are refused before any 
 No Worker, no Cloudflare account, nothing billed; a flood only reaches the signal stub, for at most 10 minutes.
 arra's API and /mcp are never behind the tunnel. Tailnet peers pair over Tailscale with no tunnel; the plugin is off
 by default. Cloudflare sees the handshake (device IPs) during the window — still an exception to the Tailscale-only
-rule, **needs Nat's go before the first real tunnel**. Consequence: quick tunnels have no uptime promise, so a
-pairing that fails is simply retried. Paper F8.
+rule (Nat gave "go signal" 2026-12-08). **Built**: github.com/Soul-Brews-Studio/arra-signal (53195a3, in the
+arra-plugins index), 37 tests; live proof through a real quick tunnel: code after 9.9 s, paired after 10.8 s, door
+closed and cloudflared gone. The words never leave the two oracles: room = sha256(words), hello sealed with AES-GCM
+from HKDF(words). Consequence: a new quick-tunnel name answers NXDOMAIN for up to ~40 s and an early miss is cached
+for 60 s, so the plugin shows the code only after Cloudflare's DNS-over-HTTPS resolves it — a pairing code that
+takes ~10-40 s to appear is normal. Paper F8.
 
 **Federation is MCP-first, and joining is pairing** (Nat, 2026-12-08: "share should be just an MCP method … the MCP
 is dynamic, we can register the method, edit / remove and logging audit"; then "no need oracle_share, it should be
