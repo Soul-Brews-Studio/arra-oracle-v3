@@ -127,7 +127,9 @@ Dream → Learning → Resonance reads as the path from a guess to a truth.
 dreaming too … create new should be by agent, MCP"), OFF elsewhere: new notes there come only from `oracle_learn`, the
 Studio shows "Written by agents · allow New note", and the HTTP create answers 403; humans still list, search, edit, move and
 Delete (Nat: "but have list and delete"). Delete is the card button and is a soft delete: the note moves to Archive
-and Restore brings it back; nothing is erased. `review` ships OFF everywhere (the send-queue gate from `laris-co/send-queue`: agent notes wait unsearched until a human
+and Restore brings it back; nothing is erased. **Moving between tiers is agent-only by default too** (global
+`human_move`, default false): the card has no Move button and HTTP move answers 403, except Delete (to archive) and
+Restore (back to `previous_tier`); `oracle_tier_move` over MCP always works. `review` ships OFF everywhere (the send-queue gate from `laris-co/send-queue`: agent notes wait unsearched until a human
 approves; approval binds to the exact revision; MCP has no approve tool). Paper: S5, and "Who can write" on T3.
 
 ## Phase 2 — MCP tools grouped by feature (Nat, 2026-12-08: "mcp should group … list of features")
