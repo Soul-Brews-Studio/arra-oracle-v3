@@ -41,6 +41,10 @@ is dynamic, we can register the method, edit / remove and logging audit"; then "
 oracle_pair"). Tools on every arra:
 - `oracle_pair {}` → a pairing code (6 words, 10 min); `oracle_pair {code, for}` → paired, each side gets an expiring
   token for the other. Same handshake over the tailnet hub or the P2P plugin. `oracle_unpair {peer}` ends it.
+- **MCP talks to MCP** (Nat: "mcp talk to mcp with same interface from discoverable method"). No federation API:
+  each arra is an MCP server (its /mcp) and an MCP client of its peers, using only `tools/list` (discover) and
+  `tools/call` (call), with the pairing token as the bearer. The client is the MCP SDK's Streamable HTTP client that
+  proved #3157 (`/opt/tmp/arra-3110/rmcp-scripts/mcp-client.ts`). Any MCP server that pairs can join, not only arra.
 - **Discover, don't register** (Nat: "or discover? scan to see the polymorphism interface"). After pairing, each side
   reads the other's `tools/list` (only tools the owner lets out: `remote:false` hides one, built in #3157) and shows
   them as `<peer>__<tool>`, refreshed on change or every 10 min. `oracle_method_edit / _remove` stay only to
