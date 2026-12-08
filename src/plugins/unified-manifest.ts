@@ -2,6 +2,7 @@ import type { ServerPluginTier } from '../server/plugin/types.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
 import { validateExportFormatManifests, type UnifiedExportFormatManifest } from './export-format-manifest.ts';
 import { validateEmbedderManifest, type UnifiedEmbedderManifest } from './embedder-manifest.ts';
+import { validateDbManifest, type UnifiedDbManifest } from './db-manifest.ts';
 
 export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats';
 
@@ -78,7 +79,7 @@ export interface UnifiedPluginManifest {
   menu?: UnifiedMenuManifest[];
   cliSubcommands?: UnifiedCliSubcommandManifest[];
   exportFormats?: UnifiedExportFormatManifest[];
-
+  db?: UnifiedDbManifest; // the plugin's own tables and migrations (db-manifest.ts, plugin-db.ts)
   api?: { path: string; methods?: UnifiedHttpMethod[] };
   lifecycle?: UnifiedLifecycleManifest;
   seedMenu?: boolean;
@@ -193,7 +194,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     if (manifest.server.healthPath !== undefined) assertAbsolutePath(manifest.server.healthPath, 'server.healthPath');
     assertOptionalBoolean(manifest.server.autostart, 'server.autostart');
   }
-  validateEmbedderManifest(manifest.embedder);
+  validateEmbedderManifest(manifest.embedder); validateDbManifest(manifest.db, manifest.name);
   for (const item of menu) {
     assertAbsolutePath(item.path, 'menu.path');
     if (!isNonBlankString(item.label)) throw new Error('menu.label must be a string');
