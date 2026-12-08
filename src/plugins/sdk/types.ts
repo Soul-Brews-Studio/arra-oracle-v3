@@ -172,6 +172,21 @@ export interface HostHealth {
   contribute(fn: () => unknown | Promise<unknown>): () => void;
 }
 
+/** A value a catalog string can show: `{name}` takes it as it is, `{n:number}` and `{when:date}` format it through `Intl`. */
+export type HostI18nVars = Record<string, string | number | Date | null | undefined>;
+export interface HostI18n {
+  /**
+   * The plugin's own text in the user's language (SDK 0.2.6, #3161; needs `i18n`). `key` as written in the plugin's catalog file
+   * (plugin.json `i18n`), no `<plugin>.` prefix. Falls back to `en`, then to `key`: it never returns blank. `vars.count`, a number,
+   * picks the plural form (`key_one`, `key_other`, ...). `locale` overrides the user's language for this call.
+   */
+  t(key: string, vars?: HostI18nVars, locale?: string): string;
+  /** The language the user chose in Studio Settings (`en` when none). */
+  locale(): string;
+  /** The languages the plugin ships a catalog for. */
+  locales(): string[];
+}
+
 export interface HostSettings { get(key: string): HostJson | null; set(key: string, value: HostJson | null): void }
 export interface HostMenu { get(): Promise<unknown>; /** needs `host.write: ["menu"]` */ set(sections: unknown[]): Promise<unknown> }
 export interface HostPlugins { /** only a plugin named in this plugin's `depends` */ call(plugin: string, handler: string, args?: unknown): Promise<unknown> }
@@ -191,6 +206,7 @@ export interface PluginHost {
   llm?: HostLlm;
   indexing?: HostIndexing;
   health?: HostHealth;
+  i18n?: HostI18n;
   events?: HostEvents;
   settings?: HostSettings;
   menu?: HostMenu;

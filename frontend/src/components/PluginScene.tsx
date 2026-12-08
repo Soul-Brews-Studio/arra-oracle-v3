@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { useT } from '@ui-oracle/shared-ui';
 import { apiUrl } from '../api/oracle';
 import { createHost, setSubnav, type PluginHost, type SceneTitle } from '../plugins/host';
 import { SceneBar } from '../plugins/SceneBar';
@@ -73,6 +74,7 @@ function chainHooks(mods: PluginModule['default'][]): Record<string, Hook> {
 }
 
 export function PluginScene({ plugin, modules, options, bar }: Props) {
+  const t = useT();
   const wrapRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState<SceneTitle | null>(null);
@@ -165,12 +167,12 @@ export function PluginScene({ plugin, modules, options, bar }: Props) {
       <canvas ref={canvasRef} className="w-full h-full block" />
       {loading && !error && (
         <div className="absolute inset-0 flex items-center justify-center text-text-muted text-sm pointer-events-none">
-          Loading {plugin}…
+          {t('state.loadingPlugin', { name: plugin })}
         </div>
       )}
       {error && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
-          <div className="text-text-primary font-medium">Could not load “{plugin}”</div>
+          <div className="text-text-primary font-medium">{t('state.loadFailed', { name: plugin })}</div>
           <div className="text-text-muted text-xs font-mono max-w-lg break-words">{error}</div>
         </div>
       )}

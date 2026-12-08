@@ -52,6 +52,7 @@ function mergeInstalled(base: PluginDef, inst: PluginDef): PluginDef {
     ...union('hooks', base, inst),
     menu: [...(base.menu ?? []).filter((entry) => !replaced.has(entry.path)), ...replacing, ...adding],
     pages: inst.pages?.length ? inst.pages : base.pages,
+    ...(inst.i18n ? { i18n: inst.i18n } : {}),
     provides: unique([...defProvides(base), ...(inst.provides ?? [])]),
     config: { ...(base.config ?? {}), ...(inst.config ?? {}) },
     ...(inst.extends ? { extends: inst.extends } : {}),
@@ -139,9 +140,10 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
       const fallback = key in w.configDefaults ? w.configDefaults[key] : field.default;
       config[key] = { ...field, ...(fallback !== undefined ? { default: fallback } : {}), value: key in savedConfig ? savedConfig[key] : fallback };
     }
-    const { config: _declared, ...def } = w.def;
+    const { config: _declared, i18n, ...def } = w.def;
     return {
       ...def,
+      ...(i18n ? { i18n: Object.keys(i18n) } : {}),
       provides: defProvides(w.def),
       menu: ownMenu(w.def, base),
       pages: ownPages(w.def, base),

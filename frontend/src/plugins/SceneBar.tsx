@@ -1,5 +1,5 @@
 import { forwardRef, useState } from 'react';
-import { SCENE_BAR_H } from '@ui-oracle/shared-ui';
+import { SCENE_BAR_H, useT } from '@ui-oracle/shared-ui';
 import { setSubnav, type SceneTitle } from './host';
 
 /**
@@ -9,6 +9,7 @@ import { setSubnav, type SceneTitle } from './host';
  * A plugin that never calls host.title() still gets its catalog label here.
  */
 export const SceneBar = forwardRef<HTMLDivElement, { title: SceneTitle }>(function SceneBar({ title }, controlsRef) {
+  const t = useT();
   // Fold the header's page-tab row (Nat: "three levels of menu is confusing, one must hide"): the scene then sits
   // two rows under the top. A plugin may fold it too (host.chrome.subnav); leaving the scene unfolds it.
   const [folded, setFolded] = useState(() => document.documentElement.dataset.subnav === 'collapsed');
@@ -22,7 +23,7 @@ export const SceneBar = forwardRef<HTMLDivElement, { title: SceneTitle }>(functi
         {title.meta && <span className="truncate text-xs text-text-muted">{title.meta}</span>}
       </div>
       <div ref={controlsRef} className="ml-auto flex min-w-0 items-center gap-2.5" data-scene-controls />
-      <button type="button" onClick={fold} aria-pressed={folded} title={folded ? 'Show the page tabs' : 'Hide the page tabs'}
+      <button type="button" onClick={fold} aria-pressed={folded} title={folded ? t('scene.showTabs') : t('scene.hideTabs')}
         className="btn btn-sm btn-ghost btn-square mx-3 mr-5 shrink-0 text-text-secondary hover:text-text-primary" data-subnav-toggle>
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           {folded ? <path d="m6 9 6 6 6-6" /> : <path d="m18 15-6-6-6 6" />}

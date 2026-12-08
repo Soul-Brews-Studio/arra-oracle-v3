@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useT } from '../i18n';
 /**
  * End-of-page footer showing the frontend build version and build date.
  * In document flow (not fixed): a fixed stamp sat on top of legends, graphs and
@@ -21,6 +22,7 @@ function formatBuildDate(iso: string): string {
 }
 
 export function BuildFooter() {
+  const t = useT();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -38,10 +40,10 @@ export function BuildFooter() {
     <footer
       ref={ref}
       className="flex justify-center py-3"
-      aria-label="build info"
+      aria-label={t('footer.label')}
     >
       <span className="text-[10px] font-mono text-text-muted/70">
-        ui {version} · built {built}
+        {t('footer.build', { version, built })}
       </span>
     </footer>
   );

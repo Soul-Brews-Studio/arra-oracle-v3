@@ -46,7 +46,7 @@ The bundle's default export is `{ name, Page }` or `{ name, mount(el, ctx) }`:
 `frontend/public/plugin-host/`, and the shim re-exports the Studio's own instance
 (`frontend/src/plugins/host-modules.ts` sets `globalThis.__arraHost`). So the page holds one React, and hooks and
 router context work. A bundle that inlines its own React or router breaks silently (hooks throw "Invalid hook call").
-`@arra/ui` is exactly: `AppLink EmptyState PageHeader PageShell PillRow Segmented UI pillClass useBase useNavTo`
+`@arra/ui` is exactly: `AppLink EmptyState PageHeader PageShell PillRow Segmented UI formatD formatN pillClass t useBase useLocale useNavTo useT` (`t`, `useT`, `useLocale` and the two formatters are the translation half: [i18n.md](i18n.md))
 (`frontend/shared-ui/src/plugin-ui.ts`; a test fails when the list changes). Data goes through `host`
 (`host.fetchJson`, `host.api`), never `../api/oracle`. After a lent module gains or loses an export run
 `bun frontend/scripts/plugin-host-shims.ts`; a test fails while the shims on disk are stale.
@@ -135,6 +135,9 @@ export default {
 | `chrome.subnav('collapsed' \| 'shown')` | fold or show the page-tab row | `html[data-subnav]` |
 | `config.get()` / `config.set(values)` | read or change this plugin's own settings | `POST /api/plugins/catalog/:name` |
 | `menu.get()` / `menu.set(sections)` | read or save the whole header menu | `/api/menu/nav` (`oracle_menu_set`) |
+| `t(key, vars?)` | text in the user's language: `<plugin>.<key>` from this plugin's own catalog (`plugin.json` `i18n`), then core's `<key>`, then `en`, then the key (0.2.6, [i18n.md](i18n.md)) | `shared-ui/src/i18n/` |
+| `locale()` / `onLocale(fn)` | the active language; `fn` runs when the language or a catalog changes (a `mount()` page re-reads its strings), returns the unsubscribe | same store |
+| `number(n, opts?)` / `date(v, opts?)` | `Intl.NumberFormat` / `Intl.DateTimeFormat` in the active language | same store |
 
 `config.set` and `menu.set` run the same checks as the Plugins page, the Menu editor and the MCP tools: a bad value
 saves nothing and the promise rejects with the server's error.
@@ -182,10 +185,10 @@ Real brain (10,322 files, 15,304 links): identical in bun and Chrome 158; Chrome
 - Its hub page (`web/hub.html`) is replaced by the title row and the controls slot (app picker as a select).
 - `?app=` selection becomes a plugin setting (`configSchema`), so the Plugins page and `oracle_plugin_set` switch it.
 
-## The server half: `ctx.host` (SDK 0.2.5)
+## The server half: `ctx.host` (SDK 0.2.6)
 
 Everything above is the browser half. Handlers on the server get one `ctx.host` object (db, documents, vector, entities, audit, llm,
-indexing, events, settings, tenant, menu, other plugins), numbered by the same SDK version: see [plugin-sdk-server.md](plugin-sdk-server.md).
+indexing, health, i18n, events, settings, tenant, menu, other plugins), numbered by the same SDK version: see [plugin-sdk-server.md](plugin-sdk-server.md).
 
 ## Trust
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { EmptyState, PageHeader, PageShell } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, useT } from '@ui-oracle/shared-ui';
 import { usePlugin, type CatalogPlugin } from './catalog';
 
 /**
@@ -21,12 +21,13 @@ export function PluginGate({ name, children }: { name: string; children: ReactNo
 
 /** The notice in place of a page or a view whose plugin is off. */
 export function PluginOff({ plugin }: { plugin: CatalogPlugin }) {
+  const t = useT();
   return (
-    <EmptyState title={`The ${plugin.name} plugin is off`}>
-      <p>{plugin.why ?? 'turned off'}</p>
+    <EmptyState title={t('state.pluginOff', { name: plugin.name })}>
+      <p>{plugin.why ?? t('state.turnedOff')}</p>
       <p className="mt-3">
         <Link to={`/plugins/${plugin.name}`} className="text-accent underline-offset-2 hover:underline">
-          Turn it on in Settings, Plugins
+          {t('state.turnItOn')}
         </Link>
       </p>
     </EmptyState>
