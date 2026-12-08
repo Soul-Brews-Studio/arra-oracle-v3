@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
-import { changePlugin, TIER_CHIP, TIER_LABEL, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { PageHeader, PageShell, useT } from '@ui-oracle/shared-ui';
+import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
 import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
 import { ProvidesFilter } from '../components/plugins/ProvidesFilter';
 import { WasmPlugins } from '../components/plugins/WasmPlugins';
@@ -12,15 +12,10 @@ import { providesValues, withProvides } from '../plugins/available';
  * belongs to one. Turn one on or off here; open it for its settings. Agents do the same with the MCP tools
  * oracle_plugins and oracle_plugin_set. The WASM console that used to be this whole page is its last section.
  */
-const TIER_NOTE: Record<Tier, string> = {
-  core: 'Ships with arra. The locked ones are needed by every page; the map views can be turned off.',
-  standard: 'Ships with arra, on by default, can be turned off.',
-  extra: 'Installed in a plugin folder (maw plugin install owner/repo). Most add CLI commands or MCP tools.',
-};
-
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap';
 
 function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: boolean; onToggle: () => void }) {
+  const t = useT();
   const tabs = plugin.menu?.length ?? 0;
   const settings = Object.keys(plugin.config).length;
   return (
@@ -29,25 +24,25 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
         <div className="flex flex-wrap items-center gap-2">
           <Link to={`/plugins/${plugin.name}`} className="font-mono text-sm font-semibold text-text-primary hover:text-accent">{plugin.name}</Link>
           <span className={`${CHIP} ${TIER_CHIP[plugin.tier]}`}>{plugin.tier}</span>
-          {plugin.source !== 'builtin' && <span className={`${CHIP} border-border text-text-secondary`}>installed{plugin.version ? ` ${plugin.version}` : ''}</span>}
-          {plugin.extends && <span className={`${CHIP} border-border text-text-secondary`}>extends {plugin.extends}</span>}
+          {plugin.source !== 'builtin' && <span className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.installed')}{plugin.version ? ` ${plugin.version}` : ''}</span>}
+          {plugin.extends && <span className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.extends', { name: plugin.extends })}</span>}
           {plugin.provides.map((value) => <span key={value} className={`${CHIP} border-border text-text-muted`}>{value}</span>)}
           {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.what || plugin.surfaces.join(', ') || '-'}</p>
-        {!plugin.enabled && plugin.why && <p className="mt-0.5 text-xs text-amber-300">off: {plugin.why}</p>}
+        {!plugin.enabled && plugin.why && <p className="mt-0.5 text-xs text-amber-300">{t('plugins.row.off', { why: plugin.why })}</p>}
       </div>
       <span className="w-24 shrink-0 text-right text-xs text-text-muted">
-        {tabs ? `${tabs} tab${tabs > 1 ? 's' : ''}` : ''}{tabs && settings ? ', ' : ''}{settings ? `${settings} setting${settings > 1 ? 's' : ''}` : ''}
+        {tabs ? t('plugins.row.tabs', { count: tabs }) : ''}{tabs && settings ? t('common.comma') : ''}{settings ? t('plugins.row.settings', { count: settings }) : ''}
       </span>
       {plugin.required ? (
-        <span className="w-20 shrink-0 text-right text-xs text-text-muted" title={plugin.why}>required</span>
+        <span className="w-20 shrink-0 text-right text-xs text-text-muted" title={plugin.why}>{t('plugins.row.required')}</span>
       ) : (
         <button
           type="button"
           role="switch"
           aria-checked={plugin.enabled}
-          aria-label={`${plugin.name} ${plugin.enabled ? 'on' : 'off'}`}
+          aria-label={t(plugin.enabled ? 'plugins.row.switchOn' : 'plugins.row.switchOff', { name: plugin.name })}
           disabled={busy}
           onClick={onToggle}
           className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${plugin.enabled ? 'border-accent/60 bg-accent/30' : 'border-border bg-bg-card'}`}
@@ -60,6 +55,9 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
 }
 
 export function Plugins() {
+  const t = useT();
+  const tierLabel: Record<Tier, string> = { core: t('plugins.tier.core'), standard: t('plugins.tier.standard'), extra: t('plugins.tier.extra') };
+  const tierNote: Record<Tier, string> = { core: t('plugins.tierNote.core'), standard: t('plugins.tierNote.standard'), extra: t('plugins.tierNote.extra') };
   const catalog = useCatalog();
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -78,9 +76,9 @@ export function Plugins() {
     setNote(null);
     try {
       const result = await changePlugin(plugin.name, { enabled: !plugin.enabled });
-      const parts = [`${plugin.name} is ${plugin.enabled ? 'off' : 'on'}`];
-      if (result.alsoOff.length) parts.push(`also off: ${result.alsoOff.join(', ')}`);
-      if (result.alsoOn.length) parts.push(`also on: ${result.alsoOn.join(', ')}`);
+      const parts = [t(plugin.enabled ? 'plugins.isOff' : 'plugins.isOn', { name: plugin.name })];
+      if (result.alsoOff.length) parts.push(t('plugins.alsoOff', { names: result.alsoOff.join(', ') }));
+      if (result.alsoOn.length) parts.push(t('plugins.alsoOn', { names: result.alsoOn.join(', ') }));
       if (result.restart) parts.push(result.restart);
       setNote(parts.join('; '));
     } catch (e) {
@@ -92,12 +90,12 @@ export function Plugins() {
 
   return (
     <PageShell width="wide">
-      <PageHeader title="Plugins" subtitle={catalog ? `${everyPlugin.length} plugins, ${on} on, ${everyPlugin.length - on} off` : 'Loading…'} />
+      <PageHeader title={t('plugins.title')} subtitle={catalog ? t('plugins.summary', { count: everyPlugin.length, on, off: everyPlugin.length - on }) : t('common.loading')} />
       <p className="mb-6 text-sm text-text-secondary">
-        Every page, header tab and server feature belongs to a plugin. A plugin that is off takes its tabs and pages with it.
-        Agents use the MCP tools <code>oracle_plugins</code> and <code>oracle_plugin_set</code>.
+        {t('plugins.intro')}{' '}
+        {t('plugins.agentsUse')} <code>oracle_plugins</code> {t('common.and')} <code>oracle_plugin_set</code>.
       </p>
-      <div role="tablist" aria-label="Plugins" className="mb-4 flex gap-1 border-b border-border">
+      <div role="tablist" aria-label={t('plugins.title')} className="mb-4 flex gap-1 border-b border-border">
         {(['installed', 'available'] as const).map((id) => (
           <button
             key={id}
@@ -107,7 +105,7 @@ export function Plugins() {
             onClick={() => { setTab(id); setProvides(null); }}
             className={`-mb-px border-b-2 px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${tab === id ? 'border-accent text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
           >
-            {id === 'installed' ? 'Installed' : 'Available'}
+            {id === 'installed' ? t('plugins.tab.installed') : t('plugins.tab.available')}
           </button>
         ))}
       </div>
@@ -129,9 +127,9 @@ export function Plugins() {
         return (
           <section key={tier} aria-labelledby={`tier-${tier}`} className="mb-8">
             <h2 id={`tier-${tier}`} className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
-              {TIER_LABEL[tier]} <span className="font-normal normal-case text-text-muted">{list.length}</span>
+              {tierLabel[tier]} <span className="font-normal normal-case text-text-muted">{list.length}</span>
             </h2>
-            <p className="mb-2 mt-1 text-xs text-text-muted">{TIER_NOTE[tier]}</p>
+            <p className="mb-2 mt-1 text-xs text-text-muted">{tierNote[tier]}</p>
             <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
               {list.map((plugin) => <PluginRow key={plugin.name} plugin={plugin} busy={busy === plugin.name} onToggle={() => void toggle(plugin)} />)}
             </ul>

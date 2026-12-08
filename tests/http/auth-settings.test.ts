@@ -1,4 +1,4 @@
-// HTTP contract tests for auth / settings / feed.
+// HTTP contract tests for auth / settings. (/api/feed is the arra-feed plugin now: its routes are tested in that repo.)
 // Isolated port + temp data dir so auth state does not leak between runs.
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import type { Subprocess } from "bun";
@@ -38,7 +38,7 @@ async function json(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${BASE_URL}${path}`, { ...init, headers });
 }
 
-describe("HTTP contract: auth / settings / feed", () => {
+describe("HTTP contract: auth / settings", () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "oracle-http-test-"));
     const cwd = import.meta.dir.replace(/\/tests\/http$/, "");
@@ -182,58 +182,6 @@ describe("HTTP contract: auth / settings / feed", () => {
     test("after logout, /api/settings is 401 again", async () => {
       const res = await fetch(`${BASE_URL}/api/settings`);
       expect(res.status).toBe(401);
-    });
-  });
-
-  describe("Feed routes", () => {
-    test("re-login to exercise feed endpoints", async () => {
-      const res = await fetch(`${BASE_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ password: PASSWORD }),
-      });
-      expect(res.ok).toBe(true);
-      sessionCookie = extractCookie(res);
-    });
-
-    test("GET /api/feed returns events array shape", async () => {
-      const res = await json("/api/feed?limit=10");
-      expect(res.ok).toBe(true);
-      const data = await res.json();
-      expect(Array.isArray(data.events)).toBe(true);
-      expect(typeof data.total).toBe("number");
-      expect(Array.isArray(data.active_oracles)).toBe(true);
-    }, 10_000);
-
-    test("GET /api/feed unauthed returns 401", async () => {
-      const res = await fetch(`${BASE_URL}/api/feed`);
-      expect(res.status).toBe(401);
-    });
-
-    test("POST /api/feed without required fields returns 400", async () => {
-      const res = await json("/api/feed", {
-        method: "POST",
-        body: JSON.stringify({ project: "x" }),
-      });
-      expect(res.status).toBe(400);
-      const data = await res.json();
-      expect(data.error).toMatch(/oracle|event/i);
-    });
-
-    test("POST /api/feed with required fields appends an event", async () => {
-      const res = await json("/api/feed", {
-        method: "POST",
-        body: JSON.stringify({
-          oracle: "test-oracle",
-          event: "test",
-          project: "http-contract",
-          message: "contract test ping",
-        }),
-      });
-      expect(res.ok).toBe(true);
-      const data = await res.json();
-      expect(data.success).toBe(true);
-      expect(typeof data.timestamp).toBe("string");
     });
   });
 });

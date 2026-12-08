@@ -1,5 +1,7 @@
 import { getScopedSetting, setScopedSetting } from '@/db/scoped-settings.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
+import { LOCALE_SETTING } from '@/plugins/sdk/i18n.ts';
+import { I18N_LOCALE } from '@/plugins/sdk/i18n-manifest.ts';
 import { passwordMatches, usablePassword } from '../auth/session.ts';
 import { UpdateSettingsBody } from './model.ts';
 import { route } from '../route.ts';
@@ -64,8 +66,18 @@ export default route('POST /api/settings/', (app, path) => app.post(path, async 
     setScopedSetting('auth_local_bypass', body.localBypass ? 'true' : 'false');
   }
 
+  if (body.locale !== undefined) {
+    const locale = body.locale === null ? '' : body.locale.trim().toLowerCase();
+    if (locale && !I18N_LOCALE.test(locale)) {
+      set.status = 400;
+      return { error: 'locale must be 2 or 3 letters, like en or th' };
+    }
+    setScopedSetting(LOCALE_SETTING, locale || null);
+  }
+
   return {
     success: true,
+    locale: getScopedSetting(LOCALE_SETTING),
     authEnabled: getScopedSetting('auth_enabled') === 'true',
     localBypass: getScopedSetting('auth_local_bypass') !== 'false',
     hasPassword: !!getScopedSetting('auth_password_hash'),

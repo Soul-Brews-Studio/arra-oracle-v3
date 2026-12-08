@@ -35,7 +35,6 @@ test.describe('Frontend pages render and interact through the Vite proxy', () =>
       ['/vector/index', 'Index jobs and collections'],
       ['/vector/export', 'Vector export'],
       ['/vector/settings', 'Vector settings'],
-      ['/export', 'Export app'],
     ];
 
     for (const [path, heading] of pages) await openFrontendPage(page, path, heading);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { UI } from '../ui-classes';
+import { useT } from '../i18n';
 
 /**
  * In-app dialogs instead of the browser's prompt() / confirm() (Nat 2026-11-30: "popup like this not cool,
@@ -43,6 +44,7 @@ function Frame({ title, body, children, onCancel }: { title: string; body?: stri
 }
 
 function TextDialog({ o, done }: { o: TextOpts; done: (v: string | null) => void }) {
+  const t = useT();
   const [value, setValue] = useState(o.value ?? '');
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { ref.current?.focus(); ref.current?.select(); }, []);
@@ -59,8 +61,8 @@ function TextDialog({ o, done }: { o: TextOpts; done: (v: string | null) => void
           </div>
         ) : null}
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => done(null)} className={UI.btn}>Cancel</button>
-          <button type="submit" className={UI.btnPrimary}>{o.confirm ?? 'OK'}</button>
+          <button type="button" onClick={() => done(null)} className={UI.btn}>{t('common.cancel')}</button>
+          <button type="submit" className={UI.btnPrimary}>{o.confirm ?? t('common.ok')}</button>
         </div>
       </form>
     </Frame>
@@ -68,15 +70,16 @@ function TextDialog({ o, done }: { o: TextOpts; done: (v: string | null) => void
 }
 
 function ConfirmDialog({ o, done }: { o: ConfirmOpts; done: (v: boolean) => void }) {
+  const t = useT();
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <Frame title={o.title} body={o.body} onCancel={() => done(false)}>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={() => done(false)} className={UI.btn}>Cancel</button>
+        <button type="button" onClick={() => done(false)} className={UI.btn}>{t('common.cancel')}</button>
         <button ref={ref} type="button" onClick={() => done(true)}
           className={o.danger ? UI.btnDanger : UI.btnPrimary}>
-          {o.confirm ?? 'OK'}
+          {o.confirm ?? t('common.ok')}
         </button>
       </div>
     </Frame>

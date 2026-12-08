@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { EmptyState, PageHeader, PageShell, PageSkeleton } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, PageSkeleton, useT } from '@ui-oracle/shared-ui';
 import { apiUrl } from '../api/oracle';
 import { pluginOptions, type CatalogPlugin, type PageChain } from './catalog';
 import { createHost, type PluginHost, type SceneTitle } from './host';
@@ -29,9 +29,10 @@ class PageErrors extends Component<{ plugin: string; children: ReactNode }, { er
 }
 
 function LoadError({ plugin, message }: { plugin: string; message: string }) {
+  const t = useT();
   return (
     <PageShell width="reading">
-      <EmptyState title={`Could not load "${plugin}"`}><p className="font-mono text-xs break-words">{message}</p></EmptyState>
+      <EmptyState title={t('state.loadFailed', { name: plugin })}><p className="font-mono text-xs break-words">{message}</p></EmptyState>
     </PageShell>
   );
 }

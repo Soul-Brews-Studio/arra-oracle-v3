@@ -8,13 +8,14 @@
  * live.stats over the ping socket. Back out: navigate, chrome.subnav, config (the plugin's own settings, the same
  * POST the Plugins page and oracle_plugin_set use) and menu (the header, as oracle_menu_set).
  */
+import { formatD, formatN, getLocale, scoped, subscribeI18n, type TFunction } from '@ui-oracle/shared-ui';
 import { apiUrl, liveSocket } from '../api/oracle';
 
 export type SceneTitle = { title: string; meta?: string; icon?: string };
 export type SubnavMode = 'shown' | 'collapsed';
 
 /** The SDK number this host speaks: the server half reports the same one (src/plugins/sdk/version.ts, GET /api/plugins/sdk). */
-export const SDK_VERSION = '0.2.5';
+export const SDK_VERSION = '0.2.6';
 
 export interface PluginHost {
   /** The plugin's name in the catalog. */
@@ -36,6 +37,19 @@ export interface PluginHost {
   config: { get(): Promise<Record<string, unknown>>; set(values: Record<string, unknown>): Promise<unknown> };
   menu: { get(): Promise<unknown>; set(sections: unknown[]): Promise<unknown> };
   live: { stats(since: number): Promise<{ searches: number; learnings: number; since: number } | null> };
+  /**
+   * Text in the user's language (SDK 0.2.6, #3161): `t('title')` tries `<plugin>.title` (this plugin's own catalog, plugin.json `i18n`),
+   * then core's `title`, in the active language, then `en`, then the key itself. `{name}` variables, `count` plurals, `{n:number}` and
+   * `{when:date}` through `Intl`. Pages that are React components use `useT('<plugin>')` from `@arra/ui` instead, which re-renders by itself.
+   */
+  t: TFunction;
+  /** The active language (`en`, `th`). */
+  locale(): string;
+  /** Called when the language or a catalog changes (a mount()-style page re-reads its strings there). Returns the unsubscribe. */
+  onLocale(fn: (locale: string) => void): () => void;
+  /** `Intl.NumberFormat` and `Intl.DateTimeFormat` in the active language. */
+  number(value: number, options?: Intl.NumberFormatOptions): string;
+  date(value: Date | number | string, options?: Intl.DateTimeFormatOptions): string;
   /** A named dataset the host fetches and shares across plugins (cached 60 s): see DATASETS. */
   data<T = unknown>(name: DatasetName, params?: Record<string, string>): Promise<T>;
 }
@@ -89,6 +103,11 @@ export function createHost(plugin: string, slots: { setTitle: (t: SceneTitle) =>
       set: (values) => post(`/api/plugins/catalog/${encodeURIComponent(plugin)}`, { config: values }),
     },
     menu: { get: () => fetchJson('/api/menu/nav'), set: (sections) => post('/api/menu/nav', { sections }) },
+    t: scoped(plugin),
+    locale: getLocale,
+    onLocale: (fn) => subscribeI18n(() => fn(getLocale())),
+    number: formatN,
+    date: formatD,
     live: { stats: async (since) => (await liveSocket()?.stats(since)) ?? null },
     data: <T,>(name: DatasetName, params?: Record<string, string>) => {
       const path = `${DATASETS[name]}${params ? `?${new URLSearchParams(params)}` : ''}`;

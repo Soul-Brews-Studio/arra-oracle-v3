@@ -45,6 +45,10 @@ export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, in
 export type { Section, SectionTab } from './sections';
 export { BuildFooter } from './components/BuildFooter';
 
+// Translation: t(), useT(), catalogs and the language (i18n/index.ts)
+export { SOURCE_LOCALE, baseLocale, clearNamespace, flatten, formatD, formatN, getLocale, getLocales, hasKey, labelOf, pickLocale, registerCatalog, scoped, setLocale, subscribeI18n, t, translate, useLocale, useT } from './i18n';
+export type { Catalog, TFunction, Vars } from './i18n';
+
 // Base-path routing (combined single-origin bundle; identity when standalone)
 export { BasePathProvider, useBase, withBase, AppLink, useNavTo } from './base-path';
 

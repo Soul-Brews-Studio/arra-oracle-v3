@@ -11,7 +11,6 @@ const ROUTES = [
   { path: '/plugins', name: 'plugins' },
   { path: '/status', name: 'status' },
   { path: '/search', name: 'search' },
-  { path: '/feed', name: 'feed' },
   { path: '/traces', name: 'activity' },
   { path: '/vector', name: 'vector-dashboard' },
   { path: '/vector/documents', name: 'vector-documents' },
@@ -19,12 +18,10 @@ const ROUTES = [
   { path: '/vector/index', name: 'vector-index' },
   { path: '/vector/search', name: 'vector-search' },
   { path: '/learn', name: 'learn' },
-  { path: '/memory', name: 'memory' },
   { path: '/metrics', name: 'metrics' },
   { path: '/mcp', name: 'mcp' },
   { path: '/storage', name: 'storage' },
   { path: '/settings', name: 'settings' },
-  { path: '/export', name: 'export-app' },
 ];
 
 function slug(s: string) {

@@ -62,9 +62,9 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
     const fn = handler === 'default' ? mod.default : (mod[handler] ?? mod.default);
     if (typeof fn !== 'function') throw new Error(`handler not found: ${handler}`);
     const abort = new AbortController();
-    const { name, version, config, depends, host: hostBlock } = plugin.manifest;
+    const { name, version, config, depends, host: hostBlock, i18n } = plugin.manifest;
     const savedConfig = !pluginHasNoLocalDb(plugin); // proxy mode: the saved plugin_state lives in the local database, which that process never opens
-    const host = createHost({ name, version, dir: plugin.dir, config, depends, host: hostBlock, savedConfig }, {
+    const host = createHost({ name, version, dir: plugin.dir, config, depends, host: hostBlock, savedConfig, i18n }, {
       request: ctx.request,
       signal: abort.signal,
       callPlugin: callPlugin && ((target, name, args) => callPlugin(plugin, target, name, args)),

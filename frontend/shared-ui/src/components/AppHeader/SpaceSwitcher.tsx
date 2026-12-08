@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { apiUrl } from '../../host';
 import { getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
+import { labelOf, useT } from '../../i18n';
 
 interface SpaceInfo { id: string; label: string; docs: number; role: 'self' | 'owner' | 'joined' | 'oracle'; expired?: boolean }
-
-const ROLE: Record<SpaceInfo['role'], string> = { self: 'local', owner: 'owner', joined: 'joined', oracle: 'oracle' };
 
 /**
  * Header space picker (#3110): a button + list, not the browser's select (Nat: "drop down is not
@@ -14,6 +13,8 @@ const ROLE: Record<SpaceInfo['role'], string> = { self: 'local', owner: 'owner',
  * every page still says where its data comes from (Nat 2026-12-06: "แสดงตลอด").
  */
 export function SpaceSwitcher() {
+  const t = useT();
+  const role = { self: t('space.role.self'), owner: t('space.role.owner'), joined: t('space.role.joined'), oracle: t('space.role.oracle') };
   const [spaces, setSpaces] = useState<SpaceInfo[] | null>(null);
   const [space, setLocal] = useState(getSpace);
   const [open, setOpen] = useState(false);
@@ -45,17 +46,17 @@ export function SpaceSwitcher() {
   if (!spaces && oracles.length === 0) return null;
   const chip = 'flex max-w-[220px] items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 py-1 text-[12px] text-text-primary';
   if ((spaces?.length ?? 0) < 2 && oracles.length === 0) {
-    const only = spaces?.[0]?.label ?? 'This machine';
+    const only = labelOf('space.name', spaces?.[0]?.label ?? 'This machine', t);
     return (
-      <div className={`${chip} font-sans`} role="status" aria-label={`Space: ${only}`} title="The only space on this arra">
-        <span className="text-text-secondary">Space</span>
+      <div className={`${chip} font-sans`} role="status" aria-label={t('space.current', { space: only })} title={t('space.only')}>
+        <span className="text-text-secondary">{t('space.label')}</span>
         <span className="truncate font-medium">{only}</span>
       </div>
     );
   }
 
-  const own = spaces ?? [];
-  const options = [{ id: 'all', label: 'All spaces', docs: own.reduce((s, x) => s + x.docs, 0), role: null as SpaceInfo['role'] | null, expired: false }, ...own, ...oracles];
+  const own = (spaces ?? []).map((s) => ({ ...s, label: labelOf('space.name', s.label, t) }));
+  const options = [{ id: 'all', label: t('space.all'), docs: own.reduce((s, x) => s + x.docs, 0), role: null as SpaceInfo['role'] | null, expired: false }, ...own, ...oracles];
   const tenant = getTenant();
   const current = options.find((o) => o.id === (tenant ? `tenant:${tenant}` : space)) ?? options[0];
   // Pages load their data once on mount: reload so every list and search re-runs in the new space.
@@ -80,21 +81,21 @@ export function SpaceSwitcher() {
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Space: ${current.label}`}
+        aria-label={t('space.current', { space: current.label })}
         onClick={() => { setCursor(Math.max(0, options.indexOf(current))); setOpen((o) => !o); }}
         className={`${chip} cursor-pointer transition-colors hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}
       >
-        <span className="text-text-secondary">Space</span>
+        <span className="text-text-secondary">{t('space.label')}</span>
         <span className="truncate font-medium">{current.label}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 text-text-secondary transition-transform duration-150 ${open ? 'rotate-180' : ''}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
-        <ul role="listbox" aria-label="Spaces" className="absolute left-0 top-[calc(100%+6px)] z-[60] min-w-[260px] overflow-hidden rounded-lg border border-border bg-bg-card p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+        <ul role="listbox" aria-label={t('space.list')} className="absolute left-0 top-[calc(100%+6px)] z-[60] min-w-[260px] overflow-hidden rounded-lg border border-border bg-bg-card p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
           {options.map((o, i) => {
             const selected = o.id === current.id;
             const firstOracle = o.role === 'oracle' && options[i - 1]?.role !== 'oracle';
             return (<>
-              {firstOracle && <li role="presentation" className="mt-1 border-t border-border px-2.5 pb-1 pt-2 text-[11px] uppercase tracking-wide text-text-secondary">Oracles on this arra</li>}
+              {firstOracle && <li role="presentation" className="mt-1 border-t border-border px-2.5 pb-1 pt-2 text-[11px] uppercase tracking-wide text-text-secondary">{t('space.oracles')}</li>}
               <li
                 key={o.id}
                 role="option"
@@ -105,7 +106,7 @@ export function SpaceSwitcher() {
               >
                 <span className="w-3 shrink-0 text-accent">{selected ? '✓' : ''}</span>
                 <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {o.role && <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-text-secondary">{o.expired ? 'expired' : ROLE[o.role]}</span>}
+                {o.role && <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-text-secondary">{o.expired ? t('space.expired') : role[o.role]}</span>}
                 <span className="w-12 shrink-0 text-right font-mono text-[11px] text-text-secondary">{o.docs}</span>
               </li>
             </>);
