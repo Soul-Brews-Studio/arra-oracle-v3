@@ -159,6 +159,19 @@ export interface HostEvents {
   emit(topic: string, payload?: unknown): Promise<number>;
 }
 
+/** What a plugin shows in `GET /api/health` under `plugins.<name>`: a small JSON object, `status` a word of the plugin's choosing (`ok`, `degraded`, `down`; core adds `unknown`). */
+export interface HostHealthStatus { status: string; error?: string; [detail: string]: unknown }
+export interface HostHealth {
+  /**
+   * Register the plugin's health status (SDK 0.2.5, #3159; one per plugin, a second call replaces it). `fn` must be fast, side-effect free
+   * and return a JSON object of at most 4 KiB (no `status` means `ok`). Core caches the answer for 5 s, waits for a first answer at most
+   * 250 ms and reports a throw, a timeout or a bad answer as `{ status: 'unknown', error }`: it never slows or fails `/api/health`,
+   * and never changes core's own `status`. Dropped when the plugin's runtime stops (reload, uninstall, shutdown): register in `init`.
+   * Returns the unregister function.
+   */
+  contribute(fn: () => unknown | Promise<unknown>): () => void;
+}
+
 export interface HostSettings { get(key: string): HostJson | null; set(key: string, value: HostJson | null): void }
 export interface HostMenu { get(): Promise<unknown>; /** needs `host.write: ["menu"]` */ set(sections: unknown[]): Promise<unknown> }
 export interface HostPlugins { /** only a plugin named in this plugin's `depends` */ call(plugin: string, handler: string, args?: unknown): Promise<unknown> }
@@ -177,6 +190,7 @@ export interface PluginHost {
   audit?: HostAudit;
   llm?: HostLlm;
   indexing?: HostIndexing;
+  health?: HostHealth;
   events?: HostEvents;
   settings?: HostSettings;
   menu?: HostMenu;

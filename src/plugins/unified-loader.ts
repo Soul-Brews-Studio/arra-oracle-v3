@@ -9,6 +9,7 @@ import type { PluginEmbedder } from './embedder-registration.ts';
 import type { PluginVectorEngine } from './vector-engine-registration.ts';
 import { discoverUnifiedPluginManifests, warnUnified, type LoadedUnifiedPlugin } from './unified-discovery.ts';
 import { apiRoute, invoke, type LifecycleSource, type PluginCaller } from './unified-invoke.ts';
+import { dropPluginHealth } from './sdk/health.ts';
 import { announcePluginDestroyed, announcePluginLoaded, dropPluginSubscriptions } from './sdk/events.ts';
 import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts';
 import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
@@ -123,6 +124,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       const { lifecycle } = plugin.manifest;
       if (lifecycle?.destroy && !(lifecycle.init && !initialized.has(name))) await invokeLifecycle('destroy', plugin);
       if (loaded.delete(name)) await announcePluginDestroyed(name, reason);
+      dropPluginHealth(name); // its /api/health section too: the next init contributes again
       dropPluginSubscriptions(name); // what its init subscribed to goes with it; the next init subscribes again
     }
     initialized.clear();

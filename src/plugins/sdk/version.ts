@@ -18,17 +18,19 @@
  * `x-arra-engine-config` on every request (`engineHeaders`, #3143); `host.vector.connect()` stores have `queryById` (`vectorQueryById`, #3149). Core also listens to `hub:vault-changed` and `hub:knock` from a plugin named `hub`.
  * 0.2.4 `host.indexing` takes a worker's half (`indexingQueue`, #3156): `claim`, `complete`, `fail`, `prune` (they need `host.write: ["indexing"]`), `list`,
  * `depth`, `docText`; a vector document may carry its own `vector`. A plugin that runs the indexer worker in process pins `^0.2.4`.
+ * 0.2.5 `host.health.contribute(fn)` (needs `health`, #3159): a plugin adds a small status to `GET /api/health` under `plugins.<name>`, time-boxed
+ * (250 ms), cached (5 s), errors reported as `{ status: 'unknown', error }`, dropped when its runtime stops. A plugin that uses it pins `^0.2.5`.
  *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.4';
+export const SDK_VERSION = '0.2.5';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
 
 /** What a `host.needs` entry may name. A `documents` entry means all eight documents.* calls. */
 export const NEEDS = [
-  'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing',
+  'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing', 'health',
   'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve',
 ] as const;
 
