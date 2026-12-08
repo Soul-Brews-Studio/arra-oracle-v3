@@ -53,6 +53,6 @@ test("this machine's space counts read the same index", () => {
 // until Bun closed the idle connection.
 test('the counts behind /api/stats and the summary never share a worker with a scan', () => {
   for (const kind of ['documentInventory', 'spaceCounts', 'sourceCounts', 'documentStats'] as const) expect(laneFor(kind)).toBe('count');
-  for (const kind of ['dashboardConcepts', 'entityCoverage', 'exportSize'] as const) expect(laneFor(kind)).toBe('scan');
+  for (const kind of ['dashboardConcepts', 'entityCoverage', 'oracleActivity'] as const) expect(laneFor(kind)).toBe('scan');
   expect(laneFor('map3dBody')).toBe('map3d');
 });

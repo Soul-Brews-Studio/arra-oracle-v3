@@ -37,6 +37,8 @@ content while JSON keeps the full database metadata.
 The vector HTTP exporter advertises formats from
 `GET /api/v1/vector/export/formats`. The local batch exporter writes collection
 files under `collections/` and a top-level relationship export.
+The `/api/export/*` routes named below are served by the plugin `arra-export`
+(install: `maw plugin install Soul-Brews-Studio/arra-export`); core no longer has them.
 When `/api/export/run` is pointed at a legacy Oracle v2 backend with
 `oracleV2Url`, `format: "json"` writes the metadata dump and
 `format: "markdown"` writes a readable document vault file, and
@@ -44,7 +46,7 @@ When `/api/export/run` is pointed at a legacy Oracle v2 backend with
 The Tauri/React export screen uses the local backend as a proxy so a raw Oracle
 v2 server only needs `/api/collections` and `/api/documents`.
 The direct fallback download path is
-`/api/v1/export/app?collection=oracle_documents&format=markdown`.
+`/api/v1/export/app?collection=oracle_documents&format=markdown` (arra-export plugin).
 
 ## Graph Export
 
@@ -181,9 +183,9 @@ bun run export -- --url http://localhost:47778 --collection oracle_documents \
 
 The React export app is intentionally safe to use before a migration:
 
-- **Loading collections** calls `GET /api/v1/export/app/collections` on the
+- **Loading collections** calls `GET /api/v1/export/app/collections` (arra-export plugin) on the
   selected backend when the local Oracle v2 proxy is unavailable. Direct Oracle
-  v2 collection probes call `/api/v1/export/oracle-v2/collections?baseUrl=...`
+  v2 collection probes call `/api/v1/export/oracle-v2/collections?baseUrl=...` (arra-export plugin)
   through the local Tauri backend.
 - **Backend errors** display the backend `error`, `message`, or nested
   `data.message` value when one is returned; invalid JSON is reported as a
@@ -191,7 +193,7 @@ The React export app is intentionally safe to use before a migration:
 - **Empty collection lists** show a no-data state instead of enabling an export
   button against an unknown collection.
 - **Older Oracle v2 backends** that do not implement `POST
-  /api/v1/export/app/run` fall back to the direct download URL with the selected
+  /api/v1/export/app/run` (arra-export plugin) fall back to the direct download URL with the selected
   collection, format, graph, and metadata query parameters.
 
 If the UI cannot reach the backend, verify the backend URL, check CORS/proxy
