@@ -20,6 +20,7 @@ import { createDatabase } from '../db/index.ts';
 import { createVectorStoreForModel, getEmbeddingModels } from '../vector/factory.ts';
 import { runWorker, type WorkerEvent } from './worker.ts';
 import { makeUpsertVector } from './upsert-vector.ts';
+import { pruneFinishedJobs } from './jobs.ts';
 import { daemonApiPlugin, makeEventBus } from '../routes/indexer-daemon/index.ts';
 import { startLearnWatcher, type StopWatch } from './learn-watcher.ts';
 
@@ -115,11 +116,23 @@ export async function startDaemon(): Promise<void> {
     repoRoot: REPO_ROOT,
   });
 
+  // Finished jobs are kept a week, then removed: nothing deleted `done` rows before (database audit 2026-12-08).
+  const prune = () => {
+    try {
+      const gone = pruneFinishedJobs(sqlite);
+      if (gone > 0) console.log(`[arra-indexer] pruned ${gone} finished jobs`);
+    } catch (error) { console.warn('[arra-indexer] prune failed:', error); }
+  };
+  prune();
+  const pruneTimer = setInterval(prune, 60 * 60_000);
+  pruneTimer.unref?.();
+
   const shutdown = async (signal: string) => {
     console.log(`[arra-indexer] ${signal} — draining…`);
     shuttingDown = true;
     stopLearnWatcher?.();
     stopLearnWatcher = undefined;
+    clearInterval(pruneTimer);
     await app.stop();
     // Workers exit on next loop tick. Give them up to 5s of in-flight grace.
     const timeout = new Promise((resolve) => setTimeout(resolve, 5000));

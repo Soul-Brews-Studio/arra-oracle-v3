@@ -149,17 +149,27 @@ function writeAudit(action: 'approve' | 'reject', suggestion: Suggestion, reques
     when,
     requestId: request.headers.get('x-request-id'),
   }).run();
+  rejectedCache.clear();
   return { ...payload, at: new Date(when).toISOString() };
 }
 
+// The rejected ids are read from audit_log by a LIKE over the whole table, on every suggestion call: a scan of
+// 3.3 M rows before the 2026-12-08 cleanup. They are kept a minute per tenant; a new rejection drops the copy.
+const REJECTED_TTL_MS = 60_000;
+const rejectedCache = new Map<string, { at: number; ids: Set<string> }>();
+
 function rejectedSuggestionIds(tenantId: string): Set<string> {
+  const hit = rejectedCache.get(tenantId);
+  if (hit && Date.now() - hit.at < REJECTED_TTL_MS) return hit.ids;
   try {
     const rows = sqlite.query<{ what: string }, [string]>('SELECT what FROM audit_log WHERE what LIKE ?')
       .all('%"type":"memory_consolidation.reject"%');
-    return new Set(rows.flatMap((row) => {
+    const ids = new Set(rows.flatMap((row) => {
       const parsed = parseAudit(row.what);
       return parsed?.tenantId === tenantId ? [parsed.suggestionId] : [];
     }));
+    rejectedCache.set(tenantId, { at: Date.now(), ids });
+    return ids;
   } catch { return new Set(); }
 }
 

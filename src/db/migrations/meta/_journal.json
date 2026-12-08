@@ -337,6 +337,13 @@
       "when": 1796640000000,
       "tag": "0047_documents_live_origin_index",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1796726400000,
+      "tag": "0048_indexing_jobs_follow_document",
+      "breakpoints": true
     }
   ]
 }

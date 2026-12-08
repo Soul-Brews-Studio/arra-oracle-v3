@@ -174,6 +174,17 @@ export function markJobDone(conn: JobsDb, id: string, claimedAt?: number): boole
   return finish(conn, id, claimedAt, { status: 'done', error: null });
 }
 
+/** A finished job is kept this long for `arra-indexer jobs`, then removed (nothing deleted done rows before). */
+export const DONE_KEEP_MS = 7 * 24 * 60 * 60_000;
+
+/** Delete `done` jobs that finished more than `keepMs` ago; returns how many went. Called by the daemon hourly. */
+export function pruneFinishedJobs(conn: JobsDb, now = Date.now(), keepMs = DONE_KEEP_MS): number {
+  const gone = asDrizzle(conn).delete(indexingJobs)
+    .where(and(eq(indexingJobs.status, 'done'), lt(indexingJobs.finishedAt, now - keepMs)))
+    .returning({ id: indexingJobs.id }).all();
+  return gone.length;
+}
+
 /**
  * Preserve the row, store the error. Retry is implicit: claimNextJob picks it up
  * again after backoff until attempts hits MAX_ATTEMPTS (then it's dead).
