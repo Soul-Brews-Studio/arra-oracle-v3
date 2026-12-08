@@ -1,6 +1,5 @@
 import type { ElysiaSwaggerConfig } from '@elysiajs/swagger';
 import pkg from '../../package.json' with { type: 'json' };
-import { documentMemoryOpenApi } from './memory.ts';
 
 export const OPENAPI_INTERNAL_SPEC_PATH = '/api/docs/__raw.json';
 
@@ -16,7 +15,6 @@ const TAGS: Record<string, string> = {
   indexer: 'Indexer scans, jobs, and configuration.',
   knowledge: 'Learnings, inbox, handoffs, and research notes.',
   mcp: 'MCP transport and tool discovery.',
-  memory: 'Persisted memory save and recall.',
   menu: 'Navigation menu registry.',
   metrics: 'Prometheus-compatible service metrics.',
   plugins: 'Plugin registries and toggles.',
@@ -91,7 +89,6 @@ export function documentOpenApiSpec(raw: Spec, routes: RouteLike[] = []): Spec {
       if (op) completeOperation(op, method, path, spec.components);
     }
   }
-  documentMemoryOpenApi(spec);
   spec.tags = mergeTags(spec.tags, spec.paths);
   return spec;
 }

@@ -41,6 +41,9 @@ describe('MOVED table', () => {
     expect(served('/api/thread', '/api/threads')).toBe(false);
     expect(served('/api/*', '/api/threads')).toBe(true);
     expect(served('/api', '/api/threads')).toBe(false);
+    // a listed path with a :param (#3142): core's /api/session/stats is not the moved /api/session/:id/summary
+    expect(served('/api/session/stats', '/api/session/:id/summary')).toBe(false);
+    expect(served('/api/session/:id/summary', '/api/session/:id/summary')).toBe(true);
   });
 
   const entries = Object.entries(MOVED);

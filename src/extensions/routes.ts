@@ -7,10 +7,8 @@ import conceptsRoutes from './concepts/routes.ts';
 import dashboardRoutes from './dashboard/routes.ts';
 import indexerRoutes from './indexer/routes.ts';
 import knowledgeRoutes from './knowledge/routes.ts';
-import memoryRoutes from './memory/routes.ts';
 import oldStudioCompatRoutes from './old-studio-compat/routes.ts';
 import researchRoutes from './research/routes.ts';
-import sessionsRoutes from './sessions/routes.ts';
 import supersedeRoutes from './supersede/routes.ts';
 import tracesRoutes from './traces/routes.ts';
 import vaultRoutes from './vault/routes.ts';
@@ -22,10 +20,8 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'dashboard': dashboardRoutes,
   'indexer': indexerRoutes,
   'knowledge': knowledgeRoutes,
-  'memory': memoryRoutes,
   'old-studio-compat': oldStudioCompatRoutes,
   'research': researchRoutes,
-  'sessions': sessionsRoutes,
   'supersede': supersedeRoutes,
   'traces': tracesRoutes,
   'vault': vaultRoutes,

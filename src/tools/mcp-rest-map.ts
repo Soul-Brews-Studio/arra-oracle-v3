@@ -131,10 +131,10 @@ const mcpRestMapEntries = [
   ] },
   { name: 'oracle_handoff', remoteable: true, method: 'POST', path: '/api/handoff', body: 'args' },
   { name: 'oracle_inbox', remoteable: true, method: 'GET', path: '/api/inbox', query: pagingQuery },
-  // The session corpus routes landed in #3020 under /api/lens/*. They are remoteable: proxying
-  // them queries the REMOTE host's corpus, which is the correct reading of "ask that Oracle what
-  // was said there" — the corpus is per-machine, so a local-only entry would make the tool
-  // useless against a remote Oracle rather than safer.
+  // The session corpus routes (#3020) and the summary route (#3018) are served by the `sessions` plugin (#3142), not by core. The entries
+  // stay: workers/mcp builds its tools from this map (data, not code), and the paths are the URLs the plugin serves. They are remoteable:
+  // proxying them queries the REMOTE host's corpus ("ask that Oracle what was said there"), which is why a local-only entry would be
+  // useless. A remote core without the plugin answers them with the 404 moved-to-plugin hint.
   { name: 'oracle_session_list', remoteable: true, method: 'GET', path: '/api/lens/sessions', query: sessionListQuery },
   { name: 'oracle_session_get', remoteable: true, method: 'GET', path: '/api/lens/sessions/:sessionId', pathParams: ['sessionId'], query: sessionGetQuery },
   { name: 'oracle_session_search', remoteable: true, method: 'GET', path: '/api/lens/search', query: sessionSearchQuery },

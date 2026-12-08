@@ -1,5 +1,10 @@
 # Memory pipeline diagram
 
+> **Moved (#3149, 2026-12-08).** The memory routes (`/api/memory/*`), the store, the review and the sleep workers are the plugin `memory-tiers`
+> (`Soul-Brews-Studio/arra-memory-tiers`); the `src/routes/memory/` and `src/workers/` anchors below name files that were removed from core in the commit after
+> `dafb9d19` (`git show dafb9d19:src/routes/memory/fanout.ts`). The scoring stayed: `src/search/memory-confidence.ts` and `src/search/memory-rerank-config.ts`.
+> The worker's status is the plugin's `GET /api/memory/worker` (core's `/api/health` no longer carries `memory.consolidationWorker`).
+
 This is the operational flow for the Oracle memory layer on `alpha`: writes land
 in SQLite/FTS/vector stores, background consolidation creates supersede links,
 reads rank by confidence without LLM calls, and `asOf` reads use bi-temporal
@@ -77,7 +82,7 @@ rankingScore = normalizedRrf * (1 - confidenceWeight)
              + confidence.score * confidenceWeight
 ```
 
-`src/routes/memory/rerank-config.ts` exposes the effective configuration; health
+`src/search/memory-rerank-config.ts` exposes the effective configuration; health
 reports it as `memory.fanoutReranking`. Confidence uses match score, freshness,
 provenance, and usage heat. The read path remains LLM-free.
 

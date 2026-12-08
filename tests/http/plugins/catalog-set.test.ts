@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
+import { BUILTIN_PLUGINS } from '@/catalog/builtin.ts';
 import { configureInstalledPlugins } from '@/catalog/installed.ts';
 import { PLUGIN_STATE_SETTING } from '@/catalog/state.ts';
 import { setSetting } from '@/db/index.ts';
@@ -46,17 +47,17 @@ beforeEach(() => {
 });
 afterAll(() => { setSetting(PLUGIN_STATE_SETTING, null); configureInstalledPlugins([]); rmSync(tmp, { recursive: true }); });
 
-test('off takes the plugin\'s tab out of the header at once; on brings it back', async () => {
-  expect(drawn()).toContain('/memory');
-  const off = await post('memory-tiers', { enabled: false });
+test('off takes the plugin\'s tab out of the header at once; on brings it back (pulse: a page-only built-in, no server parts; memory-tiers left this list when it got its extensions)', async () => {
+  expect(drawn()).toContain('/pulse');
+  const off = await post('pulse', { enabled: false });
   expect(off.status).toBe(200);
-  expect(off.json).toMatchObject({ ok: true, plugin: { name: 'memory-tiers', enabled: false, why: 'turned off' }, alsoOff: [], reloaded: false });
+  expect(off.json).toMatchObject({ ok: true, plugin: { name: 'pulse', enabled: false, why: 'turned off' }, alsoOff: [], reloaded: false });
   expect(off.json.restart).toBeUndefined();
-  expect(drawn()).not.toContain('/memory');
-  const editorRow = readNav().rows.flatMap((s) => s.rows).find((r) => r.id === 'memory-tiers:/memory');
+  expect(drawn()).not.toContain('/pulse');
+  const editorRow = readNav().rows.flatMap((s) => s.rows).find((r) => r.id === 'pulse:/pulse');
   expect(editorRow?.marks).toContain('off');
-  expect((await post('memory-tiers', { enabled: true })).json.plugin.enabled).toBe(true);
-  expect(drawn()).toContain('/memory');
+  expect((await post('pulse', { enabled: true })).json.plugin.enabled).toBe(true);
+  expect(drawn()).toContain('/pulse');
 });
 
 test('a required plugin cannot be turned off, and nothing is saved', async () => {
@@ -76,9 +77,13 @@ test('an installed plugin turned off takes what needs it along, and its runtime 
 });
 
 test('a built-in plugin with server parts says they follow at the next restart', async () => {
-  const res = await post('sessions', { enabled: false });
-  expect(res.json).toMatchObject({ plugin: { enabled: false, restartToApply: true }, restart: 'its routes and jobs follow at the next restart', reloaded: false });
-  expect(reloads).toBe(0);
+  // No shipped non-required built-in has server parts since the sessions plugin split (#3142): add one for the test.
+  BUILTIN_PLUGINS.push({ name: 'zz-server-part', what: 'a built-in with a server part', tier: 'standard', extensions: ['zz-server-part'] });
+  try {
+    const res = await post('zz-server-part', { enabled: false });
+    expect(res.json).toMatchObject({ plugin: { enabled: false, restartToApply: true }, restart: 'its routes and jobs follow at the next restart', reloaded: false });
+    expect(reloads).toBe(0);
+  } finally { BUILTIN_PLUGINS.pop(); }
 });
 
 test('settings are checked against the plugin\'s fields; null goes back to the default', async () => {

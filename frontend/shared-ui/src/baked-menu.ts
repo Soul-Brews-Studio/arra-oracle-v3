@@ -108,14 +108,6 @@ const baked: BakedMenu = {
     "studio": "studio.buildwithoracle.com"
   },
   {
-    "path": "/sessions",
-    "label": "Sessions",
-    "group": "tools",
-    "order": 130,
-    "source": "api",
-    "studio": "studio.buildwithoracle.com"
-  },
-  {
     "path": "/plugins",
     "label": "Plugins",
     "group": "tools",
