@@ -234,14 +234,8 @@ async function main() {
       const { runInstallCli } = await import("./commands/plugins-install.ts");
       process.exit(await runInstallCli(rest));
     }
-    if (sub === "search") {
-      const { pluginsSearch } = await import("./commands/plugins-provides.ts");
-      process.exit(await pluginsSearch(rest));
-    }
-    if (sub === "index") {
-      const { pluginsIndex } = await import("./commands/plugins-index.ts");
-      process.exit(await pluginsIndex(rest));
-    }
+    if (sub === "search") process.exit(await (await import("./commands/plugins-provides.ts")).pluginsSearch(rest));
+    if (sub === "index") process.exit(await (await import("./commands/plugins-index.ts")).pluginsIndex(rest));
     if (sub === "list" || sub === "ls") {
       process.exit(await pluginsList(rest));
     }
