@@ -87,6 +87,6 @@ names the tier. `boost` tiers multiply the score by 1.25.
 Lenses: /oracle-prism --preset design (User, Maintainer, Breaker, Simplifier, Integrator) · single context · 2026-12-08
 
 **Bible became Resonance** (Nat, 2026-12-08: split into Principle + Resonance, then "remove Principle"). Measured:
-all 7,938 `type=principle` rows are resonance files, so old type `principle` maps to `resonance`.
+all 7,938 `type=principle` rows are resonance files (superseded by the next paragraph).
 **Principle is back, after Resonance** (Nat, 2026-12-08). Every live `type=principle` row sits under
 `ψ/memory/resonance`, so the folder rule sends all 7,938 to Resonance and Principle starts at 0.
