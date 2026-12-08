@@ -19,9 +19,11 @@ export interface HostVectorBackend {
 type StoreLike = {
   query(text: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
   queryById?(id: string, nResults?: number): Promise<HostVectorHits>;
-  addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number> }>): Promise<void>;
+  addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number>; vector?: number[] }>): Promise<void>;
   deleteDocuments?(ids: string[]): Promise<void>;
+  ensureCollection?(): Promise<void>;
 };
+const ensured = new WeakSet<object>();
 
 let override: HostVectorBackend | null = null;
 export function setHostVectorBackend(backend: HostVectorBackend | null): void { override = backend; }
@@ -74,7 +76,11 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const hits = await store.queryById(id, limit);
       return opts?.where ? whereFilter(hits, opts.where) : hits;
     },
-    addDocuments: async (documents) => { if (!canWrite) throw refuse(); await store.addDocuments(documents); },
+    addDocuments: async (documents) => {
+      if (!canWrite) throw refuse();
+      if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
+      await store.addDocuments(documents);
+    },
     deleteDocuments: async (ids) => {
       if (!canWrite) throw refuse();
       if (!store.deleteDocuments) throw new Error('host.vector: this vector store cannot delete single documents');

@@ -34,19 +34,6 @@ module.exports = {
     },
 
     {
-      name: 'oracle-indexer',
-      cwd: ARRA_REPO,
-      script: 'bun',
-      args: 'src/indexer/daemon.ts',
-      env: {
-        INDEXER_PORT: '47779',
-      },
-      autorestart: true,
-      watch: false,
-      time: true,
-    },
-
-    {
       name: 'oracle-reranker',
       cwd: `${ARRA_REPO}/services/reranker-py`,
       script: 'uv',

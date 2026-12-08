@@ -24,7 +24,7 @@ describe('host block', () => {
 
   test('hostRefusal: none without a host block; every needs name the SDK has is accepted', () => {
     expect(hostRefusal('p', undefined, '^9.0.0')).toBeUndefined();
-    expect(hostRefusal('p', { needs: ['db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'documents', 'documents.learn', 'documents.bumpUsage', 'vector', 'entities', 'audit', 'llm', 'indexing'], write: ['db', 'menu', 'vector'] }, '^0.2.2')).toBeUndefined();
+    expect(hostRefusal('p', { needs: ['db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'documents', 'documents.learn', 'documents.bumpUsage', 'vector', 'entities', 'audit', 'llm', 'indexing'], write: ['db', 'menu', 'vector', 'indexing'] }, '^0.2.2')).toBeUndefined();
     expect(hostRefusal('p', { needs: ['documents.delete'] }, undefined)).toContain('host.documents.delete');
   });
 });

@@ -1,4 +1,4 @@
-# Plugin SDK, server half: `ctx.host` (SDK 0.2.3, #3133, #3153)
+# Plugin SDK, server half: `ctx.host` (SDK 0.2.4, #3133, #3153, #3156)
 
 The browser half is [plugin-sdk.md](plugin-sdk.md); both are numbered by `SDK_VERSION`.
 
@@ -23,11 +23,11 @@ that imports core directly still can.
 | `host.auth` | `isAuthenticated(request)`: core's own session check (`routes/auth/session.ts`): true when auth is off, the caller is local with the local bypass on, or the request carries a valid `oracle_session` cookie of the active tenant. For a plugin route core used to guard with the session (feed, settings, vault) | `routes/auth/session.ts` |
 | `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes and takes optional `{ id, sourceFile, createdBy }` (#3142, 0.2.3): the identity core's own write paths set (a session summary is id `session-summary_<session>`, file `ψ/memory/session-summaries/<session>.md`, `created_by: 'session_summary'`); with none it is `learning_<date>_<slug>` and `oracle_learn`. `sourceFile` is relative to the repo root, an id or file already taken throws `File already exists: <name>`, and the row is written under the active tenant (what `host.tenant.id()` reports; `default` when none) for every `learn`. A tool error throws. `index(file, { repoRoot? })` (#3145) is not a tool: it stores the documents of one ψ/learn Markdown file and queues their vector jobs (core's tables, which `host.db` will not let a plugin write); answers `{ ids, jobs, errors }`, refuses a file outside ψ/learn `retrieve(input)` (#3136) is not a tool: the evidence step of the old `POST /api/ask` (hybrid search with the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags); a bad `model` or `asOf` answers `{ ok: false, status: 400, error }`. | `tools/*` |
 | `host.documents.bumpUsage` | `bumpUsage(ids)`: one use each (`usage_count`, `last_accessed_at`) as a search that returned them adds, for the active tenant's existing documents; returns how many | `server/logging.ts` `bumpDocumentUsage` |
-| `host.vector` | `models()` (collection, model, adapter: never an endpoint or key), `search(query, { model?, limit?, where? })`, `embed(texts, { model?, type? })`, `connect(model?)` = a store with `query`, `queryById(id, limit?, { where? })` (0.2.3: the neighbours of a stored document, the adapter's own call, no re-embedding, read-only, same tenant as `query`), and `addDocuments`/`deleteDocuments` only with `write: ["vector"]`. An unknown `model` is an error, omitted means `bge-m3` else the first | `vector/factory.ts` |
+| `host.vector` | `models()` (collection, model, adapter: never an endpoint or key), `search(query, { model?, limit?, where? })`, `embed(texts, { model?, type? })`, `connect(model?)` = a store with `query`, `queryById(id, limit?, { where? })` (0.2.3: the neighbours of a stored document, the adapter's own call, no re-embedding, read-only, same tenant as `query`), and `addDocuments`/`deleteDocuments` only with `write: ["vector"]` (0.2.4: a document may carry its own `vector`, stored as is, and the collection is ensured before the first write). An unknown `model` is an error, omitted means `bge-m3` else the first | `vector/factory.ts` |
 | `host.entities` | `signals(ids, query, { tenant? })` = `Map` id to `{ score, matches }` over `oracle_entity_links` with the query's acronyms expanded (the fanout's call); `boost(hits, query)` = the `GET /api/vector/search` boost. The table stays core's | `search/entity-ranking.ts`, `routes/vector/entity-boost.ts` |
 | `host.audit` | `write({ what, requestId? })` = one `audit_log` row; `who` is always `plugin:<name>` (the actor goes inside `what`); `what` is a string or an object stored as JSON, at most 16 KiB; returns `{ id }` | `storage/audit-log.ts` |
 | `host.llm` | `available()`, `ask({ instruction, question, sources? }, { signal? })`: the `POST /api/ask` client (`ORACLE_ASK_LLM=1`, `ORACLE_ASK_LLM_URL`); `signal` defaults to `ctx.signal` and aborts the HTTP request. Throws when not configured | `search/llm-client.ts` `envAskClient` (moved out of `routes/ask/` by #3136; the ask plugin calls it) |
-| `host.indexing` | `enqueue(docIds, models?)` = core's `enqueueIndexJob` per document and model (default all); a missing or other-tenant document and a failed insert come back in `errors`, a pending or claimed job already there counts in `skipped`; up to 1000 ids. `host.documents.index` (#3145) stores a ψ/learn file and queues it; this is the lower call | `indexer/jobs.ts` |
+| `host.indexing` | `enqueue(docIds, models?)` = core's `enqueueIndexJob` per document and model (default all); a missing or other-tenant document and a failed insert come back in `errors`, a pending or claimed job already there counts in `skipped`; up to 1000 ids. `host.documents.index` (#3145) stores a ψ/learn file and queues it; this is the lower call. 0.2.4 (#3156) adds the worker's half, so the indexer daemon runs in process: `claim(model, limit?, leaseMs?)` (1 to 100 jobs, oldest first, each atomic; a claim older than `leaseMs`, default 10 min, is taken over), `complete(jobId, claimedAt?)`, `fail(jobId, error, claimedAt?)` (backoff and the five-attempt end are core's; `claimedAt` is the lease token: false when it was lost), `prune(keepMs?)` (done rows older than 7 days by default), which need `write: ["indexing"]`; and read-only `list({ status?, modelKey?, limit? })` (newest first), `depth(model?)` (pending + claimed per model) and `docText(docId)` (the stored original that `oracle_fts` keeps, not the file on disk that `documents.get` reads first; null when gone or another tenant's) | `indexer/jobs.ts`, `indexer/jobs-queue.ts` |
 | `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
 | `host.settings` | `get(key)`, `set(key, json)` in the `settings` table as `plugin:<name>:<key>`; `null` deletes | `db/index.ts` |
 | `host.menu` | `get()`, `set(sections)` (needs `write: ["menu"]`) = `oracle_menu`, `oracle_menu_set` | `tools/menu.ts` |
@@ -41,20 +41,20 @@ that imports core directly still can.
 
 `sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
 `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` (all eight) or one of
-`documents.search|get|list|learn|supersede|index|bumpUsage|retrieve`. `write` may name `db`, `menu` and `vector`: the members that read and
-write say so twice; a member that only writes (`audit`, `indexing`, `documents.learn|supersede|index|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
-(`plugin "x" needs host.teleport, which SDK 0.2.3 does not have`) and none of its surfaces mount. Capability names are
+`documents.search|get|list|learn|supersede|index|bumpUsage|retrieve`. `write` may name `db`, `menu`, `vector` and `indexing`: the members that read and
+write say so twice (`indexing`: `enqueue` needs only `needs`, the worker half also `write`); a member that only writes (`audit`, `documents.learn|supersede|index|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
+(`plugin "x" needs host.teleport, which SDK 0.2.4 does not have`) and none of its surfaces mount. Capability names are
 public surface: renaming one is a minor bump.
 
 ## Versioning
 
-`SDK_VERSION = '0.2.3'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
+`SDK_VERSION = '0.2.4'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
 member, need or method is a patch (0.2.1 `auth`, 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage`,
-`tenant.current()`, 0.2.3 `documents.learn` identity, `rawBody`, the engine headers, `queryById`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
+`tenant.current()`, 0.2.3 `documents.learn` identity, `rawBody`, the engine headers, `queryById`, 0.2.4 the indexing worker's half and `write: ["indexing"]`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
 pinned `^0.2.0` (federation, oracle-dig, canvas, watcher, fleet-log) keeps loading on every 0.2.x, and one that needs a
 member pins the patch that added it (`^0.2.2` for `vector`, `^0.2.1` for `auth`): an older server refuses it instead of
 running it without the member. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
-block**: one asking for a newer SDK (`^0.2.4` on 0.2.3, `^0.3.0`) is `degraded` with both numbers in
+block**: one asking for a newer SDK (`^0.2.5` on 0.2.4, `^0.3.0`) is `degraded` with both numbers in
 the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).

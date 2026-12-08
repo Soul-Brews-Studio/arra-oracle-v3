@@ -1,38 +1,26 @@
 import { describe, expect, it } from 'bun:test';
 import Database from 'bun:sqlite';
-import { dispatch, type CliDeps } from '@/indexer/arra-indexer.ts';
-
-const MIGRATION_SQL = `
-CREATE TABLE indexing_jobs (
-  id TEXT PRIMARY KEY,
-  doc_id TEXT NOT NULL,
-  model_key TEXT NOT NULL,
-  collection TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending',
-  attempts INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')*1000),
-  claimed_at INTEGER,
-  finished_at INTEGER,
-  error TEXT
-);
-`;
+import { DAEMON_MOVED, dispatch, type CliDeps } from '@/indexer/arra-indexer.ts';
 
 describe('arra-indexer daemon dispatch', () => {
-  it('starts the daemon command through injected deps', async () => {
+  it('says the daemon is the indexer-daemon plugin now and exits non-zero (#3141)', async () => {
     const db = new Database(':memory:');
-    db.exec(MIGRATION_SQL);
-    let started = false;
-    const deps: CliDeps = {
-      db,
-      models: {},
-      out: () => {},
-      err: () => {},
-      startDaemon: async () => { started = true; },
-    };
+    const err: string[] = [];
+    const out: string[] = [];
+    const deps: CliDeps = { db, models: {}, out: (s) => out.push(s), err: (s) => err.push(s) };
 
-    const code = await dispatch(['daemon'], deps);
-    expect(code).toBe(0);
-    expect(started).toBe(true);
+    expect(await dispatch(['daemon'], deps)).toBe(1);
+    expect(out).toEqual([]);
+    expect(err.join('')).toBe(DAEMON_MOVED);
+    expect(DAEMON_MOVED).toContain('maw plugin install Soul-Brews-Studio/arra-indexer-daemon');
+    expect(DAEMON_MOVED).toContain('"claim" setting to true');
+    db.close();
+  });
+
+  it('touches no job: the queue table does not even have to exist', async () => {
+    const db = new Database(':memory:'); // no indexing_jobs table: a dispatch that read the queue would throw
+    const deps: CliDeps = { db, models: {}, out: () => {}, err: () => {} };
+    expect(await dispatch(['daemon'], deps)).toBe(1);
     db.close();
   });
 });

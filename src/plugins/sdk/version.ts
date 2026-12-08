@@ -16,10 +16,12 @@
  * 0.2.3 `documents.learn` takes `{ id, sourceFile, createdBy }` and writes under the active tenant (`learnIdentity`, #3142); an `apiRoutes[]`
  * entry may say `rawBody: true` and gets `ctx.rawBody` (`rawBody`, #3140 #3146); a plugin vector engine is sent `x-arra-collection` and
  * `x-arra-engine-config` on every request (`engineHeaders`, #3143); `host.vector.connect()` stores have `queryById` (`vectorQueryById`, #3149). Core also listens to `hub:vault-changed` and `hub:knock` from a plugin named `hub`.
+ * 0.2.4 `host.indexing` takes a worker's half (`indexingQueue`, #3156): `claim`, `complete`, `fail`, `prune` (they need `host.write: ["indexing"]`), `list`,
+ * `depth`, `docText`; a vector document may carry its own `vector`. A plugin that runs the indexer worker in process pins `^0.2.4`.
  *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.3';
+export const SDK_VERSION = '0.2.4';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
@@ -31,13 +33,14 @@ export const NEEDS = [
 ] as const;
 
 /**
- * What `host.write` may name: members that read AND write, so the write is a separate word (`db`, `menu`, `vector`).
- * A member that only writes (`audit`, `indexing`, `documents.learn|supersede|bumpUsage`) is its own `needs` name.
+ * What `host.write` may name: members that read AND write, so the write is a separate word (`db`, `menu`, `vector`, `indexing`).
+ * A member that only writes (`audit`, `documents.learn|supersede|bumpUsage`) is its own `needs` name. `indexing` is both:
+ * `enqueue` needs only `needs`, the worker half (`claim`, `complete`, `fail`, `prune`) also needs the write.
  */
-export const WRITES = ['db', 'menu', 'vector'] as const;
+export const WRITES = ['db', 'menu', 'vector', 'indexing'] as const;
 
 /** Everything `host.sdk.has()` answers yes to, and what GET /api/plugins/sdk lists. */
-export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById'];
+export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue'];
 
 export type HostNeed = typeof NEEDS[number];
 export type HostWrite = typeof WRITES[number];
