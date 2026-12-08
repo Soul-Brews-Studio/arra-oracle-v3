@@ -8,6 +8,7 @@ import { chainSearchToolDef, handleChainSearch } from './chain-search.ts';
 import { searchToolDef, handleSearch } from './search.ts';
 import { readToolDef, handleRead } from './read.ts';
 import { learnToolDef, handleLearn } from './learn.ts';
+import { announceLearned } from '../plugins/sdk/documents.ts';
 import { listToolDef, handleList } from './list.ts';
 import { statsToolDef, handleStats } from './stats.ts';
 import { conceptsToolDef, handleConcepts } from './concepts.ts';
@@ -67,7 +68,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch),
   ctxTool(chainSearchToolDef, 'search', false, 'handleChainSearch', handleChainSearch),
   ctxTool(readToolDef, 'search', true, 'handleRead', handleRead),
-  ctxTool(learnToolDef, 'knowledge', false, 'handleLearn', handleLearn),
+  ctxTool(learnToolDef, 'knowledge', false, 'handleLearn', async (ctx, input: { pattern?: string; source?: string; project?: string }) => { const response = await handleLearn(ctx, input as never); announceLearned(response, input ?? {}); return response; }), // announces core:document-learned (#3133)
   ctxTool(listToolDef, 'search', true, 'handleList', handleList),
   ctxTool(statsToolDef, 'knowledge', true, 'handleStats', handleStats),
   ctxTool(conceptsToolDef, 'search', true, 'handleConcepts', handleConcepts),

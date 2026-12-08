@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { db, learnLog, oracleDocuments, sqlite } from '@/db/index.ts';
 import { currentTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
+import { announceCoreEvent } from '@/plugins/sdk/events.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
@@ -155,6 +156,7 @@ export function createLearning(body: LearnCreateBody) {
     createdAt: now,
     project: body.project?.toLowerCase() ?? null,
   }).run();
+  announceCoreEvent('core:document-learned', { id: identity.id, file: identity.sourceFile, pattern, source: body.source, project: body.project }); // host.events (#3133)
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
 }
 export function updateLearning(id: string, body: LearnUpdateBody) {

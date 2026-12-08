@@ -12,6 +12,7 @@ import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRun
 import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
 import { startUnifiedPluginServers } from './plugins/unified-server.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
+import { syncPluginVectorEngines } from './plugins/vector-engine-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
 import { closeCachedVectorStores } from './vector/factory.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
@@ -175,11 +176,12 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
 
   const pluginWarn = (message: string) => console.warn(message);
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders });
+  const onVectorEngines = (engines: Parameters<typeof syncPluginVectorEngines>[0]) => { syncPluginVectorEngines(engines, { warn: pluginWarn }); }; // vectorEngines[] -> the vector factory's registry
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 

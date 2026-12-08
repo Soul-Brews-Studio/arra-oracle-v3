@@ -17,6 +17,7 @@
 //   POST   /api/plugins/indexes/action   indexes-action.ts
 //   PUT    /api/plugins/indexes/default  indexes-default.ts
 //   POST   /api/plugins/install          install.ts
+//   GET    /api/plugins/sdk              sdk.ts
 //   POST   /api/plugins/uninstall        uninstall.ts
 import { Elysia } from 'elysia';
 import type { RouteOptions } from '../route.ts';
@@ -33,10 +34,11 @@ import r9 from './indexes-list.ts';
 import r10 from './indexes-remove.ts';
 import r11 from './install.ts';
 import r12 from './registry.ts';
-import r13 from './state.ts';
-import r14 from './toggle.ts';
-import r15 from './ui-file.ts';
-import r16 from './uninstall.ts';
+import r13 from './sdk.ts';
+import r14 from './state.ts';
+import r15 from './toggle.ts';
+import r16 from './ui-file.ts';
+import r17 from './uninstall.ts';
 
 export const ROUTES = [
   { spec: 'GET /api/plugins/available', file: 'available-list.ts' },
@@ -52,6 +54,7 @@ export const ROUTES = [
   { spec: 'DELETE /api/plugins/indexes/:name', file: 'indexes-remove.ts' },
   { spec: 'POST /api/plugins/install', file: 'install.ts' },
   { spec: 'GET /api/plugins', file: 'registry.ts' },
+  { spec: 'GET /api/plugins/sdk', file: 'sdk.ts' },
   { spec: 'PATCH /api/plugins/:name/state', file: 'state.ts' },
   { spec: 'POST /api/plugins/:name/toggle', file: 'toggle.ts' },
   { spec: 'GET /api/plugins/:name/ui/:file', file: 'ui-file.ts' },
@@ -59,7 +62,7 @@ export const ROUTES = [
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -80,7 +83,8 @@ export function createRoutes(options = {} as Options) {
     .use(r13.with(options))
     .use(r14.with(options))
     .use(r15.with(options))
-    .use(r16.with(options));
+    .use(r16.with(options))
+    .use(r17.with(options));
 }
 
 export default new Elysia()
@@ -100,4 +104,5 @@ export default new Elysia()
   .use(r13)
   .use(r14)
   .use(r15)
-  .use(r16);
+  .use(r16)
+  .use(r17);
