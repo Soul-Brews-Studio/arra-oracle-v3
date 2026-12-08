@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
 import { Pulse } from '../pages/Pulse';
-import { Sessions } from '../pages/Sessions';
 import { Hub } from '../pages/Hub';
 import { MemoryDashboard } from '../pages/memory/MemoryDashboard';
 import { MemoryConsolidation } from '../pages/memory/MemoryConsolidation';
@@ -17,8 +16,6 @@ import { PluginGate } from './PluginGate';
  */
 export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactNode }> = [
   { plugin: 'pulse', path: 'pulse', element: <Pulse /> },
-  { plugin: 'sessions', path: 'sessions', element: <Sessions /> },
-  { plugin: 'sessions', path: 'sessions/:id', element: <Sessions /> },
   { plugin: 'hub', path: 'hub', element: <Hub /> },
   { plugin: 'memory-tiers', path: 'memory', element: <MemoryDashboard /> },
   { plugin: 'memory-tiers', path: 'memory/consolidation', element: <MemoryConsolidation /> },

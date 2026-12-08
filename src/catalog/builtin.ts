@@ -54,9 +54,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
-  { name: 'sessions', what: 'Claude and Codex sessions on this machine', tier: 'standard', extensions: ['sessions'],
-    pages: [{ path: '/sessions', react: 'Sessions' }],
-    menu: [{ section: 'history', label: 'Sessions', path: '/sessions', order: 20 }] },
   { name: 'hub', what: 'The fleet hub: status, topology and the other oracles', tier: 'standard',
     pages: [{ path: '/hub', react: 'Hub' }],
     // Hub's own tabs are menu tabs (2026-12-07): the page used to draw them into the header tray itself, so a second

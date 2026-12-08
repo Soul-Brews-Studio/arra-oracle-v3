@@ -37,6 +37,9 @@ The entry uses Cloudflare `McpAgent` and Durable Object session state. At init,
 registers only REST-proxyable tools. The Worker must not import the Bun-side
 `src/tools/mcp-manifest.ts`, DB modules, or vector adapters.
 
+The four session tools need the `sessions` plugin on the server the Worker points at: their map entries stay in `src/tools/mcp-rest-map.ts`
+(the Worker reads that table, not an installed plugin), and a backend without the plugin answers their paths with the 404 moved-to-plugin hint.
+
 The deployed Worker exposes `/mcp` only via `OracleMCP.serve('/mcp')`; it does
 not ship a plain `/health` route. `/mcp` expects MCP protocol messages, so use
 MCP Inspector, `mcp-remote`, or a remote-capable client instead of browser
