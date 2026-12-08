@@ -14,14 +14,14 @@
  * is a pure-vector operation — no FTS fallback makes sense).
  */
 
-import { Elysia } from 'elysia';
-import { handleSearch } from '../../server/handlers.ts';
-import { getEmbeddingModels } from '../../vector/factory.ts';
+import { handleSearch } from '@/server/handlers.ts';
+import { getEmbeddingModels } from '@/vector/factory.ts';
 import { computeAgreement, type ByModel } from './agreement.ts';
 import { CompareQuery } from './model.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { VECTOR_URL } from '../../config.ts';
-import type { SearchResult } from '../../server/types.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { VECTOR_URL } from '@/config.ts';
+import type { SearchResult } from '@/server/types.ts';
+import { route } from '../route.ts';
 
 const proxy = createVectorProxy(VECTOR_URL);
 
@@ -37,8 +37,7 @@ function sanitize(q: string): string {
     .trim();
 }
 
-export const compareEndpoint = new Elysia().get(
-  '/compare',
+export default route('GET /api/compare', (app, path) => app.get(path,
   async ({ query, set }) => {
     const q = query.q;
     if (!q) {
@@ -133,4 +132,4 @@ export const compareEndpoint = new Elysia().get(
       summary: 'Fan out search across models + pre-computed agreement metrics',
     },
   },
-);
+));

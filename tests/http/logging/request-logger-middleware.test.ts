@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import {
   createRequestLoggingMiddleware,
   type StructuredRequestLogEntry,
-} from '../../../src/middleware/request-logger.ts';
+} from '@/middleware/request-logger.ts';
 
 async function waitForLog(logs: StructuredRequestLogEntry[]) {
   const deadline = Date.now() + 500;

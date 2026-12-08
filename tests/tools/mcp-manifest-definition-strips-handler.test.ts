@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mcpToolByName, toMcpToolDefinition } from '../../src/tools/mcp-manifest.ts';
+import { mcpToolByName, toMcpToolDefinition } from '@/tools/mcp-manifest.ts';
 
 test('MCP manifest definitions omit runtime handlers', () => {
   const tool = mcpToolByName.get('oracle_search')!;

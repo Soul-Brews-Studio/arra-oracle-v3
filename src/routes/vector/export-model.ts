@@ -1,0 +1,124 @@
+/**
+ * What the /api/vector/export routes share: collection resolution, the progress stream, store cleanup.
+ */
+
+import { COLLECTION_NAME } from '@/const.ts';
+import type { VectorCollectionConfig, VectorServerConfig } from '@/vector/config.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
+import { activeConfig, resolveCollection as resolveConfigCollection } from './config-api-utils.ts';
+
+export interface VectorExportDeps {
+  getStore?: (collection?: string) => VectorStoreAdapter;
+  getModels?: () => Record<string, unknown>;
+  getConfig?: () => VectorServerConfig;
+}
+
+const DEFAULT_COLLECTION = 'bge-m3';
+export const DEFAULT_EXPORT_LIMIT = 50_000;
+const encoder = new TextEncoder();
+
+export type GetStore = NonNullable<VectorExportDeps['getStore']>;
+type CollectionSelection = { storeKey: string; filename: string };
+
+function progressEvent(event: string, payload: Record<string, unknown>): Uint8Array {
+  return encoder.encode(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+}
+
+export function progressStream(getStore: GetStore, collection: string): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    async start(controller) {
+      let store: VectorStoreAdapter | undefined;
+      try {
+        store = getStore(collection);
+        await store.connect();
+        await store.ensureCollection();
+        if (!store.getAllEmbeddings) {
+          controller.enqueue(progressEvent('error', { error: 'Vector export is not supported' }));
+          return;
+        }
+        const stats = await store.getStats().catch(() => ({ count: 0 }));
+        const limit = stats.count > 0 ? stats.count : DEFAULT_EXPORT_LIMIT;
+        controller.enqueue(progressEvent('progress', { status: 'starting', processed: 0, total: stats.count }));
+        const dump = await store.getAllEmbeddings(limit);
+        const total = dump.ids.length;
+        const step = Math.max(1, Math.ceil(total / 20));
+        for (let processed = 0; processed < total;) {
+          processed = Math.min(total, processed + step);
+          controller.enqueue(progressEvent('progress', { status: 'exporting', processed, total }));
+        }
+        controller.enqueue(progressEvent('complete', { status: 'completed', processed: total, total }));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        controller.enqueue(progressEvent('error', { error: 'Vector export progress failed', message }));
+      } finally {
+        await closeStore(store);
+        controller.close();
+      }
+    },
+  });
+}
+
+export async function closeStore(store?: Pick<VectorStoreAdapter, 'close'>): Promise<void> {
+  await store?.close?.().catch(() => {});
+}
+
+function modelCollectionName(model: unknown): string | null {
+  return typeof model === 'object'
+    && model !== null
+    && 'collection' in model
+    && typeof model.collection === 'string'
+    ? model.collection
+    : null;
+}
+
+function isPrimaryCollection(collection: VectorCollectionConfig): boolean {
+  return collection.primary === true;
+}
+
+function isLegacyCollectionAliasTarget(collection: string | null | undefined): boolean {
+  return typeof collection === 'string' && collection.startsWith(`${COLLECTION_NAME}_`);
+}
+
+function preferredConfigCollection(config: VectorServerConfig): [string, VectorCollectionConfig] | null {
+  const entries = Object.entries(config.collections);
+  return entries.find(([, collection]) => isPrimaryCollection(collection)) ?? entries[0] ?? null;
+}
+
+function preferredModelKey(models: Record<string, unknown>): string | null {
+  return DEFAULT_COLLECTION in models ? DEFAULT_COLLECTION : Object.keys(models)[0] ?? null;
+}
+
+function configForResolution(getConfig?: () => VectorServerConfig, getModels?: () => Record<string, unknown>) {
+  if (getConfig) return getConfig();
+  return getModels ? null : activeConfig().config;
+}
+
+export function resolveExportCollection(collection: string | undefined, deps: VectorExportDeps): CollectionSelection | null {
+  const resolved = (collection || DEFAULT_COLLECTION).trim() || DEFAULT_COLLECTION;
+  const config = configForResolution(deps.getConfig, deps.getModels);
+  if (config) {
+    const match = resolveConfigCollection(config, resolved);
+    if (resolved === COLLECTION_NAME) {
+      const preferred = preferredConfigCollection(config);
+      if (preferred && isLegacyCollectionAliasTarget(preferred[1].collection) && preferred[0] !== match?.[0]) {
+        return { storeKey: preferred[0], filename: resolved };
+      }
+    }
+    return match ? { storeKey: match[0], filename: resolved } : null;
+  }
+
+  const models = deps.getModels?.();
+  if (!models) return { storeKey: resolved, filename: resolved };
+  if (resolved in models) return { storeKey: resolved, filename: resolved };
+  const byCollection = Object.entries(models).find(([, model]) => modelCollectionName(model) === resolved);
+  if (byCollection) return { storeKey: byCollection[0], filename: resolved };
+  const preferred = resolved === COLLECTION_NAME ? preferredModelKey(models) : null;
+  const preferredCollection = preferred ? modelCollectionName(models[preferred]) : null;
+  return preferred && isLegacyCollectionAliasTarget(preferredCollection) ? { storeKey: preferred, filename: resolved } : null;
+}
+
+export function errorStatus(error: unknown): number {
+  const status = (error as { status?: unknown; statusCode?: unknown })?.status
+    ?? (error as { statusCode?: unknown })?.statusCode;
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 600 ? status : 500;
+}

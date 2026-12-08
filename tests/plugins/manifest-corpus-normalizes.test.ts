@@ -15,7 +15,7 @@
  * the corpus size makes that failure loud.
  */
 import { describe, expect, test } from 'bun:test';
-import { manifestSurfaces } from '../../src/plugins/unified-manifest.ts';
+import { manifestSurfaces } from '@/plugins/unified-manifest.ts';
 import { loadCorpus, manifestPaths } from './_manifest-corpus.ts';
 
 /**
@@ -35,7 +35,7 @@ describe('plugin manifest corpus', () => {
     expect(paths.every((path) => path.endsWith('plugin.json'))).toBe(true);
     // maw-plugin is the anchor maw-plugin-mcp-verb-parity.test.ts depends on;
     // if the scan ever stops reaching it, fail here rather than there.
-    expect(paths).toContain('maw-plugin/plugin.json');
+    expect(paths).toContain('tools/maw-plugin/plugin.json');
   });
 
   test('every discovered manifest survives normalizeUnifiedPluginManifest', async () => {

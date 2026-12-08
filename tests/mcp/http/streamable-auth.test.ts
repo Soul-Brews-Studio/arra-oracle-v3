@@ -3,10 +3,10 @@ import { Elysia } from 'elysia';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createApp } from '../../../src/server.ts';
-import { createMcpStreamableRoutes } from '../../../src/routes/mcp/index.ts';
-import type { ToolGroupConfig } from '../../../src/config/tool-groups.ts';
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import { createApp } from '@/server.ts';
+import mcpStreamableRoute from '@/routes/mcp/streamable.ts';
+import type { ToolGroupConfig } from '@/config/tool-groups.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 const originalEnv = {
   ORACLE_HTTP_URL: process.env.ORACLE_HTTP_URL,
@@ -145,7 +145,7 @@ describe('Streamable HTTP MCP bearer auth', () => {
 });
 
 function mcpApp(env: Record<string, string>, options: { toolGroups?: ToolGroupConfig; readOnly?: boolean } = {}) {
-  return new Elysia().use(createMcpStreamableRoutes({ env, enableJsonResponse: true, ...options }));
+  return new Elysia().use(mcpStreamableRoute.with({ env, enableJsonResponse: true, ...options }));
 }
 
 async function initialize(app: Elysia, token: string): Promise<string> {

@@ -21,13 +21,13 @@ test.describe('Frontend pages render and interact through the Vite proxy', () =>
     await openFrontendPage(page, '/menu', 'Menu catalog');
     await openFrontendPage(page, '/plugins', 'Unified plugin surfaces');
     await openFrontendPage(page, '/vector', 'Vector dashboard');
-    await openFrontendPage(page, '/mcp', 'Tool browser');
+    await openFrontendPage(page, '/tools/mcp', 'Tool browser');
   });
 
   test('renders operational and vector utility pages', async ({ page }) => {
     const pages: Array<[string, string | RegExp]> = [
       ['/status', 'Health overview'],
-      ['/metrics', 'Metrics dashboard'],
+      ['/tools/metrics', 'Metrics dashboard'],
       ['/storage', 'Storage backend'],
       ['/learn', 'Learn entries'],
       ['/canvas/plugins', 'Canvas plugin registry'],

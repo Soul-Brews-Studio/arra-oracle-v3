@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { mergeFanoutResults, queryFanout } from '../../src/vector/fanout-query.ts';
-import type { SearchResult } from '../../src/server/types.ts';
+import { mergeFanoutResults, queryFanout } from '@/vector/fanout-query.ts';
+import type { SearchResult } from '@/server/types.ts';
 
 const result = (id: string, score: number, model: string): SearchResult => ({
   id,

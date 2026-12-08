@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { seedUnifiedPluginMenuItems } from '../../../src/plugins/unified-loader.ts';
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+import { seedUnifiedPluginMenuItems } from '@/plugins/unified-loader.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
 import { deleteMenuPath, fetchMenuItems } from './unified-plugin-fixture.ts';
 
 const pluginPath = '/unified-update-demo';

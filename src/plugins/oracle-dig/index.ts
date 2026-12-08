@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { CreateTraceInput } from '../../trace/types.ts';
+import type { CreateTraceInput } from '@/trace/types.ts';
 import { getFinding } from './get.ts';
 import { listFindings } from './list.ts';
 import { oracleSessions, type OracleSessionsOptions, type OracleSessionsResult } from './sessions.ts';

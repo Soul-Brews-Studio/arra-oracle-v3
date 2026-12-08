@@ -3,8 +3,8 @@ import {
   createStorageBackend,
   registerStorageBackend,
   resetStorageBackendsForTests,
-} from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+} from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 afterEach(() => resetStorageBackendsForTests());
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { canvasPluginsCommand } from '../../../src/cli/commands/canvas-plugins.ts';
+import { canvasPluginsCommand } from '@/cli/commands/canvas-plugins.ts';
 
 const originalLog = console.log;
 const originalError = console.error;

@@ -1,5 +1,5 @@
 import { runBench } from './harness.ts';
-import { mcpToolByName } from '../src/tools/mcp-manifest.ts';
+import { mcpToolByName } from '@/tools/mcp-manifest.ts';
 
 const runtime = {
   version: 'bench',

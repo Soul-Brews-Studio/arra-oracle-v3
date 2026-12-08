@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { getSetting, resetDefaultDatabaseForTests, setSetting } from '../../src/db/index.ts';
+import { getSetting, resetDefaultDatabaseForTests, setSetting } from '@/db/index.ts';
 
 let tempDir = '';
 const savedDataDir = process.env.ORACLE_DATA_DIR;

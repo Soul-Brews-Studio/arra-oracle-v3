@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { db, menuItems } from '../../../src/db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import { clearMenuRows, createMenuApp, insertMenuRow, requestJson } from './_helpers.ts';
 
 type MenuResponse = {

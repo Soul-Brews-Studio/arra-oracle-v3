@@ -1,10 +1,10 @@
 import { asc, isNull } from 'drizzle-orm';
-import { db, menuItems } from '../../db/index.ts';
-import { getFrontendMenuItems } from '../../menu/index.ts';
+import { db, menuItems } from '@/db/index.ts';
+import { getFrontendMenuItems } from '@/menu/index.ts';
 import { getPluginMenuItems } from '../plugins/model.ts';
 import type { MenuExtras } from './menu.ts';
 import type { MenuItem, MenuMeta, Scope } from './model.ts';
-import { menuVisibleWhere } from '../../menu/tenant.ts';
+import { menuVisibleWhere } from '@/menu/tenant.ts';
 
 export const API_TO_STUDIO: ReadonlyArray<readonly [string, string]> = [
   ['/api/supersede', '/superseded'],

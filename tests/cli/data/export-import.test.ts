@@ -9,7 +9,7 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 
 async function openDataDb(dbPath: string) {
-  const mod = await import("../../../src/db/index.ts");
+  const mod = await import("@/db/index.ts");
   const connection = mod.createDatabase(dbPath);
   return { connection, oracleDocuments: mod.oracleDocuments };
 }
@@ -58,12 +58,12 @@ describe("data export/import CLI", () => {
     process.env.ORACLE_DATA_DIR = root;
     process.env.ORACLE_DB_PATH = dbPath;
     env = { HOME: join(root, "home"), ORACLE_DATA_DIR: root, ORACLE_DB_PATH: dbPath };
-    const mod = await import("../../../src/db/index.ts");
+    const mod = await import("@/db/index.ts");
     mod.resetDefaultDatabaseForTests(dbPath);
   });
 
   afterEach(async () => {
-    const mod = await import("../../../src/db/index.ts");
+    const mod = await import("@/db/index.ts");
     if (savedDataDir === undefined) delete process.env.ORACLE_DATA_DIR;
     else process.env.ORACLE_DATA_DIR = savedDataDir;
     if (savedDbPath === undefined) delete process.env.ORACLE_DB_PATH;

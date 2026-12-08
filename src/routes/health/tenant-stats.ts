@@ -1,35 +1,33 @@
-import { count, eq, sql } from 'drizzle-orm';
-import { db, indexingStatus, oracleDocuments } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { eq, gt, lt, or, sql } from 'drizzle-orm';
+import { db, indexingStatus, oracleDocuments } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
-export function tenantStats() {
-  const tenantId = currentTenantId();
-  if (!tenantId) return null;
+/**
+ * True when this DB also hosts other oracles' rows (tenants joined this arra). Two range seeks on idx_documents_tenant:
+ * `tenant_id != 'default'` can use no index, so on a one-tenant DB it read all 524k index entries to answer no.
+ */
+export function hostsOtherTenants(): boolean {
+  return Boolean(db.select({ one: sql<number>`1` }).from(oracleDocuments)
+    .where(or(lt(oracleDocuments.tenantId, 'default'), gt(oracleDocuments.tenantId, 'default'))).limit(1).get());
+}
 
-  const projectScope = eq(oracleDocuments.tenantId, tenantId);
-  const total = db.select({ count: count() })
-    .from(oracleDocuments)
-    .where(projectScope)
-    .get()?.count ?? 0;
+/**
+ * The tenant a stats read counts: the caller's, else `default` once other tenants share the DB. Without the default
+ * case the no-tenant read summed every hosted oracle (327,888 vs 2,630, #3110).
+ */
+export function statsTenant(): string | null {
+  return currentTenantId() ?? (hostsOtherTenants() ? 'default' : null);
+}
 
-  const byTypeRows = db.select({ type: oracleDocuments.type, count: count() })
-    .from(oracleDocuments)
-    .where(projectScope)
-    .groupBy(oracleDocuments.type)
-    .all();
-
-  const last = db.select({ lastIndexed: sql<number | null>`max(${oracleDocuments.indexedAt})` })
-    .from(oracleDocuments)
-    .where(projectScope)
-    .get()?.lastIndexed ?? null;
-
-  const indexing = db.select().from(indexingStatus).where(eq(indexingStatus.id, 1)).get();
-  return {
-    total,
-    total_docs: total,
-    by_type: Object.fromEntries(byTypeRows.map((row) => [row.type, row.count])),
-    last_indexed: last ? new Date(last).toISOString() : null,
-    indexing: Boolean(indexing?.isIndexing),
-    tenant: { id: tenantId, scope: 'tenant_id' },
-  };
+/**
+ * Whether an index run is going on: one row by primary key, cheap enough for the server thread. The document
+ * counts that used to sit beside it here now run on the count worker (src/db/cached-inventory.ts).
+ */
+export function isIndexingNow(): boolean {
+  try {
+    return Boolean(db.select({ isIndexing: indexingStatus.isIndexing }).from(indexingStatus)
+      .where(eq(indexingStatus.id, 1)).get()?.isIndexing);
+  } catch {
+    return false; // a database from before indexing_status existed
+  }
 }

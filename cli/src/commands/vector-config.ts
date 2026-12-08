@@ -1,5 +1,6 @@
 import { emit } from "./_output.ts";
 import { sessionFetch } from "./session-api.ts";
+import { vectorEmbeddersCommand } from "./vector-embedders.ts";
 
 const ENDPOINT = "/api/v1/vector/config";
 
@@ -12,6 +13,7 @@ type CollectionEntry = {
   service?: string;
   endpoint?: string;
   primary?: boolean;
+  embedderService?: string;
 };
 type VectorPayload = {
   source: "file" | "defaults";
@@ -22,7 +24,7 @@ type VectorPayload = {
 type UpdatePayload = Partial<CollectionEntry>;
 
 const HELP = `arra-cli vector-config <subcommand>\n
-Subcommands:\n  list                                      list known vector collections\n  get <collection-key-or-name>              show config for one collection\n  stats [<collection-key-or-name>]          show doc count for collections\n  set <collection> <field> <value>          set model|provider|adapter|enabled|service|endpoint\n  set <collection> [--model <name>] [--provider <name>] [--adapter <name>] [--enabled <true|false>]\n  switch <adapter> [--enabled <true|false>]    set all collection adapters\n  add <name> --model <name> [--collection <name>] [--adapter <name>] [--primary]\n  remove <collection> [--yes]               remove a collection config\n  set-primary <collection>                  mark collection as primary\n  reload                                    reload server vector config cache\n  test <collection-key-or-name>             probe adapter for one collection\n
+Subcommands:\n  list                                      list known vector collections\n  get <collection-key-or-name>              show config for one collection\n  stats [<collection-key-or-name>]          show doc count for collections\n  set <collection> <field> <value>          set model|provider|adapter|enabled|service|endpoint\n  set <collection> [--model <name>] [--provider <name>] [--adapter <name>] [--enabled <true|false>]\n  switch <adapter> [--enabled <true|false>]    set all collection adapters\n  add <name> --model <name> [--collection <name>] [--adapter <name>] [--primary]\n  remove <collection> [--yes]               remove a collection config\n  set-primary <collection>                  mark collection as primary\n  reload                                    reload server vector config cache\n  test <collection-key-or-name>             probe adapter for one collection\n  embedders list|add|test|rm                embedding services (same as: arra-cli vector embedders)\n
 Examples:\n  arra-cli vector-config list\n  arra-cli vector-config add qwen4 --model qwen4-embedding --adapter lancedb\n  arra-cli vector-config set bge-m3 enabled false\n  arra-cli vector-config set bge-m3 --adapter qdrant --provider remote\n  arra-cli vector-config switch sqlite-vec --enabled true\n  arra-cli vector-config set-primary bge-m3\n\nOutput format: default JSON; pass --json or --yml for explicit format.`;
 
 function usage(message: string): never { throw new Error(message); }
@@ -40,7 +42,7 @@ function parseBoolean(value: string | undefined): boolean {
 }
 function assignPayload(payload: UpdatePayload, field: string, value: string): void {
   if (field === "enabled") payload.enabled = parseBoolean(value);
-  else (payload as Record<string, string>)[field] = value;
+  else (payload as Record<string, string>)[field === "embedder-service" ? "embedderService" : field] = value;
 }
 
 function parseFlagPayload(args: string[], allowPrimary = false): UpdatePayload {
@@ -51,7 +53,7 @@ function parseFlagPayload(args: string[], allowPrimary = false): UpdatePayload {
     if (allowPrimary && arg === "--primary") { payload.primary = true; continue; }
     if (!arg.startsWith("--")) usage(`unknown field: ${arg}`);
     const field = arg.slice(2).replace(/^url$/, "endpoint");
-    if (!["collection", "model", "provider", "adapter", "enabled", "service", "endpoint"].includes(field)) usage(`unknown option: ${arg}`);
+    if (!["collection", "model", "provider", "adapter", "enabled", "service", "endpoint", "embedder-service"].includes(field)) usage(`unknown option: ${arg}`);
     const value = args[++i];
     if (!value || value.startsWith("--")) usage(`usage: ${arg} <value>`);
     assignPayload(payload, field, value);
@@ -134,7 +136,7 @@ function emitOne(payload: VectorPayload, requested: string, args: string[]) {
 async function request(path: string, method: string, args: string[], body?: unknown): Promise<number> {
   const response = await sessionFetch(path, {
     method,
-    ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) usage(`${method} ${path} failed: HTTP ${response.status} ${await parseError(response)}`);
   emit(await response.json(), args);
@@ -171,6 +173,7 @@ export async function vectorConfigCommand(args: string[]): Promise<number> {
     }
     if (sub === "set-primary" || sub === "primary") return request(`${ENDPOINT}/${encodeURIComponent(requireCollection(rest, "set-primary"))}/primary`, "POST", args);
     if (sub === "reload") { if (rest.length) usage("usage: arra-cli vector-config reload"); return request(`${ENDPOINT}/reload`, "POST", args); }
+    if (sub === "embedders") return vectorEmbeddersCommand(rest);
     if (sub === "test") return testCollection(await fetchPayload(), requireCollection(rest, "test"), args);
     console.error(`unknown vector-config subcommand: ${sub}`);
     console.error("try: arra-cli vector-config list|get|stats|set|switch|add|remove|set-primary|reload|test");

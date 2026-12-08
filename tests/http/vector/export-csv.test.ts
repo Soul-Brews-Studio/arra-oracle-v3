@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
-import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { vectorExportRoutes } from './_clusters.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 function createStore(): VectorStoreAdapter {
   return {
@@ -26,7 +26,7 @@ function createStore(): VectorStoreAdapter {
 }
 
 test('GET /api/v1/vector/export streams CSV rows with headers', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({ getStore: () => createStore() }));
+  const app = new Elysia().use(vectorExportRoutes({ getStore: () => createStore() }));
   const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
   const res = await fetcher(new Request(

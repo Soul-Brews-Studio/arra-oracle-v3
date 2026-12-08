@@ -3,8 +3,8 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createStorageBackend } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 const SCHEMA_GUARDS_MIGRATION = 1781669499599;
 let tempDir = '';

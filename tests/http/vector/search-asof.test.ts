@@ -1,9 +1,9 @@
 import { Database } from 'bun:sqlite';
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorSearchEndpoint } from '../../../src/routes/vector/search.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import vectorSearchRoute from '@/routes/vector/search.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 function temporalDb(): Database {
   const db = new Database(':memory:');
@@ -41,7 +41,7 @@ function createFetch(db: Database, queryImpl?: () => Promise<VectorQueryResult>)
     query: mock(queryImpl ?? (async () => result)),
     close: mock(async () => {}),
   };
-  const app = new Elysia({ prefix: '/api' }).use(createVectorSearchEndpoint({
+  const app = new Elysia().use(vectorSearchRoute.with({
     asOfDb: db,
     getModels: () => ({ 'bge-m3': {} }),
     getStore: () => store,

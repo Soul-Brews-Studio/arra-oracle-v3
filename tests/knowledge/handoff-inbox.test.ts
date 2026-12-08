@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { containedHandoffFile, relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '../../src/knowledge/handoff.ts';
-import { listHandoffFiles, parsePageInt } from '../../src/knowledge/inbox.ts';
+import { containedHandoffFile, relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '@/knowledge/handoff.ts';
+import { listHandoffFiles, parsePageInt } from '@/knowledge/inbox.ts';
 
 let tmp = '';
 function tempRoot() { tmp = mkdtempSync(path.join(tmpdir(), 'arra-knowledge-')); return tmp; }

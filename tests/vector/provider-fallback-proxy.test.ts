@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { EmbeddingUnavailableError } from '../../src/vector/embedding-backends.ts';
-import { resolveEmbeddingProviderType } from '../../src/vector/embedder-config.ts';
-import { createEmbeddingProvider } from '../../src/vector/embeddings.ts';
-import { createVectorProxy } from '../../src/server/vector-proxy.ts';
+import { EmbeddingUnavailableError } from '@/vector/embedding-backends.ts';
+import { resolveEmbeddingProviderType } from '@/vector/embedder-config.ts';
+import { createEmbeddingProvider } from '@/vector/embeddings.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
 import { startServer, trackEnv } from './helpers.ts';
 
 test('embedding provider fallback covers ollama, gemini, and none/FTS-only', async () => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { QueryCache, stableCacheKey } from '../../src/vector/query-cache.ts';
+import { QueryCache, stableCacheKey } from '@/vector/query-cache.ts';
 
 test('query cache returns entries before ttl and evicts after expiry', () => {
   let now = 1000;

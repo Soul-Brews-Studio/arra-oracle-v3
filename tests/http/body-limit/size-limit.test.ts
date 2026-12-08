@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createBodyLimitMiddleware, maxBodyKbFromEnv } from '../../../src/middleware/body-limit.ts';
-import { createCorrelationMiddleware } from '../../../src/middleware/correlation.ts';
+import { createBodyLimitMiddleware, maxBodyKbFromEnv } from '@/middleware/body-limit.ts';
+import { createCorrelationMiddleware } from '@/middleware/correlation.ts';
 
 function app(maxKb: number) {
   return new Elysia()

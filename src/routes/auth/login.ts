@@ -1,5 +1,4 @@
-import { Elysia } from 'elysia';
-import { getScopedSetting } from '../../db/scoped-settings.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
 import {
   SESSION_COOKIE_NAME,
   SESSION_DURATION_MS,
@@ -7,10 +6,11 @@ import {
   isLocalNetwork,
   passwordMatches,
   usablePassword,
-} from './index.ts';
+} from './session.ts';
 import { LoginBody } from './model.ts';
+import { route } from '../route.ts';
 
-export const loginRoute = new Elysia().post('/login', async ({ body, server, request, cookie, set }) => {
+export default route('POST /api/auth/login', (app, path) => app.post(path, async ({ body, server, request, cookie, set }) => {
   const password = usablePassword(body.password);
   if (!password) {
     set.status = 400;
@@ -48,4 +48,4 @@ export const loginRoute = new Elysia().post('/login', async ({ body, server, req
     menu: { group: 'hidden' },
     summary: 'Authenticate with password',
   },
-});
+}));

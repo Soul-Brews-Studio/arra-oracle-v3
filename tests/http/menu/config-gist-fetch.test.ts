@@ -7,14 +7,14 @@
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createMenuEndpoint } from '../../../src/routes/menu/menu.ts';
+import menuRoutes from '@/routes/menu/routes.gen.ts';
 import {
   fetchGistMenu,
   invalidateGistCache,
   _clearGistCache,
   _setRetryDelays,
-} from '../../../src/menu/gist.ts';
-import { _resetMenuSource } from '../../../src/menu/config.ts';
+} from '@/menu/gist.ts';
+import { _resetMenuSource } from '@/menu/config.ts';
 
 const ORIG_FETCH = globalThis.fetch;
 const ORIG_ENV_GIST = process.env.ORACLE_MENU_GIST;
@@ -153,7 +153,7 @@ describe('/api/menu/source and /api/menu/reload', () => {
   });
 
   test('source returns status:none when no gist configured', async () => {
-    const app = new Elysia({ prefix: '/api' }).use(createMenuEndpoint());
+    const app = new Elysia().use(menuRoutes);
     await app.handle(new Request('http://localhost/api/menu'));
     const res = await app.handle(new Request('http://localhost/api/menu/source'));
     expect(res.status).toBe(200);
@@ -172,7 +172,7 @@ describe('/api/menu/source and /api/menu/reload', () => {
       return res;
     }) as typeof fetch;
 
-    const app = new Elysia({ prefix: '/api' }).use(createMenuEndpoint());
+    const app = new Elysia().use(menuRoutes);
     await app.handle(new Request('http://localhost/api/menu'));
     const res = await app.handle(new Request('http://localhost/api/menu/source'));
     const body = await res.json();
@@ -188,7 +188,7 @@ describe('/api/menu/source and /api/menu/reload', () => {
       throw new Error('ENOTFOUND');
     }) as typeof fetch;
 
-    const app = new Elysia({ prefix: '/api' }).use(createMenuEndpoint());
+    const app = new Elysia().use(menuRoutes);
     await app.handle(new Request('http://localhost/api/menu'));
     const res = await app.handle(new Request('http://localhost/api/menu/source'));
     const body = await res.json();
@@ -203,7 +203,7 @@ describe('/api/menu/source and /api/menu/reload', () => {
       return new Response(JSON.stringify({ items: [] }), { status: 200 });
     }) as typeof fetch;
 
-    const app = new Elysia({ prefix: '/api' }).use(createMenuEndpoint());
+    const app = new Elysia().use(menuRoutes);
     await app.handle(new Request('http://localhost/api/menu'));
     await app.handle(new Request('http://localhost/api/menu')); // cached
     expect(callCount).toBe(1);

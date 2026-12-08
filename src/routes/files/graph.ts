@@ -1,10 +1,9 @@
-import { Elysia } from 'elysia';
-import { handleGraph } from '../../server/handlers.ts';
+import { handleGraph } from '@/server/handlers.ts';
 import { graphQuery } from './model.ts';
 import { handleTenantGraph } from './tenant.ts';
+import { route } from '../route.ts';
 
-export const graphRoute = new Elysia().get(
-  '/api/graph',
+export default route('GET /api/graph', (app, path) => app.get(path,
   ({ query }) => {
     const limit = query.limit ? parseInt(query.limit, 10) : undefined;
     return handleTenantGraph(limit) ?? handleGraph(limit);
@@ -17,4 +16,4 @@ export const graphRoute = new Elysia().get(
       summary: 'Graph visualization data',
     },
   },
-);
+));

@@ -27,7 +27,7 @@ Current implementation:
 - Manifest: `src/plugins/arra/plugin.json`
 - Handler: `src/plugins/arra/index.ts`
 - Serve command: `src/plugins/arra/serve-cli.ts`
-- Legacy/package plugin surface: `maw-plugin/*`
+- Legacy/package plugin surface: `tools/maw-plugin/*`
 
 Capabilities present:
 

@@ -35,8 +35,25 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   index('idx_documents_usage_heat').on(table.usageCount, table.lastAccessedAt),
   index('idx_documents_tenant_type_active_updated').on(table.tenantId, table.type, table.supersededAt, table.updatedAt),
   index('idx_documents_tenant_valid_time').on(table.tenantId, table.validTime),
+  // Dashboard growth counts documents per day (migration 0045, src/server/dashboard.ts).
+  index('idx_documents_tenant_created').on(table.tenantId, table.createdAt),
+  // The newest indexed_at per tenant, and across tenants (migration 0046, src/db/document-inventory.ts).
+  index('idx_documents_tenant_indexed').on(table.tenantId, table.indexedAt),
+  // Live documents per source and per space read this index alone (migration 0047, src/db/document-inventory.ts).
+  index('idx_documents_live_tenant_origin_type').on(table.supersededBy, table.tenantId, table.origin, table.type),
 ]);
 export const oracleFts = sqliteTable('oracle_fts', { id: text('id'), content: text('content'), concepts: text('concepts') });
+/** Original text of FTS rows whose Thai was word-segmented for indexing (src/search/fts-write.ts). */
+export const oracleDocumentContent = sqliteTable('oracle_document_content', { id: text('id').primaryKey(), content: text('content').notNull() });
+/** Optional Thai NLP caches (migration 0044, src/nlp/openthai): NER per document and sentence ends per long line. */
+export const oracleThaiEntities = sqliteTable('oracle_thai_entities', {
+  documentId: text('document_id').primaryKey(), tenantId: text('tenant_id').default('default').notNull(),
+  contentHash: text('content_hash').notNull(), entities: text('entities').notNull(), updatedAt: integer('updated_at').notNull(),
+}, (table) => [index('idx_thai_entities_tenant').on(table.tenantId)]);
+export const oracleThaiSegments = sqliteTable('oracle_thai_segments', {
+  textHash: text('text_hash').primaryKey(), sentenceEnds: text('sentence_ends').notNull(),
+  clauseEnds: text('clause_ends').notNull(), createdAt: integer('created_at').notNull(),
+});
 export const oracleEntityLinks = sqliteTable('oracle_entity_links', {
   id: text('id').primaryKey(),
   tenantId: text('tenant_id').default('default').notNull().references(() => tenants.id),

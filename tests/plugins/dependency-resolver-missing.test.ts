@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { sortPluginsByDependencies } from "../../src/plugins/dependency-resolver.ts";
-import type { LoadedUnifiedPlugin } from "../../src/plugins/unified-loader.ts";
+import { sortPluginsByDependencies } from "@/plugins/dependency-resolver.ts";
+import type { LoadedUnifiedPlugin } from "@/plugins/unified-loader.ts";
 
 function loaded(name: string, depends: string[] = []): LoadedUnifiedPlugin {
   return {

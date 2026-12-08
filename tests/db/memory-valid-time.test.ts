@@ -2,8 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createDatabase, type DatabaseConnection } from '../../src/db/index.ts';
-import { MemoryStore } from '../../src/routes/memory/store.ts';
+import { createDatabase, type DatabaseConnection } from '@/db/index.ts';
+import { MemoryStore } from '@/routes/memory/store.ts';
 
 let tempDir = '';
 let connection: DatabaseConnection | undefined;

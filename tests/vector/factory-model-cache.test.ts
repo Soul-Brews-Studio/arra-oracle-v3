@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ensureVectorStoreConnected, getVectorStoreByModel } from '../../src/vector/factory.ts';
+import { ensureVectorStoreConnected, getVectorStoreByModel } from '@/vector/factory.ts';
 import { tempDir } from './helpers.ts';
 
 test('vector store registry caches model stores by resolved model key', async () => {

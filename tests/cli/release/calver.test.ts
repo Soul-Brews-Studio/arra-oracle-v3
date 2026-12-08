@@ -6,7 +6,7 @@ import {
   parseReleaseOptions,
   releaseCommand,
   runRelease,
-} from "../../../src/cli/commands/release.ts";
+} from "@/cli/commands/release.ts";
 import { runCli } from "../_run.ts";
 
 const gitEnv = {

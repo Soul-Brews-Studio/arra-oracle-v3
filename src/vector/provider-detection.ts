@@ -52,7 +52,11 @@ async function detectOllama(options: ProviderDetectionOptions): Promise<Detected
     options.ollamaUrl?.trim() || options.env?.OLLAMA_BASE_URL?.trim() || options.env?.OLLAMA_HOST?.trim(),
   );
   try {
-    const res = await fetcher(`${base}/api/tags`, { signal: AbortSignal.timeout(options.timeoutMs ?? 1500) });
+    const token = (options.env?.ORACLE_OLLAMA_TOKEN || options.env?.OLLAMA_TOKEN || '').trim();
+    const res = await fetcher(`${base}/api/tags`, {
+      signal: AbortSignal.timeout(options.timeoutMs ?? 1500),
+      ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json() as { models?: Array<{ name?: string }> };
     const models = (data.models ?? []).map((item) => item.name).filter(Boolean) as string[];

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveEmbeddingProviderType } from '../../src/vector/embedder-config.ts';
+import { resolveEmbeddingProviderType } from '@/vector/embedder-config.ts';
 import { trackEnv } from './helpers.ts';
 
 test('embedder resolver lets explicit config override environment', () => {

@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSmokeEnv, logSmoke } from './_helpers.ts';
-import { createStorageBackend, registerStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+import { createStorageBackend, registerStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 test('storage registry swaps to a configured backend without opening the default sqlite backend', () => {
   const smoke = createSmokeEnv('storage-swap');

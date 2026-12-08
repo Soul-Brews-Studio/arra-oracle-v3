@@ -8,7 +8,7 @@ export interface CommandSpec {
 export const COMMON_FLAGS = ["--at", "--json", "--help", "-h", "--version"];
 
 export const BUILTIN_COMMANDS: CommandSpec[] = [
-  { command: "plugin", help: "manage installable CLI plugins", subcommands: ["list", "info", "install", "remove"], flags: ["--json", "--yml", "--help", "-h"] },
+  { command: "plugin", help: "manage installable CLI plugins", subcommands: ["list", "search", "info", "install", "remove"], flags: ["--json", "--yml", "--provides", "--help", "-h"] },
   { command: "plugins", help: "manage MCP tool plugin manifest", subcommands: ["list", "enable", "disable"], flags: ["--json", "--help", "-h"] },
   { command: "session", help: "inspect sessions", subcommands: ["list", "show", "context"], flags: ["--json", "--yml", "--help", "-h"] },
   { command: "menu", help: "inspect and customize studio menu", subcommands: ["list", "add", "remove", "gist-status", "gist-url", "gist-clear", "gist-reload", "reset-all"], flags: ["--json", "--yml", "--help", "-h"] },
@@ -23,6 +23,7 @@ export const BUILTIN_COMMANDS: CommandSpec[] = [
   { command: "completions", help: "print shell completion scripts", subcommands: ["bash", "zsh", "fish"], flags: ["--help", "-h"] },
   { command: "huginn", help: "run Huginn capture utilities", subcommands: ["sweep"], flags: ["--sessions-dir", "--repo-root", "--lookback-hours", "--max-files", "--json", "--help", "-h"] },
   { command: "vector-config", help: "inspect and manage vector embedding collection config", subcommands: ["list", "get", "stats", "set", "switch", "reload", "test"], flags: ["--json", "--yml", "--help", "-h", "--model", "--provider", "--adapter", "--enabled"] },
+  { command: "vector", help: "manage embedding services: arra vector embedders list|add|test|rm", subcommands: ["embedders"], flags: ["--json", "--yml", "--help", "-h", "--model", "--plugin", "--disabled"] },
   { command: "migrate", help: "run Drizzle migration generate and push", flags: ["--help", "-h"] },
   { command: "seed", help: "populate development DB sample data", flags: ["--help", "-h"] },
   { command: "backup", help: "dump SQLite DB to timestamped SQL", flags: ["--out-dir", "--help", "-h"] },

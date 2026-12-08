@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, join } from 'path';
-import { configure, getDataDir, getPidFilePath, readPidFile, writePidFile } from '../../src/process-manager/index.ts';
+import { configure, getDataDir, getPidFilePath, readPidFile, writePidFile } from '@/process-manager/index.ts';
 
 const previous = { dataDir: getDataDir(), pidFileName: basename(getPidFilePath()) };
 const tempDirs: string[] = [];

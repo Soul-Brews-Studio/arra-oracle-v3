@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { OllamaEmbeddings } from '../src/vector/embeddings.ts';
+import { OllamaEmbeddings } from '@/vector/embeddings.ts';
 import {
   createHttpSearcher,
   runHonestRecallBenchmark,

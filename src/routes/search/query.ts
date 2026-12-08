@@ -5,4 +5,4 @@ export {
   parsePositiveInt,
   parseSearchMode,
   type SearchMode,
-} from '../../search/query.ts';
+} from '@/search/query.ts';

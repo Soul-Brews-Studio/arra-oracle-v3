@@ -4,13 +4,13 @@ import {
   createRequestDedupFetch,
   handleRequestDedup,
   requestDedupKey,
-} from '../../../src/middleware/dedup.ts';
+} from '@/middleware/dedup.ts';
 import {
   LEGACY_TENANT_HEADER,
   ORG_HEADER,
   TENANT_API_KEY_HEADER,
   TENANT_HEADER,
-} from '../../../src/middleware/tenant.ts';
+} from '@/middleware/tenant.ts';
 
 type Gate = { promise: Promise<void>; release: () => void };
 

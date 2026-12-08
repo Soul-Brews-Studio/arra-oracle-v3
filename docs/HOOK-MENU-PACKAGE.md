@@ -14,7 +14,7 @@ The reusable parts of the Oracle navigation system — TypeBox schemas, `buildMe
 | `src/routes/menu/menu.ts` (`buildMenuItems` + route-declared `detail.menu.path`) | `hook-menu/build` — `buildMenuItems`, `defineMenu` |
 | `src/routes/menu/studio-tag.ts`, `studio-href.ts` | `hook-menu/studio` — `parseStudioTag`, `studioHref` |
 | `src/menu/frontend.ts` (hardcoded items) | `hook-menu/frontend` — `defineFrontendMenu` (parametrized — takes items as input) |
-| `src/routes/menu/menu.ts` (`createMenuEndpoint`) | `hook-menu/elysia` — `mountMenu` |
+| `src/routes/menu/menu-list.ts` (`GET /api/menu`) | `hook-menu/elysia` — `mountMenu` |
 
 ## What did not move
 

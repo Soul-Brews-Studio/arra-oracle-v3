@@ -3,10 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { Elysia } from 'elysia';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
-import { pluginByNameRoute } from '../../../src/routes/files/plugin-by-name.ts';
-import { pluginsListRoute } from '../../../src/routes/files/plugins.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
 
 const WASM = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
 const savedDataDir = process.env.ORACLE_DATA_DIR;
@@ -116,13 +114,13 @@ describe('plugin routes tenant isolation', () => {
     expect(JSON.parse(readFileSync(globalManifest, 'utf8')).enabled).toBe(true);
   });
 
-  test('legacy flat plugin routes use the active tenant plugin directory', async () => {
-    process.env.ORACLE_DATA_DIR = tmp;
+  test('flat .wasm plugins are listed and served from the active tenant plugin directory', async () => {
     const base = join(tmp, 'plugins');
+    process.env.ORACLE_PLUGIN_DIR = base;
     writeFlatPlugin(base, 'global-flat');
     writeFlatPlugin(tenantPath(base, tenantA), 'tenant-flat');
     writeFlatPlugin(tenantPath(base, tenantB), 'other-flat');
-    const app = new Elysia().use(pluginsListRoute).use(pluginByNameRoute);
+    const app = new Elysia().use(createPluginsRouter({ dir: base }));
 
     const body = await (await tenantRequest(app, tenantA, '/api/plugins')).json() as PluginList;
     expect(pluginNames(body)).toEqual(['tenant-flat']);

@@ -1,4 +1,4 @@
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 export function runtimeReturning(result: unknown, tool: Record<string, unknown> = {}): UnifiedRuntime {
   return {

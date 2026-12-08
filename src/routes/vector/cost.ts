@@ -1,5 +1,5 @@
-import { Elysia, t } from 'elysia';
-import { getDetectedEmbeddingProviders } from '../../vector/provider-detection.ts';
+import { t } from 'elysia';
+import { getDetectedEmbeddingProviders } from '@/vector/provider-detection.ts';
 import {
   estimateEmbeddingCost,
   estimateEmbeddingCosts,
@@ -7,8 +7,9 @@ import {
   isCostProvider,
   recommendEmbeddingModel,
   type CostProvider,
-} from '../../vector/cost-estimation.ts';
-import { getEmbeddingModels, createVectorStoreForModel, type EmbeddingModelConfig } from '../../vector/factory.ts';
+} from '@/vector/cost-estimation.ts';
+import { getEmbeddingModels, createVectorStoreForModel, type EmbeddingModelConfig } from '@/vector/factory.ts';
+import { route } from '../route.ts';
 
 export interface VectorCostEndpointOptions {
   getModels?: () => Record<string, EmbeddingModelConfig>;
@@ -75,8 +76,8 @@ function addProvider(providers: CostProvider[], value: string | undefined): void
   if (provider && isCostProvider(provider) && !providers.includes(provider)) providers.push(provider);
 }
 
-export function createVectorCostEndpoint(options: VectorCostEndpointOptions = {}) {
-  return new Elysia().get('/vector/cost-estimate', async ({ query }) => {
+export default route('GET /api/vector/cost-estimate', (app, path, options: VectorCostEndpointOptions = {}) => {
+  return app.get(path, async ({ query }) => {
     const models = options.getModels?.() ?? getEmbeddingModels();
     const entries = Object.entries(models);
     const requested = query.collection ? entries.filter(([key]) => key === query.collection) : entries;
@@ -119,6 +120,4 @@ export function createVectorCostEndpoint(options: VectorCostEndpointOptions = {}
     }),
     detail: { tags: ['vector'], summary: 'Estimate embedding cost before remote indexing' },
   });
-}
-
-export const vectorCostEndpoint = createVectorCostEndpoint();
+});

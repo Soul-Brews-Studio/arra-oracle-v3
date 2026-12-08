@@ -13,6 +13,7 @@ import { parseLearningFile } from './parser.ts';
 import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { chunkDocumentsForIndexing } from './chunker.ts';
 import { documentPointers, type PointerInput } from '../search/pointer-index.ts';
+import { ftsContent } from '../search/fts-write.ts';
 
 export const PSI_LEARN_REL = path.join('ψ', 'learn');
 export const MEMORY_LEARN_REL = path.join('ψ', 'memory', 'learnings');
@@ -130,7 +131,7 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
       const indexedContent = enrichTextWithAcronyms(doc.content);
       tx.delete(oracleFts).where(eq(oracleFts.id, doc.id)).run();
       tx.insert(oracleFts)
-        .values({ id: doc.id, content: indexedContent, concepts: doc.concepts.join(' ') })
+        .values({ id: doc.id, content: ftsContent(tx, doc.id, indexedContent), concepts: doc.concepts.join(' ') })
         .run();
       replaceDocumentPointersWithDb(tx as OracleDb, {
         documentId: doc.id,

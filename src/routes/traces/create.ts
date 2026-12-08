@@ -1,10 +1,10 @@
-import { Elysia } from 'elysia';
 
 import { createTenantTrace } from './tenant-scope.ts';
 import { traceCreateBody } from './model.ts';
-import type { CreateTraceInput } from '../../trace/types.ts';
+import type { CreateTraceInput } from '@/trace/types.ts';
+import { route } from '../route.ts';
 
-export const traceCreateRoute = new Elysia().post('/api/traces', ({ body, set }) => {
+export default route('POST /api/traces', (app, path) => app.post(path, ({ body, set }) => {
   const input = body as Partial<CreateTraceInput> | null | undefined;
   if (!input || typeof input.query !== 'string' || input.query.trim().length === 0) {
     set.status = 400;
@@ -42,4 +42,4 @@ export const traceCreateRoute = new Elysia().post('/api/traces', ({ body, set })
     menu: { group: 'hidden' },
     summary: 'Create a trace log entry',
   },
-});
+}));

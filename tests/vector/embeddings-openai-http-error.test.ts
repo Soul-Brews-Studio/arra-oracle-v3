@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { OpenAIEmbeddings } from '../../src/vector/embeddings.ts';
+import { OpenAIEmbeddings } from '@/vector/embeddings.ts';
 
 test('openai embedder surfaces HTTP errors from the provider', async () => {
   const originalFetch = globalThis.fetch;

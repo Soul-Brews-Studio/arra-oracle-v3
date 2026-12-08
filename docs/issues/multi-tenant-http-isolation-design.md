@@ -30,7 +30,7 @@ header.
 | --- | --- | --- |
 | Shipped | Header parsing and token validation | `src/middleware/tenant.ts` with `ORACLE_TENANT_TOKENS` and `ORACLE_TENANT_API_KEYS`. |
 | Shipped | Tenant columns and indexes | Migrations `0022`, `0025`-`0028`; `trace_log` and `oracle_memories` are tenant-aware. |
-| Shipped | Basic tenant admin routes | `GET/POST /api/tenants`, `GET /api/tenants/:id` in `src/routes/tenants/index.ts`. |
+| Shipped | Basic tenant admin routes | `GET/POST /api/tenants`, `GET /api/tenants/:id` in `src/routes/tenants/` (one file per route). |
 | Shipped | Tenant-aware memory/vector paths | `src/routes/memory/store.ts`, `vector.ts`, and proxy/header tests. |
 | Planned | Persistent hashed tenant-token table | Env-backed token maps are current; DB-managed token CRUD is not shipped. |
 | Planned | Full tenant lifecycle | PATCH/delete/purge flows and backup-gated deletion remain future work. |

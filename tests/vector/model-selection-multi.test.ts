@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { selectVectorSearchModelKeys, VECTOR_MULTI_MODEL_ORDER } from '../../src/vector/model-selection.ts';
+import { selectVectorSearchModelKeys, VECTOR_MULTI_MODEL_ORDER } from '@/vector/model-selection.ts';
 
 function modelMap(keys: string[]): Record<string, unknown> {
   return Object.fromEntries(keys.map((key) => [key, { collection: key }]));

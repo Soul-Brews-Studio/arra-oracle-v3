@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { exportOkfBundle, parseOkfArgs } from '../../../src/cli/okf/index.ts';
-import { splitMarkdown } from '../../../src/cli/okf/frontmatter.ts';
+import { exportOkfBundle, parseOkfArgs } from '@/cli/okf/index.ts';
+import { splitMarkdown } from '@/cli/okf/frontmatter.ts';
 
 const REPO_ROOT = new URL('../../../', import.meta.url).pathname.replace(/\/$/, '');
 const BIN_ENTRY = path.join(REPO_ROOT, 'bin/arra.ts');

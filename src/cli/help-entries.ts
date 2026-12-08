@@ -16,14 +16,17 @@ export interface CliHelpEntry {
   examples?: string[];
 }
 
+import { ARRA_VAULT_HELP } from "./help-entries-arra.ts";
+
 export const BUILTIN_HELP: CliHelpEntry[] = [
+  ...ARRA_VAULT_HELP,
   {
     command: "plugin",
     help: "manage installable CLI plugins",
     usage: "arra-cli plugin <subcommand>",
-    subcommands: ["list", "info <name>", "install <url-or-path>", "remove <name>"],
-    flags: ["--json", "--yml", "--help", "-h"],
-    examples: ["arra-cli plugin list", "arra-cli plugin info search", "arra-cli plugin install ./my-plugin"],
+    subcommands: ["list", "search [text]", "info <name>", "install <url-or-path>", "remove <name>"],
+    flags: ["--json", "--yml", "--provides", "--help", "-h"],
+    examples: ["arra-cli plugin list", "arra-cli plugin ls --provides embedder", "arra-cli plugin search ollama --provides embedder", "arra-cli plugin info search", "arra-cli plugin install ./my-plugin"],
   },
   {
     command: "plugins",
@@ -152,6 +155,14 @@ export const BUILTIN_HELP: CliHelpEntry[] = [
     examples: ["arra-cli vector-config list", "arra-cli vector-config get bge-m3", "arra-cli vector-config stats bge-m3", "arra-cli vector-config set bge-m3 enabled false", "arra-cli vector-config reload"],
   },
   {
+    command: "vector",
+    help: "manage embedding services",
+    usage: "arra-cli vector embedders <subcommand>",
+    subcommands: ["embedders list", "embedders add <name> <endpoint>", "embedders test <name>", "embedders rm <name>"],
+    flags: ["--json", "--yml", "--help", "-h", "--model <name>", "--plugin <name>", "--disabled"],
+    examples: ["arra-cli vector embedders list", "arra-cli vector embedders add gpu http://127.0.0.1:11445 --model bge-m3", "arra-cli vector embedders test gpu", "arra-cli vector embedders rm gpu"],
+  },
+  {
     command: "migrate",
     help: "run Drizzle migration generate and push",
     usage: "arra-cli migrate",
@@ -207,6 +218,8 @@ export const SUBCOMMAND_HELP: CliHelpEntry[] = [
   { command: "vector-config set-primary", help: "mark a vector collection as primary", usage: "arra-cli vector-config set-primary <collection>", examples: ["arra-cli vector-config set-primary bge-m3"] },
   { command: "vector-config reload", help: "clear cached vector collection stores", usage: "arra-cli vector-config reload", examples: ["arra-cli vector-config reload"] },
   { command: "vector-config test", help: "probe one collection adapter", usage: "arra-cli vector-config test <collection>", examples: ["arra-cli vector-config test bge-m3"] },
+  { command: "vector embedders", help: "list, add, test and remove embedding services", usage: "arra-cli vector embedders list|add|test|rm", examples: ["arra-cli vector embedders list"] },
+  { command: "vector-config embedders", help: "embedding services (same as arra-cli vector embedders)", usage: "arra-cli vector-config embedders list|add|test|rm", examples: ["arra-cli vector-config embedders list"] },
   { command: "plugins list", help: "list MCP tool plugins", usage: "arra-cli plugins list [--json]", examples: ["arra-cli plugins list --json"] },
   { command: "plugins enable", help: "enable an MCP tool plugin", usage: "arra-cli plugins enable <name> [--json]", examples: ["arra-cli plugins enable trace"] },
   { command: "plugins disable", help: "disable an MCP tool plugin", usage: "arra-cli plugins disable <name> [--json]", examples: ["arra-cli plugins disable trace"] },

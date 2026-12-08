@@ -4,7 +4,7 @@ import { dirname, join, normalize, resolve } from 'node:path';
 
 const repoRoot = process.cwd();
 const markdownRoots = ['docs'];
-const rootDocs = ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'MORNING-TAPE.md'];
+const rootDocs = ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/MORNING-TAPE.md'];
 const urlSchemes = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
 type LinkRef = { source: string; line: number; target: string };

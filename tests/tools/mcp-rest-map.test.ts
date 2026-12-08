@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { mcpTools } from '../../src/tools/mcp-manifest.ts';
-import { mcpRestMap, mcpRestMapByName, remoteableMcpRestMap } from '../../src/tools/mcp-rest-map.ts';
+import { mcpTools } from '@/tools/mcp-manifest.ts';
+import { mcpRestMap, mcpRestMapByName, remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
 
 describe('pure MCP REST map', () => {
   test('has no imports and stays free of Bun-only tool/db/vector dependencies', () => {
@@ -25,7 +25,7 @@ describe('pure MCP REST map', () => {
     expect(remoteableMcpRestMap.length).toBeGreaterThan(0);
     for (const entry of remoteableMcpRestMap) {
       expect(entry.path).toStartWith('/api/');
-      expect(['GET', 'POST', 'PATCH', 'DELETE']).toContain(entry.method);
+      expect(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']).toContain(entry.method);
       expect(entry.remoteable).toBe(true);
     }
   });

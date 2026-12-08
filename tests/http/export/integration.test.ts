@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
@@ -15,14 +15,20 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 process.env.ORACLE_REPO_ROOT = root;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createLearnCrudRoutes } = await import('../../../src/routes/learn/index.ts');
-const { createExportAppRoutes } = await import('../../../src/routes/export/app.ts');
-const { exportRoutes } = await import('../../../src/routes/export/index.ts');
+const { default: learnRoutes } = await import('@/routes/learn/routes.gen.ts');
+const { default: appCollectionsRoute } = await import('@/routes/export/app-collections.ts');
+const { default: appExportRoute } = await import('@/routes/export/app-export.ts');
+const { default: appRunRoute } = await import('@/routes/export/app-run.ts');
+const { default: appJobDownloadRoute } = await import('@/routes/export/app-job-download.ts');
+type AppDeps = Parameters<typeof appRunRoute.with>[0];
+const createExportAppRoutes = (deps: AppDeps = {}) => new Elysia()
+  .use(appCollectionsRoute.with(deps)).use(appExportRoute.with(deps)).use(appRunRoute.with(deps)).use(appJobDownloadRoute);
+const { default: exportRoutes } = await import('@/routes/export/routes.gen.ts');
 
-const app = new Elysia({ prefix: '/api' })
-  .use(createLearnCrudRoutes())
+const app = new Elysia()
+  .use(learnRoutes)
   .use(createExportAppRoutes());
 
 function request(method: string, path: string, body?: unknown): Promise<Response> {

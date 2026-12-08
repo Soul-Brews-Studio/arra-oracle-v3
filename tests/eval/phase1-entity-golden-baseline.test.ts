@@ -13,7 +13,7 @@ const savedEnv = {
   db: process.env.ORACLE_DB_PATH,
 };
 
-type Db = typeof import('../../src/db/index.ts');
+type Db = typeof import('@/db/index.ts');
 type SearchBody = { results: Array<Record<string, any>> };
 type AskBody = { citations: Array<{ id: string; index: number }>; sources: Array<Record<string, any>> };
 type FanoutBody = { results: Array<Record<string, any>>; warnings?: string[] };
@@ -23,7 +23,7 @@ let db: Db;
 let searchRoutes: { handle: (request: Request) => Response | Promise<Response> };
 let askRoute: { handle: (request: Request) => Response | Promise<Response> };
 let tenantHeader: string;
-let createTenantFetch: typeof import('../../src/middleware/tenant.ts').createTenantFetch;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let fanoutFetch: (request: Request) => Promise<Response>;
 let entityKey: (value: string) => string;
 
@@ -41,21 +41,21 @@ function pair(key: string, entity: string, queryEntity = entity) {
 }
 
 beforeAll(async () => {
-  await import('../../src/config.ts');
+  await import('@/config.ts');
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
-  db = await import('../../src/db/index.ts');
+  db = await import('@/db/index.ts');
   db.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const tenant = await import('../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ searchRoutes } = await import('../../src/routes/search/index.ts'));
-  const ask = await import('../../src/routes/ask/index.ts');
-  askRoute = ask.createAskRoutes({ now: () => new Date('2026-07-05T00:00:00.000Z') });
-  ({ entityKey } = await import('../../src/search/entity-ranking.ts'));
-  const { createApiVersionedFetch } = await import('../../src/middleware/api-version.ts');
-  const { createMemoryFanoutEndpoint } = await import('../../src/routes/memory/fanout.ts');
-  fanoutFetch = createApiVersionedFetch(createTenantFetch((req) => new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  ({ default: searchRoutes } = await import('@/routes/search/routes.gen.ts'));
+  const ask = await import('@/routes/ask/ask.ts');
+  askRoute = ask.default.with({ now: () => new Date('2026-07-05T00:00:00.000Z') });
+  ({ entityKey } = await import('@/search/entity-ranking.ts'));
+  const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+  const { default: memoryFanoutRoute } = await import('@/routes/memory/fanout.ts');
+  fanoutFetch = createApiVersionedFetch(createTenantFetch((req) => new Elysia().use(memoryFanoutRoute.with({
     models: () => ({ eval: { collection: 'eval', model: 'eval' } }),
     connect: async () => ({ query: async (q) => fanoutResult(q) }),
   })).handle(req)));

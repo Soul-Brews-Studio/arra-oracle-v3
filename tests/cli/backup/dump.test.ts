@@ -10,8 +10,8 @@ const importRoot = mkdtempSync(join(tmpdir(), 'arra-backup-import-'));
 process.env.ORACLE_DATA_DIR = join(importRoot, 'data');
 process.env.ORACLE_REPO_ROOT = importRoot;
 
-const dbModule = await import('../../../src/db/index.ts');
-const backupModule = await import('../../../src/cli/commands/backup.ts');
+const dbModule = await import('@/db/index.ts');
+const backupModule = await import('@/cli/commands/backup.ts');
 
 const { createDatabase, learnLog, menuItems, oracleDocuments, resetDefaultDatabaseForTests } = dbModule;
 const { backupCommand, writeSqliteBackup } = backupModule;

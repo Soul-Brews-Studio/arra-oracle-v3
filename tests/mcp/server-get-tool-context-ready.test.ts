@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { withProxyServer } from './support/server.ts';
-import { setEmbedderRuntimeStatus } from '../../src/vector/embedder-config.ts';
+import { setEmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
 
 /**
  * This asserted `vectorStatus === 'unknown'`, which encoded "nothing ever probed" — the test

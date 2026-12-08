@@ -1,11 +1,11 @@
 import { getTableName, isTable } from 'drizzle-orm';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DB_PATH } from '../../src/config.ts';
-import { introspectDrizzleTables } from '../../src/cli/commands/backup.ts';
-import type { DatabaseConnection } from '../../src/db/index.ts';
-import * as schema from '../../src/db/schema.ts';
-import { createStorageBackend } from '../../src/storage/registry.ts';
+import { DB_PATH } from '@/config.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
+import * as schema from '@/db/schema.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 import {
   EXPORT_FORMATS,
   extensionFor,
@@ -21,7 +21,7 @@ import { exportFileInventory } from './inventory.ts';
 import { exportBundleReadme } from './bundle-readme.ts';
 import { selectExportTables, shouldExportDocuments } from './collections.ts';
 import { writeStandaloneBackupDump } from './backup.ts';
-import { isMissingTableError } from '../../src/db/errors.ts';
+import { isMissingTableError } from '@/db/errors.ts';
 
 type ExportTable = Parameters<typeof getTableName>[0];
 type Progress = (message: string, event?: ExportProgressEvent) => void;

@@ -1,9 +1,10 @@
-import { Elysia, t } from 'elysia';
-import { publicMcpToolsByPlugin, type LoadedPluginRegistryEntry } from '../../plugins/registry.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
+import { t } from 'elysia';
+import { route } from '../route.ts';
+import { publicMcpToolsByPlugin, type LoadedPluginRegistryEntry } from '@/plugins/registry.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { basePluginDir, scanPlugins } from './model.ts';
-import { readPluginEnabled } from './state.ts';
+import { readPluginEnabled } from './manifest-state.ts';
 import { hasTenantPluginScope, tenantScopedPluginDir } from './tenant.ts';
 
 type RegistryRuntime = Pick<UnifiedRuntime, 'mcpTools'>;
@@ -21,8 +22,8 @@ function runtimeMcpTools(options: PluginsRegistryRouteOptions) {
   return tools ? publicMcpToolsByPlugin(tools) : null;
 }
 
-export function createPluginsRegistryRoute(options: PluginsRegistryRouteOptions = {}) {
-  return new Elysia().get('/api/plugins', async ({ query }) => {
+export default route('GET /api/plugins', (app, path, options: PluginsRegistryRouteOptions = {}) => {
+  return app.get(path, async ({ query }) => {
     if (query.kind === 'canvas') {
       if (options.canvasMetadataRegistry) return options.canvasMetadataRegistry();
       const { defaultCanvasPluginMetadataRegistry } = await import('./canvas-metadata-db.ts');
@@ -45,6 +46,4 @@ export function createPluginsRegistryRoute(options: PluginsRegistryRouteOptions 
     },
     query: t.Object({ kind: t.Optional(t.String()) }),
   });
-}
-
-export const pluginsRegistryRoute = createPluginsRegistryRoute();
+});

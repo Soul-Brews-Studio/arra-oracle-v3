@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { proxyToService } from '../../../src/gateway/proxy.ts';
-import { UPSTREAM_RETRY_ATTEMPTS_HEADER, retryUpstreamRequest } from '../../../src/middleware/retry.ts';
-import { proxyRequestForManifest } from '../../../src/plugins/proxy-surface.ts';
+import { proxyToService } from '@/gateway/proxy.ts';
+import { UPSTREAM_RETRY_ATTEMPTS_HEADER, retryUpstreamRequest } from '@/middleware/retry.ts';
+import { proxyRequestForManifest } from '@/plugins/proxy-surface.ts';
 
 const manifest = { path: '/api/retry', targetEnv: 'TEST_RETRY_URL', stripPrefix: true, methods: ['GET'] };
 const servers: ReturnType<typeof Bun.serve>[] = [];

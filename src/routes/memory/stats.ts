@@ -1,11 +1,11 @@
-import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { db as defaultDb, oracleMemories } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { db as defaultDb, oracleMemories } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { memoryConfidence } from './confidence.ts';
 import type { MemoryRecord } from './store.ts';
-import type * as schema from '../../db/schema.ts';
+import type * as schema from '@/db/schema.ts';
+import { route } from '../route.ts';
 
 type Db = BunSQLiteDatabase<typeof schema>;
 type Row = typeof oracleMemories.$inferSelect;
@@ -13,11 +13,15 @@ type Row = typeof oracleMemories.$inferSelect;
 type Buckets = Record<'cold' | 'warm' | 'hot', number>;
 type Histogram = Record<'low' | 'medium' | 'high', number>;
 
-export function createMemoryStatsEndpoint(database: Db = defaultDb) {
-  return new Elysia().get('/memory/stats', () => memoryStats(database), {
+/** The database the stats read; tests pass their own. */
+export type MemoryStatsOptions = { database?: Db };
+
+export default route('GET /api/memory/stats', (app, path, options: MemoryStatsOptions = {}) => {
+  const database = options.database ?? defaultDb;
+  return app.get(path, () => memoryStats(database), {
     detail: { tags: ['memory'], menu: { group: 'hidden' }, summary: 'Memory health and consolidation metrics' },
   });
-}
+});
 
 export function memoryStats(database: Db = defaultDb, now = new Date()) {
   const rows = loadRows(database);

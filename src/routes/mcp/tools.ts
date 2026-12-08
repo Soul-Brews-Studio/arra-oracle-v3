@@ -1,10 +1,10 @@
-import { Elysia } from 'elysia';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { mcpToolByName, toMcpToolDefinition, type RuntimeMcpToolManifest } from '../../tools/mcp-manifest.ts';
-import { mcpRestMap, type McpRestMapEntry } from '../../tools/mcp-rest-map.ts';
-import { getEnabledToolNames, loadToolGroupConfig } from '../../config/tool-groups-core.ts';
+import { route } from '../route.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { mcpToolByName, toMcpToolDefinition, type RuntimeMcpToolManifest } from '@/tools/mcp-manifest.ts';
+import { mcpRestMap, type McpRestMapEntry } from '@/tools/mcp-rest-map.ts';
+import { getEnabledToolNames, loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 
 type PluginTool = UnifiedRuntime['mcpTools'][number];
 type PluginToolSource = PluginTool[] | (() => PluginTool[]);
@@ -87,8 +87,8 @@ function currentPluginTools(options: McpRouteOptions): PluginTool[] {
   return options.runtimeRef?.current.mcpTools ?? readPluginTools(options.pluginTools);
 }
 
-export function createMcpRoutes(options: McpRouteOptions = []) {
-  return new Elysia({ prefix: '/api' }).get('/mcp/tools', () => {
+export default route('GET /api/mcp/tools', (app, path, options: McpRouteOptions = []) => {
+  return app.get(path, () => {
     const coreTools = mcpRestMap.map(coreTool).filter((tool): tool is PublicTool => !!tool);
     const listed = [...coreTools, ...currentPluginTools(options).filter(isValidPluginTool).map(pluginTool)];
 
@@ -118,4 +118,4 @@ export function createMcpRoutes(options: McpRouteOptions = []) {
       summary: 'List MCP tool definitions for frontend browsers',
     },
   });
-}
+});

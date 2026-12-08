@@ -23,10 +23,10 @@ delete process.env.ORACLE_DISABLED_TOOLS;
 const repoConfig = path.join(tempRepo, 'arra.config.json');
 fs.writeFileSync(repoConfig, JSON.stringify({ disabled_tools: [] }) + '\n');
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { settingsRoutes } = await import('../../../src/routes/settings/index.ts');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
+const { settingsRoutes } = await import('@/routes/settings/index.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
 
 // A real listening server, not `.handle()` on an uncompiled app: the direct
 // handle path is order-sensitive during module init and has produced phantom
@@ -73,7 +73,7 @@ test('GET /api/v1/settings/tools is mounted and returns group data', async () =>
   const named = body.groups.flatMap((entry) => entry.tools.map((tool) => tool.name));
   expect(named).toContain('oracle_ask');
   expect(named).toContain('oracle_recap');
-  expect(body.always_on_tools).toEqual(['oracle_mcp_list_tools', 'oracle_mcp_call']);
+  expect(body.always_on_tools).toEqual(['oracle_mcp_list_tools', 'oracle_mcp_call', 'oracle_tools']);
   expect(body.env_override).toBe(false);
 });
 

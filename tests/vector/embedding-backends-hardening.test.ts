@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { RemoteHttpEmbeddings, parseRemoteEmbeddingResponse } from '../../src/vector/embedding-backends.ts';
+import { RemoteHttpEmbeddings, parseRemoteEmbeddingResponse } from '@/vector/embedding-backends.ts';
 import { trackEnv } from './helpers.ts';
 
 test('remote embedder parser rejects malformed and non-finite vectors', () => {

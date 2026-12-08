@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 type MigrateOptions = { dryRun: boolean; symlink?: boolean; tenantId?: string };
 interface MigrateResult {
@@ -14,20 +14,20 @@ interface MigrateResult {
   symlinked: string[];
 }
 
-type VaultRouteFactory = (deps: {
+type VaultSyncRoute = { with(deps: {
   migrate: (opts: MigrateOptions) => MigrateResult;
   spawnIndexer: () => void;
-}) => Elysia;
+}): Elysia };
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vault-http-'));
-let createVaultSyncRoute: VaultRouteFactory;
+let vaultSyncRoute: VaultSyncRoute;
 let projectMatchesTenant: (project: string, tenantId: string) => boolean;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  ({ createVaultSyncRoute } = await import('../../../src/routes/vault/sync.ts'));
-  ({ projectMatchesTenant } = await import('../../../src/vault/migrate.ts'));
+  ({ default: vaultSyncRoute } = await import('@/routes/vault/sync.ts') as unknown as { default: VaultSyncRoute });
+  ({ projectMatchesTenant } = await import('@/vault/migrate.ts'));
 });
 
 const emptyMigrate: MigrateResult = {
@@ -39,7 +39,7 @@ const emptyMigrate: MigrateResult = {
 };
 
 function appWith(migrate: (opts: MigrateOptions) => MigrateResult, spawnIndexer = mock(() => {})) {
-  return new Elysia({ prefix: '/api/vault' }).use(createVaultSyncRoute({ migrate, spawnIndexer }));
+  return new Elysia().use(vaultSyncRoute.with({ migrate, spawnIndexer }));
 }
 
 function post(app: Elysia, body: unknown) {

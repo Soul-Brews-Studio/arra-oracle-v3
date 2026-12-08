@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiKeyAuthMiddleware } from '../../../src/middleware/auth.ts';
+import { createApiKeyAuthMiddleware } from '@/middleware/auth.ts';
 
 const previousApiKey = process.env.ARRA_API_KEY;
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadVectorConfig } from '../../src/vector/config.ts';
+import { loadVectorConfig } from '@/vector/config.ts';
 import { tempDir } from './helpers.ts';
 
 test('vector config loader returns null for invalid JSON', () => {

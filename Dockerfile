@@ -13,7 +13,9 @@
 FROM oven/bun:1 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY patches ./patches
 COPY frontend/package.json ./frontend/package.json
+COPY frontend/shared-ui/package.json ./frontend/shared-ui/package.json
 COPY workers/mcp/package.json ./workers/mcp/package.json
 RUN bun install --production --frozen-lockfile \
  && rm -rf node_modules/@lancedb/lancedb-*-musl
@@ -35,7 +37,9 @@ ENV HOME=/tmp \
     ORACLE_LOG_TARGET=stderr \
     PATH=/app/node_modules/.bin:$PATH
 COPY package.json bun.lock ./
+COPY patches ./patches
 COPY frontend/package.json ./frontend/package.json
+COPY frontend/shared-ui/package.json ./frontend/shared-ui/package.json
 COPY workers/mcp/package.json ./workers/mcp/package.json
 RUN bun install --frozen-lockfile \
  && cd frontend \
@@ -57,6 +61,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-cli ./dist-cli
 COPY --from=builder /app/src/db/migrations ./db/migrations
 COPY package.json bun.lock ./
+COPY patches ./patches
 RUN mkdir -p /data \
  && chown -R bun:bun /data
 USER bun
@@ -68,7 +73,8 @@ CMD ["bun", "dist/index.js"]
 
 FROM production AS http-server
 ENV ORACLE_PORT=47778 \
-    PORT=47778
+    PORT=47778 \
+    ORACLE_HOST=0.0.0.0
 EXPOSE 47778
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD bun -e "const r=await fetch('http://127.0.0.1:47778/api/health');process.exit(r.ok?0:1)"

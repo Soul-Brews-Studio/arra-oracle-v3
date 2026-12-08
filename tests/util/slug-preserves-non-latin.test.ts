@@ -16,7 +16,7 @@
  * Reported in PR #2934 by @yimtheppariyapol.
  */
 import { describe, expect, test } from 'bun:test';
-import { SLUG_MAX_BYTES, slugifySnippet, slugifyTitle } from '../../src/util/slug.ts';
+import { SLUG_MAX_BYTES, slugifySnippet, slugifyTitle } from '@/util/slug.ts';
 
 const utf8 = (value: string) => new TextEncoder().encode(value).length;
 

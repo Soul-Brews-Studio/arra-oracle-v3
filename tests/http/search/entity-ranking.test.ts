@@ -13,22 +13,22 @@ const ids = {
   hidden: `entity-hidden-${stamp}`,
 };
 
-let dbModule: typeof import('../../../src/db/index.ts');
+let dbModule: typeof import('@/db/index.ts');
 let searchRoutes: { handle: (request: Request) => Response | Promise<Response> };
-let createTenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let tenantHeader: string;
-let replaceEntityLinks: typeof import('../../../src/search/entity-ranking.ts').replaceEntityLinks;
+let replaceEntityLinks: typeof import('@/search/entity-ranking.ts').replaceEntityLinks;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ searchRoutes } = await import('../../../src/routes/search/index.ts'));
-  ({ replaceEntityLinks } = await import('../../../src/search/entity-ranking.ts'));
+  ({ default: searchRoutes } = await import('@/routes/search/routes.gen.ts'));
+  ({ replaceEntityLinks } = await import('@/search/entity-ranking.ts'));
 
   insertDoc(ids.plain, `neutral memory with ${term}`);
   insertDoc(ids.linked, `neutral memory with ${term}`);

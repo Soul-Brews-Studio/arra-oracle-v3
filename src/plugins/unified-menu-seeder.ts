@@ -34,7 +34,12 @@ export async function seedUnifiedPluginMenuItems(
     };
 
     if (existing) {
-      db.update(menuItems).set(values).where(eq(menuItems.id, existing.id)).run();
+      // Write only what changed, and never over a person's edit (touchedAt), as the route seeder does. It used to
+      // rewrite every plugin row on every boot: 190,535 audited `update menu_items` by 2026-12-07.
+      if (existing.touchedAt != null) continue;
+      const changed = existing.label !== values.label || existing.groupKey !== values.groupKey
+        || existing.position !== values.position || existing.icon !== values.icon;
+      if (changed) db.update(menuItems).set(values).where(eq(menuItems.id, existing.id)).run();
     } else {
       db.insert(menuItems)
         .values({ ...values, access: 'public', enabled: true, createdAt: now })

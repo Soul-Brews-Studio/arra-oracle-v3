@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveEmbeddingFallbackChain } from '../../src/vector/embedder-config.ts';
+import { resolveEmbeddingFallbackChain } from '@/vector/embedder-config.ts';
 import { trackEnv } from './helpers.ts';
 
 test('embedder fallback chain parses configured provider order', () => {

@@ -66,14 +66,14 @@ beforeAll(async () => {
     VECTOR_URL: '',
   });
 
-  const db = await import('../../src/db/index.ts');
+  const db = await import('@/db/index.ts');
   db.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   closeDb = db.closeDb;
-  const { createApp } = await import('../../src/server.ts');
-  const { createApiVersionedFetch } = await import('../../src/middleware/api-version.ts');
-  const { createDbContextFetch } = await import('../../src/middleware/db-context.ts');
-  const { createTenantFetch } = await import('../../src/middleware/tenant.ts');
-  const { mcpToolByName } = await import('../../src/tools/mcp-manifest.ts');
+  const { createApp } = await import('@/server.ts');
+  const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+  const { createDbContextFetch } = await import('@/middleware/db-context.ts');
+  const { createTenantFetch } = await import('@/middleware/tenant.ts');
+  const { mcpToolByName } = await import('@/tools/mcp-manifest.ts');
   coreMcpToolCount = mcpToolByName.size;
   coreMcpToolNames = [...mcpToolByName.keys()];
 
@@ -103,15 +103,17 @@ describe('README/docs advertised claims', () => {
   });
 
   test('Docker-first hero path advertises current defaults and serves health from /data', async () => {
-    const runBlock = readme.match(/### 1\. Run Arra Oracle[\s\S]*?```bash\n([\s\S]*?)```/)?.[1] ?? '';
+    // README keeps one copy-paste block under "## Quick start": run, wait for health, mine, search.
+    // The step-by-step prose moved to docs/getting-started.md; the claims below stay on the README block.
+    const runBlock = readme.match(/## Quick start[\s\S]*?```bash\n([\s\S]*?)```/)?.[1] ?? '';
     expect(runBlock).toMatch(/export ARRA_CONTAINER="\$\{ARRA_CONTAINER:-arra-oracle\}"/);
     expect(runBlock).toMatch(/export ARRA_NOTES_DIR="\$\{ARRA_NOTES_DIR:-\$HOME\/notes\}"/);
     expect(runBlock).toMatch(/docker volume create "\$ARRA_VOLUME" >\/dev\/null/);
     expect(runBlock).toMatch(/docker run --rm -d --name "\$ARRA_CONTAINER"[\s\S]*-p "\$\{ARRA_PORT\}:47778"[\s\S]*-v "\$\{ARRA_VOLUME\}:\/data"[\s\S]*-v "\$\{ARRA_NOTES_DIR\}:\$\{ARRA_NOTES_DIR\}:ro"[\s\S]*ghcr\.io\/soul-brews-studio\/arra-oracle-v3:http/);
     expect(runBlock).toMatch(/until curl -sf "\$\{ARRA_URL\}\/api\/health" >/);
-    const mineBlock = readme.match(/### 2\. Mine your notes[\s\S]*?```bash\n([\s\S]*?)```/)?.[1] ?? '';
-    expect(mineBlock).toMatch(/docker exec "\$ARRA_CONTAINER" bun dist-cli\/index\.js "\$@"/);
-    expect(mineBlock).toMatch(/arra mine ~\/notes/);
+    expect(runBlock).toMatch(/docker exec "\$ARRA_CONTAINER" bun dist-cli\/index\.js "\$@"/);
+    expect(runBlock).toMatch(/arra mine ~\/notes/);
+    expect(runBlock).toMatch(/\/api\/v1\/search\?q=runbook&mode=fts/);
     if (!(await dockerIsAvailable())) return;
     const health = await smokeDockerHeroPath(repoRoot, scratch);
     expect(health.status).toBe('ok');
@@ -123,7 +125,7 @@ describe('README/docs advertised claims', () => {
     // CLI *advertises* this usage, which is true wherever the entry happens to live. The file
     // read broke when the help tables moved to help-entries.ts (#2833) without the advertised
     // behaviour changing at all.
-    const { builtinHelpFor } = await import('../../src/cli/help.ts');
+    const { builtinHelpFor } = await import('@/cli/help.ts');
     expect(builtinHelpFor('mine')?.usage ?? '').toContain('arra-cli mine <dir>');
     const result = await smokeArraMine(repoRoot, scratch);
     expect(result.stdout).toContain('Mined 1 document');

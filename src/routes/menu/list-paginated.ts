@@ -1,11 +1,7 @@
-import { Elysia, t } from 'elysia';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
-import { db, menuItems } from '../../db/index.ts';
-import { getMenuConfig } from '../../menu/config.ts';
-import { listCustomMenuItems } from '../../menu/custom-store.ts';
-import { buildMenuItems, readApiMenuItemsFromDb } from './menu-items.ts';
-import { ScopeSchema, type MenuItem, type Scope } from './model.ts';
-import { menuVisibleWhere } from '../../menu/tenant.ts';
+import { db, menuItems } from '@/db/index.ts';
+import type { MenuItem, Scope } from './model.ts';
+import { menuVisibleWhere } from '@/menu/tenant.ts';
 
 type MenuRow = typeof menuItems.$inferSelect;
 
@@ -13,7 +9,7 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
-function queryValue(value: unknown): string | undefined {
+export function queryValue(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
@@ -22,7 +18,7 @@ function positiveInt(value: unknown, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function paginatedQuery(query: Record<string, unknown>): boolean {
+export function paginatedQuery(query: Record<string, unknown>): boolean {
   return queryValue(query.page) !== undefined || queryValue(query.limit) !== undefined;
 }
 
@@ -86,7 +82,7 @@ function readPaginatedMenuItems(pageSize: number, offset: number) {
   return { rows, total };
 }
 
-function paginatedMenuResponse(query: Record<string, unknown>) {
+export function paginatedMenuResponse(query: Record<string, unknown>) {
   const { page, pageSize, offset } = pageParams(query);
   const { rows, total } = readPaginatedMenuItems(pageSize, offset);
   return {
@@ -96,39 +92,4 @@ function paginatedMenuResponse(query: Record<string, unknown>) {
     pageSize,
     totalPages: Math.ceil(total / pageSize),
   };
-}
-
-export function createMenuListEndpoint(pluginItems: MenuItem[] = []) {
-  return new Elysia().get(
-    '/menu',
-    async ({ query }) => {
-      if (paginatedQuery(query)) return paginatedMenuResponse(query);
-
-      const { items, disable } = await getMenuConfig();
-      const host = queryValue(query.host);
-      const validScopes = ['main', 'sub', 'both'] as const;
-      const scope = validScopes.includes(query.scope as Scope) ? (query.scope as Scope) : undefined;
-      return {
-        items: buildMenuItems(
-          readApiMenuItemsFromDb(host, scope),
-          { items, disable },
-          listCustomMenuItems(),
-          pluginItems,
-        ),
-      };
-    },
-    {
-      query: t.Object({
-        host: t.Optional(t.String()),
-        scope: t.Optional(ScopeSchema),
-        page: t.Optional(t.String()),
-        limit: t.Optional(t.String()),
-      }),
-      detail: {
-        tags: ['menu'],
-        menu: { group: 'hidden' },
-        summary: 'Aggregated studio navigation or paginated menu_items rows',
-      },
-    },
-  );
 }

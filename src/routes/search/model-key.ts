@@ -1,4 +1,4 @@
-import { getEmbeddingModels } from '../../vector/factory.ts';
+import { getEmbeddingModels } from '@/vector/factory.ts';
 
 type ParsedModel = { ok: true; value?: string } | { ok: false; error: string };
 

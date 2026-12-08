@@ -11,10 +11,10 @@ const dbPath = join(root, 'oracle.db');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { conceptsRoutes } = await import('../../../src/routes/concepts/index.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: conceptsRoutes } = await import('@/routes/concepts/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `concepts-a-${stamp}`;

@@ -36,11 +36,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase } from '../../../src/db/create.ts';
-import { oracleDocuments, oracleEntityLinks, tenants } from '../../../src/db/schema.ts';
-import { entityKey, entitySignalsForCandidates } from '../../../src/search/entity-ranking.ts';
-import { augmentQueryWithAcronyms } from '../../../src/search/acronyms.ts';
-import { queryPointers } from '../../../src/search/pointer-index.ts';
+import { createDatabase } from '@/db/create.ts';
+import { oracleDocuments, oracleEntityLinks, tenants } from '@/db/schema.ts';
+import { entityKey, entitySignalsForCandidates } from '@/search/entity-ranking.ts';
+import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
+import { queryPointers } from '@/search/pointer-index.ts';
 
 const API_KEY = entityKey('Application Programming Interface');
 const DB_KEY = entityKey('Database');

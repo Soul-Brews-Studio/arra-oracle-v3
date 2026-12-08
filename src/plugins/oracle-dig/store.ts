@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { eq } from 'drizzle-orm';
-import { db as defaultDb, oracleFindingEvidence, oracleFindings } from '../../db/index.ts';
+import { db as defaultDb, oracleFindingEvidence, oracleFindings } from '@/db/index.ts';
 import type { Evidence, Finding, InsertEvidenceInput, InsertFindingInput, OracleDigDb } from './types.ts';
 
 function requiredText(value: string | undefined, label: string): string {

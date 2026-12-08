@@ -13,7 +13,7 @@
  * process.
  */
 import { describe, expect, test } from 'bun:test';
-import { withYieldingTimeout, YieldingTimeoutError } from '../../src/util/yielding-timeout.ts';
+import { withYieldingTimeout, YieldingTimeoutError } from '@/util/yielding-timeout.ts';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

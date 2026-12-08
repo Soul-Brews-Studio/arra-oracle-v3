@@ -24,8 +24,8 @@ describe("seedUnifiedPluginMenuItems", () => {
   test("uses Drizzle to insert, update, and skip owned rows", async () => {
     process.env.ORACLE_DATA_DIR = tmp;
     process.env.ORACLE_DB_PATH = join(tmp, "oracle.db");
-    const { seedUnifiedPluginMenuItems } = await import("../../src/plugins/unified-loader.ts");
-    const dbModule = await import("../../src/db/index.ts");
+    const { seedUnifiedPluginMenuItems } = await import("@/plugins/unified-loader.ts");
+    const dbModule = await import("@/db/index.ts");
     dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
     const { db, menuItems } = dbModule;
     closeDb = dbModule.closeDb;

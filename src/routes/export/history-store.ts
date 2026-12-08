@@ -1,5 +1,5 @@
-import { db, exportJobs } from '../../db/index.ts';
-import { DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
+import { db, exportJobs } from '@/db/index.ts';
+import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 
 export interface ExportHistoryRecord {
   id: string;

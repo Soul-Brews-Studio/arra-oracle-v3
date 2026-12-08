@@ -19,15 +19,15 @@
  * the work as below.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { assertCorpusNotEmpty, clearLearnCorpus, seedLearnCorpus } from '../../helpers/seed-learn-corpus.ts';
+import { assertCorpusNotEmpty, clearLearnCorpus, seedLearnCorpus } from '@tests/helpers/seed-learn-corpus.ts';
 import {
   DEFAULT_LEARN_LIMIT,
   MAX_LEARN_LIMIT,
   clampLimit,
   clampOffset,
-  createLearnListRoutes,
   listLearnEntries,
-} from '../../../src/routes/learn/list.ts';
+} from '@/routes/learn/list.ts';
+import learnListRoute from '@/routes/learn/learn-list.ts';
 
 describe('learn list pagination guards', () => {
   test('an absent or unparseable limit falls back to the default', () => {
@@ -131,8 +131,7 @@ describe('learn list response contract', () => {
   });
 
   test('the route caps a hostile limit rather than honouring it', async () => {
-    const app = createLearnListRoutes();
-    const res = await app.handle(new Request('http://local/learn?limit=999999'));
+    const res = await learnListRoute.handle(new Request('http://local/api/learn?limit=999999'));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { items: unknown[]; limit: number };
     expect(body.limit).toBe(MAX_LEARN_LIMIT);
@@ -140,8 +139,7 @@ describe('learn list response contract', () => {
   });
 
   test('a default request is bounded even with no query string', async () => {
-    const app = createLearnListRoutes();
-    const res = await app.handle(new Request('http://local/learn'));
+    const res = await learnListRoute.handle(new Request('http://local/api/learn'));
     const body = (await res.json()) as { items: unknown[]; limit: number };
     expect(body.limit).toBe(DEFAULT_LEARN_LIMIT);
     expect(body.items.length).toBeLessThanOrEqual(DEFAULT_LEARN_LIMIT);

@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { CostEstimator } from '../../../src/vector/cost-estimator.ts';
-import { createVectorCostsEndpoint } from '../../../src/routes/vector/costs.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { CostEstimator } from '@/vector/cost-estimator.ts';
+import { vectorCostsRoutes } from './_clusters.ts';
 
 const now = new Date('2026-06-16T12:00:00Z');
 
 function fetcher(estimator: CostEstimator) {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostsEndpoint({ estimator }));
+  const app = new Elysia().use(vectorCostsRoutes({ estimator }));
   return createApiVersionedFetch((request) => app.handle(request));
 }
 

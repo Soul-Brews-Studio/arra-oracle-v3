@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
-import { runWithTenant } from '../../middleware/tenant.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import { buildDataExportPayload } from './build.ts';
 import {
   resolveExportFormat,

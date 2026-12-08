@@ -11,11 +11,11 @@ const exportDir = join(root, 'export-app');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 const { Elysia } = await import('elysia');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
-const { createExportStatsRoutes, formatExportSize } = await import('../../../src/routes/export/stats.ts');
-const { exportAppRoutes } = await import('../../../src/routes/export/app.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+const { default: exportStatsRoute, formatExportSize } = await import('@/routes/export/stats.ts');
+const { default: exportRoutes } = await import('@/routes/export/routes.gen.ts');
 
 const { createDatabase, oracleDocuments, supersedeLog, traceLog, resetDefaultDatabaseForTests } = dbModule;
 const connection = createDatabase(dbPath);
@@ -47,9 +47,9 @@ function writeExportArtifact() {
 
 seed();
 writeExportArtifact();
-const app = new Elysia({ prefix: '/api' }).use(createExportStatsRoutes({ connection, exportDir }));
+const app = new Elysia().use(exportStatsRoute.with({ connection, exportDir }));
 const fetcher = createApiVersionedFetch((request) => app.handle(request));
-const mountedApp = new Elysia().use(exportAppRoutes);
+const mountedApp = new Elysia().use(exportRoutes);
 const mountedFetcher = createApiVersionedFetch((request) => mountedApp.handle(request));
 
 afterAll(() => {

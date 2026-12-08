@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
 import { createSmokeEnv, logSmoke } from './_helpers.ts';
-import { loadUnifiedPlugins } from '../../src/plugins/unified-loader.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
 
 test('unified loader registers smoke plugin API, MCP, menu, and CLI surfaces', async () => {
   const smoke = createSmokeEnv('unified-loader');

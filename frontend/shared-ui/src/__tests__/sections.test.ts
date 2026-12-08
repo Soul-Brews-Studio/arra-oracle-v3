@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import { DEFAULT_SECTIONS, activeTab, asSections, getSections, sectionFor, setSections, tabMatches, type Section } from '../sections';
+
+const at = (url: string) => { const u = new URL(url, 'http://x'); return { p: u.pathname, q: u.searchParams }; };
+const section = (url: string) => { const { p, q } = at(url); return sectionFor(p, q)?.key ?? null; };
+const tab = (url: string) => { const { p, q } = at(url); return activeTab(p, q)?.label ?? null; };
+
+afterEach(() => setSections(DEFAULT_SECTIONS));
+
+describe('seven-section navigation', () => {
+  test('seven sections, no Tools', () => {
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Workspace', 'History', 'Hub', 'Settings']);
+    expect(getSections()).toBe(DEFAULT_SECTIONS);
+  });
+  test('every page lands in exactly one section', () => {
+    const cases: Record<string, string> = {
+      '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
+      '/status': 'overview', '/tools/metrics': 'overview',
+      '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
+      '/ask': 'search', '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
+      '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory', '/canvas': 'memory',
+      '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
+      '/forum': 'workspace', '/forum/thread/1': 'workspace', '/fleet-log': 'workspace',
+      '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
+      '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
+      '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
+      '/storage': 'settings', '/audit': 'settings', '/export': 'settings',
+    };
+    for (const [url, key] of Object.entries(cases)) expect([url, section(url)]).toEqual([url, key]);
+    for (const url of Object.keys(cases)) {
+      const { p, q } = at(url);
+      const hits = DEFAULT_SECTIONS.filter((s) => s.tabs.some((t) => tabMatches(t, p, q)));
+      expect([url, hits.length]).toEqual([url, 1]);
+    }
+  });
+  test('exactly one tab is active: the most specific match', () => {
+    expect(tab('/map')).toBe('Map');
+    expect(tab('/map?view=planets')).toBe('Planets');
+    expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
+    expect(tab('/planets')).toBe('Planets');
+    expect(tab('/vector')).toBe('Vector');
+    expect(tab('/vector/compare')).toBe('Compare models');
+    expect(tab('/doc/abc')).toBe('Search');
+    expect(tab('/')).toBe('Summary');
+  });
+  test('unknown paths belong to no section', () => {
+    expect(section('/nope')).toBeNull();
+    expect(section('/feed')).toBeNull();
+    expect(section('/schedule')).toBeNull();
+    expect(section('/overview-ish')).toBeNull();
+  });
+});
+
+describe('a menu from the server', () => {
+  test('replaces the default, and matching follows it', () => {
+    const custom: Section[] = [
+      { key: 'find', label: 'Find', tabs: [{ label: 'Vector', path: '/vector' }, { label: 'Ask', path: '/ask' }] },
+      { key: 'models', label: 'Models', tabs: [{ label: 'Compare', path: '/compare', also: ['/vector/compare'] }] },
+    ];
+    setSections(custom);
+    expect(section('/ask')).toBe('find');
+    // The more specific path wins even across sections.
+    expect(section('/vector/compare')).toBe('models');
+    expect(section('/traces')).toBeNull();
+  });
+  test('a menu that cannot be drawn is not taken', () => {
+    expect(asSections([{ key: 'a', label: 'A', tabs: [{ label: 'T', path: '/t' }] }])).not.toBeNull();
+    for (const bad of [null, [], {}, [{ key: 'a', label: 'A', tabs: [] }], [{ key: 'a', label: 'A', tabs: [{ label: 'T', path: '//evil.example' }] }],
+      [{ key: 'a', label: 'A', tabs: [{ label: 'T', path: '/t', also: ['https://x'] }] }]]) {
+      expect(asSections(bad)).toBeNull();
+    }
+  });
+});

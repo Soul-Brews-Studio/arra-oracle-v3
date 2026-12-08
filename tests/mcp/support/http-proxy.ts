@@ -1,4 +1,4 @@
-import { proxyToolCall } from '../../../src/mcp/http-proxy.ts';
+import { proxyToolCall } from '@/mcp/http-proxy.ts';
 
 export async function captureProxyRequest(toolName: string, args: Record<string, unknown>) {
   let captured: Record<string, unknown> = {};

@@ -5,7 +5,7 @@ import {
   runShutdownSteps,
   trackRequest,
   waitForActiveRequests,
-} from '../../src/lifecycle/shutdown.ts';
+} from '@/lifecycle/shutdown.ts';
 
 describe('shutdown controller', () => {
   test('waits for tracked in-flight requests before reporting drained', async () => {

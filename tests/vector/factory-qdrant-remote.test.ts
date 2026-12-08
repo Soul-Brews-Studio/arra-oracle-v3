@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createVectorStore } from '../../src/vector/factory.ts';
+import { createVectorStore } from '@/vector/factory.ts';
 
 test('vector store factory passes remote embedder config to qdrant adapters', () => {
   const store = createVectorStore({

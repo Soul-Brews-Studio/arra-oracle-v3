@@ -1,16 +1,9 @@
-import { Elysia } from 'elysia';
-import { and, count, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
-import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { db, oracleDocuments } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { and, count, desc, eq, isNull, type SQL } from 'drizzle-orm';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
+import { ftsContentIn } from '@/search/fts-lookup.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 type LearnDoc = typeof oracleDocuments.$inferSelect;
-
-const oracleFts = sqliteTable('oracle_fts', {
-  id: text('id'),
-  content: text('content'),
-  concepts: text('concepts'),
-});
 
 function conceptsFrom(value: string): string[] {
   try {
@@ -97,10 +90,7 @@ function learnFilters(): SQL[] {
  */
 function contentByIds(ids: string[]): Map<string, string> {
   if (ids.length === 0) return new Map();
-  const rows = db.select({ id: oracleFts.id, content: oracleFts.content })
-    .from(oracleFts)
-    .where(inArray(oracleFts.id, ids))
-    .all();
+  const rows = sqlite.prepare(ftsContentIn(ids.length)).all(...ids) as Array<{ id: string | null; content: string | null }>;
   return new Map(rows.flatMap((row) => (row.id ? [[row.id, row.content ?? '']] as const : [])));
 }
 
@@ -135,19 +125,3 @@ export function listLearnEntries(limit = DEFAULT_LEARN_LIMIT, offset = 0) {
     offset,
   };
 }
-
-export function createLearnListRoutes() {
-  return new Elysia().get(
-    '/learn',
-    ({ query }) => listLearnEntries(clampLimit(query?.limit), clampOffset(query?.offset)),
-    {
-      detail: {
-        tags: ['knowledge'],
-        menu: { group: 'main', label: 'Learn', order: 35 },
-        summary: 'List learn entries (paginated)',
-      },
-    },
-  );
-}
-
-export const learnListRoutes = createLearnListRoutes();

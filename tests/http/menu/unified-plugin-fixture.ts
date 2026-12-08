@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { eq } from 'drizzle-orm';
 
-import { db, menuItems } from '../../../src/db/index.ts';
-import type { UnifiedMenuManifest } from '../../../src/plugins/unified-manifest.ts';
+import { db, menuItems } from '@/db/index.ts';
+import type { UnifiedMenuManifest } from '@/plugins/unified-manifest.ts';
 
 export function writeUnifiedPlugin(
   root: string,

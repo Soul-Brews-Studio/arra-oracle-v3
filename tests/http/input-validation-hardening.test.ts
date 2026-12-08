@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createErrorMiddleware } from '../../src/middleware/errors.ts';
-import { forumApi } from '../../src/routes/forum/index.ts';
-import { knowledgeRoutes } from '../../src/routes/knowledge/index.ts';
-import { scheduleApi } from '../../src/routes/schedule/index.ts';
-import { supersedeRoutes } from '../../src/routes/supersede/index.ts';
-import { tracesApi } from '../../src/routes/traces/index.ts';
-import { vectorConfigApiEndpoint } from '../../src/routes/vector/config.ts';
+import { createErrorMiddleware } from '@/middleware/errors.ts';
+import forumApi from '@/routes/forum/routes.gen.ts';
+import { knowledgeRoutes } from '@/routes/knowledge/index.ts';
+import scheduleApi from '@/routes/schedule/routes.gen.ts';
+import supersedeRoutes from '@/routes/supersede/routes.gen.ts';
+import tracesApi from '@/routes/traces/routes.gen.ts';
+import { vectorConfigRoutes } from './vector/_clusters.ts';
 
 const jsonHeaders = { 'content-type': 'application/json' };
 
@@ -18,7 +18,7 @@ function app() {
     .use(knowledgeRoutes)
     .use(supersedeRoutes)
     .use(tracesApi)
-    .use(new Elysia({ prefix: '/api' }).use(vectorConfigApiEndpoint));
+    .use(vectorConfigRoutes());
 }
 
 async function request(path: string, init: RequestInit) {

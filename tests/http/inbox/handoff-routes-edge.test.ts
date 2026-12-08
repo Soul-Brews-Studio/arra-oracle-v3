@@ -3,8 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Elysia } from 'elysia';
-import { handoffEndpoint } from '../../../src/routes/knowledge/handoff.ts';
-import { inboxEndpoint } from '../../../src/routes/knowledge/inbox.ts';
+import knowledgeOwnRoutes from '@/routes/knowledge/routes.gen.ts';
 
 const previousRoot = process.env.ORACLE_REPO_ROOT;
 let tempRoot = '';
@@ -22,9 +21,7 @@ afterEach(() => {
 });
 
 function app() {
-  return new Elysia({ prefix: '/api' })
-    .use(handoffEndpoint)
-    .use(inboxEndpoint);
+  return new Elysia().use(knowledgeOwnRoutes);
 }
 
 function jsonPost(body: unknown) {

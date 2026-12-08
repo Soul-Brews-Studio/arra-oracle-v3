@@ -4,7 +4,7 @@ import {
   mcpToolNamesForToggle,
   normalizeUnifiedPluginManifest,
   publicUnifiedServerManifest,
-} from '../../src/plugins/unified-manifest.ts';
+} from '@/plugins/unified-manifest.ts';
 
 describe('unified manifest surface helpers', () => {
   test('lists every registered surface and redacts private server env', () => {

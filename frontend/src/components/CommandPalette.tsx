@@ -1,217 +1,242 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
-import { StateNotice } from './StateNotice';
+import { useState, useRef, useCallback, useEffect, memo } from 'react';
+import { useNavTo } from '@ui-oracle/shared-ui';
+import { search } from '../api/oracle';
+import type { Document } from '../api/oracle';
+import styles from './CommandPalette.module.css';
 
-export type CommandPaletteAction = {
-  id: string;
-  label: string;
-  description: string;
-  href?: string;
-  onAction?: () => void;
+interface CommandPaletteProps {
+  onClose: () => void;
+}
+
+const TYPE_COLORS: Record<string, string> = {
+  learning: '#60a5fa',
+  principle: '#c084fc',
+  retro: '#4ade80',
+  trace: '#38bdf8',
+  thread: '#a78bfa',
+  resonance: '#fb7185',
+  handoff: '#22d3ee',
 };
 
-export function commandPaletteActions(onRefresh: () => void): CommandPaletteAction[] {
-  return [
-    { id: 'menu', label: 'Menu catalog', description: 'Review /api/menu rows and plugin menu sources.', href: '/menu' },
-    { id: 'search', label: 'Search', description: 'Open unified surface search.', href: '/search' },
-    { id: 'plugins', label: 'Plugins', description: 'Review plugins and runtime surfaces.', href: '/plugins' },
-    { id: 'mcp', label: 'MCP tools', description: 'Browse MCP-out tool schemas and plugin source labels.', href: '/mcp' },
-    { id: 'status', label: 'Status', description: 'Review server health from /api/v1/health.', href: '/status' },
-    { id: 'storage', label: 'Storage backend', description: 'Inspect backend config from /api/settings/system.', href: '/storage' },
-    { id: 'vector', label: 'Vector', description: 'Open vector search and indexing surfaces.', href: '/vector' },
-    { id: 'memory', label: 'Memory Dashboard', description: 'Review memory health heat-score, confidence, provenance, valid-time, and recency signals.', href: '/memory' },
-    { id: 'metrics', label: 'Metrics', description: 'Review dashboard metrics and counts.', href: '/metrics' },
-    { id: 'settings', label: 'Settings', description: 'Inspect runtime settings and migration status.', href: '/settings' },
-    { id: 'refresh', label: 'Refresh dashboard data', description: 'Reload menu and plugin data.', onAction: onRefresh },
-  ];
-}
+const MODES = ['hybrid', 'fts', 'vector'] as const;
+const MODELS = [
+  { key: 'bge-m3', label: 'BGE-M3' },
+  { key: 'nomic', label: 'Nomic' },
+  { key: 'multi', label: 'Multi' },
+] as const;
 
-export function filterCommandPaletteActions(commands: CommandPaletteAction[], query: string): CommandPaletteAction[] {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return commands;
-  return commands.filter((command) => `${command.label} ${command.description}`.toLowerCase().includes(normalized));
-}
-
-export function CommandPalette({
-  onRefresh,
-  defaultOpen = false,
-  initialQuery = '',
-}: {
-  onRefresh: () => void;
-  defaultOpen?: boolean;
-  initialQuery?: string;
-}) {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(defaultOpen);
-  const [query, setQuery] = useState(initialQuery);
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+export const CommandPalette = memo(function CommandPalette({ onClose }: CommandPaletteProps) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [searched, setSearched] = useState(false);
+  const [mode, setMode] = useState<'hybrid' | 'fts' | 'vector'>('hybrid');
+  const [model, setModel] = useState<string>('bge-m3');
+  const [selectedIdx, setSelectedIdx] = useState(-1);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [searchTime, setSearchTime] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const restoredRef = useRef(false);
-  const commands = useMemo<CommandPaletteAction[]>(() => commandPaletteActions(onRefresh), [onRefresh]);
-  const visibleCommands = useMemo(() => filterCommandPaletteActions(commands, query), [commands, query]);
-  const listboxId = 'command-palette-options';
-  const activeOptionId = visibleCommands[selectedIndex] ? `command-palette-option-${visibleCommands[selectedIndex].id}` : undefined;
+  const abortRef = useRef<AbortController | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavTo();
 
   useEffect(() => {
-    const isTextInput = (target: EventTarget | null): boolean => {
-      if (!(target instanceof Element)) return false;
-      if (target.closest('[contenteditable="true"]')) return true;
-      const tag = target.tagName.toLowerCase();
-      return tag === 'textarea' || tag === 'input';
-    };
-
-    function onKeyDown(event: globalThis.KeyboardEvent) {
-      const target = event.target as EventTarget | null;
-      const usesModifier = event.metaKey || event.ctrlKey;
-      if (usesModifier && event.key.toLowerCase() === 'k' && !isTextInput(target) && !event.shiftKey && !event.altKey) {
-        event.preventDefault();
-        setOpen((current) => !current);
-        return;
-      }
-      if (open && event.key === 'Escape') {
-        event.preventDefault();
-        setOpen(false);
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown as unknown as globalThis.EventListener);
-    return () => window.removeEventListener('keydown', onKeyDown as unknown as globalThis.EventListener);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      if (restoredRef.current) buttonRef.current?.focus();
-      return;
-    }
-    restoredRef.current = true;
-    setQuery('');
-    setSelectedIndex(0);
     inputRef.current?.focus();
-  }, [open]);
+    // Double-focus for mobile
+    setTimeout(() => inputRef.current?.click(), 50);
+  }, []);
 
-  useEffect(() => {
-    if (selectedIndex >= visibleCommands.length) setSelectedIndex(Math.max(visibleCommands.length - 1, 0));
-  }, [selectedIndex, visibleCommands.length]);
+  const doSearch = useCallback(async (q: string, m: typeof mode, mod: string) => {
+    if (!q.trim()) { setResults([]); setSearched(false); setTotal(0); return; }
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setLoading(true);
+    setSearched(true);
+    setSelectedIdx(-1);
+    setExpandedId(null);
+    const start = performance.now();
+    try {
+      const data = await search(q.trim(), 'all', 20, m, mod);
+      if (ac.signal.aborted) return;
+      setResults(data.results || []);
+      setTotal(data.total || 0);
+      setSearchTime(Math.round(performance.now() - start));
+    } catch (e: any) {
+      if (e.name !== 'AbortError') {
+        setResults([]);
+        setTotal(0);
+      }
+    } finally {
+      if (!ac.signal.aborted) setLoading(false);
+    }
+  }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onMouseDown = (event: MouseEvent) => {
-      if (overlayRef.current?.contains(event.target as Node)) return;
-      setOpen(false);
-    };
-    document.addEventListener('mousedown', onMouseDown);
-    return () => document.removeEventListener('mousedown', onMouseDown);
-  }, [open]);
-
-  function execute(command: CommandPaletteAction) {
-    if (command.onAction) command.onAction();
-    if (command.href) navigate(command.href);
-    setOpen(false);
-  }
-
-  function handleListKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (!open) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setSelectedIndex((current) => (current + 1) % Math.max(visibleCommands.length, 1));
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (selectedIdx >= 0 && results[selectedIdx]) {
+        navigate(`/doc/${encodeURIComponent(results[selectedIdx].id)}`);
+        onClose();
+      } else {
+        doSearch(query, mode, model);
+      }
       return;
     }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setSelectedIndex((current) => (current - 1 + Math.max(visibleCommands.length, 1)) % Math.max(visibleCommands.length, 1));
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIdx(i => Math.min(i + 1, results.length - 1));
       return;
     }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      const current = visibleCommands[selectedIndex];
-      if (current) execute(current);
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIdx(i => Math.max(i - 1, -1));
+      return;
     }
-  }
+  }, [query, mode, model, results, selectedIdx, doSearch, onClose, navigate]);
 
-  const overlay = open ? (
-    <div
-      className="fixed inset-0 z-[1000] flex items-start justify-center overflow-y-auto bg-surface/85 p-3 pt-20 backdrop-blur sm:items-center sm:pt-3"
-      role="presentation"
-      onClick={() => setOpen(false)}
-    >
-      <section
-        id="command-palette-dialog"
-        ref={overlayRef}
-        className="glass max-h-[min(42rem,calc(100vh-2rem))] w-full max-w-xl overflow-hidden rounded-2xl border border-[oklch(1_0_0/0.10)] bg-[oklch(0.16_0.02_265/0.72)] p-4 text-[oklch(0.98_0.01_257)] shadow-[0_24px_80px_oklch(0_0_0/0.45)] backdrop-blur-2xl transition-all duration-200"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="command-palette-title"
-        aria-describedby="command-palette-description"
-      >
-        <div className="mb-3">
-          <h2 id="command-palette-title" className="text-sm font-semibold text-[oklch(0.98_0.01_257)]">Command palette</h2>
-          <p id="command-palette-description" className="text-xs text-[oklch(0.82_0.04_257)]">Search pages and dashboard actions, then use Enter to run the selected item.</p>
-        </div>
-        <input
-          ref={inputRef}
-          aria-activedescendant={activeOptionId}
-          aria-autocomplete="list"
-          aria-controls={listboxId}
-          aria-expanded={open}
-          aria-label="Search command palette"
-          className="focus-ring mb-3 min-w-0 w-full rounded-xl border border-border bg-field px-3 py-2 text-sm text-text placeholder:text-text-muted"
-          role="combobox"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-            setSelectedIndex(0);
-          }}
-          onKeyDown={handleListKeyDown}
-          placeholder="Search pages and actions…"
-          type="search"
-        />
+  // Scroll selected into view
+  useEffect(() => {
+    if (selectedIdx >= 0 && listRef.current) {
+      const el = listRef.current.children[selectedIdx] as HTMLElement;
+      el?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIdx]);
 
-        <ul id={listboxId} className="grid max-h-[28rem] gap-2 overflow-y-auto pr-1" role="listbox" aria-label="Commands">
-          {visibleCommands.map((command, index) => {
-            const selected = index === selectedIndex;
-            const optionId = `command-palette-option-${command.id}`;
-            const optionClass = `focus-ring grid w-full gap-1 rounded-xl border border-border bg-surface p-3 text-left transition sm:grid-cols-[minmax(0,1fr)_minmax(12rem,1.3fr)] ${selected ? 'border-accent-border bg-accent-soft' : 'hover:bg-surface-muted'}`;
-            const label = <><span className="font-semibold text-text">{command.label}</span><span className="text-xs text-text-muted">{command.description}</span></>;
-            return (
-              <li key={command.id}>
-                {command.href ? (
-                  <Link aria-selected={selected} className={optionClass} id={optionId} onMouseEnter={() => setSelectedIndex(index)} onClick={() => execute(command)} role="option" to={command.href}>{label}</Link>
-                ) : (
-                  <button type="button" className={optionClass} aria-selected={selected} id={optionId} onMouseEnter={() => setSelectedIndex(index)} onClick={() => execute(command)} role="option">{label}</button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {!visibleCommands.length ? (
-          <div className="mt-3">
-            <StateNotice tone="warning" title="No matching command actions." detail="Try menu, plugins, MCP, vector, settings, or refresh." />
-          </div>
-        ) : null}
-      </section>
-    </div>
-  ) : null;
+  const scoreDisplay = (doc: Document) => {
+    const parts: string[] = [];
+    if (doc.score != null) parts.push(`${Math.round(doc.score * 100)}%`);
+    if (doc.distance != null) parts.push(`d=${Math.round(doc.distance)}`);
+    if (doc.model) parts.push(doc.model);
+    return parts.join(' · ');
+  };
 
   return (
-    <div>
-      <button
-        ref={buttonRef}
-        aria-label="Open command palette"
-        aria-controls="command-palette-dialog"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        className="focus-ring w-full rounded-xl border border-border bg-field px-4 py-3 text-left text-sm text-text transition hover:border-accent-border hover:bg-surface-muted"
-        type="button"
-        onClick={() => setOpen(true)}
-      >
-        Search actions (⌘K)
-      </button>
+    <div className={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={styles.palette}>
+        {/* Search bar */}
+        <div className={styles.searchBar}>
+          <svg className={styles.searchIcon} width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+            <circle cx={11} cy={11} r={8} />
+            <line x1={21} y1={21} x2={16.65} y2={16.65} />
+          </svg>
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className={styles.input}
+            placeholder="Search Oracle..."
+            autoFocus
+            spellCheck={false}
+            autoComplete="off"
+          />
+          {loading && <div className={styles.spinner} />}
+        </div>
 
-      {overlay && (typeof document === 'undefined' ? overlay : createPortal(overlay, document.body))}
+        {/* Controls bar */}
+        <div className={styles.controlsBar}>
+          <div className={styles.toggleGroup}>
+            {MODES.map(m => (
+              <button
+                key={m}
+                className={`${styles.toggleBtn} ${mode === m ? styles.toggleActive : ''}`}
+                onClick={() => { setMode(m); if (query.trim()) doSearch(query, m, model); }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <div className={styles.toggleGroup}>
+            {MODELS.map(m => (
+              <button
+                key={m.key}
+                className={`${styles.toggleBtn} ${model === m.key ? styles.toggleActive : ''}`}
+                onClick={() => { setModel(m.key); if (query.trim()) doSearch(query, mode, m.key); }}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Meta bar */}
+        {searched && !loading && (
+          <div className={styles.metaBar}>
+            <span>{total.toLocaleString()} results</span>
+            <span>{searchTime}ms</span>
+          </div>
+        )}
+
+        {/* Results */}
+        <div className={styles.resultList} ref={listRef}>
+          {!searched && !loading && (
+            <div className={styles.hints}>
+              <div className={styles.hintsLabel}>Try searching</div>
+              <div className={styles.hintsList}>
+                {['trust', 'oracle philosophy', 'คุณภาพอากาศ', 'git workflow', 'embedding'].map(term => (
+                  <button
+                    key={term}
+                    className={styles.hintBtn}
+                    onClick={() => { setQuery(term); doSearch(term, mode, model); }}
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {searched && !loading && results.length === 0 && (
+            <div className={styles.empty}>No results for "{query}"</div>
+          )}
+
+          {results.map((doc, i) => {
+            const isSelected = i === selectedIdx;
+            const isExpanded = expandedId === doc.id;
+            const content = doc.content || '';
+            const typeColor = TYPE_COLORS[doc.type] || '#888';
+
+            return (
+              <div
+                key={doc.id}
+                className={`${styles.resultCard} ${isSelected ? styles.resultSelected : ''}`}
+                onClick={() => setExpandedId(isExpanded ? null : doc.id)}
+                onDoubleClick={() => { navigate(`/doc/${encodeURIComponent(doc.id)}`); onClose(); }}
+              >
+                <div className={styles.resultHeader}>
+                  <span className={styles.rank}>#{i + 1}</span>
+                  <span className={styles.typeBadge} style={{ background: `${typeColor}20`, color: typeColor }}>
+                    {doc.type}
+                  </span>
+                  <span className={styles.resultMeta}>{scoreDisplay(doc)}</span>
+                  {doc.source && doc.source !== 'fts' && (
+                    <span className={styles.sourceBadge}>{doc.source}</span>
+                  )}
+                </div>
+                <div className={styles.resultContent} style={{ maxHeight: isExpanded ? 'none' : '2.8em' }}>
+                  {isExpanded ? content : content.slice(0, 150)}
+                  {!isExpanded && content.length > 150 ? '...' : ''}
+                </div>
+                {doc.source_file && (
+                  <div className={styles.resultSource}>
+                    {doc.source_file.length > 60 ? '...' + doc.source_file.slice(-57) : doc.source_file}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer */}
+        <div className={styles.footer}>
+          <span><kbd>Enter</kbd> search · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
+          <span>arra-oracle</span>
+        </div>
+      </div>
     </div>
   );
-}
+});

@@ -1,7 +1,8 @@
-import { Elysia, t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { t } from 'elysia';
+import { oracleActivity } from '@/db/cached-inventory.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { withEnvelope } from '../response-envelope.ts';
+import { route } from '../route.ts';
 
 function oraclesQuerySchema() {
   return t.Object({ hours: t.Optional(t.String()) });
@@ -31,6 +32,7 @@ function oraclesResponseSchema() {
       scope: t.String(),
     })),
     cached_at: t.String(),
+    counting: t.Optional(t.Boolean()),
   });
 }
 
@@ -52,12 +54,20 @@ interface OraclesResponse {
   window_hours: number;
   tenant?: { id: string; scope: string };
   cached_at: string;
+  counting?: boolean;
+}
+
+function emptyActivity(hours: number, tenantId: string | null | undefined): OraclesResponse {
+  return {
+    identities: [], projects: [], total_projects: 0, total_identities: 0, window_hours: hours,
+    tenant: tenantId ? { id: tenantId, scope: 'tenant_id' } : undefined, cached_at: new Date().toISOString(),
+  };
 }
 
 let oracleCache: { data: OraclesResponse; ts: number; key: string } | null = null;
 
-export function createOraclesEndpoint() {
-  return new Elysia().get('/oracles', ({ query }) => {
+export default route('GET /api/oracles', (app, path) => {
+  return app.get(path, async ({ query }) => {
     const parsed = parseInt(query.hours ?? '168');
     const hours = Number.isFinite(parsed) ? parsed : 168;
     const now = Date.now();
@@ -65,44 +75,10 @@ export function createOraclesEndpoint() {
     const cacheKey = `${tenantId ?? '*'}:${hours}`;
     if (oracleCache && oracleCache.key === cacheKey && (now - oracleCache.ts) < 60_000) return oracleCache.data;
 
-    const cutoff = now - hours * 3600_000;
-    const docProjectWhere = tenantId ? 'AND tenant_id = ?' : '';
-    const learnProjectWhere = tenantId ? 'AND tenant_id = ?' : '';
-    const traceProjectWhere = tenantId ? 'AND tenant_id = ?' : '';
-    const forumProjectWhere = tenantId ? 'AND forum_threads.tenant_id = ?' : '';
-    const tenantArg = tenantId ? [tenantId] : [];
-    const identities = sqlite.prepare(`
-    SELECT oracle_name, source, max(last_seen) as last_seen, sum(actions) as actions
-    FROM (
-      SELECT author as oracle_name, 'forum' as source, max(forum_messages.created_at) as last_seen, count(*) as actions
-        FROM forum_messages
-        LEFT JOIN forum_threads ON forum_threads.id = forum_messages.thread_id
-        WHERE author IS NOT NULL AND forum_messages.created_at > ? ${forumProjectWhere}
-        GROUP BY author
-      UNION ALL
-      SELECT COALESCE(session_id, 'unknown') as oracle_name, 'trace' as source, max(created_at) as last_seen, count(*) as actions
-        FROM trace_log WHERE created_at > ? ${traceProjectWhere}
-        GROUP BY session_id
-      UNION ALL
-      SELECT COALESCE(source, project, 'unknown') as oracle_name, 'learn' as source, max(created_at) as last_seen, count(*) as actions
-        FROM learn_log WHERE created_at > ? ${learnProjectWhere}
-        GROUP BY COALESCE(source, project)
-    )
-    WHERE oracle_name IS NOT NULL AND oracle_name != 'unknown'
-    GROUP BY oracle_name
-    ORDER BY last_seen DESC
-  `).all(cutoff, ...tenantArg, cutoff, ...tenantArg, cutoff, ...tenantArg) as OraclesResponse['identities'];
-
-    const projects = sqlite.prepare(`
-    SELECT project, count(*) as docs,
-           count(DISTINCT type) as types,
-           max(created_at) as last_indexed
-    FROM oracle_documents
-    WHERE project IS NOT NULL ${docProjectWhere}
-    GROUP BY project
-    ORDER BY last_indexed DESC
-  `).all(...tenantArg) as OraclesResponse['projects'];
-
+    // Off the server thread (src/db/oracle-activity.ts): 26 s cold on a 524k-document index held every request.
+    const activity = await Promise.race([oracleActivity(tenantId ?? null, hours).catch(() => undefined), Bun.sleep(2_000).then(() => undefined)]);
+    if (!activity) return { ...emptyActivity(hours, tenantId), counting: true };
+    const { identities, projects } = activity;
     const result: OraclesResponse = {
       identities,
       projects,
@@ -124,4 +100,4 @@ export function createOraclesEndpoint() {
       summary: 'Oracle identities + project activity',
     },
   });
-}
+});

@@ -16,7 +16,7 @@
  * search.
  */
 import { and, eq, gte, inArray, like, lte, type SQL } from 'drizzle-orm';
-import { fleetMessages } from '../../db/fleet-log-schema.ts';
+import { fleetMessages } from '@/db/fleet-log-schema.ts';
 
 /** Mirrors FLEET_CHANNELS in frontend/src/pages/fleetLogMock.ts. */
 export const FLEET_CHANNELS = ['maw', 'vault', 'webhook', 'discord', 'agent-team', 'git'] as const;

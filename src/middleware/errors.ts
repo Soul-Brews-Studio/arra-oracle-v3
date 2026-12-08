@@ -128,7 +128,7 @@ function logSafely(logger: ErrorLogger, entry: Parameters<ErrorLogger>[0]): void
 }
 
 export function createErrorMiddleware(logger: ErrorLogger = defaultErrorLogger) {
-  return new Elysia({ name: 'structured-errors' }).onError({ as: 'global' }, ({ code, error, request, set }) => {
+  return new Elysia({ name: 'structured-errors' }).onError({ as: 'global' }, function errorsOnError({ code, error, request, set }) {
     const statusCode = knownStatus(String(code), error, apiRequestPath(request));
     const id = requestIdFor(request);
     const message = statusCode === 404 && code === 'NOT_FOUND' ? 'Route not found' : errorMessage(error);

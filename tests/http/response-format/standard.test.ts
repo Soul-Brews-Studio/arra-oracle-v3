@@ -3,8 +3,8 @@ import { Elysia } from 'elysia';
 import {
   createResponseFormatMiddleware,
   standardizeJsonResponse,
-} from '../../../src/middleware/response-format.ts';
-import { createErrorMiddleware } from '../../../src/middleware/errors.ts';
+} from '@/middleware/response-format.ts';
+import { createErrorMiddleware } from '@/middleware/errors.ts';
 
 function app() {
   return new Elysia()

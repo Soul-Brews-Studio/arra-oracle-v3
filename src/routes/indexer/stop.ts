@@ -1,7 +1,7 @@
-import { Elysia } from 'elysia';
 import { setAbortFlag } from './start.ts';
+import { route } from '../route.ts';
 
-export const stopEndpoint = new Elysia().post('/indexer/stop', () => {
+export default route('POST /api/indexer/stop', (app, path) => app.post(path, () => {
   setAbortFlag(true);
   return { stopped: true };
 }, {
@@ -9,4 +9,4 @@ export const stopEndpoint = new Elysia().post('/indexer/stop', () => {
     tags: ['indexer'],
     summary: 'Stop running indexer job',
   },
-});
+}));

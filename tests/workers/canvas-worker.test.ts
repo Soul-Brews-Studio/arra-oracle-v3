@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { handleCanvasRequest } from '../../src/workers/canvas/index.ts';
+import { handleCanvasRequest } from '@/workers/canvas/index.ts';
 
 const originalFetch = globalThis.fetch;
 

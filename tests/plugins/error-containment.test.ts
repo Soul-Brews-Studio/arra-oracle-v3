@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { PluginEventBus, type PluginEventMap } from "../../src/plugins/event-bus.ts";
-import { runPluginWithErrorContainment } from "../../src/plugins/error-containment.ts";
-import { runPluginSandbox as runLegacyPluginBoundary } from "../../src/plugins/sandbox.ts";
+import { PluginEventBus, type PluginEventMap } from "@/plugins/event-bus.ts";
+import { runPluginWithErrorContainment } from "@/plugins/error-containment.ts";
+import { runPluginSandbox as runLegacyPluginBoundary } from "@/plugins/sandbox.ts";
 
 describe("plugin error containment", () => {
   test("returns plugin failures and emits plugin:error without throwing", async () => {

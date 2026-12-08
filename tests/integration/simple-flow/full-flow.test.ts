@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createServer } from 'node:net';
-import { createSmokeEnv, removeSmokeEnv, REPO_ROOT, type SmokeEnv } from '../../smoke/_helpers.ts';
+import { createSmokeEnv, removeSmokeEnv, REPO_ROOT, type SmokeEnv } from '@tests/smoke/_helpers.ts';
 
 type JsonRecord = Record<string, unknown>;
 type Spawned = ReturnType<typeof Bun.spawn>;

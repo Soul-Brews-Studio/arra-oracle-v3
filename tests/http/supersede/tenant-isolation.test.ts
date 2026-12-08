@@ -10,12 +10,12 @@ const previousDb = process.env.ORACLE_DB_PATH;
 process.env.ORACLE_DATA_DIR = tempData;
 process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { oracleDocuments, supersedeLog } = dbModule;
-const { createTenantFetch, runWithTenant, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { supersedeRoutes } = await import('../../../src/routes/supersede/index.ts');
-const { runSupersede } = await import('../../../src/tools/supersede.ts');
+const { createTenantFetch, runWithTenant, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: supersedeRoutes } = await import('@/routes/supersede/routes.gen.ts');
+const { runSupersede } = await import('@/tools/supersede.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

@@ -1,8 +1,9 @@
-import { Elysia } from 'elysia';
-import { DB_PATH } from '../../config.ts';
+import { DB_PATH } from '@/config.ts';
 import { Database } from 'bun:sqlite';
+import { route } from '../route.ts';
+import { withBusyTimeout } from '@/db/busy-timeout.ts';
 
-export const progressEndpoint = new Elysia().get('/indexer/progress', async ({ set }) => {
+export default route('GET /api/indexer/progress', (app, path) => app.get(path, async ({ set }) => {
   set.headers['Content-Type'] = 'text/event-stream';
   set.headers['Cache-Control'] = 'no-cache';
   set.headers['Connection'] = 'keep-alive';
@@ -14,7 +15,7 @@ export const progressEndpoint = new Elysia().get('/indexer/progress', async ({ s
       async start(controller) {
         let sqlite: Database | undefined;
         try {
-          sqlite = new Database(DB_PATH, { readonly: true });
+          sqlite = withBusyTimeout(new Database(DB_PATH, { readonly: true }));
         } catch {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'idle', current: 0, total: 0 })}\n\n`));
           controller.close();
@@ -89,4 +90,4 @@ export const progressEndpoint = new Elysia().get('/indexer/progress', async ({ s
     tags: ['indexer'],
     summary: 'SSE stream of indexing progress',
   },
-});
+}));

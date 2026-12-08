@@ -9,21 +9,21 @@ const tenantId = `tenant-ask-${stamp}`;
 const docId = `ask-doc-${stamp}`;
 const term = `askterm${stamp}`;
 
-let dbModule: typeof import('../../../src/db/index.ts');
+let dbModule: typeof import('@/db/index.ts');
 let route: { handle: (request: Request) => Response | Promise<Response> };
-let createTenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let tenantHeader: string;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
-  route = ask.createAskRoutes({
+  const ask = await import('@/routes/ask/ask.ts');
+  route = ask.default.with({
     client: async (prompt) => ({ answer: `Use the cited oracle source [${prompt.sources[0]?.index}].`, citations: [1], noEvidence: false }),
     now: () => new Date('2026-06-17T00:00:00.000Z'),
   });

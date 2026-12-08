@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { findProcesses } from '../../src/process-manager/index.ts';
+import { findProcesses } from '@/process-manager/index.ts';
 
 test('process search treats shell metacharacters as literal text', async () => {
   if (process.platform === 'win32') return;

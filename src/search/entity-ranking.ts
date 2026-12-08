@@ -5,7 +5,10 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { extractEntities } from '../vector/entities.ts';
 import { expansionPhrasesForText } from './acronyms.ts';
+import { entityKey } from './entity-key.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
+import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
+import { span } from '../telemetry/otel.ts';
 
 const ENTITY_BOOST_PER_MATCH = 0.08;
 const ENTITY_BOOST_CAP = 0.24;
@@ -30,9 +33,7 @@ type Rankable = { id: string; score?: number };
 type LinkRow = { documentId: string; entity: string; entityKey: string; weight: number };
 export type EntitySignal = { score: number; matches: string[] };
 
-export function entityKey(value: string): string {
-  return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
-}
+export { entityKey };
 
 export function entityLinksForDocument(input: {
   documentId: string;
@@ -40,11 +41,13 @@ export function entityLinksForDocument(input: {
   content: string;
   concepts?: unknown;
   now?: number;
+  /** More entities for this document: the Thai NER cache (replaceEntityLinks reads it when this is absent). */
+  extraEntities?: string[];
 }): EntityLinkRecord[] {
   const tenantId = input.tenantId?.trim() || 'default';
   const now = input.now ?? Date.now();
   const links = new Map<string, { entity: string; weight: number }>();
-  for (const entity of extractEntities(input.content, input.concepts)) {
+  for (const entity of [...extractEntities(input.content, input.concepts), ...(input.extraEntities ?? [])]) {
     const key = entityKey(entity);
     if (!key) continue;
     const existing = links.get(key);
@@ -66,9 +69,11 @@ function toDb(input: OracleDbInput): OracleDb {
   return 'prepare' in input ? drizzle(input, { schema }) : input;
 }
 
-export function replaceEntityLinks(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
+function replaceEntityLinksUntraced(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
   const db = toDb(dbInput);
-  const links = entityLinksForDocument(input);
+  const raw = ('prepare' in dbInput ? dbInput : (dbInput as unknown as { $client?: Database }).$client);
+  const extraEntities = input.extraEntities ?? (raw ? extraDocumentEntities(raw, input.documentId, input.content) : []);
+  const links = entityLinksForDocument({ ...input, extraEntities });
   const tenantId = input.tenantId?.trim() || 'default';
   try {
     db.delete(schema.oracleEntityLinks)
@@ -110,7 +115,7 @@ export function rerankByEntityLinks<T extends Rankable>(
     .map(({ __entityIndex, ...result }) => result as T & EntityRankFields);
 }
 
-export function entitySignalsForCandidates(
+function entitySignalsForCandidatesUntraced(
   dbInput: OracleDbInput,
   candidateIds: string[],
   query: string,
@@ -121,8 +126,10 @@ export function entitySignalsForCandidates(
   const keys = entityKeysForQuery(query);
   if (ids.length === 0 || keys.length === 0) return new Map();
   const linkMap = new Map<string, Map<string, LinkRow>>();
+  const owners = tenantId ? undefined : candidateTenants(db, ids);
   try {
     const rows = db.select({
+      tenantId: schema.oracleEntityLinks.tenantId,
       documentId: schema.oracleEntityLinks.documentId,
       entity: schema.oracleEntityLinks.entity,
       entityKey: schema.oracleEntityLinks.entityKey,
@@ -134,12 +141,14 @@ export function entitySignalsForCandidates(
           inArray(schema.oracleEntityLinks.documentId, ids),
           eq(schema.oracleEntityLinks.tenantId, tenantId),
         )
-        : and(
+        : and( // no tenant: the candidates' own tenants, so idx_entity_links_tenant_doc applies (else a 3.9M-row scan, 2.2 s)
+          inArray(schema.oracleEntityLinks.tenantId, owners!.size ? [...new Set(owners!.values())] : ['']),
           inArray(schema.oracleEntityLinks.entityKey, keys),
           inArray(schema.oracleEntityLinks.documentId, ids),
         ))
       .all();
     for (const row of rows) {
+      if (owners && owners.get(row.documentId) !== row.tenantId) continue; // a link under another tenant than its document's
       const docLinks = linkMap.get(row.documentId) ?? new Map<string, LinkRow>();
       docLinks.set(row.entityKey, row);
       linkMap.set(row.documentId, docLinks);
@@ -155,6 +164,13 @@ export function entitySignalsForCandidates(
     const total = matches.reduce((sum, match) => sum + Math.max(1, Number(match.weight) || 1), 0);
     return [id, { score: Math.min(1, total), matches: matches.map((match) => match.entity) }];
   }));
+}
+
+/** Each candidate document's tenant (by primary key): links are written under their document's tenant. */
+function candidateTenants(db: ReturnType<typeof toDb>, ids: string[]): Map<string, string> {
+  const rows = db.select({ id: schema.oracleDocuments.id, tenantId: schema.oracleDocuments.tenantId })
+    .from(schema.oracleDocuments).where(inArray(schema.oracleDocuments.id, ids)).all();
+  return new Map(rows.map((row) => [row.id, row.tenantId]));
 }
 
 function entityKeysForQuery(query: string): string[] {
@@ -179,9 +195,16 @@ function entityKeysForQuery(query: string): string[] {
     ?.map((word) => word.toLowerCase()).filter((word) => !QUERY_STOPWORDS.has(word)) ?? [];
   for (const word of words) keys.add(entityKey(word));
   for (let i = 0; i < words.length - 1; i += 1) keys.add(entityKey(`${words[i]} ${words[i + 1]}`));
-  return [...keys].filter(Boolean).slice(0, MAX_ENTITY_QUERY_KEYS);
+  // Thai has no spaces, so the word loop above sees a whole Thai run as one word and never finds an entity
+  // inside it. The thai-nlp extension adds the run's word n-grams through the query.entityKeys hook
+  // (src/search/thai-query-keys.ts: Intl.Segmenter, cheap, no model on the search path).
+  return [...[...keys].filter(Boolean).slice(0, MAX_ENTITY_QUERY_KEYS), ...extraQueryKeys(query).filter((k) => !keys.has(k))];
 }
 
 function isMissingEntityTable(error: unknown): boolean {
   return String(error instanceof Error ? error.message : error).includes('no such table: oracle_entity_links');
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function replaceEntityLinks(...args: Parameters<typeof replaceEntityLinksUntraced>): ReturnType<typeof replaceEntityLinksUntraced> { return span('entities.replaceLinks', () => replaceEntityLinksUntraced(...args)); }
+export function entitySignalsForCandidates(...args: Parameters<typeof entitySignalsForCandidatesUntraced>): ReturnType<typeof entitySignalsForCandidatesUntraced> { return span('entities.rerankSignals', () => entitySignalsForCandidatesUntraced(...args)); }

@@ -6,11 +6,14 @@ import { readEntityCoverageStats, type EntityCoverageStats } from '../search/ent
 import { entityCollectionName, entityDocumentsFor } from '../vector/entities.ts';
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '../vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '../vector/types.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { intervalJob } from '../extensions/job.ts';
+import { extraDocumentEntities } from '../extensions/index.ts';
 
 type Env = Record<string, string | undefined>;
 type Logger = Pick<Console, 'warn' | 'error'>;
 type Store = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'addDocuments'> &
-  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings'>>;
+  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings' | 'getAllMetadata'>>;
 type IndexedDoc = {
   id: string; tenantId: string; type: string; sourceFile: string;
   concepts: string; content: string; project: string | null;
@@ -57,7 +60,8 @@ export async function runEntityBackfillSweep(sqlite: Database, input: EntityBack
     const dryPlan = await plan(sqlite, input, config.limit, config.entityScanLimit);
     const dryRun = report(dryPlan);
     const applied = input.dryRunOnly ? emptyApplied() : await applyPlan(sqlite, dryPlan, input);
-    const after = report(await plan(sqlite, input, config.limit, config.entityScanLimit));
+    // Re-plan only when something was written: each plan reads the whole sidecar (#3116).
+    const after = wroteNothing(applied) ? dryRun : report(await plan(sqlite, input, config.limit, config.entityScanLimit));
     return finish(true, started, dryRun, applied, after);
   } catch (error) {
     status.lastError = message(error); input.logger?.error?.(status.lastError);
@@ -67,26 +71,15 @@ export async function runEntityBackfillSweep(sqlite: Database, input: EntityBack
 }
 
 export function createEntityBackfillWorker(sqlite: Database, input: EntityBackfillOptions = {}) {
-  let timer: ReturnType<typeof setInterval> | null = null;
-  const runOnce = () => runEntityBackfillSweep(sqlite, input);
-  return {
-    runOnce,
-    start() {
-      const config = entityBackfillConfig(input.env);
-      if (!config.enabled || timer) return;
-      status.running = true;
-      timer = setInterval(() => { void runOnce().catch((error) => (input.logger ?? console).error(error)); }, config.intervalMs);
-    },
-    stop() { if (timer) clearInterval(timer); timer = null; status.running = false; },
-    isRunning: () => timer !== null,
-  };
+  return intervalJob({ name: 'entity-backfill', config: () => entityBackfillConfig(input.env), logger: input.logger as Pick<Console, 'error'> | undefined,
+    run: () => runEntityBackfillSweep(sqlite, input), onRunning: (running) => { status.running = running; } });
 }
 
 async function plan(sqlite: Database, input: EntityBackfillOptions, limit: number, entityScanLimit: number): Promise<Plan> {
   const tenantId = input.tenantId ?? currentTenantId();
   const docs = loadDocs(sqlite, input.limit ?? limit, tenantId);
   const links = existingLinkKeys(sqlite, docs.map((doc) => doc.id), tenantId);
-  const linkDocs = docs.filter((doc) => !sameSet(entityKeys(doc), links.get(doc.id) ?? new Set()));
+  const linkDocs = docs.filter((doc) => !sameSet(entityKeys(sqlite, doc), links.get(doc.id) ?? new Set()));
   const sidecars = await sidecarPlans(docs, input, entityScanLimit, tenantId);
   return { docs, linkDocs, sidecars, coverage: readEntityCoverageStats(sqlite, tenantId) };
 }
@@ -122,7 +115,7 @@ async function applyPlan(sqlite: Database, planned: Plan, input: EntityBackfillO
     try {
       replaceEntityLinks(sqlite, { documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts });
       replaceDocumentPointers(sqlite, { documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts });
-      linksWritten += entityKeys(doc).size;
+      linksWritten += entityKeys(sqlite, doc).size;
     }
     catch (error) { errors.push(message(error)); }
   }
@@ -144,7 +137,7 @@ function loadDocs(sqlite: Database, limit: number, tenantId?: string): IndexedDo
   return sqlite.query<IndexedDoc, any[]>(`
     SELECT d.id, d.tenant_id AS tenantId, d.type, d.source_file AS sourceFile,
       d.concepts, d.project, GROUP_CONCAT(f.content, '\n') AS content
-    FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id
+    FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id
     ${where} GROUP BY d.id ORDER BY d.indexed_at DESC LIMIT ?`).all(...(tenantId ? [tenantId, limit] : [limit]));
 }
 
@@ -160,7 +153,8 @@ function existingLinkKeys(sqlite: Database, ids: string[], tenantId?: string): M
 }
 
 async function existingEntityDocs(store: Store, limit: number, tenantId?: string): Promise<Map<string, Set<string>>> {
-  const snapshot = await store.getAllEmbeddings?.(limit);
+  // Projected read (ids + metadata). getAllEmbeddings is the fallback for adapters without it (#3116).
+  const snapshot = store.getAllMetadata ? await store.getAllMetadata(limit) : await store.getAllEmbeddings?.(limit);
   const out = new Map<string, Set<string>>();
   snapshot?.ids?.forEach((id, index) => {
     const meta = (snapshot.metadatas?.[index] ?? {}) as Record<string, unknown>;
@@ -174,9 +168,11 @@ async function existingEntityDocs(store: Store, limit: number, tenantId?: string
 function vectorDoc(doc: IndexedDoc): VectorDocument {
   return { id: doc.id, document: doc.content, metadata: { type: doc.type, source_file: doc.sourceFile, concepts: doc.concepts, tenant_id: doc.tenantId, ...(doc.project ? { project: doc.project } : {}) } };
 }
-function entityKeys(doc: IndexedDoc): Set<string> { return new Set(entityLinksForDocument({ documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts }).map((link) => link.entityKey)); }
+// Includes the Thai NER cache, as replaceEntityLinks does; without it every Thai-linked doc looked unrepaired.
+function entityKeys(sqlite: Database, doc: IndexedDoc): Set<string> { return new Set(entityLinksForDocument({ documentId: doc.id, tenantId: doc.tenantId, content: doc.content, concepts: doc.concepts, extraEntities: extraDocumentEntities(sqlite, doc.id, doc.content) }).map((link) => link.entityKey)); }
 function report(planned: Plan): EntityBackfillReport { return { ...planned.coverage, scanned: planned.docs.length, linkDocsMissing: planned.linkDocs.length, sidecarDocsMissing: new Set(planned.sidecars.flatMap((item) => item.docs.map((doc) => String(doc.metadata.source_doc_id)))).size, entityDocsPlanned: planned.sidecars.reduce((sum, item) => sum + item.docs.length, 0), models: planned.sidecars.map((item) => item.key) }; }
 function emptyReport(sqlite: Database, input: EntityBackfillOptions): EntityBackfillReport { return { ...readEntityCoverageStats(sqlite, input.tenantId ?? currentTenantId()), scanned: 0, linkDocsMissing: 0, sidecarDocsMissing: 0, entityDocsPlanned: 0, models: [] }; }
+function wroteNothing(applied: EntityBackfillApplied): boolean { return applied.docsRepaired === 0 && applied.linksWritten === 0 && applied.entityDocsWritten === 0; }
 function emptyApplied(): EntityBackfillApplied { return { docsRepaired: 0, linksWritten: 0, entityDocsWritten: 0, errors: [] }; }
 function finish(enabled: boolean, started: number, dryRun: EntityBackfillReport, applied: EntityBackfillApplied, after: EntityBackfillReport): EntityBackfillResult { status.lastRun = new Date(started).toISOString(); status.lastDurationMs = Date.now() - started; status.lastDryRun = dryRun; status.lastApplied = applied; return { enabled, dryRun, applied, after }; }
 function sameSet(left: Set<string>, right: Set<string>): boolean { return left.size === right.size && [...left].every((item) => right.has(item)); }

@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { and, eq, gt, sql, type SQL } from 'drizzle-orm';
-import { db, searchLog, learnLog, isDbLockError } from '../../db/index.ts';
+import { db, searchLog, learnLog, isDbLockError } from '@/db/index.ts';
 import { normalizeSessionSince, SessionStatsQuery } from './model.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
+import { route } from '../route.ts';
 
 type TenantLogTable = { tenantId: unknown };
 
@@ -10,7 +10,7 @@ function scoped<T extends TenantLogTable>(table: T, condition: SQL): SQL {
   return and(condition, eq(table.tenantId as never, activeTenantId()))!;
 }
 
-export const sessionStatsEndpoint = new Elysia().get('/session/stats', ({ query }) => {
+export default route('GET /api/session/stats', (app, path) => app.get(path, ({ query }) => {
   const sinceTime = normalizeSessionSince(query.since);
 
   try {
@@ -42,4 +42,4 @@ export const sessionStatsEndpoint = new Elysia().get('/session/stats', ({ query 
     menu: { group: 'hidden' },
     summary: 'Session-level search + learn counts',
   },
-});
+}));

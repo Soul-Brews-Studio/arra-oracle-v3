@@ -14,7 +14,7 @@ import {
   TENANT_API_KEY_HEADER,
   TENANT_HEADER,
   TENANT_TOKEN_HEADER,
-} from '../../../src/middleware/tenant.ts';
+} from '@/middleware/tenant.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'arra-tenant-middleware-'));
 const previousDataDir = process.env.ORACLE_DATA_DIR;
@@ -22,8 +22,8 @@ const previousDbPath = process.env.ORACLE_DB_PATH;
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 
-const dbTenant = await import('../../../src/db/tenant.ts');
-const dbIndex = await import('../../../src/db/index.ts');
+const dbTenant = await import('@/db/tenant.ts');
+const dbIndex = await import('@/db/index.ts');
 const { closeTenantDbsForTests, getTenantDb } = dbTenant;
 const { closeDb, resetDefaultDatabaseForTests, settings } = dbIndex;
 resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);

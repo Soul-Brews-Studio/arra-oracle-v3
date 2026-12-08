@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { normalizeUnifiedPluginManifest } from '../../src/plugins/unified-manifest.ts';
+import { normalizeUnifiedPluginManifest } from '@/plugins/unified-manifest.ts';
 
 const base = { name: 'invalid-pack', version: '1.0.0', entry: './index.ts' };
 

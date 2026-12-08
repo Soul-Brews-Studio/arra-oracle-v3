@@ -3,15 +3,15 @@ import { Elysia } from 'elysia';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorServicesApiEndpoint } from '../../../src/routes/vector/services.ts';
-import { configPath, loadVectorConfig } from '../../../src/vector/config.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { vectorServicesRoutes } from './_clusters.ts';
+import { configPath, loadVectorConfig } from '@/vector/config.ts';
 import {
   VectorServiceRegistry,
   type HealthStatus,
   type RegisteredVectorService,
   type VectorServiceRegistryClient,
-} from '../../../src/vector/registry.ts';
+} from '@/vector/registry.ts';
 
 class FakeRegistry implements VectorServiceRegistryClient {
   services = new Map<string, RegisteredVectorService>([
@@ -42,7 +42,7 @@ class FakeRegistry implements VectorServiceRegistryClient {
 }
 
 function createFetch(registry = new FakeRegistry(), afterChange = async () => undefined) {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorServicesApiEndpoint(registry, { afterChange }));
+  const app = new Elysia().use(vectorServicesRoutes({ registry, afterChange }));
   return createApiVersionedFetch((request) => app.handle(request));
 }
 

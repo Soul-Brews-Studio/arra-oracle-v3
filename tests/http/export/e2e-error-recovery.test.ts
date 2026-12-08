@@ -3,9 +3,9 @@ import { Elysia } from 'elysia';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createExportRoutes } from '../../../src/routes/export/index.ts';
-import { createExportJobManager } from '../../../src/routes/export/jobs.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createRoutes as createExportRoutes } from '@/routes/export/routes.gen.ts';
+import { createExportJobManager } from '@/routes/export/jobs.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'export-e2e-error-'));
 
@@ -56,7 +56,7 @@ test('export app E2E surfaces failed jobs, blocks downloads, then recovers on re
       return { data: '{"ok":true}', contentType: 'application/json; charset=utf-8', extension: 'json' };
     },
   });
-  const fetcher = createApiVersionedFetch((request) => new Elysia().use(createExportRoutes(manager)).handle(request));
+  const fetcher = createApiVersionedFetch((request) => new Elysia().use(createExportRoutes({ manager })).handle(request));
 
   const failedCreate = await postExport(fetcher);
   expect(failedCreate.status).toBe(202);

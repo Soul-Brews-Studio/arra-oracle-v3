@@ -2,11 +2,11 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase } from '../../src/db/index.ts';
-import { oracleDocuments } from '../../src/db/schema.ts';
-import type { DatabaseConnection } from '../../src/db/create.ts';
-import { handleSearch } from '../../src/tools/search.ts';
-import type { ToolContext } from '../../src/tools/types.ts';
+import { createDatabase } from '@/db/index.ts';
+import { oracleDocuments } from '@/db/schema.ts';
+import type { DatabaseConnection } from '@/db/create.ts';
+import { handleSearch } from '@/tools/search.ts';
+import type { ToolContext } from '@/tools/types.ts';
 
 type FixtureDoc = { id: string; query: string; focus: string; concepts: string[] };
 type SearchPayload = { results: Array<{ content?: string; summary?: string }>; metadata: { retrieval?: Record<string, unknown> } };

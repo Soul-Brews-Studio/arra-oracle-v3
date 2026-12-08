@@ -1,0 +1,24 @@
+import { eq } from 'drizzle-orm';
+import { db, tenants } from '@/db/index.ts';
+import { route } from '../route.ts';
+import { TenantBody, normalizeTenantId, now } from './model.ts';
+
+export default route('POST /api/tenants', (app, path) => app.post(path, ({ body, set }) => {
+  const input = body as { id: string; name?: string; status?: 'active' | 'disabled' };
+  const id = normalizeTenantId(input.id);
+  if (!id) {
+    set.status = 400;
+    return { error: 'Invalid tenant id. Use 1-128 letters, numbers, dot, underscore, colon, or dash.' };
+  }
+  const row = {
+    id,
+    name: input.name?.trim() || id,
+    status: input.status ?? 'active',
+    createdAt: now(),
+    updatedAt: now(),
+  };
+  db.insert(tenants).values(row)
+    .onConflictDoUpdate({ target: tenants.id, set: { name: row.name, status: row.status, updatedAt: row.updatedAt } })
+    .run();
+  return { success: true, tenant: db.select().from(tenants).where(eq(tenants.id, row.id)).get() };
+}, { body: TenantBody, detail: { tags: ['tenants'], summary: 'Create or update a tenant' } }));

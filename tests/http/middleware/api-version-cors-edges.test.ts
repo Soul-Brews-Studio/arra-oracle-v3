@@ -4,12 +4,12 @@ import {
   API_VERSION_HEADER,
   apiRequestPath,
   createApiVersionedFetch,
-} from '../../../src/middleware/api-version.ts';
+} from '@/middleware/api-version.ts';
 import {
   createCorsMiddleware,
   createPrivateNetworkPreflightMiddleware,
   parseCorsOrigins,
-} from '../../../src/middleware/cors.ts';
+} from '@/middleware/cors.ts';
 
 const STUDIO = 'https://studio.example';
 

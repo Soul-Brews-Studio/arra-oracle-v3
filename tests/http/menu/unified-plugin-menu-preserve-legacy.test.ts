@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { seedUnifiedPluginMenuItems } from '../../../src/plugins/unified-loader.ts';
-import { createMenuRoutes, menuItemsFromUnifiedPlugins } from '../../../src/routes/menu/index.ts';
+import { seedUnifiedPluginMenuItems } from '@/plugins/unified-loader.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
+import { menuItemsFromUnifiedPlugins } from '@/routes/menu/unified-plugin-menu.ts';
 import {
   deleteMenuPath,
   fetchMenuItems,
@@ -20,7 +21,7 @@ describe('GET /api/menu unified plugin legacy collision', () => {
       { plugin: 'unified-preserve-demo', label: 'Plugin Demo', path: pluginPath, group: 'tools' as const },
     ];
     await seedUnifiedPluginMenuItems(runtimeMenu);
-    const app = createMenuRoutes(menuItemsFromUnifiedPlugins(runtimeMenu));
+    const app = createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(runtimeMenu) });
 
     const { items } = await fetchMenuItems(app);
     const matches = items.filter((entry) => entry.path === pluginPath);

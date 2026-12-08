@@ -1,12 +1,12 @@
 import { getTableColumns, getTableName, isTable } from 'drizzle-orm';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ORACLE_DATA_DIR, DB_PATH } from '../../config.ts';
-import type { DatabaseConnection } from '../../db/index.ts';
-import * as schema from '../../db/schema.ts';
-import { auditLog } from '../../storage/audit-log.ts';
-import { isMissingTableError } from '../../db/errors.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
+import { ORACLE_DATA_DIR, DB_PATH } from '@/config.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
+import * as schema from '@/db/schema.ts';
+import { auditLog } from '@/storage/audit-log.ts';
+import { isMissingTableError } from '@/db/errors.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 
 interface DumpColumn {
   name: string;

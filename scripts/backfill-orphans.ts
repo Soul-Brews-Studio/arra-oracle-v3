@@ -16,8 +16,8 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
-import { createDatabase } from '../src/db/index.ts';
-import { REPO_ROOT } from '../src/config.ts';
+import { createDatabase } from '@/db/index.ts';
+import { REPO_ROOT } from '@/config.ts';
 
 type Args = {
   dryRun: boolean;

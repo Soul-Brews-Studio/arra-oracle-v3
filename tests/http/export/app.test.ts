@@ -11,11 +11,17 @@ const outputDir = join(root, 'http-export');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 const { Elysia } = await import('elysia');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
-const { createExportAppRoutes } = await import('../../../src/routes/export/app.ts');
-const { createExportProgressResponse, readRememberedExportProgress } = await import('../../../src/routes/export/progress.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+const { default: appCollectionsRoute } = await import('@/routes/export/app-collections.ts');
+const { default: appExportRoute } = await import('@/routes/export/app-export.ts');
+const { default: appRunRoute } = await import('@/routes/export/app-run.ts');
+const { default: appJobDownloadRoute } = await import('@/routes/export/app-job-download.ts');
+type AppDeps = Parameters<typeof appRunRoute.with>[0];
+const createExportAppRoutes = (deps: AppDeps = {}) => new Elysia()
+  .use(appCollectionsRoute.with(deps)).use(appExportRoute.with(deps)).use(appRunRoute.with(deps)).use(appJobDownloadRoute);
+const { createExportProgressResponse, readRememberedExportProgress } = await import('@/routes/export/progress.ts');
 
 const { createDatabase, oracleDocuments, supersedeLog, traceLog, resetDefaultDatabaseForTests } = dbModule;
 const connection = createDatabase(dbPath);
@@ -45,8 +51,8 @@ function seed() {
 
 let job = 0;
 seed();
-const app = new Elysia({ prefix: '/api' })
-  .get('/export/progress', ({ query, set }) => {
+const app = new Elysia()
+  .get('/api/export/progress', ({ query, set }) => {
     const jobId = typeof query.jobId === 'string' ? query.jobId : '';
     if (!readRememberedExportProgress(jobId)) {
       set.status = 404;

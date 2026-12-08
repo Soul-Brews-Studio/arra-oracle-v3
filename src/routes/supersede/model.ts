@@ -2,7 +2,11 @@
  * TypeBox schemas for supersede routes.
  */
 
+import { and, eq } from 'drizzle-orm';
 import { t } from 'elysia';
+import { db, oracleDocuments } from '@/db/index.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
+import type { OracleSupersededInput } from '@/tools/types.ts';
 
 export const SupersedeQuery = t.Object({
   project: t.Optional(t.String()),
@@ -28,3 +32,22 @@ export const SupersedeDocumentBody = t.Object({
   newId: t.String({ minLength: 1 }),
   reason: t.Optional(t.String()),
 });
+
+function documentInActiveTenant(id: string): boolean {
+  return Boolean(db.select({ id: oracleDocuments.id }).from(oracleDocuments)
+    .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, activeTenantId()))).get());
+}
+
+export function cleanString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  return value.trim() || null;
+}
+
+export function tenantDocumentError(input: OracleSupersededInput): string | null {
+  const { oldId, newId } = input as { oldId?: unknown; newId?: unknown };
+  const cleanOldId = cleanString(oldId);
+  const cleanNewId = cleanString(newId);
+  if (cleanOldId && !documentInActiveTenant(cleanOldId)) return `Old document not found: ${cleanOldId}`;
+  if (cleanNewId && !documentInActiveTenant(cleanNewId)) return `New document not found: ${cleanNewId}`;
+  return null;
+}

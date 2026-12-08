@@ -1,4 +1,5 @@
 import type { OracleDocument } from '../types.ts';
+import { splitThaiLine } from '../nlp/thai-chunks.ts';
 
 export const DEFAULT_CHUNK_CHARS = 800;
 
@@ -136,6 +137,9 @@ function splitLongSegment(segment: Segment, maxChars: number): Segment[] {
 }
 
 function splitLongLine(line: string, lineNo: number, maxChars: number): Segment[] {
+  // Thai lines cut between sentences when ORACLE_THAI_CHUNKS=1 and their ends are cached (src/nlp/thai-chunks.ts).
+  const thai = splitThaiLine(line, maxChars);
+  if (thai) return thai.map((content) => ({ content, lineStart: lineNo, lineEnd: lineNo }));
   const out: Segment[] = [];
   for (let i = 0; i < line.length; i += maxChars) {
     out.push({ content: line.slice(i, i + maxChars), lineStart: lineNo, lineEnd: lineNo });

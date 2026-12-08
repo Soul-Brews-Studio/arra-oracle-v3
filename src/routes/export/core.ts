@@ -1,14 +1,14 @@
+// Shared by the export core routes (collections-list.ts, documents-get.ts): connections, table reads and the
+// standalone export engine.
 import { getTableName } from 'drizzle-orm';
-import { Elysia, t } from 'elysia';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
-import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
-import { isMissingTableError } from '../../db/errors.ts';
-import type { DatabaseConnection } from '../../db/index.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import { isMissingTableError } from '@/db/errors.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 import {
-  EXPORT_FORMATS,
   normalizeRecords,
   type ExportRecord,
 } from './format.ts';
@@ -28,17 +28,17 @@ export interface ExportCoreRoutesDeps {
   idGenerator?: () => string;
 }
 
-type ExportRunBody = {
+export type ExportRunBody = {
   outputDir?: string;
 };
 
 const exporterUrl = new URL('../../../tools/export-app/exporter.ts', import.meta.url).href;
 
-async function loadExportEngine(): Promise<ExportEngine> {
+export async function loadExportEngine(): Promise<ExportEngine> {
   return await import(exporterUrl) as ExportEngine;
 }
 
-function openConnection(deps: ExportCoreRoutesDeps): { connection: QueryConnection; close?: () => void } {
+export function openConnection(deps: ExportCoreRoutesDeps): { connection: QueryConnection; close?: () => void } {
   if (deps.connection) return { connection: deps.connection };
   const storage = createStorageBackend({ readonly: true });
   return { connection: { db: storage.db, sqlite: storage.sqlite }, close: () => storage.close() };
@@ -59,12 +59,12 @@ function selectRows(connection: QueryConnection, table: ExportTable): ExportReco
   }
 }
 
-function readCollectionRows(connection: QueryConnection, collection: string): ExportRecord[] | null {
+export function readCollectionRows(connection: QueryConnection, collection: string): ExportRecord[] | null {
   const table = tableMap().get(collection);
   return table ? selectRows(connection, table) : null;
 }
 
-function collectionSummary(connection: QueryConnection) {
+export function collectionSummary(connection: QueryConnection) {
   return [...tableMap()].map(([name, table]) => ({
     name,
     rowCount: selectRows(connection, table).length,
@@ -82,63 +82,25 @@ function resolveOutputDir(deps: ExportCoreRoutesDeps, body: ExportRunBody): { ou
   return { outputDir: path.join(deps.outputDir ?? defaultOutputRoot(), jobId), jobId };
 }
 
-export function createExportCoreRoutes(deps: ExportCoreRoutesDeps = {}) {
-  return new Elysia()
-    .get('/export/collections', () => {
-      const { connection, close } = openConnection(deps);
-      try {
-        return {
-          collections: collectionSummary(connection),
-          formats: EXPORT_FORMATS,
-          documents: { collection: 'oracle_documents', url: '/api/v1/export/documents/oracle_documents' },
-        };
-      } finally {
-        close?.();
-      }
-    }, {
-      detail: { tags: ['export'], summary: 'List exportable database collections' },
-    })
-    .get('/export/documents/:collection', async ({ params, set }) => {
-      const { connection, close } = openConnection(deps);
-      try {
-        if (params.collection === 'oracle_documents') {
-          const { readOracleV2Documents } = await loadExportEngine();
-          const documents = readOracleV2Documents(connection);
-          return { collection: params.collection, count: documents.length, documents };
-        }
-        const rows = readCollectionRows(connection, params.collection);
-        if (!rows) {
-          set.status = 404;
-          return { error: `Unknown export collection: ${params.collection}` };
-        }
-        return { collection: params.collection, count: rows.length, documents: rows };
-      } finally {
-        close?.();
-      }
-    }, {
-      params: t.Object({ collection: t.String() }),
-      detail: { tags: ['export'], summary: 'Read exportable documents for one collection' },
-    })
-    .post('/export/run', async ({ body, set }) => {
-      const runBody = (body ?? {}) as ExportRunBody;
-      const { outputDir, jobId } = resolveOutputDir(deps, runBody);
-      try {
-        const { exportOracleData } = await loadExportEngine();
-        const result = await exportOracleData({
-          outputDir,
-          connection: deps.connection,
-          now: deps.now,
-          progress: () => {},
-        });
-        return { success: true, jobId, ...result };
-      } catch (error) {
-        set.status = 500;
-        return { error: 'Export run failed', message: error instanceof Error ? error.message : String(error) };
-      }
-    }, {
-      body: t.Object({ outputDir: t.Optional(t.String()) }),
-      detail: { tags: ['export'], summary: 'Run the standalone export engine over the Oracle database' },
+/**
+ * The standalone export engine run. It used to be core's POST /api/export/run, but history.ts declared the same
+ * route later in the same app and won: the server has only ever served history's. Kept as a handler so its
+ * behaviour stays tested (tests/http/export/core.test.ts) without declaring the route twice.
+ */
+export async function runExportEngine(deps: ExportCoreRoutesDeps, body: unknown, set: { status?: unknown }) {
+  const runBody = (body ?? {}) as ExportRunBody;
+  const { outputDir, jobId } = resolveOutputDir(deps, runBody);
+  try {
+    const { exportOracleData } = await loadExportEngine();
+    const result = await exportOracleData({
+      outputDir,
+      connection: deps.connection,
+      now: deps.now,
+      progress: () => {},
     });
+    return { success: true, jobId, ...result };
+  } catch (error) {
+    set.status = 500;
+    return { error: 'Export run failed', message: error instanceof Error ? error.message : String(error) };
+  }
 }
-
-export const exportCoreRoutes = new Elysia({ prefix: '/api' }).use(createExportCoreRoutes());

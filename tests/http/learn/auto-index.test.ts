@@ -2,10 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import type { IndexerConfig } from '../../../src/types.ts';
-import { collectPsiLearn } from '../../../src/indexer/collectors.ts';
-import { createIndexerConfig as createCliIndexerConfig } from '../../../src/indexer/cli.ts';
-import { createIndexerConfig as createRunnerIndexerConfig } from '../../../src/indexer/runner.ts';
+import type { IndexerConfig } from '@/types.ts';
+import { collectPsiLearn } from '@/indexer/collectors.ts';
+import { createIndexerConfig as createCliIndexerConfig } from '@/indexer/cli.ts';
+import { createIndexerConfig as createRunnerIndexerConfig } from '@/indexer/runner.ts';
 
 let repoRoot = '';
 

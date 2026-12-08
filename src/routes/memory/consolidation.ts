@@ -1,11 +1,11 @@
-import { Elysia } from 'elysia';
-import { db, sqlite } from '../../db/index.ts';
-import { activeTenantId, runWithTenant } from '../../middleware/tenant.ts';
-import { auditLog } from '../../storage/audit-log.ts';
-import { runSupersede } from '../../tools/supersede.ts';
-import { runConsolidationWorker, type ConsolidationPlan } from '../../workers/consolidation.ts';
-import { listQueuedConsolidationPlans } from '../../workers/consolidation-queue.ts';
-import { parseMemoryLimit } from './model.ts';
+// Memory consolidation suggestions: listing, approving and rejecting, shared by the consolidation-*.ts routes.
+import { db, sqlite } from '@/db/index.ts';
+import { activeTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { auditLog } from '@/storage/audit-log.ts';
+import { runSupersede } from '@/tools/supersede.ts';
+import { runConsolidationWorker, type ConsolidationPlan } from '@/workers/consolidation.ts';
+import { listQueuedConsolidationPlans } from '@/workers/consolidation-queue.ts';
+import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 
 type DocPreview = { id: string; title: string; sourceFile: string; type: string; content: string };
 type Suggestion = {
@@ -22,24 +22,13 @@ type AuditPayload = {
 const ACTOR_HEADERS = ['x-oracle-actor', 'x-actor', 'x-user', 'x-user-id'];
 const silentLogger = { log() {}, warn() {}, error() {} };
 
-export function createMemoryConsolidationRoutes() {
-  const routes = new Elysia({ prefix: '/memory/consolidation' })
-    .get('/pending', ({ query }) => pendingResponse(parseMemoryLimit(query.limit, 50, 1000)))
-    .get('/suggestions', ({ query }) => pendingResponse(parseMemoryLimit(query.limit, 50, 1000)))
-    .post('/suggestions/:id/approve', ({ params, body, request, set }) => approve(params.id, body, request, set))
-    .post('/suggestions/:id/reject', ({ params, body, request, set }) => reject(params.id, body, request, set))
-    .post('/:id/approve', ({ params, body, request, set }) => approve(params.id, body, request, set))
-    .post('/:id/reject', ({ params, body, request, set }) => reject(params.id, body, request, set));
-  return routes;
-}
-
-async function pendingResponse(limit: number) {
+export async function pendingResponse(limit: number) {
   const tenantId = activeTenantId();
   const suggestions = await pendingSuggestions(limit, tenantId);
   return { success: true, total: suggestions.length, tenant: { id: tenantId, scope: 'tenant_id' }, suggestions, items: suggestions };
 }
 
-async function approve(rawId: string, body: unknown, request: Request, set: { status?: number | string }) {
+export async function approve(rawId: string, body: unknown, request: Request, set: { status?: number | string }) {
   const tenantId = activeTenantId();
   const suggestion = await suggestionFor(rawId, tenantId);
   if (!suggestion) return notFound(set, rawId);
@@ -57,7 +46,7 @@ async function approve(rawId: string, body: unknown, request: Request, set: { st
   return { success: true, suggestion, result: result.payload, audit };
 }
 
-async function reject(rawId: string, body: unknown, request: Request, set: { status?: number | string }) {
+export async function reject(rawId: string, body: unknown, request: Request, set: { status?: number | string }) {
   const tenantId = activeTenantId();
   const suggestion = await suggestionFor(rawId, tenantId);
   if (!suggestion) return notFound(set, rawId);
@@ -118,7 +107,7 @@ function docsFor(plans: ConsolidationPlan[], tenantId: string): Map<string, DocP
   if (!ids.length) return new Map();
   const fts = sqlite.query<{ name: string }, [string]>('SELECT name FROM sqlite_master WHERE name = ? LIMIT 1').get('oracle_fts');
   const content = fts ? "coalesce(f.content, '')" : "''";
-  const join = fts ? 'LEFT JOIN oracle_fts f ON f.id = d.id' : '';
+  const join = fts ? `LEFT JOIN ${FTS_BY_ID} f ON f.id = d.id` : '';
   const placeholders = ids.map(() => '?').join(',');
   const rows = sqlite.query<DocRow, (string | number)[]>(`
     SELECT d.id, d.type, d.source_file AS sourceFile, ${content} AS content
@@ -160,17 +149,27 @@ function writeAudit(action: 'approve' | 'reject', suggestion: Suggestion, reques
     when,
     requestId: request.headers.get('x-request-id'),
   }).run();
+  rejectedCache.clear();
   return { ...payload, at: new Date(when).toISOString() };
 }
 
+// The rejected ids are read from audit_log by a LIKE over the whole table, on every suggestion call: a scan of
+// 3.3 M rows before the 2026-12-08 cleanup. They are kept a minute per tenant; a new rejection drops the copy.
+const REJECTED_TTL_MS = 60_000;
+const rejectedCache = new Map<string, { at: number; ids: Set<string> }>();
+
 function rejectedSuggestionIds(tenantId: string): Set<string> {
+  const hit = rejectedCache.get(tenantId);
+  if (hit && Date.now() - hit.at < REJECTED_TTL_MS) return hit.ids;
   try {
     const rows = sqlite.query<{ what: string }, [string]>('SELECT what FROM audit_log WHERE what LIKE ?')
       .all('%"type":"memory_consolidation.reject"%');
-    return new Set(rows.flatMap((row) => {
+    const ids = new Set(rows.flatMap((row) => {
       const parsed = parseAudit(row.what);
       return parsed?.tenantId === tenantId ? [parsed.suggestionId] : [];
     }));
+    rejectedCache.set(tenantId, { at: Date.now(), ids });
+    return ids;
   } catch { return new Set(); }
 }
 
@@ -221,5 +220,3 @@ function idsFromSuggestionId(id: string): [string, string] | null {
   const index = id.indexOf('->');
   return index > 0 ? [id.slice(0, index), id.slice(index + 2)] : null;
 }
-
-export const memoryConsolidationRoutes = createMemoryConsolidationRoutes();

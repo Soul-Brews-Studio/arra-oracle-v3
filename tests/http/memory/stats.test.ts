@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createDatabase } from '../../../src/db/create.ts';
-import { oracleMemories } from '../../../src/db/schema.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createMemoryStatsEndpoint, memoryStats } from '../../../src/routes/memory/stats.ts';
+import { createDatabase } from '@/db/create.ts';
+import { oracleMemories } from '@/db/schema.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import memoryStatsRoute, { memoryStats } from '@/routes/memory/stats.ts';
 
 const connection = createDatabase(':memory:');
 const now = Date.parse('2026-06-17T00:00:00.000Z');
-const app = new Elysia({ prefix: '/api' }).use(createMemoryStatsEndpoint(connection.db));
+const app = new Elysia().use(memoryStatsRoute.with({ database: connection.db }));
 const fetcher = createTenantFetch((request) => app.handle(request));
 
 afterAll(() => connection.storage.close());

@@ -7,16 +7,13 @@
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { Elysia } from 'elysia';
-import {
-  buildMenuItems,
-  menuItemsFromRoutes,
-  type MenuItem,
-} from '../../../src/routes/menu/index.ts';
+import { buildMenuItems, menuItemsFromRoutes } from '@/routes/menu/menu.ts';
+import { type MenuItem } from '@/routes/menu/model.ts';
 import {
   toRawGistUrl,
   parseGistUrl,
   buildRawGistUrl,
-} from '../../../src/menu/gist.ts';
+} from '@/menu/gist.ts';
 
 
 describe('buildMenuItems with extras', () => {

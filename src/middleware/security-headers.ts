@@ -8,19 +8,23 @@ export function isHstsEnabled(value = process.env.ARRA_HSTS): boolean {
   return value?.trim().toLowerCase() === 'true';
 }
 
+/** The security headers every answer carries, as [name, value] pairs (shared with plugin routes, src/plugins/route-guard.ts). */
+export function securityHeaderEntries(hstsEnabled = isHstsEnabled()): [string, string][] {
+  const entries: [string, string][] = [['X-Content-Type-Options', 'nosniff'], ['X-Frame-Options', 'DENY'], ['X-XSS-Protection', '0']];
+  if (hstsEnabled) entries.push(['Strict-Transport-Security', HSTS_VALUE]);
+  return entries;
+}
+
 function applySecurityHeaders(headers: MutableHeaders, hstsEnabled: boolean): void {
-  headers['X-Content-Type-Options'] = 'nosniff';
-  headers['X-Frame-Options'] = 'DENY';
-  headers['X-XSS-Protection'] = '0';
-  if (hstsEnabled) headers['Strict-Transport-Security'] = HSTS_VALUE;
+  for (const [name, value] of securityHeaderEntries(hstsEnabled)) headers[name] = value;
 }
 
 export function createSecurityHeadersMiddleware(hstsEnabled = isHstsEnabled()) {
   return new Elysia({ name: 'security-headers' })
-    .onAfterHandle({ as: 'global' }, ({ set }) => {
+    .onAfterHandle({ as: 'global' }, function securityHeadersOnAfterHandle({ set }) {
       applySecurityHeaders(set.headers, hstsEnabled);
     })
-    .onError({ as: 'global' }, ({ set }) => {
+    .onError({ as: 'global' }, function securityHeadersOnError({ set }) {
       applySecurityHeaders(set.headers, hstsEnabled);
     });
 }

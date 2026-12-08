@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { FanOutQuery, type FanOutHit } from '../../../src/vector/fan-out.ts';
+import { FanOutQuery, type FanOutHit } from '@/vector/fan-out.ts';
 
 type Deferred<T> = {
   promise: Promise<T>;

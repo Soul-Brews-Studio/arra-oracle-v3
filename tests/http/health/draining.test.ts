@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 
 test('GET /api/health reports draining state before dependency checks', async () => {
   let dbPingCalled = false;

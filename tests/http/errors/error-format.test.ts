@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia, t } from 'elysia';
-import { BadRequestError, createErrorMiddleware } from '../../../src/middleware/errors.ts';
-import { createNotFoundMiddleware } from '../../../src/middleware/not-found.ts';
+import { BadRequestError, createErrorMiddleware } from '@/middleware/errors.ts';
+import { createNotFoundMiddleware } from '@/middleware/not-found.ts';
 
 function errorApp() {
   const app = new Elysia()

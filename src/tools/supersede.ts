@@ -176,7 +176,7 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
     .where(docWhere(oldId))
     .run();
 
-  // #7: the audit row. Until now only the HTTP route (routes/supersede/create.ts:46) wrote
+  // #7: the audit row. Until now only the HTTP route (routes/supersede/supersede-create.ts) wrote
   // supersede_log, so every supersession performed over MCP was silently unlogged.
   // `supersededBy` here is the ACTOR, not the successor id — the successor lives in
   // oracleDocuments.supersededBy. There is no principal on ToolContext, so 'mcp' names the

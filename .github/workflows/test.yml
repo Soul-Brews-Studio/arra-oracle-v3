@@ -6,7 +6,6 @@ name: Test
 # Rust/Tauri that most PRs never touch, and 27s on a docs step that duplicates a
 # directory already in the loop below. Both are gone from this file:
 #
-#   Rust/Tauri  -> .github/workflows/tauri.yml (runs on PRs that touch it) and nightly
 #   the slow test directories -> .github/workflows/nightly.yml
 #
 # Tier 1 + tier 2 must cover EVERY directory that holds tests. That union is not a
@@ -50,6 +49,8 @@ jobs:
         run: |
           export PATH="$PWD/node_modules/.bin:$PATH"
           tsc --noEmit
+          # cli/ has its own tsconfig and the root one does not include it: its errors sat unseen June to December.
+          tsc --noEmit -p cli
 
       # Every group below was timed individually on bun 1.3.14 before being placed here:
       # they sum to 71.4s and 2,780 tests, and the whole list ran end to end — exactly as
@@ -62,25 +63,24 @@ jobs:
       # the ratchets themselves and are 0.6s and 0.4s, so they stay here forever
       # regardless of what else moves.
       #
-      # `src/` is the whole of src/, including src/integration/ — `bun test <path>` is a
-      # SUBSTRING FILTER, so `src/` already matches `src/integration/http.test.ts`. The old
-      # "Run scoped integration tests" step re-ran those 6 files for a second time; it is
-      # gone, not lost.
+      # `tests/unit/` holds every test that used to sit beside the code in src/**/__tests__ and
+      # src/integration/ (moved 2026-12-08; one tests folder). `bun test <path>` is a SUBSTRING
+      # FILTER, so `tests/unit/` already matches `tests/unit/integration/http.test.ts`.
       #
       # Trailing slashes are load-bearing, for the same substring-filter reason: bare
       # `tests/server` matched `integration-tests/serverless.test.mjs` in a *different
       # repository* two levels up the ghq tree and tried to run it. `tests/server/` does not.
       #
       # --isolate is REQUIRED, not decorative: without it a process-wide mock.module in
-      # src/vault/__tests__/handler.test.ts leaks into sibling files and fails 2 unrelated
+      # tests/unit/vault/handler.test.ts leaks into sibling files and fails 2 unrelated
       # tests. CI has always used it; CLAUDE.md now documents the same command.
       - name: Run fast tests
         shell: bash
         run: |
           set -euo pipefail
           for group in \
-            src/ \
-            tests/build/ tests/docs/ tests/frontend/ tests/mcp/ tests/vector/ \
+            tests/unit/ \
+            tests/build/ tests/docs/ frontend/src/ frontend/shared-ui/ tests/mcp/ tests/vector/ \
             tests/plugins/ tests/storage/ tests/workers/ tests/tools/ \
             tests/config/ tests/process-manager/ tests/lifecycle/ \
             tests/export/ tests/services/ tests/knowledge/ tests/forum/ tests/eval/ \

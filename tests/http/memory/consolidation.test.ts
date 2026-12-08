@@ -11,14 +11,14 @@ const previousDb = process.env.ORACLE_DB_PATH;
 process.env.ORACLE_DATA_DIR = tempData;
 process.env.ORACLE_DB_PATH = join(tempData, 'oracle.db');
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { db, oracleDocuments, oracleFts, tenants } = dbMod;
-const { auditLog } = await import('../../../src/storage/audit-log.ts');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { createMemoryConsolidationRoutes } = await import('../../../src/routes/memory/consolidation.ts');
-const { clearConsolidationQueueForTests, queueConsolidationSuggestions } = await import('../../../src/workers/consolidation-queue.ts');
+const { auditLog } = await import('@/storage/audit-log.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: memoryRoutes } = await import('@/routes/memory/routes.gen.ts');
+const { clearConsolidationQueueForTests, queueConsolidationSuggestions } = await import('@/workers/consolidation-queue.ts');
 
 type PendingBody = { suggestions: Array<{
   id: string; oldId: string; newId: string; tenantId: string; confidence: number;
@@ -39,7 +39,7 @@ const ids = {
   bOld: `tenant-b-old-${stamp}`,
   bNew: `tenant-b-new-${stamp}`,
 };
-const app = new Elysia({ prefix: '/api' }).use(createMemoryConsolidationRoutes());
+const app = new Elysia().use(memoryRoutes);
 const fetcher = createTenantFetch(createApiVersionedFetch((request) => app.handle(request)));
 const now = Date.parse('2026-06-17T00:00:00.000Z');
 

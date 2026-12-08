@@ -25,7 +25,7 @@ Pick the scoped test path that matches the changed area:
 
 ```bash
 bun test tests/http/<cluster>/
-bun test src/tools/__tests__/
+bun test tests/unit/tools/
 bun test tests/tools/maw-plugin-arra/
 ```
 

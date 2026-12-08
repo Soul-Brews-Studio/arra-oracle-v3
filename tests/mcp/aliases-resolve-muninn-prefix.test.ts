@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveToolName } from '../../src/mcp/aliases.ts';
+import { resolveToolName } from '@/mcp/aliases.ts';
 
 test('MCP aliases no longer resolve muninn prefixes (#2824 removal)', () => {
   // Was `oracle_read` until the deprecation cycle completed.

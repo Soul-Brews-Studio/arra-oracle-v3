@@ -3,11 +3,11 @@
  *
  * It once did not. CI ran a hand-maintained `find(1)` list of 183 files — **15% of the
  * 1,221 test files in this repo**. Whole directories were never executed, including
- * `tests/frontend/` (229 files) and `tests/build/`, which holds the 250-line ratchet and
+ * the old `tests/frontend/` (229 files, removed with that UI on 2026-12-06) and `tests/build/`, which holds the 250-line ratchet and
  * the test-scope guard. Consequences, both real:
  *
  *  - #2848 left four tests red on `alpha` for hours while its check was green.
- *  - Two tests in `src/routes/menu/__tests__` had been red since #1857 (#2862).
+ *  - Two tests in `tests/unit/routes/menu` had been red since #1857 (#2862).
  *
  * The gate is now two files — `test.yml` (per-PR, under two minutes) and `nightly.yml`
  * (scheduled + manual, allowed to be slow). A tier split is EXACTLY the shape that
@@ -69,8 +69,7 @@ describe('the two tiers together run the whole suite', () => {
   });
 
   test('tier 1 keeps the groups whose absence caused real regressions', () => {
-    expect(tier1Whole.has('src')).toBe(true); // 1,016 tests, the core
-    expect(tier1Whole.has('tests/frontend')).toBe(true); // #2848's four red tests lived here
+    expect(tier1Whole.has('tests/unit')).toBe(true); // 1,016 tests, the core
     expect(tier1Whole.has('tests/build')).toBe(true); // the 250-line ratchet lives here
     expect(tier1Whole.has('tests/docs')).toBe(true); // the README/CLAUDE.md claim ratchets
   });

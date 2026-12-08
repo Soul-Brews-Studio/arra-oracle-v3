@@ -1,4 +1,4 @@
-import { answerOracleAsk, type AskInput } from '../routes/ask/index.ts';
+import { answerOracleAsk, type AskInput } from '../routes/ask/answer.ts';
 import type { ToolResponse } from './types.ts';
 
 export const askToolDef = {

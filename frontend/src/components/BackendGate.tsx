@@ -1,242 +1,231 @@
-import { invoke } from "@tauri-apps/api/core";
-import { API_BASE, API_HOST, API_HOST_STORAGE_KEY, apiFetch, apiUrl, connectToApiHost, hasStoredApiHost } from "../api/oracle";
-import { SetupWizard } from "./SetupWizard";
-import { PnaGuide } from "./PnaGuide";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from 'react';
+import { API_BASE } from '../api/oracle';
+import { UI } from '@ui-oracle/shared-ui';
+import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
 
-export type GateState = "checking" | "ready" | "unreachable";
-export type BrowserHealthIssue = "pna" | "cors";
-export const DEFAULT_ORACLE_HOST = "localhost:47778";
-export const ORACLE_HOST_STORAGE_KEY = API_HOST_STORAGE_KEY;
+/**
+ * 'disconnected' — the user clicked Disconnect. No probe has run (or will
+ *                  run) for this backend until they explicitly hit Connect —
+ *                  this is a deliberate stop, not a connectivity failure, so
+ *                  it must never be confused with 'down'/'stuck' messaging.
+ * 'down'          — nothing answered the connection at all.
+ * 'stuck'         — something IS listening but never served a healthy
+ *                  response. A wedged backend holds its port open, so
+ *                  treating that as "not installed" sends people to reinstall
+ *                  when they need to restart.
+ */
+type GateState = 'probing' | 'ok' | 'down' | 'stuck' | 'disconnected';
 
-export class BrowserHealthError extends Error {
-  constructor(message: string, readonly issue: BrowserHealthIssue) {
-    super(message);
-    this.name = "BrowserHealthError";
-  }
-}
+const PROBE_TIMEOUT_MS = 5000;
 
-declare global {
-  interface Window {
-    __TAURI__?: unknown;
-  }
-}
-
-function isTauriRuntime(): boolean {
-  return typeof window !== "undefined" && Boolean(window.__TAURI__);
-}
-
-function okStatus(value: unknown): boolean {
-  if (typeof value === "string") return value.trim().startsWith("2");
-  if (typeof value === "number") return value >= 200 && value < 300;
-  return false;
-}
-
-export function normalizeOracleHost(value: string): string {
-  const trimmed = value.trim().replace(/\/+$/, "");
-  if (!trimmed) return DEFAULT_ORACLE_HOST;
+async function probeBackend(): Promise<Exclude<GateState, 'probing' | 'disconnected'>> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, PROBE_TIMEOUT_MS);
   try {
-    const url = trimmed.includes("://") ? new URL(trimmed) : new URL(`http://${trimmed}`);
-    return url.host || DEFAULT_ORACLE_HOST;
+    const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+    // Any response means the process is alive and reachable — a non-OK status
+    // is a sick backend, not a missing one.
+    return res.ok ? 'ok' : 'stuck';
   } catch {
-    return trimmed.replace(/^https?:\/\//, "").split("/")[0] || DEFAULT_ORACLE_HOST;
+    // Timed out => the socket was accepted but nothing came back (hung).
+    // Immediate failure => refused / DNS / blocked before any exchange.
+    return timedOut ? 'stuck' : 'down';
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-export function connectUrlForHost(input: string, href: string): string {
-  const url = new URL(href);
-  url.searchParams.set("host", normalizeOracleHost(input));
-  return url.toString();
-}
+/**
+ * Render first, check in the background (Nat 2026-11-30: "it always shows this every time! not cool").
+ * The gate used to hold every page behind "checking backend…" and swap the whole app for a full-page
+ * error when /api/health took longer than 5s, so a busy moment (a restart, one heavy query) blanked
+ * every page. Now:
+ *   probing / ok  -> the app renders at once; each page shows its own loading state while data arrives
+ *   stuck         -> the app stays; a slim banner says the server is busy and re-checks every 5s
+ *   down          -> nothing answers at all (not running / wrong host): the full help page
+ *   disconnected  -> the user chose to disconnect: the full page, no probing
+ */
+export function BackendGate({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<GateState>(
+    isManuallyDisconnected() ? 'disconnected' : 'probing',
+  );
 
-function corsBlockedMessage(target: string): string {
-  const origin = typeof window === "undefined" ? "this Studio origin" : window.location.origin;
-  return `Reached ${target}, but ${origin} is not in the backend CORS allowlist. Add it to ARRA_CORS_ORIGINS and restart the backend.`;
-}
+  const probe = useCallback(async () => {
+    if (isManuallyDisconnected()) {
+      setState('disconnected');
+      return;
+    }
+    setState(await probeBackend());
+  }, []);
 
-async function noCorsProbe(target: string): Promise<boolean> {
-  try {
-    await fetch(target, { mode: "no-cors" });
-    return true;
-  } catch {
-    return false;
+  useEffect(() => {
+    probe();
+  }, [probe]);
+
+  // While the server is busy, keep checking quietly; the banner leaves on the first answer.
+  useEffect(() => {
+    if (state !== 'stuck') return;
+    const t = setInterval(probe, PROBE_TIMEOUT_MS);
+    return () => clearInterval(t);
+  }, [state, probe]);
+
+  if (state === 'disconnected') {
+    return <DisconnectedLanding onConnect={() => { setManuallyDisconnected(false); setState('probing'); probe(); }} />;
   }
-}
-
-export async function browserHealthCheck(): Promise<void> {
-  const target = apiUrl("/api/health");
-  let response: Response;
-  try {
-    response = await apiFetch("/api/health", { headers: { accept: "application/json" } });
-  } catch (error) {
-    if (await noCorsProbe(target)) throw new BrowserHealthError(corsBlockedMessage(target), "cors");
-    throw error;
-  }
-  if (!response.ok) throw new Error(`${target} returned ${response.status}`);
-}
-
-async function tauriHealthCheck(): Promise<void> {
-  const status = await invoke<string>("health_check");
-  if (!okStatus(status))
-    throw new Error(`health_check returned ${String(status)}`);
-}
-
-
-export function ConnectOracleSetup({
-  accessIssue = "pna",
-  isTauri,
-  message,
-  onRetry,
-  onStartBackend,
-  starting,
-  state,
-  retryCount = 0,
-}: {
-  accessIssue?: BrowserHealthIssue;
-  isTauri: boolean;
-  message: string;
-  onRetry: () => void;
-  onStartBackend: () => void;
-  starting: boolean;
-  state: GateState;
-  retryCount?: number;
-}) {
-  const [host, setHost] = useState(API_HOST);
-  const target = API_BASE;
-
-  function connect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    connectToApiHost(host);
-  }
-
-  const showGuide = !isTauri && accessIssue !== "cors";
+  if (state === 'down') return <UnreachableLanding onRetry={() => { setState('probing'); probe(); }} state={state} />;
 
   return (
-    <main className="connect-shell flex min-h-screen items-center justify-center p-6 text-text">
-      {showGuide ? <PnaGuide retryCount={retryCount} onRetry={onRetry} /> : null}
-      <section className="connect-glass w-full max-w-xl rounded-3xl p-8">
-        <div className="mb-6 flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-          <div className="flex h-20 w-20 items-center justify-center rounded-[1.35rem] bg-[oklch(0.12_0.02_265)] text-5xl drop-shadow-[0_0_20px_oklch(0.60_0.15_300/0.5)]" aria-hidden="true">
-            🔮
-          </div>
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-accent">ARRA Oracle</p>
-            <h1 className="text-2xl font-bold">{state === "unreachable" ? "Backend unavailable" : "Connect to your Oracle"}</h1>
-          </div>
-        </div>
-        <p className="text-sm text-text-muted">
-          {state === "checking"
-            ? `Checking backend health at ${target}.`
-            : `Cannot reach ${target}: ${message}`}
-        </p>
-        {state === "unreachable" && accessIssue === "cors" ? (
-          <div className="mt-4 rounded-2xl border border-warn-border bg-warn-bg p-4 text-sm text-warn-text">
-            <p className="font-semibold">The backend answered, but this Studio origin is not trusted.</p>
-            <p className="mt-1">Add this origin to <code className="rounded bg-black/10 px-1">ARRA_CORS_ORIGINS</code>, restart the backend, then retry.</p>
-          </div>
-        ) : null}
-
-        <form className="mt-6 space-y-3" onSubmit={connect}>
-          <label className="block text-sm font-semibold text-text" htmlFor="oracle-host">
-            Local Oracle host
-          </label>
-          <input
-            id="oracle-host"
-            className="w-full rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-text outline-none backdrop-blur focus:border-accent"
-            placeholder={DEFAULT_ORACLE_HOST}
-            value={host}
-            onChange={(event) => setHost(event.currentTarget.value)}
-          />
-          <p className="text-xs text-text-muted">
-            Start your backend with <code className="rounded bg-white/10 px-1.5 py-0.5">arra-oracle-v3 serve</code>, then connect from hosted Studio.
-            {!hasStoredApiHost() ? " The default is localhost:47778." : null}
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <button
-              className="focus-ring rounded-full bg-accent-solid px-5 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-hover"
-              type="submit"
-            >
-              Use this backend
-            </button>
-            {state === "unreachable" && isTauri && (
-              <button
-                className="focus-ring rounded-full border border-accent-border px-5 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent-soft disabled:opacity-60"
-                disabled={starting}
-                type="button"
-                onClick={onStartBackend}
-              >
-                {starting ? "Starting…" : "Start Backend"}
-              </button>
-            )}
-            <button
-              className="focus-ring rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-text transition hover:bg-white/10"
-              type="button"
-              onClick={onRetry}
-            >
-              Retry
-            </button>
-          </div>
-        </form>
-      </section>
-    </main>
+    <>
+      {state === 'stuck' && <BusyBanner onRetry={probe} />}
+      {children}
+    </>
   );
 }
 
-export function BackendGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<GateState>("checking");
-  const [message, setMessage] = useState("Checking backend health…");
-  const [starting, setStarting] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
-  const [accessIssue, setAccessIssue] = useState<BrowserHealthIssue>("pna");
-  const isTauri = isTauriRuntime();
+/** The server accepted the connection but did not answer health within 5s: busy, not gone. */
+function BusyBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="status" data-backend-busy className="sticky top-0 z-50 flex items-center justify-center gap-3 border-b border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.12)] px-4 py-2 text-[13px] text-[#fbbf24]">
+      <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#f59e0b]" />
+      <span>{hostLabel()} is busy (no answer in 5s). Pages fill in when it answers; checking again every 5s.</span>
+      <button type="button" onClick={onRetry} className={`${UI.btnXs} border-[rgba(245,158,11,0.5)] text-[#fbbf24] hover:bg-[rgba(245,158,11,0.15)]`}>
+        Check now
+      </button>
+    </div>
+  );
+}
 
-  const check = useCallback(async (isRetry = false) => {
-    setState("checking");
-    setMessage("Checking backend health…");
-    setAccessIssue("pna");
-    if (isRetry) setRetryCount((c) => c + 1);
-    try {
-      if (isTauri) await tauriHealthCheck();
-      else await browserHealthCheck();
-      setState("ready");
-    } catch (error) {
-      setState("unreachable");
-      setAccessIssue(error instanceof BrowserHealthError ? error.issue : "pna");
-      setMessage(error instanceof Error ? error.message : String(error));
-    }
-  }, [isTauri]);
-
-  useEffect(() => {
-    void check();
-  }, [check]);
-
-  async function startBackend() {
-    setStarting(true);
-    setMessage("Starting backend…");
-    try {
-      await invoke("start_backend");
-      await check();
-    } catch (error) {
-      setState("unreachable");
-      setAccessIssue("pna");
-      setMessage(error instanceof Error ? error.message : String(error));
-    } finally {
-      setStarting(false);
-    }
-  }
-
-  if (state === "ready") return <SetupWizard>{children}</SetupWizard>;
+function DisconnectedLanding({ onConnect }: { onConnect: () => void }) {
+  // An in-app dialog, not the browser's prompt() (Nat 2026-11-30: "no alert").
+  const handleChangeHost = () => { void askHost(); };
 
   return (
-    <ConnectOracleSetup
-      accessIssue={accessIssue}
-      isTauri={isTauri}
-      message={message}
-      onRetry={() => void check(true)}
-      onStartBackend={() => void startBackend()}
-      starting={starting}
-      state={state}
-      retryCount={retryCount}
-    />
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="bg-bg-card border border-border rounded-2xl p-10 max-w-[560px] w-full text-center">
+        <h1 className="text-2xl font-semibold text-text-primary mb-3">Disconnected</h1>
+        <p className="text-text-secondary mb-6">
+          You disconnected from the Oracle backend. Nothing will load until you
+          reconnect — this app will not probe any host in the meantime.
+        </p>
+        <p className="text-text-secondary text-xs mb-6">
+          Will reconnect to: <code className="text-accent">{hostLabel()}</code>
+        </p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <button
+            onClick={onConnect}
+            className={UI.btnPrimary}
+          >
+            Connect
+          </button>
+          <button
+            onClick={handleChangeHost}
+            className={UI.btn}
+          >
+            Change host
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UnreachableLanding({
+  onRetry,
+  state,
+}: {
+  onRetry: () => void;
+  state: 'down' | 'stuck';
+}) {
+  // An in-app dialog, not the browser's prompt() (Nat 2026-11-30: "no alert").
+  const handleChangeHost = () => { void askHost(); };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="bg-bg-card border border-border rounded-2xl p-10 max-w-[720px] w-full">
+        <h1 className="text-3xl font-semibold text-text-primary mb-3">
+          {state === 'stuck'
+            ? 'ARRA Oracle 🔮 is not responding'
+            : 'ARRA Oracle 🔮 needs a local MCP'}
+        </h1>
+        <p className="text-text-secondary mb-2">
+          {state === 'stuck'
+            ? `Something is listening on this host but did not answer within ${PROBE_TIMEOUT_MS / 1000}s. It is running — do not reinstall it. The server is single-threaded, so one long request (a big index or consolidation) blocks every other request until it finishes, and then everything answers at once. Wait and hit Retry first; only restart if it stays silent.`
+            : 'This studio is a thin client. Run the backend locally first:'}
+        </p>
+        <p className="text-text-secondary text-xs mb-6">
+          Current host: <code className="text-accent">{hostLabel()}</code>
+        </p>
+
+        {state === 'stuck' ? (
+          <div className="space-y-4 mb-8">
+            <InstallCard
+              label="1. See what it is busy with (a slow request will show its ms when it finally returns)"
+              command="pm2 logs arra-oracle --lines 40"
+            />
+            <InstallCard
+              label="2. Confirm it is alive — a spinning process sits at ~100% CPU in state R"
+              command="ps -o pid,stat,%cpu,etime -p $(lsof -tiTCP:47778 -sTCP:LISTEN)"
+            />
+            <InstallCard
+              label="3. Last resort — this aborts whatever it was working on"
+              command="pm2 restart arra-oracle"
+            />
+          </div>
+        ) : (
+          <div className="space-y-4 mb-8">
+            {/* Installed straight from GitHub: these packages are not published
+                to npm, so a bare `bunx <name>` 404s. `#alpha` is deliberate —
+                main lags the active branch by a long way. */}
+            <InstallCard
+              label="1. Backend (MCP server)"
+              command="bunx --bun github:Soul-Brews-Studio/arra-oracle-v3#alpha"
+            />
+            <InstallCard
+              label="2. CLI"
+              command="bunx --bun -p github:Soul-Brews-Studio/arra-oracle-v3#alpha arra"
+            />
+          </div>
+        )}
+
+        {state === 'down' && (
+          <p className="text-text-muted text-xs mb-6 leading-relaxed">
+            A browser cannot tell “nothing is running” apart from “the request was
+            blocked before it left the page”. If the backend <em>is</em> up, this is
+            usually Chrome’s private-network rules or CORS on a{' '}
+            <code className="text-accent">localhost</code> host reached from an{' '}
+            <code className="text-accent">https://</code> origin — check it directly
+            with <code className="text-accent">curl {hostLabel().replace(' (default)', '')}/api/v1/health</code>.
+          </p>
+        )}
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={onRetry}
+            className={UI.btnPrimary}
+          >
+            Retry
+          </button>
+          <button
+            onClick={handleChangeHost}
+            className={UI.btn}
+          >
+            Change host
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InstallCard({ label, command }: { label: string; command: string }) {
+  return (
+    <div className="border border-border rounded-xl p-4 bg-bg-elevated">
+      <div className="text-text-secondary text-xs mb-2">{label}</div>
+      <pre className="text-sm text-text-primary font-mono overflow-x-auto">{command}</pre>
+    </div>
   );
 }

@@ -3,12 +3,12 @@ import { Elysia } from 'elysia';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionHeaderMiddleware, createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { formatRequestLog, type RequestLogEntry } from '../../../src/middleware/logger.ts';
-import { createRequestLoggingMiddleware, type StructuredRequestLogEntry } from '../../../src/middleware/request-logger.ts';
-import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
-import { readNestedPlugin } from '../../../src/routes/plugins/model.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createApiVersionHeaderMiddleware, createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { formatRequestLog, type RequestLogEntry } from '@/middleware/logger.ts';
+import { createRequestLoggingMiddleware, type StructuredRequestLogEntry } from '@/middleware/request-logger.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
+import { readNestedPlugin } from '@/routes/plugins/model.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-core-hardening-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

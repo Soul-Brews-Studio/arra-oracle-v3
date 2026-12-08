@@ -6,8 +6,8 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
-      - docker-compose.yml
-      - catalog/arra-oracle.yaml
+      - deploy/docker/**
+      - deploy/docker/arra-oracle.yaml
       - package.json
       - bun.lock
       - bin/**
@@ -76,4 +76,4 @@ jobs:
           echo "- \`${{ steps.image.outputs.image }}:http-alpha\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- \`${{ steps.image.outputs.image }}:stdio\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- \`${{ steps.image.outputs.image }}:stdio-alpha\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Catalog image: \`$(grep -E '^    image:' catalog/arra-oracle.yaml | awk '{print $2}')\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Catalog image: \`$(grep -E '^    image:' deploy/docker/arra-oracle.yaml | awk '{print $2}')\`" >> "$GITHUB_STEP_SUMMARY"

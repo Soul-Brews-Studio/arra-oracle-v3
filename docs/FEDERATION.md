@@ -6,12 +6,14 @@ tree and should not be documented as an active operator path.
 
 Verified source paths:
 
-- `src/routes/federation/index.ts` mounts the route cluster at
+- `src/routes/federation/routes.gen.ts` mounts the route cluster at
   `/api/federation`.
 - `src/federation/capability-provider.ts` owns mesh-node registration,
   capability normalization, and status output.
-- `src/server/plugin/builtin.ts` registers the `federation` route plugin as an
-  `extra` plugin that is disabled by default.
+- `src/extensions/federation/extension.ts` mounts the routes as the `federation`
+  extension, which is off by default. (Until 2026-12-04 it was listed in
+  `src/server/plugin/builtin.ts`, which no server mounted, so the switch below
+  did nothing; that file is gone.)
 - Removed peer discovery source files are absent from `src/`.
 
 ## Enable the route plugin
@@ -25,9 +27,10 @@ ORACLE_ENABLED_PLUGINS=federation bun run server
 ORACLE_ENABLED_PLUGINS=federation arra-oracle-v3 serve
 ```
 
-`ORACLE_DISABLED_PLUGINS=federation` wins if both enable and disable lists are
-set. Legacy `ARRA_ENABLED_PLUGINS` / `ARRA_DISABLED_PLUGINS` are still parsed by
-the plugin loader, but new deploy docs should use the `ORACLE_*` names.
+`ORACLE_DISABLE_EXTENSION=federation` wins if both are set. The legacy
+`ARRA_ENABLED_PLUGINS` is read when `ORACLE_ENABLED_PLUGINS` is unset; new
+deploy docs should use the `ORACLE_*` name. `GET /api/health` lists the
+extension under `extensions.items` with its state and the reason it is off.
 
 ## Routes
 
@@ -102,8 +105,8 @@ instructions should point to `/api/federation/*`, the mesh-node registry, and th
 Use these checks after changing federation docs or code:
 
 ```bash
-bun test src/federation/__tests__/capability-provider.test.ts \
-  src/server/__tests__/server-plugin-loader.test.ts
+bun test tests/unit/federation/capability-provider.test.ts \
+  tests/unit/server/server-plugin-loader.test.ts
 bunx tsc --noEmit
 ```
 

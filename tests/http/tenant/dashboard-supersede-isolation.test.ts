@@ -6,17 +6,21 @@ import { join } from 'path';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
+const savedCountEnv = [process.env.ORACLE_COUNT_WORKER, process.env.ORACLE_DASHBOARD_CONCEPTS_TTL_MS] as const;
 const root = join(tmpdir(), `arra-dashboard-tenant-${Date.now()}-${Math.random().toString(16).slice(2)}`);
 const dbPath = join(root, 'oracle.db');
 mkdirSync(root, { recursive: true });
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
+// Concept totals count on the count worker in production (src/dashboard/cached-concepts.ts); here inline, fresh every call.
+process.env.ORACLE_COUNT_WORKER = '0';
+process.env.ORACLE_DASHBOARD_CONCEPTS_TTL_MS = '0';
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { dashboardRoutes } = await import('../../../src/routes/dashboard/index.ts');
-const { supersedeRoutes } = await import('../../../src/routes/supersede/index.ts');
+const tenantMod = await import('@/middleware/tenant.ts');
+const { default: dashboardRoutes } = await import('@/routes/dashboard/routes.gen.ts');
+const { default: supersedeRoutes } = await import('@/routes/supersede/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;
@@ -81,6 +85,8 @@ afterAll(() => {
   dbMod.closeDb();
   restore('ORACLE_DATA_DIR', savedDataDir);
   restore('ORACLE_DB_PATH', savedDbPath);
+  restore('ORACLE_COUNT_WORKER', savedCountEnv[0]);
+  restore('ORACLE_DASHBOARD_CONCEPTS_TTL_MS', savedCountEnv[1]);
   rmSync(root, { recursive: true, force: true });
 });
 

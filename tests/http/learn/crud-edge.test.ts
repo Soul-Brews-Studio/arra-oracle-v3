@@ -16,12 +16,12 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 process.env.ORACLE_REPO_ROOT = repoRoot;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createLearnCrudRoutes } = await import('../../../src/routes/learn/index.ts');
+const { default: learnRoutes } = await import('@/routes/learn/routes.gen.ts');
 
 function app() {
-  return new Elysia({ prefix: '/api' }).use(createLearnCrudRoutes());
+  return new Elysia().use(learnRoutes);
 }
 
 async function call(method: string, path: string, body?: unknown) {

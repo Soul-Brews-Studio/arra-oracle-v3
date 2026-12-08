@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   discoverUnifiedPluginManifests,
-} from "../../src/plugins/unified-loader.ts";
-import { resolveContainedPluginEntry } from "../../src/plugins/path-containment.ts";
+} from "@/plugins/unified-loader.ts";
+import { resolveContainedPluginEntry } from "@/plugins/path-containment.ts";
 import { pluginDir } from "./_fixtures.ts";
 
 const temps: string[] = [];

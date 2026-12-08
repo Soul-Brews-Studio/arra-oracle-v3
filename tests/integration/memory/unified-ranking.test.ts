@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
-import type { MemoryRecord, MemoryStore } from '../../../src/routes/memory/store.ts';
-import type { MemoryVectorHit, MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
+import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
+import type { MemoryRecord, MemoryStore } from '@/routes/memory/store.ts';
+import type { MemoryVectorHit, MemoryVectorIndex } from '@/routes/memory/vector.ts';
 
 type RankedMemory = MemoryRecord & {
   ranking: {
@@ -93,7 +93,7 @@ const vectorIndex: MemoryVectorIndex = {
 
 describe('unified memory ranking integration (#2251)', () => {
   test('combines heat, valid-time, confidence, and entity sidecar scores into ordering', async () => {
-    const app = createMemoryRoutes(store, vectorIndex);
+    const app = createMemoryRoutes({ store, vectorIndex });
     const res = await app.handle(new Request(`http://local/api/memory/search?q=oracle&limit=4&asOf=${encodeURIComponent(asOf)}`));
     const body = await res.json() as { success: boolean; results: RankedMemory[] };
 

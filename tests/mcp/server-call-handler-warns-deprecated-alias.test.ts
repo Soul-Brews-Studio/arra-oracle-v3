@@ -1,5 +1,5 @@
 import { expect, test, spyOn } from 'bun:test';
-import { OracleMCPServer } from '../../src/mcp/server.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
 import { allToolGroups, callToolHandler } from './support/server.ts';
 
 /**

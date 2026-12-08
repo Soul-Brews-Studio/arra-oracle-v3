@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { smokeInstall } from '../../../tools/maw-plugin-arra/scripts/install-smoke.ts';
+import { smokeInstall } from '@tools/maw-plugin-arra/scripts/install-smoke.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'maw-plugin-arra-install-smoke-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

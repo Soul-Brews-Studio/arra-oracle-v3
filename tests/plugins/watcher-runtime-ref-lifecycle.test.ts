@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { createUnifiedRuntimeRef } from "../../src/plugins/runtime-routes.ts";
-import { swapUnifiedRuntimeWithLifecycle } from "../../src/plugins/runtime-reload.ts";
-import { watchPluginManifests } from "../../src/plugins/watcher.ts";
-import type { UnifiedRuntime } from "../../src/plugins/unified-loader.ts";
-import type { UnifiedServerRuntime } from "../../src/plugins/unified-server.ts";
+import { createUnifiedRuntimeRef } from "@/plugins/runtime-routes.ts";
+import { swapUnifiedRuntimeWithLifecycle } from "@/plugins/runtime-reload.ts";
+import { watchPluginManifests } from "@/plugins/watcher.ts";
+import type { UnifiedRuntime } from "@/plugins/unified-loader.ts";
+import type { UnifiedServerRuntime } from "@/plugins/unified-server.ts";
 
 type RuntimeStub = UnifiedRuntime & { label: string };
 

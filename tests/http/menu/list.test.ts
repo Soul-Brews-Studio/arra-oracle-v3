@@ -7,14 +7,11 @@
 
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { Elysia } from 'elysia';
-import {
-  createMenuRoutes,
-  buildMenuItems,
-  menuItemsFromRoutes,
-  type MenuItem,
-} from '../../../src/routes/menu/index.ts';
-import { db, menuItems } from '../../../src/db/index.ts';
-import { seedMenuItems } from '../../../src/db/seeders/menu-seeder.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
+import { buildMenuItems, menuItemsFromRoutes } from '@/routes/menu/menu.ts';
+import { type MenuItem } from '@/routes/menu/model.ts';
+import { db, menuItems } from '@/db/index.ts';
+import { seedMenuItems } from '@/db/seeders/menu-seeder.ts';
 
 function clearMenu() {
   db.delete(menuItems).run();
@@ -96,7 +93,7 @@ describe('/api/menu', () => {
 
   test('menu endpoint self-marks as hidden via detail.menu', () => {
     const app = createMenuRoutes();
-    const menuRoute = app.routes.find((r) => r.path === '/api/menu');
+    const menuRoute = app.routes.find((r) => r.method === 'GET' && r.path === '/api/menu');
     expect(menuRoute).toBeDefined();
     const detail = (menuRoute!.hooks as { detail?: { tags?: string[]; menu?: { group?: string } } })
       .detail;

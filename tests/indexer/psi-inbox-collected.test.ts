@@ -15,9 +15,9 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { collectPsiInbox } from '../../src/indexer/collect-inbox.ts';
-import { isPsiInboxSource } from '../../src/indexer/inbox-doc-source.ts';
-import type { IndexerConfig } from '../../src/types.ts';
+import { collectPsiInbox } from '@/indexer/collect-inbox.ts';
+import { isPsiInboxSource } from '@/indexer/inbox-doc-source.ts';
+import type { IndexerConfig } from '@/types.ts';
 
 function fixture(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'psi-inbox-'));

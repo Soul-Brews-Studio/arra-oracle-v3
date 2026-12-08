@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createExportBatchRoutes } from '../../../src/routes/export/batch.ts';
-import type { ExportRecord } from '../../../src/routes/export/format.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import exportBatchRoute from '@/routes/export/batch.ts';
+import type { ExportRecord } from '@/routes/export/format.ts';
 
 const decoder = new TextDecoder();
 
@@ -38,7 +38,7 @@ async function json(res: Response) {
 }
 
 function fetcher(collections: Record<string, ExportRecord[]>) {
-  const app = createExportBatchRoutes({
+  const app = exportBatchRoute.with({
     availableCollections: () => Object.keys(collections),
     loadCollections: (names) => Object.fromEntries(names.map((name) => [name, collections[name] ?? []])),
   });

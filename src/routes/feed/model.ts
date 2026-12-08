@@ -15,4 +15,4 @@ export const CreateFeedBody = t.Object({
   message: t.Optional(t.String()),
 });
 
-export type { FeedEvent } from '../../feed/events.ts';
+export type { FeedEvent } from '@/feed/events.ts';

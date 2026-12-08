@@ -10,7 +10,9 @@ import { createUnifiedProxyRoute } from './proxy-surface.ts';
 import { unifiedPluginServerRoutes, type UnifiedPluginServer } from './unified-server.ts';
 import { isContainedPluginPath, resolveContainedPluginEntry } from './path-containment.ts';
 import { registerPluginExportFormats } from './export-format-init.ts';
+import type { PluginEmbedder } from './embedder-registration.ts';
 import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
+import { checkPluginDb, migratePluginDb, pluginDbBlock, type PluginDbContext } from './plugin-db.ts';
 import { isPluginInvokeFailure, pluginFailureMessage, responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
@@ -27,6 +29,10 @@ export interface UnifiedLoaderOptions {
   dirs?: string[];
   warn?: (message: string) => void;
   timeoutMs?: number;
+  /** Called with the embedder plugins each time the runtime is initialised (boot, reload): the server registers them (embedder-registration.ts). */
+  onEmbedders?: (embedders: PluginEmbedder[]) => void;
+  /** Where plugin-owned tables live (plugin-db.ts). Only src/server.ts passes `migrate: true`; without it nothing is migrated or guarded. */
+  db?: PluginDbContext;
 }
 
 export type UnifiedPluginStatus = { name: string; status: 'ok' | 'degraded'; error?: string };
@@ -38,6 +44,7 @@ export interface UnifiedRuntime {
   menu: Array<UnifiedMenuManifest & { plugin: string }>;
   cliSubcommands: Array<UnifiedCliSubcommandManifest & { plugin: string }>;
   servers: UnifiedPluginServer[];
+  embedders: PluginEmbedder[]; // plugins with `server` + `embedder`: registered as embedding services (embedder-registration.ts)
   callMcpTool: (name: string, args?: unknown) => Promise<unknown>;
   pluginStatuses: () => UnifiedPluginStatus[];
   pluginRegistry: () => LoadedPluginRegistryEntry[];
@@ -56,10 +63,13 @@ interface InvokeContext {
   body?: unknown;
 }
 
-
 function warn(options: UnifiedLoaderOptions, message: string): void {
   options.warn?.(`[unified-plugin] ${message}`);
 }
+
+let pluginSwitch: ((name: string, manifestEnabled: boolean) => boolean) | null = null;
+/** Set at server start (src/catalog/boot.ts): the plugin catalog's switch decides; plugin.json `enabled` is its default. */
+export function setUnifiedPluginSwitch(next: typeof pluginSwitch): void { pluginSwitch = next; }
 
 async function readPluginDir(dir: string, options: UnifiedLoaderOptions): Promise<LoadedUnifiedPlugin | null> {
   const path = join(dir, 'plugin.json');
@@ -67,7 +77,7 @@ async function readPluginDir(dir: string, options: UnifiedLoaderOptions): Promis
   try {
     const raw = await Bun.file(path).json();
     const manifest = normalizeUnifiedPluginManifest(raw);
-    if (manifest.enabled === false) return null;
+    if (!(pluginSwitch ? pluginSwitch(manifest.name, manifest.enabled !== false) : manifest.enabled !== false)) return null;
     return { manifest, dir, entryPath: resolveContainedPluginEntry(dir, manifest.entry) };
   } catch (error) {
     warn(options, `skipped ${dir}: ${error instanceof Error ? error.message : String(error)}`);
@@ -90,7 +100,7 @@ export async function discoverUnifiedPluginManifests(
       continue;
     }
     for (const entry of entries) {
-      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+      if ((!entry.isDirectory() && !entry.isSymbolicLink()) || entry.name.startsWith('.')) continue;
       const pluginDir = join(baseDir, entry.name);
       if (!isContainedPluginPath(baseDir, pluginDir)) { warn(options, `skipped ${pluginDir}: plugin directory symlink escapes plugin root`); continue; }
       const loaded = await readPluginDir(pluginDir, options);
@@ -104,6 +114,7 @@ export async function discoverUnifiedPluginManifests(
 
 async function invoke(plugin: LoadedUnifiedPlugin, handler: string | undefined, ctx: InvokeContext, timeoutMs: number) {
   if (!handler) return { ok: true, plugin: plugin.manifest.name, source: ctx.source };
+  const dbBlock = pluginDbBlock(plugin, ctx.source); if (dbBlock) return dbBlock;
   const result = await runPluginWithErrorContainment({
     plugin: plugin.manifest.name,
     phase: ctx.source === 'init' || ctx.source === 'destroy' ? ctx.source : 'runtime',
@@ -144,6 +155,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   const menu: UnifiedRuntime['menu'] = [];
   const cliSubcommands: UnifiedRuntime['cliSubcommands'] = [];
   const servers: UnifiedRuntime['servers'] = [];
+  const embedders: UnifiedRuntime['embedders'] = [];
   const mcpInvokers = new Map<string, { plugin: LoadedUnifiedPlugin; tool: UnifiedMcpToolManifest }>();
   const initialized = new Set<string>();
   const pluginStatus = new Map<string, UnifiedPluginStatus>();
@@ -171,6 +183,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   };
   const init = async () => {
     for (const plugin of plugins) {
+      if (await migratePluginDb(plugin, options, pluginStatus)) continue;
       if (plugin.manifest.exportFormats.length) {
         const error = await registerPluginExportFormats(plugin, timeoutMs);
         if (error) { pluginStatus.set(plugin.manifest.name, { name: plugin.manifest.name, status: 'degraded', error }); continue; }
@@ -178,7 +191,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       if (!plugin.manifest.lifecycle?.init || initialized.has(plugin.manifest.name)) continue;
       await invokeLifecycle('init', plugin);
     }
-    initRan = true;
+    initRan = true; options.onEmbedders?.([...embedders]);
   };
   const stop = async () => {
     for (const plugin of [...plugins].reverse()) {
@@ -194,9 +207,9 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   const pluginRegistry = () => pluginRegistryFromLoadedPlugins(plugins, pluginStatuses(), mcpTools);
   const rebuild = (next: LoadedUnifiedPlugin[]) => {
     plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear();
-    replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []);
+    replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []);
     for (const plugin of plugins) {
-      pluginStatus.set(plugin.manifest.name, { name: plugin.manifest.name, status: 'ok' });
+      pluginStatus.set(plugin.manifest.name, checkPluginDb(plugin, options.db));
       for (const tool of plugin.manifest.mcpTools) {
         if (tool.enabled === false) continue;
         mcpTools.push({ ...tool, plugin: plugin.manifest.name }); mcpInvokers.set(tool.name, { plugin, tool });
@@ -204,6 +217,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       for (const route of plugin.manifest.apiRoutes) routes.push(apiRoute(plugin, route, timeoutMs));
       for (const proxy of plugin.manifest.proxy) routes.push(createUnifiedProxyRoute(plugin.manifest.name, proxy));
       if (plugin.manifest.server) servers.push({ ...plugin.manifest.server, plugin: plugin.manifest.name, dir: plugin.dir, routePrefix: `/api/plugins/${plugin.manifest.name}/server` });
+      if (plugin.manifest.server && plugin.manifest.embedder) embedders.push({ plugin: plugin.manifest.name, routePrefix: `/api/plugins/${plugin.manifest.name}/server`, embedder: plugin.manifest.embedder });
       for (const item of plugin.manifest.menu) menu.push({ ...item, plugin: plugin.manifest.name });
       for (const command of plugin.manifest.cliSubcommands) cliSubcommands.push({ ...command, plugin: plugin.manifest.name });
     }
@@ -216,7 +230,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     rebuild(sortPluginsByDependencies(await discoverUnifiedPluginManifests(options), { warn: options.warn }));
     if (shouldInit) await init();
   };
-  const runtime: UnifiedRuntime = { pluginCount: 0, routes, mcpTools, menu, cliSubcommands, servers, callMcpTool, pluginStatuses, pluginRegistry, init, reload, stop };
+  const runtime: UnifiedRuntime = { pluginCount: 0, routes, mcpTools, menu, cliSubcommands, servers, embedders, callMcpTool, pluginStatuses, pluginRegistry, init, reload, stop };
   rebuild(initialPlugins);
   return runtime;
 }
@@ -232,7 +246,5 @@ export async function loadUnifiedPlugins(options: UnifiedLoaderOptions = {}): Pr
 }
 
 export type UnifiedPluginMenuSeedItem = UnifiedMenuManifest & { plugin: string };
-export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> {
-  return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items);
-}
+export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> { return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items); }
 export { defaultUnifiedPluginDirs } from './plugin-dirs.ts';

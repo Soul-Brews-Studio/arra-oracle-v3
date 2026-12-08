@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-search-http-'));
 const stamp = `${Date.now()}${Math.random().toString(16).slice(2)}`;
@@ -19,12 +19,12 @@ let searchRoutes: { handle: (request: Request) => Response | Promise<Response> }
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  const dbModule = await import('../../../src/db/index.ts');
+  const dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   db = dbModule.db;
   sqlite = dbModule.sqlite;
   oracleDocuments = dbModule.oracleDocuments;
-  ({ searchRoutes } = await import('../../../src/routes/search/index.ts'));
+  ({ default: searchRoutes } = await import('@/routes/search/routes.gen.ts'));
   insertDoc(ids.a, tenantA, 'learning', `alpha-only ${sharedTerm}`);
   insertDoc(ids.b, tenantB, 'principle', `beta-only ${sharedTerm}`);
 });

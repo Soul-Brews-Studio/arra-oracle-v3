@@ -3,8 +3,8 @@ import { Database } from 'bun:sqlite';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createStorageBackend } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 const FIRST_TENANT_MEMORY_MIGRATION = 1781628166154;
 const INDEXING_JOBS_MIGRATION = 1780185600000;

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { ProxyVectorAdapter } from '../../src/vector/adapters/proxy.ts';
-import { buildVectorProxyUrl } from '../../src/vector/proxy-protocol.ts';
+import { ProxyVectorAdapter } from '@/vector/adapters/proxy.ts';
+import { buildVectorProxyUrl } from '@/vector/proxy-protocol.ts';
 import { startServer } from './helpers.ts';
 
 test('proxy protocol trims endpoint and rejects blank endpoints', () => {

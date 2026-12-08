@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { DB_PATH } from '../../src/config.ts';
+import { DB_PATH } from '@/config.ts';
 import { exportOracleData, type ExportProgressEvent } from './exporter.ts';
 import { previewOracleExport } from './summary.ts';
 import { appendCollectionFilter } from './collections.ts';

@@ -6,7 +6,7 @@ import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest
 const EMBEDDED_API_VALUES = new Set(['embedded', 'embed', 'off', 'none', 'false', '0']);
 
 type ProxyRequest = {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   query?: Record<string, unknown>;
   body?: unknown;
@@ -88,12 +88,18 @@ function bodyFromMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown
   switch (entry.body) {
     case undefined: return undefined;
     case 'args': return args;
+    case 'args-except-path': return Object.fromEntries(Object.entries(args).filter(([k]) => !entry.pathParams?.includes(k)));
+    case 'embedder-register': return { name: args.embedderName, endpoint: args.embedderEndpoint, model: args.embedderModel, enabled: args.embedderEnabled };
     case 'thread-message': {
       const body: Record<string, unknown> = { message: args.message, thread_id: args.threadId, title: args.title, role: args.role ?? 'claude', model: args.model };
       if (args.reopen !== undefined) body.reopen = args.reopen;
       return body;
     }
     case 'thread-status': return { status: args.status };
+    case 'tools-toggle': {
+      const key = args.action === 'enable' || args.action === 'disable' || args.action === 'set' ? args.action : null;
+      return key ? { [key]: args.tools } : {};
+    }
     case 'trace-link': return { nextId: args.nextTraceId };
     case 'trace-distill': {
       const { traceId: _traceId, ...body } = args;
@@ -121,8 +127,10 @@ function pathForMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown>
 }
 
 export function proxyRequestForTool(toolName: string, args: Record<string, unknown>): ProxyRequest | null {
-  const entry = mcpRestMapByName.get(toolName);
-  if (!entry?.remoteable) return null;
+  const base = mcpRestMapByName.get(toolName);
+  if (!base?.remoteable) return null;
+  const variant = base.variants?.find((v) => v.whenValue !== undefined ? args[v.whenArg] === v.whenValue : args[v.whenArg] !== undefined && args[v.whenArg] !== false && args[v.whenArg] !== '');
+  const entry: RemoteableMcpRestEntry = variant ? { ...base, ...variant, body: variant.body, pathParams: variant.pathParams } : base;
   const path = pathForMap(entry, args);
   return path ? { method: entry.method, path, query: queryFromMap(args, entry), body: bodyFromMap(entry, args) } : null;
 }

@@ -19,11 +19,12 @@
  *    parse error at the caller.
  */
 import { Elysia } from 'elysia';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join, normalize, resolve } from 'node:path';
 
 /** Prefixes the SPA must never intercept. */
-const RESERVED_PREFIXES = ['/api', '/mcp', '/simple', '/health', '/metrics', '/plugins/'];
+// /instructions is a plain-text agent guide (#3110): browsers get the text too, not the app shell.
+const RESERVED_PREFIXES = ['/api', '/mcp', '/simple', '/health', '/metrics', '/plugins/', '/instructions'];
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -93,19 +94,33 @@ export function createSpaMiddleware(options: SpaOptions = {}) {
   const distDir = options.distDir ?? resolveDistDir(options.env);
   const indexPath = join(distDir, 'index.html');
 
-  return new Elysia({ name: 'spa' }).onRequest(({ request }) => {
+  return new Elysia({ name: 'spa' }).onRequest(function spaOnRequest({ request }) {
     // A build may legitimately be absent (dev, CI, API-only deploys). Checked per
     // request rather than at construction so `bun run build` needs no restart.
     if (!existsSync(indexPath)) return;
     if (request.method !== 'GET' && request.method !== 'HEAD') return;
 
     const pathname = new URL(request.url).pathname;
-    if (isReservedPath(pathname)) return;
+    // /plugins/ stays reserved for routes, but a real file the build ships there is the build's: Studio's
+    // canvas loads /plugins/map3d.mjs etc. from dist, and the reservation turned every one into a JSON 404
+    // ("Could not load map3d", 2026-11-30). Only regular files in dist pass; anything else falls through.
+    if (pathname.startsWith('/plugins/')) {
+      const asset = safeAssetPath(distDir, pathname);
+      if (asset && existsSync(asset) && statSync(asset).isFile()) {
+        return new Response(Bun.file(asset), { headers: { 'content-type': contentTypeFor(pathname) } });
+      }
+    }
+    // /plugins/:name is a Studio page too (one plugin's details, 2026-12-07): a browser asking for HTML on a path
+    // with no file extension gets the app shell; files and JSON clients keep the reservation.
+    const pluginPage = /^\/plugins\/[^/.]+\/?$/.test(pathname) && wantsHtml(request);
+    if (isReservedPath(pathname) && !pluginPage) return;
 
     // Real build artefacts (/assets/*, favicon, …) are served regardless of Accept.
     if (pathname !== '/') {
       const asset = safeAssetPath(distDir, pathname);
-      if (asset && asset !== indexPath && existsSync(asset)) {
+      // A folder in the build (old Studio ships dist/plugins/) is a route, not a file:
+      // Bun.file on a directory throws EISDIR, so only regular files are served here.
+      if (asset && asset !== indexPath && existsSync(asset) && statSync(asset).isFile()) {
         const file = Bun.file(asset);
         if (file.size > 0) {
           return new Response(file, { headers: { 'content-type': contentTypeFor(pathname) } });
@@ -116,6 +131,7 @@ export function createSpaMiddleware(options: SpaOptions = {}) {
     // Everything else: browsers get the app shell so deep links work; JSON
     // clients fall through to the routes they asked for.
     if (!wantsHtml(request)) return;
+    // /hub (#3110) is a Studio route like any other: one app shell, one dist.
     return new Response(Bun.file(indexPath), {
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
     });

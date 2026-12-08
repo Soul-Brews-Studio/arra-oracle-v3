@@ -172,7 +172,7 @@ export function tenantProjectWhere<T extends ProjectColumn>(table: T): SQL | und
 
 export function createTenantMiddleware() {
   return new Elysia({ name: 'tenant-context' })
-    .derive({ as: 'global' }, ({ request, set }) => {
+    .derive({ as: 'global' }, function tenantDerive({ request, set }) {
       try {
         const tenantId = tenantIdFor(request);
         if (tenantId) set.headers[TENANT_HEADER] = tenantId;
@@ -182,10 +182,10 @@ export function createTenantMiddleware() {
         return { tenantId: undefined, tenantError: error instanceof Error ? error.message : String(error) };
       }
     })
-    .onBeforeHandle({ as: 'global' }, ({ tenantError }) => {
+    .onBeforeHandle({ as: 'global' }, function tenantOnBeforeHandle({ tenantError }) {
       if (tenantError) return { error: tenantError };
     })
-    .onRequest(({ request }) => {
+    .onRequest(function tenantOnRequest({ request }) {
       try {
         tenantIdFor(request);
       } catch {

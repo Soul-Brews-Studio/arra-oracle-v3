@@ -1,6 +1,6 @@
 import path from 'path';
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 const GRAPH_TYPES = ['principle', 'learning', 'retro'];
 

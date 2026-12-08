@@ -1,8 +1,8 @@
 import { Database } from 'bun:sqlite';
 import { and, count, eq, sql } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import * as schema from '../../db/schema.ts';
-import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '../../db/schema.ts';
+import * as schema from '@/db/schema.ts';
+import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
 
 type SqliteVecDb = BunSQLiteDatabase<typeof schema>;
@@ -47,8 +47,6 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     if (this.db) return;
 
     const sqlite = new Database(this.dbPath);
-    this.sqlite = sqlite;
-    this.db = drizzle(sqlite, { schema });
     let loaded = false;
     const tryPaths = ['vec0', '/usr/local/lib/sqlite-vec'];
 
@@ -63,7 +61,18 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
       }
     }
 
-    if (!loaded) throw new Error('Failed to load sqlite-vec extension. Install: bun add sqlite-vec');
+    if (!loaded) {
+      // Do NOT set this.sqlite/this.db on a failed load — requireDb() must
+      // keep throwing 'sqlite-vec not connected' for every caller. Setting
+      // this.db before the extension is confirmed left a half-connected
+      // adapter that reached ensureCollection() and failed there instead,
+      // with the far more confusing raw driver error "no such module: vec0".
+      sqlite.close();
+      throw new Error('Failed to load sqlite-vec extension. Install: bun add sqlite-vec');
+    }
+
+    this.sqlite = sqlite;
+    this.db = drizzle(sqlite, { schema });
     console.log('[sqlite-vec] Connected');
   }
 
@@ -182,6 +191,13 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
       embeddings: rows.map((row) => fromBlob(row.embedding)),
       metadatas: rows.map((row) => JSON.parse(row.metadata)),
     };
+  }
+
+  async getAllMetadata(limit = 5000): Promise<{ ids: string[]; metadatas: unknown[] }> {
+    if (!this.db) return { ids: [], metadatas: [] };
+    const { meta } = this.tables();
+    const rows = this.db.select({ id: meta.id, metadata: meta.metadata }).from(meta).limit(limit).all() as { id: string; metadata: string }[];
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
   }
 
   private nearestRows(db: SqliteVecDb, embedding: Buffer, limit: number): SqliteVecRow[] {

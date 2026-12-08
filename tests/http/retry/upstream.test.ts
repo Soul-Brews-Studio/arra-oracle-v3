@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { proxyToService } from '../../../src/gateway/proxy.ts';
+import { proxyToService } from '@/gateway/proxy.ts';
 import {
   isRetryableUpstreamStatus,
   retryCountFromEnv,
   retryUpstreamRequest,
-} from '../../../src/middleware/retry.ts';
-import { proxyRequestForManifest } from '../../../src/plugins/proxy-surface.ts';
+} from '@/middleware/retry.ts';
+import { proxyRequestForManifest } from '@/plugins/proxy-surface.ts';
 
 const previousRetryCount = process.env.ARRA_RETRY_COUNT;
 const manifest = { path: '/api/retry', targetEnv: 'TEST_RETRY_URL', stripPrefix: true, methods: ['GET', 'POST'] };

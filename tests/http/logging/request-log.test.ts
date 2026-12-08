@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createRequestLogger, type RequestLogEntry } from '../../../src/middleware/logger.ts';
+import { createRequestLogger, type RequestLogEntry } from '@/middleware/logger.ts';
 
 async function waitForLog(logs: string[]): Promise<string> {
   const deadline = Date.now() + 500;

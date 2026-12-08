@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createTenantFetch, runWithTenant, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createVectorSearchEndpoint } from '../../../src/routes/vector/search.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createTenantFetch, runWithTenant, TENANT_HEADER } from '@/middleware/tenant.ts';
+import vectorSearchRoute from '@/routes/vector/search.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vector-entity-boost-'));
 const stamp = `${Date.now()}${Math.random().toString(16).slice(2)}`;
@@ -16,18 +16,18 @@ const linked = `boost-linked-${stamp}`;
 const plain = `boost-plain-${stamp}`;
 const otherTenant = `boost-other-${stamp}`;
 
-let dbModule: typeof import('../../../src/db/index.ts');
-let replaceEntityLinks: typeof import('../../../src/search/entity-ranking.ts').replaceEntityLinks;
-let setScopedSetting: typeof import('../../../src/db/scoped-settings.ts').setScopedSetting;
+let dbModule: typeof import('@/db/index.ts');
+let replaceEntityLinks: typeof import('@/search/entity-ranking.ts').replaceEntityLinks;
+let setScopedSetting: typeof import('@/db/scoped-settings.ts').setScopedSetting;
 let fetcher: (request: Request) => Response | Promise<Response>;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  ({ replaceEntityLinks } = await import('../../../src/search/entity-ranking.ts'));
-  ({ setScopedSetting } = await import('../../../src/db/scoped-settings.ts'));
+  ({ replaceEntityLinks } = await import('@/search/entity-ranking.ts'));
+  ({ setScopedSetting } = await import('@/db/scoped-settings.ts'));
   insertDoc(linked, tenantA, 6, Date.now());
   insertDoc(plain, tenantA, 0, undefined);
   insertDoc(otherTenant, tenantB, 20, Date.now());
@@ -39,7 +39,7 @@ beforeAll(async () => {
     setScopedSetting('vector.entity_aliases', JSON.stringify({ BETA: 'Alpha Project' }));
   });
 
-  const app = new Elysia({ prefix: '/api' }).use(createVectorSearchEndpoint({
+  const app = new Elysia().use(vectorSearchRoute.with({
     getModels: () => ({ 'bge-m3': {} }),
     getStore: () => ({ connect: mock(async () => {}), ensureCollection: mock(async () => {}), close: mock(async () => {}), query: mock(vectorResult) }),
   }));

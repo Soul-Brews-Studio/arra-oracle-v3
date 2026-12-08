@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { currentTenantId } from '../../src/middleware/tenant.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { runtimeReturning } from './support/plugin-runtime.ts';
 import { callToolHandler, withProxyServer } from './support/server.ts';
 

@@ -22,7 +22,17 @@ function cleanValue(value: string): string {
 }
 
 export function stripFrontmatter(content: string): string {
-  return content.replace(/^---\n[\s\S]*?\n---\n?/, '');
+  // Only a terminated block: a document opening with a bare `---` rule keeps its text.
+  return content.replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, '');
+}
+
+/**
+ * The text to put in FTS / the embedder. YAML frontmatter is metadata, not content: indexed
+ * verbatim it titled documents `---` and made `MATCH 'tags'` hit every note (#3026).
+ * A file that is frontmatter only keeps its raw text rather than indexing nothing.
+ */
+export function indexableBody(content: string): string {
+  return stripFrontmatter(content).trim() || content;
 }
 
 export function parseFrontmatterString(content: string, keys: string[]): string | null {

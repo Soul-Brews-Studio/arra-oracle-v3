@@ -233,7 +233,8 @@ if (import.meta.main) {
   const { DB_PATH } = await import('../config.ts');
   const { getEmbeddingModels } = await import('../vector/factory.ts');
 
-  const db = new Database(DB_PATH);
+  const { withBusyTimeout } = await import('../db/busy-timeout.ts');
+  const db = withBusyTimeout(new Database(DB_PATH)); // it writes beside the server: wait for the lock, do not fail at once
   const models = getEmbeddingModels();
   const deps: CliDeps = {
     db,

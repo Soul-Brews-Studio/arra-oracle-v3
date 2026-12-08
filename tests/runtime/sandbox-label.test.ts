@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../../src/runtime/sandbox-label.ts';
+import { SANDBOX_LABEL_HEADER, sandboxLabel } from '@/runtime/sandbox-label.ts';
 
 describe('runtime sandbox label', () => {
   test('keeps the shared response header stable', () => {

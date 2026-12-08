@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
-import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { vectorExportRoutes } from './_clusters.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 const docs = [
   {
@@ -42,7 +42,7 @@ function createStore(): VectorStoreAdapter {
 }
 
 function createFetch(store: VectorStoreAdapter, collections: string[]) {
-  const app = new Elysia({ prefix: '/api' }).use(createVectorExportEndpoint({
+  const app = new Elysia().use(vectorExportRoutes({
     getStore: (collection) => {
       collections.push(collection ?? '');
       return store;

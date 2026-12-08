@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-const dbMod = await import('../../../src/db/index.ts');
-const { searchRoutes } = await import('../../../src/routes/search/index.ts');
-const { handleReflect } = await import('../../../src/tools/reflect.ts');
+const dbMod = await import('@/db/index.ts');
+const { default: searchRoutes } = await import('@/routes/search/routes.gen.ts');
+const { handleReflect } = await import('@/tools/reflect.ts');
 
 const id = `profile-reflect-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const now = Date.now();

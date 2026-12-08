@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
 
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createUnifiedRuntimeRef } from '../../../src/plugins/runtime-routes.ts';
-import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
-import { createPluginsRouter } from '../../../src/routes/plugins/index.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 let roots: string[] = [];
 

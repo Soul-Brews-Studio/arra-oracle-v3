@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { proxyRequestForManifest } from '../../src/plugins/proxy-surface.ts';
+import { proxyRequestForManifest } from '@/plugins/proxy-surface.ts';
 
 test('plugin proxy normalizes target base URLs before forwarding', async () => {
   let captured: { path?: string; search?: string } = {};

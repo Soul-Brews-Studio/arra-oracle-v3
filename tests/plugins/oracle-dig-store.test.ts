@@ -2,10 +2,10 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createDatabase, type DatabaseConnection } from '../../src/db/index.ts';
-import { getFinding } from '../../src/plugins/oracle-dig/get.ts';
-import { listFindings } from '../../src/plugins/oracle-dig/list.ts';
-import { insertEvidence, insertFinding } from '../../src/plugins/oracle-dig/store.ts';
+import { createDatabase, type DatabaseConnection } from '@/db/index.ts';
+import { getFinding } from '@/plugins/oracle-dig/get.ts';
+import { listFindings } from '@/plugins/oracle-dig/list.ts';
+import { insertEvidence, insertFinding } from '@/plugins/oracle-dig/store.ts';
 
 let tempDir = '';
 let connection: DatabaseConnection | undefined;

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { loadUnifiedPlugins } from '../../src/plugins/unified-loader.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
 import { json, pluginFixture, startServer, trackEnv } from './helpers.ts';
 
 test('unified loader registers proxy manifest for nested sidecar paths', async () => {

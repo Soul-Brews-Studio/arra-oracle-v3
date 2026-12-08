@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createOracleProfilesEndpoint } from '../../../src/routes/profile/index.ts';
+import profileRoutes from '@/routes/profile/routes.gen.ts';
 
 function createApp() {
-  return new Elysia({ prefix: '/api' }).use(createOracleProfilesEndpoint());
+  return new Elysia().use(profileRoutes);
 }
 
 describe('oracle profile HTTP routes', () => {

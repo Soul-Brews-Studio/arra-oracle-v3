@@ -1,8 +1,8 @@
 import { and, desc, eq, like, sql, type SQL } from 'drizzle-orm';
-import { db, traceLog } from '../../db/index.ts';
-import { activeTenantId, tenantIdForWrite } from '../../middleware/tenant.ts';
-import { createTrace, getTrace } from '../../trace/handler.ts';
-import type { CreateTraceInput, CreateTraceResult, ListTracesInput, ListTracesResult, TraceChainResult, TraceRecord, TraceSummary } from '../../trace/types.ts';
+import { db, traceLog } from '@/db/index.ts';
+import { activeTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
+import { createTrace, getTrace } from '@/trace/handler.ts';
+import type { CreateTraceInput, CreateTraceResult, ListTracesInput, ListTracesResult, TraceChainResult, TraceRecord, TraceSummary } from '@/trace/types.ts';
 
 function tenantTraceWhere(traceId: string): SQL {
   return and(eq(traceLog.traceId, traceId), eq(traceLog.tenantId, activeTenantId())) as SQL;

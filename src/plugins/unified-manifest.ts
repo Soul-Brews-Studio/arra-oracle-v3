@@ -1,6 +1,8 @@
 import type { ServerPluginTier } from '../server/plugin/types.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
 import { validateExportFormatManifests, type UnifiedExportFormatManifest } from './export-format-manifest.ts';
+import { validateEmbedderManifest, type UnifiedEmbedderManifest } from './embedder-manifest.ts';
+import { validateDbManifest, type UnifiedDbManifest } from './db-manifest.ts';
 
 export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats';
 
@@ -66,16 +68,18 @@ export interface UnifiedPluginManifest {
   enabled?: boolean;
   description?: string;
   depends?: string[];
+  provides?: string[]; // what it offers; derived from its surfaces when absent (src/plugins/provides.ts)
   config?: unknown;
   configSchema?: JsonSchema;
   mcpTools?: UnifiedMcpToolManifest[];
   apiRoutes?: UnifiedApiRouteManifest[];
   proxy?: UnifiedProxyManifest[];
   server?: UnifiedServerManifest;
+  embedder?: UnifiedEmbedderManifest; // with `server`: registered as the embedding service embed:<name> (embedder-registration.ts)
   menu?: UnifiedMenuManifest[];
   cliSubcommands?: UnifiedCliSubcommandManifest[];
   exportFormats?: UnifiedExportFormatManifest[];
-
+  db?: UnifiedDbManifest; // the plugin's own tables and migrations (db-manifest.ts, plugin-db.ts)
   api?: { path: string; methods?: UnifiedHttpMethod[] };
   lifecycle?: UnifiedLifecycleManifest;
   seedMenu?: boolean;
@@ -151,7 +155,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     throw new Error(`manifest.version must be semver, got: ${JSON.stringify(manifest.version)}`);
   }
   if (!manifest.entry || typeof manifest.entry !== 'string') throw new Error('manifest.entry must be a string path');
-  assertStringArray(manifest.depends, 'depends');
+  for (const field of ['depends', 'provides'] as const) assertStringArray(manifest[field], field);
 
   const apiRoutes = [...asArray(manifest.apiRoutes)];
   if (manifest.api) apiRoutes.push({ path: manifest.api.path, methods: manifest.api.methods, handler: 'default' });
@@ -184,16 +188,13 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertMethods(item.methods, 'proxy.methods');
   }
   if (manifest.server) {
-    if (!isNonBlankString(manifest.server.command)) {
-      throw new Error('server.command must be a string');
-    }
+    if (!isNonBlankString(manifest.server.command)) throw new Error('server.command must be a string');
     assertStringArray(manifest.server.args, 'server.args');
     assertStringRecord(manifest.server.env, 'server.env');
     if (manifest.server.healthPath !== undefined) assertAbsolutePath(manifest.server.healthPath, 'server.healthPath');
-    if (manifest.server.autostart !== undefined && typeof manifest.server.autostart !== 'boolean') {
-      throw new Error('server.autostart must be a boolean');
-    }
+    assertOptionalBoolean(manifest.server.autostart, 'server.autostart');
   }
+  validateEmbedderManifest(manifest.embedder); validateDbManifest(manifest.db, manifest.name);
   for (const item of menu) {
     assertAbsolutePath(item.path, 'menu.path');
     if (!isNonBlankString(item.label)) throw new Error('menu.label must be a string');

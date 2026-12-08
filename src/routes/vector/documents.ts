@@ -2,10 +2,11 @@
  * GET /api/vector/documents — browse indexed vector documents.
  */
 
-import { Elysia, t } from 'elysia';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { getEmbeddingModels, getVectorStoreByModel } from '../../vector/factory.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import { t } from 'elysia';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
+import { route } from '../route.ts';
 
 interface DocumentItem {
   id: string;
@@ -100,12 +101,11 @@ async function listWithQuery(
   };
 }
 
-export function createVectorDocumentsEndpoint(deps: VectorDocumentsDeps = {}) {
+export default route('GET /api/vector/documents', (app, path, deps: VectorDocumentsDeps = {}) => {
   const getStore = deps.getStore ?? getVectorStoreByModel;
   const getModels = deps.getModels ?? (deps.getStore ? undefined : getEmbeddingModels);
 
-  return new Elysia().get(
-    '/vector/documents',
+  return app.get(path,
     async ({ query, set }) => {
       const limit = parsePositiveInt(query.limit, DEFAULT_LIMIT, MAX_LIMIT);
       const pageFallback = parsePositiveInt(query.page, DEFAULT_PAGE);
@@ -164,6 +164,4 @@ export function createVectorDocumentsEndpoint(deps: VectorDocumentsDeps = {}) {
       },
     },
   );
-}
-
-export const vectorDocumentsEndpoint = createVectorDocumentsEndpoint();
+});

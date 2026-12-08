@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { CapabilityRegistry } from '../../src/vector/registry.ts';
+import { CapabilityRegistry } from '@/vector/registry.ts';
 
 test('CapabilityRegistry keeps registrations keyed by kind and name', async () => {
   const registry = new CapabilityRegistry<{ kind: string; name: string; capabilities?: Record<string, unknown> }, { ok: boolean }>({

@@ -20,8 +20,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { getEnabledToolNames, loadToolGroupConfig } from '../../src/config/tool-groups-core.ts';
-import { resetAliasWarnings } from '../../src/config/tool-alias-warn.ts';
+import { getEnabledToolNames, loadToolGroupConfig } from '@/config/tool-groups-core.ts';
+import { resetAliasWarnings } from '@/config/tool-alias-warn.ts';
 
 const EMPTY_DATA = mkdtempSync(join(tmpdir(), 'tool-env-safety-'));
 const NO_REPO = '/nonexistent/repo/root';

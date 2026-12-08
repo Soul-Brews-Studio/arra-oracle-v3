@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { TENANT_HEADER } from '../../src/middleware/tenant.ts';
-import { mcpTenantHeaders, tenantIdFromMcpArgs } from '../../src/mcp/tenant.ts';
+import { TENANT_HEADER } from '@/middleware/tenant.ts';
+import { mcpTenantHeaders, tenantIdFromMcpArgs } from '@/mcp/tenant.ts';
 
 test('MCP tenant parser falls back to environment tenant hints and emits headers', () => {
   const previous = {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 
 function withEmbedder<T>(fn: () => Promise<T>) {
   const previous = {

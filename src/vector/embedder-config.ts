@@ -1,17 +1,10 @@
 /** Env/config resolver for the optional embedder capability. */
-import { createEmbeddingProvider } from './embeddings.ts';
+import { configuredPrimaryEmbedder } from './configured-embedder.ts';
+import { embeddingChoiceFromPreset, resolveEmbedder } from './embedder-resolver.ts';
+import { SERVICE_SELECTION } from './embedder-service-choice.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
 
-const VALID = new Set<EmbeddingProviderType>([
-  'none',
-  'local',
-  'remote',
-  'chromadb-internal',
-  'ollama',
-  'openai',
-  'gemini',
-  'cloudflare-ai',
-]);
+const VALID = new Set<EmbeddingProviderType>(['none', 'local', 'remote', 'chromadb-internal', 'ollama', 'openai', 'gemini', 'cloudflare-ai']);
 
 export function resolveEmbeddingProviderType(
   configured?: EmbeddingProviderType,
@@ -92,21 +85,20 @@ export async function probeConfiguredEmbedder(
   options: ProbeOptions = {},
 ): Promise<EmbedderRuntimeStatus> {
   const embedder = preset?.embedder;
-  const selection = resolveEmbeddingProviderSelection(
+  // A collection that names a registered service is probed through that service (embedder-service-choice.ts).
+  const selection = embedder?.service ? SERVICE_SELECTION : resolveEmbeddingProviderSelection(
     (preset?.provider as EmbeddingProviderType | undefined) ?? embedder?.backend,
   );
-  if (shouldReportNoEmbedder(selection)) {
+  // An embedder named in the config file is configured: probe it (configured-embedder.ts). Env-only before.
+  if (selection.source !== 'configured' && shouldReportNoEmbedder(selection)) {
     return setEmbedderRuntimeStatus(degraded(selection, noEmbedderReason(selection)));
   }
   try {
     if (selection.provider === 'chromadb-internal') {
       return setEmbedderRuntimeStatus({ status: 'connected', ...selection, checkedAt: new Date().toISOString() });
     }
-    const provider = createEmbeddingProvider(selection.provider, resolveEmbeddingModel(embedder?.model ?? preset?.model), {
-      url: embedder?.url ?? preset?.endpoint,
-      dimensions: embedder?.dimensions,
-      fallbackChain: resolveEmbeddingFallbackChain(embedder?.fallbackChain ?? (embedder?.fallback ? [embedder.fallback] : undefined)),
-    });
+    // The probe's own url fallback: the collection's endpoint. The store factory has never used it (embedder.url only).
+    const provider = resolveEmbedder(embeddingChoiceFromPreset({ ...preset, embedder: { ...embedder, url: embedder?.url ?? preset?.endpoint } }, selection.provider), undefined, selection);
     return await probeEmbeddingProvider(provider, selection, options);
   } catch (error) {
     return setEmbedderRuntimeStatus(degraded(selection, reasonOf(error)));
@@ -118,7 +110,7 @@ export async function readEmbedderRuntimeStatus(options: RuntimeProbeOptions = {
   const checkedAt = runtimeStatus?.checkedAt ? Date.parse(runtimeStatus.checkedAt) : NaN;
   if (!options.force && runtimeStatus?.checkedAt && (!Number.isFinite(checkedAt) || Date.now() - checkedAt < ttlMs)) return runtimeStatus;
   if (runtimeProbe && !options.force) return runtimeProbe;
-  runtimeProbe = (options.probe ? options.probe() : probeConfiguredEmbedder(options.preset, options))
+  runtimeProbe = (options.probe ? options.probe() : probeConfiguredEmbedder(options.preset ?? configuredPrimaryEmbedder(), options))
     .finally(() => { runtimeProbe = null; });
   return runtimeProbe;
 }
@@ -140,6 +132,7 @@ export function observeEmbeddingProvider(provider: EmbeddingProvider, selection:
   return {
     get name() { return provider.name; },
     get dimensions() { return provider.dimensions; },
+    resolveDimensions: provider.resolveDimensions?.bind(provider),
     async embed(texts, type) {
       try {
         const vectors = await provider.embed(texts, type);
@@ -232,7 +225,9 @@ function noEmbedderReason(selection: EmbeddingProviderSelection): string {
 
 function prettyReason(selection: EmbeddingProviderSelection, reason: string): string {
   if (reason.includes('FTS5-only')) return reason;
-  if (shouldReportNoEmbedder(selection)) return noEmbedderReason(selection);
+  // Keep `reason` in parens: a real vector-layer error ("no such module: vec0") was replaced by this
+  // generic string on hosts with no embedder env, so vector_reason could not tell them apart (#3046).
+  if (shouldReportNoEmbedder(selection)) return `${noEmbedderReason(selection)} (${reason})`;
   if (/required|missing|not configured|ECONNREFUSED|timed out|timeout|unable to connect|abort|failed to fetch/i.test(reason)) {
     return `no embedder configured/reachable — FTS5-only (${reason})`;
   }

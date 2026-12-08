@@ -1,7 +1,8 @@
-import { Elysia, t } from 'elysia';
-import { distillTraceAwakening } from '../../trace/distill.ts';
+import { t } from 'elysia';
+import { distillTraceAwakening } from '@/trace/distill.ts';
 import { getTenantTrace } from './tenant-scope.ts';
 import { traceIdParam } from './model.ts';
+import { route } from '../route.ts';
 
 const evidenceBody = t.Object({
   path: t.Optional(t.String()),
@@ -35,7 +36,7 @@ const distillBody = t.Object({
   metadata: t.Optional(t.Record(t.String(), t.Unknown())),
 });
 
-export const traceDistillRoute = new Elysia().post('/api/traces/:id/distill', ({ params, body, set }) => {
+export default route('POST /api/traces/:id/distill', (app, path) => app.post(path, ({ params, body, set }) => {
   const awakening = body.awakening.trim();
   if (!awakening) {
     set.status = 400;
@@ -64,4 +65,4 @@ export const traceDistillRoute = new Elysia().post('/api/traces/:id/distill', ({
     menu: { group: 'hidden' },
     summary: 'Distill an awakening insight from a trace',
   },
-});
+}));

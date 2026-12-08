@@ -10,22 +10,22 @@ const oldDocId = `ask-real-old-${stamp}`;
 const newDocId = `ask-real-new-${stamp}`;
 const term = `dialectic${stamp}`;
 
-let dbModule: typeof import('../../../src/db/index.ts');
+let dbModule: typeof import('@/db/index.ts');
 let route: { handle: (request: Request) => Response | Promise<Response> };
-let createTenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let tenantHeader: string;
-let capturedPrompt: import('../../../src/routes/ask/synthesis.ts').AskPrompt | undefined;
+let capturedPrompt: import('@/routes/ask/synthesis.ts').AskPrompt | undefined;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
-  route = ask.createAskRoutes({
+  const ask = await import('@/routes/ask/ask.ts');
+  route = ask.default.with({
     client: async (prompt) => {
       capturedPrompt = prompt;
       return { answer: `The oracle cites the indexed rollout note [1].`, citations: [1], noEvidence: false };

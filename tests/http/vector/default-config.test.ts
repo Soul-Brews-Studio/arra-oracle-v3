@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { configToModels, generateDefaultConfig } from '../../../src/vector/config.ts';
+import { configToModels, generateDefaultConfig } from '@/vector/config.ts';
 
 const savedEnv = {
   openai: process.env.OPENAI_API_KEY,

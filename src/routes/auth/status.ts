@@ -1,14 +1,14 @@
-import { Elysia } from 'elysia';
-import { isDbLockError } from '../../db/index.ts';
-import { getScopedSetting } from '../../db/scoped-settings.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { isDbLockError } from '@/db/index.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import {
   SESSION_COOKIE_NAME,
   isAuthenticated,
   isLocalNetwork,
-} from './index.ts';
+} from './session.ts';
+import { route } from '../route.ts';
 
-export const statusRoute = new Elysia().get('/status', ({ server, request, cookie }) => {
+export default route('GET /api/auth/status', (app, path) => app.get(path, ({ server, request, cookie }) => {
   const sessionValue = cookie[SESSION_COOKIE_NAME]?.value as string | undefined;
   try {
     const authEnabled = getScopedSetting('auth_enabled') === 'true';
@@ -39,4 +39,4 @@ export const statusRoute = new Elysia().get('/status', ({ server, request, cooki
     menu: { group: 'hidden' },
     summary: 'Current auth + session state',
   },
-});
+}));

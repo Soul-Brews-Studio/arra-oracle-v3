@@ -7,7 +7,7 @@ import {
   TENANT_HEADER,
   TENANT_TOKEN_HEADER,
   validateTenantToken,
-} from '../../../src/middleware/tenant.ts';
+} from '@/middleware/tenant.ts';
 
 describe('tenant auth middleware', () => {
   test('parses JSON and comma tenant token config', () => {

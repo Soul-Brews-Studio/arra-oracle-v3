@@ -15,25 +15,25 @@ const aliasLinkedId = `alias-linked-${stamp}`;
 const term = `askcontract${stamp}`;
 const aliasTerm = `askalias${stamp}`;
 
-let dbModule: typeof import('../../../src/db/index.ts');
+let dbModule: typeof import('@/db/index.ts');
 let route: { handle: (request: Request) => Response | Promise<Response> };
-let createTenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
-let runWithTenant: typeof import('../../../src/middleware/tenant.ts').runWithTenant;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
+let runWithTenant: typeof import('@/middleware/tenant.ts').runWithTenant;
 let tenantHeader: string;
-let handleAsk: typeof import('../../../src/tools/ask.ts').handleAsk;
+let handleAsk: typeof import('@/tools/ask.ts').handleAsk;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   runWithTenant = tenant.runWithTenant;
   tenantHeader = tenant.TENANT_HEADER;
-  const ask = await import('../../../src/routes/ask/index.ts');
-  handleAsk = (await import('../../../src/tools/ask.ts')).handleAsk;
-  route = ask.createAskRoutes({ now: () => new Date('2026-06-17T00:00:00.000Z') });
+  const ask = await import('@/routes/ask/ask.ts');
+  handleAsk = (await import('@/tools/ask.ts')).handleAsk;
+  route = ask.default.with({ now: () => new Date('2026-06-17T00:00:00.000Z') });
 
   insertDoc(staleId, `Superseded ${term} evidence mentions Phoenix.`, {
     supersededBy: currentId,

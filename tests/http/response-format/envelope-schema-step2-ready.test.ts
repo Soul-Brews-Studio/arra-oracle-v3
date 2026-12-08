@@ -12,7 +12,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia, t } from 'elysia';
 import { envelopeCases, mountNoSpread, readJson, served } from './_envelope-cases.ts';
-import { withEnvelope } from '../../../src/routes/response-envelope.ts';
+import { withEnvelope } from '@/routes/response-envelope.ts';
 
 const payload = { id: 'thor', nested: { ok: true } };
 

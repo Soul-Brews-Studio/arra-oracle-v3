@@ -1,13 +1,13 @@
 import { getTableName } from 'drizzle-orm';
-import { DB_PATH } from '../../src/config.ts';
-import { introspectDrizzleTables } from '../../src/cli/commands/backup.ts';
-import type { DatabaseConnection } from '../../src/db/index.ts';
-import { createStorageBackend } from '../../src/storage/registry.ts';
+import { DB_PATH } from '@/config.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 import { graphRelationships } from './graph.ts';
 import { normalizeRecords, type ExportRecord } from './formats.ts';
 import { readOracleV2Documents } from './documents.ts';
 import { selectExportTables, shouldExportDocuments } from './collections.ts';
-import { isMissingTableError } from '../../src/db/errors.ts';
+import { isMissingTableError } from '@/db/errors.ts';
 
 type ExportTable = ReturnType<typeof introspectDrizzleTables>[number];
 

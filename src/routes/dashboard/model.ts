@@ -19,4 +19,4 @@ export {
   normalizeGrowthPeriod,
   normalizeSessionSince,
   type GrowthPeriod,
-} from '../../dashboard/normalize.ts';
+} from '@/dashboard/normalize.ts';

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { discoverUnifiedPluginManifests } from "../../src/plugins/unified-loader.ts";
+import { discoverUnifiedPluginManifests } from "@/plugins/unified-loader.ts";
 import { pluginDir } from "./_fixtures.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "arra-unified-discover-"));

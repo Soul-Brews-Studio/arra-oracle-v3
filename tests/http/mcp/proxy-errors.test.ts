@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { handleMcpCall, handleMcpListTools } from '../../../src/tools/mcp-in.ts';
+import { handleMcpCall, handleMcpListTools } from '@/tools/mcp-in.ts';
 
 function errorText(response: Awaited<ReturnType<typeof handleMcpListTools>>) {
   expect(response.isError).toBe(true);

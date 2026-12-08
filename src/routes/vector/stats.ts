@@ -5,15 +5,14 @@
  * directly so frontends can poll the vector layer without the SQLite stats hit.
  */
 
-import { Elysia } from 'elysia';
-import { handleVectorStats } from '../../server/vector-handlers.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { VECTOR_URL } from '../../config.ts';
+import { handleVectorStats } from '@/server/vector-handlers.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { VECTOR_URL } from '@/config.ts';
+import { route } from '../route.ts';
 
 const proxy = createVectorProxy(VECTOR_URL);
 
-export const vectorStatsEndpoint = new Elysia().get(
-  '/vector/stats',
+export default route('GET /api/vector/stats', (app, path) => app.get(path,
   async ({ set }) => {
     if (proxy) {
       const remote = await proxy.stats();
@@ -35,4 +34,4 @@ export const vectorStatsEndpoint = new Elysia().get(
       summary: 'Vector engine stats (per-model collection counts)',
     },
   },
-);
+));

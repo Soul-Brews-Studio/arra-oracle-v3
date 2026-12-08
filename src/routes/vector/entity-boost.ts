@@ -1,8 +1,8 @@
 import type { Database } from 'bun:sqlite';
-import { getScopedSetting } from '../../db/scoped-settings.ts';
-import { DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
-import { entityKey } from '../../search/entity-ranking.ts';
-import { extractEntities } from '../../vector/entities.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
+import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { entityKey } from '@/search/entity-ranking.ts';
+import { extractEntities } from '@/vector/entities.ts';
 import { memoryConfidence } from '../memory/confidence.ts';
 import type { MemoryRecord } from '../memory/store.ts';
 

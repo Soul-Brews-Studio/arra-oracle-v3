@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ORACLE_DATA_DIR_NAME, ORACLE_DEFAULT_PORT, PID_FILE_NAME } from '../../const.ts';
-import { configure, isProcessAlive, readPidFile, removePidFile, waitForProcessesExit, writePidFile } from '../../process-manager/index.ts';
-import { readVectorServerHealth } from '../../routes/health/vector-server.ts';
+import { ORACLE_DATA_DIR_NAME, ORACLE_DEFAULT_PORT, PID_FILE_NAME } from '@/const.ts';
+import { configure, isProcessAlive, readPidFile, removePidFile, waitForProcessesExit, writePidFile } from '@/process-manager/index.ts';
+import { readVectorServerHealth } from '@/routes/health/vector-server.ts';
 
 type CliResult = { ok: boolean; output?: string; error?: string };
 type ServeAction = 'start' | 'stop' | 'status';

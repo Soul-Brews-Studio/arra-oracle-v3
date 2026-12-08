@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Elysia, t } from 'elysia';
-import { createApiVersionedFetch } from '../../src/middleware/api-version.ts';
-import { createApiKeyAuthMiddleware } from '../../src/middleware/auth.ts';
-import { createContentTypeMiddleware } from '../../src/middleware/content-type.ts';
-import { createCorrelationMiddleware } from '../../src/middleware/correlation.ts';
-import { createCorsMiddleware, parseCorsOrigins } from '../../src/middleware/cors.ts';
-import { BadRequestError, createErrorMiddleware } from '../../src/middleware/errors.ts';
-import { createRateLimiterMiddleware } from '../../src/middleware/rate-limiter.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createApiKeyAuthMiddleware } from '@/middleware/auth.ts';
+import { createContentTypeMiddleware } from '@/middleware/content-type.ts';
+import { createCorrelationMiddleware } from '@/middleware/correlation.ts';
+import { createCorsMiddleware, parseCorsOrigins } from '@/middleware/cors.ts';
+import { BadRequestError, createErrorMiddleware } from '@/middleware/errors.ts';
+import { createRateLimiterMiddleware } from '@/middleware/rate-limiter.ts';
 
 const previousApiKey = process.env.ARRA_API_KEY;
 

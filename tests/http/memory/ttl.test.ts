@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { createDatabase } from '../../../src/db/create.ts';
-import { oracleMemories } from '../../../src/db/schema.ts';
-import { MemoryStore } from '../../../src/routes/memory/store.ts';
+import { createDatabase } from '@/db/create.ts';
+import { oracleMemories } from '@/db/schema.ts';
+import { MemoryStore } from '@/routes/memory/store.ts';
 
 const connection = createDatabase(':memory:');
 const now = Date.parse('2026-06-17T00:00:00.000Z');

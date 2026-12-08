@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { proxyToolCall } from '../../src/mcp/http-proxy.ts';
-import { runWithTenant, TENANT_HEADER } from '../../src/middleware/tenant.ts';
+import { proxyToolCall } from '@/mcp/http-proxy.ts';
+import { runWithTenant, TENANT_HEADER } from '@/middleware/tenant.ts';
 import { captureProxyRequest } from './support/http-proxy.ts';
 
 test('HTTP proxy forwards MCP tenant hints as Oracle tenant header', async () => {

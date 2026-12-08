@@ -33,12 +33,12 @@ delete process.env.ORACLE_TENANT_TOKENS;
 delete process.env.ORACLE_TENANT_API_KEYS;
 process.env.ORACLE_GATEWAY_HOT_RELOAD = '0';
 
-const { db, sqlite, oracleDocuments, closeDb, resetDefaultDatabaseForTests } = await import('../../src/db/index.ts');
+const { db, sqlite, oracleDocuments, closeDb, resetDefaultDatabaseForTests } = await import('@/db/index.ts');
 resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { createApp } = await import('../../src/server.ts');
-const { proxyToolCall } = await import('../../src/mcp/http-proxy.ts');
-const { loadUnifiedPlugins } = await import('../../src/plugins/unified-loader.ts');
-const { closeCachedVectorStores } = await import('../../src/vector/factory.ts');
+const { createApp } = await import('@/server.ts');
+const { proxyToolCall } = await import('@/mcp/http-proxy.ts');
+const { loadUnifiedPlugins } = await import('@/plugins/unified-loader.ts');
+const { closeCachedVectorStores } = await import('@/vector/factory.ts');
 
 describe('backend to vector sidecar wiring', () => {
   test('createApp search reaches bun run vector:proxy through proxy adapter', async () => {

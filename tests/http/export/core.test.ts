@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
@@ -13,8 +13,10 @@ const outputRoot = join(root, 'exports');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbModule = await import('../../../src/db/index.ts');
-const { createExportCoreRoutes } = await import('../../../src/routes/export/core.ts');
+const dbModule = await import('@/db/index.ts');
+const { runExportEngine } = await import('@/routes/export/core.ts');
+const { default: collectionsListRoute } = await import('@/routes/export/collections-list.ts');
+const { default: documentsGetRoute } = await import('@/routes/export/documents-get.ts');
 
 const { createDatabase, oracleDocuments, resetDefaultDatabaseForTests } = dbModule;
 const connection = createDatabase(dbPath);
@@ -48,12 +50,17 @@ function seed() {
 seed();
 
 let job = 0;
-const app = new Elysia({ prefix: '/api' }).use(createExportCoreRoutes({
+const deps = {
   connection,
   outputDir: outputRoot,
   idGenerator: () => `job-${++job}`,
   now: () => new Date('2026-01-02T03:04:05.006Z'),
-}));
+};
+// The engine run is not a served route (history-run.ts owns POST /api/export/run); mount its handler here.
+const app = new Elysia()
+  .use(collectionsListRoute.with(deps))
+  .use(documentsGetRoute.with(deps))
+  .post('/api/export/run', ({ body, set }) => runExportEngine(deps, body, set));
 const fetcher = createApiVersionedFetch((request) => app.handle(request));
 
 function request(path: string, init?: RequestInit): Promise<Response> {

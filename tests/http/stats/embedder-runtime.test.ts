@@ -3,21 +3,21 @@ import { Elysia } from 'elysia';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { EmbeddingProvider } from '../../../src/vector/types.ts';
+import type { EmbeddingProvider } from '@/vector/types.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 const root = mkdtempSync(join(tmpdir(), 'embedder-runtime-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const dbMod = await import('../../../src/db/index.ts');
-const { createHealthEndpoint } = await import('../../../src/routes/health/health.ts');
-const { createStatsEndpoint } = await import('../../../src/routes/health/stats.ts');
+const dbMod = await import('@/db/index.ts');
+const { default: healthRoute } = await import('@/routes/health/health.ts');
+const { default: statsRoute } = await import('@/routes/health/stats.ts');
 const {
   clearEmbedderRuntimeStatusForTests,
   observeEmbeddingProvider,
   resolveEmbeddingProviderSelection,
-} = await import('../../../src/vector/embedder-config.ts');
+} = await import('@/vector/embedder-config.ts');
 
 type Json = Record<string, any>;
 
@@ -37,9 +37,9 @@ function resetDb(name: string) {
 }
 
 function app() {
-  return new Elysia({ prefix: '/api' })
-    .use(createStatsEndpoint({ vectorStats }))
-    .use(createHealthEndpoint({
+  return new Elysia()
+    .use(statsRoute.with({ vectorStats }))
+    .use(healthRoute.with({
       vectorHealth,
       vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' as const }),
       vectorRuntime: () => ({ vectorMode: 'embedded' as const }),

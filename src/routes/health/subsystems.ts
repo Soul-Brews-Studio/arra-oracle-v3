@@ -1,10 +1,12 @@
-import { DB_PATH } from '../../config.ts';
-import { sqlite } from '../../db/index.ts';
-import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '../../vector/embedder-config.ts';
-import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '../../vector/provider-detection.ts';
-import { readEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
-import type { VectorBackendHealth } from '../../vector/health.ts';
-import type { VectorRuntimeStatus } from '../../vector/runtime-status.ts';
+import { DB_PATH } from '@/config.ts';
+import { isDbLockError, sqlite } from '@/db/index.ts';
+import { withBusyTimeout } from '@/db/busy-timeout.ts';
+import { cachedFtsCounts } from '@/db/fts-counts.ts';
+import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '@/vector/embedder-config.ts';
+import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '@/vector/provider-detection.ts';
+import { cachedEntityCoverageStats, type EntityCoverageStats } from '@/search/entity-coverage.ts';
+import type { VectorBackendHealth } from '@/vector/health.ts';
+import type { VectorRuntimeStatus } from '@/vector/runtime-status.ts';
 import type { VectorServerHealth } from './vector-server.ts';
 
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
@@ -51,7 +53,7 @@ export async function buildHealthSubsystems(input: {
     fts: ftsSubsystem(input.dbStatus),
     vector: vectorSubsystem(input.vector, input.vectorServer, input.vectorRuntime),
     embedder: await embedderSubsystem(input.embeddingProviders, input.vector, input.embeddingProviderSelection, input.embedderStatus),
-    entities: entityCoverageSubsystem(input.entityCoverage ?? readEntityCoverageStats()),
+    entities: entityCoverageSubsystem(input.entityCoverage ?? cachedEntityCoverageStats()),
     mcp: mcpSubsystem(input.toolCount),
     plugins: pluginSubsystem(input.pluginStatus, input.pluginCount),
   });
@@ -87,25 +89,41 @@ function backendSubsystem(uptimeSeconds: number): HealthSubsystem {
   };
 }
 
+// The write probe takes SQLite's write lock. Behind an indexer's write it used to wait out the connection's 5 s
+// busy_timeout on the server thread; it now waits PROBE_BUSY_MS at most. A lock held by another writer is not an
+// unwritable database: that answer is "writable, busy", and only a real failure is "down". A healthy answer is kept
+// 30 s, so the Studio's poll does not probe every time.
+let lastWritable = 0;
+const PROBE_BUSY_MS = 250;
+
 function databaseSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('database writable', dbStatus.error, { path: DB_PATH });
+  if (Date.now() - lastWritable < 30_000) return healthy('database writable', `SQLite connected and writable at ${DB_PATH}`, { path: DB_PATH, writable: true });
   try {
+    withBusyTimeout(sqlite, PROBE_BUSY_MS);
     sqlite.exec('SAVEPOINT oracle_health_write');
     sqlite.prepare("UPDATE settings SET updated_at = updated_at WHERE key = '__oracle_health_probe__'").run();
     sqlite.exec('ROLLBACK TO oracle_health_write');
     sqlite.exec('RELEASE oracle_health_write');
+    lastWritable = Date.now();
     return healthy('database writable', `SQLite connected and writable at ${DB_PATH}`, { path: DB_PATH, writable: true });
   } catch (error) {
     try { sqlite.exec('ROLLBACK TO oracle_health_write'); sqlite.exec('RELEASE oracle_health_write'); } catch {}
+    if (isDbLockError(error)) {
+      return healthy('database writable', `SQLite connected at ${DB_PATH}; another writer holds the lock right now`, { path: DB_PATH, writable: true, busy: true });
+    }
     return down('database writable', `SQLite write probe failed: ${err(error)}`, { path: DB_PATH, writable: false });
+  } finally {
+    try { withBusyTimeout(sqlite); } catch {}
   }
 }
 
 function ftsSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('FTS healthy', 'database is unavailable');
   try {
-    const docs = count('oracle_documents');
-    const indexed = count('oracle_fts');
+    // counted on the worker, kept a minute (src/db/fts-counts.ts): 9.5 s on the server thread on a cold start.
+    const { documents: docs, indexed, counting } = cachedFtsCounts();
+    if (counting) return healthy('FTS healthy', 'FTS counts: first count since start still running', { counting: true });
     const missing = Math.max(0, docs - indexed);
     const status = docs > 0 && indexed === 0 ? 'degraded' : 'healthy';
     return {
@@ -185,6 +203,7 @@ function mcpSubsystem(toolCount: number): HealthSubsystem {
 
 function entityCoverageSubsystem(stats: EntityCoverageStats): HealthSubsystem {
   if (stats.error) return degraded('entity sidecar coverage', `entity coverage unavailable: ${stats.error}`, { ...stats });
+  if (stats.counting) return healthy('entity sidecar coverage', 'entity coverage: first count since start still running', { ...stats });
   const percent = Number((stats.ratio * 100).toFixed(1));
   const detail = stats.docsIndexed === 0
     ? 'entity sidecar coverage ready; no indexed docs yet'
@@ -200,10 +219,6 @@ function pluginSubsystem(status: 'ok' | 'degraded', count: number): HealthSubsys
 
 function vectorDocCount(vector?: VectorBackendHealth): number {
   return (vector?.engines ?? []).reduce((sum, engine) => sum + Math.max(0, Number(engine.count ?? 0)), 0);
-}
-
-function count(table: string): number {
-  return (sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number }).count;
 }
 
 function healthy(label: string, detail: string, data?: Record<string, unknown>): HealthSubsystem {

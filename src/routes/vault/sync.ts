@@ -8,9 +8,10 @@
  * Longer fix: multi-root indexer scan or push-on-save from /rrr writes.
  */
 
-import { Elysia, t } from 'elysia';
-import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '../../vault/migrate.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { t } from 'elysia';
+import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '@/vault/migrate.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { route } from '../route.ts';
 
 export interface SyncDeps {
   migrate: (opts: MigrateOptions) => MigrateResult;
@@ -28,9 +29,10 @@ const defaultDeps: SyncDeps = {
   },
 };
 
-export function createVaultSyncRoute(deps: SyncDeps = defaultDeps) {
-  return new Elysia().post(
-    '/sync',
+export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDeps> = {}) => {
+  const deps: SyncDeps = { ...defaultDeps, ...options };
+  return app.post(
+    path,
     ({ body, set }) => {
       const dryRun = body?.dryRun === true;
       const reindex = body?.reindex === true;
@@ -79,6 +81,4 @@ export function createVaultSyncRoute(deps: SyncDeps = defaultDeps) {
       },
     },
   );
-}
-
-export const vaultSyncRoute = createVaultSyncRoute();
+});

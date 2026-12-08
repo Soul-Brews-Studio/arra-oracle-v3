@@ -1,0 +1,71 @@
+import type { FormEvent } from 'react';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
+import type { LearnEntry } from '../../api/learn';
+import { patternFromForm, type LearnFormState } from './learnModel';
+
+const labelClass = 'flex flex-col gap-2 text-text-secondary text-sm';
+
+export function LearnForm({ editing, form, saving, onChange, onCancel, onSubmit }: {
+  editing: boolean;
+  form: LearnFormState;
+  saving: boolean;
+  onChange: (form: LearnFormState) => void;
+  onCancel: () => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const disabled = saving || !patternFromForm(form);
+  return (
+    <form className="mb-6 flex flex-col gap-4 rounded-xl border border-border bg-bg-card p-5" aria-label="Learn entry form" onSubmit={onSubmit}>
+      <h2 className="text-base font-semibold text-text-primary">{editing ? 'Edit learning' : 'New learning'}</h2>
+      <label className={labelClass}>
+        Title
+        <input className={UI.input} value={form.title} onChange={(event) => onChange({ ...form, title: event.currentTarget.value })} />
+      </label>
+      <label className={labelClass}>
+        Content
+        <textarea className={`${UI.textarea} min-h-36 resize-y`} value={form.content} onChange={(event) => onChange({ ...form, content: event.currentTarget.value })} />
+      </label>
+      <label className={labelClass}>
+        Concepts
+        <input className={UI.input} placeholder="comma, separated, concepts" value={form.concepts} onChange={(event) => onChange({ ...form, concepts: event.currentTarget.value })} />
+      </label>
+      <div className="flex gap-3">
+        <button className={UI.btnPrimary} disabled={disabled} type="submit">{saving ? 'Saving…' : editing ? 'Update learning' : 'Add learning'}</button>
+        {editing && <button className={UI.btn} type="button" onClick={onCancel}>Cancel edit</button>}
+      </div>
+    </form>
+  );
+}
+
+export function LearnEntryList({ entries, busy, onDelete, onEdit }: {
+  entries: LearnEntry[];
+  busy: boolean;
+  onDelete: (entry: LearnEntry) => void;
+  onEdit: (entry: LearnEntry) => void;
+}) {
+  if (!entries.length) return <EmptyState title="No learn entries">Create the first learning with the form above.</EmptyState>;
+  return (
+    <ul className="flex flex-col gap-3" aria-label="Learn entries">
+      {entries.map((entry) => (
+        <li key={entry.id} className="rounded-xl border border-border bg-bg-card p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="break-words text-base font-semibold text-text-primary">{entry.title}</h3>
+              <p className="mt-1 break-all font-mono text-[11px] text-text-muted">{entry.sourceFile}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <button className={UI.btnXs} disabled={busy} type="button" onClick={() => onEdit(entry)}>Edit</button>
+              <button className={UI.btnDanger} disabled={busy} type="button" onClick={() => onDelete(entry)}>Soft-delete</button>
+            </div>
+          </div>
+          <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-text-secondary">{entry.content}</p>
+          {entry.concepts.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {entry.concepts.map((concept) => <span key={concept} className="rounded-md bg-accent/10 px-2 py-0.5 font-mono text-[11px] text-accent">{concept}</span>)}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

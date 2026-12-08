@@ -8,9 +8,9 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const root = mkdtempSync(join(tmpdir(), 'arra-sleep-consolidation-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const dbModule = await import('../../src/db/index.ts');
-const workerModule = await import('../../src/workers/sleep-consolidation.ts');
-const queueModule = await import('../../src/workers/consolidation-queue.ts');
+const dbModule = await import('@/db/index.ts');
+const workerModule = await import('@/workers/sleep-consolidation.ts');
+const queueModule = await import('@/workers/consolidation-queue.ts');
 const { createDatabase, oracleDocuments, resetDefaultDatabaseForTests } = dbModule;
 const { createSleepConsolidationWorker, runSleepConsolidationSweep, sleepConsolidationStatus } = workerModule;
 const { clearConsolidationQueueForTests, listQueuedConsolidationPlans } = queueModule;

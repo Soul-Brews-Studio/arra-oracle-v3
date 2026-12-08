@@ -8,7 +8,7 @@ import {
   fallbackCollectionsFor,
   loadVectorConfig,
   resolveServiceEndpoint,
-} from '../../../src/vector/config.ts';
+} from '@/vector/config.ts';
 
 let root: string | undefined;
 

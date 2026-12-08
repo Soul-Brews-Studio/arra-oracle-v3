@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
 
-import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
 import { writeUnifiedPlugin } from './unified-plugin-fixture.ts';
 
 let tmp: string;

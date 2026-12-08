@@ -1,5 +1,6 @@
 /** Default storage backend: Drizzle over bun:sqlite. */
 
+import { ensureFtsIdIndex } from '../search/fts-lookup.ts';
 import { Database } from 'bun:sqlite';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
@@ -67,6 +68,7 @@ export function initializeDrizzleSqlite(
 ): void {
   if (sqlite) repairAdditiveMigrationDrift(sqlite, MIGRATIONS_FOLDER);
   migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  if (sqlite) ensureFtsIdIndex(sqlite); // also for databases whose FTS table predates or skipped 0042
   seedIndexingStatus(db);
   normalizeProjectCasing(db);
 }

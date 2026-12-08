@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { getOracleProfile, listOracleProfiles } from '../../src/oracles/registry.ts';
+import { getOracleProfile, listOracleProfiles } from '@/oracles/registry.ts';
 
 describe('oracle registry edge cases', () => {
   test('matches normalized dash, underscore, whitespace, and NFKC aliases', () => {

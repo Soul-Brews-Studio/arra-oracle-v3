@@ -1,4 +1,4 @@
-/** Optional embedding backends: disabled-by-default + remote HTTP. */
+/** Optional embedding backends: disabled-by-default + remote HTTP (the embedder contract, docs/design/embedder-contract.md). */
 import type { EmbedType, EmbeddingProvider } from './types.ts';
 
 export class EmbeddingUnavailableError extends Error {
@@ -26,6 +26,21 @@ export interface RemoteHttpEmbeddingOptions {
   model?: string;
   dimensions?: number;
   timeoutMs?: number;
+  /** Wait before the one retry of a 429/503 answer. Tests pass 0. */
+  retryDelayMs?: number;
+}
+
+/** What `GET <base>/info` answers. A server without the route (plain Ollama, OpenAI-compatible) gives null. */
+export interface EmbedderInfo {
+  contract: number;
+  models: Array<{ name: string; dimensions: number; maxBatch?: number; maxInputChars?: number }>;
+}
+
+/** The service root of an embed URL: `http://host/x/embed` -> `http://host/x`; any other URL -> its origin. */
+export function embedderBaseUrl(url: string): string {
+  const trimmed = url.replace(/\/+$/, '');
+  if (trimmed.endsWith('/embed')) return trimmed.slice(0, -'/embed'.length);
+  try { return new URL(trimmed).origin; } catch { return trimmed; }
 }
 
 const DEFAULT_REMOTE_DIMENSIONS = 768;
@@ -37,6 +52,7 @@ export class RemoteHttpEmbeddings implements EmbeddingProvider {
   private readonly url: string;
   private readonly model?: string;
   private readonly timeoutMs: number;
+  private readonly retryDelayMs: number;
 
   constructor(options: RemoteHttpEmbeddingOptions = {}) {
     this.url = options.url
@@ -52,6 +68,26 @@ export class RemoteHttpEmbeddings implements EmbeddingProvider {
       options.timeoutMs ?? Number(process.env.ORACLE_EMBEDDER_TIMEOUT_MS),
       DEFAULT_REMOTE_TIMEOUT_MS,
     );
+    this.retryDelayMs = Math.max(0, options.retryDelayMs ?? 250);
+  }
+
+  /** `GET <base>/health`: true on a 2xx answer, false on anything else (never throws). */
+  async health(): Promise<boolean> {
+    if (!this.url) return false;
+    try {
+      const res = await fetch(`${embedderBaseUrl(this.url)}/health`, { signal: AbortSignal.timeout(this.timeoutMs) });
+      return res.ok;
+    } catch { return false; }
+  }
+
+  /** `GET <base>/info`: the service's models and dimensions, or null when it has no such route. */
+  async info(): Promise<EmbedderInfo | null> {
+    if (!this.url) return null;
+    try {
+      const res = await fetch(`${embedderBaseUrl(this.url)}/info`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(this.timeoutMs) });
+      if (!res.ok) return null;
+      return parseEmbedderInfo(await res.json());
+    } catch { return null; }
   }
 
   async embed(texts: string[], type?: EmbedType): Promise<number[][]> {
@@ -61,12 +97,19 @@ export class RemoteHttpEmbeddings implements EmbeddingProvider {
     }
 
     try {
-      const res = await fetch(this.url, {
+      const send = () => fetch(this.url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({ texts, input: texts, type, model: this.model }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
+      let res = await send();
+      // 429 and 503 are "try again" in the contract: once. Any other failure is final.
+      if (res.status === 429 || res.status === 503) {
+        await res.text().catch(() => '');
+        if (this.retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.retryDelayMs));
+        res = await send();
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
 
       const vectors = parseRemoteEmbeddingResponse(await res.json(), texts.length);
@@ -107,6 +150,20 @@ export function parseRemoteEmbeddingResponse(payload: unknown, expected: number)
     throw new Error(`embedding count ${normalized.length} does not match input count ${expected}`);
   }
   return normalized;
+}
+
+export function parseEmbedderInfo(payload: unknown): EmbedderInfo | null {
+  const value = record(payload);
+  if (!Array.isArray(value.models)) return null;
+  const models = value.models.flatMap((item) => {
+    const model = record(item);
+    const dimensions = Number(model.dimensions);
+    if (typeof model.name !== 'string' || !model.name || !Number.isInteger(dimensions) || dimensions <= 0) return [];
+    const optional = (key: string) => (Number.isInteger(model[key]) && (model[key] as number) > 0 ? { [key]: model[key] as number } : {});
+    return [{ name: model.name, dimensions, ...optional('maxBatch'), ...optional('maxInputChars') }];
+  });
+  if (models.length === 0) return null;
+  return { contract: Number.isInteger(value.contract) ? value.contract as number : 1, models };
 }
 
 function positiveInteger(value: number, fallback: number): number {

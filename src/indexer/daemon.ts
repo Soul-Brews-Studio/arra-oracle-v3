@@ -14,12 +14,13 @@
  */
 
 import { Elysia } from 'elysia';
-import { eq } from 'drizzle-orm';
+import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import { DB_PATH, REPO_ROOT } from '../config.ts';
-import { createDatabase, oracleFts } from '../db/index.ts';
+import { createDatabase } from '../db/index.ts';
 import { createVectorStoreForModel, getEmbeddingModels } from '../vector/factory.ts';
 import { runWorker, type WorkerEvent } from './worker.ts';
 import { makeUpsertVector } from './upsert-vector.ts';
+import { pruneFinishedJobs } from './jobs.ts';
 import { daemonApiPlugin, makeEventBus } from '../routes/indexer-daemon/index.ts';
 import { startLearnWatcher, type StopWatch } from './learn-watcher.ts';
 
@@ -27,7 +28,7 @@ const PORT = parseInt(process.env.INDEXER_PORT || '47779', 10);
 const HOST = process.env.INDEXER_HOST || '127.0.0.1';
 
 export async function startDaemon(): Promise<void> {
-  const { sqlite, db, storage } = createDatabase(DB_PATH);
+  const { sqlite, storage } = createDatabase(DB_PATH);
   // Ensure WAL so concurrent readers (arra-oracle-v3) don't block writes.
   sqlite.exec('PRAGMA journal_mode = WAL');
 
@@ -38,10 +39,8 @@ export async function startDaemon(): Promise<void> {
 
   // Resolve doc text via the FTS5 mirror table — same content oracle_learn writes.
   const getDocText = (docId: string): string | null => {
-    const row = db.select({ content: oracleFts.content })
-      .from(oracleFts)
-      .where(eq(oracleFts.id, docId))
-      .get();
+    // Unsegmented original, by index: vectors must embed the document's own text (fts-lookup.ts).
+    const row = sqlite.prepare(FTS_CONTENT_BY_ID).get(docId) as { content: string } | null;
     return row?.content ?? null;
   };
 
@@ -117,11 +116,23 @@ export async function startDaemon(): Promise<void> {
     repoRoot: REPO_ROOT,
   });
 
+  // Finished jobs are kept a week, then removed: nothing deleted `done` rows before (database audit 2026-12-08).
+  const prune = () => {
+    try {
+      const gone = pruneFinishedJobs(sqlite);
+      if (gone > 0) console.log(`[arra-indexer] pruned ${gone} finished jobs`);
+    } catch (error) { console.warn('[arra-indexer] prune failed:', error); }
+  };
+  prune();
+  const pruneTimer = setInterval(prune, 60 * 60_000);
+  pruneTimer.unref?.();
+
   const shutdown = async (signal: string) => {
     console.log(`[arra-indexer] ${signal} — draining…`);
     shuttingDown = true;
     stopLearnWatcher?.();
     stopLearnWatcher = undefined;
+    clearInterval(pruneTimer);
     await app.stop();
     // Workers exit on next loop tick. Give them up to 5s of in-flight grace.
     const timeout = new Promise((resolve) => setTimeout(resolve, 5000));

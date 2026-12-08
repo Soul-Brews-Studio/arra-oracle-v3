@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { loadUnifiedPlugins } from "../../src/plugins/unified-loader.ts";
+import { loadUnifiedPlugins } from "@/plugins/unified-loader.ts";
 
 describe("UnifiedRuntime.stop", () => {
   test("resolves as a no-op for manifest-only plugin runtimes", async () => {

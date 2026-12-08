@@ -1,10 +1,10 @@
-import { Elysia } from 'elysia';
-import { thorOracleProfile } from '../../oracles/thor.ts';
-import { oracleProfileSchema } from './oracle-profiles.ts';
+import { thorOracleProfile } from '@/oracles/thor.ts';
+import { oracleProfileSchema } from '../profile/model.ts';
 import { withEnvelope } from '../response-envelope.ts';
+import { route } from '../route.ts';
 
-export function createThorOracleEndpoint() {
-  return new Elysia().get('/oracles/thor', () => thorOracleProfile, {
+export default route('GET /api/oracles/thor', (app, path) => {
+  return app.get(path, () => thorOracleProfile, {
     response: withEnvelope(oracleProfileSchema()),
     detail: {
       tags: ['health'],
@@ -13,4 +13,4 @@ export function createThorOracleEndpoint() {
       summary: 'Thor Oracle dev/research profile',
     },
   });
-}
+});

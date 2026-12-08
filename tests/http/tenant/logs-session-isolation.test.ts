@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from 'bun:test';
 import { inArray } from 'drizzle-orm';
-import { db, learnLog, resetDefaultDatabaseForTests, searchLog } from '../../../src/db/index.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { sessionStatsEndpoint } from '../../../src/routes/dashboard/session-stats.ts';
-import { logsRoute } from '../../../src/routes/files/logs.ts';
+import { db, learnLog, resetDefaultDatabaseForTests, searchLog } from '@/db/index.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import sessionStatsEndpoint from '@/routes/dashboard/session-stats.ts';
+import logsRoute from '@/routes/files/logs.ts';
 
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -48,8 +48,8 @@ test('/api/logs returns only the selected tenant search log rows', async () => {
 
 test('/session/stats counts only selected tenant search and learn logs', async () => {
   const since = future - 1;
-  const resA = await tenantRequest(sessionStatsEndpoint, tenantA, `/session/stats?since=${since}`);
-  const resB = await tenantRequest(sessionStatsEndpoint, tenantB, `/session/stats?since=${since}`);
+  const resA = await tenantRequest(sessionStatsEndpoint, tenantA, `/api/session/stats?since=${since}`);
+  const resB = await tenantRequest(sessionStatsEndpoint, tenantB, `/api/session/stats?since=${since}`);
 
   expect(await resA.json()).toMatchObject({ searches: 1, learnings: 1, since });
   expect(await resB.json()).toMatchObject({ searches: 1, learnings: 1, since });

@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { loadUnifiedPlugins, type UnifiedRuntime } from '../../src/plugins/unified-loader.ts';
-import { stopUnifiedPluginServers } from '../../src/plugins/unified-server.ts';
+import { loadUnifiedPlugins, type UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import { stopUnifiedPluginServers } from '@/plugins/unified-server.ts';
 import { runCli } from '../cli/_run.ts';
 
 const savedEnv = {

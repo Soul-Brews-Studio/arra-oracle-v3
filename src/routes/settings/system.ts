@@ -1,12 +1,12 @@
-import { Elysia } from 'elysia';
 import { desc } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DB_PATH, ORACLE_DATA_DIR, REPO_ROOT } from '../../config.ts';
-import { db, storage } from '../../db/index.ts';
-import { DEFAULT_STORAGE_BACKEND, loadStorageConfig } from '../../storage/config.ts';
-import { configPath, generateDefaultConfig, loadVectorConfig } from '../../vector/config.ts';
+import { DB_PATH, ORACLE_DATA_DIR, REPO_ROOT } from '@/config.ts';
+import { db, storage } from '@/db/index.ts';
+import { DEFAULT_STORAGE_BACKEND, loadStorageConfig } from '@/storage/config.ts';
+import { configPath, generateDefaultConfig, loadVectorConfig } from '@/vector/config.ts';
+import { route } from '../route.ts';
 
 type JournalEntry = { tag: string; when?: number };
 const drizzleMigrations = sqliteTable('__drizzle_migrations', {
@@ -58,7 +58,7 @@ function migrationStatus() {
   };
 }
 
-export const systemSettingsRoute = new Elysia().get('/system', () => {
+export default route('GET /api/settings/system', (app, path) => app.get(path, () => {
   const storageConfig = loadStorageConfig({ repoRoot: REPO_ROOT, dataDir: ORACLE_DATA_DIR });
   const vectorFromDisk = loadVectorConfig();
   const vectorConfig = vectorFromDisk ?? generateDefaultConfig();
@@ -88,4 +88,4 @@ export const systemSettingsRoute = new Elysia().get('/system', () => {
     menu: { group: 'hidden' },
     summary: 'Runtime storage, embedder, and migration status',
   },
-});
+}));

@@ -11,8 +11,8 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { OracleMCPServer } from '../../src/mcp/server.ts';
-import { clearEmbedderRuntimeStatusForTests } from '../../src/vector/embedder-config.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
+import { clearEmbedderRuntimeStatusForTests } from '@/vector/embedder-config.ts';
 import { allToolGroups } from './support/server.ts';
 
 const PROXY_VARS = ['ORACLE_HTTP_URL', 'ORACLE_API', 'NEO_ARRA_API', 'ORACLE_MCP_AUTOSTART_HTTP'] as const;

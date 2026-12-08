@@ -31,8 +31,8 @@ process.env.ORACLE_STORAGE_BACKEND = 'drizzle-sqlite';
 process.env.ORACLE_EMBEDDER = 'none';
 process.env.VECTOR_URL = `http://127.0.0.1:${vectorStub.port}`;
 
-const { vectorRoutes } = await import('../src/routes/vector/index.ts');
-const { closeDb } = await import('../src/db/index.ts');
+const { vectorRoutes } = await import('@/routes/vector/index.ts');
+const { closeDb } = await import('@/db/index.ts');
 const originalLog = console.log;
 const originalError = console.error;
 

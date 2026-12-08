@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApp, createServerRouteModules, mountRouteModules } from '../../../src/server.ts';
-import { createUnifiedRuntimeRef } from '../../../src/plugins/runtime-routes.ts';
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import { createApp, createServerRouteModules, mountRouteModules } from '@/server.ts';
+import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 function runtime(): UnifiedRuntime {
   return {

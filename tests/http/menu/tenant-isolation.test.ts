@@ -2,12 +2,12 @@ import { afterAll, expect, test } from 'bun:test';
 import { eq, like } from 'drizzle-orm';
 import fs from 'fs';
 import path from 'path';
-import { db, menuItems, setSetting } from '../../../src/db/index.ts';
-import { _resetMenuSource } from '../../../src/menu/config.ts';
-import { CUSTOM_MENU_FILE } from '../../../src/menu/custom-store.ts';
-import { _clearGistCache } from '../../../src/menu/gist.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+import { db, menuItems, setSetting } from '@/db/index.ts';
+import { _resetMenuSource } from '@/menu/config.ts';
+import { CUSTOM_MENU_FILE } from '@/menu/custom-store.ts';
+import { _clearGistCache } from '@/menu/gist.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
 
 const ORIGINAL_FETCH = globalThis.fetch;
 const app = createMenuRoutes();

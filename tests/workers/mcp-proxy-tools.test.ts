@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { remoteableMcpRestMap } from '../../src/tools/mcp-rest-map.ts';
+import { remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
 import { proxyRequestFromEntry, workerMcpToolEntries } from '../../workers/mcp/src/tools.ts';
 import { buildProxyUrl, oracleProxyTool, resolveMcpTenantId, resolveOracleUrl } from '../../workers/mcp/src/proxy.ts';
 

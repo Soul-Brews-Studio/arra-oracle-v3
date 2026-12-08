@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { generateDefaultConfig, loadVectorConfig, writeVectorConfig } from '../../src/vector/config.ts';
+import { generateDefaultConfig, loadVectorConfig, writeVectorConfig } from '@/vector/config.ts';
 import { tempDir } from './helpers.ts';
 
 test('vector config writer persists JSON that the loader can read back', () => {

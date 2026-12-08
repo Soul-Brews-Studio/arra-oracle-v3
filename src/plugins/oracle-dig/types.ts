@@ -1,6 +1,6 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import type * as schema from '../../db/schema.ts';
-import type { oracleFindingEvidence, oracleFindings } from '../../db/schema.ts';
+import type * as schema from '@/db/schema.ts';
+import type { oracleFindingEvidence, oracleFindings } from '@/db/schema.ts';
 
 export type OracleDigDb = BunSQLiteDatabase<typeof schema>;
 

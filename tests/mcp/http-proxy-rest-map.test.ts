@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { proxyRequestForTool } from '../../src/mcp/http-proxy.ts';
-import { mcpRestMap, remoteableMcpRestMap } from '../../src/tools/mcp-rest-map.ts';
+import { proxyRequestForTool } from '@/mcp/http-proxy.ts';
+import { mcpRestMap, remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
 
 const sampleArgs: Record<string, unknown> = {
   query: 'needle',
@@ -11,11 +11,16 @@ const sampleArgs: Record<string, unknown> = {
   offset: false,
   message: 'hello',
   threadId: 'thread-1',
+  // the session corpus tools take a sessionId path param (mcp-rest-map.ts)
+  sessionId: 'sess-1',
   status: 'open',
   traceId: 'trace-1',
   prevTraceId: 'trace-0',
   nextTraceId: 'trace-1',
   direction: 'forward',
+  // the vector config tools take a collection, the plugin settings tool a plugin name (mcp-rest-map.ts)
+  collection: 'oracle_knowledge_bge_m3',
+  name: 'brain-view',
 };
 
 describe('HTTP proxy MCP REST map', () => {
@@ -27,6 +32,8 @@ describe('HTTP proxy MCP REST map', () => {
       oracle_search: { method: 'GET', path: '/api/search', query: { q: 'needle' } },
       oracle_thread_update: { method: 'PATCH', path: '/api/thread/thread-1/status', body: { status: 'open' } },
       oracle_trace_distill: { method: 'POST', path: '/api/traces/trace-1/distill' },
+      oracle_session_get: { method: 'GET', path: '/api/lens/sessions/sess-1' },
+      oracle_session_summarize: { method: 'POST', path: '/api/session/sess-1/summary' },
     });
   });
 

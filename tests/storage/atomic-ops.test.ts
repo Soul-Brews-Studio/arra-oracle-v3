@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { atomicOp, atomicOps, type RunnableAtomicStatement } from '../../src/db/atomic-ops.ts';
+import { atomicOp, atomicOps, type RunnableAtomicStatement } from '@/db/atomic-ops.ts';
 
 class BatchStatement implements RunnableAtomicStatement<string> {
   constructor(private label: string, private calls: string[]) {}

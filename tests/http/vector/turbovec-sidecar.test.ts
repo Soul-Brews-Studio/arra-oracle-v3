@@ -79,7 +79,7 @@ afterAll(() => {
 test('TurboVec sidecar reference speaks the vector proxy protocol', async () => {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
-  sidecar = spawn('python3', ['sidecar/turbovec/server.py', '--port', String(port), '--name', 'turbovec-test', '--backend', 'fallback'], {
+  sidecar = spawn('python3', ['services/turbovec/server.py', '--port', String(port), '--name', 'turbovec-test', '--backend', 'fallback'], {
     cwd: process.cwd(),
     stdio: 'pipe',
   });

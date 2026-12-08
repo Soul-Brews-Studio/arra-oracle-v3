@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { parseRemoteExportOptions, renderRemoteExportHelp, runRemoteExportCommand } from "../../../src/cli/commands/export.ts";
+import { parseRemoteExportOptions, renderRemoteExportHelp, runRemoteExportCommand } from "@/cli/commands/export.ts";
 
 test("export CLI rejects formats outside the requested remote export set", async () => {
   await expect(runRemoteExportCommand([

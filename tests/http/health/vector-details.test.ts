@@ -4,8 +4,8 @@ import {
   API_VERSION_HEADER,
   createApiVersionHeaderMiddleware,
   createApiVersionedFetch,
-} from '../../../src/middleware/api-version.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+} from '@/middleware/api-version.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 
 test('GET /api/v1/health includes vector per-collection details', async () => {
   const app = new Elysia()

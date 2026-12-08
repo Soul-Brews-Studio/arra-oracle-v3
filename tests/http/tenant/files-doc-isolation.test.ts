@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '../../../src/db/index.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { docRoute } from '../../../src/routes/files/doc.ts';
+import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '@/db/index.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import docRoute from '@/routes/files/routes.gen.ts';
 
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

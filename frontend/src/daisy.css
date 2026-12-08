@@ -1,0 +1,43 @@
+/* daisyUI 5 (trial 2026-12-07, Nat: "try daisy ui to make perfect more pixel"): components only. Its base layers
+   that would repaint the page are off (rootcolor, scrollbar, scroll gutter, reset: Tailwind's preflight already
+   runs), and the one theme maps daisyUI's tokens onto Studio's own colours, so nothing changes colour by itself.
+   Sizes follow daisyUI's unit: field and selector heights are 0.25rem x 10 at md (btn, toggle, badge, tab). */
+@plugin "daisyui" {
+  themes: arra --default;
+  exclude: rootcolor, rootscrollgutter, scrollbar, reset;
+  logs: false;
+}
+@plugin "daisyui/theme" {
+  name: "arra";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #0f0f14;
+  --color-base-200: #0a0a0f;
+  --color-base-300: #16161f;
+  --color-base-content: #e0e0e0;
+  --color-primary: #64b5f6;
+  --color-primary-content: #0a0a0f;
+  --color-secondary: #c084fc;
+  --color-secondary-content: #0a0a0f;
+  --color-accent: #64b5f6;
+  --color-accent-content: #0a0a0f;
+  --color-neutral: #1a1a24;
+  --color-neutral-content: #e0e0e0;
+  --color-info: #38bdf8;
+  --color-info-content: #0a0a0f;
+  --color-success: #4ade80;
+  --color-success-content: #0a0a0f;
+  --color-warning: #fbbf24;
+  --color-warning-content: #0a0a0f;
+  --color-error: #f87171;
+  --color-error-content: #0a0a0f;
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}

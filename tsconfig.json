@@ -20,6 +20,9 @@
     "rootDir": ".",
     "baseUrl": ".",
     "paths": {
+      "@/*": ["src/*"],
+      "@tools/*": ["tools/*"],
+      "@tests/*": ["tests/*"],
       "@soul-brews/canvas-plugins": [
         "packages/canvas-plugins/src/index.ts"
       ]
@@ -31,8 +34,6 @@
   ],
   "exclude": [
     "node_modules",
-    "dist",
-    "src/**/*.test.ts",
-    "src/integration/**"
+    "dist"
   ]
 }

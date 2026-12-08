@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import {
   loadUnifiedPlugins,
   seedUnifiedPluginMenuItems,
-} from '../../../src/plugins/unified-loader.ts';
-import { createMenuRoutes } from '../../../src/routes/menu/index.ts';
+} from '@/plugins/unified-loader.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
 import { deleteMenuPath, fetchMenuItems, writeUnifiedPlugin } from './unified-plugin-fixture.ts';
 
 const pluginPath = '/unified-seeded-demo';

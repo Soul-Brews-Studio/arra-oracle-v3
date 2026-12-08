@@ -1,22 +1,24 @@
-import { Elysia } from 'elysia';
-import { DB_PATH, PORT } from '../../config.ts';
-import { MCP_SERVER_NAME } from '../../const.ts';
-import { sqlite } from '../../db/index.ts';
+import { DB_PATH, PORT } from '@/config.ts';
+import { MCP_SERVER_NAME } from '@/const.ts';
+import { sqlite } from '@/db/index.ts';
 import { scanPlugins } from '../plugins/model.ts';
-import { readVectorBackendHealth } from '../../vector/health.ts';
-import { getEmbedderRuntimeStatus, readEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus } from '../../vector/embedder-config.ts';
-import { getVectorRuntimeStatus, type VectorRuntimeStatus } from '../../vector/runtime-status.ts';
+import { readVectorBackendHealth } from '@/vector/health.ts';
+import { getEmbedderRuntimeStatus, readEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
+import { getVectorRuntimeStatus, type VectorRuntimeStatus } from '@/vector/runtime-status.ts';
 import { readVectorServerHealth, type VectorServerHealth } from './vector-server.ts';
 import { memoryConfidenceRerankConfig } from '../memory/rerank-config.ts';
-import { mcpTools } from '../../tools/mcp-manifest.ts';
-import type { UnifiedPluginStatus } from '../../plugins/unified-loader.ts';
-import { sandboxLabel } from '../../runtime/sandbox-label.ts';
+import { mcpTools } from '@/tools/mcp-manifest.ts';
+import type { UnifiedPluginStatus } from '@/plugins/unified-loader.ts';
+import { sandboxLabel } from '@/runtime/sandbox-label.ts';
 import { healthRollupStatus } from './rollup.ts';
 import { buildHealthSubsystems, drainingSubsystems, rollupHealthStatus, type EmbeddingProviderProbe, type EmbeddingProviderSelection } from './subsystems.ts';
-import { sleepConsolidationStatus } from '../../workers/sleep-consolidation.ts';
-import { entityBackfillStatus } from '../../workers/entity-backfill.ts';
-import { readEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
+import { middlewareSwitches } from '@/middleware/switches.ts';
+import { cachedEntityCoverageStats, type EntityCoverageStats } from '@/search/entity-coverage.ts';
 import pkg from '../../../package.json' with { type: 'json' };
+import { span } from '@/telemetry/otel.ts';
+import { extensions as sharedExtensions } from '@/extensions/index.ts';
+import { mergeSections, type ExtensionRegistry } from '@/extensions/registry.ts';
+import { route } from '../route.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
@@ -49,6 +51,8 @@ export interface HealthEndpointOptions {
   diskUsage?: () => DiskHealth;
   memoryUsage?: () => NodeJS.MemoryUsage;
   entityCoverage?: () => EntityCoverageStats;
+  /** Extensions answer health.collect with their own parts (workers, Thai NLP...). */
+  extensions?: () => ExtensionRegistry;
 }
 
 function errorMessage(error: unknown): string {
@@ -115,8 +119,8 @@ function installedPluginCount(): number {
   catch { return 0; }
 }
 
-export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
-  return new Elysia().get('/health', async () => {
+export default route('GET /api/health', (app, path, options: HealthEndpointOptions = {}) => {
+  return app.get(path, async () => {
     if (options.isDraining?.()) {
       const healthStatus = 'down';
       return {
@@ -128,29 +132,31 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
     }
 
     const uptimeSeconds = Number(options.uptimeSeconds?.() ?? process.uptime());
-    const dbStatus = await readDbStatus(options.dbPing);
-    const vector = await readVectorStatus(options.vectorHealth);
-    const pluginItems = await readPluginStatuses(options.pluginStatuses);
-    const vectorServer = await readSafeVectorServerHealth(options.vectorServerHealth);
-    const pluginCount = options.pluginCount ?? (pluginItems.length || installedPluginCount());
+    const dbStatus = await span('health.db', () => readDbStatus(options.dbPing));
+    const vector = await span('health.vector', () => readVectorStatus(options.vectorHealth));
+    const pluginItems = await span('health.plugins', () => readPluginStatuses(options.pluginStatuses));
+    const vectorServer = await span('health.vectorServer', () => readSafeVectorServerHealth(options.vectorServerHealth));
+    const pluginCount = options.pluginCount ?? (pluginItems.length || span('health.scanPlugins', () => installedPluginCount()));
     const pluginStatus = pluginItems.some((plugin) => plugin.status === 'degraded') ? 'degraded' : 'ok';
     const toolCount = mcpTools.length + (options.pluginMcpToolCount ?? 0);
     const vectorRuntime = options.vectorRuntime?.() ?? (options.vectorHealth
       ? { vectorMode: 'embedded' as const }
       : getVectorRuntimeStatus());
-    const embedderStatus = await readHealthEmbedderStatus(options);
+    const embedderStatus = await span('health.embedder', () => readHealthEmbedderStatus(options));
     const serviceUptime = Math.round(uptimeSeconds * 1000) / 1000;
     const vectorIsAvailable = embedderStatus.status === 'degraded' ? false : vectorAvailable(vectorRuntime, vector, vectorServer);
     const vectorStatus = vector.status === 'down' ? 'down' : embedderStatus.status === 'degraded' ? 'degraded' : vector.status;
-    const entityCoverage = options.entityCoverage?.() ?? readEntityCoverageStats();
-    const subsystems = await buildHealthSubsystems({
+    const entityCoverage = options.entityCoverage?.() ?? span('health.entityCoverage', () => cachedEntityCoverageStats());
+    const subsystems = await span('health.subsystems', () => buildHealthSubsystems({
       dbStatus, vector, vectorServer, vectorRuntime, pluginStatus, pluginCount,
       toolCount, uptimeSeconds: serviceUptime, embeddingProviders: options.embeddingProviders,
       embeddingProviderSelection: options.embeddingProviderSelection, embedderStatus, entityCoverage,
-    });
+    }));
     const healthStatus = rollupHealthStatus(subsystems);
 
-    return {
+    const registry = (options.extensions ?? sharedExtensions)();
+    const parts = span('health.extensions', () => registry.invoke('health.collect'));
+    return mergeSections({
       status: healthRollupStatus(dbStatus, pluginStatus, vector, vectorServer, vectorRuntime),
       healthStatus, state: healthStatus, checked_at: new Date().toISOString(),
       server: MCP_SERVER_NAME,
@@ -174,12 +180,13 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
       dbCheck: { ...dbStatus, path: DB_PATH },
       vector,
       vectorServer,
-      memory: { fanoutReranking: memoryConfidenceRerankConfig(), consolidationWorker: sleepConsolidationStatus() },
-      entities: { coverage: entityCoverage, backfillWorker: entityBackfillStatus() },
-      mcp: { toolCount },
+      memory: { fanoutReranking: memoryConfidenceRerankConfig() },
+      entities: { coverage: entityCoverage },
+      mcp: { toolCount }, middleware: middlewareSwitches(),
+      extensions: { items: registry.states(), howTo: registry.howTo },
       plugins: { count: pluginCount, status: pluginStatus, items: pluginItems },
       subsystems,
-    };
+    }, parts);
   }, {
     detail: {
       tags: ['health'],
@@ -188,6 +195,4 @@ export function createHealthEndpoint(options: HealthEndpointOptions = {}) {
       summary: 'Server liveness, dependencies, and runtime counts',
     },
   });
-}
-
-export const healthEndpoint = createHealthEndpoint();
+});

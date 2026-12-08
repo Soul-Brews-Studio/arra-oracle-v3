@@ -2,16 +2,15 @@
  * GET /api/similar — vector nearest-neighbor lookup for a given doc id.
  */
 
-import { Elysia } from 'elysia';
-import { handleSimilar } from '../../server/vector-handlers.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { VECTOR_URL } from '../../config.ts';
+import { handleSimilar } from '@/server/vector-handlers.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { VECTOR_URL } from '@/config.ts';
 import { SimilarQuery } from './model.ts';
+import { route } from '../route.ts';
 
 const proxy = createVectorProxy(VECTOR_URL);
 
-export const similarEndpoint = new Elysia().get(
-  '/similar',
+export default route('GET /api/similar', (app, path) => app.get(path,
   async ({ query, set }) => {
     const id = query.id;
     if (!id) {
@@ -44,4 +43,4 @@ export const similarEndpoint = new Elysia().get(
       summary: 'Vector nearest-neighbor lookup by doc id',
     },
   },
-);
+));

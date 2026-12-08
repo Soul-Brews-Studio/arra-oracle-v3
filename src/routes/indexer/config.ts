@@ -1,7 +1,7 @@
-import { Elysia } from 'elysia';
-import { getEmbeddingModels } from '../../vector/factory.ts';
+import { getEmbeddingModels } from '@/vector/factory.ts';
+import { route } from '../route.ts';
 
-export const configEndpoint = new Elysia().get('/indexer/config', async () => {
+export default route('GET /api/indexer/config', (app, path) => app.get(path, async () => {
   const models = getEmbeddingModels();
 
   const modelList = Object.entries(models).map(([key, m]) => ({
@@ -31,4 +31,4 @@ export const configEndpoint = new Elysia().get('/indexer/config', async () => {
     menu: { group: 'tools', order: 110 },
     summary: 'Indexer configuration — adapters, models, Ollama status',
   },
-});
+}));

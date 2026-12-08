@@ -1,10 +1,11 @@
 {
   "name": "arra-oracle-v3",
-  "version": "26.7.26-alpha.227",
+  "version": "26.12.8-alpha.1041",
   "description": "Arra Oracle - MCP Memory Layer with semantic search, philosophy, and knowledge management",
   "type": "module",
   "workspaces": [
     "frontend",
+    "frontend/shared-ui",
     "workers/mcp"
   ],
   "main": "src/index.ts",
@@ -17,6 +18,7 @@
   },
   "files": [
     "bin",
+    "tsconfig.json",
     "src",
     "cli",
     "packages",
@@ -70,16 +72,17 @@
     "server:status": "bun src/ensure-server.ts --status",
     "serve": "bun dist/server.js",
     "index": "bun src/indexer/cli.ts",
-    "build": "tsc --noEmit",
+    "index:ane": "bun scripts/psi-ane-index.ts",
+    "build": "tsc --noEmit && tsc --noEmit -p cli",
     "start": "bun dist/index.js",
     "test": "bun run test:unit && bun run test:integration",
-    "test:unit": "bun test --isolate src/tools/__tests__/ src/server/__tests__/ tests/storage/ tests/http/swagger/ tests/http/health/ tests/lifecycle/ tests/plugins/ src/vault/__tests__/ src/indexer/__tests__/ src/drizzle-migration.test.ts src/indexer-preservation.test.ts",
-    "test:integration": "bun test --isolate src/integration/",
+    "test:unit": "bun test --isolate tests/unit/tools/ tests/unit/server/ tests/storage/ tests/http/swagger/ tests/http/health/ tests/lifecycle/ tests/plugins/ tests/unit/vault/ tests/unit/indexer/ tests/unit/drizzle-migration.test.ts tests/unit/indexer-preservation.test.ts",
+    "test:integration": "bun test --isolate tests/unit/integration/",
     "test:e2e": "bunx --bun playwright test",
     "test:ui-audit": "bunx --bun playwright test --config tests/ui-audit/playwright.config.ts",
-    "test:integration:db": "bun test --isolate src/integration/database.test.ts",
-    "test:integration:mcp": "bun test src/integration/mcp.test.ts",
-    "test:integration:http": "bun test src/integration/http.test.ts",
+    "test:integration:db": "bun test --isolate tests/unit/integration/database.test.ts",
+    "test:integration:mcp": "bun test tests/unit/integration/mcp.test.ts",
+    "test:integration:http": "bun test tests/unit/integration/http.test.ts",
     "test:seed": "bun scripts/seed-test-data.ts",
     "test:coverage": "bun test --coverage",
     "db:generate": "bunx drizzle-kit generate",
@@ -98,7 +101,7 @@
     "vault:rsync": "./scripts/vault-rsync.sh",
     "fleet:ingest:vault": "bun scripts/ingest-fleet-vault.ts",
     "huginn:capture": "bun scripts/huginn-capture-hook.ts",
-    "test:huginn": "bun test src/huginn/__tests__/capture.test.ts src/huginn/__tests__/sweep.test.ts",
+    "test:huginn": "bun test tests/unit/huginn/capture.test.ts tests/unit/huginn/sweep.test.ts",
     "huginn:sweep": "bun scripts/huginn-sweep.ts",
     "bench": "bun run benchmarks/run-all.ts",
     "bench:bge-m3-drift": "bun scripts/bge-m3-drift-benchmark.ts",
@@ -106,23 +109,25 @@
     "cloudflare:mcp:dev": "wrangler dev --config workers/mcp/wrangler.jsonc",
     "cloudflare:mcp:deploy": "wrangler deploy --config workers/mcp/wrangler.jsonc",
     "cloudflare:mcp:dry-run": "wrangler deploy --dry-run --config workers/mcp/wrangler.jsonc",
-    "cloudflare:studio:dev": "cd frontend && bun run build && cd .. && wrangler dev --config workers/studio/wrangler.jsonc",
-    "cloudflare:studio:dry-run": "cd frontend && bun run build && cd .. && wrangler deploy --dry-run --config workers/studio/wrangler.jsonc",
-    "cloudflare:studio:deploy": "cd frontend && bun run build && cd .. && wrangler deploy --config workers/studio/wrangler.jsonc",
     "cloudflare:federation:dev": "wrangler dev --config workers/federation/wrangler.jsonc",
     "cloudflare:federation:dry-run": "wrangler deploy --dry-run --config workers/federation/wrangler.jsonc",
     "cloudflare:federation:deploy": "wrangler deploy --config workers/federation/wrangler.jsonc"
   },
   "dependencies": {
+    "@elysia/opentelemetry": "^1.4.12",
     "@elysiajs/cors": "^1.4.1",
     "@elysiajs/swagger": "^1.3.1",
     "@lancedb/lancedb": "^0.27.2",
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.200.0",
+    "@opentelemetry/sdk-trace-base": "2.0.0",
     "@qdrant/js-client-rest": "^1.17.0",
+    "@simplewebauthn/server": "^13",
     "agents": "^0.16.1",
     "commander": "^14.0.3",
     "drizzle-orm": "^0.45.2",
-    "elysia": "^1.4.28",
+    "elysia": "^1.4.32",
     "hook-menu": "github:Soul-Brews-Studio/hook-menu",
     "sqlite-vec": "^0.1.9",
     "std-env": "^4.1.0",
@@ -130,6 +135,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260616.1",
+    "@opentelemetry/context-async-hooks": "2.0.0",
     "@playwright/test": "^1.61.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.17.9",
@@ -147,5 +153,8 @@
     "semantic-search"
   ],
   "author": "Nat's Agents",
-  "license": "BUSL-1.1"
+  "license": "MIT",
+  "patchedDependencies": {
+    "knowledge-map-3d@github:Bombbaza/Multi-Planet-System-Knowledge-Map-3D#4dfd12d": "patches/knowledge-map-3d@github+Bombbaza+Multi-Planet-System-Knowledge-Map-3D+4dfd12d.patch"
+  }
 }

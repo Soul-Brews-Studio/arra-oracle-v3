@@ -58,7 +58,7 @@ delete process.env.ORACLE_DISABLED_TOOLS;
 /**
  * Seed the repo-root tier so it wins resolution. The settings route resolves its
  * write target from `process.env.ORACLE_REPO_ROOT` at REQUEST time
- * (src/routes/settings/tools.ts:24-26), not from the frozen REPO_ROOT constant —
+ * (src/routes/settings/tools-config.ts, repoRoot()), not from the frozen REPO_ROOT constant —
  * that is what keeps this test off the developer's real ~/.arra-oracle-v2 config.
  * The `config_path` assertion below pins that behaviour: if the route ever
  * switches to the module constant, this test fails instead of eating live config.
@@ -66,10 +66,10 @@ delete process.env.ORACLE_DISABLED_TOOLS;
 const repoConfig = path.join(tempRepo, 'arra.config.json');
 fs.writeFileSync(repoConfig, JSON.stringify({ disabled_tools: [] }) + '\n');
 
-const dbModule = await import('../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(tempDbPath);
-const { settingsRoutes } = await import('../../src/routes/settings/index.ts');
-const { createApiVersionedFetch } = await import('../../src/middleware/api-version.ts');
+const { settingsRoutes } = await import('@/routes/settings/index.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
 
 const handle = createApiVersionedFetch((request) => settingsRoutes.handle(request));
 const server = Bun.serve({ port: 0, fetch: (request) => handle(request) });

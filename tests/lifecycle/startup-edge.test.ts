@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { readStartupDbStatus } from '../../src/lifecycle/startup-context.ts';
-import { createStartupSelfTest, runStartupSelfTest } from '../../src/lifecycle/self-test.ts';
+import { readStartupDbStatus } from '@/lifecycle/startup-context.ts';
+import { createStartupSelfTest, runStartupSelfTest } from '@/lifecycle/self-test.ts';
 
 describe('startup lifecycle edge cases', () => {
   test('reports thrown db startup checks as degraded strings', () => {

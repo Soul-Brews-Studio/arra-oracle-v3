@@ -3,7 +3,7 @@ import Database from 'bun:sqlite';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { FileWatcherService } from '../../src/services/file-watcher.ts';
+import { FileWatcherService } from '@/services/file-watcher.ts';
 
 let repoRoot = '';
 let db: Database | undefined;

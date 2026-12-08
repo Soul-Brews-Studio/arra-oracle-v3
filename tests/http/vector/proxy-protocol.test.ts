@@ -4,7 +4,7 @@ import {
   VECTOR_PROXY_ROUTES,
   buildVectorProxyUrl,
   isHealthyVectorProxy,
-} from '../../../src/vector/proxy-protocol.ts';
+} from '@/vector/proxy-protocol.ts';
 
 test('vector proxy protocol exports the #1438 HTTP contract', () => {
   expect(VECTOR_PROXY_PROTOCOL_VERSION).toBe('vector-proxy-v1');

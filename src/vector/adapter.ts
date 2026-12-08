@@ -62,4 +62,10 @@ export interface VectorStoreAdapter {
     metadatas: any[];
     documents?: string[];
   }>;
+  /**
+   * Ids + metadata only, no vectors and no text. Callers that only compare ids
+   * (entity backfill) must use this: reading vectors for a 180k-row sidecar
+   * costs ~1.7 GB of RSS per pass for data that is never looked at (#3116).
+   */
+  getAllMetadata?(limit?: number): Promise<{ ids: string[]; metadatas: any[] }>;
 }

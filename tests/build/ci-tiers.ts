@@ -13,7 +13,6 @@ export const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf-
 
 export const TIER1 = read('.github/workflows/test.yml');
 export const TIER2 = read('.github/workflows/nightly.yml');
-export const TAURI = read('.github/workflows/tauri.yml');
 export const CLAUDE_MD = read('CLAUDE.md');
 
 /**
@@ -53,7 +52,7 @@ export function triggerBlock(workflow: string): string {
     .join('\n');
 }
 
-/** `tests/http/menu/` -> `tests/http`; `src/integration/` -> `src`. */
+/** `tests/http/menu/` -> `tests/http`; `tests/unit/integration/` -> `src`. */
 export function groupOf(entry: string): string {
   const parts = entry.replace(/\/$/, '').split('/');
   return parts[0] === 'src' ? 'src' : `${parts[0]}/${parts[1]}`;

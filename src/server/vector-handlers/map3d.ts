@@ -1,112 +1,39 @@
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+// GET /api/map3d: the DB/FTS-backed globe, built and cached off the server thread (src/db/cached-inventory.ts) and
+// sent as the JSON text it already is, so 25 MB is not parsed and serialized again on every request. One tenant: with
+// no tenant the rows had no index to walk (a sort of all 530k documents); `default` walks idx_documents_tenant_indexed.
+//
+// Sent once per build (Nat 2026-12-08: "api call is slow, can we have a cache"): the response middleware gzipped the
+// 25 MB on the server thread for every request (150-300 ms each, everything else waiting). Now the gzip is made once
+// per body, the response carries an ETag, and a client that already has this build gets 304 and no body. computed_at
+// is when the body was built, not when it was asked for, so the same build is the same bytes.
+import { documentInventory, map3dBody, map3dBuiltAt } from '@/db/cached-inventory.ts';
+import { withTotal } from '@/db/map3d-body.ts';
+import { acceptedEncoding } from '@/middleware/compress.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 
-type Map3dDoc = {
-  id: string; type: string; title: string; source_file: string; concepts: string[];
-  project: string | null; x: number; y: number; z: number; created_at: string | null;
-};
-type Map3dResult = {
-  documents: Map3dDoc[];
-  total: number;
-  pca_info: { variance_explained: number[]; n_vectors: number; n_dimensions: number; computed_at: string };
-};
-type DocRow = {
-  id: string; type: string; source_file: string; concepts: string | null;
-  project: string | null; created_at: number | null;
-};
+type Sent = { body: string; total: number; json: string; etag: string; gzip?: Uint8Array };
+const sent = new Map<string, Sent>();
 
-const map3dCaches = new Map<string, { data: Map3dResult; timestamp: number }>();
-const MAP3D_CACHE_TTL = 30 * 60 * 1000;
-const MAP3D_DOC_LIMIT = 50_000;
+const matches = (header: string | null, etag: string) =>
+  !!header && header.split(',').some((tag) => tag.trim().replace(/^W\//, '') === etag);
 
-function emptyResult(): Map3dResult {
-  return {
-    documents: [],
-    total: 0,
-    pca_info: { variance_explained: [], n_vectors: 0, n_dimensions: 3, computed_at: new Date().toISOString() },
-  };
-}
-
-function concepts(value: string | null): string[] {
-  try { return value ? JSON.parse(value) : []; } catch { return []; }
-}
-
-function title(sourceFile: string): string {
-  return (sourceFile.split('/').pop() || sourceFile).replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
-}
-
-function hash(str: string): number {
-  let value = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) {
-    value ^= str.charCodeAt(i);
-    value = Math.imul(value, 0x01000193);
+export async function handleMap3d(_model?: string, request?: Request): Promise<Response> {
+  const tenant = activeTenantId();
+  const [body, inventory] = await Promise.all([map3dBody(tenant), documentInventory(tenant)]);
+  const total = inventory.ftsIndexed ?? inventory.total;
+  const key = tenant ?? '*';
+  let s = sent.get(key);
+  if (!s || s.body !== body || s.total !== total) {
+    const json = withTotal(body, total, new Date(map3dBuiltAt(tenant) ?? Date.now()).toISOString());
+    s = { body, total, json, etag: `"m3d-${Bun.hash(json).toString(36)}"` };
+    sent.set(key, s);
   }
-  return ((value >>> 0) % 10000) / 10000;
-}
-
-function point(index: number, total: number, row: DocRow) {
-  if (total <= 1) return { x: 0, y: 0, z: 0 };
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const y = 1 - (index / (total - 1)) * 2;
-  const radius = Math.sqrt(Math.max(0, 1 - y * y));
-  const angle = index * goldenAngle + hash(`${row.project ?? ''}:${row.source_file}`) * Math.PI * 2;
-  return { x: radius * Math.cos(angle), y, z: radius * Math.sin(angle) };
-}
-
-function dbRows(tenantId?: string | null) {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
-  const params = tenantId ? [tenantId] : [];
-  const total = (sqlite.prepare(`
-    SELECT COUNT(*) as total
-    FROM oracle_documents d
-    JOIN oracle_fts f ON f.id = d.id
-    ${where}
-  `).get(...params) as { total: number } | undefined)?.total ?? 0;
-  const rows = sqlite.prepare(`
-    SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.created_at
-    FROM oracle_documents d
-    JOIN oracle_fts f ON f.id = d.id
-    ${where}
-    ORDER BY d.indexed_at DESC, d.id ASC
-    LIMIT ?
-  `).all(...params, MAP3D_DOC_LIMIT) as DocRow[];
-  return { rows, total };
-}
-
-export async function handleMap3d(_model?: string): Promise<Map3dResult> {
-  const tenantId = currentTenantId();
-  const cacheKey = `${tenantId ?? '*'}:fts-db`;
-  const cached = map3dCaches.get(cacheKey);
-  if (cached && (Date.now() - cached.timestamp) < MAP3D_CACHE_TTL) return cached.data;
-
-  try {
-    const { rows, total } = dbRows(tenantId);
-    if (!rows.length) return emptyResult();
-    const documents = rows.map((row, i) => {
-      const p = point(i, rows.length, row);
-      return {
-        id: row.id,
-        type: row.type,
-        title: title(row.source_file),
-        source_file: row.source_file,
-        concepts: concepts(row.concepts).slice(0, 10),
-        project: row.project,
-        x: +p.x.toFixed(6),
-        y: +p.y.toFixed(6),
-        z: +p.z.toFixed(6),
-        created_at: row.created_at ? new Date(row.created_at).toISOString() : null,
-      };
-    });
-    const result = {
-      documents,
-      total,
-      pca_info: { variance_explained: [], n_vectors: total, n_dimensions: 3, computed_at: new Date().toISOString() },
-    };
-    map3dCaches.set(cacheKey, { data: result, timestamp: Date.now() });
-    return result;
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error('[Map3D Error]', msg);
-    throw new Error(`Map3D generation failed: ${msg}`);
+  // no-cache: the browser keeps the copy but asks each time, so a new build shows on the next visit
+  const headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', etag: s.etag, 'cache-control': 'no-cache', vary: 'Accept-Encoding' };
+  if (matches(request?.headers.get('if-none-match') ?? null, s.etag)) return new Response(null, { status: 304, headers });
+  if (acceptedEncoding(request?.headers.get('accept-encoding') ?? null) === 'gzip') {
+    s.gzip ??= Bun.gzipSync(s.json);
+    return new Response(s.gzip, { headers: { ...headers, 'content-encoding': 'gzip' } });
   }
+  return new Response(s.json, { headers });
 }

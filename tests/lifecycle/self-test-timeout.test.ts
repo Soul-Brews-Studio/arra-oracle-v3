@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { runStartupSelfTest } from '../../src/lifecycle/self-test.ts';
+import { runStartupSelfTest } from '@/lifecycle/self-test.ts';
 
 describe('startup self-test timeout hardening', () => {
   test('marks a stuck check failed and still runs later checks', async () => {

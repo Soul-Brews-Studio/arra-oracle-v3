@@ -1,10 +1,11 @@
 /** POST /api/export/batch - export multiple collections as a ZIP archive. */
-import { Elysia, t } from 'elysia';
+import { t } from 'elysia';
+import { route } from '../route.ts';
 import { getTableName, isTable } from 'drizzle-orm';
-import { DB_PATH } from '../../config.ts';
-import * as schema from '../../db/schema.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
-import { isMissingTableError } from '../../db/errors.ts';
+import { DB_PATH } from '@/config.ts';
+import * as schema from '@/db/schema.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import { isMissingTableError } from '@/db/errors.ts';
 import {
   EXPORT_FORMATS,
   extensionFor,
@@ -19,7 +20,7 @@ type CollectionMap = Record<string, ExportRecord[]>;
 type LoadCollections = (collections: string[]) => CollectionMap | Promise<CollectionMap>;
 type ExportTable = Parameters<typeof getTableName>[0];
 
-interface ExportBatchDeps {
+export interface ExportBatchDeps {
   availableCollections?: () => string[];
   loadCollections?: LoadCollections;
   graph?: (collections: CollectionMap) => ExportRecord[];
@@ -181,11 +182,11 @@ function zip(files: ZipFile[]): Uint8Array {
   return concat([...chunks, centralBytes, end]);
 }
 
-export function createExportBatchRoutes(deps: ExportBatchDeps = {}) {
+export default route('POST /api/export/batch', (app, path, deps: ExportBatchDeps = {}) => {
   const availableCollections = deps.availableCollections ?? defaultAvailableCollections;
   const loadCollections = deps.loadCollections ?? readCollections;
 
-  return new Elysia({ prefix: '/api' }).post('/export/batch', async ({ body, set }) => {
+  return app.post(path, async ({ body, set }) => {
     const input = body as BatchBody;
     const names = normalizeCollectionNames(input.collections);
     if (names.length === 0) {
@@ -226,6 +227,4 @@ export function createExportBatchRoutes(deps: ExportBatchDeps = {}) {
       summary: 'Export multiple collections as one ZIP archive',
     },
   });
-}
-
-export const exportBatchRoutes = createExportBatchRoutes();
+});

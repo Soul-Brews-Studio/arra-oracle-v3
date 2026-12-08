@@ -1,9 +1,10 @@
-import { Elysia, t } from 'elysia';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { entityCollectionName } from '../../vector/entities.ts';
-import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '../../vector/factory.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import { t } from 'elysia';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { entityCollectionName } from '@/vector/entities.ts';
+import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
+import { route } from '../route.ts';
 
 type EntityStore = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'query'> & Partial<Pick<VectorStoreAdapter, 'close'>>;
 
@@ -57,11 +58,11 @@ function toHits(result: VectorQueryResult) {
   });
 }
 
-export function createEntitySearchEndpoint(deps: EntitySearchDeps = {}) {
+export default route('GET /api/vector/entities/search', (app, path, deps: EntitySearchDeps = {}) => {
   const getModels = deps.getModels ?? getEmbeddingModels;
   const createStore = deps.createStore ?? createVectorStoreForModel;
 
-  return new Elysia().get('/vector/entities/search', async ({ query, set }) => {
+  return app.get(path, async ({ query, set }) => {
     const q = clean(query.q);
     if (!q) {
       set.status = 400;
@@ -101,6 +102,4 @@ export function createEntitySearchEndpoint(deps: EntitySearchDeps = {}) {
     query: EntitySearchQuery,
     detail: { tags: ['vector'], summary: 'Search entity-linking sidecar collection' },
   });
-}
-
-export const entitySearchEndpoint = createEntitySearchEndpoint();
+});

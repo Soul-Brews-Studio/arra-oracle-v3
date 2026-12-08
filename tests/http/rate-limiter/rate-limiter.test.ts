@@ -5,8 +5,8 @@ import {
   clientRateLimitKey,
   createRateLimiterMiddleware,
   matchingRateLimitRule,
-} from '../../../src/middleware/rate-limiter.ts';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+} from '@/middleware/rate-limiter.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 function app(now: () => number, key?: (request: Request) => string) {
   return new Elysia()

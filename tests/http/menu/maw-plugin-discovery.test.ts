@@ -8,7 +8,7 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 const savedRepoRoot = process.env.ORACLE_REPO_ROOT;
 let tmp = '';
-let dbMod: typeof import('../../../src/db/index.ts') | undefined;
+let dbMod: typeof import('@/db/index.ts') | undefined;
 
 afterEach(() => {
   process.chdir(originalCwd);
@@ -44,11 +44,12 @@ async function loadMenuModules(root: string) {
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
   process.env.ORACLE_REPO_ROOT = root;
-  dbMod = await import('../../../src/db/index.ts');
+  dbMod = await import('@/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const plugins = await import('../../../src/plugins/unified-loader.ts');
-  const menu = await import('../../../src/routes/menu/index.ts');
-  return { ...plugins, ...menu };
+  const plugins = await import('@/plugins/unified-loader.ts');
+  const { createRoutes: createMenuRoutes } = await import('@/routes/menu/routes.gen.ts');
+  const { menuItemsFromUnifiedPlugins } = await import('@/routes/menu/unified-plugin-menu.ts');
+  return { ...plugins, createMenuRoutes, menuItemsFromUnifiedPlugins };
 }
 
 test('nearest .maw/plugins entries shadow bundled ARRA menu items', async () => {
@@ -62,7 +63,7 @@ test('nearest .maw/plugins entries shadow bundled ARRA menu items', async () => 
     dirs: defaultUnifiedPluginDirs([join(originalCwd, 'src', 'plugins')]),
     warn: () => {},
   });
-  const app = createMenuRoutes(menuItemsFromUnifiedPlugins(runtime.menu));
+  const app = createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(runtime.menu) });
   const res = await app.handle(new Request('http://local/api/menu'));
   const body = await res.json() as { items: Array<Record<string, unknown>> };
   const arraItems = body.items.filter((item) => item.sourceName === 'arra');

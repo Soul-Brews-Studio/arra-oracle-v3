@@ -1,9 +1,11 @@
-import type { SearchResult } from '../../server/types.ts';
+import type { SearchResult } from '@/server/types.ts';
 
 export type AskSource = {
   index: number; id: string; type: string; title: string; sourceFile: string; score: number; confidence: number;
   excerpt: string; stale: boolean; supersededBy?: string; supersededAt?: string | null; supersededReason?: string | null;
   entityMatches?: string[]; chunk?: { index?: number; lineStart?: number; lineEnd?: number };
+  /** Found by a keyword match (fts or hybrid). A MATCH is evidence whatever its bm25 size, which is ~0 in a tiny corpus. */
+  keyword?: boolean;
 };
 export type AskCitation = Pick<AskSource, 'index' | 'id' | 'title' | 'sourceFile' | 'excerpt' | 'score' | 'confidence' | 'stale' | 'chunk'>;
 export type AskPrompt = { instruction: string; question: string; sources: AskSource[] };
@@ -37,6 +39,7 @@ export function sourcesFrom(results: SearchResult[], limit: number): AskSource[]
       supersededReason: result.superseded_reason,
       entityMatches: arrayOfText(record.entity_matches ?? record.entityLinkMatches),
       chunk: chunkFrom(record),
+      keyword: result.source === 'fts' || result.source === 'hybrid',
     };
   });
 }
@@ -99,8 +102,13 @@ function confidenceFor(result: RankedResult): number {
   return round(Math.max(0, Math.min(1, score * 0.72 + provenance * 0.28 - stalePenalty)));
 }
 
+// The confidence floor screens out weak VECTOR neighbours. A keyword hit is a literal match, so it is
+// evidence on its own: with scores normalised the right way round (strongest bm25 = highest score), a
+// one-document corpus scores every match near 0, and the floor alone would call real matches "no evidence".
 function lacksEvidence(sources: AskSource[]): boolean {
-  return sources.length === 0 || Math.max(...sources.map((source) => source.confidence)) < 0.12;
+  if (sources.length === 0) return true;
+  if (sources.some((source) => source.keyword)) return false;
+  return Math.max(...sources.map((source) => source.confidence)) < 0.12;
 }
 
 function promptFor(question: string, sources: AskSource[]): AskPrompt {

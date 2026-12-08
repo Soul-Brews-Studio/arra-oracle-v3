@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import manifest from '../../../tools/maw-plugin-arra/plugin.json';
-import handler, { commandRegistry } from '../../../tools/maw-plugin-arra/index.ts';
+import manifest from '@tools/maw-plugin-arra/plugin.json';
+import handler, { commandRegistry } from '@tools/maw-plugin-arra/index.ts';
 
 describe('maw-plugin-arra dual surface contract', () => {
   test('declares modern CLI, API, and menu surfaces in one manifest', () => {

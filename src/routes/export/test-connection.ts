@@ -1,14 +1,15 @@
 import { getTableName } from 'drizzle-orm';
-import { Elysia, t } from 'elysia';
-import { DB_PATH } from '../../config.ts';
+import { t } from 'elysia';
+import { DB_PATH } from '@/config.ts';
 import {
   db as defaultDb,
   sqlite as defaultSqlite,
   storage as defaultStorage,
   type DatabaseConnection,
-} from '../../db/index.ts';
-import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
+} from '@/db/index.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import { route } from '../route.ts';
 
 type ConnectionLike = Pick<DatabaseConnection, 'db' | 'sqlite'> & Partial<Pick<DatabaseConnection, 'storage'>>;
 
@@ -81,12 +82,12 @@ function bodyDbPath(body: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
-export function createExportTestConnectionRoutes(deps: ExportTestConnectionDeps = {}) {
+export default route('POST /api/export/test-connection', (app, path, deps: ExportTestConnectionDeps = {}) => {
   const clock = deps.clock ?? (() => performance.now());
   const now = deps.now ?? (() => new Date());
   const open = deps.openConnection ?? openReadonlyConnection;
 
-  return new Elysia().post('/export/test-connection', ({ body }) => {
+  return app.post(path, ({ body }) => {
     const requestedPath = bodyDbPath(body);
     const dbPath = requestedPath ?? deps.dbPath ?? DB_PATH;
     const shouldOpen = Boolean(requestedPath || (!deps.connection && deps.dbPath));
@@ -113,6 +114,4 @@ export function createExportTestConnectionRoutes(deps: ExportTestConnectionDeps 
     body: t.Optional(t.Object({ dbPath: t.Optional(t.String()) })),
     detail: { tags: ['export'], summary: 'Test export database connectivity' },
   });
-}
-
-export const exportTestConnectionRoutes = new Elysia({ prefix: '/api' }).use(createExportTestConnectionRoutes());
+});

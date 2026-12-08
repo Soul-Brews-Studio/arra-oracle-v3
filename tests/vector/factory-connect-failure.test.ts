@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { getVectorStoreByModel } from '../../src/vector/factory.ts';
+import { getVectorStoreByModel } from '@/vector/factory.ts';
 import { tempDir } from './helpers.ts';
 
 test('vector store registry logs background connection failures without throwing', async () => {

@@ -37,6 +37,12 @@ export async function buildLanceRows(
     fresh = await embedder.embed(needEmbed.map((i) => docs[i].document), 'passage');
   }
 
+  // A short or empty embedding response used to become a row with `vector: undefined`; fail
+  // the batch loudly instead, so the caller counts it and the rebuild reports it (#2954).
+  if (fresh.length !== needEmbed.length || fresh.some((v) => !Array.isArray(v) || v.length === 0)) {
+    throw new Error(`embedder returned ${fresh.length} usable vectors for ${needEmbed.length} texts`);
+  }
+
   let freshIdx = 0;
   const rows = docs.map((doc) => ({
     id: doc.id,

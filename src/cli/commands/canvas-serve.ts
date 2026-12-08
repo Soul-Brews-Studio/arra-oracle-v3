@@ -1,4 +1,4 @@
-import { canvasServeSummary, createCanvasStandaloneApp, parseCanvasServeOptions } from '../../canvas/standalone.ts';
+import { canvasServeSummary, createCanvasStandaloneApp, parseCanvasServeOptions } from '@/canvas/standalone.ts';
 
 function printUsage(): void {
   console.log('Usage: bun run src/cli/index.ts canvas-serve [--port N] [--api-base URL] [--host HOST] [--dry-run] [--json]');

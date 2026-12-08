@@ -4,15 +4,15 @@ import { Database } from 'bun:sqlite';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import type { VectorStoreAdapter, VectorDocument } from '../../../src/vector/types.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import type { VectorStoreAdapter, VectorDocument } from '@/vector/types.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const isolatedDataDir = mkdtempSync(join(tmpdir(), 'indexer-http-'));
 process.env.ORACLE_DATA_DIR = isolatedDataDir;
 
-const { createStartRoute } = await import('../../../src/routes/indexer/start.ts');
-const { indexerRoutes } = await import('../../../src/routes/indexer/index.ts');
+const { default: startRoute } = await import('@/routes/indexer/start.ts');
+const { default: indexerRoutes } = await import('@/routes/indexer/routes.gen.ts');
 
 afterAll(() => {
   rmSync(isolatedDataDir, { recursive: true, force: true });
@@ -82,7 +82,7 @@ describe('indexer HTTP routes', () => {
   });
 
   test('POST /api/indexer/start returns 503 when no embedding models are configured', async () => {
-    const app = new Elysia({ prefix: '/api' }).use(createStartRoute({ getModels: () => ({} as any) }));
+    const app = new Elysia().use(startRoute.with({ getModels: () => ({} as any) }));
     const res = await post('/api/indexer/start', {}, (path, init) => app.handle(new Request(`http://local${path}`, init)));
     const body = await res.json() as Record<string, unknown>;
 
@@ -96,7 +96,7 @@ describe('indexer HTTP routes', () => {
     seedDoc(sqlite, `idx-fail-${stamp}`, 'default', `alpha ${stamp}`, 1);
     const close = mock(async () => {});
     const tasks: Promise<void>[] = [];
-    const app = new Elysia({ prefix: '/api' }).use(createStartRoute({
+    const app = new Elysia().use(startRoute.with({
       createDb: () => ({ sqlite } as any),
       createStore: () => ({ ...fakeStore([]), close, addDocuments: mock(async () => { throw new Error('embed failed'); }) }),
       getModels: () => ({ nomic: { collection: 'test', model: 'nomic-embed-text' } } as any),
@@ -128,7 +128,7 @@ describe('indexer HTTP routes', () => {
     const added: VectorDocument[] = [];
     const entityDocs: VectorDocument[] = [];
     const tasks: Promise<void>[] = [];
-    const app = new Elysia({ prefix: '/api' }).use(createStartRoute({
+    const app = new Elysia().use(startRoute.with({
       createDb: () => ({ sqlite } as any),
       createStore: (preset: any) => fakeStore(String(preset.collection).endsWith('_entities') ? entityDocs : added),
       getModels: () => ({ nomic: { collection: 'test', model: 'nomic-embed-text' } }),
@@ -166,7 +166,7 @@ describe('indexer HTTP routes', () => {
     const added: VectorDocument[] = [];
     let embedded = 0;
     const tasks: Promise<void>[] = [];
-    const app = new Elysia({ prefix: '/api' }).use(createStartRoute({
+    const app = new Elysia().use(startRoute.with({
       createDb: () => ({ sqlite } as any),
       createStore: (preset: any) => {
         const store = fakeStore(String(preset.collection).endsWith('_entities') ? [] : added);
@@ -206,7 +206,7 @@ function tenantIndexerDb() {
       created_at INTEGER NOT NULL, usage_count INTEGER NOT NULL DEFAULT 0,
       last_accessed_at INTEGER
     );
-    CREATE TABLE oracle_fts (id TEXT, content TEXT, concepts TEXT);
+    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts); CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);
     CREATE TABLE indexing_status (
       id INTEGER PRIMARY KEY, is_indexing INTEGER DEFAULT 0 NOT NULL,
       progress_current INTEGER DEFAULT 0, progress_total INTEGER DEFAULT 0,

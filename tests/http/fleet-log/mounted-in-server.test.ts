@@ -1,7 +1,7 @@
 /**
  * The Fleet Log routes must be mounted in the composed app, not merely written.
  *
- * The other tests in this directory call `createFleetLogRoutes().handle(request)`, exercising
+ * The other tests in this directory call `fleetLogRoutes.handle(request)` (fleet-log/routes.gen.ts), exercising
  * the cluster in isolation — every one of them would still pass if the cluster were never added
  * to `apiModules` in `src/server.ts`. That is the #2877 defect shape: a green suite guarding
  * code production never reaches.
@@ -14,8 +14,8 @@
  * directly instead of inferring it from a response.
  */
 import { describe, expect, test } from 'bun:test';
-import { createApp } from '../../../src/server.ts';
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import { createApp } from '@/server.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 function runtime(): UnifiedRuntime {
   return {

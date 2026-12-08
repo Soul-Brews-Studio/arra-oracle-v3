@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from 'bun:test';
 import { inArray } from 'drizzle-orm';
-import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '../../../src/db/index.ts';
+import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '@/db/index.ts';
 
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { searchRoutes } from '../../../src/routes/search/index.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import searchRoutes from '@/routes/search/routes.gen.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

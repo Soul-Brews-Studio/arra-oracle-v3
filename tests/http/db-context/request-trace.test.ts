@@ -4,11 +4,11 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { settings } from '../../../src/db/schema.ts';
-import { createDbContextFetch, currentDbRequestContext, currentDbRequestId, setDbQueryTraceObserverForTests, type DbQueryTrace } from '../../../src/middleware/db-context.ts';
-import { createCorrelationMiddleware, REQUEST_ID_HEADER } from '../../../src/middleware/correlation.ts';
-import { createStorageBackend } from '../../../src/storage/registry.ts';
-import type { StorageBackend } from '../../../src/storage/types.ts';
+import { settings } from '@/db/schema.ts';
+import { createDbContextFetch, currentDbRequestContext, currentDbRequestId, setDbQueryTraceObserverForTests, type DbQueryTrace } from '@/middleware/db-context.ts';
+import { createCorrelationMiddleware, REQUEST_ID_HEADER } from '@/middleware/correlation.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 let tempDir = '';
 let restoreTraceObserver: (() => void) | undefined;

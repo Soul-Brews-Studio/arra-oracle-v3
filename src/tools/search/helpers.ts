@@ -1,28 +1,20 @@
-import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
+import { buildFtsMatchQuery } from '@/search/fts-query.ts';
 import type { CombinedSearchResult, FtsResult, PointerResult, SearchConfidence, SearchProvenance, VectorResult } from './types.ts';
 
 const FTS_TOKEN_LIMIT = 32;
 
-/** Sanitize FTS5 query to prevent parse errors. */
-export function sanitizeFtsQuery(query: string): string {
-  const tokens = augmentQueryWithAcronyms(query)
-    .replace(/<[^>]*>/g, ' ')
-    .normalize('NFKC')
-    // No `_`: the FTS index is built with `porter unicode61` (migration 0017), which
-    // treats underscore as a separator. Keeping it here produced a single token that was
-    // then quoted — turning `pane_pid` into the adjacency phrase `"pane pid"` rather than
-    // the documented OR-per-term behaviour, so identifier searches collapsed to whatever
-    // happened to have the two words next to each other. Measured: `pane_pid` returned 4
-    // rows where `pane OR pid` returned 141, and one of the 4 contained no literal
-    // `pane_pid` at all. Query-side boundaries must match the index's. See #2953.
-    .match(/[\p{L}\p{N}]+/gu)
-    ?.map((token) => token.trim())
-    .filter((token) => token.length > 0) ?? [];
+/**
+ * Weight of a pointer-index-only hit (no FTS, no vector). It was 0.7, so a common pointer
+ * (`docker`, a date; score ~0.86) scored ~0.6 and beat EVERY FTS-only hit, whose ceiling is
+ * ftsWeight (0.5) -- even with the rank normalizer fixed. A pointer is a weak signal on its
+ * own; keep it below the FTS-only ceiling so a keyword hit outranks it. Pointer matches
+ * still boost docs that FTS/vector also found (additive pointerWeight). #3103.
+ */
+export const POINTER_ONLY_WEIGHT = Number(process.env.ORACLE_POINTER_ONLY_WEIGHT ?? 0.25);
 
-  return [...new Set(tokens)]
-    .slice(0, FTS_TOKEN_LIMIT)
-    .map((token) => `"${token.replace(/"/g, '""')}"`)
-    .join(' OR ');
+/** Sanitize FTS5 query — shared builder (OR + phrase clause per opaque token). */
+export function sanitizeFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
+  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT, isCommon });
 }
 
 /**
@@ -67,6 +59,7 @@ export function combineResults(
   vectorWeight = 0.5,
   pointerResults: PointerResult[] = [],
   pointerWeight = 0.35,
+  pointerOnlyWeight = POINTER_ONLY_WEIGHT,
 ): CombinedSearchResult[] {
   const resultMap = new Map<string, Omit<CombinedSearchResult, 'score'> & {
     ftsScore?: number;
@@ -135,7 +128,7 @@ export function combineResults(
         ? (result.ftsScore ?? 0) * ftsWeight
         : result.source === 'vector'
           ? (result.vectorScore ?? 0) * vectorWeight
-          : (result.pointerScore ?? 0) * 0.7;
+          : (result.pointerScore ?? 0) * pointerOnlyWeight;
     const score = Math.min(1, base + ((result.source === 'pointer' ? 0 : pointerWeight) * (result.pointerScore ?? 0)));
     return { ...result, score };
   });

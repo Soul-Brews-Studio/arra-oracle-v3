@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { configToModels, generateDefaultConfig } from '../../src/vector/config.ts';
+import { configToModels, generateDefaultConfig } from '@/vector/config.ts';
 
 test('vector config leaves unknown collection providers unchanged for legacy handling', () => {
   const base = generateDefaultConfig();

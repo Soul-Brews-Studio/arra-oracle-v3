@@ -1,9 +1,9 @@
-import { Elysia } from 'elysia';
 import { and, asc, eq, gte, like, lte, or, type SQL } from 'drizzle-orm';
-import { db, schedule } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { parseDate } from '../../tools/schedule.ts';
+import { db, schedule } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { parseDate } from '@/tools/schedule.ts';
 import { listQuery } from './model.ts';
+import { route } from '../route.ts';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -15,7 +15,7 @@ function readLimit(value?: string): number | string {
   return Math.min(limit, MAX_LIMIT);
 }
 
-export const scheduleListRoute = new Elysia().get('/api/schedule', async ({ query, set }) => {
+export default route('GET /api/schedule', (app, path) => app.get(path, async ({ query, set }) => {
   const limit = readLimit(query.limit);
   if (typeof limit === 'string') {
     set.status = 400;
@@ -67,4 +67,4 @@ export const scheduleListRoute = new Elysia().get('/api/schedule', async ({ quer
     menu: { group: 'main', path: '/schedule', order: 60 },
     summary: 'List scheduled events',
   },
-});
+}));

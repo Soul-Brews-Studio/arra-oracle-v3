@@ -3,7 +3,7 @@ import {
   createDb,
   detectDbRuntime,
   type D1DatabaseBinding,
-} from '../../src/db/factory.ts';
+} from '@/db/factory.ts';
 
 function fakeD1(): D1DatabaseBinding {
   return {

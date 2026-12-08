@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createTenantFetch, currentTenantId, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createTenantFetch, currentTenantId, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

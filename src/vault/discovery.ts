@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getSetting } from '../db/index.ts';
-import { ghqListPaths } from './ghq.ts';
+import { ghqFindLocal } from './ghq.ts';
 
 /**
  * Directory names that are never knowledge, and are never descended into.
@@ -59,9 +59,9 @@ export function walkFiles(
 
 export function resolveVaultPath(repo: string): string {
   try {
-    const [first] = ghqListPaths(repo);
-    if (!first) throw new Error('empty output');
-    return first;
+    const found = ghqFindLocal(repo);
+    if (!found) throw new Error('not under any ghq root');
+    return found;
   } catch {
     throw new Error(`Vault repo "${repo}" not found via ghq. Run vault:init first.`);
   }

@@ -1,5 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
-import { db as defaultDb, oracleFindingEvidence, oracleFindings } from '../../db/index.ts';
+import { db as defaultDb, oracleFindingEvidence, oracleFindings } from '@/db/index.ts';
 import type { FindingWithEvidence, OracleDigDb } from './types.ts';
 
 export function getFinding(id: string, database: OracleDigDb = defaultDb): FindingWithEvidence | null {

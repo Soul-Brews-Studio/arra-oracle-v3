@@ -97,7 +97,7 @@ The live backend UI is Swagger UI; static docs are just an OpenAPI artifact.
 
 ```bash
 bun scripts/export-openapi.ts --spec-path /api/docs/json --out docs/openapi.json
-bun test --isolate tests/http/swagger/export-openapi.test.ts src/integration/api-token-auth.test.ts
+bun test --isolate tests/http/swagger/export-openapi.test.ts tests/unit/integration/api-token-auth.test.ts
 bunx tsc --noEmit
 ```
 

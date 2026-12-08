@@ -3,9 +3,9 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { indexingStatus, settings } from '../../src/db/schema.ts';
-import { loadStorageConfig } from '../../src/storage/config.ts';
-import { createStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
+import { indexingStatus, settings } from '@/db/schema.ts';
+import { loadStorageConfig } from '@/storage/config.ts';
+import { createStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
 
 let tempDir = '';
 const savedStorage = process.env.ORACLE_STORAGE_BACKEND;

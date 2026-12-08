@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const models = {
   docs: { collection: 'oracle_docs', model: 'bge-m3', adapter: 'lancedb' as const },
 };
 
 test('GET /api/v1/vector/cost-estimate compares OpenAI, Gemini, and local costs', async () => {
-  const { createVectorCostEndpoint } = await import('../../../src/routes/vector/cost.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostEndpoint({
+  const { default: costEstimateRoute } = await import('@/routes/vector/cost.ts');
+  const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => models,
     getCount: async () => 34_822,
     detectProviders: async () => ({

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createMemoryFanoutEndpoint, fuseRankedResults } from '../../../src/routes/memory/fanout.ts';
-import { memoryConfidenceRerankConfig } from '../../../src/routes/memory/rerank-config.ts';
-import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import memoryFanoutRoute, { fuseRankedResults } from '@/routes/memory/fanout.ts';
+import { memoryConfidenceRerankConfig } from '@/routes/memory/rerank-config.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const models: Record<string, EmbeddingModelConfig> = {
   alpha: { collection: 'alpha_docs', model: 'alpha-embed' },
@@ -43,7 +43,7 @@ function confidenceFixture(): VectorQueryResult {
 }
 
 function createFetch(responses: Record<string, VectorQueryResult | Error>) {
-  const app = new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const app = new Elysia().use(memoryFanoutRoute.with({
     models: () => models,
     connect: async (key) => ({
       query: async () => {
@@ -95,7 +95,7 @@ test('GET /api/v1/memory/fanout preserves partial collection errors', async () =
 });
 
 test('GET /api/v1/memory/fanout clamps malformed vector distances before scoring', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const app = new Elysia().use(memoryFanoutRoute.with({
     models: () => ({ alpha: models.alpha }),
     connect: async () => ({
       query: async () => ({
@@ -122,7 +122,7 @@ test('GET /api/v1/memory/fanout clamps malformed vector distances before scoring
 });
 
 test('GET /api/v1/memory/fanout uses confidence to reorder fresh high-provenance matches', async () => {
-  const app = new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const app = new Elysia().use(memoryFanoutRoute.with({
     models: () => ({ alpha: models.alpha }),
     now: () => new Date('2026-06-17T00:00:00.000Z'),
     connect: async () => ({ query: async () => confidenceFixture() }),
@@ -198,7 +198,7 @@ test('fuseRankedResults can disable confidence weighting for pure RRF ordering',
 
 test('GET /api/v1/memory/fanout preserves supersede metadata from vector hits', async () => {
   const supersededAt = Date.parse('2026-06-16T10:00:00.000Z');
-  const app = new Elysia({ prefix: '/api' }).use(createMemoryFanoutEndpoint({
+  const app = new Elysia().use(memoryFanoutRoute.with({
     models: () => ({ alpha: models.alpha }),
     connect: async () => ({ query: async () => ({
       ids: ['old-memory'],

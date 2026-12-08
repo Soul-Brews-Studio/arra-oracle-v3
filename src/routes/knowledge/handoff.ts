@@ -2,17 +2,17 @@
  * POST /api/handoff — write a handoff markdown file under ψ/inbox/handoff.
  */
 
-import { Elysia } from 'elysia';
 import path from 'path';
-import { REPO_ROOT } from '../../config.ts';
-import { tenantDataPath } from '../../middleware/tenant.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { tenantDataPath } from '@/middleware/tenant.ts';
 import { HandoffBody } from './model.ts';
-import { relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '../../knowledge/handoff.ts';
+import { relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '@/knowledge/handoff.ts';
+import { route } from '../route.ts';
 
 const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 const inboxDir = () => tenantDataPath(path.join(repoRoot(), 'ψ/inbox'));
-export const handoffEndpoint = new Elysia().post(
-  '/handoff',
+export default route('POST /api/handoff', (app, routePath) => app.post(
+  routePath,
   ({ body, set }) => {
     try {
       const data = (body ?? {}) as Record<string, any>;
@@ -43,4 +43,4 @@ export const handoffEndpoint = new Elysia().post(
       summary: 'Write a handoff markdown file',
     },
   },
-);
+));

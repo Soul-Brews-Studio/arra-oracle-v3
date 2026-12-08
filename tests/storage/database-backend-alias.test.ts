@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { loadStorageConfig } from '../../src/storage/config.ts';
+import { loadStorageConfig } from '@/storage/config.ts';
 
 let tempDir = '';
 

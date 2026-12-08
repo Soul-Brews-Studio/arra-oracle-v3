@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { defaultDataPathForEngine, generateDefaultConfig } from '../../../src/vector/config.ts';
-import { resolveEmbeddingProvider, resolveVectorBackend } from '../../../src/vector/backend-resolution.ts';
+import { defaultDataPathForEngine, generateDefaultConfig } from '@/vector/config.ts';
+import { resolveEmbeddingProvider, resolveVectorBackend } from '@/vector/backend-resolution.ts';
 
 describe('P0 first-run config defaults', () => {
   test('selects local vector and embedding defaults without prompting', () => {

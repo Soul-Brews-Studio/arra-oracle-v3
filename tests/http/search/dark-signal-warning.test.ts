@@ -15,10 +15,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase } from '../../../src/db/create.ts';
-import { oracleDocuments, oraclePointerIndex, tenants } from '../../../src/db/schema.ts';
-import { noteRankingSignalCoverage, resetSignalHealth } from '../../../src/search/signal-health.ts';
-import { resetAliasWarnings } from '../../../src/config/tool-alias-warn.ts';
+import { createDatabase } from '@/db/create.ts';
+import { oracleDocuments, oraclePointerIndex, tenants } from '@/db/schema.ts';
+import { noteRankingSignalCoverage, resetSignalHealth } from '@/search/signal-health.ts';
+import { resetAliasWarnings } from '@/config/tool-alias-warn.ts';
 
 function freshDb() {
   const dir = mkdtempSync(join(tmpdir(), 'dark-signal-'));

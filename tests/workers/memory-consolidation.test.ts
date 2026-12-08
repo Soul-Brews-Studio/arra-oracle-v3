@@ -8,8 +8,8 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const root = mkdtempSync(join(tmpdir(), 'arra-memory-consolidation-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const { createDatabase, oracleMemories, resetDefaultDatabaseForTests } = await import('../../src/db/index.ts');
-const { runMemoryConsolidationWorker } = await import('../../src/workers/memory-consolidation.ts');
+const { createDatabase, oracleMemories, resetDefaultDatabaseForTests } = await import('@/db/index.ts');
+const { runMemoryConsolidationWorker } = await import('@/workers/memory-consolidation.ts');
 
 type Connection = ReturnType<typeof createDatabase>;
 

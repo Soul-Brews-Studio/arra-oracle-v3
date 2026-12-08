@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { getWorkerStatus } from '../../src/process-manager/index.ts';
+import { getWorkerStatus } from '@/process-manager/index.ts';
 
 const originalFetch = globalThis.fetch;
 

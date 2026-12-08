@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createUnifiedProxyRoute } from '../../src/plugins/proxy-surface.ts';
+import { createUnifiedProxyRoute } from '@/plugins/proxy-surface.ts';
 import { json, startServer, trackEnv } from './helpers.ts';
 
 test('createUnifiedProxyRoute exposes a manifest-backed Elysia route', async () => {

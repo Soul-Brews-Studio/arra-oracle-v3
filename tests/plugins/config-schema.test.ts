@@ -3,8 +3,8 @@ import {
   PluginConfigValidationError,
   validatePluginConfig,
   type JsonSchema,
-} from "../../src/plugins/config-schema.ts";
-import { normalizeUnifiedPluginManifest } from "../../src/plugins/unified-manifest.ts";
+} from "@/plugins/config-schema.ts";
+import { normalizeUnifiedPluginManifest } from "@/plugins/unified-manifest.ts";
 
 const schema: JsonSchema = {
   type: "object",

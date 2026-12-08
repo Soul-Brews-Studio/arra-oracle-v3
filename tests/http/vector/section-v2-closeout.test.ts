@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
@@ -69,7 +69,7 @@ beforeAll(async () => {
   process.env.OLLAMA_BASE_URL = String(ollama.url).replace(/\/$/, '');
   process.env.GEMINI_API_KEY = 'gemini-closeout';
 
-  const vectorConfig = await import('../../../src/vector/config.ts');
+  const vectorConfig = await import('@/vector/config.ts');
   const config = vectorConfig.generateDefaultConfig();
   config.version = '2.0';
   config.enabled = true;
@@ -94,8 +94,9 @@ beforeAll(async () => {
   };
   vectorConfig.writeVectorConfig(config, vectorConfig.configPath(root));
 
-  const { vectorRoutes } = await import('../../../src/routes/vector/index.ts');
-  const app = new Elysia().use(vectorRoutes);
+  const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
+  const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
+  const app = new Elysia().use(vectorProxyEndpoint).use(vectorRoutes);
   api = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,

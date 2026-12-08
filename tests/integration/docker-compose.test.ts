@@ -2,7 +2,7 @@ import { expect, setDefaultTimeout, test } from 'bun:test';
 
 setDefaultTimeout(600_000);
 
-const COMPOSE_FILE = 'docker-compose.prod.yml';
+const COMPOSE_FILE = 'deploy/docker/docker-compose.prod.yml';
 const SERVICE = 'arra-oracle';
 const UID = '1000';
 const PROJECT = `arra-codex-6-${process.pid}-${Date.now()}`;

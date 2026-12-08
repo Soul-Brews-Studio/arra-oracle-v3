@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createExportImportRoutes } from '../../../src/routes/export/import.ts';
-import type { VectorDocument } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import exportImportRoute from '@/routes/export/import.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 function createStore() {
   const batches: VectorDocument[][] = [];
@@ -18,7 +18,7 @@ function createStore() {
 
 function createFetch(store: ReturnType<typeof createStore>['store'], collections: string[] = ['bge-m3']) {
   const requested: string[] = [];
-  const app = new Elysia({ prefix: '/api' }).use(createExportImportRoutes({
+  const app = new Elysia().use(exportImportRoute.with({
     getModels: () => Object.fromEntries(collections.map((name) => [name, {}])),
     getStore: (collection) => {
       requested.push(collection ?? '');
@@ -163,7 +163,7 @@ test('POST /api/v1/export/import rejects unknown vector collections', async () =
 
 test('POST /api/v1/export/import normalizes invalid chunk sizes', async () => {
   const { store, batches } = createStore();
-  const app = new Elysia({ prefix: '/api' }).use(createExportImportRoutes({
+  const app = new Elysia().use(exportImportRoute.with({
     getModels: () => ({ 'bge-m3': {} }),
     getStore: () => store,
     chunkSize: 0,

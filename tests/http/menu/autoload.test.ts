@@ -2,8 +2,8 @@ import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadMenuItemsFromDir } from '../../../src/menu/index.ts';
-import type { MenuItem } from '../../../src/routes/menu/model.ts';
+import { loadMenuItemsFromDir } from '@/menu/index.ts';
+import type { MenuItem } from '@/routes/menu/model.ts';
 
 let dir: string;
 

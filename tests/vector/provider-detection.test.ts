@@ -3,7 +3,7 @@ import {
   clearProviderDetectionCache,
   getDetectedEmbeddingProviders,
   warmEmbeddingProviderDetection,
-} from '../../src/vector/provider-detection.ts';
+} from '@/vector/provider-detection.ts';
 
 test('provider detection caches probes until force refresh', async () => {
   clearProviderDetectionCache();

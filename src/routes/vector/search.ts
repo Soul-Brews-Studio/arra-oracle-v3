@@ -1,15 +1,16 @@
 import type { Database } from 'bun:sqlite';
-import { Elysia, t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import type { SearchResult } from '../../server/types.ts';
-import { filterResultsAsOf, parseAsOf } from '../../search/bitemporal.ts';
-import { attachSupersedeStatus, supersedeWarnings } from '../../search/supersede-status.ts';
-import { getEmbeddingModels, getVectorStoreByModel } from '../../vector/factory.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import { t } from 'elysia';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import type { SearchResult } from '@/server/types.ts';
+import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
+import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
+import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { asOfResponse } from '../search/asof.ts';
 import { applyVectorEntityBoost } from './entity-boost.ts';
+import { route } from '../route.ts';
 
 type SortField = 'score' | 'distance' | 'date' | 'id' | 'type' | 'source_file';
 type SortOrder = 'asc' | 'desc';
@@ -149,10 +150,10 @@ function filterAsOf(hits: SearchHit[], db: Database, asOfMs?: number): SearchHit
   return filterResultsAsOf(db, hits as unknown as Array<Record<string, unknown>>, asOfMs) as unknown as SearchHit[];
 }
 
-export function createVectorSearchEndpoint(deps: VectorSearchDeps = {}) {
+export default route('GET /api/vector/search', (app, path, deps: VectorSearchDeps = {}) => {
   const getModels = deps.getModels ?? getEmbeddingModels, getStore = deps.getStore ?? getVectorStoreByModel, asOfDb = deps.asOfDb ?? sqlite;
   const boostResults = deps.boostResults ?? ((db, hits, query, tenantId) => applyVectorEntityBoost(db, hits, query, { tenantId }));
-  return new Elysia().get('/vector/search', async ({ query, request, set }) => {
+  return app.get(path, async ({ query, request, set }) => {
     if (!query.q) { set.status = 400; return { error: 'Missing query parameter: q' }; }
     const q = sanitize(query.q);
     if (!q) { set.status = 400; return { error: 'Invalid query: empty after sanitization' }; }
@@ -202,6 +203,4 @@ export function createVectorSearchEndpoint(deps: VectorSearchDeps = {}) {
     query: VectorSearchQuery,
     detail: { tags: ['vector'], menu: { group: 'hidden' }, summary: 'Vector search with filters, pagination, sort, and asOf valid-time filtering' },
   });
-}
-
-export const vectorSearchEndpoint = createVectorSearchEndpoint();
+});

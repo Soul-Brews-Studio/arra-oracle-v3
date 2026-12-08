@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { FederationCapabilityProvider } from '../../../src/federation/capability-provider.ts';
-import { createFederationRoutes } from '../../../src/routes/federation/index.ts';
+import { FederationCapabilityProvider } from '@/federation/capability-provider.ts';
+import { createRoutes as createFederationRoutes } from '@/routes/federation/routes.gen.ts';
 
 function createFetch() {
   const provider = new FederationCapabilityProvider({
@@ -11,7 +11,7 @@ function createFetch() {
       capabilities: ['maw:hey', 'federation:status'],
     },
   });
-  const app = new Elysia().use(createFederationRoutes(provider));
+  const app = new Elysia().use(createFederationRoutes({ provider }));
   return (request: Request) => app.handle(request);
 }
 

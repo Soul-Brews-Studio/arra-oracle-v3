@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
 import { getTenantTrace, getTenantTraceChain } from './tenant-scope.ts';
 import { traceIdParam, chainQuery, parseChainDirection } from './model.ts';
+import { route } from '../route.ts';
 
-export const traceChainRoute = new Elysia().get('/api/traces/:id/chain', ({ params, query, set }) => {
+export default route('GET /api/traces/:id/chain', (app, path) => app.get(path, ({ params, query, set }) => {
   const direction = parseChainDirection(query.direction);
   if (!direction) {
     set.status = 400;
@@ -21,4 +21,4 @@ export const traceChainRoute = new Elysia().get('/api/traces/:id/chain', ({ para
     menu: { group: 'hidden' },
     summary: 'Get causal chain for a trace',
   },
-});
+}));

@@ -1,5 +1,5 @@
 import { and, desc, eq, like, sql, type SQL } from 'drizzle-orm';
-import { db as defaultDb, oracleFindings } from '../../db/index.ts';
+import { db as defaultDb, oracleFindings } from '@/db/index.ts';
 import type { ListFindingsInput, ListFindingsResult, OracleDigDb } from './types.ts';
 
 function boundedInteger(value: number | undefined, fallback: number, min: number, max: number): number {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createSecurityHeadersMiddleware, isHstsEnabled } from '../../../src/middleware/security-headers.ts';
+import { createSecurityHeadersMiddleware, isHstsEnabled } from '@/middleware/security-headers.ts';
 
 const previousHsts = process.env.ARRA_HSTS;
 

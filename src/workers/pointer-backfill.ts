@@ -29,6 +29,9 @@
  */
 import type { Database } from 'bun:sqlite';
 import { documentPointers } from '../search/pointer-index.ts';
+import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { extraDocumentEntities } from '../extensions/index.ts';
+import { span } from '../telemetry/otel.ts';
 
 export interface PointerBackfillOptions {
   /** Stop after this many documents. Undefined means the whole corpus. */
@@ -96,7 +99,7 @@ function countRows(sqlite: Database, table: string): number {
 function countJoinable(sqlite: Database): number {
   try {
     const row = sqlite.prepare(
-      'SELECT COUNT(DISTINCT d.id) AS n FROM oracle_documents d JOIN oracle_fts f ON f.id = d.id',
+      `SELECT COUNT(DISTINCT d.id) AS n FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id`,
     ).get() as { n?: number } | undefined;
     return Number(row?.n ?? 0);
   } catch {
@@ -112,9 +115,9 @@ const STREAM_SQL = `
   SELECT d.id AS id, d.tenant_id AS tenantId, d.concepts AS concepts,
          d.updated_at AS updatedAt, f.content AS content
   FROM oracle_documents d
-  JOIN oracle_fts f ON f.id = d.id`;
+  JOIN ${FTS_BY_ID} f ON f.id = d.id`;
 
-export function runPointerBackfill(
+function runPointerBackfillUntraced(
   sqlite: Database,
   opts: PointerBackfillOptions = {},
 ): PointerBackfillResult {
@@ -148,6 +151,7 @@ export function runPointerBackfill(
         content,
         concepts: doc.concepts ?? undefined,
         timestamp: doc.updatedAt ?? undefined,
+        extraEntities: extraDocumentEntities(sqlite, doc.id, content),
       });
       for (const item of pointers) {
         const id = `${tenantId}:${item.kind}:${item.key}`;
@@ -230,3 +234,6 @@ function writeAccumulated(sqlite: Database, accumulated: Map<string, PointerAccu
     }
   })();
 }
+
+// Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.
+export function runPointerBackfill(...args: Parameters<typeof runPointerBackfillUntraced>): ReturnType<typeof runPointerBackfillUntraced> { return span('worker.pointerBackfill', () => runPointerBackfillUntraced(...args)); }

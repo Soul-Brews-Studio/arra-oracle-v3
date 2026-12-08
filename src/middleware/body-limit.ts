@@ -87,7 +87,7 @@ export function createBodyLimitMiddleware(options: BodyLimitOptions = {}) {
   const maxKb = configuredMaxKb(options);
   const maxBytes = maxKb * BYTES_PER_KB;
 
-  return new Elysia({ name: 'body-limit' }).onRequest(async ({ request, set }) => {
+  return new Elysia({ name: 'body-limit' }).onRequest(async function bodyLimitOnRequest({ request, set }) {
     if (await bodyExceedsLimit(request, maxBytes)) return payloadTooLarge(request, set, maxKb);
   });
 }

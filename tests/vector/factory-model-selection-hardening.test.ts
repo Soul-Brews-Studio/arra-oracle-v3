@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { getVectorStoreByModel, getVectorStoreConfigByModel } from '../../src/vector/factory.ts';
+import { getVectorStoreByModel, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 
 test('vector factory falls back to available models and fails clearly when none exist', () => {
   const models = {

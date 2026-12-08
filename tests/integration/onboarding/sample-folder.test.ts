@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { startSmokeServer, writePsiMemory, type SmokeServer } from '../../smoke/_helpers.ts';
+import { startSmokeServer, writePsiMemory, type SmokeServer } from '@tests/smoke/_helpers.ts';
 
 let server: SmokeServer | null = null;
 const token = `onboardinghelios${Date.now()}`;

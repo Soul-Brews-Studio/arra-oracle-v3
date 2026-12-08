@@ -1,20 +1,19 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import App from './App';
-import { BackendGate } from './components/BackendGate';
-import './styles.css';
-import { registerServiceWorker } from './registerServiceWorker';
-import { loadTheme } from './theme';
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.tsx'
+import { cacheBus } from './lib/cache'
+import { installPluginHostModules } from './plugins/host-modules'
 
-loadTheme();
-registerServiceWorker();
+// What a plugin page bundle imports as react / react-router-dom / @arra/ui is this build's own copy (index.html import map).
+installPluginHostModules()
 
-function isSimpleRoute(): boolean {
-  return window.location.pathname === '/simple';
-}
-
-const app = isSimpleRoute() ? <App /> : <BackendGate><App /></BackendGate>;
+// Listen for cache-invalidation events from other tabs (e.g. menu edit in tab A
+// should bust the menu cache in tab B).
+cacheBus.attachCrossTab()
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>{app}</StrictMode>,
-);
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

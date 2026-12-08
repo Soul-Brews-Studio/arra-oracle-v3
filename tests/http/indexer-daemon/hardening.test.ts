@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import Database from 'bun:sqlite';
 import { Elysia } from 'elysia';
-import { daemonApiPlugin, makeEventBus } from '../../../src/routes/indexer-daemon/index.ts';
-import type { DaemonApiDeps } from '../../../src/routes/indexer-daemon/index.ts';
-import type { WorkerEvent } from '../../../src/indexer/worker.ts';
+import { daemonApiPlugin, makeEventBus } from '@/routes/indexer-daemon/index.ts';
+import type { DaemonApiDeps } from '@/routes/indexer-daemon/index.ts';
+import type { WorkerEvent } from '@/indexer/worker.ts';
 
 const MODELS = {
   'bge-m3': { collection: 'oracle_knowledge_bge_m3' },

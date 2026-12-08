@@ -11,11 +11,11 @@ const dbPath = join(root, 'oracle.db');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { Elysia } = await import('elysia');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
-const { exportRoutes } = await import('../../../src/routes/export/index.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+const { default: exportRoutes } = await import('@/routes/export/routes.gen.ts');
 
 type Artifact = {
   contentType: string;

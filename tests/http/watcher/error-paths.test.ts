@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createWatcherRoutes } from '../../../src/routes/watcher/index.ts';
+import { createRoutes as createWatcherRoutes } from '@/routes/watcher/routes.gen.ts';
 
 function throwingService(message: string) {
   const fail = () => { throw new Error(message); };
@@ -8,7 +8,7 @@ function throwingService(message: string) {
 }
 
 async function call(pathname: string, method = 'GET') {
-  const app = new Elysia().use(createWatcherRoutes(throwingService(`${method} boom`) as any));
+  const app = new Elysia().use(createWatcherRoutes({ service: throwingService(`${method} boom`) as any }));
   const res = await app.handle(new Request(`http://local${pathname}`, { method }));
   return { status: res.status, body: await res.json() as { error: string } };
 }

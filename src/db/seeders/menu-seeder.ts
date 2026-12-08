@@ -12,8 +12,8 @@ import { eq, inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../schema.ts';
 import { db as defaultDb } from '../index.ts';
-import type { MenuMeta } from '../../routes/menu/model.ts';
-import { API_TO_STUDIO } from '../../routes/menu/menu.ts';
+import type { MenuMeta } from '@/routes/menu/model.ts';
+import { API_TO_STUDIO } from '@/routes/menu/menu.ts';
 
 export type RouteLike = { method?: string; path: string; hooks?: { detail?: unknown } };
 export type HasRoutes = { routes: RouteLike[] };

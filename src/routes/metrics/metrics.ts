@@ -1,6 +1,5 @@
-import { Elysia, t } from 'elysia';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { withEnvelope } from '../response-envelope.ts';
+import { Elysia } from 'elysia';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 export interface MemoryUsageSnapshot {
   rss: number;
@@ -37,29 +36,6 @@ export interface MetricsTracker {
   end(request: Request, statusCode?: number): void;
   snapshot(tenantId?: string): MetricsSnapshot;
 }
-
-const MemoryUsageSchema = t.Object({
-  rss: t.Number(),
-  heapTotal: t.Number(),
-  heapUsed: t.Number(),
-  external: t.Number(),
-  arrayBuffers: t.Number(),
-});
-
-const MetricsResponseSchema = t.Object({
-  uptime: t.Number(),
-  requestCount: t.Number(),
-  avgResponseMs: t.Number(),
-  lastResponseMs: t.Number(),
-  maxResponseMs: t.Number(),
-  activeConnections: t.Number(),
-  errorCount: t.Number(),
-  statusCounts: t.Record(t.String(), t.Number()),
-  methodCounts: t.Record(t.String(), t.Number()),
-  lastRestart: t.String(),
-  memoryUsage: MemoryUsageSchema,
-  tenant: t.Optional(t.Object({ id: t.String(), scope: t.Literal('tenant_id') })),
-});
 
 function safeNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
@@ -232,17 +208,3 @@ export function createMetricsLifecycle(tracker: MetricsTracker = serverMetrics) 
       tracker.end(ctx.request, statusFrom(undefined, (ctx as any).set?.status, 500));
     });
 }
-
-export function createMetricsRoutes(tracker: MetricsTracker = serverMetrics) {
-  return new Elysia({ prefix: '/api' }).get('/metrics', () => tracker.snapshot(), {
-    response: withEnvelope(MetricsResponseSchema),
-    detail: {
-      tags: ['metrics'],
-      menu: { group: 'hidden' },
-      description: 'Returns runtime process metrics for operations telemetry and diagnostics.',
-      summary: 'Runtime process metrics',
-    },
-  });
-}
-
-export const metricsRoutes = createMetricsRoutes();

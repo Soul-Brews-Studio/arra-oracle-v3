@@ -15,6 +15,14 @@ export interface VectorStorageConfig {
   services: Record<string, VectorStorageService>;
 }
 
+/** One registered embedding service (docs/design/embedder-contract.md). `endpoint` is the service root, never a secret. */
+export interface EmbedderServiceConfig {
+  endpoint: string;
+  model?: string;
+  plugin?: string;
+  enabled: boolean;
+}
+
 export interface VectorServerV2Storage { storage: VectorStorageConfig }
 
 export interface VectorCollectionConfig {
@@ -64,6 +72,8 @@ export interface VectorServerConfig {
   dataPath: string;
   embedder?: EmbedderConfig;
   embeddingEndpoint: string;
+  /** Registered embedding services by name (src/vector/embedder-registry.ts). Absent until the first one is registered. */
+  embedders?: Record<string, EmbedderServiceConfig>;
   storage?: VectorStorageConfig;
   proxy?: VectorProxyManifest[];
 }

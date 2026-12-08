@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DB_PATH } from '../../src/config.ts';
-import type { DatabaseConnection } from '../../src/db/index.ts';
-import { currentTenantId } from '../../src/middleware/tenant.ts';
-import { createStorageBackend } from '../../src/storage/registry.ts';
+import { DB_PATH } from '@/config.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 import { normalizeRecord, type ExportRecord } from './formats.ts';
 import { formatDocumentsCsv } from './document-csv.ts';
 

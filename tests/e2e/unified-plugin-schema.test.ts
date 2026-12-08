@@ -78,8 +78,9 @@ test('live backend responses match the unified plugin menu, registry, and vector
   const plugin = registry.plugins.find((entry) => entry.name === 'smoke-orbit');
   expect(plugin).toMatchObject({
     name: 'smoke-orbit',
-    file: '',
-    size: 0,
+    // The entry file it was loaded from, and its size (they were '' and 0 until 2026-12-07).
+    file: expect.stringMatching(/smoke-orbit\/index\.ts$/),
+    size: expect.any(Number),
     version: '0.1.0',
     description: 'Smoke fixture plugin',
     menu: { label: 'Smoke Orbit', path: '/smoke-orbit', group: 'tools', order: 123 },

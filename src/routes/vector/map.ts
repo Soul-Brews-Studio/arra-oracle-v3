@@ -5,14 +5,14 @@
  * Falls back to local handleMap() when proxy is unavailable or unset.
  */
 
-import { Elysia } from 'elysia';
-import { handleMap } from '../../server/vector-handlers.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { resolveVectorUrl } from '../../config.ts';
+import { handleMap } from '@/server/vector-handlers.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { resolveVectorUrl } from '@/config.ts';
+import { route } from '../route.ts';
 
 const currentProxy = () => createVectorProxy(resolveVectorUrl());
 
-export const mapEndpoint = new Elysia().get('/map', async ({ set }) => {
+export default route('GET /api/map', (app, path) => app.get(path, async ({ set }) => {
   // VECTOR_URL set -> proxy first, fall back to local on failure.
   const proxy = currentProxy();
   if (proxy) {
@@ -34,4 +34,4 @@ export const mapEndpoint = new Elysia().get('/map', async ({ set }) => {
     menu: { group: 'tools', path: '/map', order: 20 },
     summary: '2D projection of embeddings',
   },
-});
+}));

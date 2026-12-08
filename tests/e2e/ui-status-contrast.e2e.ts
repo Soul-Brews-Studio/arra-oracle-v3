@@ -16,7 +16,7 @@ const pages = [
   ['/export', 'Export app'],
   ['/vector/export', 'Vector export'],
   ['/search?q=status', 'Search results'],
-  ['/mcp', 'Tool browser'],
+  ['/tools/mcp', 'Tool browser'],
   ['/settings', 'Runtime configuration'],
 ] as const;
 

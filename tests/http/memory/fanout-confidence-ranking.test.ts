@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { fanoutEntitySignalConfig, fuseRankedResults } from '../../../src/routes/memory/fanout.ts';
-import type { SearchResult } from '../../../src/server/types.ts';
+import { fanoutEntitySignalConfig, fuseRankedResults } from '@/routes/memory/fanout.ts';
+import type { SearchResult } from '@/server/types.ts';
 
 type FanoutHit = SearchResult & {
   title?: string;

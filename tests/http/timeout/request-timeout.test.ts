@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import {
   createRequestTimeoutFetch,
   requestTimeoutMsFromEnv,
-} from '../../../src/middleware/timeout.ts';
+} from '@/middleware/timeout.ts';
 
 const previousTimeout = process.env.ARRA_REQUEST_TIMEOUT_MS;
 

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { API_VERSION_HEADER, createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createVectorHealthEndpoint } from '../../../src/routes/vector/health.ts';
-import { createVectorModelEndpoints } from '../../../src/routes/vector/indexer.ts';
-import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
-import type { HealthStatus, RegisteredVectorService, VectorServiceRegistryClient } from '../../../src/vector/service-registry.ts';
+import { API_VERSION_HEADER, createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { vectorHealthRoutes } from './_clusters.ts';
+import { vectorModelRoutes } from './_clusters.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { HealthStatus, RegisteredVectorService, VectorServiceRegistryClient } from '@/vector/service-registry.ts';
 
 const services: RegisteredVectorService[] = [
   { name: 'lancedb', type: 'builtin' },
@@ -29,14 +29,15 @@ const models = {
 } satisfies Record<string, EmbeddingModelConfig>;
 
 function createFetch() {
-  const app = new Elysia({ prefix: '/api' })
-    .use(createVectorHealthEndpoint({
+  const app = new Elysia()
+    .use(vectorHealthRoutes({
       proxy: null,
       detectProviders: async () => ({ providers: [
         { type: 'ollama', available: true },
         { type: 'openai', available: false, detail: 'missing OPENAI_API_KEY' },
       ] }),
       serviceRegistry: registry,
+      embedders: () => [],
       vectorHealth: async () => ({
         status: 'ok',
         checked_at: '2026-06-16T00:00:00.000Z',
@@ -51,7 +52,7 @@ function createFetch() {
         ],
       }),
     }))
-    .use(createVectorModelEndpoints({
+    .use(vectorModelRoutes({
       getModels: () => models,
       createStore: (preset) => ({
         connect: async () => {},

@@ -1,4 +1,4 @@
-import type { UnifiedMenuManifest } from '../../plugins/unified-manifest.ts';
+import type { UnifiedMenuManifest } from '@/plugins/unified-manifest.ts';
 import type { MenuItem } from './model.ts';
 
 export type UnifiedMenuLike = UnifiedMenuManifest & { plugin?: string };

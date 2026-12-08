@@ -24,10 +24,10 @@ delete process.env.ORACLE_DISABLED_TOOLS;
 const repoConfig = path.join(tempRepo, 'arra.config.json');
 fs.writeFileSync(repoConfig, JSON.stringify({ disabled_tools: [] }) + '\n');
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { settingsRoutes } = await import('../../../src/routes/settings/index.ts');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
+const { settingsRoutes } = await import('@/routes/settings/index.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
 
 const handle = createApiVersionedFetch((request) => settingsRoutes.handle(request));
 const server = Bun.serve({ port: 0, fetch: (request) => handle(request) });

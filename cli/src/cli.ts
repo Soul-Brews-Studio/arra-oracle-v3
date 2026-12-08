@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import '../../src/db/sqlite-runtime.ts'; // first: extension-capable SQLite before any Database (#3056)
 
 import { discoverPlugins } from "./plugin/loader.ts";
 import { registerPlugins, resolveCommand, listCommands } from "./plugin/registry.ts";
@@ -91,6 +92,8 @@ async function main() {
     return;
   }
 
+  if (/^(init|status|share|sync|snapshot|find|open|hub|join|hubs|discover|retire|graph|ontology)$/.test(cmd) || (cmd === "search" && args.some((a) => a === "--grouped" || /^(self|shared):/.test(a))) || (cmd === "read" && args[1]?.startsWith("hub:")) || (cmd === "serve" && args.includes("--hub"))) process.exit(await (await import("./commands/arra/index.ts")).runArraCommand(cmd, args.slice(1))); // #3110 vault + hub
+
   if (cmd === "completions") {
     if (hasHelpFlag(args.slice(1))) return printScopedBuiltinHelp(cmd, args.slice(1));
     process.exit(await completionsCommand(args.slice(1)));
@@ -117,7 +120,7 @@ async function main() {
     process.exit(await huginnCommand(args.slice(1)));
   }
 
-  if (cmd === "vector-config") {
+  if (cmd === "vector-config" || cmd === "vector") { // `arra vector embedders ...` is the same command (#3123)
     if (hasHelpFlag(args.slice(1))) return printScopedBuiltinHelp(cmd, args.slice(1));
     process.exit(await vectorConfigCommand(args.slice(1)));
   }
@@ -167,15 +170,8 @@ async function main() {
     process.exit(await releaseCommand(args.slice(1)));
   }
 
-  if (cmd === "export") {
-    const { exportCommand } = await import("../../src/cli/commands/export.ts");
-    process.exit(await exportCommand(args.slice(1)));
-  }
-
-  if (cmd === "import") {
-    const { importCommand } = await import("../../src/cli/commands/import.ts");
-    process.exit(await importCommand(args.slice(1)));
-  }
+  if (cmd === "export") process.exit(await (await import("../../src/cli/commands/export.ts")).exportCommand(args.slice(1)));
+  if (cmd === "import") process.exit(await (await import("../../src/cli/commands/import.ts")).importCommand(args.slice(1)));
 
   if (cmd === "migrate") {
     if (hasHelpFlag(args.slice(1))) return printBuiltinHelp(cmd);
@@ -238,6 +234,8 @@ async function main() {
       const { runInstallCli } = await import("./commands/plugins-install.ts");
       process.exit(await runInstallCli(rest));
     }
+    if (sub === "search") process.exit(await (await import("./commands/plugins-provides.ts")).pluginsSearch(rest));
+    if (sub === "index") process.exit(await (await import("./commands/plugins-index.ts")).pluginsIndex(rest));
     if (sub === "list" || sub === "ls") {
       process.exit(await pluginsList(rest));
     }
@@ -250,7 +248,7 @@ async function main() {
     if (sub === "disable") process.exit(await pluginsDisable(rest));
     if (sub === "enable") process.exit(await pluginsEnable(rest));
     console.error(`\x1b[31m✗\x1b[0m unknown plugin subcommand: ${args[1]}`);
-    console.error("  try: arra-cli plugin list|info|install|remove|enable|disable");
+    console.error("  try: arra-cli plugin list|search|index|info|install|remove|enable|disable");
     process.exit(1);
   }
 

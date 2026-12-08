@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { sweepHuginn } from '../src/huginn/sweep.ts';
+import { sweepHuginn } from '@/huginn/sweep.ts';
 
 function value(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);

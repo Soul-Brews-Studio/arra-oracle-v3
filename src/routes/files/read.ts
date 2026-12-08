@@ -1,14 +1,13 @@
-import { Elysia } from 'elysia';
-import { REPO_ROOT } from '../../config.ts';
-import { db, sqlite } from '../../db/index.ts';
-import { handleRead } from '../../tools/read.ts';
-import type { ToolContext } from '../../tools/types.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { db, sqlite } from '@/db/index.ts';
+import { handleRead } from '@/tools/read.ts';
+import type { ToolContext } from '@/tools/types.ts';
 import { readQuery } from './model.ts';
+import { route } from '../route.ts';
 
 const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 
-export const readRoute = new Elysia().get(
-  '/api/read',
+export default route('GET /api/read', (app, path) => app.get(path,
   async ({ query, set }) => {
     const file = query.file;
     const id = query.id;
@@ -39,4 +38,4 @@ export const readRoute = new Elysia().get(
       summary: 'Read a file or doc by id',
     },
   },
-);
+));

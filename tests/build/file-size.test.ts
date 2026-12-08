@@ -27,8 +27,8 @@ const REPO_ROOT = join(import.meta.dir, '..', '..');
  */
 const GRANDFATHERED: Record<string, number> = {
   'src/server/handlers.ts': 844,
-  'src/drizzle-migration.test.ts': 673,
-  'src/vector/__tests__/adapters.test.ts': 615,
+  'tests/unit/drizzle-migration.test.ts': 673,
+  'tests/unit/vector/adapters.test.ts': 615,
   'src/chroma-mcp.ts': 494,
   'cli/src/commands/plugins-install.ts': 395,
   'src/tools/trace.ts': 360,
@@ -36,12 +36,22 @@ const GRANDFATHERED: Record<string, number> = {
   'src/tools/forum.ts': 332,
   'src/vector/adapters/cloudflare-vectorize.ts': 324,
   'src/tools/learn.ts': 324,
-  // 293, not the 291 on alpha: PR #2832 adds one .use() line for the SPA
-  // middleware. Recording the post-merge count keeps that merge from turning
-  // alpha red the moment it lands (P9 — green in a worktree is not green on base).
-  'src/server.ts': 293,
   'cli/src/cli.ts': 286,
-  'src/vector/__tests__/benchmark.ts': 278,
+  'tests/unit/vector/benchmark.ts': 278,
+  // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
+  // not written here: these may only shrink.
+  'frontend/src/pages/Map.tsx': 1427,
+  'frontend/src/pages/Traces.tsx': 934,
+  'frontend/src/pages/Pulse.tsx': 711,
+  'frontend/src/pages/DocDetail.tsx': 432,
+  'frontend/src/pages/Playground.tsx': 428,
+  'frontend/src/api/oracle.ts': 419,
+  'frontend/src/pages/Debug.tsx': 368,
+  'frontend/src/pages/Activity.tsx': 308,
+  'frontend/src/pages/Settings.tsx': 303,
+  'frontend/src/hooks/useHandTracking.ts': 279,
+  'frontend/shared-ui/src/components/AppHeader/AppHeader.tsx': 277,
+  'frontend/src/pages/Compare.tsx': 270,
 };
 
 /**

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { discoverPlugins } from "../../../cli/src/plugin/loader.ts";
-import type { LoadedUnifiedPlugin } from "../../../src/plugins/unified-loader.ts";
+import type { LoadedUnifiedPlugin } from "@/plugins/unified-loader.ts";
 import { manifest, writePlugin } from "./_fixtures.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "arra-loader-dedupe-"));

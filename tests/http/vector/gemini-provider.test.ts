@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { GeminiEmbeddings } from '../../../src/vector/providers/gemini.ts';
+import { GeminiEmbeddings } from '@/vector/providers/gemini.ts';
 
 test('GeminiEmbeddings posts text to embedContent', async () => {
   let requestUrl = '';

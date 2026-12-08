@@ -2,11 +2,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { parseMineArgs } from '../../../src/cli/mine.ts';
-import { createDatabase } from '../../../src/db/index.ts';
-import { chunkDocumentForIndexing } from '../../../src/indexer/chunker.ts';
-import { mineFolder, stableMineDocId } from '../../../src/indexer/mine.ts';
-import type { OracleDocument } from '../../../src/types.ts';
+import { parseMineArgs } from '@/cli/mine.ts';
+import { createDatabase } from '@/db/index.ts';
+import { chunkDocumentForIndexing } from '@/indexer/chunker.ts';
+import { mineFolder, stableMineDocId } from '@/indexer/mine.ts';
+import type { OracleDocument } from '@/types.ts';
 
 let tempRoot = '';
 

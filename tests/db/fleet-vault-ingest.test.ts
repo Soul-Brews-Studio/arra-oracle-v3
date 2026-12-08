@@ -3,9 +3,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { eq } from 'drizzle-orm';
-import { createDatabase, type DatabaseConnection } from '../../src/db/index.ts';
-import { fleetIngestCursor, fleetMessages } from '../../src/db/schema.ts';
-import { ingestVaultInbox, parseVaultMessage, vaultThreadKey } from '../../src/fleet-log/vault-ingest.ts';
+import { createDatabase, type DatabaseConnection } from '@/db/index.ts';
+import { fleetIngestCursor, fleetMessages } from '@/db/schema.ts';
+import { ingestVaultInbox, parseVaultMessage, vaultThreadKey } from '@/fleet-log/vault-ingest.ts';
 
 let tempDir = '';
 let connection: DatabaseConnection | undefined;

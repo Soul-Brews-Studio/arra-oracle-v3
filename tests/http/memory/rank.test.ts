@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { rankMemories } from '../../../src/routes/memory/rank.ts';
-import type { MemoryRecord } from '../../../src/routes/memory/store.ts';
+import { rankMemories } from '@/routes/memory/rank.ts';
+import type { MemoryRecord } from '@/routes/memory/store.ts';
 
 const now = new Date('2026-06-17T00:00:00.000Z');
 

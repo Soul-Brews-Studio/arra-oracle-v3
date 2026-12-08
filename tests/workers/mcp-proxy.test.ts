@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { registerOracleMcpTools } from '../../workers/mcp/src/tools.ts';
-import { remoteableMcpRestMap } from '../../src/tools/mcp-rest-map.ts';
+import { remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
 
 type ToolHandler = (input: Record<string, unknown>) => Promise<{
   content: Array<{ type: 'text'; text: string }>;

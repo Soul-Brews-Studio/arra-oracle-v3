@@ -26,12 +26,12 @@ Once running, open the UI with: bunx oracle-studio`);
 }
 
 if (command === "mine") {
-  const { mineCommand } = await import("../src/cli/mine.ts");
+  const { mineCommand } = await import("@/cli/mine.ts");
   process.exit(await mineCommand(args.slice(1)));
 }
 
 if (command === "okf") {
-  const { okfCommand } = await import("../src/cli/okf/index.ts");
+  const { okfCommand } = await import("@/cli/okf/index.ts");
   process.exit(await okfCommand(args.slice(1)));
 }
 
@@ -49,7 +49,7 @@ if (command === "mcp") {
   }
   process.env.ORACLE_LOG_TARGET ??= "stderr";
   console.log = (...data: unknown[]) => console.error(...data);
-  const { main } = await import("../src/index.ts");
+  const { main } = await import("@/index.ts");
   await main();
 } else {
   const serveArgs = command === "serve" ? args.slice(1) : args;
@@ -75,7 +75,7 @@ if (command === "mcp") {
     process.env.ORACLE_PORT = val;
   }
 
-  const { startServer } = await import("../src/server.ts");
+  const { startServer } = await import("@/server.ts");
   const server = await startServer();
   console.log(`🔮 Arra Oracle HTTP server → http://localhost:${server.port}`);
 }

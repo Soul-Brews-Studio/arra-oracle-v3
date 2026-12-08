@@ -1,12 +1,12 @@
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { entityCollectionName } from '../../vector/entities.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { entityCollectionName } from '@/vector/entities.ts';
 import {
   createVectorStoreForModel,
   getEmbeddingModels,
   type EmbeddingModelConfig,
-} from '../../vector/factory.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+} from '@/vector/factory.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import type { ToolContext } from '../types.ts';
 import type { CombinedSearchResult } from './types.ts';
 

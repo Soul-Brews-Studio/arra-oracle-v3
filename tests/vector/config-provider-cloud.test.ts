@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { configToModels, generateDefaultConfig } from '../../src/vector/config.ts';
+import { configToModels, generateDefaultConfig } from '@/vector/config.ts';
 
 test('vector config maps cloud collection providers to embedder backends', () => {
   const base = generateDefaultConfig();

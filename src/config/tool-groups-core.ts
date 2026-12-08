@@ -4,8 +4,11 @@ import { resolveToolName } from '../mcp/aliases.ts';
 
 export const TOOL_GROUPS = {
   search: ['oracle_search', 'oracle_search_chain', 'oracle_read', 'oracle_list', 'oracle_concepts', 'oracle_ask'],
-  knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note'],
-  session: ['oracle_handoff', 'oracle_inbox'],
+  knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note', 'oracle_status', 'oracle_vault', 'oracle_hub', 'oracle_menu', 'oracle_menu_set', 'oracle_vector_config', 'oracle_vector_set', 'oracle_vector_test', 'oracle_plugins', 'oracle_plugin_set', 'oracle_plugin_install', 'oracle_plugin_uninstall', 'oracle_plugin_index', 'oracle_tools'],
+  // The oracle_session_* tools appear here as well as in mcp-manifest.ts: every built-in must be
+  // disableable by config (tests/mcp/tool-registry-invariant.test.ts) — a tool an operator cannot
+  // turn off is one they cannot govern.
+  session: ['oracle_handoff', 'oracle_inbox', 'oracle_session_list', 'oracle_session_get', 'oracle_session_search', 'oracle_session_summarize'],
   forum: ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update'],
   oracle: ['oracle_profile', 'oracle_recap'],
   trace: ['oracle_trace', 'oracle_trace_list', 'oracle_trace_get', 'oracle_trace_link', 'oracle_trace_unlink', 'oracle_trace_chain', 'oracle_trace_distill'],
@@ -21,8 +24,10 @@ export const TOOL_GROUPS = {
  * `disabled_tools` (or ORACLE_DISABLED_TOOLS) still switches them off explicitly.
  * Adding an `mcp` key to TOOL_GROUPS instead would regress them — every existing
  * config literal omits it, so the group loop would read it as false. (#2822)
+ * oracle_tools (the tool switch) is the exception: it is ALSO in `knowledge`, and a group
+ * switched off skips every ALWAYS_ON_TOOLS entry, so it stays on. Not disableable via MCP.
  */
-export const ALWAYS_ON_TOOLS: readonly string[] = ['oracle_mcp_list_tools', 'oracle_mcp_call'];
+export const ALWAYS_ON_TOOLS: readonly string[] = ['oracle_mcp_list_tools', 'oracle_mcp_call', 'oracle_tools'];
 
 export type ToolGroupName = keyof typeof TOOL_GROUPS;
 export type PluginTier = 'core' | 'standard' | 'extra';
@@ -202,7 +207,7 @@ export function getDisabledTools(config: ToolGroupConfig): Set<string> {
   const disabled = new Set<string>();
   for (const tool of ALL_TOOL_NAMES) if (!enabled.has(tool)) disabled.add(tool);
   for (const [group, tools] of Object.entries(TOOL_GROUPS)) {
-    if (!config[group as ToolGroupName]) for (const tool of tools) disabled.add(tool);
+    if (!config[group as ToolGroupName]) for (const tool of tools) if (!ALWAYS_ON_TOOLS.includes(tool)) disabled.add(tool);
   }
   for (const t of config.disabled_tools ?? []) {
     const tool = normalizeToolName(t);
@@ -222,7 +227,7 @@ export function getEnabledToolNames(config: ToolGroupConfig): string[] {
   const seen = new Set<string>();
   const enabled = ordered.filter((tool) => !seen.has(tool) && seen.add(tool) && ALL_TOOL_NAMES.has(tool));
   for (const [group, tools] of Object.entries(TOOL_GROUPS)) {
-    if (!config[group as ToolGroupName]) for (const tool of tools) seen.delete(tool);
+    if (!config[group as ToolGroupName]) for (const tool of tools) if (!ALWAYS_ON_TOOLS.includes(tool)) seen.delete(tool);
   }
   for (const t of config.disabled_tools ?? []) if (ALL_TOOL_NAMES.has(normalizeToolName(t))) seen.delete(normalizeToolName(t));
   for (const t of config.enabled_tools ?? []) if (ALL_TOOL_NAMES.has(normalizeToolName(t))) seen.add(normalizeToolName(t));

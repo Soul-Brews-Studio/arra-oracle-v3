@@ -6,7 +6,7 @@
  * Hook JSON stdin may include: transcript_path, session_id, cwd.
  * CLI fallback: bun scripts/huginn-capture-hook.ts /path/to/session.jsonl [session-id]
  */
-import { captureSession, huginnEnabled, readHookInput } from '../src/huginn/capture.ts';
+import { captureSession, huginnEnabled, readHookInput } from '@/huginn/capture.ts';
 
 const stdin = await new Response(Bun.stdin.stream()).text();
 const input = readHookInput(stdin);

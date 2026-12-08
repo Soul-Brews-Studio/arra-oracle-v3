@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { generateDefaultConfig } from '../../src/vector/config.ts';
-import { normalizeVectorConfig } from '../../src/vector/config-normalize.ts';
+import { generateDefaultConfig } from '@/vector/config.ts';
+import { normalizeVectorConfig } from '@/vector/config-normalize.ts';
 
 test('vector config normalizer treats malformed configs as legacy defaults', () => {
   const defaults = generateDefaultConfig();

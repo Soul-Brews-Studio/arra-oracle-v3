@@ -16,7 +16,7 @@ export async function smokeArraMine(repoRoot: string, scratch: string) {
     env: { ...process.env, ORACLE_EMBEDDER: 'none', ORACLE_REPO_ROOT: repoRoot },
     timeoutMs: 30_000,
   });
-  const { createDatabase, oracleDocuments } = await import('../../src/db/index.ts');
+  const { createDatabase, oracleDocuments } = await import('@/db/index.ts');
   const { db, storage } = createDatabase(dbPath);
   try {
     const rows = db.select().from(oracleDocuments).where(eq(oracleDocuments.createdBy, 'mine')).all();

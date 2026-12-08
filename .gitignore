@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+node_modules
 
 # Build output (root-level TypeScript compilation only, not frontend/dist)
 /dist/
@@ -49,6 +50,11 @@ test-results/
 # Incubation breadcrumb (per-oracle, changes whenever a different oracle incubates this repo)
 .claude/INCUBATED_BY
 
+# Federation helper skills — delivered per-machine via `maw hey -f`, not via git.
+# Each node keeps its own copy so node-specific targets/ports can diverge.
+.claude/skills/arra-fedpeek/
+.claude/skills/arra-ask-black/
+
 # Generated report files (use oracle-vault-report repo instead)
 vault-report.html
 vault-repos.html
@@ -56,7 +62,6 @@ vault-data.json
 
 services/**/__pycache__/
 services/**/*.pyc
-sidecar/**/__pycache__/
 sidecar/**/*.pyc
 
 # Codex agent worktrees (git worktree, registered in .git/worktrees — not tracked)
@@ -80,3 +85,9 @@ agents/
 
 # Cloudflare local dev state
 .wrangler/
+
+# herdr worktrees (also in many global ignores)
+/wt/
+
+# embedder-compare writes the sampled document ids of the LOCAL memory: private, never committed
+benchmarks/out/embedder-compare.json

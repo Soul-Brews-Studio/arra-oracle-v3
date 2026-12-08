@@ -1,8 +1,8 @@
-import { Elysia } from 'elysia';
-import { handleDashboardGrowth } from '../../server/dashboard.ts';
+import { handleDashboardGrowth } from '@/server/dashboard.ts';
 import { GrowthQuery, normalizeGrowthPeriod } from './model.ts';
+import { route } from '../route.ts';
 
-export const growthEndpoint = new Elysia().get('/dashboard/growth', ({ query }) => {
+export default route('GET /api/dashboard/growth', (app, path) => app.get(path, ({ query }) => {
   return handleDashboardGrowth(normalizeGrowthPeriod(query.period));
 }, {
   query: GrowthQuery,
@@ -11,4 +11,4 @@ export const growthEndpoint = new Elysia().get('/dashboard/growth', ({ query }) 
     menu: { group: 'hidden' },
     summary: 'Growth over a period',
   },
-});
+}));

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { canvasRoutes } from '../../src/routes/canvas/index.ts';
-import { canvasServeCommand } from '../../src/cli/commands/canvas-serve.ts';
-import { createCanvasStandaloneApp, parseCanvasServeOptions } from '../../src/canvas/standalone.ts';
+import { canvasRoutes } from '@/routes/canvas/index.ts';
+import { canvasServeCommand } from '@/cli/commands/canvas-serve.ts';
+import { createCanvasStandaloneApp, parseCanvasServeOptions } from '@/canvas/standalone.ts';
 import { discoverPlugins } from '../../cli/src/plugin/loader.ts';
 import { pluginCliCommands } from '../../cli/src/plugin/registry.ts';
 

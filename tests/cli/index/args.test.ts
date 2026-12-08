@@ -1,11 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { parseIndexerCliArgs } from '../../../src/indexer/cli.ts';
+import { parseIndexerCliArgs } from '@/indexer/cli.ts';
 
 describe('indexer CLI argument parsing', () => {
-  test('parses read-only and repo root options', () => {
-    const result = parseIndexerCliArgs(['--repo-root', '/tmp/repo', '--read-only']);
+  test('parses append and repo root options', () => {
+    const result = parseIndexerCliArgs(['--repo-root', '/tmp/repo', '--append']);
 
-    expect(result).toEqual({ repoRoot: '/tmp/repo', readOnly: true, help: false });
+    expect(result).toEqual({ repoRoot: '/tmp/repo', append: true, help: false });
+    expect(parseIndexerCliArgs([]).append).toBe(false);
+  });
+
+  test('--read-only is refused instead of pretending to protect SQLite/FTS (#2958)', () => {
+    expect(() => parseIndexerCliArgs(['--read-only'])).toThrow('--read-only is not supported');
   });
 
   test('parses equals-form repo root and help aliases', () => {

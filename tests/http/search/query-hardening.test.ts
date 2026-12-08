@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { buildTenantFtsQuery, parseConcepts, parseOffset, parsePositiveInt, parseSearchMode } from '../../../src/search/query.ts';
+import { buildTenantFtsQuery, parseConcepts, parseOffset, parsePositiveInt, parseSearchMode } from '@/search/query.ts';
 
 test('search parsers reject partial and unsafe numeric values', () => {
   expect(parsePositiveInt('2abc', 10, 100)).toBe(10);

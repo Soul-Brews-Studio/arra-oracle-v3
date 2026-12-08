@@ -2,8 +2,8 @@ import { afterAll, beforeEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { loadToolGroupConfig } from '../../src/config/tool-groups.ts';
-import { resetAliasWarnings } from '../../src/config/tool-alias-warn.ts';
+import { loadToolGroupConfig } from '@/config/tool-groups.ts';
+import { resetAliasWarnings } from '@/config/tool-alias-warn.ts';
 
 // A repo-root arra.config.json wins resolution outright (first match wins), so
 // seeding one here keeps this test off both the developer's global config and

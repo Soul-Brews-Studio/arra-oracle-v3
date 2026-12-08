@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { QueryCache } from '../../../src/vector/query-cache.ts';
-import type { EmbeddingProvider, VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { QueryCache } from '@/vector/query-cache.ts';
+import type { EmbeddingProvider, VectorQueryResult } from '@/vector/types.ts';
 
 const models = {
   local: { collection: 'local_docs', model: 'bge-m3', adapter: 'lancedb' as const },
@@ -19,8 +19,8 @@ function queryResult(ids: string[], distances: number[]): VectorQueryResult {
 }
 
 test('GET /api/v1/vector/fanout merges and deduplicates parallel backend results', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
+  const app = new Elysia().use(vectorFanoutRoutes({
     getModels: () => models,
     getStore: async (key) => ({
       query: mock(async () => key === 'local'
@@ -48,8 +48,8 @@ test('GET /api/v1/vector/fanout merges and deduplicates parallel backend results
 });
 
 test('GET /api/v1/vector/fanout returns partial results and backend errors', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
+  const app = new Elysia().use(vectorFanoutRoutes({
     getModels: () => models,
     getStore: async (key) => ({
       query: mock(async () => {
@@ -75,10 +75,10 @@ test('GET /api/v1/vector/fanout returns partial results and backend errors', asy
 });
 
 test('GET /api/v1/vector/fanout caches and clears query results', async () => {
-  const { createFanoutEndpoint } = await import('../../../src/routes/vector/fanout.ts');
+  const { vectorFanoutRoutes } = await import('./_clusters.ts');
   const cache = new QueryCache<unknown>();
   const query = mock(async () => queryResult(['cached'], [1]));
-  const app = new Elysia({ prefix: '/api' }).use(createFanoutEndpoint({
+  const app = new Elysia().use(vectorFanoutRoutes({
     getModels: () => ({ local: models.local }),
     getStore: async () => ({ query }),
     cache,
@@ -99,8 +99,8 @@ test('GET /api/v1/vector/fanout caches and clears query results', async () => {
 });
 
 test('GET /api/v1/vector/cost-estimate returns token cost and recommendation', async () => {
-  const { createVectorCostEndpoint } = await import('../../../src/routes/vector/cost.ts');
-  const app = new Elysia({ prefix: '/api' }).use(createVectorCostEndpoint({
+  const { default: costEstimateRoute } = await import('@/routes/vector/cost.ts');
+  const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => models,
     getCount: async (key) => key === 'local' ? 10 : 20,
     detectProviders: async () => ({ providers: [{ type: 'gemini', available: true }] }),
@@ -119,7 +119,7 @@ test('GET /api/v1/vector/cost-estimate returns token cost and recommendation', a
 });
 
 test('buildVectorFreshness reports pending source documents', async () => {
-  const { buildVectorFreshness } = await import('../../../src/vector/health.ts');
+  const { buildVectorFreshness } = await import('@/vector/health.ts');
   const freshness = buildVectorFreshness([
     { count: 12 },
     { count: 3 },
@@ -135,7 +135,7 @@ test('buildVectorFreshness reports pending source documents', async () => {
 });
 
 test('buildVectorStorageHealth aggregates adapter health', async () => {
-  const { buildVectorStorageHealth } = await import('../../../src/vector/health.ts');
+  const { buildVectorStorageHealth } = await import('@/vector/health.ts');
   const storage = buildVectorStorageHealth([
     { adapter: 'lancedb', ok: true },
     { adapter: 'lancedb', ok: false, error: 'disk unavailable' },
@@ -149,7 +149,7 @@ test('buildVectorStorageHealth aggregates adapter health', async () => {
 });
 
 test('FallbackEmbeddings switches to the next provider after primary failure', async () => {
-  const { FallbackEmbeddings } = await import('../../../src/vector/embeddings.ts');
+  const { FallbackEmbeddings } = await import('@/vector/embeddings.ts');
   const events: Array<{ from: string; to?: string }> = [];
   const failing: EmbeddingProvider = {
     name: 'ollama',

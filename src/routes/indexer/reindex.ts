@@ -1,7 +1,8 @@
-import { Elysia, t } from 'elysia';
-import { runOracleReindex, resolveIndexerRepoRoot } from '../../indexer/runner.ts';
-import { indexRetrospectives, indexRetroFile } from '../../indexer/retro-index.ts';
-import { currentTenantId, runWithTenant } from '../../middleware/tenant.ts';
+import { t } from 'elysia';
+import { runOracleReindex, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
+import { indexRetrospectives, indexRetroFile } from '@/indexer/retro-index.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { route } from '../route.ts';
 
 type ReindexResult =
   | Awaited<ReturnType<typeof runOracleReindex>>
@@ -22,10 +23,10 @@ const defaultDeps: ReindexDeps = {
   runRetroFile: indexRetroFile,
 };
 
-export function createReindexRoute(deps: ReindexDeps = defaultDeps) {
+export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps = defaultDeps) => {
   const activeJobs = new Map<string, { id: string; startedAt: string }>();
 
-  return new Elysia().post('/indexer/reindex', async ({ body, set }) => {
+  return app.post(path, async ({ body, set }) => {
     const requested = body ?? {};
     const scope = requested.scope ?? 'all';
     const wait = requested.wait !== false;
@@ -83,6 +84,4 @@ export function createReindexRoute(deps: ReindexDeps = defaultDeps) {
       summary: 'Run SQLite/FTS reindex from the server process',
     },
   });
-}
-
-export const reindexEndpoint = createReindexRoute();
+});

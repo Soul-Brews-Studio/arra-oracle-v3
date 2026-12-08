@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createEmbeddingProvider } from '../../src/vector/embeddings.ts';
+import { createEmbeddingProvider } from '@/vector/embeddings.ts';
 import { clearVectorEnv } from './helpers.ts';
 
 test('none embedder fails fast so callers can keep FTS fallback', async () => {

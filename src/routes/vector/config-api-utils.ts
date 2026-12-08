@@ -8,11 +8,11 @@ import {
   writeVectorConfig,
   type VectorCollectionConfig,
   type VectorServerConfig,
-} from '../../vector/config.ts';
-import { createVectorStoreForModel } from '../../vector/factory.ts';
-import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '../../vector/cpu-capabilities.ts';
-import type { VectorDBType } from '../../vector/types.ts';
-import { withYieldingTimeout } from '../../util/yielding-timeout.ts';
+} from '@/vector/config.ts';
+import { createVectorStoreForModel } from '@/vector/factory.ts';
+import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
+import type { VectorDBType } from '@/vector/types.ts';
+import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 
 export type CollectionUpdate = Partial<Pick<VectorCollectionConfig,
   'adapter' | 'model' | 'provider' | 'service' | 'endpoint' | 'enabled' | 'primary' | 'embedder'

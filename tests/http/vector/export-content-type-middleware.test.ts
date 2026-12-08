@@ -1,9 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createContentTypeMiddleware } from '../../../src/middleware/content-type.ts';
-import { createVectorExportEndpoint } from '../../../src/routes/vector/export.ts';
-import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createContentTypeMiddleware } from '@/middleware/content-type.ts';
+import { vectorExportRoutes } from './_clusters.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 type ExportCase = { format: string; accept: string; contentType: string; body: (text: string) => void };
 
@@ -29,9 +29,9 @@ function createStore(): VectorStoreAdapter {
 }
 
 function createFetch() {
-  const app = new Elysia({ prefix: '/api' })
+  const app = new Elysia()
     .use(createContentTypeMiddleware())
-    .use(createVectorExportEndpoint({
+    .use(vectorExportRoutes({
       getModels: () => ({ 'bge-m3': {} }),
       getStore: () => createStore(),
     }));

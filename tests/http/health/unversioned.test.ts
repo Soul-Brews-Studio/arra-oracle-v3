@@ -3,8 +3,8 @@ import { Elysia } from 'elysia';
 import {
   createApiVersionHeaderMiddleware,
   createApiVersionedFetch,
-} from '../../../src/middleware/api-version.ts';
-import { createHealthRoutes } from '../../../src/routes/health/index.ts';
+} from '@/middleware/api-version.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 
 function createFetch() {
   const app = new Elysia()

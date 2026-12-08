@@ -1,13 +1,12 @@
-import { Elysia } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
-import { parseAsOf } from '../../search/bitemporal.ts';
-import { entitySignalsForCandidates, type EntitySignal } from '../../search/entity-ranking.ts';
-import { attachSupersedeStatus, supersedeWarnings } from '../../search/supersede-status.ts';
-import type { SearchResult } from '../../server/types.ts';
-import { ensureVectorStoreConnected, getEmbeddingModels, type EmbeddingModelConfig } from '../../vector/factory.ts';
-import type { VectorStoreAdapter } from '../../vector/types.ts';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
+import { parseAsOf } from '@/search/bitemporal.ts';
+import { entitySignalsForCandidates, type EntitySignal } from '@/search/entity-ranking.ts';
+import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
+import type { SearchResult } from '@/server/types.ts';
+import { ensureVectorStoreConnected, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 import { asOfResponse } from '../search/asof.ts';
 import { memoryConfidence, type MemoryConfidence } from './confidence.ts';
 import { fanoutVectorWhere, filterFanoutCandidates } from './fanout-filter.ts';
@@ -17,6 +16,7 @@ import { MemoryFanoutQuery, parseMemoryLimit } from './model.ts';
 import { scheduleMemoryReinforcement } from './reinforcement.ts';
 import { clampMemoryConfidenceWeight, memoryConfidenceRerankConfig, memoryFanoutConfidenceWeight } from './rerank-config.ts';
 import type { MemoryRecord } from './store.ts';
+import { route } from '../route.ts';
 
 type QueryStore = Pick<VectorStoreAdapter, 'query'>;
 
@@ -126,11 +126,11 @@ export function fuseRankedResults(
     .slice(0, limit);
 }
 
-export function createMemoryFanoutEndpoint(deps: MemoryFanoutDeps = {}) {
+export default route('GET /api/memory/fanout', (app, path, deps: MemoryFanoutDeps = {}) => {
   const listModels = deps.models ?? getEmbeddingModels;
   const connect = deps.connect ?? ensureVectorStoreConnected;
 
-  return new Elysia().get('/memory/fanout', async ({ query, set }) => {
+  return app.get(path, async ({ query, set }) => {
     if (!query.q) {
       set.status = 400;
       return { error: 'Missing query parameter: q' };
@@ -213,4 +213,4 @@ export function createMemoryFanoutEndpoint(deps: MemoryFanoutDeps = {}) {
     query: MemoryFanoutQuery,
     detail: { tags: ['memory'], menu: { group: 'hidden' }, summary: 'Fanout memory search across vector collections' },
   });
-}
+});

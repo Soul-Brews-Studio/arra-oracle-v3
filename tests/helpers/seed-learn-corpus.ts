@@ -14,7 +14,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { db, oracleDocuments } from '../../src/db/index.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
 
 /** Mirrors the FTS5 virtual table the learn routes read content from. */
 const oracleFts = sqliteTable('oracle_fts', {

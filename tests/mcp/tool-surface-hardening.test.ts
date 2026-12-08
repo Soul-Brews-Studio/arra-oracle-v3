@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { GUIDE_TOOL_NAME } from '../../src/mcp/guide.ts';
-import { mcpToolByName } from '../../src/tools/mcp-manifest.ts';
-import { mcpRestMapByName } from '../../src/tools/mcp-rest-map.ts';
+import { GUIDE_TOOL_NAME } from '@/mcp/guide.ts';
+import { mcpToolByName } from '@/tools/mcp-manifest.ts';
+import { mcpRestMapByName } from '@/tools/mcp-rest-map.ts';
 import { runtimeReturning } from './support/plugin-runtime.ts';
 import { callToolHandler, listToolsHandler, withProxyServer } from './support/server.ts';
 

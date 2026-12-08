@@ -2,9 +2,10 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { configPath, loadVectorConfig } from '../../src/vector/config.ts';
-import { VECTOR_PROXY_PROTOCOL_VERSION } from '../../src/vector/proxy-protocol.ts';
-import { VectorServiceRegistry } from '../../src/vector/service-registry.ts';
+import { configPath, loadVectorConfig } from '@/vector/config.ts';
+import { VECTOR_PROXY_PROTOCOL_VERSION } from '@/vector/proxy-protocol.ts';
+import { VectorServiceRegistry } from '@/vector/service-registry.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const roots: string[] = [];
@@ -34,8 +35,8 @@ test('VectorServiceRegistry registers and discovers configured vector backends',
   });
 
   expect(await registry.discover()).toEqual([
-    { kind: 'vector', name: 'lancedb', type: 'builtin', endpoint: undefined, capabilities: undefined },
-    { kind: 'vector', name: 'sqlite-vec', type: 'builtin', endpoint: undefined, capabilities: undefined },
+    // built-ins = lancedb + the default engine (sqlite-vec only where this SQLite can load extensions)
+    ...[...new Set(['lancedb', DEFAULT_SAFE_VECTOR_ENGINE])].sort().map((name) => ({ kind: 'vector', name, type: 'builtin', endpoint: undefined, capabilities: undefined })),
     {
       kind: 'vector',
       name: 'turbovec',

@@ -1,10 +1,9 @@
-import { Elysia } from 'elysia';
-import { handleContext } from '../../server/context.ts';
+import { handleContext } from '@/server/context.ts';
 import { contextQuery } from './model.ts';
 import { projectAllowedForTenant } from './tenant.ts';
+import { route } from '../route.ts';
 
-export const contextRoute = new Elysia().get(
-  '/api/context',
+export default route('GET /api/context', (app, path) => app.get(path,
   ({ query, set }) => {
     const result = handleContext(query.cwd);
     if ('ghqPath' in result && !projectAllowedForTenant(result.ghqPath)) {
@@ -21,4 +20,4 @@ export const contextRoute = new Elysia().get(
       summary: 'Context for a working directory',
     },
   },
-);
+));

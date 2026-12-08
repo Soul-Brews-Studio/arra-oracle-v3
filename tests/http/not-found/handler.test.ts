@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createNotFoundMiddleware } from '../../../src/middleware/not-found.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createNotFoundMiddleware } from '@/middleware/not-found.ts';
 
 test('unmatched routes return structured not-found JSON', async () => {
   const app = new Elysia()

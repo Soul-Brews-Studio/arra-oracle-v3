@@ -1,11 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
 import { inArray } from 'drizzle-orm';
-import { db, oracleMemories, resetDefaultDatabaseForTests } from '../../../src/db/index.ts';
+import { db, oracleMemories, resetDefaultDatabaseForTests } from '@/db/index.ts';
 
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createMemoryRoutes } from '../../../src/routes/memory/index.ts';
-import { MemoryStore, type MemoryRecord } from '../../../src/routes/memory/store.ts';
-import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
+import { MemoryStore, type MemoryRecord } from '@/routes/memory/store.ts';
+import type { MemoryVectorIndex } from '@/routes/memory/vector.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;
@@ -37,7 +37,7 @@ class CrossTenantVectorIndex implements MemoryVectorIndex {
 }
 
 const vectorIndex = new CrossTenantVectorIndex();
-const app = createMemoryRoutes(new MemoryStore(db), vectorIndex);
+const app = createMemoryRoutes({ store: new MemoryStore(db), vectorIndex });
 const fetcher = createTenantFetch((request) => app.handle(request));
 
 function request(tenantId: string, path: string, init: RequestInit = {}) {

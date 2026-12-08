@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createUnifiedRuntimeRef } from '../../src/plugins/runtime-routes.ts';
-import type { PluginManifestWatcherOptions } from '../../src/plugins/watcher.ts';
+import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
+import type { PluginManifestWatcherOptions } from '@/plugins/watcher.ts';
 import { runtimeReturning } from './support/plugin-runtime.ts';
 import { withProxyServer } from './support/server.ts';
 
