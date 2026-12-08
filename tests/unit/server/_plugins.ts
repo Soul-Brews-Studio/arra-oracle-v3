@@ -14,15 +14,13 @@ export function apiManifestExamplePlugin(): ServerPlugin {
   };
 }
 
-/** Core search, learn and stats; a standard gateway; opt-in federation and the api-manifest example. */
+/** Core search, learn and stats; a standard gateway; and the opt-in api-manifest example. */
 export async function testServerPlugins(): Promise<ServerPlugin[]> {
   const { createRoutes: createHealthRoutes } = await import('@/routes/health/routes.gen.ts');
   const { default: searchRoutes } = await import('@/routes/search/routes.gen.ts');
   const { knowledgeRoutes } = await import('@/routes/knowledge/index.ts');
-  const { default: federationRoutes } = await import('@/routes/federation/routes.gen.ts');
   return [
     { name: 'gateway', tier: 'standard', seedMenu: false, routes: () => new Elysia().get('/api/gateway-test', () => ({ ok: true })) },
-    { name: 'federation', tier: 'extra', seedMenu: false, enabled: false, routes: () => federationRoutes },
     apiManifestExamplePlugin(),
     { name: 'health', tier: 'core', routes: () => createHealthRoutes() },
     { name: 'search', tier: 'core', routes: () => searchRoutes },

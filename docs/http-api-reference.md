@@ -173,15 +173,17 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 ## Federation mesh and daemon-local routes
 
-Federation routes are mounted only when `ORACLE_ENABLED_PLUGINS=federation` is
-set.
+The four `/api/federation` mesh routes are served by the plugin `arra-federation` (install it with
+`maw plugin install Soul-Brews-Studio/arra-federation`); core answers 404 for them without it. The hub door under the
+same prefix is core's. Every plugin route needs `Authorization: Bearer <value>` when `ARRA_API_TOKEN` or `ARRA_API_KEY`
+is set.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET | `/api/federation/status` | None. | Provider status and active capabilities. |
-| GET | `/api/federation/capabilities` | None. | Capability list and mesh node count. |
-| GET | `/api/federation/mesh/nodes` | None. | Registered mesh nodes. |
-| POST | `/api/federation/mesh/nodes/register` | Mesh node body. | Registered mesh node or 400 error. |
+| GET | `/api/federation/status` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Provider status and active capabilities. |
+| GET | `/api/federation/capabilities` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Capability list and mesh node count. |
+| GET | `/api/federation/mesh/nodes` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh nodes. |
+| POST | `/api/federation/mesh/nodes/register` | Mesh node body; bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh node or 400 error. |
 | GET | `/health` | Daemon-local only. | Indexer daemon health/queue depth. |
 | POST | `/index` | `{ doc_id, model_key? }` | Enqueued daemon jobs. |
 | GET | `/jobs` | `status?, model?, limit?` | Recent daemon jobs. |
