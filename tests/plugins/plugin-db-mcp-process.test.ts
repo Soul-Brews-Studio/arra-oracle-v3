@@ -2,6 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { sqlite as coreSqlite } from '@/db/index.ts';
+import { createMcpPluginRuntime } from '@/mcp/plugin-runtime.ts';
 import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
 import { count, FORUM_ADOPT_SQL, openCoreDb, seedForum, tableExists, writeDbPlugin } from './_plugin-db-fixture.ts';
 
@@ -55,5 +57,19 @@ describe('the stdio MCP process never migrates (#3132)', () => {
     await mcp.init();
 
     expect(await mcp.callMcpTool('notes_box_ping')).toMatchObject({ ok: false, error: 'plugin db not migrated' });
+  });
+
+  test('createMcpPluginRuntime (what src/mcp/server.ts starts) loads with migrate:false', async () => {
+    const dir = mkdtempSync(join(tmp, 'd-'));
+    writeDbPlugin(join(dir, 'plugins'), 'mcp-notes-box', { tables: ['mcp_notes_box_items'], migrations: { '0000_items': 'CREATE TABLE IF NOT EXISTS mcp_notes_box_items (id integer PRIMARY KEY);' } });
+
+    const mcp = createMcpPluginRuntime({ dirs: [join(dir, 'plugins')], watch: false });
+    const runtime = await mcp.ready;
+    await runtime.init();
+
+    expect(tableExists(coreSqlite, 'mcp_notes_box_items')).toBe(false);
+    expect(tableExists(coreSqlite, '__plugin_mcp_notes_box_migrations')).toBe(false);
+    expect(await runtime.callMcpTool('mcp_notes_box_ping')).toMatchObject({ ok: false, error: 'plugin db not migrated' });
+    mcp.close();
   });
 });
