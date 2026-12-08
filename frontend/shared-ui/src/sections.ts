@@ -35,13 +35,12 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Compare models', path: '/compare', also: ['/vector/compare'] },
   ] },
   { key: 'memory', label: 'Memory', tabs: [
-    { label: 'Learn', path: '/learn' },
+    { label: 'Tiers', path: '/memory', also: ['/learn'] },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
   ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },
     { label: 'Evolution', path: '/evolution' },
-    { label: 'Superseded', path: '/superseded' },
     { label: 'Handoff', path: '/handoff' },
   ] },
   { key: 'hub', label: 'Hub', tabs: [
@@ -58,6 +57,7 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Access', path: '/settings' },
     { label: 'Plugins', path: '/plugins' },
     { label: 'Menu editor', path: '/menu' },
+    { label: 'Memory tiers', path: '/settings/tiers' },
     { label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'] },
     { label: 'Storage', path: '/storage' },
     { label: 'Audit log', path: '/audit' },

@@ -19,7 +19,7 @@ import { listPages, type Page } from './list-pages.ts';
 const ROOT = join(import.meta.dir, '..');
 // Pages that are deliberately outside the bar: sign-in, debug, legacy paths that redirect into a tab, and /map, the
 // Memory shell whose tabs are the installed view plugins' (views, time-travel, brain-view), not the baked default's.
-export const OFF_BAR = new Set(['/map', '/login', '/debug', '/__debug', '/graph', '/graph3d', '/feed', '/schedule', '/vector/results']);
+export const OFF_BAR = new Set(['/map', '/login', '/debug', '/__debug', '/graph', '/graph3d', '/superseded', '/feed', '/schedule', '/vector/results']);
 const LEAVES_RE = /window\.location\.(?:replace|assign)\(\s*[`'"]?\$?\{?[A-Z_]*ORIGIN|window\.location\.(?:replace|assign|href)\s*\(?=?\s*[`'"]https?:/;
 
 const sample = (path: string) => path.replace(/:[^/]+/g, 'x');

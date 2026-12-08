@@ -18,10 +18,10 @@ describe('six-section navigation', () => {
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
-      '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
+      '/memory': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/traces': 'history', '/traces/abc': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
-      '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
+      '/settings/tiers': 'settings', '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
       '/storage': 'settings', '/audit': 'settings',
     };
     for (const [url, key] of Object.entries(cases)) expect([url, section(url)]).toEqual([url, key]);
@@ -47,6 +47,16 @@ describe('six-section navigation', () => {
     expect(tab('/map?view=planets')).toBe('Planets');
     expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
     expect(tab('/planets')).toBe('Planets');
+  });
+  test('memory tiers (2026-12-08): the Memory section has one Tiers tab, /learn sits under it, Superseded left History', () => {
+    expect(tab('/memory?tier=guide')).toBe('Tiers');
+    expect(tab('/learn')).toBe('Tiers');
+    expect(DEFAULT_SECTIONS.find((s) => s.key === 'history')?.tabs.map((t) => t.label)).toEqual(['Traces', 'Evolution', 'Handoff']);
+    expect(section('/superseded')).toBeNull();
+  });
+  test('the tier editor is its own Settings tab, and Access is not highlighted on it', () => {
+    expect(tab('/settings/tiers')).toBe('Memory tiers');
+    expect(tab('/settings')).toBe('Access');
   });
   test('unknown paths belong to no section', () => {
     expect(section('/nope')).toBeNull();

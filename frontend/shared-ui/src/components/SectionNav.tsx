@@ -25,6 +25,26 @@ export function subTabClass(active: boolean): string {
   }`;
 }
 
+/**
+ * A page that draws the tray row itself (memory tiers, 2026-12-08) claims it: the section's own tabs step aside and the
+ * page portals one row into the slot, so the header never shows two tab rows. Release on unmount.
+ */
+let claims = 0;
+const claimListeners = new Set<() => void>();
+const notifyClaims = () => { for (const listener of claimListeners) listener(); };
+
+export function useSubnavClaim(): void {
+  useLayoutEffect(() => {
+    claims += 1;
+    notifyClaims();
+    return () => { claims -= 1; notifyClaims(); };
+  }, []);
+}
+
+function useClaimed(): boolean {
+  return useSyncExternalStore((listener) => { claimListeners.add(listener); return () => { claimListeners.delete(listener); }; }, () => claims > 0, () => false);
+}
+
 /** The header's menu: the server's (GET /api/menu/nav) once it answers, and again whenever the Menu editor saves. */
 export function useSections(): Section[] {
   useEffect(() => { void loadSections(); }, []);
@@ -100,7 +120,8 @@ export function SectionSubnav() {
   const { pathname, search, here } = useLocated();
   const t = useT();
   const section = here?.section ?? null;
-  const tabs = section && section.tabs.length > 1 ? section.tabs : [];
+  const claimed = useClaimed();
+  const tabs = !claimed && section && section.tabs.length > 1 ? section.tabs : [];
   useEffect(() => {
     const header = ref.current?.closest('header');
     if (!header || typeof ResizeObserver === 'undefined') return;

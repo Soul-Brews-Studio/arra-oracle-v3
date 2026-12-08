@@ -35,15 +35,16 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     ] },
   { name: 'viz-data', what: 'Map and graph data for the map views, no page of its own', tier: 'core', required: true,
     api: ['/api/map', '/api/map3d', '/api/graph'] },
-  { name: 'knowledge', what: 'Learn, traces, evolution, superseded and handoff', tier: 'core', required: true,
+  { name: 'knowledge', what: 'Memory tiers, learn, traces, evolution and handoff', tier: 'core', required: true,
     extensions: ['knowledge', 'traces', 'supersede', 'concepts', 'research', 'verify'],
-    pages: [{ path: '/learn', react: 'LearnPage' }, { path: '/traces', react: 'Traces' }, { path: '/evolution', react: 'Evolution' },
-      { path: '/superseded', react: 'Superseded' }, { path: '/handoff', react: 'Handoff' }, { path: '/doc/:id', react: 'DocDetail' }],
+    pages: [{ path: '/memory', react: 'MemoryTiers' }, { path: '/learn', react: 'LearnPage' }, { path: '/traces', react: 'Traces' }, { path: '/evolution', react: 'Evolution' },
+      { path: '/handoff', react: 'Handoff' }, { path: '/doc/:id', react: 'DocDetail' }],
     menu: [
-      { section: 'memory', label: 'Learn', path: '/learn', order: 70 },
+      // The tier tabs ARE the Memory page (2026-12-08): one tab here, the tiers draw their own row in the tray. /learn stays
+      // the add-a-note form, under this tab; /superseded redirects to ?tier=superseded.
+      { section: 'memory', label: 'Tiers', path: '/memory', also: ['/learn'], order: 70 },
       { section: 'history', label: 'Traces', path: '/traces', order: 10 },
       { section: 'history', label: 'Evolution', path: '/evolution', order: 30 },
-      { section: 'history', label: 'Superseded', path: '/superseded', order: 40 },
       { section: 'history', label: 'Handoff', path: '/handoff', order: 50 },
     ] },
   // Only the Studio half is built in. The tools, the route and the tables are the plugin Soul-Brews-Studio/arra-oracle-dig (same name, so
@@ -58,12 +59,13 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     menu: HUB_TABS.map(([label, tab], i) => ({ section: 'hub', label, path: tab ? `/hub?tab=${tab}` : '/hub', order: 10 * (i + 1) })) },
   { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
-      { path: '/menu', react: 'MenuEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
+      { path: '/menu', react: 'MenuEditor' }, { path: '/settings/tiers', react: 'TierEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
       { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
       { section: 'settings', label: 'Menu editor', path: '/menu', order: 30 },
+      { section: 'settings', label: 'Memory tiers', path: '/settings/tiers', order: 35 },
       // MCP tools and Tools config were one list twice (merged 2026-12-07): /tools/config now opens the same page
       { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
