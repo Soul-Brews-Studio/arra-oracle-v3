@@ -112,7 +112,9 @@ describe('README/docs advertised claims', () => {
     expect(runBlock).toMatch(/docker exec "\$ARRA_CONTAINER" bun dist-cli\/index\.js "\$@"/);
     expect(runBlock).toMatch(/arra mine ~\/notes/);
     expect(runBlock).toMatch(/\/api\/v1\/search\?q=runbook&mode=fts/);
-    if (!(await dockerIsAvailable())) return;
+    // The real `docker build` takes minutes (it timed out at 180 s, 64% of the tier-1 run, 2026-12-08):
+    // the text claims above always run; the image smoke runs only when asked (nightly sets it).
+    if (process.env.ARRA_DOCKER_SMOKE !== '1' || !(await dockerIsAvailable())) return;
     const health = await smokeDockerHeroPath(repoRoot, scratch);
     expect(health.status).toBe('ok');
     expect(health.dbCheck.path).toBe('/data/oracle.db');

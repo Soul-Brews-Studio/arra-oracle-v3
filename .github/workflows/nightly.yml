@@ -58,12 +58,15 @@ jobs:
       # #2853, and tests/build/ci-covers-the-suite.test.ts enforces the rule.
       - name: Run slow tests
         shell: bash
+        # tests/docs/ runs here too, with the real README docker build switched on (minutes; tier 1 skips it).
+        env:
+          ARRA_DOCKER_SMOKE: '1'
         run: |
           set -euo pipefail
           failed=()
           for group in \
             tests/http/ tests/cli/ tests/smoke/ \
-            tests/integration/ tests/benchmarks/ tests/e2e/
+            tests/integration/ tests/benchmarks/ tests/e2e/ tests/docs/
           do
             echo "::group::${group}"
             set +e
