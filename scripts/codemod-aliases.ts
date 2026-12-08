@@ -21,7 +21,7 @@ import { dirname, relative, resolve, sep } from 'node:path';
 export const ROOT = resolve(import.meta.dir, '..');
 const ALIAS: Record<string, string> = { src: '@/', tools: '@tools/', tests: '@tests/' };
 const SCAN = ['src', 'tests', 'tools', 'scripts', 'benchmarks', 'bin', 'api'];
-const SKIP = [/^tools\/maw-plugin-arra\//, /^tools\/maw-plugin\/(?!__tests__\/)/, /\/fixtures\//, /^scripts\/codemod-aliases\.ts$/];
+const SKIP = [/^tools\/maw-plugin-arra\//, /^tools\/maw-plugin\/(?!__tests__\/)/, /\/fixtures\//, /^scripts\/codemod-aliases\.ts$/, /^tests\/build\/import-aliases\.test\.ts$/];
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const SPEC = /(\bfrom\s*|\bimport\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bmock\.module\s*\(\s*)(['"])(\.{1,2}\/[^'"\n]*)\2/g;
 
