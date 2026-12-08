@@ -21,6 +21,7 @@ import { Memory } from './pages/Memory';
 import { Plugins } from './pages/Plugins';
 import { PluginDetail } from './pages/plugins/PluginDetail';
 import { pluginRoutes } from './plugins/pages';
+import { PluginPage } from './plugins/PluginPage';
 import { MenuEditor } from './pages/MenuEditor';
 import { Debug } from './pages/Debug';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -154,6 +155,8 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
           <Route path="audit" element={<RequireAuth><AuditPage /></RequireAuth>} />
+          {/* A page an installed plugin declares at a path of its own (plugin.json pages[].path), found in the catalog. */}
+          <Route path="*" element={<RequireAuth><PluginPage /></RequireAuth>} />
         </Routes>
       </AuthProvider>
     </BackendGate>

@@ -8,6 +8,11 @@ import { loadSections } from '@ui-oracle/shared-ui';
 import { API_BASE } from '../api/oracle';
 
 export type Tier = 'core' | 'standard' | 'extra';
+/** scene: Three.js scene (PluginScene). dom: a module drawing into a plain box. react: a prebuilt bundle (PluginBundle). */
+export type PageKind = 'scene' | 'dom' | 'react';
+export interface PageChain { path: string; kind: PageKind; css?: string; modules: Array<{ plugin: string; url: string }> }
+/** A backend older than the page kinds sends none: those pages are scenes, as they always were. */
+export const pageKind = (chain: PageChain): PageKind => chain.kind ?? 'scene';
 export interface ConfigField { type: 'number' | 'string' | 'boolean'; default?: unknown; value: unknown; description?: string; minimum?: number; maximum?: number; enum?: unknown[] }
 export interface CatalogPlugin {
   name: string;
@@ -20,9 +25,9 @@ export interface CatalogPlugin {
   extensions?: string[];
   api?: string[];
   hooks?: string[];
-  pages?: Array<{ path: string; react?: string; mjs?: string }>;
+  pages?: Array<{ path: string; react?: string; mjs?: string; bundle?: string; css?: string; kind?: 'dom' }>;
   menu?: Array<{ section?: string; label: string; path: string; hidden?: boolean }>;
-  pageChains: Array<{ path: string; modules: Array<{ plugin: string; url: string }> }>;
+  pageChains: PageChain[];
   config: Record<string, ConfigField>;
   source: 'builtin' | 'installed' | 'builtin+installed';
   version?: string;

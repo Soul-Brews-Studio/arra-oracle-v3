@@ -5,7 +5,73 @@ as office-8bit), gets arra's data in, and can reach back out to configure Studio
 contract. Code: `frontend/src/plugins/host.ts` (SDK), `frontend/src/plugins/SceneBar.tsx` (title row),
 `frontend/src/components/PluginScene.tsx` (mount), `src/routes/plugins/ui-file.ts` (files).
 
-## The page Studio gives a plugin
+## Three page types
+
+| type | `pages[]` | what it is | where it can sit |
+|---|---|---|---|
+| A, scene | `{ path, mjs }` | an `.mjs` that draws into a Three.js scene (`ctx.scene`, `ctx.THREE`) | `/map?view=<id>`, `/canvas?plugin=<id>`, or its own path |
+| A, DOM | `{ path, mjs, "kind": "dom" }` | an `.mjs` that draws into a plain box: no scene, no WebGL renderer | its own path, `/map?view=<id>` |
+| B, bundle | `{ path, bundle, css? }` | a prebuilt ESM React page; React, the router and the shared UI come from the Studio | its own path, `/map?view=<id>` |
+
+Use A for small or visual pages (under about 300 lines, no shared components), B for data-and-forms pages that
+already exist as React: it builds from the same source and keeps the component tests. "Its own path" is any
+path the Studio has no page for (`/forum`, `/fixture`, `/sessions/:id`): the generic route (`App.tsx` `*`,
+`frontend/src/plugins/PluginPage.tsx`) finds the page in the catalog's `pageChains` (same `:param` matcher as
+`src/plugins/runtime-routes.ts`), puts it behind the plugin's gate and the same sign-in as built-in pages, and
+mounts it under the header. A menu entry with that path (`menu` in `plugin.json`) is a tab like any other. A plugin
+that is off shows the "plugin is off" card; a path no plugin has shows a card linking `/plugins/available`.
+
+## Page type B: a prebuilt bundle
+
+```json
+{
+  "name": "forum", "entry": "./index.ts", "tier": "extra",
+  "pages": [{ "path": "/forum", "bundle": "forum.page.mjs", "css": "forum.page.css" }],
+  "menu": [{ "section": "workspace", "label": "Forum", "path": "/forum" }]
+}
+```
+
+The bundle's default export is `{ name, Page }` or `{ name, mount(el, ctx) }`:
+
+- `Page` is a React component the Studio renders in its own tree, with props `{ host, options, params }`
+  (`params` are the `:params` of the path). The router, base path and sign-in context reach it, so `AppLink`,
+  `useBase`, `useLocation` and `useNavigate` work. It draws its own `PageShell` and `PageHeader`, as built-in pages do.
+  This is the form to use. The fixture plugin (`tests/fixtures/plugin-react-page/`) is the worked example.
+- `mount(el, ctx)` returns `{ dispose }` and draws into a box under the page title (`ctx = { el, host, options,
+  params, api }`; `host.title()` sets the title). For a DOM module, or React in a root of its own (a second root
+  has no router context: go through `ctx.host.navigate`).
+
+**Host modules.** The bundle is built with `react`, `react-dom/client`, `react/jsx-runtime`, `react-router-dom` and
+`@arra/ui` external. `frontend/index.html` has an import map that sends each to a shim in
+`frontend/public/plugin-host/`, and the shim re-exports the Studio's own instance
+(`frontend/src/plugins/host-modules.ts` sets `globalThis.__arraHost`). So the page holds one React, and hooks and
+router context work. A bundle that inlines its own React or router breaks silently (hooks throw "Invalid hook call").
+`@arra/ui` is exactly: `AppLink EmptyState PageHeader PageShell PillRow Segmented UI pillClass useBase useNavTo`
+(`frontend/shared-ui/src/plugin-ui.ts`; a test fails when the list changes). Data goes through `host`
+(`host.fetchJson`, `host.api`), never `../api/oracle`. After a lent module gains or loses an export run
+`bun frontend/scripts/plugin-host-shims.ts`; a test fails while the shims on disk are stale.
+
+`react-router-dom` is lent as a short list, not the package (the whole package would add 168 kB to the Studio bundle):
+`Link NavLink Navigate Outlet useHref useLinkClickHandler useLocation useMatch useNavigate useParams useResolvedPath
+useSearchParams`.
+
+**Build.** Any bundler; mark the five specifiers external and output ESM:
+
+```
+bun build page.tsx --format=esm --target=browser --minify --outfile=forum.page.mjs \
+  --external react --external react-dom/client --external react/jsx-runtime \
+  --external react-router-dom --external @arra/ui
+```
+
+**Styles.** The Studio's CSS holds only the utility classes its own sources use, so a class used only by a bundle is
+not in it. A bundle ships its own CSS (`css` in `pages[]`) with scoped class names, or utilities built by Tailwind
+from the plugin's own sources with the Studio's `@theme` tokens (`frontend/src/index.css`); the Studio links it while
+the page is mounted and removes it on unmount. The fixture's `fixture.page.css` is the plain-CSS form.
+
+**Served** by `GET /api/plugins/:name/ui/:file`, like `.mjs` pages: only files `pages[].mjs|bundle|css` or `ui[]`
+name, only while the plugin is on.
+
+## The page Studio gives a plugin (scenes)
 
 ```
 ┌ header: brand · sections ────────────────────────────────────────────────┐

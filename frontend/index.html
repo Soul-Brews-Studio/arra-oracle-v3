@@ -5,6 +5,19 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23101020'/><text x='50' y='72' font-size='62' font-family='system-ui' font-weight='700' fill='%23a78bfa' text-anchor='middle'>A</text></svg>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ARRA Oracle 🔮</title>
+    <!-- Page bundles of plugins (docs/design/plugin-sdk.md, type B) leave these external and get the Studio's own copies
+         through the shims in public/plugin-host/ (src/plugins/host-modules.ts). Must stay before any module script. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "/plugin-host/react.mjs",
+          "react-dom/client": "/plugin-host/react-dom-client.mjs",
+          "react/jsx-runtime": "/plugin-host/jsx-runtime.mjs",
+          "react-router-dom": "/plugin-host/router.mjs",
+          "@arra/ui": "/plugin-host/ui.mjs"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
