@@ -22,6 +22,12 @@ function warnUnknown(key: string, sourceFile: string): void {
 /** Test hook: forget which unknown keys were already warned about. */
 export function resetTierWarnings(): void { warned.clear(); }
 
+/**
+ * A mined copy of another repo (`ψ/learn/<owner>/<repo>/origin/...`, also nested inside another vault's path).
+ * Its folders are THAT repo's folders: another oracle's ψ/memory/resonance is not ours. Folder rules skip it.
+ */
+export const isMinedCopy = (sourceFile: string) => sourceFile.startsWith('ψ/learn/') || sourceFile.includes('/ψ/learn/');
+
 /** How specific a glob is: its literal characters. `ψ/inbox/handoff/**` beats `ψ/inbox/**`. */
 const specificity = (glob: string) => glob.replace(/[*?]/g, '').length;
 
@@ -29,7 +35,8 @@ const specificity = (glob: string) => glob.replace(/[*?]/g, '').length;
  * Which tier a note belongs to. First match wins:
  * 0. `overrides[source_file]` (a move that could not touch the file)
  * 1. frontmatter `tier:` if the key is in the list (unknown key -> learning, one warning)
- * 2. a folder rule (`from` globs) of an ENABLED tier; when several match, the most specific glob wins, then ladder order
+ * 2. a folder rule (`from` globs) of an ENABLED tier; when several match, the most specific glob wins, then ladder order.
+ *    Never for a mined copy under ψ/learn/ (isMinedCopy): those folders belong to the repo that was copied.
  * 3. the old type: principle -> principle, retro -> retro (when that tier exists and is enabled)
  * 4. learning
  * Steps 2-4 never fill a tier that is switched off. Steps 0-1 do: a note that names a tier lands there, and stays
@@ -51,7 +58,7 @@ export function resolveTier(input: TierInput, tiers: readonly Tier[], overrides:
 
   const ladder = [...tiers].filter((t) => t.enabled).sort((a, b) => a.order - b.order);
   let best: { key: string; score: number } | null = null;
-  for (const tier of ladder) {
+  for (const tier of isMinedCopy(input.sourceFile) ? [] : ladder) {
     for (const glob of tier.from) {
       if (!matchesGlob(input.sourceFile, glob)) continue;
       const score = specificity(glob);

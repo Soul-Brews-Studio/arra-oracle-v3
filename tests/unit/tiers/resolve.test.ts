@@ -82,3 +82,16 @@ test('globs: ** crosses folders, * stays in one, matches from any path segment, 
   expect(matchesGlob('ψ/inbox/a.md', 'ψ/inbox/*')).toBe(true);
   expect(matchesGlob('ψ/notes/aXmd', 'ψ/notes/a.md')).toBe(false);
 });
+
+test('a mined copy under ψ/learn/ never takes a folder rule: another oracle\'s resonance or dream stays learning', () => {
+  const tiers = defaultTiers();
+  const mirrored = [
+    'github.com/x/mawui-oracle/ψ/learn/o/maw-mycelium/origin/agents/m5/ψ/memory/resonance/awaken.md',
+    'ψ/learn/o/r/origin/ψ/writing/dreams/2026-05-15_dream.md',
+  ];
+  for (const sourceFile of mirrored) expect(resolveTier({ sourceFile, type: 'learning' }, tiers)).toBe('learning');
+  // the oracle's own folders still match
+  expect(resolveTier({ sourceFile: 'ψ/memory/resonance/me.md', type: 'learning' }, tiers)).toBe('resonance');
+  // a mirrored note that names its tier keeps it (step 1 beats the guard)
+  expect(resolveTier({ sourceFile: mirrored[0], type: 'learning', frontmatterTier: 'dream' }, tiers)).toBe('dream');
+});
