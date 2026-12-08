@@ -30,7 +30,8 @@ Superseded sits in History behind a third tab row. That is why the tier is a fir
 ## Decisions
 
 **Default tiers, in ladder order** — `resonance` (Resonance: who the oracle is, folder `ψ/memory/resonance/**`,
-search boost, never fades), `learning` (default: read once or lived many times), `retro`, `dream` (guesses, search
+search boost, never fades), `principle` (Principle: rules we live by, written on purpose, folder
+`ψ/memory/principles/**`, boost, never fades), `learning` (default: read once or lived many times), `retro`, `dream` (guesses, search
 only when asked), `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`),
 which is not a tier: a superseded note keeps its tier. Users add their own tiers in the editor.
 
@@ -49,7 +50,7 @@ cannot be renamed, deleted, or made searchable. API: `views: { superseded: { ena
 for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
 
 **Where a note's tier comes from, first match wins** — `tier:` frontmatter (if the key is in the list) → folder rule
-of a tier (`from` globs) → old type map (`principle`→resonance, `pattern`→learning, `retro`→retro, rest→learning) →
+of a tier (`from` globs) → old type map (`principle`→principle — but the resonance folder rule runs first, `pattern`→learning, `retro`→retro, rest→learning) →
 `learning`. An unknown `tier:` key lands in `learning` and logs one warning. Consequence: renaming a tier's key sends its
 notes back to learning — the editor therefore makes the key read-only once created.
 
@@ -87,3 +88,5 @@ Lenses: /oracle-prism --preset design (User, Maintainer, Breaker, Simplifier, In
 
 **Bible became Resonance** (Nat, 2026-12-08: split into Principle + Resonance, then "remove Principle"). Measured:
 all 7,938 `type=principle` rows are resonance files, so old type `principle` maps to `resonance`.
+**Principle is back, after Resonance** (Nat, 2026-12-08). Every live `type=principle` row sits under
+`ψ/memory/resonance`, so the folder rule sends all 7,938 to Resonance and Principle starts at 0.
