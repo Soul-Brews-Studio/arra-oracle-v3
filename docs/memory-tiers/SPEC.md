@@ -104,3 +104,10 @@ Lenses: /oracle-prism --preset design (User, Maintainer, Breaker, Simplifier, In
 all 7,938 `type=principle` rows are resonance files (superseded by the next paragraph).
 **Principle is back, after Resonance** (Nat, 2026-12-08). Every live `type=principle` row sits under
 `ψ/memory/resonance`, so the folder rule sends all 7,938 to Resonance and Principle starts at 0.
+
+**History dissolves** (Nat, 2026-12-08). Header: Overview · Search · Memory · Plugins · Settings. Superseded and
+Evolution become the Memory › Superseded tab (both pages read `/api/supersede` today: one page over one dataset);
+Handoff becomes the Handoff tier (off by default; `/handoff` shows the switched-off card until it is on); Traces moves
+to Search › Traces. Old URLs redirect. The Memory page keeps everything Learn did: New note (with tier), Edit, and
+Archive in place of Soft-delete, with Restore on the Archive tab. Paper: S1 New note, S2 Superseded, S3 Archive,
+S4 empty / off / loading, T5 the History map.
