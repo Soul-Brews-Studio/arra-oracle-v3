@@ -39,6 +39,8 @@ on a fresh DB the tables already exist because core's old migrations are never e
 `arra-fleet-log` (#3147) adopts `fleet_messages` and `fleet_ingest_cursor` the same way: both were empty on the live DB, so
 only the ledger table and the two owner rows are new. It reads and writes them through `ctx.host.db` and the tenant through
 `ctx.host.tenant`; core has no schema entry, no route and no import of them any more.
+`arra-export` (#3146) adopts `export_jobs` the same way (reads through `ctx.host.db`, writes it under `host.write: ["db"]`); core keeps
+its drizzle schema entry because the backup introspection lists every drizzle table, and has no route or import of it.
 
 ## Two processes
 
