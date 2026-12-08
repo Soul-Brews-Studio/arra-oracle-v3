@@ -10,6 +10,7 @@ import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact
 import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
 import { handleSearch } from '@/server/handlers.ts';
+import { logSearch } from '@/server/logging.ts';
 import { asOfResponse } from './asof.ts';
 import { SearchQuery } from './model.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
@@ -79,7 +80,14 @@ export default route('GET /api/search', (app, path) => app.get(path,
 
     try {
       const augmentedQ = augmentQueryWithAcronyms(sanitizedQ);
+      const started = Date.now();
       const tenantResult = handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value);
+      // The tenant branch answers every MCP search (the proxy sends X-Oracle-Tenant) and used to skip search_log:
+      // 56 rows in four months against 872 document_access rows (docs/memory-observability/SPEC.md).
+      if (tenantResult) {
+        logSearch(sanitizedQ, type, 'fts', tenantResult.total, Date.now() - started,
+          tenantResult.results as unknown as Parameters<typeof logSearch>[5], project ?? undefined);
+      }
       const result = tenantResult ?? await handleSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, project, cwd, model);
       const pool = result.results as unknown as Array<{ id?: string; score?: number }>;
       const inSpace = space ? filterBySpace(sqlite, pool, space) : pool;
