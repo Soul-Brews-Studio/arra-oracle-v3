@@ -10,6 +10,7 @@
 export interface MovedFeature { repo: string; paths: string[]; tools?: string[] }
 
 export const MOVED: Record<string, MovedFeature> = {
+  'arra-federation': { repo: 'Soul-Brews-Studio/arra-federation', paths: ['/api/federation/status', '/api/federation/capabilities', '/api/federation/mesh/nodes'] },
 };
 
 export const MOVED_INSTALL = 'POST /api/plugins/install {"source":"<repo>","enable":true}, or the Studio Plugins page, Available tab';
