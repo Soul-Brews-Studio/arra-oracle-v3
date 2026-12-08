@@ -202,3 +202,35 @@ When writing fixture tests, call `loadUnifiedPlugins({ dirs: [fixtureDir] })` so
 user-installed plugins do not affect results. API route surfaces are mounted when
 the Elysia app is composed; restart the server after adding new routes. MCP tool
 metadata can be refreshed by `runtime.reload()` in tests and hot-reload paths.
+
+## Private and multiple indexes
+
+`arra plugin search`, `GET /api/plugins/available` and the Studio Available tab list plugins from static
+`index.json` files (`{ "version": 1, "plugins": [{ "name", "repo", "provides", "description" }] }`). There can be
+several, and one can be private. Sources, first match wins:
+
+1. `ORACLE_PLUGIN_INDEX`: one URL or a comma/space separated list. Those and nothing else.
+2. `<oracle data dir>/plugin-indexes.json`: `includeDefault` (default true) appends the public index last.
+3. The public index alone.
+
+```json
+{
+  "indexes": [{ "name": "fleet", "url": "https://raw.githubusercontent.com/acme/plugins/main/index.json", "tokenEnv": "ARRA_FLEET_INDEX_TOKEN" }],
+  "includeDefault": true
+}
+```
+
+- **Manage without editing the file:** `arra plugin index list | add <name> <url> [--token-env VAR] | rm <name> |
+  default on|off`, the MCP tool `oracle_plugin_index`, `GET/POST /api/plugins/indexes`, `DELETE
+  /api/plugins/indexes/:name`, `PUT /api/plugins/indexes/default`, or the Available tab. While
+  `ORACLE_PLUGIN_INDEX` is set these answer 409: the variable wins.
+- **Private:** `tokenEnv` names an environment variable; its value goes out as `Authorization: Bearer <token>` to that
+  index only, never to another source, and never across a redirect to another host. The file, the cache, logs and
+  answers hold the variable's name at most, never the token, and the API refuses a body with a `token` field. A
+  private raw GitHub file (`https://raw.githubusercontent.com/<owner>/<repo>/<branch>/index.json`) accepts a token
+  with read access to the repo. If the variable is unset the index is fetched without it and a warning names it.
+- **Merge:** the first source to list a name wins; every row has `index: <name>` (`arra plugin search --index <name>`,
+  `?index=<name>`). `indexes` in the answer says how each fared (`from`) and how many it `count`ed; `listed` is the
+  distinct plugins listed before installed ones are hidden, so "all installed" is not mistaken for "empty".
+- **A source that is down** never hides another's entries: it is empty (or its last copy, `from: "stale"`) plus a warning.
+  Each source is cached for an hour, keyed by URL, in `plugin-index-cache.json`.

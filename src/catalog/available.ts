@@ -10,6 +10,9 @@
  * copy answers, and when there is none that source is empty with a warning. One source failing never hides another's
  * entries, and nothing here throws to a caller.
  *
+ * A private source (a `tokenEnv` in plugin-indexes.json) gets its token as a bearer header, to its own origin only (index-fetch.ts).
+ * The index files can be managed over HTTP, MCP and the CLI (index-config.ts). Warnings carry `[name]` when there are several sources.
+ *
  * Merge: sources in order; the first source to list a plugin name wins, and each row carries `index: <source name>`.
  * Installed and built-in plugins are hidden. The answer also says, per index, how many entries it listed (`indexes`)
  * and how many distinct plugins were listed in all (`listed`), so "all installed" differs from "empty" and "down".
