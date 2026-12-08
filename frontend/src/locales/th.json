@@ -306,5 +306,9 @@
   "tiers.resort.applied": "เสร็จแล้ว: ย้าย {count} โน้ต",
   "tiers.resort.dismiss": "ไว้ก่อน",
   "tiers.resort.wouldMove": "จะย้าย:",
-  "tiers.sortRelevance": "เรียง: ความเกี่ยวข้อง"
+  "tiers.sortRelevance": "เรียง: ความเกี่ยวข้อง",
+  "tiers.agentsOnly": "เอเจนต์เป็นผู้เขียน",
+  "tiers.allowNew": "เปิดให้โน้ตใหม่",
+  "tiers.editor.colAgents": "เฉพาะเอเจนต์",
+  "tiers.editor.agentsOnly": "{tier}: เฉพาะเอเจนต์ที่เขียนที่นี่"
 }

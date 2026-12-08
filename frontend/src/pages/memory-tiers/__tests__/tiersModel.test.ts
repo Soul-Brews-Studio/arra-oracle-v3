@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Tier, TierDoc } from '../../../api/tiers';
-import { afterMove, countOf, dayOf, isOff, mainTabs, mergeDocs, moveTargets, quietTabs, resolveTier, restoreTarget, effectiveSort, sortOptions, tierHref } from '../tiersModel';
+import { afterMove, countOf, dayOf, isOff, isWritable, newNoteTarget, mainTabs, mergeDocs, moveTargets, quietTabs, resolveTier, restoreTarget, effectiveSort, sortOptions, tierHref } from '../tiersModel';
 
 const tier = (key: string, order: number, over: Partial<Tier> = {}): Tier => ({ key, label: key.toUpperCase(), color: '#fff', order, enabled: true, search: 'normal', fade: 'normal', from: [], ...over });
 // The defaults (Nat 2026-12-08): five on, Archive locked, Bible / Experience / Religion shipped off.
@@ -59,6 +59,22 @@ describe('moving', () => {
   test('in Superseded a moved card stays and only its tier changes', () => {
     const list = [doc('a.md', 1)];
     expect(afterMove(list, 'a.md', 'resonance', 'superseded')[0].tier).toBe('resonance');
+  });
+});
+
+describe('agents-only tiers (Nat 2026-12-08)', () => {
+  const tiers = [tier('resonance', 1), tier('learning', 2, { agents_only: true }), tier('retro', 3), tier('dream', 4, { agents_only: true }), tier('bible', 5, { enabled: false }), tier('archive', 6, { locked: true })];
+  test('people may write on a tier that is on, not locked and not agents-only', () => {
+    expect(tiers.filter(isWritable).map((t) => t.key)).toEqual(['resonance', 'retro']);
+    expect(isWritable(tier('x', 1))).toBe(true);
+    expect(isWritable(tier('x', 1, { agents_only: false }))).toBe(true);
+  });
+  test('New note opens on this tab if people may write there, else the first tier where they may, else nowhere', () => {
+    expect(newNoteTarget(tiers, 'retro')).toBe('retro');
+    expect(newNoteTarget(tiers, 'learning')).toBe('resonance');
+    expect(newNoteTarget(tiers, 'archive')).toBe('resonance');
+    expect(newNoteTarget(tiers, 'superseded')).toBe('resonance');
+    expect(newNoteTarget(tiers.filter((t) => !isWritable(t)), 'learning')).toBeNull();
   });
 });
 

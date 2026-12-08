@@ -111,3 +111,16 @@ describe('re-sort offer (Nat 2026-12-08)', () => {
     expect(moveLines([], {})).toEqual([]);
   });
 });
+
+describe('agents only', () => {
+  test('a new tier is open to people; the switch is part of what a save sends and what makes the editor dirty', () => {
+    expect(newRow(editable()).tier.agents_only).toBe(false);
+    const flipped = patchRow(editable(), 'learning', { agents_only: true });
+    expect(toPayload(flipped, locked).find((t) => t.key === 'learning')?.agents_only).toBe(true);
+    expect(isDirty(flipped, locked, true, saved)).toBe(true);
+  });
+  test('turning it on or off does not offer a re-sort (it changes who writes, not where a note sorts)', () => {
+    const after: TiersPayload = { ...saved, tiers: savedTiers.map((x) => (x.key === 'learning' ? { ...x, agents_only: true } : x)) };
+    expect(needsResort(saved, after)).toBe(false);
+  });
+});

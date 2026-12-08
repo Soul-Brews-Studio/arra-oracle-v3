@@ -75,6 +75,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
       onSearch: (search) => edit((list) => patchRow(list, row.id, { search })),
       onFade: (fade) => edit((list) => patchRow(list, row.id, { fade })),
       onFrom: (from) => edit((list) => patchRow(list, row.id, { from })),
+      onAgentsOnly: (agents_only) => edit((list) => patchRow(list, row.id, { agents_only })),
       onEnabled: (enabled) => edit((list) => setEnabled(list, row.id, enabled)),
       onDelete: () => void remove(row),
       onNudge: (by) => edit((list) => nudge(list, row.id, by)),
@@ -105,7 +106,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
       {state === 'loading' ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
         <>
           <div aria-hidden="true" className={`mb-2 grid ${COLS} gap-x-3 px-3.5 font-mono text-[11px] uppercase tracking-wider text-text-muted`}>
-            <span /><span /><span>{t('tiers.editor.colName')}</span><span>{t('tiers.editor.colKey')}</span><span>{t('tiers.editor.colSearch')}</span><span>{t('tiers.editor.colFade')}</span><span>{t('tiers.editor.colFrom')}</span><span className="text-right">{t('tiers.editor.colOn')}</span><span />
+            <span /><span /><span>{t('tiers.editor.colName')}</span><span>{t('tiers.editor.colKey')}</span><span>{t('tiers.editor.colSearch')}</span><span>{t('tiers.editor.colFade')}</span><span>{t('tiers.editor.colFrom')}</span><span className="text-center">{t('tiers.editor.colAgents')}</span><span className="text-right">{t('tiers.editor.colOn')}</span><span />
           </div>
           <ul className="grid gap-2">{rows.filter((row) => row.tier.enabled).map(renderRow)}</ul>
           {rows.some((row) => !row.tier.enabled) && (

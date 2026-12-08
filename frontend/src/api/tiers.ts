@@ -16,6 +16,8 @@ export interface Tier {
   fade: TierFade;
   from: string[];
   locked?: boolean;
+  /** Only agents write here (default true for learning and dream): the Studio offers no New note on it. Missing means false. */
+  agents_only?: boolean;
 }
 
 /** Superseded is a view, not a tier: it has a switch (its tab only; its notes are out of default search either way). */

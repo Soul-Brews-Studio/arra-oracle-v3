@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { UI, useT } from '@ui-oracle/shared-ui';
 import type { LearnClient } from '../../api/learn';
 import type { Tier } from '../../api/tiers';
+import { isWritable } from './tiersModel';
 import { emptyLearnForm, formFromEntry, notePayload, patternFromForm, type LearnFormState } from '../learn/learnModel';
 
 interface Props {
@@ -53,7 +54,8 @@ export function NotePanel({ client, tiers, tier, editId, onSaved, onClose }: Pro
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); setState('ready'); }
   }
 
-  const on = tiers.filter((candidate) => candidate.enabled);
+  // Only tiers people may write on; editing a note that sits on an agents-only tier keeps that tier in the list.
+  const on = tiers.filter((candidate) => isWritable(candidate) || (editId !== null && candidate.key === tier));
   const color = tiers.find((candidate) => candidate.key === chosen)?.color ?? '#8C8C8C';
   const disabled = state !== 'ready' || !patternFromForm(form);
   return (

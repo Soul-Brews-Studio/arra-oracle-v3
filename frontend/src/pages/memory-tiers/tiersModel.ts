@@ -46,6 +46,19 @@ export function countOf(key: string, counts: TierCounts | null): number | null {
   return key === SUPERSEDED ? counts.superseded : counts.counts[key] ?? 0;
 }
 
+/** A shelf people may write on from the Studio: on, not locked, not agents-only. */
+export const isWritable = (tier: Tier): boolean => tier.enabled && !tier.locked && !tier.agents_only;
+
+/**
+ * Where "New note" opens (/learn?new): the tab you are on if people may write there, else the first tier in the ladder where
+ * they may, else null (then the page shows the "Written by agents" note instead of a panel).
+ */
+export function newNoteTarget(tiers: Tier[], view: string): string | null {
+  const here = tiers.find((tier) => tier.key === view);
+  if (here && isWritable(here)) return here.key;
+  return inLadder(tiers).find(isWritable)?.key ?? null;
+}
+
 /** Where a card can move: every tier that is on plus the locked ones (Archive, even with its tab off), ladder order, the current one marked. */
 export function moveTargets(tiers: Tier[], here: string): Array<{ tier: Tier; here: boolean }> {
   return inLadder(tiers).filter((tier) => tier.enabled || tier.locked).map((tier) => ({ tier, here: tier.key === here }));

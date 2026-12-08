@@ -312,5 +312,9 @@
   "tiers.resort.applied": "Done: {count} notes moved.",
   "tiers.resort.dismiss": "Not now",
   "tiers.resort.wouldMove": "Would move:",
-  "tiers.sortRelevance": "Sort: relevance"
+  "tiers.sortRelevance": "Sort: relevance",
+  "tiers.agentsOnly": "Written by agents",
+  "tiers.allowNew": "allow New note",
+  "tiers.editor.colAgents": "Agents only",
+  "tiers.editor.agentsOnly": "{tier}: only agents write here"
 }

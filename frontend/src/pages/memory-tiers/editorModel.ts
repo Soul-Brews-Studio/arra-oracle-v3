@@ -31,7 +31,7 @@ export function newRow(rows: Row[]): Row {
   let n = rows.length + 1;
   const keys = new Set(rows.map((row) => row.tier.key));
   while (keys.has(`tier-${n}`)) n += 1;
-  const tier: Tier = { key: `tier-${n}`, label: '', color: PALETTE[rows.length % PALETTE.length], order: rows.length + 1, enabled: true, search: 'normal', fade: 'normal', from: [] };
+  const tier: Tier = { key: `tier-${n}`, label: '', color: PALETTE[rows.length % PALETTE.length], order: rows.length + 1, enabled: true, search: 'normal', fade: 'normal', from: [], agents_only: false };
   return { id: `new-${Date.now()}-${n}`, saved: false, tier };
 }
 

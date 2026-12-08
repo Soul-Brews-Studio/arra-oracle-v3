@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { UI, useT } from '@ui-oracle/shared-ui';
 import { learnClient, type LearnClient } from '../../api/learn';
 import { announceTiersChanged, type Tier, type TierCounts, type TierDoc, type TiersClient } from '../../api/tiers';
@@ -20,7 +20,9 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
   const [note, setNote] = useState('');
   const [sort, setSort] = useState<DocSort>('newest');
   const [moving, setMoving] = useState('');
-  const plain = view !== SUPERSEDED && view !== ARCHIVE; // a shelf you write on; Archive and Superseded only hold notes
+  const tier = tiers.find((candidate) => candidate.key === view);
+  const shelf = view !== SUPERSEDED && view !== ARCHIVE; // Archive and Superseded only hold notes
+  const plain = shelf && !tier?.agents_only; // a shelf people may write on from here
   const [params, setParams] = useSearchParams();
   // /learn redirects to ?tier=learning&new=1: the panel opens at once, and the flag is dropped so a reload does not reopen it.
   const [panel, setPanel] = useState<{ editId: string | null } | null>(plain && params.get('new') === '1' ? { editId: null } : null);
@@ -40,7 +42,6 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
   }, [typed]);
 
   const sortLabel = (key: DocSort) => (key === 'newest' ? t('tiers.sortNewest') : key === 'oldest' ? t('tiers.sortOldest') : key === 'title' ? t('tiers.sortTitle') : t('tiers.sortRelevance'));
-  const tier = tiers.find((candidate) => candidate.key === view);
   const title = view === SUPERSEDED ? t('tiers.superseded') : tier?.label ?? view;
   const count = countOf(view, counts) ?? total;
 
@@ -73,6 +74,11 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
           {sortOptions(q !== '').map((key) => <option key={key} value={key}>{sortLabel(key)}</option>)}
         </select>
         {plain && <button type="button" className={`${UI.btnPrimary} cursor-pointer`} onClick={() => setPanel({ editId: null })}>{t('tiers.newNote')}</button>}
+        {shelf && tier?.agents_only && (
+          <span className="rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-text-secondary">
+            {t('tiers.agentsOnly')} · <Link to="/settings/tiers" className="text-accent hover:underline">{t('tiers.allowNew')}</Link>
+          </span>
+        )}
       </TierHeader>
       <p aria-live="polite" className={note ? 'mb-4 rounded-lg border border-border bg-bg-card px-4 py-2.5 font-mono text-xs text-text-secondary' : 'sr-only'}>{note}</p>
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
@@ -95,7 +101,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
         </div>
       )}
       {panel && (
-        <NotePanel client={learn} tiers={tiers} tier={plain ? view : 'learning'} editId={panel.editId} onClose={() => setPanel(null)}
+        <NotePanel client={learn} tiers={tiers} tier={shelf ? view : 'learning'} editId={panel.editId} onClose={() => setPanel(null)}
           onSaved={() => { setPanel(null); reload(); announceTiersChanged(); }} />
       )}
     </>
