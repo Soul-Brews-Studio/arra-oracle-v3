@@ -1,4 +1,5 @@
 import type { UnifiedMcpToolManifest } from '../plugins/unified-manifest.ts';
+import { setReservedMcpToolNames } from '../plugins/reserved-tools.ts';
 import { ALWAYS_ON_TOOLS } from '../config/tool-groups.ts';
 import { GUIDE_TOOL_NAME, guideToolDefinition, guideToolResponse } from '../mcp/guide.ts';
 import type { ToolContext, ToolResponse } from './types.ts';
@@ -99,6 +100,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
 ];
 
 export const mcpToolByName = new Map(mcpTools.map((tool) => [tool.name, tool]));
+setReservedMcpToolNames(mcpToolByName.keys()); // the loader keeps a plugin off these names (#3157)
 
 export function toMcpToolDefinition(tool: RuntimeMcpToolManifest) {
   return { name: tool.name, description: tool.description, inputSchema: tool.inputSchema };

@@ -23,6 +23,7 @@ import { pluginMcpToolsFrom } from './plugin-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
 import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
+import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts';
 import { movedTool, movedToolMessage } from '@/catalog/moved.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
@@ -48,12 +49,12 @@ export class OracleMCPServer {
   private readonly unifiedRuntime: McpPluginRuntime;
   private readonly embeddedDeps?: EmbeddedDeps | Promise<EmbeddedDeps>;
   private readonly watchToolGroups: typeof watchToolGroupConfig;
-  private readonly toolAllowlist: ReadonlySet<string> | null;
+  private readonly remote: RemoteMcpPolicy | null;
   constructor(options: OracleMCPServerOptions = {}) {
     this.readOnly = options.readOnly ?? false;
     this.embeddedDeps = options.embeddedDeps;
     this.watchToolGroups = options.watchToolGroups ?? watchToolGroupConfig;
-    this.toolAllowlist = options.toolAllowlist ? new Set(options.toolAllowlist) : null;
+    this.remote = options.remote ?? null;
     if (this.readOnly) console.error('[Oracle] Running in READ-ONLY mode');
     this.oracleApiBase = resolveOracleApiBase();
     console.error(this.oracleApiBase
@@ -155,7 +156,7 @@ export class OracleMCPServer {
 
   private async toolRegistry(): Promise<Map<string, RuntimeMcpToolManifest>> {
     const runtime = await this.unifiedRuntime.current();
-    const pluginTools = pluginMcpToolsFrom(runtime, new Set(mcpToolByName.keys()));
+    const pluginTools = pluginMcpToolsFrom(runtime, new Set(mcpToolByName.keys()), { maxTimeoutMs: this.remote?.pluginTimeoutCapMs });
     return new Map([...mcpTools, ...pluginTools].map((tool) => [tool.name, tool]));
   }
 
@@ -165,7 +166,7 @@ export class OracleMCPServer {
   }
 
   private isAllowed(tool: RuntimeMcpToolManifest): boolean {
-    return !this.toolAllowlist || this.toolAllowlist.has(tool.name);
+    return !this.remote || remoteListed(this.remote, tool, mcpToolByName.has(tool.name));
   }
 
   private async availableTools() {
@@ -199,16 +200,14 @@ export class OracleMCPServer {
         if (moved) return errorResponse(movedToolMessage(moved, toolName));
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
-      if (!this.isAllowed(tool)) return errorResponse(`Error: Unknown tool: ${toolName}`);
-      if (this.isDisabled(tool)) {
-        return errorResponse(`Error: Tool "${toolName}" is disabled by tool group config. Check ${ORACLE_DATA_DIR}/config.json or arra.config.json.`);
-      }
+      const given = request.params.arguments, rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};
+      const refused = this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs); // remote MCP: core allowlist, plugin opt-out, admin switch
+      if (refused) return errorResponse(refused);
+      if (this.isDisabled(tool)) return errorResponse(`Error: Tool "${toolName}" is disabled by tool group config. Check ${ORACLE_DATA_DIR}/config.json or arra.config.json.`);
       if (this.readOnly && tool.readOnly === false) {
         return errorResponse(`Error: Tool "${toolName}" is disabled in read-only mode. This Oracle instance is configured for read-only access.`);
       }
       try {
-        const given = request.params.arguments;
-        const rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};
         // Tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
         const tenantId = tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers));
         const args = stripMcpTenantArgs(rawArgs);

@@ -36,6 +36,15 @@ Consequence: `/mcp` and the Studio see the same plugins; a plugin switched off d
 REST map, which only knows core tools. A core tool must be remoteable; a plugin tool is allowed if the live registry lists
 it (refused/degraded plugins and `enabled:false` tools are already left out by `pluginMcpToolsFrom`).
 
+**Built (2026-12-08, #3157)** — `src/mcp/remote-policy.ts` holds the rules; `http-server.ts` passes `runtimeRef`; `emptyHttpPluginRuntime` is gone.
+Details that were decided while building:
+- `http-policy.ts` also filtered the `enabled_tools` whitelist against the REST map, which would have stripped a whitelisted plugin tool; it now drops only core names that are not remoteable.
+- Plugin admin: `oracle_plugin_install` / `uninstall` are hidden from `tools/list` and refused on call; `oracle_plugin_set` stays listed, and a call carrying `enabled`, `config` or `reset` is refused.
+- Rate limit: 300 POSTs per minute per bearer token (each JSON-RPC message is a POST), `ARRA_MCP_RATE_LIMIT_PER_MIN`, 0 = off; counted after the token is verified, with the counter of `src/middleware/rate-limiter.ts`.
+- Name clash: the loader skips the plugin tool, warns, and the plugin's status is `degraded` with the reason (core names come from `src/plugins/reserved-tools.ts`, filled by `src/tools/mcp-manifest.ts`).
+- A `/mcp` route built without a `runtimeRef` loads the plugin folders itself, like stdio; the server always passes its own.
+- Seen on the temp server: the moved-tool hint says "not installed" for a plugin that is installed but off (stdio too). Listed in TODO.md.
+
 **Everything else already applies on `/mcp`** — bearer auth before any session (`streamable.ts:25`), disabled tools,
 `readOnly` mode, tenant from args/header wrapped in `runWithTenant` (`server.ts:204-218`).
 Consequence: in `ORACLE_READ_ONLY` mode plugin tools that do not declare `readOnly:true` stay hidden; that is correct.
