@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./cache": "./src/cache/index.ts",
-    "./host": "./src/host.ts"
+    "./host": "./src/host.ts",
+    "./plugin-ui": "./src/plugin-ui.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0",

@@ -81,7 +81,15 @@ function pagesOf(raw: unknown): PluginPage[] {
     if (typeof page.path !== 'string' || !page.path.startsWith('/')) return [];
     const mjs = typeof page.mjs === 'string' && UI_FILE.test(page.mjs) ? page.mjs : undefined;
     const react = typeof page.react === 'string' ? page.react : undefined;
-    return mjs || react ? [{ path: page.path, ...(mjs ? { mjs } : {}), ...(react ? { react } : {}) }] : [];
+    const bundle = typeof page.bundle === 'string' && UI_FILE.test(page.bundle) && /\.m?js$/.test(page.bundle) ? page.bundle : undefined;
+    const css = bundle && typeof page.css === 'string' && UI_FILE.test(page.css) && page.css.endsWith('.css') ? page.css : undefined;
+    if (!mjs && !react && !bundle) return [];
+    return [{
+      path: page.path,
+      ...(mjs ? { mjs } : {}), ...(react ? { react } : {}),
+      ...(bundle ? { bundle } : {}), ...(css ? { css } : {}),
+      ...(mjs && !bundle && page.kind === 'dom' ? { kind: 'dom' as const } : {}),
+    }];
   });
 }
 

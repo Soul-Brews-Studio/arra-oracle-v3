@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { Map } from './Map';
 import { Planets } from './Planets';
 import { PluginScene } from '../components/PluginScene';
-import { pluginOptions, useCatalog } from '../plugins/catalog';
+import { pageKind, pluginOptions, useCatalog } from '../plugins/catalog';
 import { PluginOff } from '../plugins/PluginGate';
+import { PluginBundle } from '../plugins/PluginBundle';
 import { pluginView } from '../plugins/views';
 
 /**
@@ -46,6 +47,10 @@ export function Memory() {
   if (raw && !isViewId(raw) && !catalog) return <div className="px-4 py-12 text-center text-sm text-text-muted">Loading…</div>;
   if (added) {
     if (!added.plugin.enabled) return <div className="mx-auto max-w-2xl px-4 py-12"><PluginOff plugin={added.plugin} /></div>;
+    // A DOM or bundle page needs no WebGL renderer: it gets a plain scrolling box (kind comes from plugin.json).
+    if (pageKind(added.chain) !== 'scene') {
+      return <div className={`${SCENE_HEIGHT} w-full overflow-auto`}><PluginBundle plugin={added.plugin} chain={added.chain} shell={false} /></div>;
+    }
     return (
       <div className={`${SCENE_HEIGHT} w-full`}>
         <PluginScene plugin={added.plugin.name} modules={added.modules} options={pluginOptions(added.plugin)} bar={{ title: added.plugin.menu?.[0]?.label ?? added.plugin.name }} />
