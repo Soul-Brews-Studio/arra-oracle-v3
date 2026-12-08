@@ -21,7 +21,7 @@ describe('sdk range', () => {
 
   test('0.2.3 names what it added, so a plugin can ask host.sdk.has(...) and pin ^0.2.3', async () => {
     const { SDK_FEATURES } = await import('@/plugins/sdk/version.ts');
-    for (const feature of ['learnIdentity', 'rawBody', 'engineHeaders']) expect(SDK_FEATURES).toContain(feature);
+    for (const feature of ['learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById']) expect(SDK_FEATURES).toContain(feature);
     const dir = join(tmp, 'pin-023');
     pluginDir(dir, 'pin-023', { sdk: '^0.2.3', host: { needs: ['documents.learn'] }, ...tool('pin_023') }, run);
     expect((await loadUnifiedPlugins({ dirs: [dir], warn: () => {} })).pluginStatuses()).toEqual([{ name: 'pin-023', status: 'ok' }]);

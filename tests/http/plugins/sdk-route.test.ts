@@ -12,7 +12,7 @@ describe('GET /api/plugins/sdk', () => {
     expect(body.version).toBe('0.2.3');
     expect(body.version).toBe(SDK_VERSION);
     expect(body.features).toEqual([...SDK_FEATURES]);
-    expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders']));
+    expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById']));
   });
 
   test('is served by the app, ahead of GET /api/plugins/:name', async () => {

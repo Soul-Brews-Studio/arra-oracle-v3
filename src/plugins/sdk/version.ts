@@ -13,7 +13,7 @@
  * `documents.index` (#3145) was added at 0.2.0's number before this rule and is held under `^0.2.0` pins as it is.
  * 0.2.3 `documents.learn` takes `{ id, sourceFile, createdBy }` and writes under the active tenant (`learnIdentity`, #3142); an `apiRoutes[]`
  * entry may say `rawBody: true` and gets `ctx.rawBody` (`rawBody`, #3140 #3146); a plugin vector engine is sent `x-arra-collection` and
- * `x-arra-engine-config` on every request (`engineHeaders`, #3143). Core also listens to `hub:vault-changed` and `hub:knock` from a plugin named `hub`.
+ * `x-arra-engine-config` on every request (`engineHeaders`, #3143); `host.vector.connect()` stores have `queryById` (`vectorQueryById`, #3149). Core also listens to `hub:vault-changed` and `hub:knock` from a plugin named `hub`.
  */
 export const SDK_VERSION = '0.2.3';
 
@@ -33,7 +33,7 @@ export const NEEDS = [
 export const WRITES = ['db', 'menu', 'vector'] as const;
 
 /** Everything `host.sdk.has()` answers yes to, and what GET /api/plugins/sdk lists. */
-export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders'];
+export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById'];
 
 export type HostNeed = typeof NEEDS[number];
 export type HostWrite = typeof WRITES[number];

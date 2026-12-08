@@ -5,7 +5,7 @@
 export declare const SDK_VERSION: '0.2.3';
 export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage';
 export type HostWrite = 'db' | 'menu' | 'vector';
-export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage' | 'timeoutMs' | 'abortSignal' | 'vectorEngines' | 'learnIdentity' | 'rawBody' | 'engineHeaders'>;
+export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage' | 'timeoutMs' | 'abortSignal' | 'vectorEngines' | 'learnIdentity' | 'rawBody' | 'engineHeaders' | 'vectorQueryById'>;
 
 export type HostJson = null | boolean | number | string | HostJson[] | { [key: string]: HostJson };
 
@@ -75,6 +75,12 @@ export interface HostVectorHits { ids: string[]; documents: string[]; metadatas:
 /** One embedding collection, connected. Writing needs `host.write: ["vector"]`. */
 export interface HostVectorStore {
   query(query: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
+  /**
+   * The nearest neighbours of a document already in this collection, found from its stored vector (no re-embedding): the adapter's
+   * own `queryById`, so the document itself is left out and an id that is not there throws. Read-only (no write grant), and on the
+   * same store `query` uses, so the same tenant. `where` keeps only hits whose metadata equals it, after the `limit` is applied.
+   */
+  queryById(id: string, limit?: number, opts?: { where?: Record<string, string | number> }): Promise<HostVectorHits>;
   addDocuments(documents: HostVectorDocument[]): Promise<void>;
   deleteDocuments(ids: string[]): Promise<void>;
 }
