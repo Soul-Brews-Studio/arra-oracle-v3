@@ -1,5 +1,5 @@
 export type McpRestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-export type McpRestBodyMode = 'args' | 'args-except-path' | 'embedder-register' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill';
+export type McpRestBodyMode = 'args' | 'args-except-path' | 'embedder-register' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill' | 'tools-toggle';
 
 export type McpRestQueryBinding = Readonly<{
   arg: string;
@@ -14,6 +14,8 @@ export type McpRestStaticQuery = Readonly<{
 /** Another route the same tool calls when `whenArg` is set (truthy): oracle_vector_set / _test also drive the embedder registry. */
 export type McpRestVariant = Readonly<{
   whenArg: string;
+  /** When set, the variant applies only when the arg equals this (oracle_tools: action = list); otherwise any truthy value. */
+  whenValue?: string;
   method: McpRestMethod;
   path: string;
   pathParams?: readonly string[];
@@ -124,6 +126,10 @@ const mcpRestMapEntries = [
   { name: 'oracle_plugin_install', remoteable: true, method: 'POST', path: '/api/plugins/install', body: 'args' },
   { name: 'oracle_plugin_uninstall', remoteable: true, method: 'POST', path: '/api/plugins/uninstall', body: 'args' },
   { name: 'oracle_plugin_index', remoteable: true, method: 'POST', path: '/api/plugins/indexes/action', body: 'args' },
+  // The tool switch: list reads GET /api/settings/tools, enable / disable / set go to the guarded toggle route (never the bare PUT).
+  { name: 'oracle_tools', remoteable: true, method: 'POST', path: '/api/settings/tools/toggle', body: 'tools-toggle', variants: [
+    { whenArg: 'action', whenValue: 'list', method: 'GET', path: '/api/settings/tools' },
+  ] },
   { name: 'oracle_handoff', remoteable: true, method: 'POST', path: '/api/handoff', body: 'args' },
   { name: 'oracle_inbox', remoteable: true, method: 'GET', path: '/api/inbox', query: pagingQuery },
   // The session corpus routes landed in #3020 under /api/lens/*. They are remoteable: proxying

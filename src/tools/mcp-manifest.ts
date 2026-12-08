@@ -36,6 +36,7 @@ import {
   handlePluginInstall, handlePlugins, handlePluginSet, handlePluginUninstall, pluginInstallToolDef, pluginSetToolDef, pluginsToolDef, pluginUninstallToolDef,
 } from './plugins.ts';
 import { handlePluginIndex, pluginIndexToolDef } from './plugin-index.ts';
+import { handleTools, toolsToolDef } from './tool-switch.ts';
 type Runtime = { version: string; getToolCtx: () => Promise<ToolContext> };
 export type RuntimeMcpHandler = (input: unknown, runtime: Runtime) => Promise<ToolResponse> | ToolResponse;
 export interface RuntimeMcpToolManifest extends Omit<UnifiedMcpToolManifest, 'handler'> {
@@ -85,6 +86,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(pluginInstallToolDef, 'knowledge', false, 'handlePluginInstall', handlePluginInstall),
   noCtxTool(pluginUninstallToolDef, 'knowledge', false, 'handlePluginUninstall', handlePluginUninstall),
   noCtxTool(pluginIndexToolDef, 'knowledge', false, 'handlePluginIndex', handlePluginIndex),
+  noCtxTool(toolsToolDef, 'knowledge', false, 'handleTools', handleTools),
   ctxTool(handoffToolDef, 'session', false, 'handleHandoff', handleHandoff),
   ctxTool(inboxToolDef, 'session', true, 'handleInbox', handleInbox),
   // Reading the session corpus (#3017) and writing a summary back (#3018) shipped as exports
