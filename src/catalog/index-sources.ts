@@ -2,9 +2,10 @@
  * Where the plugin index URLs come from, in this order of precedence:
  *
  *   1. `ORACLE_PLUGIN_INDEX`: one URL, or several separated by commas or whitespace. Those and nothing else.
- *   2. `<oracle data dir>/plugin-indexes.json`: `{ "indexes": [{ "name": "fleet", "url": "https://…/index.json" }],
- *      "includeDefault": true }`. `name` defaults to the URL's host. `includeDefault` defaults to true and appends the
- *      public default index LAST.
+ *   2. `<oracle data dir>/plugin-indexes.json`: `{ "indexes": [{ "name": "fleet", "url": "https://…/index.json",
+ *      "tokenEnv": "ARRA_FLEET_INDEX_TOKEN" }], "includeDefault": true }`. `name` defaults to the URL's host.
+ *      `tokenEnv` names the environment variable that holds that index's bearer token (the file never holds a token;
+ *      see index-fetch.ts). `includeDefault` defaults to true and appends the public default index LAST.
  *   3. The public default index alone.
  *
  * Sources keep their order: it decides which index wins when two list the same plugin.
@@ -19,7 +20,8 @@ export const DEFAULT_PLUGIN_INDEX = 'https://raw.githubusercontent.com/Soul-Brew
 export const DEFAULT_INDEX_NAME = 'default';
 export const INDEXES_FILE = 'plugin-indexes.json';
 
-export interface IndexSource { name: string; url: string }
+export interface IndexSource { name: string; url: string; tokenEnv?: string }
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
 let defaultOverride: string | null = null;
 /** Tests only: point the public default index at a stand-in server. `null` puts the real one back. */
@@ -64,14 +66,14 @@ export function pluginIndexSources(): { sources: IndexSource[]; warnings: string
   const sources: IndexSource[] = [];
   const names = new Set<string>();
   const urls = new Set<string>();
-  const add = (url: string, name?: string): void => {
+  const add = (url: string, name?: string, tokenEnv?: string): void => {
     if (urls.has(url)) return;
     urls.add(url);
     const base = name || hostOf(url);
     let unique = base;
     for (let n = 2; names.has(unique); n++) unique = `${base}-${n}`;
     names.add(unique);
-    sources.push({ name: unique, url });
+    sources.push({ name: unique, url, ...(tokenEnv ? { tokenEnv } : {}) });
   };
 
   const fromEnv = (process.env.ORACLE_PLUGIN_INDEX ?? '').split(/[\s,]+/).filter(Boolean);
@@ -82,7 +84,10 @@ export function pluginIndexSources(): { sources: IndexSource[]; warnings: string
   file.indexes.forEach((item, i) => {
     const url = isRecord(item) ? text(item.url, 2000) : '';
     if (!url) { warnings.push(`${INDEXES_FILE}: entry ${i + 1} has no url; skipped`); return; }
-    add(url, isRecord(item) ? text(item.name, 64) : undefined);
+    const tokenEnv = isRecord(item) ? text(item.tokenEnv, 200) : '';
+    // A bad tokenEnv is dropped without being echoed: someone may have pasted the token itself there.
+    if (tokenEnv && !ENV_NAME.test(tokenEnv)) warnings.push(`${INDEXES_FILE}: entry ${i + 1} has a tokenEnv that is not a variable name; fetched without a token`);
+    add(url, isRecord(item) ? text(item.name, 64) : undefined, ENV_NAME.test(tokenEnv) ? tokenEnv : undefined);
   });
   if (file.includeDefault) add(defaultIndexUrl(), DEFAULT_INDEX_NAME);
   return { sources, warnings };

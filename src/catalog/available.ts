@@ -32,8 +32,8 @@ export { DEFAULT_PLUGIN_INDEX, pluginIndexSources, type IndexSource } from './in
 
 /** `source` is what to hand to POST /api/plugins/install (the repo, owner/repo); `index` names the index that listed it. */
 export interface AvailablePlugin extends IndexEntry { installed: false; source: string; index: string }
-/** One index in the answer: `count` is the entries it listed, before the installed filter. */
-export interface IndexSummary { name: string; url: string; from: IndexResult['from']; fetchedAt?: string; count: number }
+/** One index in the answer: `count` is the entries it listed, before the installed filter; `private` is true when the source has a tokenEnv (the answer never carries the variable's name or value). */
+export interface IndexSummary { name: string; url: string; from: IndexResult['from']; fetchedAt?: string; count: number; private: boolean }
 export interface AvailableAnswer {
   plugins: AvailablePlugin[];
   count: number;
@@ -69,7 +69,7 @@ export async function availablePlugins(filter: { provides?: string; q?: string; 
     .filter(({ entry }) => !have.has(entry.name) && providesMatch(entry.provides, filter.provides))
     .filter(({ entry }) => !q || `${entry.name} ${entry.description} ${entry.provides.join(' ')}`.toLowerCase().includes(q))
     .map(({ entry, index }): AvailablePlugin => ({ ...entry, installed: false, source: entry.repo, index }));
-  const indexes = results.map((r): IndexSummary => ({ name: r.name, url: r.url, from: r.from, ...(r.fetchedAt ? { fetchedAt: r.fetchedAt } : {}), count: r.entries.length }));
+  const indexes = results.map((r): IndexSummary => ({ name: r.name, url: r.url, from: r.from, ...(r.fetchedAt ? { fetchedAt: r.fetchedAt } : {}), count: r.entries.length, private: r.private }));
   const first = results[0];
   return {
     plugins, count: plugins.length, listed: listed.length, warnings, indexes,
