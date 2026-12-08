@@ -28,9 +28,19 @@ describe('plugin settings reach handlers', () => {
     expect(await seen()).toMatchObject({ ctxConfig: { greeting: 'howdy', limit: 3 }, hostConfig: { greeting: 'howdy', limit: 3 } });
   });
 
+  test('host.config.get() reads when it is called, not when the call began', async () => {
+    const { handlePluginSet } = await import('@/tools/plugins.ts');
+    const running = runtime.callMcpTool('host_probe_config_twice', { pauseMs: 100 }) as Promise<{ body: { before: { greeting: string }; after: { greeting: string } } }>;
+    await Bun.sleep(30);
+    await handlePluginSet({ name: 'host-probe', config: { greeting: 'mid-call' } });
+    const { body } = await running;
+    expect(body.before.greeting).toBe('howdy');
+    expect(body.after.greeting).toBe('mid-call');
+  });
+
   test('null takes a setting back to the manifest default', async () => {
     const { handlePluginSet } = await import('@/tools/plugins.ts');
     await handlePluginSet({ name: 'host-probe', config: { greeting: null } });
-    expect(await seen()).toMatchObject({ ctxConfig: { greeting: 'hello' } });
+    expect(await seen()).toMatchObject({ ctxConfig: { greeting: 'hello' }, hostConfig: { greeting: 'hello' } });
   });
 });

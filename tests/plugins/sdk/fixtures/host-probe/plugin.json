@@ -62,6 +62,14 @@
       },
       "handler": "sleep",
       "timeoutMs": 30000
+    },
+    {
+      "name": "host_probe_config_twice",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "configTwice"
     }
   ],
   "configSchema": {

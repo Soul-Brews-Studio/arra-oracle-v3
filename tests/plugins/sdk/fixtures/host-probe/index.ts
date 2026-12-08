@@ -42,3 +42,10 @@ export async function sleep(ctx: any) {
   await new Promise((resolve) => setTimeout(resolve, ms));
   return { ok: true, body: { slept: ms } };
 }
+
+/** Reads host.config twice with a pause between: a setting saved in the pause shows in the second read. */
+export async function configTwice(ctx: any) {
+  const before = ctx.host.config.get();
+  await new Promise((resolve) => setTimeout(resolve, Number(ctx.body?.pauseMs ?? 50)));
+  return { ok: true, body: { before, after: ctx.host.config.get() } };
+}

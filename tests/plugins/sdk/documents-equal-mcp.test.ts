@@ -45,8 +45,9 @@ describe('host.documents equals the MCP tools', () => {
     expect(await docs.list!({ limit: 1, offset: 1 })).toEqual(textOf(await handleList(ctx, { limit: 1, offset: 1 })));
   });
 
-  test('a tool error becomes a throw with the tool\'s own words', async () => {
+  test('a tool error becomes a throw with the tool\'s own words, whether the tool threw or answered isError', async () => {
     await expect(docs.list!({ limit: 0 })).rejects.toThrow('limit must be between 1 and 100');
+    await expect(docs.get!('no-such-doc')).rejects.toThrow('Document not found: no-such-doc'); // handleRead answers { isError: true }
   });
 
   test('learn keeps the psi file the tool writes, and announces core:document-learned', async () => {
