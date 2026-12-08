@@ -34,7 +34,6 @@ export default defineConfig({
     'supersede_log',  // Issue #18
     'activity_log',   // User activity tracking
     'settings',       // Auth & app settings
-    'schedule',       // Appointments & events
     'menu_items',     // Studio navigation (seeded from route detail.menu)
     'audit_log',      // Query write audit trail
     'export_jobs',    // Export run history

@@ -57,7 +57,7 @@ Use the UI search box, or call the HTTP API directly:
 curl -sfS "${ARRA_URL}/api/v1/search?q=runbook&mode=fts&limit=5"
 ```
 
-For grounded answers with citations:
+For grounded answers with citations, install the `ask` plugin first (`POST /api/plugins/install {"source":"Soul-Brews-Studio/arra-ask","enable":true}`, or the Plugins page, Available tab), then:
 
 ```bash
 curl -sfS "${ARRA_URL}/api/v1/ask" \
@@ -96,9 +96,9 @@ claude mcp add arra-oracle -- docker run --rm -i \
 claude mcp list
 ```
 
-The MCP server lists 37 tools: search, ask, read, learn, list, recap, concepts and
+The MCP server lists 36 tools: search, read, learn, list, recap, concepts and
 supersede; sessions, forum threads and traces; the hub and vault (`oracle_hub`,
-`oracle_vault`, `oracle_status`); and calls to other MCP servers (`oracle_mcp_call`).
+`oracle_vault`, `oracle_status`); and calls to other MCP servers (`oracle_mcp_call`). `oracle_ask` comes with the `ask` plugin.
 See [mcp-tools.md](./mcp-tools.md) and [DOCKER-MCP-TOOLKIT.md](./DOCKER-MCP-TOOLKIT.md).
 
 ## Hub, other machines, and passkeys

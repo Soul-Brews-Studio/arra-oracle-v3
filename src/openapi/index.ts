@@ -21,7 +21,6 @@ const TAGS: Record<string, string> = {
   menu: 'Navigation menu registry.',
   metrics: 'Prometheus-compatible service metrics.',
   plugins: 'Plugin registries and toggles.',
-  schedule: 'Scheduled work records.',
   search: 'Search, reflection, concepts, and verification.',
   sessions: 'Session summaries.',
   settings: 'Runtime settings and tool configuration.',

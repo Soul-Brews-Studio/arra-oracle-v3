@@ -34,7 +34,7 @@ const REPO_ROOT = new URL('../../', import.meta.url).pathname.replace(/\/$/, '')
  * explicitly disableable. Re-introducing a lock there is the #2822 regression
  * this file exists to catch, and without this name the test would not catch it.
  */
-const VICTIMS = ['oracle_ask', 'oracle_mcp_call', 'oracle_recap', 'oracle_thread'];
+const VICTIMS = ['oracle_search', 'oracle_mcp_call', 'oracle_recap', 'oracle_thread'];
 const VICTIM_SET = new Set(VICTIMS);
 
 const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-roundtrip-data-'));

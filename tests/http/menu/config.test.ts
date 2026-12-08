@@ -54,22 +54,22 @@ describe('buildMenuItems with extras', () => {
   });
 
   test('disable also filters frontend-declared items', () => {
-    const items = buildMenuItems([], { disable: ['/schedule'] });
-    expect(items.find((i) => i.path === '/schedule')).toBeUndefined();
+    const items = buildMenuItems([], { disable: ['/forum'] });
+    expect(items.find((i) => i.path === '/forum')).toBeUndefined();
   });
 
   test('deduplicates gist item against existing frontend entry', () => {
     const dupe: MenuItem = {
-      path: '/schedule',
-      label: 'Schedule Override',
-      group: 'tools',
+      path: '/forum',
+      label: 'Forum Override',
+      group: 'main',
       order: 1,
       source: 'page',
     };
     const items = buildMenuItems([], { items: [dupe] });
-    const schedules = items.filter((i) => i.path === '/schedule');
+    const schedules = items.filter((i) => i.path === '/forum');
     expect(schedules).toHaveLength(1);
-    expect(schedules[0].label).toBe('Schedule');
+    expect(schedules[0].label).toBe('Forum');
   });
 });
 

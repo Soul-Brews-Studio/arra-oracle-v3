@@ -35,10 +35,11 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 ## Search, knowledge, learn, memory
 
+`POST /api/ask` (cited answers: `{ question | q, llm?, limit?, type?, project?, cwd?, model?, asOf? }`) is the installed plugin `ask`'s, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), not a core route: without the plugin it answers the moved-to-plugin hint.
+
 | Method | Path | Request | Response |
 |---|---|---|---|
 | GET | `/api/search` | `q` required; `limit?, type?, project?, cwd?, mode?` | `{ query, results, total, searchTimeMs }` |
-| POST | `/api/ask` | `{ q, llm?, limit?, type?, project?, cwd?, model? }` | Cited extractive/LLM answer with sources. |
 | GET | `/api/reflect` | None. | Reflection content or fallback error object. |
 | GET | `/api/list` | Optional filters. | Document list. |
 | GET | `/api/learn` | None. | `{ items, total }` active learn entries. |
@@ -156,10 +157,6 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/traces/:id/link` | Link body. | Link result. |
 | DELETE | `/api/traces/:id/link` | Link selector. | Unlink result. |
 | POST | `/api/traces/:id/distill` | Distill body; optional `finding`/`metadata`. | Distillation result. |
-| GET | `/api/schedule` | Date/query filters optional. | Schedule entries. |
-| POST | `/api/schedule` | Schedule item body. | Created event. |
-| PATCH | `/api/schedule/:id` | Partial event body. | Updated event. |
-| GET | `/api/schedule/md` | Date/query filters optional. | Markdown schedule. |
 | POST | `/api/session/:id/summary` | Summary request body. | Session summary. |
 | POST | `/api/vault/sync` | Sync request body. | Vault sync result. |
 | GET | `/api/supersede` | Filters optional. | Supersede records. |
@@ -168,6 +165,12 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | GET | `/api/tenants` | None. | `{ tenants, count }` |
 | POST | `/api/tenants` | `{ id, name?, status? }` | Upserted tenant. |
 | GET | `/api/tenants/:id` | `id` path. | Tenant detail. |
+
+Schedule is a plugin, not a core route (#3151): `GET` and `POST /api/schedule`, `PATCH /api/schedule/:id` and `GET /api/schedule/md`
+are served by `Soul-Brews-Studio/arra-schedule` (`maw plugin install Soul-Brews-Studio/arra-schedule`). With the plugin installed they
+need the Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set, the same as core routes; `PATCH` writes only `date`, `event`, `time`,
+`notes`, `recurring` and `status`. Without it the four paths answer 404 with the moved-to-plugin hint. The `oracle_schedule_add` and
+`oracle_schedule_list` MCP tools come with the plugin.
 
 ## Federation mesh and daemon-local routes
 
