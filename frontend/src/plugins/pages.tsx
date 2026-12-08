@@ -7,7 +7,6 @@ import { Hub } from '../pages/Hub';
 import { MemoryDashboard } from '../pages/memory/MemoryDashboard';
 import { MemoryConsolidation } from '../pages/memory/MemoryConsolidation';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';
-import { ForumPage } from '../pages/forum/ForumPage';
 import { PluginGate } from './PluginGate';
 
 /**
@@ -18,7 +17,6 @@ import { PluginGate } from './PluginGate';
  * tests/http/frontend/page-paths-not-reserved.test.ts reads the paths here as well as App.tsx's.
  */
 export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactNode }> = [
-  { plugin: 'forum', path: 'forum', element: <ForumPage /> },
   { plugin: 'pulse', path: 'pulse', element: <Pulse /> },
   { plugin: 'sessions', path: 'sessions', element: <Sessions /> },
   { plugin: 'sessions', path: 'sessions/:id', element: <Sessions /> },

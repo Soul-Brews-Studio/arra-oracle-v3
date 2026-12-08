@@ -12,7 +12,6 @@ const ROUTES = [
   { path: '/status', name: 'status' },
   { path: '/search', name: 'search' },
   { path: '/feed', name: 'feed' },
-  { path: '/forum', name: 'forum' },
   { path: '/traces', name: 'activity' },
   { path: '/vector', name: 'vector-dashboard' },
   { path: '/vector/documents', name: 'vector-documents' },

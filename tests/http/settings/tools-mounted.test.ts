@@ -97,7 +97,7 @@ test('PUT writes a file the loader reads back — the round-trip #2822 lacked', 
   const before = await readTools();
   expect(before.config_path).toBe(repoConfig);
   expect(before.config_exists).toBe(true);
-  expect(before.enabled_tools).toContain('oracle_thread');
+  expect(before.enabled_tools).toContain('oracle_reflect');
 
   const res = await fetch(`${base}/api/v1/settings/tools`, {
     method: 'PUT',
@@ -108,11 +108,11 @@ test('PUT writes a file the loader reads back — the round-trip #2822 lacked', 
 
   const written = JSON.parse(fs.readFileSync(before.config_path, 'utf-8')) as Record<string, string[]>;
   expect(written.enabled_tools).toEqual(['oracle_search', 'oracle_read']);
-  expect(written.disabled_tools).toContain('oracle_thread');
+  expect(written.disabled_tools).toContain('oracle_reflect');
   expect(written.allowed_tools).toBeUndefined();
 
   const after = await readTools();
   expect(after.config_exists).toBe(true);
   expect(after.enabled_tools).toEqual(['oracle_search', 'oracle_read']);
-  expect(after.disabled_tools).toContain('oracle_thread');
+  expect(after.disabled_tools).toContain('oracle_reflect');
 });

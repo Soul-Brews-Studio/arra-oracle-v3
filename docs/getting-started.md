@@ -96,8 +96,8 @@ claude mcp add arra-oracle -- docker run --rm -i \
 claude mcp list
 ```
 
-The MCP server lists 36 tools: search, read, learn, list, recap, concepts and
-supersede; sessions, forum threads and traces; the hub and vault (`oracle_hub`,
+The MCP server lists 32 tools: search, read, learn, list, recap, concepts and
+supersede; sessions and traces (forum threads come with the `forum` plugin); the hub and vault (`oracle_hub`,
 `oracle_vault`, `oracle_status`); and calls to other MCP servers (`oracle_mcp_call`). `oracle_ask` comes with the `ask` plugin.
 See [mcp-tools.md](./mcp-tools.md) and [DOCKER-MCP-TOOLKIT.md](./DOCKER-MCP-TOOLKIT.md).
 

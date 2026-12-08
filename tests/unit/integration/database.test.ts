@@ -118,33 +118,19 @@ describe('Database Integration (Drizzle ORM)', () => {
     });
   });
 
-  describe('Forum Operations (Drizzle ORM)', () => {
-    let threadId: number;
-
-    test('CREATE thread', async () => {
-      const result = await db.insert(schema.forumThreads).values({
-        title: 'Test Drizzle Thread', createdBy: 'user', status: 'active', createdAt: now, updatedAt: now,
-      }).returning({ id: schema.forumThreads.id });
-      threadId = result[0].id;
-      const threads = await db.select().from(schema.forumThreads).where(eq(schema.forumThreads.id, threadId));
-
-      expect(threads[0]).toMatchObject({ title: 'Test Drizzle Thread', status: 'active', tenantId: 'default' });
+  // The forum is the arra-forum plugin now (#3148) and core has no Drizzle schema for it, but core's journal still builds the two
+  // tables and the plugin adopts them in place: what the plugin relies on is checked with the SQL it uses.
+  describe('Forum tables (core\'s journal, adopted by the arra-forum plugin)', () => {
+    test('the journal builds both tables, and a thread defaults to tenant default', () => {
+      const id = Number(sqlite.prepare('INSERT INTO forum_threads (title, created_by, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').run('Test thread', 'user', 'active', now, now).lastInsertRowid);
+      expect(sqlite.prepare('SELECT title, status, tenant_id FROM forum_threads WHERE id = ?').get(id)).toEqual({ title: 'Test thread', status: 'active', tenant_id: 'default' });
+      sqlite.prepare('INSERT INTO forum_messages (thread_id, role, content, author, created_at) VALUES (?, ?, ?, ?, ?)').run(id, 'human', 'Test message', 'user', Date.now());
+      expect(sqlite.prepare('SELECT content FROM forum_messages WHERE thread_id = ?').all(id)).toEqual([{ content: 'Test message' }]);
     });
 
-    test('ADD message to thread', async () => {
-      await db.insert(schema.forumMessages).values({
-        threadId, role: 'human', content: 'Test message via Drizzle', author: 'user', createdAt: Date.now(),
-      });
-      const messages = await db.select().from(schema.forumMessages).where(eq(schema.forumMessages.threadId, threadId));
-
-      expect(messages).toHaveLength(1);
-      expect(messages[0].content).toBe('Test message via Drizzle');
-    });
-
-    test('UPDATE thread status', async () => {
-      await db.update(schema.forumThreads).set({ status: 'answered', updatedAt: Date.now() }).where(eq(schema.forumThreads.id, threadId));
-      const threads = await db.select().from(schema.forumThreads).where(eq(schema.forumThreads.id, threadId));
-      expect(threads[0].status).toBe('answered');
+    test('a message needs its thread (the foreign key the plugin\'s adopt migration keeps)', () => {
+      sqlite.exec('PRAGMA foreign_keys = ON');
+      expect(() => sqlite.prepare('INSERT INTO forum_messages (thread_id, role, content, created_at) VALUES (?, ?, ?, ?)').run(999_999, 'human', 'orphan', now)).toThrow();
     });
   });
 

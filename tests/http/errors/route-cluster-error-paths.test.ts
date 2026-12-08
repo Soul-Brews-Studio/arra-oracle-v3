@@ -8,7 +8,6 @@ import searchRoutes from '@/routes/search/routes.gen.ts';
 import { vectorExportRoutes } from '../vector/_clusters.ts';
 import { knowledgeRoutes } from '@/routes/knowledge/index.ts';
 import supersedeRoutes from '@/routes/supersede/routes.gen.ts';
-import forumApi from '@/routes/forum/routes.gen.ts';
 import tracesApi from '@/routes/traces/routes.gen.ts';
 import filesRoutes from '@/routes/files/routes.gen.ts';
 import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
@@ -63,7 +62,6 @@ const basicCases: Case[] = [
   { cluster: 'vector', app: () => withErrors(new Elysia().use(vectorExportRoutes())), path: '/api/vector/export?format=bogus', status: 400, error: 'Invalid format' },
   { cluster: 'knowledge', app: () => withErrors(knowledgeRoutes), path: '/api/learn', init: jsonPost({}), status: 400, error: 'Missing required field: pattern' },
   { cluster: 'supersede', app: () => withErrors(supersedeRoutes), path: '/api/supersede', init: jsonPost({}), status: 400, error: 'Missing required field: old_path' },
-  { cluster: 'forum', app: () => withErrors(forumApi), path: '/api/thread/not-a-number', status: 400, error: 'Invalid thread ID' },
   { cluster: 'traces', app: () => withErrors(tracesApi), path: '/api/traces/missing', status: 404, error: 'Trace not found' },
   { cluster: 'files', app: () => withErrors(filesRoutes), path: '/api/file', status: 400, error: 'Missing path parameter' },
   { cluster: 'plugins', app: () => withErrors(createPluginsRouter()), path: '/api/plugins/missing/nope', status: 404, error: 'Not Found' },

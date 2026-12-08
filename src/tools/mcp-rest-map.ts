@@ -1,5 +1,5 @@
 export type McpRestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-export type McpRestBodyMode = 'args' | 'args-except-path' | 'embedder-register' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill' | 'tools-toggle';
+export type McpRestBodyMode = 'args' | 'args-except-path' | 'embedder-register' | 'trace-link' | 'trace-distill' | 'tools-toggle';
 
 export type McpRestQueryBinding = Readonly<{
   arg: string;
@@ -140,10 +140,6 @@ const mcpRestMapEntries = [
   { name: 'oracle_session_search', remoteable: true, method: 'GET', path: '/api/lens/search', query: sessionSearchQuery },
   // Writes a document, so POST with the args as the body, matching the route from #3018.
   { name: 'oracle_session_summarize', remoteable: true, method: 'POST', path: '/api/session/:sessionId/summary', pathParams: ['sessionId'], body: 'args' },
-  { name: 'oracle_thread', remoteable: true, method: 'POST', path: '/api/thread', body: 'thread-message' },
-  { name: 'oracle_threads', remoteable: true, method: 'GET', path: '/api/threads', query: [{ arg: 'status', param: 'status' }, { arg: 'limit', param: 'limit' }, { arg: 'offset', param: 'offset' }] },
-  { name: 'oracle_thread_read', remoteable: true, method: 'GET', path: '/api/thread/:threadId', pathParams: ['threadId'] },
-  { name: 'oracle_thread_update', remoteable: true, method: 'PATCH', path: '/api/thread/:threadId/status', pathParams: ['threadId'], body: 'thread-status' },
   { name: 'oracle_profile', remoteable: true, method: 'GET', path: '/api/oracles/profiles/:id?', pathParams: ['id'] },
   { name: 'oracle_trace', remoteable: true, method: 'POST', path: '/api/traces', body: 'args' },
   { name: 'oracle_trace_list', remoteable: true, method: 'GET', path: '/api/traces', query: traceListQuery },
