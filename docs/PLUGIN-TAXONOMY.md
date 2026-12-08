@@ -34,7 +34,7 @@ optionally exposed through menu metadata.
 
 **Meaning:** frontend renderer plugin for canvas hosts.
 
-**Code:** `src/canvas/plugin.ts`.
+**Code:** `packages/canvas-plugins/src/index.ts` (the descriptors, shared by the Cloudflare worker and `canvas-serve`). The `/canvas` page, the five scene modules and `/api/canvas/*` are the `canvas` plugin ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)); `GET /api/plugins?kind=canvas` stays core's.
 
 **Owns:** a stable renderer contract selected by `/canvas?plugin=<id>` or a
 future `canvas.buildwithoracle.com` host.

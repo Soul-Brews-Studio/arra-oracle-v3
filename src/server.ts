@@ -49,7 +49,6 @@ import auditRoutes from './routes/audit/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
 import { cachedFtsCounts } from './db/fts-counts.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
-import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
 import pkg from '../package.json' with { type: 'json' };
@@ -170,7 +169,6 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
     configure({ dataDir: ORACLE_DATA_DIR, pidFileName: 'oracle-http.pid' });
     writePidFile({ pid: process.pid, port: Number(PORT), startedAt: new Date().toISOString(), name: 'oracle-http' });
   }
-  if (process.env.ORACLE_FILE_WATCHER !== '0') fileWatcherService.start();
   extensions().startJobs({ sqlite }); // background jobs belong to extensions: src/extensions/
   registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
@@ -231,7 +229,6 @@ async function announceStartup(app: any, startupConfig: ReturnType<typeof valida
 async function shutdown(unifiedPlugins: UnifiedRuntime, unifiedServers: Awaited<ReturnType<typeof startUnifiedPluginServers>>, pluginWatcher: PluginManifestWatcher, ownsPidFile: boolean): Promise<void> {
   console.log('\n🔮 Shutting down gracefully...');
   await runShutdownSteps([
-    { name: 'file-watcher', run: () => { fileWatcherService.stop(); } },
     { name: 'unified-plugin-watcher', run: () => { pluginWatcher.close(); } },
     { name: 'unified-plugins', run: () => unifiedPlugins.stop() },
     { name: 'unified-plugin-servers', run: () => unifiedServers.stop() },

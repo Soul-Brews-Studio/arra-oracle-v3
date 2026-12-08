@@ -1,36 +1,24 @@
 # Federation mesh capability provider
 
-Arra Oracle's current federation surface is an **opt-in mesh capability
-provider**. The removed peer-pairing design is not present in the current source
-tree and should not be documented as an active operator path.
-
-Verified source paths:
-
-- `src/routes/federation/routes.gen.ts` mounts the route cluster at
-  `/api/federation`.
-- `src/federation/capability-provider.ts` owns mesh-node registration,
-  capability normalization, and status output.
-- `src/extensions/federation/extension.ts` mounts the routes as the `federation`
-  extension, which is off by default. (Until 2026-12-04 it was listed in
-  `src/server/plugin/builtin.ts`, which no server mounted, so the switch below
-  did nothing; that file is gone.)
-- Removed peer discovery source files are absent from `src/`.
-
-## Enable the route plugin
-
-Federation is disabled on a bare `bun run server` or `arra-oracle-v3 serve`.
-Enable it through the plugin allow-list:
+Federation moved out of core to the plugin **`arra-federation`**
+([Soul-Brews-Studio/arra-federation](https://github.com/Soul-Brews-Studio/arra-federation), issue #3138). It was the
+opt-in `federation` extension (`ORACLE_ENABLED_PLUGINS=federation`); that switch no longer does anything. Install the
+plugin instead. Without it the four paths below answer 404, as they did with the old switch off.
 
 ```bash
-ORACLE_ENABLED_PLUGINS=federation bun run server
-# or after a global install
-ORACLE_ENABLED_PLUGINS=federation arra-oracle-v3 serve
+maw plugin install Soul-Brews-Studio/arra-federation
 ```
 
-`ORACLE_DISABLE_EXTENSION=federation` wins if both are set. The legacy
-`ARRA_ENABLED_PLUGINS` is read when `ORACLE_ENABLED_PLUGINS` is unset; new
-deploy docs should use the `ORACLE_*` name. `GET /api/health` lists the
-extension under `extensions.items` with its state and the reason it is off.
+No restart: the routes answer as soon as the plugin is installed. Registered nodes are kept in memory, as before; a
+restart of arra forgets them. The removed peer-pairing design is not present and should not be documented as an active
+operator path. See `docs/RETIRED.md` for how to get the old extension back.
+
+The hub door (`/api/federation/hub`, `join`, `share`, `vault`, `search`, `doc/:id`, `snapshots`) shares the
+`/api/federation` prefix and stays in core (`src/routes/hub/`); the plugin owns only `status`, `capabilities` and
+`mesh/nodes`. Both answer side by side.
+
+**Auth.** When `ARRA_API_TOKEN` or `ARRA_API_KEY` is set, every plugin route, these four included, needs
+`Authorization: Bearer <value>`: core checks it before it calls a plugin route (#3152). The plugin has no check of its own.
 
 ## Routes
 
@@ -57,8 +45,6 @@ The self URL is resolved from `ORACLE_HTTP_URL`, then `ORACLE_API`, then
 ## Smoke checks
 
 ```bash
-ORACLE_ENABLED_PLUGINS=federation bun run server
-
 curl -sf http://localhost:47778/api/federation/status | jq
 curl -sf http://localhost:47778/api/federation/capabilities | jq
 curl -sf http://localhost:47778/api/federation/mesh/nodes | jq
@@ -97,25 +83,14 @@ contribute capabilities.
 ## What not to document as current
 
 Do not reintroduce the removed peer stack in current docs. Current operator
-instructions should point to `/api/federation/*`, the mesh-node registry, and the
-`ORACLE_ENABLED_PLUGINS=federation` gate only.
+instructions should point to `/api/federation/*`, the mesh-node registry and the
+plugin `arra-federation` only.
 
 ## Verification
 
-Use these checks after changing federation docs or code:
-
-```bash
-bun test tests/unit/federation/capability-provider.test.ts \
-  tests/unit/server/server-plugin-loader.test.ts
-bunx tsc --noEmit
-```
-
-Useful source probes:
-
-```bash
-find src/routes -maxdepth 2 -type d | grep federation
-sed -n '1,180p' src/federation/capability-provider.ts
-```
+The plugin repo holds the tests (`bun test --isolate tests/`, with `ARRA_CORE` pointing at an arra checkout for the
+ones that run on the real app). Core keeps one test that the hub door answers the same under the shared prefix:
+`bun test --isolate tests/http/federation/`.
 
 ## Related deploy docs
 

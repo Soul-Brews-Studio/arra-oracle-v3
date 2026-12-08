@@ -2,7 +2,7 @@
  * Forum tables — threads and their messages.
  *
  * Split out of `schema.ts` when that file hit the 250-line ceiling. It already follows this
- * pattern for `export-schema`, `fleet-log-schema`, `oracle-dig-schema`, `logistics-schema`
+ * pattern for `export-schema`, `logistics-schema`
  * and `vector-schema`, so forum joins them rather than the file growing by one more line.
  *
  * Split rather than padded: the previous approach was to cram two `export {...}` statements

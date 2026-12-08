@@ -21,10 +21,10 @@ export interface PluginDbContext { sqlite: Database; migrate: boolean }
 export interface PluginDbTarget { manifest: { name: string; db?: UnifiedDbManifest }; dir: string }
 export const PLUGIN_DB_NOT_MIGRATED = 'plugin db not migrated';
 
-/** Core tables a plugin may adopt in place: the features that move out of core (forum, fleet-log, oracle-dig, schedule, traces). */
+/** Core tables a plugin may adopt in place: the features that move out of core (forum, fleet-log, oracle-dig, schedule, traces, export, memory tiers). */
 export const ADOPTABLE_TABLES: ReadonlySet<string> = new Set([
   'forum_threads', 'forum_messages', 'fleet_messages', 'fleet_ingest_cursor',
-  'oracle_findings', 'oracle_finding_evidence', 'schedule', 'trace_log',
+  'oracle_findings', 'oracle_finding_evidence', 'schedule', 'trace_log', 'export_jobs', 'oracle_memories',
 ]);
 
 const blocked = new WeakMap<object, string>();

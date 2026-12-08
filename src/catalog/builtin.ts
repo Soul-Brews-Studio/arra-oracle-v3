@@ -60,9 +60,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       radius: { type: 'number', default: 5, minimum: 1, maximum: 30, description: 'size of the concept sphere' },
       spin: { type: 'number', default: 0.0015, minimum: 0, maximum: 0.02, description: 'turn per frame, 0 stops it' },
     } },
-  { name: 'canvas', what: 'Saved canvases and the procedural scenes', tier: 'standard', extensions: ['canvas'],
-    pages: [{ path: '/canvas', react: 'Canvas' }, ...['cube', 'galaxy', 'solar', 'torus', 'wave'].map((scene) => ({ path: `/canvas?plugin=${scene}`, mjs: `${scene}.mjs` }))],
-    menu: [{ section: 'memory', label: 'Canvas', path: '/canvas', order: 50 }] },
   { name: 'memory-tiers', what: 'Memory tiers and consolidation review', tier: 'standard',
     pages: [{ path: '/memory', react: 'MemoryDashboard' }, { path: '/memory/consolidation', react: 'MemoryConsolidation' }],
     menu: [{ section: 'memory', label: 'Tiers', path: '/memory', order: 60 }] },
@@ -77,15 +74,14 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'history', label: 'Superseded', path: '/superseded', order: 40 },
       { section: 'history', label: 'Handoff', path: '/handoff', order: 50 },
     ] },
+  // Only the Studio half is built in. The tools, the route and the tables are the plugin Soul-Brews-Studio/arra-oracle-dig (same name, so
+  // saved settings carry over); without it the page below says so. The page moves there once it is a bundle (#3134).
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
   { name: 'forum', what: 'Threads between people and oracles', tier: 'standard', extensions: ['forum'],
     pages: [{ path: '/forum', react: 'ForumPage' }],
     menu: [{ section: 'workspace', label: 'Forum', path: '/forum', order: 10 }] },
-  { name: 'fleet-log', what: 'The fleet log: one timeline of every channel', tier: 'standard', extensions: ['fleet-log'],
-    pages: [{ path: '/fleet-log', react: 'FleetLogPage' }],
-    menu: [{ section: 'workspace', label: 'Fleet log', path: '/fleet-log', order: 20 }] },
   // Feed left the bar on 2026-12-05; its page still works, so it waits in the Menu editor, unticked.
   { name: 'feed', what: 'The activity feed', tier: 'standard', extensions: ['feed'],
     pages: [{ path: '/feed', react: 'Feed' }],
@@ -98,10 +94,10 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     // Hub's own tabs are menu tabs (2026-12-07): the page used to draw them into the header tray itself, so a second
     // Hub tab put two rows of tabs in one tray. Now the menu alone fills the tray and the Menu editor can move them.
     menu: HUB_TABS.map(([label, tab], i) => ({ section: 'hub', label, path: tab ? `/hub?tab=${tab}` : '/hub', order: 10 * (i + 1) })) },
-  { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage, the audit log and export', tier: 'core', required: true, extensions: ['export'],
+  { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
       { path: '/menu', react: 'MenuEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
-      { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }, { path: '/export', react: 'ExportPage' }],
+      { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
@@ -110,6 +106,9 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
       { section: 'settings', label: 'Audit log', path: '/audit', order: 65 },
-      { section: 'settings', label: 'Export', path: '/export', order: 70 },
     ] },
+  // Export left `admin` (#3146) so it can be switched off, and later moved out, on its own: same page, same tab, same order.
+  { name: 'export', what: 'Export and import of documents, with job history', tier: 'standard', extensions: ['export'],
+    pages: [{ path: '/export', react: 'ExportPage' }],
+    menu: [{ section: 'settings', label: 'Export', path: '/export', order: 70 }] },
 ];

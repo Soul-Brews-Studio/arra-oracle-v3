@@ -40,14 +40,12 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Planets', path: '/map?view=planets', also: ['/planets'] },
     { label: 'Map 3D', path: '/map?view=map3d' },
     { label: 'Graph 3D', path: '/map?view=graph3d' },
-    { label: 'Canvas', path: '/canvas' },
     { label: 'Tiers', path: '/memory' },
     { label: 'Learn', path: '/learn' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
   ] },
   { key: 'workspace', label: 'Workspace', tabs: [
     { label: 'Forum', path: '/forum' },
-    { label: 'Fleet log', path: '/fleet-log' },
   ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },
