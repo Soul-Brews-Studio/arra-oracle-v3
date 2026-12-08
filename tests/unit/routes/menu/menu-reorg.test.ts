@@ -1,7 +1,7 @@
 /**
  * #958 submenu reorg: verify seeder's reparent post-pass wires known
  * children to Tools/Canvas parents. Migration 0011 owns parent-row
- * creation + /feed+/schedule demotion + Planets seed; this suite only
+ * creation + /feed+/schedule demotion (both are plugins now) + Planets seed; this suite only
  * covers the seeder contract on top of that.
  */
 

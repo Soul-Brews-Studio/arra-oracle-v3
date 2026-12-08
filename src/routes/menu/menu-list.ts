@@ -6,10 +6,12 @@ import { buildMenuItems, readApiMenuItemsFromDb } from './menu-items.ts';
 import { ScopeSchema, type MenuItem, type Scope } from './model.ts';
 import { paginatedMenuResponse, paginatedQuery, queryValue } from './list-paginated.ts';
 
-export type MenuListOptions = { pluginItems?: MenuItem[] };
+/** `pluginItems` as a function is read on every request, so a plugin that arrives while the server runs shows (#3154). */
+export type MenuListOptions = { pluginItems?: MenuItem[] | (() => MenuItem[]) };
 
 export default route('GET /api/menu', (app, path, options: MenuListOptions = {}) => {
   const pluginItems = options.pluginItems ?? [];
+  const pluginItemsNow = () => (typeof pluginItems === 'function' ? pluginItems() : pluginItems);
   return app.get(
     path,
     async ({ query }) => {
@@ -24,7 +26,7 @@ export default route('GET /api/menu', (app, path, options: MenuListOptions = {})
           readApiMenuItemsFromDb(host, scope),
           { items, disable },
           listCustomMenuItems(),
-          pluginItems,
+          pluginItemsNow(),
         ),
       };
     },

@@ -1,15 +1,12 @@
 import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
-import { Schedule } from '../pages/Schedule';
 import { Pulse } from '../pages/Pulse';
 import { Sessions } from '../pages/Sessions';
 import { Planets } from '../pages/Planets';
 import { Hub } from '../pages/Hub';
-import { AskPage } from '../pages/ask/AskPage';
 import { MemoryDashboard } from '../pages/memory/MemoryDashboard';
 import { MemoryConsolidation } from '../pages/memory/MemoryConsolidation';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';
-import { ForumPage } from '../pages/forum/ForumPage';
 import { PluginGate } from './PluginGate';
 
 /**
@@ -20,14 +17,11 @@ import { PluginGate } from './PluginGate';
  * tests/http/frontend/page-paths-not-reserved.test.ts reads the paths here as well as App.tsx's.
  */
 export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactNode }> = [
-  { plugin: 'forum', path: 'forum', element: <ForumPage /> },
-  { plugin: 'schedule', path: 'schedule', element: <Schedule /> },
   { plugin: 'pulse', path: 'pulse', element: <Pulse /> },
   { plugin: 'sessions', path: 'sessions', element: <Sessions /> },
   { plugin: 'sessions', path: 'sessions/:id', element: <Sessions /> },
   { plugin: 'planets', path: 'planets', element: <Planets /> },
   { plugin: 'hub', path: 'hub', element: <Hub /> },
-  { plugin: 'ask', path: 'ask', element: <AskPage /> },
   { plugin: 'memory-tiers', path: 'memory', element: <MemoryDashboard /> },
   { plugin: 'memory-tiers', path: 'memory/consolidation', element: <MemoryConsolidation /> },
   { plugin: 'oracle-dig', path: 'oracle-dig', element: <OracleDigPage /> },

@@ -131,7 +131,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
   const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, auditRoutes, arraRoutes, hubRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
-  return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(unifiedPlugins.menu) })];
+  return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: () => menuItemsFromUnifiedPlugins(runtimeRef.current.menu) })];
 }
 
 export function mountRouteModules(app: ElysiaApp, modules: RouteModule[]): void {

@@ -53,7 +53,7 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
   if (wants('menu')) host.menu = createHostMenu(plugin.name, writes.has('menu'));
   const all = wants('documents');
   const doc = (call: string) => all || wants(`documents.${call}`);
-  const allowed = { search: doc('search'), get: doc('get'), list: doc('list'), learn: doc('learn'), supersede: doc('supersede'), index: doc('index'), bumpUsage: doc('bumpUsage') };
+  const allowed = { search: doc('search'), get: doc('get'), list: doc('list'), learn: doc('learn'), supersede: doc('supersede'), index: doc('index'), bumpUsage: doc('bumpUsage'), retrieve: doc('retrieve') };
   if (Object.values(allowed).some(Boolean)) host.documents = createHostDocuments(allowed);
   if (wants('plugins')) {
     const depends = new Set(plugin.depends ?? []);

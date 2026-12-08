@@ -24,7 +24,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { oracleMemories } from '../db/schema.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
-import { memoryConfidence } from '../routes/memory/confidence.ts';
+import { memoryConfidence } from '../search/memory-confidence.ts';
 import type { MemoryRecord } from '../routes/memory/store.ts';
 import type * as schema from '../db/schema.ts';
 import { tokenizeForConsolidation } from './tokenize.ts';

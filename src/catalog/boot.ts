@@ -5,13 +5,14 @@
  * the catalog then lists the built-in plugins only.
  */
 import { extensions, setExtensionPluginSwitch } from '../extensions/index.ts';
-import { setUnifiedPluginSwitch } from '../plugins/unified-loader.ts';
+import { setUnifiedPluginSwitch, setUnifiedRescanListener } from '../plugins/unified-loader.ts';
 import { configureCatalog, extensionSwitch, pluginSwitch } from './catalog.ts';
-import { configureInstalledPlugins } from './installed.ts';
+import { configureInstalledPlugins, forgetInstalledScan } from './installed.ts';
 
 export function wireCatalog(pluginDirs: string[]): void {
   configureInstalledPlugins(pluginDirs);
   setUnifiedPluginSwitch(pluginSwitch);
+  setUnifiedRescanListener(forgetInstalledScan); // a reload of the plugin runtime drops the catalog's kept scan too (#3154)
   setExtensionPluginSwitch(extensionSwitch());
   configureCatalog({ extensionStates: () => extensions().states() });
 }

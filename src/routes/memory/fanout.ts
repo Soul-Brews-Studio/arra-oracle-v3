@@ -8,13 +8,13 @@ import type { SearchResult } from '@/server/types.ts';
 import { ensureVectorStoreConnected, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
 import { asOfResponse } from '../search/asof.ts';
-import { memoryConfidence, type MemoryConfidence } from './confidence.ts';
+import { memoryConfidence, type MemoryConfidence } from '@/search/memory-confidence.ts';
 import { fanoutVectorWhere, filterFanoutCandidates } from './fanout-filter.ts';
 import { toFanoutSearchResults, type FanoutSearchResult } from './fanout-results.ts';
 import { estimateFanoutCost } from './fanout-cost.ts';
 import { MemoryFanoutQuery, parseMemoryLimit } from './model.ts';
 import { scheduleMemoryReinforcement } from './reinforcement.ts';
-import { clampMemoryConfidenceWeight, memoryConfidenceRerankConfig, memoryFanoutConfidenceWeight } from './rerank-config.ts';
+import { clampMemoryConfidenceWeight, memoryConfidenceRerankConfig, memoryFanoutConfidenceWeight } from '@/search/memory-rerank-config.ts';
 import type { MemoryRecord } from './store.ts';
 import { route } from '../route.ts';
 
