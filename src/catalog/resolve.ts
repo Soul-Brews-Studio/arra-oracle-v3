@@ -7,6 +7,7 @@
  * of its own (replace: same name wins) or a menu entry that names a section; the manifest adds its server half
  * (MCP tools, API). That is oracle-dig today: its Studio page is in the build, its tools in src/plugins/oracle-dig.
  */
+import { providesOf } from '../plugins/provides.ts';
 import { alterBase, ownMenu, ownPages, type AlterTarget } from './extends.ts';
 import type { CatalogPlugin, ConfigField, PluginDef, PluginSource, PluginStateMap } from './types.ts';
 
@@ -36,6 +37,9 @@ const union = (key: 'depends' | 'api' | 'hooks', a: PluginDef, b: PluginDef) => 
   return all.length ? { [key]: all } : {};
 };
 
+/** A def's `provides`, else derived from what it declares (pages -> page, api -> api, menu -> menu). */
+const defProvides = (def: PluginDef): string[] => def.provides ?? providesOf({ pages: def.pages, apiRoutes: def.api, menu: def.menu });
+
 function mergeInstalled(base: PluginDef, inst: PluginDef): PluginDef {
   const basePaths = new Set((base.menu ?? []).map((entry) => entry.path));
   const replacing = (inst.menu ?? []).filter((entry) => entry.section !== undefined);
@@ -48,6 +52,7 @@ function mergeInstalled(base: PluginDef, inst: PluginDef): PluginDef {
     ...union('hooks', base, inst),
     menu: [...(base.menu ?? []).filter((entry) => !replaced.has(entry.path)), ...replacing, ...adding],
     pages: inst.pages?.length ? inst.pages : base.pages,
+    provides: unique([...defProvides(base), ...(inst.provides ?? [])]),
     config: { ...(base.config ?? {}), ...(inst.config ?? {}) },
     ...(inst.extends ? { extends: inst.extends } : {}),
   };
@@ -132,6 +137,7 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
     const { config: _declared, ...def } = w.def;
     return {
       ...def,
+      provides: defProvides(w.def),
       menu: ownMenu(w.def, base),
       pages: ownPages(w.def, base),
       source: w.source,

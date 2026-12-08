@@ -104,7 +104,7 @@ const mcpRestMapEntries = [
   { name: 'oracle_vector_config', remoteable: true, method: 'GET', path: '/api/vector/config' },
   { name: 'oracle_vector_set', remoteable: true, method: 'PUT', path: '/api/vector/config/:collection', pathParams: ['collection'], body: 'args-except-path' },
   { name: 'oracle_vector_test', remoteable: true, method: 'POST', path: '/api/vector/config/:collection/test', pathParams: ['collection'] },
-  { name: 'oracle_plugins', remoteable: true, method: 'GET', path: '/api/plugins/catalog', query: [{ arg: 'name', param: 'name' }, { arg: 'tier', param: 'tier' }] },
+  { name: 'oracle_plugins', remoteable: true, method: 'GET', path: '/api/plugins/catalog', query: [{ arg: 'name', param: 'name' }, { arg: 'tier', param: 'tier' }, { arg: 'provides', param: 'provides' }] },
   { name: 'oracle_plugin_set', remoteable: true, method: 'POST', path: '/api/plugins/catalog/:name', pathParams: ['name'], body: 'args' },
   { name: 'oracle_plugin_install', remoteable: true, method: 'POST', path: '/api/plugins/install', body: 'args' },
   { name: 'oracle_plugin_uninstall', remoteable: true, method: 'POST', path: '/api/plugins/uninstall', body: 'args' },

@@ -29,6 +29,8 @@ export interface CatalogPlugin {
   enabled: boolean;
   why?: string;
   surfaces: string[];
+  /** What it offers: embedder, page, mcp, api, cli, server, menu, ... */
+  provides: string[];
   restartToApply: boolean;
   pending?: string;
 }

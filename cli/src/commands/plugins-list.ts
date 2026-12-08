@@ -2,6 +2,7 @@ import { join } from "path";
 import { homedir } from "os";
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { emit } from "./_output.ts";
+import { pluginsListProvides } from "./plugins-provides.ts";
 
 const ORACLE_PLUGIN_DIR = join(homedir(), ".oracle", "plugins");
 
@@ -30,6 +31,7 @@ function readDirPlugin(dir: string, name: string): Row | null {
 }
 
 export async function pluginsList(args: string[]): Promise<number> {
+  if (args.some((a) => a === "--provides" || a.startsWith("--provides="))) return pluginsListProvides(args);
   const rows: Row[] = [];
 
   if (existsSync(ORACLE_PLUGIN_DIR)) {

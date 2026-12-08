@@ -39,12 +39,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 export const pluginsToolDef = {
   name: 'oracle_plugins',
-  description: 'Every arra plugin: each Studio page, header tab and server feature belongs to one. Returns { plugins, counts, outline }; each plugin has tier (core = ships with arra, some cannot be turned off; standard = ships with arra, on by default; extra = installed), enabled and why, menu (its header tabs), pages, config (settings with current values), depends, extends/children, surfaces (MCP tools, API, CLI of installed plugins). name = one plugin, tier = only that tier. Change one with oracle_plugin_set. Same as GET /api/plugins/catalog.',
+  description: 'Every arra plugin: each Studio page, header tab and server feature belongs to one. Returns { plugins, counts, outline }; each plugin has tier (core = ships with arra, some cannot be turned off; standard = ships with arra, on by default; extra = installed), enabled and why, menu (its header tabs), pages, config (settings with current values), depends, extends/children, surfaces (MCP tools, API, CLI of installed plugins). name = one plugin, tier = only that tier, provides = only plugins that offer that (embedder, page, mcp, api, cli, server, menu; each plugin lists its own `provides`, derived from what it declares unless the manifest names it). Change one with oracle_plugin_set. Same as GET /api/plugins/catalog.',
   inputSchema: {
     type: 'object',
     properties: {
       name: { type: 'string', description: 'one plugin, e.g. "map3d"' },
       tier: { type: 'string', enum: ['core', 'standard', 'extra'] },
+      provides: { type: 'string', description: 'only plugins that provide this, e.g. "embedder"' },
     },
   },
 };
@@ -54,6 +55,7 @@ export async function handlePlugins(input: unknown): Promise<ToolResponse> {
   const query = new URLSearchParams();
   if (typeof args.name === 'string' && args.name) query.set('name', args.name);
   if (typeof args.tier === 'string' && args.tier) query.set('tier', args.tier);
+  if (typeof args.provides === 'string' && args.provides) query.set('provides', args.provides);
   const qs = query.toString();
   return call('GET', `/api/plugins/catalog${qs ? `?${qs}` : ''}`);
 }

@@ -58,6 +58,8 @@ export interface PluginDef {
   extends?: string;
   /** More module files of an installed plugin that its pages import (`import "./brain-time.mjs"`), served like them. */
   ui?: string[];
+  /** What it offers (embedder, page, mcp, api, cli, server, menu, ...): the manifest's `provides`, else derived from what it declares. */
+  provides?: string[];
 }
 
 /** Where a plugin came from. `builtin+installed`: a built-in whose server half is a plugin.json (oracle-dig). */
@@ -69,7 +71,8 @@ export interface PageChain {
   modules: Array<{ plugin: string; url: string }>;
 }
 
-export interface CatalogPlugin extends Omit<PluginDef, 'config'> {
+export interface CatalogPlugin extends Omit<PluginDef, 'config' | 'provides'> {
+  provides: string[];
   source: PluginSource;
   version?: string;
   enabled: boolean;
