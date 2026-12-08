@@ -2,8 +2,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { openSdkTestDb } from '../../plugins/sdk/_db.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { openSdkTestDb } from '@tests/plugins/sdk/_db.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 import { startCoreListeners, type CoreListeners } from '@/plugins/core-listeners.ts';
 import { doorListeners } from '@/arra/door-listeners.ts';
 import { doorLog, resetDoorLog } from '@/arra/door-log.ts';

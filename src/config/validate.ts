@@ -11,14 +11,12 @@ import {
   OPTIONAL_DEFAULTS,
   PORT_ENV_KEYS,
   URL_ENV_KEYS,
-  VECTOR_DB_VALUES,
   VECTOR_FALLBACK_VALUES,
   type RuntimeEnv,
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
-import { isKnownVectorEngine } from '../vector/engine-known.ts';
-import { VECTOR_ENGINE_NAME_RE } from '../vector/engine-names.ts';
+import { vectorDbEnvProblem } from '../vector/engine-known.ts';
 
 export class ConfigValidationError extends Error {
   constructor(readonly issues: string[]) {
@@ -131,7 +129,7 @@ function validateUrls(env: RuntimeEnv, issues: string[]): void {
 function validateEnums(env: RuntimeEnv, issues: string[]): void {
   checkEnum(env, issues, ['ARRA_ENV'], ARRA_ENV_VALUES);
   checkEnum(env, issues, ['ORACLE_EMBEDDER', 'ORACLE_EMBEDDER_BACKEND', 'ORACLE_EMBEDDING_PROVIDER', 'EMBEDDER_TYPE'], EMBEDDER_VALUES);
-  checkVectorDb(env, issues);
+  issues.push(...[vectorDbEnvProblem(env.ORACLE_VECTOR_DB)].filter((issue): issue is string => !!issue));
   checkEnum(env, issues, ['VECTOR_FALLBACK'], VECTOR_FALLBACK_VALUES);
   checkEnum(env, issues, ['LOG_FORMAT'], ['nginx', 'json', 'short'] as const);
 }
@@ -223,13 +221,6 @@ function optionalWarnings(env: RuntimeEnv): string[] {
   return OPTIONAL_DEFAULTS
     .filter((item) => !item.keys.some((key) => filled(env[key])))
     .map((item) => `${item.label} is unset; using ${item.fallback}.`);
-}
-
-/** ORACLE_VECTOR_DB: a built-in, or the name of a plugin's engine: plugins have not loaded yet, so a well-formed name is let through and the factory answers for it. */
-function checkVectorDb(env: RuntimeEnv, issues: string[]): void {
-  const value = env.ORACLE_VECTOR_DB?.trim();
-  if (!value || isKnownVectorEngine(value) || VECTOR_ENGINE_NAME_RE.test(value.toLowerCase())) return;
-  issues.push(`ORACLE_VECTOR_DB must be one of ${VECTOR_DB_VALUES.join(', ')}, turbovec, or the name of a plugin's vector engine (lowercase letters, digits, "-"); received "${value}".`);
 }
 
 function checkEnum<T extends readonly string[]>(env: RuntimeEnv, issues: string[], keys: readonly string[], allowed: T): void {

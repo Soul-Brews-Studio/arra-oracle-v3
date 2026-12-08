@@ -4,7 +4,7 @@
  * PUT /api/vector/config/:collection, POST /api/vector/collections, oracle_vector_set, `vector-config`, the indexer config route.
  * Registered engines come and go with plugins, so this is read per call and never cached.
  */
-import { BUILTIN_VECTOR_ENGINES } from './engine-names.ts';
+import { BUILTIN_VECTOR_ENGINES, VECTOR_ENGINE_NAME_RE } from './engine-names.ts';
 import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
 
 export function isKnownVectorEngine(name: unknown): boolean {
@@ -21,4 +21,14 @@ export function knownVectorEngineNames(): string[] {
 /** `undefined` when `adapter` is fine; otherwise the sentence an API answers 400 with. */
 export function unknownVectorEngineProblem(adapter: unknown): string | undefined {
   return isKnownVectorEngine(adapter) ? undefined : `unknown adapter ${JSON.stringify(adapter)}; use one of: ${knownVectorEngineNames().join(', ')}`;
+}
+
+/**
+ * `ORACLE_VECTOR_DB` at startup (src/config/validate.ts): a built-in, or the name of a plugin's engine. Plugins have not loaded yet,
+ * so a well-formed name is let through and the factory answers for it when it is used.
+ */
+export function vectorDbEnvProblem(value: string | undefined): string | undefined {
+  const name = value?.trim();
+  if (!name || isKnownVectorEngine(name) || VECTOR_ENGINE_NAME_RE.test(name.toLowerCase())) return undefined;
+  return `ORACLE_VECTOR_DB must be one of ${BUILTIN_VECTOR_ENGINES.join(', ')}, or the name of a plugin's vector engine (lowercase letters, digits, "-"); received "${name}".`;
 }
