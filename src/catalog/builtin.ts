@@ -54,9 +54,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
-  { name: 'sessions', what: 'Claude and Codex sessions on this machine', tier: 'standard', extensions: ['sessions'],
-    pages: [{ path: '/sessions', react: 'Sessions' }],
-    menu: [{ section: 'history', label: 'Sessions', path: '/sessions', order: 20 }] },
   { name: 'hub', what: 'The fleet hub: status, topology and the other oracles', tier: 'standard',
     pages: [{ path: '/hub', react: 'Hub' }],
     // Hub's own tabs are menu tabs (2026-12-07): the page used to draw them into the header tray itself, so a second
@@ -75,8 +72,4 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
       { section: 'settings', label: 'Audit log', path: '/audit', order: 65 },
     ] },
-  // Export left `admin` (#3146) so it can be switched off, and later moved out, on its own: same page, same tab, same order.
-  { name: 'export', what: 'Export and import of documents, with job history', tier: 'standard', extensions: ['export'],
-    pages: [{ path: '/export', react: 'ExportPage' }],
-    menu: [{ section: 'settings', label: 'Export', path: '/export', order: 70 }] },
 ];

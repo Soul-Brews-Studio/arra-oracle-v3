@@ -41,7 +41,6 @@ export const DEFAULT_SECTIONS: Section[] = [
   ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },
-    { label: 'Sessions', path: '/sessions' },
     { label: 'Evolution', path: '/evolution' },
     { label: 'Superseded', path: '/superseded' },
     { label: 'Handoff', path: '/handoff' },
@@ -63,7 +62,6 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'] },
     { label: 'Storage', path: '/storage' },
     { label: 'Audit log', path: '/audit' },
-    { label: 'Export', path: '/export' },
   ] },
 ];
 

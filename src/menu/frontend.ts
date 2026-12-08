@@ -11,7 +11,6 @@ const items: MenuItem[] = [
   { path: '/status', label: 'Status', group: 'tools', order: 60, source: 'page' },
   { path: '/tools/metrics', label: 'Metrics', group: 'tools', order: 61, source: 'page' },
   { path: '/tools/config', label: 'Tools config', group: 'tools', order: 62, source: 'page' },
-  { path: '/export', label: 'Export', group: 'tools', order: 63, source: 'page' },
   { path: '/vector', label: 'Vector', group: 'main', order: 11, source: 'page' },
   { path: '/storage', label: 'Storage', group: 'tools', order: 64, source: 'page' },
   { path: '/settings', label: 'Settings', group: 'hidden', order: 99, source: 'page' },

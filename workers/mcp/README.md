@@ -16,6 +16,8 @@ vector index itself.
 - `workers/mcp/wrangler.jsonc` keeps `ORACLE_URL` as a placeholder fallback;
   production origin/token values belong in Worker secrets and are set by Nat.
 
+The four session tools (`oracle_session_list`, `oracle_session_get`, `oracle_session_search`, `oracle_session_summarize`) need the `sessions` plugin on the server the worker points at: their map entries stay, and a backend without the plugin answers their paths with the 404 moved-to-plugin hint.
+
 Examples of proxied tools:
 
 - `oracle_search` -> `GET /api/search`

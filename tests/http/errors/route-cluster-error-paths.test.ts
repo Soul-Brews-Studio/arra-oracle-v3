@@ -11,7 +11,6 @@ import supersedeRoutes from '@/routes/supersede/routes.gen.ts';
 import tracesApi from '@/routes/traces/routes.gen.ts';
 import filesRoutes from '@/routes/files/routes.gen.ts';
 import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
-import sessionsRoutes from '@/routes/sessions/routes.gen.ts';
 import vaultSyncRoute from '@/routes/vault/sync.ts';
 import metricsRoutes from '@/routes/metrics/routes.gen.ts';
 import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
@@ -65,7 +64,6 @@ const basicCases: Case[] = [
   { cluster: 'traces', app: () => withErrors(tracesApi), path: '/api/traces/missing', status: 404, error: 'Trace not found' },
   { cluster: 'files', app: () => withErrors(filesRoutes), path: '/api/file', status: 400, error: 'Missing path parameter' },
   { cluster: 'plugins', app: () => withErrors(createPluginsRouter()), path: '/api/plugins/missing/nope', status: 404, error: 'Not Found' },
-  { cluster: 'sessions', app: () => withErrors(sessionsRoutes), path: '/api/session/s1/summary', init: jsonPost({ summary: '' }), status: 400, error: 'Missing required field: summary' },
   { cluster: 'metrics', app: () => withErrors(metricsRoutes), path: '/api/metrics/missing', status: 404, error: 'Not Found' },
   { cluster: 'memory', app: () => withErrors(createMemoryRoutes()), path: '/api/memory/search', status: 400, error: 'Missing query parameter: q' },
   { cluster: 'tenants', app: () => withErrors(tenantsRoutes), path: '/api/tenants/missing', status: 404, error: 'Tenant not found: missing' },
