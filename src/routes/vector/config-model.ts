@@ -82,6 +82,7 @@ export function configResponse(
     },
     resolution: resolveVectorBackend(config, source),
     config,
+    embedders: Object.entries(config.embedders ?? {}).map(([name, entry]) => ({ name, ...entry })),
     collections,
     doc_counts: Object.fromEntries(collections.map((col) => [col.key, col.count])),
     health: Object.fromEntries(collections.map((col) => [col.key, {

@@ -20,6 +20,10 @@
 //   GET    /api/vector/costs                       costs.ts
 //   POST   /api/vector/costs/usage                 costs-usage.ts
 //   GET    /api/vector/documents                   documents.ts
+//   GET    /api/vector/embedders                   embedders.ts
+//   DELETE /api/vector/embedders/:name             embedders-delete.ts
+//   POST   /api/vector/embedders/:name/test        embedders-test.ts
+//   POST   /api/vector/embedders/register          embedders-register.ts
 //   GET    /api/vector/entities/search             entity-search.ts
 //   GET    /api/vector/export                      export.ts
 //   GET    /api/vector/export/formats              export-formats-list.ts
@@ -60,31 +64,35 @@ import r12 from './cost.ts';
 import r13 from './costs-usage.ts';
 import r14 from './costs.ts';
 import r15 from './documents.ts';
-import r16 from './entity-search.ts';
-import r17 from './export-formats-list.ts';
-import r18 from './export-progress.ts';
-import r19 from './export.ts';
-import r20 from './fanout-cache-clear.ts';
-import r21 from './fanout-cache.ts';
-import r22 from './fanout.ts';
-import r23 from './health.ts';
-import r24 from './index-models.ts';
-import r25 from './index-start.ts';
-import r26 from './index-status.ts';
-import r27 from './index-stop.ts';
-import r28 from './map.ts';
-import r29 from './map3d.ts';
-import r30 from './models.ts';
-import r31 from './providers-test.ts';
-import r32 from './providers.ts';
-import r33 from './search.ts';
-import r34 from './service-register.ts';
-import r35 from './service-test.ts';
-import r36 from './service-unregister.ts';
-import r37 from './services.ts';
-import r38 from './similar.ts';
-import r39 from './stats.ts';
-import r40 from './status.ts';
+import r16 from './embedders-delete.ts';
+import r17 from './embedders-register.ts';
+import r18 from './embedders-test.ts';
+import r19 from './embedders.ts';
+import r20 from './entity-search.ts';
+import r21 from './export-formats-list.ts';
+import r22 from './export-progress.ts';
+import r23 from './export.ts';
+import r24 from './fanout-cache-clear.ts';
+import r25 from './fanout-cache.ts';
+import r26 from './fanout.ts';
+import r27 from './health.ts';
+import r28 from './index-models.ts';
+import r29 from './index-start.ts';
+import r30 from './index-status.ts';
+import r31 from './index-stop.ts';
+import r32 from './map.ts';
+import r33 from './map3d.ts';
+import r34 from './models.ts';
+import r35 from './providers-test.ts';
+import r36 from './providers.ts';
+import r37 from './search.ts';
+import r38 from './service-register.ts';
+import r39 from './service-test.ts';
+import r40 from './service-unregister.ts';
+import r41 from './services.ts';
+import r42 from './similar.ts';
+import r43 from './stats.ts';
+import r44 from './status.ts';
 
 export const ROUTES = [
   { spec: 'POST /api/vector/collections', file: 'collection-create.ts' },
@@ -103,6 +111,10 @@ export const ROUTES = [
   { spec: 'POST /api/vector/costs/usage', file: 'costs-usage.ts' },
   { spec: 'GET /api/vector/costs', file: 'costs.ts' },
   { spec: 'GET /api/vector/documents', file: 'documents.ts' },
+  { spec: 'DELETE /api/vector/embedders/:name', file: 'embedders-delete.ts' },
+  { spec: 'POST /api/vector/embedders/register', file: 'embedders-register.ts' },
+  { spec: 'POST /api/vector/embedders/:name/test', file: 'embedders-test.ts' },
+  { spec: 'GET /api/vector/embedders', file: 'embedders.ts' },
   { spec: 'GET /api/vector/entities/search', file: 'entity-search.ts' },
   { spec: 'GET /api/vector/export/formats', file: 'export-formats-list.ts' },
   { spec: 'GET /api/vector/export/progress', file: 'export-progress.ts' },
@@ -131,7 +143,7 @@ export const ROUTES = [
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17> & RouteOptions<typeof r18> & RouteOptions<typeof r19> & RouteOptions<typeof r20> & RouteOptions<typeof r21> & RouteOptions<typeof r22> & RouteOptions<typeof r23> & RouteOptions<typeof r24> & RouteOptions<typeof r25> & RouteOptions<typeof r26> & RouteOptions<typeof r27> & RouteOptions<typeof r28> & RouteOptions<typeof r29> & RouteOptions<typeof r30> & RouteOptions<typeof r31> & RouteOptions<typeof r32> & RouteOptions<typeof r33> & RouteOptions<typeof r34> & RouteOptions<typeof r35> & RouteOptions<typeof r36> & RouteOptions<typeof r37> & RouteOptions<typeof r38> & RouteOptions<typeof r39> & RouteOptions<typeof r40>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17> & RouteOptions<typeof r18> & RouteOptions<typeof r19> & RouteOptions<typeof r20> & RouteOptions<typeof r21> & RouteOptions<typeof r22> & RouteOptions<typeof r23> & RouteOptions<typeof r24> & RouteOptions<typeof r25> & RouteOptions<typeof r26> & RouteOptions<typeof r27> & RouteOptions<typeof r28> & RouteOptions<typeof r29> & RouteOptions<typeof r30> & RouteOptions<typeof r31> & RouteOptions<typeof r32> & RouteOptions<typeof r33> & RouteOptions<typeof r34> & RouteOptions<typeof r35> & RouteOptions<typeof r36> & RouteOptions<typeof r37> & RouteOptions<typeof r38> & RouteOptions<typeof r39> & RouteOptions<typeof r40> & RouteOptions<typeof r41> & RouteOptions<typeof r42> & RouteOptions<typeof r43> & RouteOptions<typeof r44>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -176,7 +188,11 @@ export function createRoutes(options = {} as Options) {
     .use(r37.with(options))
     .use(r38.with(options))
     .use(r39.with(options))
-    .use(r40.with(options));
+    .use(r40.with(options))
+    .use(r41.with(options))
+    .use(r42.with(options))
+    .use(r43.with(options))
+    .use(r44.with(options));
 }
 
 export default new Elysia()
@@ -220,4 +236,8 @@ export default new Elysia()
   .use(r37)
   .use(r38)
   .use(r39)
-  .use(r40);
+  .use(r40)
+  .use(r41)
+  .use(r42)
+  .use(r43)
+  .use(r44);

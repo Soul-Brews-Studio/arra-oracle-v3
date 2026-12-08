@@ -24,6 +24,8 @@ export interface EmbedderConfig {
   default?: EmbeddingProviderType;
   fallback?: EmbeddingProviderType;
   fallbackModel?: string;
+  /** Name of a registered embedding service (embedder-registry.ts). When set, `backend` and `url` are not used. */
+  service?: string;
 }
 
 export type VectorDBType =
