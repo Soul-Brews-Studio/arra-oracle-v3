@@ -2,6 +2,7 @@ import { sqlite } from '../db/index.ts';
 import { createUnifiedRuntimeRef, type UnifiedRuntimeRef } from '../plugins/runtime-routes.ts';
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, type UnifiedLoaderOptions, type UnifiedRuntime } from '../plugins/unified-loader.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from '../plugins/watcher.ts';
+import { syncPluginVectorEngines } from '../plugins/vector-engine-registration.ts';
 
 export type PluginRuntimeWatch = typeof watchPluginManifests | false;
 
@@ -22,8 +23,11 @@ export function createMcpPluginRuntime(options: McpPluginRuntimeOptions = {}): M
   const pluginDb = { sqlite, migrate: false }; // the stdio process never migrates: it checks the ledger the server wrote (plugin-db.ts, #3132)
   let ref = options.runtimeRef;
   let watcher: PluginManifestWatcher | null = null;
-  const ready = Promise.resolve(options.runtime ?? options.runtimeRef?.current ?? loadUnifiedPlugins({ dirs, warn: options.warn, timeoutMs: options.timeoutMs, db: pluginDb }))
+  // This process builds its own vector stores, so it registers the plugins' vectorEngines itself (the server does the same in server.ts).
+  const onVectorEngines: UnifiedLoaderOptions['onVectorEngines'] = (engines) => { syncPluginVectorEngines(engines, { warn: options.warn }); };
+  const ready = Promise.resolve(options.runtime ?? options.runtimeRef?.current ?? loadUnifiedPlugins({ dirs, warn: options.warn, timeoutMs: options.timeoutMs, onVectorEngines, db: pluginDb }))
     .then((runtime) => {
+      if (runtime.vectorEngines) onVectorEngines(runtime.vectorEngines);
       ref ??= createUnifiedRuntimeRef(runtime);
       return runtime;
     });
@@ -36,10 +40,11 @@ export function createMcpPluginRuntime(options: McpPluginRuntimeOptions = {}): M
       dirs,
       warn: options.warn,
       timeoutMs: options.timeoutMs,
+      onVectorEngines,
       db: pluginDb,
       onReload: async (next) => {
         const previous = await current();
-        await previous.stop();
+        await previous.stop('reload');
         await next.init();
         ref ??= createUnifiedRuntimeRef(next);
         ref.current = next;

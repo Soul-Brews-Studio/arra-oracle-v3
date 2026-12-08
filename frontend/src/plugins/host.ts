@@ -13,9 +13,14 @@ import { apiUrl, liveSocket } from '../api/oracle';
 export type SceneTitle = { title: string; meta?: string; icon?: string };
 export type SubnavMode = 'shown' | 'collapsed';
 
+/** The SDK number this host speaks: the server half reports the same one (src/plugins/sdk/version.ts, GET /api/plugins/sdk). */
+export const SDK_VERSION = '0.2.0';
+
 export interface PluginHost {
   /** The plugin's name in the catalog. */
   plugin: string;
+  /** `window.arraHost.sdk.version`: below 1.0 a minor bump may break a plugin, a patch never does (docs/design/plugin-sdk.md). */
+  sdk: { version: string };
   /** Fill the engine's title slot: { title, meta?, icon? (an <svg> string) }. */
   title(t: SceneTitle): void;
   /** The right-hand slot of the title row: append your controls here (removed for you on unmount). */
@@ -67,6 +72,7 @@ export function createHost(plugin: string, slots: { setTitle: (t: SceneTitle) =>
   const post = (path: string, body: unknown) => fetchJson(path, { method: 'POST', body: JSON.stringify(body) });
   return {
     plugin,
+    sdk: { version: SDK_VERSION },
     title: (t) => slots.setTitle(t),
     controls: slots.controls,
     ui: (file) => apiUrl(`/api/plugins/${encodeURIComponent(plugin)}/ui/${encodeURIComponent(file)}`),

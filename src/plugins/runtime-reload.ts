@@ -40,7 +40,7 @@ export async function swapUnifiedRuntimeWithLifecycle(
   let nextServers: UnifiedServerRuntime | undefined;
 
   try {
-    await previous.stop();
+    await previous.stop('reload');
     await state.servers.stop();
   } catch (error) {
     await restorePreviousRuntime(previous, state, { ...options, startServers }, false);

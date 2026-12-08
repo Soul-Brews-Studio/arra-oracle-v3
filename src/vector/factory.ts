@@ -16,6 +16,8 @@ import { configPath, loadVectorConfig, resolveServiceEndpoint, configToModels, f
 import { tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
+import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
+import { BUILTIN_VECTOR_ENGINES } from './engine-names.ts';
 
 export type { VectorStoreAdapter } from './adapter.ts';
 export interface VectorStoreConfig extends EmbeddingChoice {
@@ -41,6 +43,8 @@ function createConfiguredEmbedder(config: VectorStoreConfig) {
 export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAdapter {
   const type = (clean(config.type) || clean(process.env.ORACLE_VECTOR_DB) || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase() as VectorDBType;
   const collectionName = clean(config.collectionName) || COLLECTION_NAME;
+  const registered = getVectorEngine(type); // a plugin's `vectorEngines` entry (engine-registry.ts); the built-ins stay in the switch
+  if (registered) return registered.create({ name: type, collectionName, config: { ...config, type } });
   switch (type) {
     case 'sqlite-vec': {
       const dbPath = tenantDataPath(clean(config.dataPath) || clean(process.env.ORACLE_VECTOR_DB_PATH) || VECTORS_DB_PATH);
@@ -79,7 +83,7 @@ export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAd
       return new ChromaMcpAdapter(collectionName, dataPath, pythonVersion);
     }
     default:
-      throw new Error(`unknown vector engine "${type}" (ORACLE_VECTOR_DB or vector-server.json adapter); use one of: sqlite-vec, lancedb, qdrant, cloudflare-vectorize, proxy, turbovec, chroma`);
+      throw new Error(`unknown vector engine "${type}" (ORACLE_VECTOR_DB or vector-server.json adapter); use one of: ${[...BUILTIN_VECTOR_ENGINES, ...registeredVectorEngineNames()].join(', ')}`);
   }
 }
 function guardVectorStore<T extends VectorStoreAdapter>(
