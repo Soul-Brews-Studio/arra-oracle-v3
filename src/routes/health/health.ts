@@ -6,7 +6,7 @@ import { readVectorBackendHealth } from '@/vector/health.ts';
 import { getEmbedderRuntimeStatus, readEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
 import { getVectorRuntimeStatus, type VectorRuntimeStatus } from '@/vector/runtime-status.ts';
 import { readVectorServerHealth, type VectorServerHealth } from './vector-server.ts';
-import { memoryConfidenceRerankConfig } from '../../search/memory-rerank-config.ts';
+import { memoryConfidenceRerankConfig } from '@/search/memory-rerank-config.ts';
 import { mcpTools } from '@/tools/mcp-manifest.ts';
 import type { UnifiedPluginStatus } from '@/plugins/unified-loader.ts';
 import { sandboxLabel } from '@/runtime/sandbox-label.ts';
