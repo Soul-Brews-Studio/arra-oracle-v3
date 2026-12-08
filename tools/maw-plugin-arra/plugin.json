@@ -43,6 +43,6 @@
     "help": "maw arra <commands|config|status|export --collection X --format json|csv|md|vector-config list|get|set|add|remove|set-primary|reload|test>"
   },
   "weight": 10,
-  "license": "BUSL-1.1",
+  "license": "MIT",
   "schemaVersion": 1
 }
