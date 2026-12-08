@@ -8,6 +8,7 @@ import type { UnifiedApiRouteManifest } from './unified-manifest.ts';
 import type { LoadedUnifiedPlugin } from './unified-discovery.ts';
 import { runPluginWithErrorContainment } from './error-containment.ts';
 import { responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
+import { pluginDbBlock } from './plugin-db.ts';
 import { createHost } from './sdk/host.ts';
 import { mergedConfig } from './sdk/members.ts';
 
@@ -48,6 +49,7 @@ function entryUrl(plugin: LoadedUnifiedPlugin): string {
 
 export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | undefined, ctx: InvokeContext, timeoutMs: number, callPlugin?: PluginCaller) {
   if (!handler) return { ok: true, plugin: plugin.manifest.name, source: ctx.source };
+  const dbBlock = pluginDbBlock(plugin, ctx.source); if (dbBlock) return dbBlock; // plugin-owned tables not migrated (#3132)
   const result = await runPluginWithErrorContainment({
     plugin: plugin.manifest.name,
     phase: ctx.source === 'init' || ctx.source === 'destroy' ? ctx.source : 'runtime',

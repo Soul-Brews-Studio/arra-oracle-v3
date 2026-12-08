@@ -70,6 +70,14 @@
         "type": "object"
       },
       "handler": "configTwice"
+    },
+    {
+      "name": "host_probe_tenant",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "whoseTenant"
     }
   ],
   "configSchema": {

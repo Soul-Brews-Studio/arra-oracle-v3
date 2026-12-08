@@ -1,0 +1,4 @@
+/* The fixture bundle's own stylesheet: scoped class names, the Studio's dark tokens. Linked while the page is mounted. */
+.fx-card { border: 1px solid #3b3b52; border-radius: 8px; background: #14141f; color: #e4e4ef; padding: 16px; margin-bottom: 16px; }
+.fx-button { cursor: pointer; border: 1px solid #5b5b7a; border-radius: 6px; background: #1d1d2d; color: #e4e4ef; padding: 4px 12px; margin: 8px 0; }
+.fx-button:hover { border-color: #a78bfa; }

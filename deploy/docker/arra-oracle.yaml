@@ -121,5 +121,5 @@ registry:
     metadata:
       category: knowledge
       tags: [memory, vault, mcp, semantic-search, oracle, fts5, lancedb]
-      license: BUSL-1.1
+      license: MIT
       owner: Soul-Brews-Studio

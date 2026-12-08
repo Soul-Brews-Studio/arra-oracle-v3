@@ -39,6 +39,7 @@ export default defineConfig({
     'audit_log',      // Query write audit trail
     'export_jobs',    // Export run history
     'plugin_metadata', // Server-side plugin registrations
+    'plugin_tables',   // Table ownership per plugin (#3132)
     'fleet_messages',   // Unified fleet communication log
     'fleet_ingest_cursor', // Fleet ingestion progress cursors
   ],

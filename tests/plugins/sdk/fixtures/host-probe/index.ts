@@ -49,3 +49,7 @@ export async function configTwice(ctx: any) {
   await new Promise((resolve) => setTimeout(resolve, Number(ctx.body?.pauseMs ?? 50)));
   return { ok: true, body: { before, after: ctx.host.config.get() } };
 }
+
+export function whoseTenant(ctx: any) {
+  return { ok: true, body: { id: ctx.host.tenant.id(), where: ctx.host.tenant.where('d'), args: ctx.args } };
+}

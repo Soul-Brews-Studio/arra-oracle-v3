@@ -6,6 +6,7 @@ import { validateVectorEngineManifests, type UnifiedVectorEngineManifest } from 
 import { validateHostManifest, validateTimeoutMs } from './sdk/manifest.ts';
 import type { PluginHostManifest } from './sdk/types.ts';
 import { asArray, assertAbsolutePath, assertMethods, assertOptionalBoolean, assertOptionalHandler, assertStringArray, assertStringRecord, isNonBlankString, isRecord } from './manifest-assert.ts';
+import { validateDbManifest, type UnifiedDbManifest } from './db-manifest.ts';
 
 export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats' | 'vectorEngines';
 
@@ -87,7 +88,7 @@ export interface UnifiedPluginManifest {
   menu?: UnifiedMenuManifest[];
   cliSubcommands?: UnifiedCliSubcommandManifest[];
   exportFormats?: UnifiedExportFormatManifest[];
-
+  db?: UnifiedDbManifest; // the plugin's own tables and migrations (db-manifest.ts, plugin-db.ts)
   api?: { path: string; methods?: UnifiedHttpMethod[] };
   lifecycle?: UnifiedLifecycleManifest;
   seedMenu?: boolean;
@@ -162,7 +163,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     if (manifest.server.healthPath !== undefined) assertAbsolutePath(manifest.server.healthPath, 'server.healthPath');
     assertOptionalBoolean(manifest.server.autostart, 'server.autostart');
   }
-  validateEmbedderManifest(manifest.embedder);
+  validateEmbedderManifest(manifest.embedder); validateDbManifest(manifest.db, manifest.name);
   validateHostManifest(manifest.host);
   const vectorEngines = asArray(manifest.vectorEngines);
   validateVectorEngineManifests(vectorEngines);

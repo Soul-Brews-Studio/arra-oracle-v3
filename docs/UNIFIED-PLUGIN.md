@@ -27,6 +27,7 @@ type UnifiedPluginManifest = {
   server?: ServerContribution;
   menu?: MenuContribution[];
   cliSubcommands?: CliSubcommandContribution[];
+  db?: { migrations: string; tables: string[]; adopts?: string[] }; // own tables + migrations, see docs/design/plugin-db.md
 
   // Back-compat aliases consumed by current loaders during migration.
   api?: { path: string; methods?: HttpMethod[] };
@@ -103,7 +104,13 @@ Every Studio page, header tab and built-in server feature now belongs to a plugi
   `GET /api/plugins/<name>/ui/<file>` only while the plugin is on, only when named
   here, never through a symlink out. It exports
   `{ name, hookPoints?, hooks?, mount(ctx, next?) -> { tick?, dispose? } }`;
-  `ctx.options` holds the plugin's settings.
+  `ctx.options` holds the plugin's settings. On a path of its own (`/heat`, not
+  `/map?view=`) the page is mounted by the generic route; add `"kind": "dom"` and it
+  gets a plain box instead of a Three.js scene (no WebGL renderer).
+- `pages[].bundle` (+ `css`): a prebuilt ESM React page, the same serving rules as
+  `mjs`; default export `{ name, Page }` or `{ name, mount(el, ctx) }`. React, the
+  router and `@arra/ui` come from the Studio. See `docs/design/plugin-sdk.md`, page
+  type B.
 - `configSchema` draws the form on `/plugins/<name>`; `config` gives the starting
   values. A value saved in the Studio or with `oracle_plugin_set` wins.
 - `extends`: the child is on only while its base is. A menu entry on a base path

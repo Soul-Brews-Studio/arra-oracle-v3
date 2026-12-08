@@ -176,12 +176,13 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
 
   const pluginWarn = (message: string) => console.warn(message);
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
+  const pluginDb = { sqlite, migrate: true }; // the only process that migrates plugin tables (plugin-db.ts, #3132)
   const onVectorEngines = (engines: Parameters<typeof syncPluginVectorEngines>[0]) => { syncPluginVectorEngines(engines, { warn: pluginWarn }); }; // vectorEngines[] -> the vector factory's registry
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines });
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 

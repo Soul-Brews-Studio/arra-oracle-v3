@@ -3,11 +3,12 @@
  *
  * Read-only unless plugin.json says `"host": { "write": ["db"] }`. A read-only plugin's statements run with
  * `PRAGMA query_only` on, so SQLite itself refuses an INSERT, a DELETE or a `WITH ... DELETE`; no SQL parsing here.
- * With `write` declared a statement may touch any table: #3132 narrows that to the tables the plugin owns by
- * installing a guard with `setHostDbWriteGuard`. Every statement goes through `connection()` and `assertWrite()`
- * below, so those two are the one place to wrap.
+ * With `write` declared a statement may touch only tables the plugin owns in `plugin_tables` (#3132, db-ownership.ts).
+ * `setHostDbWriteGuard` replaces that check (tests, a stricter host). Every statement goes through `connection()` and
+ * `assertWrite()` below, so those two are the one place to wrap.
  */
 import { sqlite } from '@/db/index.ts';
+import { assertOwnsWrites } from './db-ownership.ts';
 import type { HostDb } from './types.ts';
 
 type Params = unknown[];
@@ -16,7 +17,7 @@ export type HostDbConnection = { query(sql: string): Statement; exec(sql: string
 export type HostDbWriteGuard = (plugin: string, sql: string) => void;
 
 let writeGuard: HostDbWriteGuard | null = null;
-/** #3132: refuse (by throwing) a write to a table the plugin does not own. Receives the plugin and the statement. */
+/** Replace the ownership check with `guard` (it throws to refuse); `null` brings the ownership check back. */
 export function setHostDbWriteGuard(guard: HostDbWriteGuard | null): void { writeGuard = guard; }
 
 let override: HostDbConnection | null = null;
@@ -27,7 +28,7 @@ const connection = (): HostDbConnection => override ?? (sqlite as unknown as Hos
 
 function assertWrite(plugin: string, canWrite: boolean, sql: string): void {
   if (!canWrite) throw new Error(`plugin ${plugin} cannot write: add "host": { "write": ["db"] } to its plugin.json`);
-  writeGuard?.(plugin, sql);
+  if (writeGuard) writeGuard(plugin, sql); else assertOwnsWrites(connection() as never, plugin, sql);
 }
 
 /** `host.db` for one plugin. */

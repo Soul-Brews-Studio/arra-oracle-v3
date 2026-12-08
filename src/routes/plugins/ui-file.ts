@@ -1,9 +1,9 @@
 /**
  * GET /api/plugins/:name/ui/:file: a page module from an installed plugin's own folder, for the Studio to import
- * (frontend PluginScene). Decided 2026-12-07 (open question 1 of docs/design/everything-is-a-plugin.md): browser
+ * (frontend PluginScene, PluginPage). Decided 2026-12-07 (open question 1 of docs/design/everything-is-a-plugin.md): browser
  * code comes from local plugin dirs only. A plugin in those dirs already runs on the server with full rights, so its
- * module is no new trust level; nothing is fetched from elsewhere, and only files the manifest names in `pages[].mjs`
- * or `ui[]` (modules a page imports beside it, e.g. brain-view's brain-time.mjs), inside the plugin's folder (a symlink
+ * module is no new trust level; nothing is fetched from elsewhere, and only files the manifest names in `pages[].mjs`,
+ * `pages[].bundle`, `pages[].css` or `ui[]` (modules a page imports beside it, e.g. brain-view's brain-time.mjs), inside the plugin's folder (a symlink
  * out is refused), from a plugin that is on.
  */
 import { existsSync } from 'node:fs';
@@ -28,7 +28,7 @@ export default route('GET /api/plugins/:name/ui/:file', (app, path) => app.get(p
   if (!plugin.enabled) return notFound(`plugin ${params.name} is off`);
   // Its own pages, or a wrapper it adds to its base's page chain (extends).
   const url = `/api/plugins/${params.name}/ui/${params.file}`;
-  const named = plugin.pages?.some((page) => page.mjs === params.file) || plugin.ui?.includes(params.file)
+  const named = plugin.pages?.some((page) => page.mjs === params.file || page.bundle === params.file || page.css === params.file) || plugin.ui?.includes(params.file)
     || all.some((p) => p.pageChains.some((chain) => chain.modules.some((m) => m.url === url)));
   if (!named) return notFound('the plugin does not name that file in pages[].mjs or ui[]');
   const dir = installedPlugins().find((p) => p.def.name === params.name)?.dir;

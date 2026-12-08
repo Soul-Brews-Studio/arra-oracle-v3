@@ -48,17 +48,20 @@ export function apiKeyUnauthorizedResponse(reason: AuthFailureReason) {
   });
 }
 
+/** Why a request fails the ARRA_API_KEY check, or null when it passes (no key set, health path, or the right bearer). */
+export function apiKeyAuthFailure(request: Request): AuthFailureReason | null {
+  const key = configuredApiKey();
+  if (!key || isApiKeyAuthBypassed(new URL(request.url).pathname)) return null;
+  const auth = bearerAuth(request);
+  if (auth.token && safeEqual(auth.token, key)) return null;
+  return auth.present ? 'invalid' : 'missing';
+}
+
 export function createApiKeyAuthMiddleware() {
   return new Elysia().onBeforeHandle({ as: 'global' }, function authOnBeforeHandle({ request, set }) {
-    const key = configuredApiKey();
-    const pathname = new URL(request.url).pathname;
-    if (!key || isApiKeyAuthBypassed(pathname)) return;
-
-    const auth = bearerAuth(request);
-    const token = auth.token;
-    if (token && safeEqual(token, key)) return;
-
+    const failure = apiKeyAuthFailure(request);
+    if (!failure) return;
     set.status = 401;
-    return apiKeyUnauthorizedResponse(auth.present ? 'invalid' : 'missing');
+    return apiKeyUnauthorizedResponse(failure);
   });
 }

@@ -5,7 +5,73 @@ as office-8bit), gets arra's data in, and can reach back out to configure Studio
 contract. Code: `frontend/src/plugins/host.ts` (SDK), `frontend/src/plugins/SceneBar.tsx` (title row),
 `frontend/src/components/PluginScene.tsx` (mount), `src/routes/plugins/ui-file.ts` (files).
 
-## The page Studio gives a plugin
+## Three page types
+
+| type | `pages[]` | what it is | where it can sit |
+|---|---|---|---|
+| A, scene | `{ path, mjs }` | an `.mjs` that draws into a Three.js scene (`ctx.scene`, `ctx.THREE`) | `/map?view=<id>`, `/canvas?plugin=<id>`, or its own path |
+| A, DOM | `{ path, mjs, "kind": "dom" }` | an `.mjs` that draws into a plain box: no scene, no WebGL renderer | its own path, `/map?view=<id>` |
+| B, bundle | `{ path, bundle, css? }` | a prebuilt ESM React page; React, the router and the shared UI come from the Studio | its own path, `/map?view=<id>` |
+
+Use A for small or visual pages (under about 300 lines, no shared components), B for data-and-forms pages that
+already exist as React: it builds from the same source and keeps the component tests. "Its own path" is any
+path the Studio has no page for (`/forum`, `/fixture`, `/sessions/:id`): the generic route (`App.tsx` `*`,
+`frontend/src/plugins/PluginPage.tsx`) finds the page in the catalog's `pageChains` (same `:param` matcher as
+`src/plugins/runtime-routes.ts`), puts it behind the plugin's gate and the same sign-in as built-in pages, and
+mounts it under the header. A menu entry with that path (`menu` in `plugin.json`) is a tab like any other. A plugin
+that is off shows the "plugin is off" card; a path no plugin has shows a card linking `/plugins/available`.
+
+## Page type B: a prebuilt bundle
+
+```json
+{
+  "name": "forum", "entry": "./index.ts", "tier": "extra",
+  "pages": [{ "path": "/forum", "bundle": "forum.page.mjs", "css": "forum.page.css" }],
+  "menu": [{ "section": "workspace", "label": "Forum", "path": "/forum" }]
+}
+```
+
+The bundle's default export is `{ name, Page }` or `{ name, mount(el, ctx) }`:
+
+- `Page` is a React component the Studio renders in its own tree, with props `{ host, options, params }`
+  (`params` are the `:params` of the path). The router, base path and sign-in context reach it, so `AppLink`,
+  `useBase`, `useLocation` and `useNavigate` work. It draws its own `PageShell` and `PageHeader`, as built-in pages do.
+  This is the form to use. The fixture plugin (`tests/fixtures/plugin-react-page/`) is the worked example.
+- `mount(el, ctx)` returns `{ dispose }` and draws into a box under the page title (`ctx = { el, host, options,
+  params, api }`; `host.title()` sets the title). For a DOM module, or React in a root of its own (a second root
+  has no router context: go through `ctx.host.navigate`).
+
+**Host modules.** The bundle is built with `react`, `react-dom/client`, `react/jsx-runtime`, `react-router-dom` and
+`@arra/ui` external. `frontend/index.html` has an import map that sends each to a shim in
+`frontend/public/plugin-host/`, and the shim re-exports the Studio's own instance
+(`frontend/src/plugins/host-modules.ts` sets `globalThis.__arraHost`). So the page holds one React, and hooks and
+router context work. A bundle that inlines its own React or router breaks silently (hooks throw "Invalid hook call").
+`@arra/ui` is exactly: `AppLink EmptyState PageHeader PageShell PillRow Segmented UI pillClass useBase useNavTo`
+(`frontend/shared-ui/src/plugin-ui.ts`; a test fails when the list changes). Data goes through `host`
+(`host.fetchJson`, `host.api`), never `../api/oracle`. After a lent module gains or loses an export run
+`bun frontend/scripts/plugin-host-shims.ts`; a test fails while the shims on disk are stale.
+
+`react-router-dom` is lent as a short list, not the package (the whole package would add 168 kB to the Studio bundle):
+`Link NavLink Navigate Outlet useHref useLinkClickHandler useLocation useMatch useNavigate useParams useResolvedPath
+useSearchParams`.
+
+**Build.** Any bundler; mark the five specifiers external and output ESM:
+
+```
+bun build page.tsx --format=esm --target=browser --minify --outfile=forum.page.mjs \
+  --external react --external react-dom/client --external react/jsx-runtime \
+  --external react-router-dom --external @arra/ui
+```
+
+**Styles.** The Studio's CSS holds only the utility classes its own sources use, so a class used only by a bundle is
+not in it. A bundle ships its own CSS (`css` in `pages[]`) with scoped class names, or utilities built by Tailwind
+from the plugin's own sources with the Studio's `@theme` tokens (`frontend/src/index.css`); the Studio links it while
+the page is mounted and removes it on unmount. The fixture's `fixture.page.css` is the plain-CSS form.
+
+**Served** by `GET /api/plugins/:name/ui/:file`, like `.mjs` pages: only files `pages[].mjs|bundle|css` or `ui[]`
+name, only while the plugin is on.
+
+## The page Studio gives a plugin (scenes)
 
 ```
 ┌ header: brand · sections ────────────────────────────────────────────────┐
@@ -116,93 +182,10 @@ Real brain (10,322 files, 15,304 links): identical in bun and Chrome 158; Chrome
 - Its hub page (`web/hub.html`) is replaced by the title row and the controls slot (app picker as a select).
 - `?app=` selection becomes a plugin setting (`configSchema`), so the Plugins page and `oracle_plugin_set` switch it.
 
-## The server half: `ctx.host` (SDK 0.2.0, #3133)
+## The server half: `ctx.host` (SDK 0.2.0)
 
-Everything above is the browser half (`frontend/src/plugins/host.ts`, reports `sdk.version` as `window.arraHost.sdk.version`).
-The server half is one object, `ctx.host`, passed to every plugin handler (API routes, MCP tools, `init`, `destroy`)
-beside `ctx.config` and `ctx.signal`. Code: `src/plugins/sdk/` (`version.ts`, `types.ts`, `host.ts`, one file per member),
-`src/plugins/unified-invoke.ts`. Types for plugin repos: `docs/sdk/plugin-sdk.d.ts`, generated by
-`bun scripts/gen-plugin-sdk.ts` and held fresh by a test; a plugin repo copies it and never imports `@/...`.
-
-**A contract, not a sandbox.** A plugin runs in the server process with full rights (`error-containment.ts` says it is
-not a security boundary). `host` says what a plugin relies on, so it can be reviewed, versioned and replaced; a plugin
-that imports core directly still can.
-
-| member | what it does | built on |
-|---|---|---|
-| `host.sdk` | `{ version, has(feature) }` | `sdk/version.ts` |
-| `host.plugin` | `{ name, version, dir, dataDir }`; `dataDir` = `ORACLE_DATA_DIR/plugins/<name>`, created on first read | `config.ts` |
-| `host.config` | `get()`: the manifest `config` with what the Plugins page or `oracle_plugin_set` saved on top, read at call time (`ctx.config` is the same merge) | `catalog/state.ts` |
-| `host.log` | `info/warn/error(msg, fields)` to stderr, tagged `[plugin:<name>] [<X-Request-Id>]` | `middleware/correlation.ts` |
-| `host.db` | `all`, `get`, `run`, `transaction(fn)` on core's connection. Read-only unless `write: ["db"]`: reads run with `PRAGMA query_only`, so SQLite refuses a smuggled write. `transaction` is synchronous | `db/index.ts` |
-| `host.tenant` | `id()`, `where(alias)` = `{ clause, params }`, `dataPath(p)` | `middleware/tenant.ts` |
-| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws | `tools/*` |
-| `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
-| `host.settings` | `get(key)`, `set(key, json)` in the `settings` table as `plugin:<name>:<key>`; `null` deletes | `db/index.ts` |
-| `host.menu` | `get()`, `set(sections)` (needs `write: ["menu"]`) = `oracle_menu`, `oracle_menu_set` | `tools/menu.ts` |
-| `host.plugins` | `call(plugin, handler, args)`, only for a plugin named in `depends` | `unified-invoke.ts` |
-
-### Asking for members: the `host` block
-
-```json
-{ "sdk": "^0.2.0", "host": { "needs": ["db", "documents.search", "events"], "write": ["db"] } }
-```
-
-`sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
-`settings`, `menu`, `plugins`, `documents` (all five) or one of `documents.search|get|list|learn|supersede`. `write` may
-name `db` and `menu`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
-(`plugin "x" needs host.teleport, which SDK 0.2.0 does not have`) and none of its surfaces mount. Capability names are
-public surface: renaming one is a minor bump.
-
-### Versioning
-
-`SDK_VERSION = '0.2.0'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 a minor bump may break a
-plugin and a patch never does. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
-block**: one asking for a newer SDK (or an older minor, since `^0.1.0` excludes 0.2.0) is `degraded` with both numbers in
-the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
-before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
-items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).
-
-### Events
-
-Topics are strings; listeners run in subscription order and one that throws is contained. A plugin subscribes to
-`core:*` or to `<plugin>:<topic>` as written (a bare topic means its own), and emits only under its own name
-(`core:` is refused). Core emits `core:plugin-loaded` `{ plugin, version, dir }` after a plugin's `init`,
-`core:plugin-destroyed` `{ plugin, reason }` on stop (`shutdown` | `reload` | `disabled`), `core:document-learned`
-`{ id, file, pattern, source?, project? }` (`oracle_learn` over MCP, `POST /api/learn`, `host.documents.learn`; not yet a learn
-through trace-distill or a session summary) and `core:document-superseded` `{ oldId, newId, reason }`. The old
-`plugin:loaded` and `plugin:destroyed` on `event-bus.ts` fire too. A plugin's listeners are dropped when its runtime
-stops, so `init` subscribes again after a reload. **The bus is per process**: the HTTP server and the stdio MCP server
-each have one, and an event emitted in one does not reach the other's listeners.
-
-### Timeouts, abort, reload
-
-- `timeoutMs` on an `apiRoutes[]` or `mcpTools[]` entry (integer, 1 to 600000) overrides the 5000 ms default
-  (`ARRA_PLUGIN_TIMEOUT_MS`) for that handler: an LLM call or an upload needs more. **HTTP is capped separately**:
-  the global request timeout is 30 s (`ARRA_REQUEST_TIMEOUT_MS`), so a route that must run longer needs that raised too.
-- A timeout rejects the call but cannot stop the work. `ctx.signal` aborts at that moment: a long handler should pass it
-  to `fetch` and check `signal.aborted`.
-- Reload: after `plugin.json` changes (what the watcher sees), the next call re-reads the entry file. Bun keys modules
-  by path and ignores `?query`, so this evicts the entry from `require.cache`; the plugin's own relative imports stay
-  cached, and the old module stays in memory until restart.
-
-### Vector engines
-
-`"vectorEngines": [{ "name": "my-engine", "protocol": "vector-proxy-v1", "endpoint": "http://127.0.0.1:7801" }]` adds an
-engine to a registry in front of the `switch` in `src/vector/factory.ts` (`src/vector/engine-registry.ts`): a name the
-registry knows is built first, the seven built-ins stay in the `switch`. `ORACLE_VECTOR_DB=my-engine` or
-`adapter: "my-engine"` in `vector-server.json` picks it. The engine speaks `vector-proxy-v1`; without an `endpoint`,
-a plugin with a `server` block is the engine (reached through this server's plugin proxy). A plugin cannot register a
-built-in name or one another plugin holds; core can, which is how #3143 moves an adapter out. Not yet: the `PATCH
-/api/vector/config` route and `oracle_vector_set` still validate `adapter` against the built-in list.
-
-### Known limits
-
-- `host.db` is core's one connection with no table fence yet: `write: ["db"]` may touch any table. #3132 narrows it
-  through `setHostDbWriteGuard` (`sdk/db.ts`).
-- The stdio MCP server loads plugins in its own process: its `host.db` is its own connection and its events are its own.
-- Plugin MCP tools are not served over Streamable HTTP (`src/mcp/http-policy.ts`): that is a policy (remote HTTP exposes
-  only `remoteableMcpRestMap`), not a bug, and needs an owner decision before it changes.
+Everything above is the browser half. Handlers on the server get one `ctx.host` object (db, documents, events, settings,
+tenant, menu, other plugins), numbered by the same SDK version: see [plugin-sdk-server.md](plugin-sdk-server.md).
 
 ## Trust
 

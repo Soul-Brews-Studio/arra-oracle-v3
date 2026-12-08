@@ -1,3 +1,4 @@
+import { sqlite } from '../db/index.ts';
 import { createUnifiedRuntimeRef, type UnifiedRuntimeRef } from '../plugins/runtime-routes.ts';
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, type UnifiedLoaderOptions, type UnifiedRuntime } from '../plugins/unified-loader.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from '../plugins/watcher.ts';
@@ -19,11 +20,12 @@ export interface McpPluginRuntime {
 
 export function createMcpPluginRuntime(options: McpPluginRuntimeOptions = {}): McpPluginRuntime {
   const dirs = options.dirs ?? defaultUnifiedPluginDirs();
+  const pluginDb = { sqlite, migrate: false }; // the stdio process never migrates: it checks the ledger the server wrote (plugin-db.ts, #3132)
   let ref = options.runtimeRef;
   let watcher: PluginManifestWatcher | null = null;
   // This process builds its own vector stores, so it registers the plugins' vectorEngines itself (the server does the same in server.ts).
   const onVectorEngines: UnifiedLoaderOptions['onVectorEngines'] = (engines) => { syncPluginVectorEngines(engines, { warn: options.warn }); };
-  const ready = Promise.resolve(options.runtime ?? options.runtimeRef?.current ?? loadUnifiedPlugins({ dirs, warn: options.warn, timeoutMs: options.timeoutMs, onVectorEngines }))
+  const ready = Promise.resolve(options.runtime ?? options.runtimeRef?.current ?? loadUnifiedPlugins({ dirs, warn: options.warn, timeoutMs: options.timeoutMs, onVectorEngines, db: pluginDb }))
     .then((runtime) => {
       if (runtime.vectorEngines) onVectorEngines(runtime.vectorEngines);
       ref ??= createUnifiedRuntimeRef(runtime);
@@ -39,6 +41,7 @@ export function createMcpPluginRuntime(options: McpPluginRuntimeOptions = {}): M
       warn: options.warn,
       timeoutMs: options.timeoutMs,
       onVectorEngines,
+      db: pluginDb,
       onReload: async (next) => {
         const previous = await current();
         await previous.stop('reload');

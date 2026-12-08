@@ -46,7 +46,7 @@ test('a module the manifest lists in ui[] is served beside the page that imports
 test('ui[] keeps plain module names only: folders, dot files and other types are dropped when read', () => {
   const brainy = readCatalog().find((p) => p.name === 'brainy');
   expect(brainy?.ui).toEqual(['brainy-time.mjs']);
-  expect(brainy?.pageChains).toEqual([{ path: '/map?view=brainy', modules: [{ plugin: 'brainy', url: '/api/plugins/brainy/ui/brainy.mjs' }] }]);
+  expect(brainy?.pageChains).toEqual([{ path: '/map?view=brainy', kind: 'scene', modules: [{ plugin: 'brainy', url: '/api/plugins/brainy/ui/brainy.mjs' }] }]);
 });
 
 test('a module in the folder that neither pages[] nor ui[] names is still refused', async () => {

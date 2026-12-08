@@ -11,6 +11,7 @@ import { discoverUnifiedPluginManifests, warnUnified, type LoadedUnifiedPlugin }
 import { apiRoute, invoke, type LifecycleSource, type PluginCaller } from './unified-invoke.ts';
 import { announcePluginDestroyed, announcePluginLoaded, dropPluginSubscriptions } from './sdk/events.ts';
 import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts';
+import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
 
@@ -26,6 +27,8 @@ export interface UnifiedLoaderOptions {
   onEmbedders?: (embedders: PluginEmbedder[]) => void;
   /** Same for plugins that declare `vectorEngines`: the server registers them with the factory (vector-engine-registration.ts). */
   onVectorEngines?: (engines: PluginVectorEngine[]) => void;
+  /** Where plugin-owned tables live (plugin-db.ts). Only src/server.ts passes `migrate: true`; without it nothing is migrated or guarded. */
+  db?: PluginDbContext;
 }
 
 export type UnifiedPluginStatus = { name: string; status: 'ok' | 'degraded'; error?: string };
@@ -96,6 +99,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     for (const plugin of plugins) {
       if (plugin.refused) continue; // degraded since discovery: never runs
       const name = plugin.manifest.name;
+      if (await migratePluginDb(plugin, options, pluginStatus)) continue;
       if (plugin.manifest.exportFormats.length) {
         const error = await registerPluginExportFormats(plugin, timeoutMs);
         if (error) { pluginStatus.set(name, { name, status: 'degraded', error }); continue; }
@@ -129,7 +133,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear();
     replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []); replaceAll(vectorEngines, []);
     for (const plugin of plugins) {
-      pluginStatus.set(plugin.manifest.name, plugin.refused ? { name: plugin.manifest.name, status: 'degraded', error: plugin.refused } : { name: plugin.manifest.name, status: 'ok' });
+      pluginStatus.set(plugin.manifest.name, plugin.refused ? { name: plugin.manifest.name, status: 'degraded', error: plugin.refused } : checkPluginDb(plugin, options.db));
       if (plugin.refused) continue;
       for (const tool of plugin.manifest.mcpTools) {
         if (tool.enabled === false) continue;
@@ -168,8 +172,6 @@ export async function loadUnifiedPlugins(options: UnifiedLoaderOptions = {}): Pr
 }
 
 export type UnifiedPluginMenuSeedItem = UnifiedMenuManifest & { plugin: string };
-export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> {
-  return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items);
-}
+export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> { return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items); }
 export { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
 export { discoverUnifiedPluginManifests, setUnifiedPluginSwitch } from './unified-discovery.ts';

@@ -113,8 +113,13 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
   const moduleUrl = (plugin: string, file: string) =>
     byName.get(plugin)?.ownFiles ? `/api/plugins/${plugin}/ui/${file}` : `/plugins/${file}`;
   for (const w of list) {
-    w.chains = (ownPages(w.def, baseOf(w)?.def) ?? []).filter((page) => page.mjs)
-      .map((page) => ({ path: page.path, modules: [{ plugin: w.def.name, url: moduleUrl(w.def.name, page.mjs!) }] }));
+    w.chains = (ownPages(w.def, baseOf(w)?.def) ?? []).filter((page) => page.bundle || page.mjs)
+      .map((page) => ({
+        path: page.path,
+        kind: page.bundle ? 'react' as const : page.kind === 'dom' ? 'dom' as const : 'scene' as const,
+        ...(page.bundle && page.css ? { css: moduleUrl(w.def.name, page.css) } : {}),
+        modules: [{ plugin: w.def.name, url: moduleUrl(w.def.name, (page.bundle ?? page.mjs)!) }],
+      }));
   }
   const { order, cyclic } = ordered(list);
   const state = new Map<string, State>();
