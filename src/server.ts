@@ -175,11 +175,12 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
 
   const pluginWarn = (message: string) => console.warn(message);
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders });
+  const pluginDb = { sqlite, migrate: true }; // the only process that migrates plugin tables (plugin-db.ts, #3132)
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 
