@@ -24,6 +24,11 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   createdBy: text('created_by'),
   usageCount: integer('usage_count').default(0).notNull(),
   lastAccessedAt: integer('last_accessed_at'),
+  /** Memory tier (migration 0050, src/tiers/): the shelf this note sits on. Written by the indexer. */
+  tier: text('tier').default('learning').notNull(),
+  /** Archive tab (migration 0052): the tier the note sat on when it was archived, and when. NULL when not archived. */
+  previousTier: text('previous_tier'),
+  archivedAt: integer('archived_at'),
 }, (table) => [
   index('idx_source').on(table.sourceFile),
   index('idx_type').on(table.type),
@@ -41,6 +46,7 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   index('idx_documents_tenant_indexed').on(table.tenantId, table.indexedAt),
   // Live documents per source and per space read this index alone (migration 0047, src/db/document-inventory.ts).
   index('idx_documents_live_tenant_origin_type').on(table.supersededBy, table.tenantId, table.origin, table.type),
+  index('idx_documents_tier').on(table.tier),
 ]);
 export const oracleFts = sqliteTable('oracle_fts', { id: text('id'), content: text('content'), concepts: text('concepts') });
 /** Original text of FTS rows whose Thai was word-segmented for indexing (src/search/fts-write.ts). */

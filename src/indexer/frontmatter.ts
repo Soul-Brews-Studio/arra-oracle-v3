@@ -2,7 +2,7 @@
  * Frontmatter parsing for the small YAML subset emitted by Oracle files.
  */
 
-import type { OracleDocumentType } from '../types.ts';
+import type { OracleDocument, OracleDocumentType } from '../types.ts';
 
 const ORACLE_DOC_TYPES = new Set([
   'principle', 'pattern', 'learning', 'retro', 'distillation', 'security-corpus',
@@ -131,4 +131,11 @@ export function parseFrontmatterProject(content: string): string | null {
   }
 
   return null;
+}
+
+/** Remember a note's `tier:` frontmatter on its documents; the store resolves it against the tier list (src/tiers/resolve.ts). */
+export function withTierHint(docs: OracleDocument[], content: string): OracleDocument[] {
+  const hint = parseFrontmatterString(content, ['tier']);
+  if (hint) for (const doc of docs) doc.tier_hint = hint;
+  return docs;
 }

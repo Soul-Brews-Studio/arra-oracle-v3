@@ -351,6 +351,27 @@
       "when": 1796733600000,
       "tag": "0049_plugin_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1796820000000,
+      "tag": "0050_documents_tier",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1796820600000,
+      "tag": "0051_documents_tier_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1796821200000,
+      "tag": "0052_documents_archive",
+      "breakpoints": true
     }
   ]
 }

@@ -41,6 +41,7 @@ import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
 import { primeThaiSegments } from '../nlp/thai-chunks.ts';
 import { removeDocumentPointers } from '../search/pointer-index.ts';
+import { loadOverrides } from '../tiers/store.ts';
 
 export interface IndexOptions {
   append?: boolean;
@@ -204,7 +205,7 @@ export class OracleIndexer {
 
     // Store in SQLite + FTS5 first. Vector work is queued afterwards so
     // embedding failures cannot roll back the source-of-truth text index.
-    await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId });
+    await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId, tierOverrides: loadOverrides(this.config.repoRoot) });
     const superseded = supersedeReplacedSourceDocs(this.db, indexDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
