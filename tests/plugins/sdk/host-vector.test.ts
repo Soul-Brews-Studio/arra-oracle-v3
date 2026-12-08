@@ -5,6 +5,7 @@ import { createHostVector, setHostVectorBackend, type HostVectorBackend } from '
 
 const calls: unknown[][] = [];
 const hits = { ids: ['m1'], documents: ['text'], metadatas: [{ type: 'memory' }], distances: [0.1] };
+const neighbours = { ids: ['n1', 'n2', 'n3'], documents: ['a', 'b', 'c'], metadatas: [{ type: 'memory' }, { type: 'doc' }, { type: 'memory' }], distances: [0.1, 0.2, 0.3] };
 const backend: HostVectorBackend = {
   models: () => ({
     'bge-m3': { collection: 'oracle_bge', model: 'bge-m3', adapter: 'lancedb', endpoint: 'http://secret:1', qdrantApiKey: 'k', cfApiToken: 't' },
@@ -12,6 +13,7 @@ const backend: HostVectorBackend = {
   }),
   store: async (key) => ({
     query: async (...args) => { calls.push(['query', key, ...args]); return hits; },
+    queryById: async (...args) => { calls.push(['byId', key, ...args]); return neighbours; },
     addDocuments: async (docs) => { calls.push(['add', key, docs]); },
     deleteDocuments: async (ids) => { calls.push(['delete', key, ids]); },
   }),
@@ -70,6 +72,40 @@ describe('host.vector', () => {
     await writer.addDocuments([{ id: 'memory:1', document: 'd', metadata: { type: 'memory' } }]);
     await writer.deleteDocuments(['memory:1']);
     expect(calls.slice(1)).toEqual([['add', 'nomic', [{ id: 'memory:1', document: 'd', metadata: { type: 'memory' } }]], ['delete', 'nomic', ['memory:1']]]);
+  });
+
+  test('queryById: read-only, passes id and limit to the adapter\'s own call, on the collection connected', async () => {
+    setHostVectorBackend(backend);
+    const readOnly = await createHostVector('memory', false).connect('nomic'); // no write grant, and it still works
+    expect(await readOnly.queryById('memory:1', 4)).toEqual(neighbours);
+    expect(await readOnly.queryById('memory:2')).toEqual(neighbours);
+    expect(calls).toEqual([['byId', 'nomic', 'memory:1', 4], ['byId', 'nomic', 'memory:2', undefined]]);
+  });
+
+  test('queryById where keeps the matching hits, the four arrays in step', async () => {
+    setHostVectorBackend(backend);
+    const store = await createHostVector('memory', false).connect();
+    expect(await store.queryById('x', 3, { where: { type: 'memory' } })).toEqual({ ids: ['n1', 'n3'], documents: ['a', 'c'], metadatas: [{ type: 'memory' }, { type: 'memory' }], distances: [0.1, 0.3] });
+    expect((await store.queryById('x', 3, { where: { type: 'none' } })).ids).toEqual([]);
+  });
+
+  test('queryById refuses an empty id, and says so when the store cannot do it', async () => {
+    setHostVectorBackend(backend);
+    await expect((await createHostVector('p', false).connect()).queryById('')).rejects.toThrow('needs a document id');
+    setHostVectorBackend({ ...backend, store: async () => ({ query: async () => hits, addDocuments: async () => {} }) });
+    await expect((await createHostVector('p', false).connect()).queryById('x')).rejects.toThrow('cannot look a document up by id');
+  });
+
+  test('queryById is tenant-scoped like search: the store is the active tenant\'s', async () => {
+    const { runWithTenant, currentTenantId } = await import('@/middleware/tenant.ts');
+    const seen: string[] = [];
+    setHostVectorBackend({ ...backend, store: async () => { const tenant = currentTenantId() ?? 'none'; return { query: async () => { seen.push(`query:${tenant}`); return hits; }, queryById: async () => { seen.push(`byId:${tenant}`); return neighbours; }, addDocuments: async () => {} }; } });
+    const vector = createHostVector('p', false);
+    const a = await runWithTenant('a', () => vector.connect());
+    const b = await runWithTenant('b', () => vector.connect());
+    await a.queryById('x'); await b.queryById('x');
+    await runWithTenant('a', () => vector.search('q'));
+    expect(seen).toEqual(['byId:a', 'byId:b', 'query:a']);
   });
 
   test('a store that cannot delete single documents says so', async () => {

@@ -55,7 +55,8 @@ export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
   if (allowed.list) documents.list = async (opts) => unwrapTool(await (await import('@/tools/list.ts')).handleList(await toolContext(), (opts ?? {}) as never));
   if (allowed.learn) {
     documents.learn = async (input) => {
-      const response = await (await import('@/tools/learn.ts')).handleLearn(await toolContext(), input);
+      const { id, sourceFile, createdBy, ...learning } = input;
+      const response = await (await import('@/tools/learn.ts')).handleLearn(await toolContext(), learning, { id, sourceFile, createdBy });
       const result = unwrapTool(response);
       announceLearned(response, input);
       return result;

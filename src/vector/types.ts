@@ -1,4 +1,5 @@
 export type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from './adapter.ts';
+import type { BuiltinVectorEngine } from './engine-names.ts';
 
 export type EmbedType = 'query' | 'passage';
 
@@ -33,14 +34,8 @@ export interface EmbedderConfig {
   service?: string;
 }
 
-export type VectorDBType =
-  | 'chroma'
-  | 'sqlite-vec'
-  | 'lancedb'
-  | 'qdrant'
-  | 'cloudflare-vectorize'
-  | 'proxy'
-  | 'turbovec';
+/** A built-in engine, or the name of one a plugin registers (engine-registry.ts, `isKnownVectorEngine`). */
+export type VectorDBType = BuiltinVectorEngine | (string & {});
 export type EmbeddingProviderType =
   | 'none'
   | 'local'

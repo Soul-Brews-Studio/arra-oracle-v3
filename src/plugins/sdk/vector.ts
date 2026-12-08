@@ -2,7 +2,8 @@
  * `host.vector` (#3153): core's configured embedder and vector store (`src/vector/factory.ts`), so a plugin never builds
  * its own connection or reads `vector-server.json`. `models()` lists the collections without their endpoints or keys;
  * `search` and `connect(model).query` are the store's `query` (what `GET /api/memory/fanout` calls per collection);
- * `embed` is the collection's own embedder. Writing (`addDocuments`, `deleteDocuments`) needs `host.write: ["vector"]`:
+ * `embed` is the collection's own embedder; `connect().queryById` is the adapter's own, the neighbours of a stored document (no
+ * embedding). Writing (`addDocuments`, `deleteDocuments`) needs `host.write: ["vector"]`:
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
  */
@@ -17,6 +18,7 @@ export interface HostVectorBackend {
 }
 type StoreLike = {
   query(text: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
+  queryById?(id: string, nResults?: number): Promise<HostVectorHits>;
   addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number> }>): Promise<void>;
   deleteDocuments?(ids: string[]): Promise<void>;
 };
@@ -51,6 +53,13 @@ export async function configuredVectorModels(): Promise<Record<string, { collect
 const publicModels = (models: Record<string, Preset>): Record<string, HostVectorModel> =>
   Object.fromEntries(Object.entries(models).map(([key, m]) => [key, { collection: m.collection, model: m.model, ...(m.adapter ? { adapter: m.adapter } : {}) }]));
 
+/** Keep the hits whose metadata equals every key of `where`, the four arrays in step. */
+function whereFilter(hits: HostVectorHits, where: Record<string, string | number>): HostVectorHits {
+  const keep = hits.ids.map((_, i) => Object.entries(where).every(([key, value]) => hits.metadatas[i]?.[key] === value));
+  const pick = <T>(items: T[] | undefined): T[] => (items ?? []).filter((_, i) => keep[i]);
+  return { ids: pick(hits.ids), documents: pick(hits.documents), metadatas: pick(hits.metadatas), distances: pick(hits.distances) };
+}
+
 export function createHostVector(plugin: string, canWrite: boolean): HostVector {
   const open = async (model?: string): Promise<{ store: StoreLike; key: string }> => {
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
@@ -59,6 +68,12 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
   const connected = (store: StoreLike): HostVectorStore => ({
     query: (query, limit, where) => store.query(query, limit, where),
+    queryById: async (id, limit, opts) => {
+      if (typeof id !== 'string' || !id) throw new Error('host.vector.queryById needs a document id');
+      if (!store.queryById) throw new Error('host.vector: this vector store cannot look a document up by id');
+      const hits = await store.queryById(id, limit);
+      return opts?.where ? whereFilter(hits, opts.where) : hits;
+    },
     addDocuments: async (documents) => { if (!canWrite) throw refuse(); await store.addDocuments(documents); },
     deleteDocuments: async (ids) => {
       if (!canWrite) throw refuse();

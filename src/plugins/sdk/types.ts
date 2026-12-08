@@ -60,7 +60,13 @@ export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
-  learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
+  /**
+   * `id`, `sourceFile` and `createdBy` are optional: with none, a learning gets core's `learning_<date>_<slug>` id under
+   * ψ/memory/learnings and `created_by: 'oracle_learn'`; with them it gets the identity core's own write paths set (a session
+   * summary). `sourceFile` is relative to the repo root; an id or file already taken throws `File already exists: <name>`.
+   * The row is written under the active tenant (the one `host.tenant` reports; `default` when none).
+   */
+  learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string; id?: string; sourceFile?: string; createdBy?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
   /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */
   retrieve?(input: HostRetrieveInput): Promise<HostRetrieveResult>;
@@ -76,6 +82,12 @@ export interface HostVectorHits { ids: string[]; documents: string[]; metadatas:
 /** One embedding collection, connected. Writing needs `host.write: ["vector"]`. */
 export interface HostVectorStore {
   query(query: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
+  /**
+   * The nearest neighbours of a document already in this collection, found from its stored vector (no re-embedding): the adapter's
+   * own `queryById`, so the document itself is left out and an id that is not there throws. Read-only (no write grant), and on the
+   * same store `query` uses, so the same tenant. `where` keeps only hits whose metadata equals it, after the `limit` is applied.
+   */
+  queryById(id: string, limit?: number, opts?: { where?: Record<string, string | number> }): Promise<HostVectorHits>;
   addDocuments(documents: HostVectorDocument[]): Promise<void>;
   deleteDocuments(ids: string[]): Promise<void>;
 }
@@ -158,6 +170,8 @@ export interface PluginHandlerContext {
   params?: Record<string, unknown>;
   query?: Record<string, unknown>;
   body?: unknown;
+  /** The request's bytes, untouched, on an `apiRoutes[]` entry with `"rawBody": true` (then `body` is undefined and `request` is still unread). */
+  rawBody?: Uint8Array;
   config: Record<string, unknown>;
   host: PluginHost;
   signal: AbortSignal;

@@ -10,7 +10,7 @@
  * plugin has a `server` block: the engine is then that server, reached through this server's plugin proxy.
  */
 import { VECTOR_PROXY_PROTOCOL_VERSION } from '../vector/proxy-protocol.ts';
-import { BUILTIN_VECTOR_ENGINES } from '../vector/engine-names.ts';
+import { BUILTIN_VECTOR_ENGINES, VECTOR_ENGINE_NAME_RE as ENGINE_NAME_RE } from '../vector/engine-names.ts';
 import { isRecord } from './manifest-assert.ts';
 
 export interface UnifiedVectorEngineManifest {
@@ -19,8 +19,6 @@ export interface UnifiedVectorEngineManifest {
   protocol?: typeof VECTOR_PROXY_PROTOCOL_VERSION;
   endpoint?: string;
 }
-
-const ENGINE_NAME_RE = /^[a-z][a-z0-9-]*$/;
 
 /** Throws with the field that is wrong. */
 export function validateVectorEngineManifests(engines: unknown[]): void {
