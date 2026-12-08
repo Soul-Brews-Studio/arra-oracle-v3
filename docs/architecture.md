@@ -60,7 +60,7 @@ Users, agents, Studio, maw-js, MCP clients
 | Search/knowledge | `routes/search`, `routes/learn`, `routes/knowledge` | `/api/search`, `/api/list`, `/api/read`, `/api/learn*`, `/api/handoff`, `/api/inbox` |
 | Vector/indexer | `routes/vector`, `routes/indexer` | `/api/vector/*`, `/api/vector-db*`, `/api/similar`, `/api/compare`, `/api/map*`, `/api/indexer/*` |
 | Studio/admin | `routes/menu`, `routes/plugins`, `routes/settings` | `/api/menu*`, `/api/plugins*`, `/api/settings/*` |
-| Collaboration | `routes/forum`, `routes/traces`, `routes/supersede` | `/api/thread*`, `/api/threads`, `/api/traces*`, `/api/supersede*` (`/api/schedule*` is the `schedule` plugin) |
+| Collaboration | `routes/traces`, `routes/supersede` (the forum is the `arra-forum` plugin) | `/api/traces*`, `/api/supersede*` (`/api/schedule*` is the `schedule` plugin) |
 | Import/export | `routes/export`, `routes/vault`, `routes/files` | `/api/export*`, `/api/vault/sync`, `/api/doc*`, `/api/file`, `/api/context`, `/api/graph` |
 | MCP catalogue | `routes/mcp`, `src/tools/mcp-rest-map.ts` | `/api/mcp/tools` plus MCP stdio tools |
 

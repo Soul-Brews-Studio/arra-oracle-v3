@@ -20,7 +20,7 @@ const drawn = (sections: { tabs: { path: string }[] }[]) => sections.flatMap((s)
 test('no layout: every tab where its plugin puts it; a hidden-by-default tab is listed, not drawn', () => {
   const { rows, sections } = buildNav(catalog(), null);
   expect(sections).toEqual(DEFAULT_NAV);
-  expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'workspace', 'history', 'hub', 'settings']);
+  expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'history', 'hub', 'settings']); // workspace holds only the hidden sample now: listed in rows, not drawn
   expect(row(rows, 'hidden-sample:/hidden-sample')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'hidden-sample', tier: 'standard' });
   expect(drawn(sections)).not.toContain('/hidden-sample');
   expect(row(rows, 'search:/search')).toMatchObject({ marks: [], also: ['/doc'], manifest: { label: 'Search', section: 'search' } });
@@ -56,7 +56,7 @@ test('a section the layout does not have yet goes before Settings; an empty sect
   const { rows } = buildNav(catalog(), layout);
   expect(rows.map((s) => s.key).at(-1)).toBe('settings');
   expect(rows.some((s) => s.key === 'empty')).toBe(false);
-  expect(rows.map((s) => s.key).slice(0, 6)).toEqual(['overview', 'search', 'memory', 'workspace', 'history', 'hub']);
+  expect(rows.map((s) => s.key).slice(0, 5)).toEqual(['overview', 'search', 'memory', 'workspace', 'history']); // workspace holds only Schedule, hidden: listed in the editor, not drawn;
 });
 
 test('a saved tab whose plugin is gone, or a custom tab with a bad path, is dropped rather than drawn', () => {

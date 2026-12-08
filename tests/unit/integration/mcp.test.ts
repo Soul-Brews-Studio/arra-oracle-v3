@@ -189,28 +189,6 @@ describe.skipIf(!MCP_TEST_ENABLED)("MCP Integration", () => {
   });
 
   // ===================
-  // Thread Tools
-  // ===================
-  describe("Thread Tools", () => {
-    test("oracle_threads lists threads", async () => {
-      const result = await callTool("oracle_threads", {
-        limit: 10,
-      });
-
-      expect(result).toBeDefined();
-    });
-
-    test("oracle_threads with status filter", async () => {
-      const result = await callTool("oracle_threads", {
-        status: "active",
-        limit: 5,
-      });
-
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ===================
   // Trace Tools
   // ===================
   describe("Trace Tools", () => {

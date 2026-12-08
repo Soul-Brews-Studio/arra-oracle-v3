@@ -4,7 +4,7 @@
 // tests/plugins/runtime-route-precedence.test.ts pins it. The list is still only trusted when the body carries
 // `findings`: with the plugin not installed, that path answers from the :name route instead.
 import { API_BASE } from './oracle';
-import { readApiJson, unwrapEnvelope } from './forum';
+import { readApiJson, unwrapEnvelope } from './envelope';
 
 export const DIG_FINDINGS_ENDPOINT = '/api/plugins/oracle-dig';
 export const DIG_TOGGLE_ENDPOINT = '/api/plugins/oracle-dig/toggle';

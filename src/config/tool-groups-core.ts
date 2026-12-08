@@ -9,7 +9,6 @@ export const TOOL_GROUPS = {
   // disableable by config (tests/mcp/tool-registry-invariant.test.ts) — a tool an operator cannot
   // turn off is one they cannot govern.
   session: ['oracle_handoff', 'oracle_inbox', 'oracle_session_list', 'oracle_session_get', 'oracle_session_search', 'oracle_session_summarize'],
-  forum: ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update'],
   oracle: ['oracle_profile', 'oracle_recap'],
   trace: ['oracle_trace', 'oracle_trace_list', 'oracle_trace_get', 'oracle_trace_link', 'oracle_trace_unlink', 'oracle_trace_chain', 'oracle_trace_distill'],
   standalone: ['oracle_reflect', 'oracle_verify'],
@@ -40,7 +39,6 @@ export const TOOL_PLUGINS: Record<string, ToolPlugin> = {
   knowledge: { name: 'knowledge', tier: 'core', weight: 20, tools: TOOL_GROUPS.knowledge },
   oracle: { name: 'oracle', tier: 'standard', weight: 25, tools: TOOL_GROUPS.oracle },
   session: { name: 'session', tier: 'standard', weight: 30, tools: TOOL_GROUPS.session },
-  forum: { name: 'forum', tier: 'standard', weight: 40, tools: TOOL_GROUPS.forum },
   trace: { name: 'trace', tier: 'standard', weight: 50, tools: ['oracle_trace', 'oracle_trace_distill'] },
   dig: {
     name: 'dig', tier: 'standard', weight: 60,
@@ -60,7 +58,6 @@ const DEFAULT_CONFIG: ToolGroupConfig = {
   search: true,
   knowledge: true,
   session: true,
-  forum: true,
   oracle: true,
   trace: true,
   standalone: true,

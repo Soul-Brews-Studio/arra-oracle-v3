@@ -68,21 +68,6 @@ export { inboxToolDef, handleInbox } from './inbox.ts';
 // Read
 export { readToolDef, handleRead } from './read.ts';
 
-// Forum
-export type {
-  OracleThreadInput,
-  OracleThreadsInput,
-  OracleThreadReadInput,
-  OracleThreadUpdateInput,
-} from './forum.ts';
-export {
-  forumToolDefs,
-  handleThread,
-  handleThreads,
-  handleThreadRead,
-  handleThreadUpdate,
-} from './forum.ts';
-
 // Trace
 export {
   traceToolDefs,

@@ -11,7 +11,7 @@ const saved = {
 };
 
 const BASE: ToolGroupConfig = {
-  search: true, knowledge: true, session: true, forum: true,
+  search: true, knowledge: true, session: true,
   oracle: true, trace: true, standalone: true, mcp: true,
 };
 

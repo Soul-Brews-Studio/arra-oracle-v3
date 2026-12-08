@@ -19,7 +19,7 @@ export function guideToolResponse(version: string): ToolResponse {
         `   oracle_read(file/id) → full document\n   oracle_list() → browse all\n` +
         `   oracle_concepts() → topic coverage\n\n` +
         `2. LEARN & REMEMBER\n   oracle_learn(pattern) → add a learning\n` +
-        `   oracle_thread(message) → start/continue a thread\n` +
+        `   oracle_thread(message) → start/continue a thread (when the forum plugin is installed)\n` +
         `   oracle_supersede(oldId, newId) → mark outdated\n\n` +
         `3. TRACE & DISTILL\n   oracle_trace(query) → log discovery\n` +
         `   oracle_trace_list/get/link/unlink/chain → inspect related traces\n\n` +

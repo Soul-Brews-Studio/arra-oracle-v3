@@ -72,7 +72,7 @@ state, BLOCK and ask the lead — do not guess.
 
 - Runtime: **Bun ≥ 1.2** — `bun test`, `bun run`, `bunx --bun`. No Node-only APIs.
 - Type-check is the build: `tsc --noEmit` must pass (github-only repo, no binary).
-- `bun test` (or the scoped cluster, e.g. `bun test tests/http/forum/`) green
+- `bun test` (or the scoped cluster, e.g. `bun test --isolate tests/http/health/`) green
   before any push.
 
 ## 7. Reporting (codex → lead)
@@ -122,7 +122,7 @@ lead. **Coders never self-merge.**
 - HTTP backend on `:47778`; frontend (Vite) on `:3000` proxying `/api/*`
 
 **Route clusters (20, all under `src/routes/<cluster>/`):** auth, dashboard,
-feed, files, forum, health, indexer, indexer-daemon, knowledge, menu, oraclenet,
+feed, files, health, indexer, indexer-daemon, knowledge, menu, oraclenet,
 peer, plugins, search, sessions, settings, supersede, traces, vault,
 vector. Auth-guarded `/api/*` except open `/health`, `/peer/*`, `/identity`
 (federation). To regenerate this list: `ls src/routes/`. `src/routes/health/` is
