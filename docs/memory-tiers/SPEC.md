@@ -111,3 +111,14 @@ Handoff becomes the Handoff tier (off by default; `/handoff` shows the switched-
 to Search › Traces. Old URLs redirect. The Memory page keeps everything Learn did: New note (with tier), Edit, and
 Archive in place of Soft-delete, with Restore on the Archive tab. Paper: S1 New note, S2 Superseded, S3 Archive,
 S4 empty / off / loading, T5 the History map.
+
+## Phase 2 — who can write, and a review gate (Nat, 2026-12-08)
+
+**Two switches on every tier, both shipped OFF**: `agents_only` (only MCP may write; the Studio hides New note
+there — e.g. Dream) and `review` (agent notes wait for a human). Reused from `laris-co/send-queue` (Nexus, 2026-09):
+draft → human approve / ask to revise / reject → agent revises (rev+1) → approved. Invariants kept from it:
+no approve tool on MCP (approve only from the Studio); approval binds to the exact revision, and a new revision
+goes back to pending; every step is a ledger row read like a trace. A pending note is not searched. MCP:
+`oracle_learn` returns `{status:"pending", id, rev}` on a review tier; `oracle_review {id}` (status + comments);
+`oracle_review_revise {id, content, note}`. Studio: a Review tab (with a count) appears only when some tier has
+`review` on; Reject moves the note to Archive. Paper: S5, and the "Who can write" block on T3.

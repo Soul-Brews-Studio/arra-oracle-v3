@@ -19,6 +19,9 @@ Tracking: TODO.md only.
 
 ## Next — not started
 
+- [ ] Phase 2: `agents_only` + `review` per tier, Review tab, ledger, oracle_review / oracle_review_revise (SPEC Phase 2).
+      Starts after feat/memory-tiers-api and feat/memory-tiers-ui merge — same files, so not in parallel with them.
+
 - [ ] Fade: what `fade` does to ranking over time. Unknown: the half-life per setting — measure on real queries first.
 - [ ] Climb suggestions (Learning → Guide when seen 3+ times). Unknown: what counts as "seen".
 
