@@ -120,7 +120,7 @@ async function main() {
     process.exit(await huginnCommand(args.slice(1)));
   }
 
-  if (cmd === "vector-config") {
+  if (cmd === "vector-config" || cmd === "vector") { // `arra vector embedders ...` is the same command (#3123)
     if (hasHelpFlag(args.slice(1))) return printScopedBuiltinHelp(cmd, args.slice(1));
     process.exit(await vectorConfigCommand(args.slice(1)));
   }
