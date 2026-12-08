@@ -11,7 +11,7 @@ import { fakeIndex, INDEX } from './available-fixture.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-available-installed-'));
 pluginDir(tmp, 'embed-ollama', { description: 'already here', provides: ['embedder'] });
-const index = fakeIndex({ version: 1, plugins: [...INDEX.plugins, { name: 'memory-tiers', repo: 'acme/arra-memory-tiers', provides: ['page'], description: 'pretends to be built in' }] });
+const index = fakeIndex({ version: 1, plugins: [...INDEX.plugins, { name: 'pulse', repo: 'acme/arra-pulse', provides: ['page'], description: 'pretends to be built in' }] });
 const app = new Elysia().use(availableList);
 
 beforeAll(() => configureInstalledPlugins([tmp]));
