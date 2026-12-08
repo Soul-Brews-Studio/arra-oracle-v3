@@ -98,10 +98,10 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     // Hub's own tabs are menu tabs (2026-12-07): the page used to draw them into the header tray itself, so a second
     // Hub tab put two rows of tabs in one tray. Now the menu alone fills the tray and the Menu editor can move them.
     menu: HUB_TABS.map(([label, tab], i) => ({ section: 'hub', label, path: tab ? `/hub?tab=${tab}` : '/hub', order: 10 * (i + 1) })) },
-  { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage, the audit log and export', tier: 'core', required: true, extensions: ['export'],
+  { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
       { path: '/menu', react: 'MenuEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
-      { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }, { path: '/export', react: 'ExportPage' }],
+      { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
@@ -110,6 +110,9 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
       { section: 'settings', label: 'Audit log', path: '/audit', order: 65 },
-      { section: 'settings', label: 'Export', path: '/export', order: 70 },
     ] },
+  // Export left `admin` (#3146) so it can be switched off, and later moved out, on its own: same page, same tab, same order.
+  { name: 'export', what: 'Export and import of documents, with job history', tier: 'standard', extensions: ['export'],
+    pages: [{ path: '/export', react: 'ExportPage' }],
+    menu: [{ section: 'settings', label: 'Export', path: '/export', order: 70 }] },
 ];
