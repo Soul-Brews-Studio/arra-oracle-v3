@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Elysia } from 'elysia';
 import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
 
@@ -21,8 +24,11 @@ describe('maw-js ARRA plugin API surface', () => {
     });
     process.env.ORACLE_API = String(backend.url);
 
+    // tools/ holds two plugins named arra (maw-plugin, maw-plugin-arra): load this one alone, from a copy.
+    const pluginRoot = mkdtempSync(join(tmpdir(), 'arra-maw-plugin-api-'));
+    cpSync(join(process.cwd(), 'tools/maw-plugin'), join(pluginRoot, 'arra'), { recursive: true });
     try {
-      const runtime = await loadUnifiedPlugins({ dirs: [process.cwd()], warn: () => {} });
+      const runtime = await loadUnifiedPlugins({ dirs: [pluginRoot], warn: () => {} });
       const app = new Elysia();
       for (const route of runtime.routes) app.use(route as never);
 
@@ -33,6 +39,7 @@ describe('maw-js ARRA plugin API surface', () => {
       expect(body.ok).toBe(true);
       expect(body.output).toContain('arra health: ok');
     } finally {
+      rmSync(pluginRoot, { recursive: true, force: true });
       backend.stop();
     }
   });
