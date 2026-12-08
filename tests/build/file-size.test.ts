@@ -41,8 +41,6 @@ const GRANDFATHERED: Record<string, number> = {
   // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
   // not written here: these may only shrink.
   'frontend/src/pages/Map.tsx': 1427,
-  'frontend/src/pages/Graph.tsx': 1334,
-  'frontend/src/pages/Graph3D.tsx': 1237,
   'frontend/src/pages/Traces.tsx': 934,
   'frontend/src/pages/Pulse.tsx': 711,
   'frontend/src/pages/DocDetail.tsx': 432,
