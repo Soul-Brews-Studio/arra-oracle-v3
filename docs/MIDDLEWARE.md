@@ -80,6 +80,6 @@ Use current source and tests, not stale docs:
 
 ```bash
 grep -n "createRequestTimeoutFetch\|createRequestLoggingMiddleware\|swagger" src/server.ts
-bun test --isolate tests/http/rate-limiter/rate-limiter.test.ts src/integration/api-token-auth.test.ts
+bun test --isolate tests/http/rate-limiter/rate-limiter.test.ts tests/unit/integration/api-token-auth.test.ts
 bunx tsc --noEmit
 ```

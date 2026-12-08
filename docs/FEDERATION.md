@@ -105,8 +105,8 @@ instructions should point to `/api/federation/*`, the mesh-node registry, and th
 Use these checks after changing federation docs or code:
 
 ```bash
-bun test src/federation/__tests__/capability-provider.test.ts \
-  src/server/__tests__/server-plugin-loader.test.ts
+bun test tests/unit/federation/capability-provider.test.ts \
+  tests/unit/server/server-plugin-loader.test.ts
 bunx tsc --noEmit
 ```
 

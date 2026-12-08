@@ -147,7 +147,7 @@ Useful checks:
 
 ```bash
 bun test tests/http/health/
-bun test src/tools/__tests__/
+bun test tests/unit/tools/
 ```
 
 ## Docker install

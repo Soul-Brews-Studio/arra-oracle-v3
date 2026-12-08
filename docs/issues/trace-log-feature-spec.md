@@ -58,9 +58,9 @@ aspirational trace plan with the current `alpha` implementation checked against
 ```bash
 grep -R "oracle_trace_dig" src tests
 grep -R "oracle_trace_distill" src/tools src/routes tests
-bun test src/server/__tests__/trace-create-route.test.ts \
-  src/trace/__tests__/chain-cycle.test.ts \
-  src/trace/__tests__/distill-edge.test.ts \
+bun test tests/unit/server/trace-create-route.test.ts \
+  tests/unit/trace/chain-cycle.test.ts \
+  tests/unit/trace/distill-edge.test.ts \
   tests/mcp/http-proxy-posts-trace-distill.test.ts
 bunx tsc --noEmit
 ```

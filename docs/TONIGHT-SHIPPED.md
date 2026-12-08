@@ -20,7 +20,7 @@ See [README.md](./README.md) for the docs index that links every guide in this w
 
 **What shipped:** the MCP stdio server can either open the database/vector stack directly (**embedded**) or proxy supported MCP tool calls to a long-running HTTP server (**HTTP-proxy**). HTTP-proxy is the safer fleet mode when multiple stdio clients would otherwise contend on SQLite/LanceDB.
 
-- **Code:** [`src/index.ts`](../src/index.ts), proxy tests under [`src/tools/__tests__/mcp-proxy-fallback.test.ts`](../src/tools/__tests__/mcp-proxy-fallback.test.ts)
+- **Code:** [`src/index.ts`](../src/index.ts), proxy tests under [`tests/unit/tools/mcp-proxy-fallback.test.ts`](../tests/unit/tools/mcp-proxy-fallback.test.ts)
 - **Default:** embedded mode when no proxy env is set.
 - **Proxy env priority:** `ORACLE_HTTP_URL` first, then `ORACLE_API`, then legacy `NEO_ARRA_API`.
 

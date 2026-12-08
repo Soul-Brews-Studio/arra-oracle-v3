@@ -193,7 +193,7 @@ curl -sf 'http://localhost:47778/api/plugins/hello-sidecar/server/echo?q=ok'
 Focused repo checks for plugin changes:
 
 ```bash
-bun test src/plugins/__tests__/unified-loader.test.ts tests/plugins/unified-manifest-surfaces.test.ts
+bun test tests/unit/plugins/unified-loader.test.ts tests/plugins/unified-manifest-surfaces.test.ts
 bun test tests/http/plugins/server-health.test.ts tests/http/plugins/server-proxy.test.ts
 bunx tsc --noEmit
 ```

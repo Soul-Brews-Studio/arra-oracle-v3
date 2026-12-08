@@ -61,24 +61,23 @@ jobs:
       # the ratchets themselves and are 0.6s and 0.4s, so they stay here forever
       # regardless of what else moves.
       #
-      # `src/` is the whole of src/, including src/integration/ — `bun test <path>` is a
-      # SUBSTRING FILTER, so `src/` already matches `src/integration/http.test.ts`. The old
-      # "Run scoped integration tests" step re-ran those 6 files for a second time; it is
-      # gone, not lost.
+      # `tests/unit/` holds every test that used to sit beside the code in src/**/__tests__ and
+      # src/integration/ (moved 2026-12-08; one tests folder). `bun test <path>` is a SUBSTRING
+      # FILTER, so `tests/unit/` already matches `tests/unit/integration/http.test.ts`.
       #
       # Trailing slashes are load-bearing, for the same substring-filter reason: bare
       # `tests/server` matched `integration-tests/serverless.test.mjs` in a *different
       # repository* two levels up the ghq tree and tried to run it. `tests/server/` does not.
       #
       # --isolate is REQUIRED, not decorative: without it a process-wide mock.module in
-      # src/vault/__tests__/handler.test.ts leaks into sibling files and fails 2 unrelated
+      # tests/unit/vault/handler.test.ts leaks into sibling files and fails 2 unrelated
       # tests. CI has always used it; CLAUDE.md now documents the same command.
       - name: Run fast tests
         shell: bash
         run: |
           set -euo pipefail
           for group in \
-            src/ \
+            tests/unit/ \
             tests/build/ tests/docs/ frontend/src/ frontend/shared-ui/ tests/mcp/ tests/vector/ \
             tests/plugins/ tests/storage/ tests/workers/ tests/tools/ \
             tests/config/ tests/process-manager/ tests/lifecycle/ \

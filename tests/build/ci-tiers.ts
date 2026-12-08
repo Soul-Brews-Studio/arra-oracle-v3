@@ -52,7 +52,7 @@ export function triggerBlock(workflow: string): string {
     .join('\n');
 }
 
-/** `tests/http/menu/` -> `tests/http`; `src/integration/` -> `src`. */
+/** `tests/http/menu/` -> `tests/http`; `tests/unit/integration/` -> `src`. */
 export function groupOf(entry: string): string {
   const parts = entry.replace(/\/$/, '').split('/');
   return parts[0] === 'src' ? 'src' : `${parts[0]}/${parts[1]}`;

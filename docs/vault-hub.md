@@ -13,7 +13,7 @@ No `arra init` = today's arra (`~/.arra-oracle-v2`), unchanged.
 ## One API, four doors
 
 Logic lives in the HTTP API. The CLI, MCP tools and the `/vault` skill only call it.
-The skill is `skills/vault/SKILL.md` (install: `cp -R skills/vault ~/.claude/skills/`).
+The skill is `.claude/skills/vault/SKILL.md` (a project skill here; elsewhere: `cp -R .claude/skills/vault ~/.claude/skills/`).
 
 | task | skill | CLI | MCP | API |
 |---|---|---|---|---|

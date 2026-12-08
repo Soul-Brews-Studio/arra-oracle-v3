@@ -43,7 +43,7 @@ Ships R1, R2, R3. No writes, no summaries, no new tables in `oracle.db`.
 | `src/sessions/query.ts` | `bySession(id)`, `byTimeRange(from,to)`, `searchTurns(q)` | ≤120 |
 | `src/tools/sessions.ts` | MCP tools + TypeBox params, matching `src/tools/*.ts` conventions | ≤150 |
 | `src/tools/index.ts` | register (one line) | +1 |
-| `src/sessions/__tests__/*.test.ts` | one behaviour per file | — |
+| `tests/unit/sessions/*.test.ts` | one behaviour per file | — |
 
 **MCP surface (phase 1):**
 

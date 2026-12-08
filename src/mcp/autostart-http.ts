@@ -17,7 +17,7 @@
  *  - Embedded mode, truthy ONLY. Embedded MCP does not need a daemon for its own tools; starting
  *    one is a side effect for the web UI's benefit, and defaulting it on is actively dangerous.
  *    The suite spawns `src/index.ts` in embedded mode with a temp ORACLE_DATA_DIR and the REAL
- *    default port (src/tools/__tests__/mcp-proxy-fallback.test.ts, tests/bin/mcp-bridge-*.test.ts);
+ *    default port (tests/unit/tools/mcp-proxy-fallback.test.ts, tests/bin/mcp-bridge-*.test.ts);
  *    `spawnDaemon` inherits that env wholesale (process-manager/daemon.ts:34) and detaches
  *    (`:38-47`), and the temp dir is deleted in afterEach. Default-on would therefore leave a
  *    detached daemon holding :47778 and serving a database that no longer exists — the real

@@ -27,8 +27,8 @@ const REPO_ROOT = join(import.meta.dir, '..', '..');
  */
 const GRANDFATHERED: Record<string, number> = {
   'src/server/handlers.ts': 844,
-  'src/drizzle-migration.test.ts': 673,
-  'src/vector/__tests__/adapters.test.ts': 615,
+  'tests/unit/drizzle-migration.test.ts': 673,
+  'tests/unit/vector/adapters.test.ts': 615,
   'src/chroma-mcp.ts': 494,
   'cli/src/commands/plugins-install.ts': 395,
   'src/tools/trace.ts': 360,
@@ -37,7 +37,7 @@ const GRANDFATHERED: Record<string, number> = {
   'src/vector/adapters/cloudflare-vectorize.ts': 324,
   'src/tools/learn.ts': 324,
   'cli/src/cli.ts': 286,
-  'src/vector/__tests__/benchmark.ts': 278,
+  'tests/unit/vector/benchmark.ts': 278,
   // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
   // not written here: these may only shrink.
   'frontend/src/pages/Map.tsx': 1427,

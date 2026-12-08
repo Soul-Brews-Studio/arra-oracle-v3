@@ -21,9 +21,12 @@ Updated 2026-04-19. These override anything below that conflicts.
 ### Test layout
 - **Nested, one behavior per file** — mirror the route tree:
   `tests/http/<cluster>/<endpoint>.test.ts` (e.g. `tests/http/forum/thread-create.test.ts`).
+- **One tests folder.** Server tests live under `tests/` only: `tests/unit/<same path as src>` for unit tests (they sat in
+  `src/**/__tests__` until 2026-12-08) and `tests/unit/integration/` for the old `src/integration/`. Nothing under `src/` is a
+  test; `tests/build/one-tests-dir.test.ts` fails if one comes back. `frontend/`, `cli/`, `tools/`, `workers/` keep their own.
 - **Always `bun test --isolate <path>`.** `bunfig.toml` sets `roots = ["src", "tests", "frontend"]` (frontend = Studio UI unit tests), so
   `bun test --isolate tests/http/forum/` scopes to a cluster. The `--isolate` is not optional:
-  without it, a process-wide `mock.module()` in `src/vault/__tests__/handler.test.ts` leaks into
+  without it, a process-wide `mock.module()` in `tests/unit/vault/handler.test.ts` leaks into
   sibling files and fails two unrelated `syncVault lock` tests. CI has always used `--isolate`;
   this line used to omit it, so the documented local gate and the CI gate were different
   commands with different module semantics (#2853).
@@ -54,7 +57,7 @@ Updated 2026-04-19. These override anything below that conflicts.
   is no exclusion list to hide a directory in. Its sibling `tests/build/ci-tier-contract.test.ts`
   fails if a group loses its trailing slash, a tier drops `--isolate`, a retry widens beyond
   exit 133, Rust returns to either tier, or the nightly gains a PR trigger.
-- HTTP contract tests are fetch-based against a spawned Elysia server (see `src/integration/http.test.ts` pattern).
+- HTTP contract tests are fetch-based against a spawned Elysia server (see `tests/unit/integration/http.test.ts` pattern).
 - ⚠️ **Exit 133 is bun crashing, not a test failing.** `bun test --isolate tests/http/` (290
   files) crashes intermittently on bun 1.3.14 — ~1 run in 4 on macOS, no single file at fault
   (all 65 subdirs pass together; all 8 loose files pass together). Run `tests/http/<subdir>/`
@@ -477,7 +480,7 @@ Closes #[issue-number]
     183 files: **15% of the repo's 1,221 test files**. `tests/frontend/` (228 files) and
     `tests/build/` — which holds the 250-line ratchet — were never executed. #2848 left four
     tests red on `alpha` for hours while CI stayed green, and two tests in
-    `src/routes/menu/__tests__` had been red since #1857 (#2862). Fixed in #2853 by running
+    `tests/unit/routes/menu` had been red since #1857 (#2862). Fixed in #2853 by running
     directory groups covering the whole suite. Before trusting a green check, know its scope.
 -   **Trusting green-in-worktree (P9)** - A PR that's green in its own worktree can still be red on the integrated base. Re-run the full gate (`bunx tsc --noEmit` + scoped `bun test`) against alpha after EVERY merge, and late finishers must rebase before their final gate. Corroborated in 3 repos on the same day (2026-07-05): arra-oracle-v3 (PR #2678 red from pre-existing README↔`tests/docs/readme-claims.test.ts` drift → #2679), maw-rs rebase cascade, fable-learn-speckit T102. CI red on a PR is not necessarily the PR's fault — check whether the base is already red first.
 

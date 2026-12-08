@@ -49,7 +49,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       # Same loop contract as tier 1: trailing slashes (substring filter, not a path),
-      # --isolate (a process-wide mock.module in src/vault/__tests__/handler.test.ts leaks
+      # --isolate (a process-wide mock.module in tests/unit/vault/handler.test.ts leaks
       # without it), and retry ONCE on exit 133 only — 133 is bun crashing, not a test
       # failing, and tests/http/ at 300 files is the invocation that triggers it (#2867).
       #
