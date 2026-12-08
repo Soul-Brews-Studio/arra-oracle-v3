@@ -43,4 +43,9 @@ describe('host.documents.retrieve', () => {
     const out = await host(['documents.retrieve']).documents!.retrieve!({ q: 'widget', limit: 5, asOf: '2099-01-01T00:00:00.000Z' });
     expect(out.ok && out.asOf).toMatchObject({ asOf: '2099-01-01T00:00:00.000Z', asOfSupportedEndpoints: expect.arrayContaining(['/api/ask']) });
   });
+
+  test('as of a time before the document, it is filtered out and the total says so', async () => {
+    const out = await host(['documents.retrieve']).documents!.retrieve!({ q: 'widget', limit: 5, asOf: '2000-01-01T00:00:00.000Z' });
+    expect(out.ok && [out.results.length, out.total]).toEqual([0, 0]);
+  });
 });
