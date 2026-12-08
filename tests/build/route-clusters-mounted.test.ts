@@ -59,7 +59,7 @@ const REQUIRED_SEGMENTS = [
   'ask', 'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
   'docs', 'export', 'file', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
-  'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research', 'schedule',
+  'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research',
   'search', 'send', 'session', 'sessions', 'settings', 'similar', 'stats', 'supersede',
   'tenants', 'thread', 'threads', 'traces', 'v1', 'vault', 'vector', 'verify',
 ] as const;

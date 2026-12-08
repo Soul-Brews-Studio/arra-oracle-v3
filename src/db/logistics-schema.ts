@@ -47,28 +47,6 @@ export const activityLog = sqliteTable('activity_log', {
 ]);
 
 // ============================================================================
-// Schedule Table - Appointments & events (per-human, shared across Oracles)
-// ============================================================================
-
-export const schedule = sqliteTable('schedule', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  tenantId: text('tenant_id').default('default').notNull(),
-  date: text('date').notNull(),
-  dateRaw: text('date_raw'),
-  time: text('time'),
-  event: text('event').notNull(),
-  notes: text('notes'),
-  recurring: text('recurring'),
-  status: text('status').default('pending'),
-  createdAt: integer('created_at').notNull(),
-  updatedAt: integer('updated_at').notNull(),
-}, (table) => [
-  index('idx_schedule_tenant_date').on(table.tenantId, table.date),
-  index('idx_schedule_date').on(table.date),
-  index('idx_schedule_status').on(table.status),
-]);
-
-// ============================================================================
 // Settings Table - Key-value store for configuration
 // ============================================================================
 

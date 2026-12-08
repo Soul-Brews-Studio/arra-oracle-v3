@@ -82,10 +82,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'forum', what: 'Threads between people and oracles', tier: 'standard', extensions: ['forum'],
     pages: [{ path: '/forum', react: 'ForumPage' }],
     menu: [{ section: 'workspace', label: 'Forum', path: '/forum', order: 10 }] },
-  // Schedule left the bar on 2026-12-05 (Feed too, now the plugin `feed`); its page still works, so it waits in the Menu editor, unticked.
-  { name: 'schedule', what: 'Scheduled items and reminders', tier: 'standard', extensions: ['schedule'],
-    pages: [{ path: '/schedule', react: 'Schedule' }],
-    menu: [{ section: 'workspace', label: 'Schedule', path: '/schedule', order: 40, hidden: true }] },
   { name: 'sessions', what: 'Claude and Codex sessions on this machine', tier: 'standard', extensions: ['sessions'],
     pages: [{ path: '/sessions', react: 'Sessions' }],
     menu: [{ section: 'history', label: 'Sessions', path: '/sessions', order: 20 }] },

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
-import { Schedule } from '../pages/Schedule';
 import { Pulse } from '../pages/Pulse';
 import { Sessions } from '../pages/Sessions';
 import { Planets } from '../pages/Planets';
@@ -21,7 +20,6 @@ import { PluginGate } from './PluginGate';
  */
 export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactNode }> = [
   { plugin: 'forum', path: 'forum', element: <ForumPage /> },
-  { plugin: 'schedule', path: 'schedule', element: <Schedule /> },
   { plugin: 'pulse', path: 'pulse', element: <Pulse /> },
   { plugin: 'sessions', path: 'sessions', element: <Sessions /> },
   { plugin: 'sessions', path: 'sessions/:id', element: <Sessions /> },

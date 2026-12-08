@@ -9,7 +9,10 @@ import { navEntries } from '@/catalog/nav-build.ts';
 import { resolveCatalog } from '@/catalog/resolve.ts';
 import { asLayout, layoutFromInput } from '@/menu/nav-layout.ts';
 
-const entries = navEntries(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { planets: { enabled: false } } }));
+// A built-in that hides its own tab, as feed and schedule did before they became plugins: no real built-in does now.
+const HIDDEN_SAMPLE = { name: 'hidden-sample', what: 'A sample whose plugin hides its tab', tier: 'standard' as const, pages: [{ path: '/hidden-sample', react: 'Sample' }],
+  menu: [{ section: 'workspace' as const, label: 'Hidden sample', path: '/hidden-sample', order: 90, hidden: true }] };
+const entries = navEntries(resolveCatalog({ builtin: [...BUILTIN_PLUGINS, HIDDEN_SAMPLE], saved: { planets: { enabled: false } } }));
 const layoutOf = (input: unknown) => {
   const out = layoutFromInput(input, entries);
   if ('error' in out) throw new Error(out.error);
@@ -33,7 +36,7 @@ test('a tab of a plugin that is on and not sent is hidden; tabs hidden by their 
   const layout = layoutOf([{ key: 'search', label: 'Search', tabs: [{ label: 'Search', path: '/search' }] }]);
   expect(layout.hidden).toContain('ask:/ask');
   expect(layout.hidden).toContain('admin:/settings');
-  expect(layout.hidden).not.toContain('schedule:/schedule');
+  expect(layout.hidden).not.toContain('hidden-sample:/hidden-sample');
   expect(layout.hidden).not.toContain('planets:/map?view=planets');
   expect(layout.hidden).not.toContain('search:/search');
 });

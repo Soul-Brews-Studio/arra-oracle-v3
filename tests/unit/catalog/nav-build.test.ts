@@ -9,7 +9,10 @@ import { buildNav, type Layout, type NavRowSection } from '@/catalog/nav-build.t
 import { resolveCatalog } from '@/catalog/resolve.ts';
 import type { PluginStateMap } from '@/catalog/types.ts';
 
-const catalog = (saved: PluginStateMap = {}) => resolveCatalog({ builtin: BUILTIN_PLUGINS, saved });
+// A built-in that hides its own tab, as feed and schedule did before they became plugins: no real built-in does now.
+const HIDDEN_SAMPLE = { name: 'hidden-sample', what: 'A sample whose plugin hides its tab', tier: 'standard' as const, pages: [{ path: '/hidden-sample', react: 'Sample' }],
+  menu: [{ section: 'workspace' as const, label: 'Hidden sample', path: '/hidden-sample', order: 90, hidden: true }] };
+const catalog = (saved: PluginStateMap = {}) => resolveCatalog({ builtin: [...BUILTIN_PLUGINS, HIDDEN_SAMPLE], saved });
 const row = (rows: NavRowSection[], id: string) =>
   rows.flatMap((s) => s.rows.map((r) => ({ ...r, section: s.key }))).find((r) => r.id === id);
 const drawn = (sections: { tabs: { path: string }[] }[]) => sections.flatMap((s) => s.tabs.map((t) => t.path));
@@ -18,8 +21,8 @@ test('no layout: every tab where its plugin puts it; a hidden-by-default tab is 
   const { rows, sections } = buildNav(catalog(), null);
   expect(sections).toEqual(DEFAULT_NAV);
   expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'workspace', 'history', 'hub', 'settings']);
-  expect(row(rows, 'schedule:/schedule')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'schedule', tier: 'standard' });
-  expect(drawn(sections)).not.toContain('/schedule');
+  expect(row(rows, 'hidden-sample:/hidden-sample')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'hidden-sample', tier: 'standard' });
+  expect(drawn(sections)).not.toContain('/hidden-sample');
   expect(row(rows, 'search:/search')).toMatchObject({ marks: [], also: ['/doc'], manifest: { label: 'Search', section: 'search' } });
 });
 
@@ -32,7 +35,7 @@ test('a layout moves and renames: marked edited; a tab the layout never saw show
   expect(row(rows, 'dashboard:/activity')).toMatchObject({ section: 'overview', marks: ['new'] });
   expect(row(rows, 'ask:/ask')).toMatchObject({ section: 'overview', marks: ['edited'] });
   expect(row(rows, 'search:/search')).toMatchObject({ section: 'search', marks: ['new'] });
-  expect(row(rows, 'schedule:/schedule')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
+  expect(row(rows, 'hidden-sample:/hidden-sample')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
 });
 
 test('a custom tab draws as saved; a hidden one stays listed; an off plugin keeps its rows, not its tabs', () => {

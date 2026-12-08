@@ -2,7 +2,6 @@ import type { MenuItem } from '../routes/menu/model.ts';
 
 const items: MenuItem[] = [
   { path: '/hub', label: 'Hub', group: 'main', order: 45, source: 'page' },
-  { path: '/schedule', label: 'Schedule', group: 'tools', order: 75, source: 'page', studio: 'schedule.buildwithoracle.com' },
   { path: '/planets', label: 'Planets', group: 'tools', order: 81, source: 'page', studio: 'canvas.buildwithoracle.com', query: { plugin: 'planets' } },
   { path: '/map', label: 'Map', group: 'tools', order: 82, source: 'page', studio: 'canvas.buildwithoracle.com', query: { plugin: 'map' } },
   { path: '/compare', label: 'Compare', group: 'tools', order: 83, source: 'page' },

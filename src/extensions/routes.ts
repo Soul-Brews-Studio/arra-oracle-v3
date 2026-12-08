@@ -13,7 +13,6 @@ import knowledgeRoutes from './knowledge/routes.ts';
 import memoryRoutes from './memory/routes.ts';
 import oldStudioCompatRoutes from './old-studio-compat/routes.ts';
 import researchRoutes from './research/routes.ts';
-import scheduleRoutes from './schedule/routes.ts';
 import sessionsRoutes from './sessions/routes.ts';
 import supersedeRoutes from './supersede/routes.ts';
 import tracesRoutes from './traces/routes.ts';
@@ -32,7 +31,6 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'memory': memoryRoutes,
   'old-studio-compat': oldStudioCompatRoutes,
   'research': researchRoutes,
-  'schedule': scheduleRoutes,
   'sessions': sessionsRoutes,
   'supersede': supersedeRoutes,
   'traces': tracesRoutes,
