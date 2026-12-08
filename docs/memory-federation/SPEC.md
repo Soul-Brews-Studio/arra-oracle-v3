@@ -41,10 +41,17 @@ is dynamic, we can register the method, edit / remove and logging audit"; then "
 oracle_pair"). Tools on every arra:
 - `oracle_pair {}` → a pairing code (6 words, 10 min); `oracle_pair {code, for}` → paired, each side gets an expiring
   token for the other. Same handshake over the tailnet hub or the P2P plugin. `oracle_unpair {peer}` ends it.
-- `oracle_method_register / _edit / _remove {name, description, inputSchema}` → shows in the PEER's tools/list as
-  `fed.<oracle>.<name>`; a call is forwarded to the owner's own /mcp.
-- No share tool: sharing is a registered method (e.g. `fed.neo.search` answering from Neo's shared tiers). The tier
-  scope is enforced by the owner, so a personal tier never answers a peer.
+- **Discover, don't register** (Nat: "or discover? scan to see the polymorphism interface"). After pairing, each side
+  reads the other's `tools/list` (only tools the owner lets out: `remote:false` hides one, built in #3157) and shows
+  them as `fed.<oracle>.<tool>`, refreshed on change or every 10 min. `oracle_method_edit / _remove` stay only to
+  rename or hide what discovery found.
+- **Interfaces = the polymorphism.** A tool declares `implements: ["arra.search/1"]` (manifest field; plugin.json
+  mcpTools too); without it, a structural match on the input schema, marked guessed. Start with three:
+  `arra.search/1` {q, limit} → {results:[{id,title,score}]}, `arra.ask/1` {question} → {answer, sources},
+  `arra.tiers/1` {} → {tiers}. `oracle_fed_discover {}` lists peers × tools by interface;
+  `oracle_fed_call {interface, args, peers:"all"}` fans out and merges (RRF for search), each row tagged with its peer.
+- No share tool: sharing is what a peer's tools answer. The owner enforces tier scope, so a personal tier never
+  answers a peer.
 Reused: live tool-list changes (#3157, 47→43→47), reserved core names (`src/plugins/reserved-tools.ts`), /mcp token
 rate limit and 120 s cap (`src/mcp/remote-policy.ts`). New: `peers` and `federation_methods` tables, a
 tools/list_changed notification (none is sent today), methods expire with the pairing, and audit rows that name the
