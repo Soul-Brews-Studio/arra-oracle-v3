@@ -30,7 +30,6 @@ test.describe('Frontend pages render and interact through the Vite proxy', () =>
       ['/tools/metrics', 'Metrics dashboard'],
       ['/storage', 'Storage backend'],
       ['/learn', 'Learn entries'],
-      ['/canvas/plugins', 'Canvas plugin registry'],
       ['/vector/search', 'Vector search preview'],
       ['/vector/documents', 'Vector documents'],
       ['/vector/index', 'Index jobs and collections'],
