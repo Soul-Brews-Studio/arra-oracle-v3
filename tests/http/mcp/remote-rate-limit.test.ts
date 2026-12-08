@@ -1,7 +1,7 @@
 // #3157: /mcp counts POSTs per verified bearer token and answers 429 past the limit; the window resets; 0 turns it off.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mcpRateLimitRules } from '@/mcp/http-rate-limit.ts';
-import { mcpApp, openSession, TOKEN, proxyEnv } from '../../mcp/support/mcp-http.ts';
+import { mcpApp, openSession, TOKEN, proxyEnv } from '@tests/mcp/support/mcp-http.ts';
 
 let restore: () => void;
 beforeEach(() => { restore = proxyEnv(); });

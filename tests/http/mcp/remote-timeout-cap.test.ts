@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { OracleMCPServer } from '@/mcp/server.ts';
-import { mcpApp, openSession, callTool, proxyEnv, allGroups } from '../../mcp/support/mcp-http.ts';
-import { callToolHandler } from '../../mcp/support/server.ts';
-import { runtimeReturning } from '../../mcp/support/plugin-runtime.ts';
+import { mcpApp, openSession, callTool, proxyEnv, allGroups } from '@tests/mcp/support/mcp-http.ts';
+import { callToolHandler } from '@tests/mcp/support/server.ts';
+import { runtimeReturning } from '@tests/mcp/support/plugin-runtime.ts';
 
 let restore: () => void;
 beforeEach(() => { restore = proxyEnv(); });

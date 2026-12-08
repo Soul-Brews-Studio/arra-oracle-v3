@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { withMoved } from '@/catalog/moved.ts';
 import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
-import { mcpApp, openSession, callTool, proxyEnv } from '../../mcp/support/mcp-http.ts';
-import { pluginFixture } from '../../mcp/support/remote-plugins.ts';
+import { mcpApp, openSession, callTool, proxyEnv } from '@tests/mcp/support/mcp-http.ts';
+import { pluginFixture } from '@tests/mcp/support/remote-plugins.ts';
 
 let restore: () => void;
 beforeEach(() => { restore = proxyEnv(); });

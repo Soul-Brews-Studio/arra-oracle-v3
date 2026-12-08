@@ -1,8 +1,8 @@
 // #3157: /mcp serves the tools of the plugins the server has loaded, next to the remoteable core tools, and follows a plugin going away.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
-import { mcpApp, openSession, listNames, callTool, proxyEnv } from '../../mcp/support/mcp-http.ts';
-import { pluginFixture } from '../../mcp/support/remote-plugins.ts';
+import { mcpApp, openSession, listNames, callTool, proxyEnv } from '@tests/mcp/support/mcp-http.ts';
+import { pluginFixture } from '@tests/mcp/support/remote-plugins.ts';
 
 let restore: () => void;
 beforeEach(() => { restore = proxyEnv(); });
