@@ -44,7 +44,7 @@ curl -H 'X-Oracle-Tenant: team-a' \
 | Vector and indexer | `/api/vector/*`, `/api/indexer/*`, `/api/map` | [API.md](./API.md#vector-config-and-indexing) |
 | Menu and plugins | `/api/menu`, `/api/plugins` | [API.md](./API.md#menu-and-plugin-state) |
 | MCP catalogue | `/api/mcp/tools` | [API.md](./API.md#mcp-tool-catalogue) |
-| Export/import | `/api/export/*`, `/api/vector/export/*` | [http-api-reference.md](./http-api-reference.md#vector-and-indexer) |
+| Export/import | `/api/export/*` (plugin `arra-export`: `maw plugin install Soul-Brews-Studio/arra-export`), `/api/vector/export/*` (core) | [http-api-reference.md](./http-api-reference.md#vector-and-indexer) |
 | Collaboration | `/api/traces`, `/api/supersede` (`/api/schedule` is the `schedule` plugin) | [http-api-reference.md](./http-api-reference.md#collaboration-social-traces-schedule) |
 | Federation mesh (plugin `arra-federation`) | `/api/federation/status`, `/api/federation/capabilities`, `/api/federation/mesh/nodes` | [FEDERATION.md](./FEDERATION.md) |
 

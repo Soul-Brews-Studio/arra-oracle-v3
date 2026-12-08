@@ -62,4 +62,24 @@ describe('maw-plugin-arra export command', () => {
     expect(writes).toEqual([{ path: '/tmp/oracle-documents.csv', data: 'id,title\n1,Oracle\n' }]);
     expect(output).toContain('exported oracle_documents (csv) -> /tmp/oracle-documents.csv');
   });
+
+  describe('an arra without the arra-export plugin (#3146)', () => {
+    const hint = { error: 'moved to plugin', plugin: 'export', repo: 'Soul-Brews-Studio/arra-export', install: 'POST /api/plugins/install ...' };
+    const answers: Array<[string, () => Response]> = [
+      ['the moved hint', () => Response.json(hint, { status: 404 })],
+      ['a bare 404 of an older arra', () => new Response('NOT_FOUND', { status: 404 })],
+    ];
+    for (const [name, answer] of answers) {
+      test(`${name}: listing and running both say where the routes went and how to install them`, async () => {
+        await expect(runExportCommand(['export'], { fetch: async () => answer() })).rejects.toThrow('maw plugin install Soul-Brews-Studio/arra-export');
+        await expect(runExportCommand(['export', '--collection', 'oracle_documents', '--format', 'csv', '--output', '/tmp/x.csv'], { fetch: async () => answer() }))
+          .rejects.toThrow('served by the plugin arra-export');
+      });
+    }
+    test('a 404 the plugin itself answers (unknown collection) is shown as it is, not as a missing plugin', async () => {
+      await expect(runExportCommand(['export', '--collection', 'nope', '--format', 'csv', '--output', '/tmp/x.csv'], {
+        fetch: async () => Response.json({ success: false, error: 'Unknown export collection: nope' }, { status: 404 }),
+      })).rejects.toThrow('HTTP 404 Unknown export collection: nope');
+    });
+  });
 });
