@@ -14,7 +14,6 @@ import research from './research/extension.ts';
 import verify from './verify/extension.ts';
 import supersede from './supersede/extension.ts';
 import exportExtension from './export/extension.ts';
-import watcher from './watcher/extension.ts';
 import fleetLog from './fleet-log/extension.ts';
 import concepts from './concepts/extension.ts';
 import knowledge from './knowledge/extension.ts';
@@ -30,7 +29,7 @@ import federation from './federation/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
 export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum, schedule,
-  canvas, traces, research, verify, supersede, exportExtension, watcher, fleetLog,
+  canvas, traces, research, verify, supersede, exportExtension, fleetLog,
   concepts, knowledge, sessions, dashboard, ask, oldStudioCompat,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension, federation];
 

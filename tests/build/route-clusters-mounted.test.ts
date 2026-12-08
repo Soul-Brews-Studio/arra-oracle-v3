@@ -53,13 +53,14 @@ function runtime(): UnifiedRuntime {
  * Removing an entry is a deliberate act — it means a cluster was intentionally retired, and the
  * commit that does it should say so.
  */
+// `watcher` left this list on purpose (#3145): /api/watcher/* is served by the arra-watcher plugin, see tests/plugins/watcher-moved.test.ts.
 const REQUIRED_SEGMENTS = [
   'ask', 'auth', 'canvas', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
   'docs', 'export', 'feed', 'file', 'fleet-log', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
   'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research', 'schedule',
   'search', 'send', 'session', 'sessions', 'settings', 'similar', 'stats', 'supersede',
-  'tenants', 'thread', 'threads', 'traces', 'v1', 'vault', 'vector', 'verify', 'watcher',
+  'tenants', 'thread', 'threads', 'traces', 'v1', 'vault', 'vector', 'verify',
 ] as const;
 
 function apiSegments(): Set<string> {

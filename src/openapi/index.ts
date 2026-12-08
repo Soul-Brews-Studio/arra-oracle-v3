@@ -35,7 +35,6 @@ const TAGS: Record<string, string> = {
   vector: 'Vector search, config, exports, and maps.',
   'vector-indexer': 'Vector model indexing jobs.',
   'vector-registry': 'Registered vector sidecar services.',
-  watcher: 'Learning file watcher lifecycle.',
 };
 
 type Spec = Record<string, any>;
