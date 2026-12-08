@@ -121,7 +121,6 @@
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.200.0",
     "@opentelemetry/sdk-trace-base": "2.0.0",
-    "@qdrant/js-client-rest": "^1.17.0",
     "@simplewebauthn/server": "^13",
     "agents": "^0.16.1",
     "commander": "^14.0.3",

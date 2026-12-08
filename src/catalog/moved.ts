@@ -23,6 +23,7 @@ export const MOVED: Record<string, MovedFeature> = {
   forum: { repo: 'Soul-Brews-Studio/arra-forum', paths: ['/api/thread', '/api/threads'], tools: ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update'] },
   sessions: { repo: 'Soul-Brews-Studio/arra-sessions', paths: ['/api/lens', '/api/session/:id/summary'], tools: ['oracle_session_list', 'oracle_session_get', 'oracle_session_search', 'oracle_session_summarize'] },
   'indexer-daemon': { repo: 'Soul-Brews-Studio/arra-indexer-daemon', paths: ['/api/indexer-daemon'] },
+  'memory-tiers': { repo: 'Soul-Brews-Studio/arra-memory-tiers', paths: ['/api/memory'] },
   schedule: { repo: 'Soul-Brews-Studio/arra-schedule', paths: ['/api/schedule'], tools: ['oracle_schedule_add', 'oracle_schedule_list'] },
 };
 

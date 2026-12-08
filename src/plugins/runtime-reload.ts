@@ -1,6 +1,6 @@
 import type { UnifiedRuntime } from './unified-loader.ts';
 import type { UnifiedRuntimeRef } from './runtime-routes.ts';
-import { startUnifiedPluginServers, type UnifiedServerRuntime } from './unified-server.ts';
+import { startUnifiedPluginServers, stopUnifiedPluginServers, type UnifiedServerRuntime } from './unified-server.ts';
 
 export interface UnifiedRuntimeLifecycleState {
   servers: UnifiedServerRuntime;
@@ -42,6 +42,7 @@ export async function swapUnifiedRuntimeWithLifecycle(
   try {
     await previous.stop('reload');
     await state.servers.stop();
+    await stopUnifiedPluginServers(); // and any server a request of the old runtime started after that list was made (#3155)
   } catch (error) {
     await restorePreviousRuntime(previous, state, { ...options, startServers }, false);
     throw error;

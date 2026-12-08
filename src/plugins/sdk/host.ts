@@ -18,7 +18,7 @@ import { createHostAuth, createHostConfig, createHostLog, createHostMenu, create
 import { SDK_FEATURES, SDK_VERSION } from './version.ts';
 import type { PluginHost, PluginHostManifest } from './types.ts';
 
-export interface HostPluginInfo { name: string; version: string; dir: string; config: unknown; depends?: string[]; host?: PluginHostManifest }
+export interface HostPluginInfo { name: string; version: string; dir: string; config: unknown; depends?: string[]; host?: PluginHostManifest; /** false: never read the saved plugin_state (no local database in this process) */ savedConfig?: boolean }
 export interface CreateHostOptions {
   /** The request the call came from: its id tags the log lines. */
   request?: Request;

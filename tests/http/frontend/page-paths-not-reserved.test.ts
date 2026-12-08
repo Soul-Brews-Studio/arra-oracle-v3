@@ -26,7 +26,7 @@ describe('Studio page paths vs server-reserved prefixes', () => {
     const declared = (pluginPages.match(/\{ plugin: '/g) ?? []).length;
     expect(declared).toBeGreaterThan(0);
     expect(pluginPaths).toHaveLength(declared);
-    expect(pluginPaths).toContain('sessions/:id');
+    expect(pluginPaths).toContain('pulse');
     expect(pluginPaths).toContain('hub');
   });
 

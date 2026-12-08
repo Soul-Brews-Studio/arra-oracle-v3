@@ -165,7 +165,7 @@ Unified runtime fields used above:
 | `mcpTools[]` | no | Tool metadata plus handler name. |
 | `menu[]` | no | Studio navigation metadata. |
 | `cliSubcommands[]` | no | CLI command metadata plus handler name. |
-| `server` | no | Sidecar command, args, env, health path, autostart. |
+| `server` | no | Sidecar command, args, env, health path, autostart (`false` = lazy: the first request starts it). Ends with arra. |
 | `proxy[]` | no | Proxy to a configured target env URL. |
 
 `src/plugins/types.ts` defines the lower-level multi-language manifest as common

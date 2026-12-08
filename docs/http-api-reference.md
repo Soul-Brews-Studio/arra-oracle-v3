@@ -49,12 +49,8 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | DELETE | `/api/learn/:id` | `id` path. | Soft-delete marker. |
 | POST | `/api/handoff` | Handoff JSON payload. | Persisted handoff result. |
 | GET | `/api/inbox` | None. | Inbox/knowledge messages. |
-| POST | `/api/memory/save` | `{ content, title?, tags?, source? }` | `{ success, memory, vector }` |
-| POST | `/api/memory/closeout` | `{ summary, title?, next?, blockers?, artifacts?, tags? }` | Challenge 2 close-out memory plus vector index result. |
-| GET | `/api/memory/recall` | `q?, limit?` | `{ query, total, items }` keyword memories. |
-| GET | `/api/memory/search` | `q` required; `limit?` | `{ success, query, total, results }` vector-enriched memories. |
-| GET | `/api/memory/morning-tape` | `limit?, format=json|markdown|md` | Morning tape JSON or `text/markdown`. |
-| GET | `/api/memory/fanout` | `q, collections?, limit?` | Rank-fused memory collection results. |
+
+`/api/memory/*` is the installed plugin `memory-tiers`' ([arra-memory-tiers](https://github.com/Soul-Brews-Studio/arra-memory-tiers)), not a core route; without it these paths answer a 404 that names the plugin. `POST /api/memory/save` (`{ content, title?, tags?, source? }` answers `{ success, memory, vector }`) and `/api/memory/closeout` (`{ summary, title?, next?, blockers?, artifacts?, tags? }`), `GET /api/memory/recall` (`q?, limit?`), `/search` (`q` required), `/morning-tape` (`limit?, format=json|markdown|md`), `/fanout` (`q, limit?`), `/stats`, `/tiers`, `/worker`, and the review `GET /api/memory/consolidation/pending|suggestions` with `POST .../:id/approve|reject`: the same URLs and bytes core answered.
 
 ## Vector and indexer
 

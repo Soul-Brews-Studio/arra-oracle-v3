@@ -15,7 +15,7 @@ roots = ["src", "tests", "frontend"]
 # this, isSqliteVecAvailable() in tests/unit/vector/adapters.test.ts probes
 # bun's default (extension-loading-disabled) sqlite and permanently skips the
 # sqlite-vec suite even on hosts that do have a capable system SQLite. See #2931.
-preload = ["./src/db/sqlite-runtime.ts"]
+preload = ["./src/db/sqlite-runtime.ts", "./tests/preload-plugin-servers.ts"]
 # Isolate test files to prevent cross-file DB lock contamination.
 # Without this, parallel test files sharing oracle.db cause "disk I/O error".
 isolate = true

@@ -14,7 +14,7 @@ export default route('GET /api/indexer/config', (app, path) => app.get(path, asy
     speed: key === 'nomic' ? '~100 doc/s' : key === 'bge-m3' ? '~50 doc/s' : '~30 doc/s',
   }));
 
-  const adapters = [...new Set(['lancedb', 'sqlite-vec', 'chroma', 'qdrant', 'cloudflare-vectorize', ...registeredVectorEngineNames()])]; // plus the plugin engines registered now
+  const adapters = [...new Set(['lancedb', 'sqlite-vec', ...registeredVectorEngineNames()])]; // plus the plugin engines registered now
 
   let ollamaModels: string[] = [];
   try {

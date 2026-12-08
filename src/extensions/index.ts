@@ -2,7 +2,6 @@
 // loader for now (src/plugins/unified-loader.ts); joining the two is a later phase of
 // docs/design/core-middleware-extensions.md.
 import entityBackfill from './entity-backfill/extension.ts';
-import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
 import type { Database } from 'bun:sqlite';
 import traces from './traces/extension.ts';
@@ -14,14 +13,13 @@ import knowledge from './knowledge/extension.ts';
 import dashboard from './dashboard/extension.ts';
 import oldStudioCompat from './old-studio-compat/extension.ts';
 import vectorExtension from './vector/extension.ts';
-import memoryExtension from './memory/extension.ts';
 import vaultExtension from './vault/extension.ts';
 import indexerExtension from './indexer/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
-export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp,
+export const BUILTIN_EXTENSIONS = [entityBackfill, thaiNlp,
   traces, research, verify, supersede, concepts, knowledge, dashboard, oldStudioCompat,
-  vectorExtension, memoryExtension, vaultExtension, indexerExtension];
+  vectorExtension, vaultExtension, indexerExtension];
 
 let shared: ExtensionRegistry | null = null;
 let pluginOff: (name: string) => string | undefined = () => undefined;

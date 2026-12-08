@@ -10,7 +10,7 @@ import { seedMenuItems, type HasRoutes as SeedHasRoutes } from './db/seeders/men
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItems } from './plugins/unified-loader.ts';
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
 import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
-import { startUnifiedPluginServers } from './plugins/unified-server.ts';
+import { closePluginServers, startUnifiedPluginServers, sweepLeftoverPluginServers } from './plugins/unified-server.ts';
 import { startCoreListeners } from './plugins/core-listeners.ts';
 import { doorListeners } from './arra/door-listeners.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
@@ -183,6 +183,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
+  sweepLeftoverPluginServers(unifiedPlugins.servers, pluginWarn); // reports servers an earlier run left behind; never kills
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
   const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
@@ -235,7 +236,7 @@ async function shutdown(unifiedPlugins: UnifiedRuntime, unifiedServers: Awaited<
   await runShutdownSteps([
     { name: 'unified-plugin-watcher', run: () => { pluginWatcher.close(); } },
     { name: 'unified-plugins', run: () => unifiedPlugins.stop() },
-    { name: 'unified-plugin-servers', run: () => unifiedServers.stop() },
+    { name: 'unified-plugin-servers', run: async () => { await closePluginServers(); await unifiedServers.stop(); } },
     { name: 'vector-stores', run: () => closeCachedVectorStores() },
     { name: 'database', run: () => closeDb() },
     ...(ownsPidFile ? [{ name: 'pid-file', run: () => removePidFile() }] : []),

@@ -47,17 +47,17 @@ beforeEach(() => {
 });
 afterAll(() => { setSetting(PLUGIN_STATE_SETTING, null); configureInstalledPlugins([]); rmSync(tmp, { recursive: true }); });
 
-test('off takes the plugin\'s tab out of the header at once; on brings it back', async () => {
-  expect(drawn()).toContain('/memory');
-  const off = await post('memory-tiers', { enabled: false });
+test('off takes the plugin\'s tab out of the header at once; on brings it back (pulse: a page-only built-in, no server parts; memory-tiers left this list when it got its extensions)', async () => {
+  expect(drawn()).toContain('/pulse');
+  const off = await post('pulse', { enabled: false });
   expect(off.status).toBe(200);
-  expect(off.json).toMatchObject({ ok: true, plugin: { name: 'memory-tiers', enabled: false, why: 'turned off' }, alsoOff: [], reloaded: false });
+  expect(off.json).toMatchObject({ ok: true, plugin: { name: 'pulse', enabled: false, why: 'turned off' }, alsoOff: [], reloaded: false });
   expect(off.json.restart).toBeUndefined();
-  expect(drawn()).not.toContain('/memory');
-  const editorRow = readNav().rows.flatMap((s) => s.rows).find((r) => r.id === 'memory-tiers:/memory');
+  expect(drawn()).not.toContain('/pulse');
+  const editorRow = readNav().rows.flatMap((s) => s.rows).find((r) => r.id === 'pulse:/pulse');
   expect(editorRow?.marks).toContain('off');
-  expect((await post('memory-tiers', { enabled: true })).json.plugin.enabled).toBe(true);
-  expect(drawn()).toContain('/memory');
+  expect((await post('pulse', { enabled: true })).json.plugin.enabled).toBe(true);
+  expect(drawn()).toContain('/pulse');
 });
 
 test('a required plugin cannot be turned off, and nothing is saved', async () => {

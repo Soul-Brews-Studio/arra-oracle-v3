@@ -18,7 +18,7 @@ has (`vector-proxy-v1`), add vector MCP tools next to the HTTP config routes, an
 | plugin MCP tools | `unified-loader.ts` `invoke(... source: 'mcp')` | yes |
 | Studio pages from plugins | catalog `pageChains` → `PluginScene` (brain-view, 84483eda) | yes (reload) |
 | extensions (jobs + hooks) | `src/extensions/define.ts` `HookMap` | boot only |
-| vector engines | `factory.ts` switch: sqlite-vec, lancedb, qdrant, cloudflare-vectorize, turbovec, chroma, **proxy** | no, except `proxy` |
+| vector engines | `factory.ts` switch: sqlite-vec, lancedb, **proxy**; `qdrant`, `chroma`, `cloudflare-vectorize` and `turbovec` left core for the plugins `arra-vector-qdrant`, `-chroma`, `-cloudflare` and `-turbovec` (#3143), registered through `vectorEngines` | the plugins' engines yes; the switch no, except `proxy` |
 | engine over HTTP | `vector-proxy-v1`: `/vectors/add`, `/vectors/query`, `/vectors/stats`, `/health` | endpoint is config |
 | vector config | `GET/PATCH /api/vector/config`, `POST /api/vector/config/:collection/test`, `/reload` | HTTP only |
 | embedders | `src/vector/providers/` + `embedder-config.ts`, `ORACLE_EMBEDDER` | no |

@@ -62,7 +62,7 @@ export class OracleMCPServer {
     const groupConfig = options.toolGroups ?? loadToolGroupConfig(this.repoRoot);
     this.applyToolGroupConfig(groupConfig);
     this.logToolGroupConfig(groupConfig);
-    this.unifiedRuntime = createMcpPluginRuntime({ runtime: options.unifiedRuntime, runtimeRef: options.unifiedRuntimeRef, watch: options.watchPlugins, warn: (message) => console.error(message) });
+    this.unifiedRuntime = createMcpPluginRuntime({ runtime: options.unifiedRuntime, runtimeRef: options.unifiedRuntimeRef, watch: options.watchPlugins, proxyMode: !!this.oracleApiBase, warn: (message) => console.error(message) });
     this.watchToolGroupsIfNeeded(options.toolGroups);
     this.server = new Server(
       { name: MCP_SERVER_NAME, version: this.version },

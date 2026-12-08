@@ -30,7 +30,7 @@ describe('vector engine registry', () => {
     unregisterVectorEngine('zeta');
     expect(() => createVectorStore({ type: 'zeta' as never, collectionName: 'c' })).toThrow(/unknown vector engine "zeta".*sqlite-vec, lancedb/);
     registerVectorEngine({ name: 'omega', plugin: 'p', create: () => fake('omega') });
-    expect(() => createVectorStore({ type: 'zeta' as never, collectionName: 'c' })).toThrow(/chroma, omega/);
+    expect(() => createVectorStore({ type: 'zeta' as never, collectionName: 'c' })).toThrow(/proxy, omega/);
   });
 
   test('a built-in still goes through its switch case', () => {

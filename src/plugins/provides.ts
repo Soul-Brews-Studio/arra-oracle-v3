@@ -1,12 +1,12 @@
 /**
  * What a plugin provides (#3126): `provides` in plugin.json, or, when it is absent, derived from the surfaces the
  * manifest already declares, so no existing plugin has to change. An explicit list wins over the derived one. The
- * values the catalog starts with: embedder, page, mcp, api, cli, server, menu (a plugin may name others).
+ * values the catalog starts with: embedder, vector, page, mcp, api, cli, server, menu (a plugin may name others).
  *
  * A manifest key named `embedder` counts as providing `embedder` even though UnifiedPluginManifest does not declare it
  * yet (the embedder phase adds it), so it is read defensively as an untyped key.
  */
-export const KNOWN_PROVIDES = ['embedder', 'page', 'mcp', 'api', 'cli', 'server', 'menu'] as const;
+export const KNOWN_PROVIDES = ['embedder', 'vector', 'page', 'mcp', 'api', 'cli', 'server', 'menu'] as const;
 
 /** The parts of a manifest the derivation reads; every one is optional so a raw, normalized or built-in def fits. */
 export interface ProvidesSource {
@@ -19,6 +19,7 @@ export interface ProvidesSource {
   cliSubcommands?: unknown[];
   pages?: unknown;
   embedder?: unknown;
+  vectorEngines?: unknown;
 }
 
 const has = (list: unknown): boolean => Array.isArray(list) && list.length > 0;
@@ -28,6 +29,7 @@ const clean = (list: unknown[]): string[] => [...new Set(list.filter((v): v is s
 export function deriveProvides(source: ProvidesSource): string[] {
   const out: string[] = [];
   if (source.embedder !== undefined && source.embedder !== null && source.embedder !== false) out.push('embedder');
+  if (has(source.vectorEngines) || (source.vectorEngines && typeof source.vectorEngines === 'object' && Object.keys(source.vectorEngines).length > 0)) out.push('vector');
   if (has(source.pages)) out.push('page');
   if (Array.isArray(source.mcpTools) && source.mcpTools.some((tool) => tool.enabled !== false)) out.push('mcp');
   if (has(source.apiRoutes) || has(source.proxy)) out.push('api');

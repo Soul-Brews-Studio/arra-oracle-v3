@@ -6,6 +6,7 @@ import { Elysia } from 'elysia';
 import { loadUnifiedPlugins, type UnifiedRuntime } from '@/plugins/unified-loader.ts';
 import { stopUnifiedPluginServers } from '@/plugins/unified-server.ts';
 import { runCli } from '../cli/_run.ts';
+import { enablePluginServers } from '@tests/helpers/plugin-servers.ts';
 
 const savedEnv = {
   proxyUrl: process.env.ARRA_LIFECYCLE_PROXY_URL,
@@ -15,6 +16,7 @@ const savedEnv = {
 };
 
 let root = '';
+let restoreSwitch = () => {};
 let marker = '';
 let runtime: UnifiedRuntime | undefined;
 let appServer: ReturnType<typeof Bun.serve> | undefined;
@@ -86,6 +88,7 @@ beforeAll(async () => {
   });
   process.env.ARRA_LIFECYCLE_PROXY_URL = String(upstream.url).replace(/\/$/, '');
   process.env.ARRA_LIFECYCLE_MARKER = marker;
+  restoreSwitch = enablePluginServers(); // the test preload switches plugin servers off (#3155); this test serves one
   process.env.ARRA_PLUGIN_START_TIMEOUT_MS = '2000';
   process.env.ARRA_PLUGIN_HEALTH_TIMEOUT_MS = '500';
   runtime = await loadUnifiedPlugins({ dirs: [join(root, '.arra', 'plugins')], timeoutMs: 1000 });
@@ -97,6 +100,7 @@ afterAll(async () => {
   await stopUnifiedPluginServers(runtime?.servers);
   await appServer?.stop(true);
   await upstream?.stop(true);
+  restoreSwitch();
   if (savedEnv.proxyUrl === undefined) delete process.env.ARRA_LIFECYCLE_PROXY_URL;
   else process.env.ARRA_LIFECYCLE_PROXY_URL = savedEnv.proxyUrl;
   if (savedEnv.marker === undefined) delete process.env.ARRA_LIFECYCLE_MARKER;

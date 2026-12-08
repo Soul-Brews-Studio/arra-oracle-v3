@@ -20,7 +20,7 @@ server, and pluggable MCP tools.
 public clients
   -> edge host (Cloudflare Workers, Vercel, Canvas Worker, or none)
   -> maw arra backend plugin (REST, auth, tenants, plugin runtime)
-  -> vector server sidecar (LanceDB, Qdrant, TurboVec, proxy protocol)
+  -> vector server sidecar (LanceDB, sqlite-vec, proxy protocol; Qdrant and TurboVec through their engine plugins)
   -> MCP/plugin packages (core + community tools)
 ```
 

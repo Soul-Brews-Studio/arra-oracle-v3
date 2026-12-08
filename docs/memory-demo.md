@@ -1,5 +1,7 @@
 # Memory demo walkthrough (#2251)
 
+> **Moved (#3149).** The memory routes and workers are the plugin `memory-tiers` now; the `src/workers/consolidation.ts` import below works at `dafb9d19` (`git show dafb9d19:src/workers/consolidation.ts`), and the dry-run it shows is the plugin's `mt-plan.ts`.
+
 This guide is a runnable, local walkthrough for the memory-layer pieces tracked
 in [#2251](https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2251):
 provenance, query-time confidence, retrieval heat, valid-time reads, and

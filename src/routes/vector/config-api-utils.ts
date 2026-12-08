@@ -100,8 +100,9 @@ export async function inspectCollection(
   const timeout = parseInt(process.env.ORACLE_VECTOR_HEALTH_TIMEOUT || '2000', 10);
   const preset = configToModels(config)[key];
   if (!preset) throw new Error(`Collection ${key} is not enabled`);
-  const store = createVectorStoreForModel(preset);
+  let store: ReturnType<typeof createVectorStoreForModel> | undefined;
   try {
+    store = createVectorStoreForModel(preset); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
     await withYieldingTimeout(store.connect(), timeout);
     const stats = await withYieldingTimeout(store.getStats(), timeout);
     return {
@@ -117,7 +118,7 @@ export async function inspectCollection(
       error: e instanceof Error ? e.message : String(e),
     };
   } finally {
-    await store.close().catch(() => undefined);
+    await store?.close().catch(() => undefined);
   }
 }
 

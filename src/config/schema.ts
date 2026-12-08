@@ -127,12 +127,10 @@ export const EMBEDDER_VALUES = [
   'ollama-local',
 ] as const;
 
+/** What core builds itself. qdrant, chroma, cloudflare-vectorize and turbovec are engine plugins (#3143); ORACLE_VECTOR_DB may name one (src/vector/engine-known.ts). */
 export const VECTOR_DB_VALUES = [
-  'chroma',
   'sqlite-vec',
   'lancedb',
-  'qdrant',
-  'cloudflare-vectorize',
   'proxy',
 ] as const;
 
