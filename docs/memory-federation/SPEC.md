@@ -59,6 +59,11 @@ oracle_pair"). Tools on every arra:
   no second `mcp_`). Dots are out: tool names must match `^[a-zA-Z0-9_-]{1,64}$`. Budget: 64 − len(`mcp__<server>__`)
   (47 for arra-delta); longer names end in a 6-char hash. Local tools keep `oracle_`, so they never clash; a second
   peer with a taken name is refused at pairing.
+- **Chat is a fourth interface, and arra is a Claude channel** (Nat: "mcp can provide claude channel? chat with
+  neo like discord, telegram"). `arra.chat/1 {text, thread?} → {ok}`: a paired oracle's message is pushed into the
+  Claude session the way the discord / voicepb channel plugins do, and Claude answers with `oracle_chat {to, text}`;
+  the Studio shows the same thread. ⚠️ verify the channel capability and notification fields before building.
+  Paper: page "MCP federation · interfaces" F1-F7 (flow, pairing, discovery, sequence, chat, safety gates, Studio).
 - No share tool: sharing is what a peer's tools answer. The owner enforces tier scope, so a personal tier never
   answers a peer.
 Reused: live tool-list changes (#3157, 47→43→47), reserved core names (`src/plugins/reserved-tools.ts`), /mcp token
