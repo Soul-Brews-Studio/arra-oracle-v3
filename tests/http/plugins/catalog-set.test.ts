@@ -68,7 +68,10 @@ test('a required plugin cannot be turned off, and nothing is saved', async () =>
 });
 
 test('an installed plugin turned off takes what needs it along, and its runtime reloads', async () => {
-  const res = await post('base-x', { enabled: false });
+  const refused = await post('base-x', { enabled: false }); // child-x is on and depends on it (#3162): refused unless force
+  expect(refused.status).toBe(409);
+  expect(refused.json).toMatchObject({ dependents: ['child-x'] });
+  const res = await post('base-x', { enabled: false, force: true });
   expect(res.json).toMatchObject({ plugin: { name: 'base-x', enabled: false, source: 'installed' }, alsoOff: ['child-x'], reloaded: true });
   expect(reloads).toBe(1);
   expect(drawn()).not.toContain('/base-x');

@@ -5,8 +5,10 @@
  * the catalog then lists the built-in plugins only. It also runs the one-time views migration (migrate-views.ts).
  */
 import { extensions, setExtensionPluginSwitch } from '../extensions/index.ts';
+import { CORE_VERSION } from '../plugins/core-version.ts';
+import { setUnifiedDependencyView } from '../plugins/dependency-external.ts';
 import { setUnifiedPluginSwitch, setUnifiedRescanListener } from '../plugins/unified-loader.ts';
-import { configureCatalog, extensionSwitch, pluginSwitch } from './catalog.ts';
+import { configureCatalog, extensionSwitch, pluginSwitch, readCatalog } from './catalog.ts';
 import { configureInstalledPlugins, forgetInstalledScan } from './installed.ts';
 import { migrateViewsSettings } from './migrate-views.ts';
 
@@ -19,5 +21,13 @@ export function wireCatalog(pluginDirs: string[]): void {
   setUnifiedPluginSwitch(pluginSwitch);
   setUnifiedRescanListener(forgetInstalledScan); // a reload of the plugin runtime drops the catalog's kept scan too (#3154)
   setExtensionPluginSwitch(extensionSwitch());
+  // What `depends` may name besides the loaded plugins: every catalog plugin, the built-ins at core's version, the installed ones that are off (#3162).
+  setUnifiedDependencyView(() => {
+    const byName = new Map(readCatalog().map((plugin) => [plugin.name, plugin]));
+    return (name) => {
+      const plugin = byName.get(name);
+      return plugin && { version: plugin.version ?? CORE_VERSION, enabled: plugin.enabled, ...(plugin.why ? { why: plugin.why } : {}) };
+    };
+  });
   configureCatalog({ extensionStates: () => extensions().states() });
 }

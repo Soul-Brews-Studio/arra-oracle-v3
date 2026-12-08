@@ -30,12 +30,16 @@ describe('host.plugins.call', () => {
     expect(await runtime.callMcpTool('go')).toEqual({ ok: false, error: 'plugin user can only call a plugin named in its "depends" (lib is not)' });
   });
 
-  test('a dependency that is not loaded answers with an error, not a crash; without `plugins` in needs there is no host.plugins', async () => {
+  test('a plugin whose dependency is not there is degraded (#3162), so it has no tool to call; without `plugins` in needs there is no host.plugins', async () => {
     const dir = join(tmp, 'missing');
     pluginDir(dir, 'user', { depends: ['ghost'], host: { needs: ['plugins'] }, ...tool }, caller('ghost'));
     const runtime = await loadUnifiedPlugins({ dirs: [dir], warn: () => {} });
-    expect(await runtime.callMcpTool('go')).toEqual({ ok: true, body: { ok: false, error: 'plugin not loaded: ghost' } });
+    expect(await runtime.callMcpTool('go')).toEqual({ ok: false, error: 'MCP tool not found: go' });
+    const [status] = runtime.pluginStatuses();
+    expect([status.name, status.status]).toEqual(['user', 'degraded']);
+    expect(status.error).toContain('missing dependency "ghost"');
     const dir2 = join(tmp, 'noneeds');
+    pluginDir(dir2, 'lib', {}, lib);
     pluginDir(dir2, 'user2', { depends: ['lib'], host: { needs: [] }, mcpTools: [{ name: 'go2', description: 't', inputSchema: {}, handler: 'go' }] }, caller('lib'));
     const runtime2 = await loadUnifiedPlugins({ dirs: [dir2], warn: () => {} });
     const out = await runtime2.callMcpTool('go2') as { ok: boolean; error: string };

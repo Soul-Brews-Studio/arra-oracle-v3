@@ -7,6 +7,8 @@
  * of its own (replace: same name wins) or a menu entry that names a section; the manifest adds its server half
  * (MCP tools, API). That is oracle-dig today: its Studio page is in the build, its tools and route in the plugin repo Soul-Brews-Studio/arra-oracle-dig.
  */
+import { CORE_VERSION } from '../plugins/core-version.ts';
+import { satisfies } from '../plugins/dependency-spec.ts';
 import { providesOf } from '../plugins/provides.ts';
 import { alterBase, ownMenu, ownPages, type AlterTarget } from './extends.ts';
 import type { CatalogPlugin, ConfigField, PluginDef, PluginSource, PluginStateMap } from './types.ts';
@@ -48,6 +50,7 @@ function mergeInstalled(base: PluginDef, inst: PluginDef): PluginDef {
   return {
     ...base,
     ...union('depends', base, inst),
+    ...(base.dependRanges || inst.dependRanges ? { dependRanges: { ...base.dependRanges, ...inst.dependRanges } } : {}),
     ...union('api', base, inst),
     ...union('hooks', base, inst),
     menu: [...(base.menu ?? []).filter((entry) => !replaced.has(entry.path)), ...replacing, ...adding],
@@ -94,7 +97,7 @@ function ordered(list: Working[]): { order: Working[]; cyclic: Set<string> } {
 
 type State = { enabled: boolean; why?: string };
 
-function decide(w: Working, input: ResolveInput, state: Map<string, State>, known: Set<string>, cyclic: Set<string>): State {
+function decide(w: Working, input: ResolveInput, state: Map<string, State>, known: Set<string>, cyclic: Set<string>, versionOf: (name: string) => string | undefined): State {
   const saved = input.saved?.[w.def.name];
   const extOff = (w.def.extensions ?? []).map((ext) => input.extensionOff?.(ext)).find(Boolean);
   if (w.def.required) return { enabled: true, why: extOff ?? 'required: cannot be turned off' };
@@ -104,6 +107,10 @@ function decide(w: Working, input: ResolveInput, state: Map<string, State>, know
   }
   const missing = needs(w.def).find((dep) => state.get(dep)?.enabled !== true);
   if (missing) return { enabled: false, why: `needs ${missing}, which is ${known.has(missing) ? 'off' : 'missing'}` };
+  for (const [dep, range] of Object.entries(w.def.dependRanges ?? {})) { // a dependency in the wrong version is as good as missing: nothing of this plugin mounts (#3162)
+    const version = versionOf(dep);
+    if (version !== undefined && !satisfies(version, range)) return { enabled: false, why: `needs ${dep} ${range}, which is ${version}` };
+  }
   return extOff ? { enabled: false, why: extOff } : { enabled: true };
 }
 
@@ -125,8 +132,9 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
   const { order, cyclic } = ordered(list);
   const state = new Map<string, State>();
   const known = new Set(byName.keys());
+  const versionOf = (name: string) => { const dep = byName.get(name); return dep ? dep.version ?? CORE_VERSION : undefined; }; // a built-in is at arra's own version
   for (const w of order) {
-    const decided = decide(w, input, state, known, cyclic);
+    const decided = decide(w, input, state, known, cyclic, versionOf);
     state.set(w.def.name, decided);
     const base = baseOf(w);
     if (decided.enabled && base) alterBase(base, w.def, moduleUrl);
@@ -154,6 +162,7 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
       surfaces: w.surfaces,
       config,
       children: w.children,
+      dependents: list.filter((other) => (other.def.depends ?? []).includes(w.def.name)).map((other) => other.def.name),
       pageChains: w.chains,
       restartToApply: (w.def.extensions?.length ?? 0) > 0,
       // a bundle-only plugin (no mjs page) serves its bundle and css too: the fixture had both kinds, which hid it

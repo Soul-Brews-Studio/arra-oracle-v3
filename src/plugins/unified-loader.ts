@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { type UnifiedCliSubcommandManifest, type UnifiedMcpToolManifest, type UnifiedMenuManifest } from './unified-manifest.ts';
-import { sortPluginsByDependencies } from './dependency-resolver.ts';
+import { degradedDependencyReason, sortPluginsByDependencies } from './dependency-resolver.ts';
 import { pluginRegistryFromLoadedPlugins, type LoadedPluginRegistryEntry } from './registry.ts';
 import { createUnifiedProxyRoute } from './proxy-surface.ts';
 import { unifiedPluginServerRoutes, type UnifiedPluginServer } from './unified-server.ts';
@@ -100,8 +100,12 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   };
   const init = async () => {
     for (const plugin of plugins) {
-      if (plugin.refused) continue; // degraded since discovery: never runs
       const name = plugin.manifest.name;
+      if (!plugin.refused) { // a dependency whose init or migration failed just now: its dependents do not run either (#3162)
+        const gone = degradedDependencyReason(plugin, (dependency) => pluginStatus.get(dependency));
+        if (gone) { plugin.refused = gone; pluginStatus.set(name, { name, status: 'degraded', error: gone }); warn(options, `${name}: ${gone}; it will not run`); }
+      }
+      if (plugin.refused) continue; // degraded since discovery: never runs
       if (await migratePluginDb(plugin, options, pluginStatus)) continue;
       if (plugin.manifest.exportFormats.length) {
         const error = await registerPluginExportFormats(plugin, timeoutMs);
@@ -137,6 +141,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear();
     replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []); replaceAll(vectorEngines, []);
     for (const plugin of plugins) {
+      if (!plugin.refused) plugin.refused = degradedDependencyReason(plugin, (dependency) => pluginStatus.get(dependency)); // its dependency's database is not migrated (#3162)
       pluginStatus.set(plugin.manifest.name, plugin.refused ? { name: plugin.manifest.name, status: 'degraded', error: plugin.refused } : checkPluginDb(plugin, options.db, options.dbUnavailable));
       if (plugin.refused) continue;
       for (const tool of plugin.manifest.mcpTools) {

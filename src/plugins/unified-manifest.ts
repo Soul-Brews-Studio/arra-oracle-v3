@@ -8,6 +8,7 @@ import { validateI18nManifest } from './sdk/i18n-manifest.ts';
 import type { PluginHostManifest } from './sdk/types.ts';
 import { asArray, assertAbsolutePath, assertMethods, assertOptionalBoolean, assertOptionalHandler, assertStringArray, assertStringRecord, isNonBlankString, isRecord } from './manifest-assert.ts';
 import { validateDbManifest, type UnifiedDbManifest } from './db-manifest.ts';
+import { parseDepends } from './dependency-spec.ts';
 
 export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats' | 'vectorEngines';
 
@@ -77,7 +78,7 @@ export interface UnifiedPluginManifest {
   tier?: ServerPluginTier;
   enabled?: boolean;
   description?: string;
-  depends?: string[];
+  depends?: Array<string | Record<string, string>> | Record<string, string>; // names, or { name: range }: dependency-spec.ts
   provides?: string[]; // what it offers; derived from its surfaces when absent (src/plugins/provides.ts)
   config?: unknown;
   configSchema?: JsonSchema;
@@ -99,9 +100,10 @@ export interface UnifiedPluginManifest {
   cli?: { command: string; help: string; handler?: string };
 }
 
-export interface NormalizedUnifiedPluginManifest extends Omit<UnifiedPluginManifest, 'api' | 'cli' | 'seedMenu'> {
+export interface NormalizedUnifiedPluginManifest extends Omit<UnifiedPluginManifest, 'api' | 'cli' | 'seedMenu' | 'depends'> {
   sdk: string;
-  depends: string[];
+  depends: string[]; // the names, whichever form plugin.json used
+  dependRanges?: Record<string, string>; // the ranges written for some of them
   apiRoutes: UnifiedApiRouteManifest[];
   mcpTools: UnifiedMcpToolManifest[];
   proxy: UnifiedProxyManifest[];
@@ -126,7 +128,8 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     throw new Error(`manifest.version must be semver, got: ${JSON.stringify(manifest.version)}`);
   }
   if (!manifest.entry || typeof manifest.entry !== 'string') throw new Error('manifest.entry must be a string path');
-  for (const field of ['depends', 'provides'] as const) assertStringArray(manifest[field], field);
+  assertStringArray(manifest.provides, 'provides');
+  const depends = parseDepends(manifest.depends);
 
   const apiRoutes = [...asArray(manifest.apiRoutes)];
   if (manifest.api) apiRoutes.push({ path: manifest.api.path, methods: manifest.api.methods, handler: 'default' });
@@ -196,7 +199,8 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
   return {
     ...manifest,
     sdk: manifest.sdk ?? '^0.0.1',
-    depends: manifest.depends ?? [],
+    depends: depends.names,
+    ...(Object.keys(depends.ranges).length ? { dependRanges: depends.ranges } : {}),
     apiRoutes,
     mcpTools,
     proxy,

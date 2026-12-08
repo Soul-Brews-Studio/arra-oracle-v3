@@ -33,7 +33,7 @@ that imports core directly still can.
 | `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
 | `host.settings` | `get(key)`, `set(key, json)` in the `settings` table as `plugin:<name>:<key>`; `null` deletes | `db/index.ts` |
 | `host.menu` | `get()`, `set(sections)` (needs `write: ["menu"]`) = `oracle_menu`, `oracle_menu_set` | `tools/menu.ts` |
-| `host.plugins` | `call(plugin, handler, args)`, only for a plugin named in `depends` | `unified-invoke.ts` |
+| `host.plugins` | `call(plugin, handler, args)`, only for a plugin named in `depends` (a name, or `{ name: range }`; a dependency that is missing, off, out of range or degraded degrades the plugin itself, so it never runs to call: `docs/design/plugin-dependencies.md`) | `unified-invoke.ts` |
 
 ## Asking for members: the `host` block
 

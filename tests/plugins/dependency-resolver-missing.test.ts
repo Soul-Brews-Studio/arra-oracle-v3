@@ -1,34 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { sortPluginsByDependencies } from "@/plugins/dependency-resolver.ts";
-import type { LoadedUnifiedPlugin } from "@/plugins/unified-loader.ts";
-
-function loaded(name: string, depends: string[] = []): LoadedUnifiedPlugin {
-  return {
-    dir: `/plugins/${name}`,
-    entryPath: `/plugins/${name}/index.ts`,
-    manifest: {
-      name,
-      version: "1.0.0",
-      entry: "./index.ts",
-      sdk: "^0.0.1",
-      depends,
-      apiRoutes: [],
-      mcpTools: [],
-      proxy: [],
-      menu: [],
-      cliSubcommands: [],
-    },
-  };
-}
+import { loaded } from "./_dependency-fixture.ts";
 
 describe("sortPluginsByDependencies", () => {
-  test("warns but keeps plugins with missing dependencies", () => {
+  test("a plugin whose dependency is missing stays in the list, degraded with the reason", () => {
     const warnings: string[] = [];
     const sorted = sortPluginsByDependencies([loaded("app", ["missing"])], {
       warn: (message) => warnings.push(message),
     });
 
     expect(sorted.map((plugin) => plugin.manifest.name)).toEqual(["app"]);
-    expect(warnings).toEqual(['[unified-plugin] missing dependency "missing" for plugin "app"']);
+    expect(sorted[0].refused).toContain('missing dependency "missing"');
+    expect(warnings).toEqual([`[unified-plugin] /plugins/app: ${sorted[0].refused}; it will not run`]);
   });
 });

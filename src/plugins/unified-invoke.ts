@@ -52,6 +52,7 @@ function entryUrl(plugin: LoadedUnifiedPlugin): string {
 
 export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | undefined, ctx: InvokeContext, timeoutMs: number, callPlugin?: PluginCaller) {
   if (!handler) return { ok: true, plugin: plugin.manifest.name, source: ctx.source };
+  if (plugin.refused && ctx.source !== 'init' && ctx.source !== 'destroy') return { ok: false, status: 503, error: plugin.refused }; // degraded after its routes were built (#3162)
   const dbBlock = pluginDbBlock(plugin, ctx.source); if (dbBlock) return dbBlock; // plugin-owned tables not migrated (#3132)
   const result = await runPluginWithErrorContainment({
     plugin: plugin.manifest.name,
