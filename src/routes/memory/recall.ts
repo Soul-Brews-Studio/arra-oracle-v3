@@ -1,7 +1,7 @@
 import { route } from '../route.ts';
 import { asOfResponse } from '../search/asof.ts';
 import { RecallMemoryQuery, parseMemoryLimit } from './model.ts';
-import { MEMORY_CONFIDENCE_STRATEGY } from './confidence.ts';
+import { MEMORY_CONFIDENCE_STRATEGY } from '@/search/memory-confidence.ts';
 import { rankMemories } from './rank.ts';
 import { invalidAsOf, msAsOf } from './hits.ts';
 import { memoryDeps, type MemoryRouteOptions } from './options.ts';

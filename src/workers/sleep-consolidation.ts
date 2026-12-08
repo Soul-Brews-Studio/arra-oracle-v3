@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { ensureVectorStoreConnected, getEmbeddingModels, type EmbeddingModelConfig } from '../vector/factory.ts';
 import { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '../vector/types.ts';
-import { memoryConfidence } from '../routes/memory/confidence.ts';
+import { memoryConfidence } from '../search/memory-confidence.ts';
 import type { MemoryRecord } from '../routes/memory/store.ts';
 import type { AskClient } from '../search/llm-client.ts';
 import type { ConsolidationPlan } from './consolidation.ts';

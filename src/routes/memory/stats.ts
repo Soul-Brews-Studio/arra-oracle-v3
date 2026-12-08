@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { db as defaultDb, oracleMemories } from '@/db/index.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
-import { memoryConfidence } from './confidence.ts';
+import { memoryConfidence } from '@/search/memory-confidence.ts';
 import type { MemoryRecord } from './store.ts';
 import type * as schema from '@/db/schema.ts';
 import { route } from '../route.ts';
