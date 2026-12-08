@@ -24,6 +24,10 @@ export interface LoadedPluginRegistryEntry {
   error?: string;
   enabled?: boolean;
   description?: string;
+  /** What it needs (names; `dependRanges` holds the version ranges written for some of them) and which loaded plugins need it. */
+  depends: string[];
+  dependRanges?: Record<string, string>;
+  dependents: string[];
   menu?: UnifiedMenuManifest;
   server?: ReturnType<typeof publicUnifiedServerManifest>;
   mcpTools: PublicMcpTool[];
@@ -90,6 +94,9 @@ export function pluginRegistryFromLoadedPlugins(
       enabled: plugin.manifest.enabled !== false,
       surfaces: manifestSurfaces(plugin.manifest),
       description: plugin.manifest.description,
+      depends: plugin.manifest.depends,
+      ...(plugin.manifest.dependRanges ? { dependRanges: plugin.manifest.dependRanges } : {}),
+      dependents: plugins.filter((other) => other.manifest.depends.includes(plugin.manifest.name)).map((other) => other.manifest.name),
       menu: plugin.manifest.menu[0],
       server: publicUnifiedServerManifest(plugin.manifest.server),
       mcpTools: runtimeMcpTools ? (runtimeMcpTools.get(plugin.manifest.name) ?? []) : publicMcpTools(plugin.manifest),

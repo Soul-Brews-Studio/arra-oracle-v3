@@ -2,7 +2,7 @@
  * `createHost(plugin, ...)`: the `ctx.host` one plugin gets for one handler call (#3133).
  *
  * Built from the plugin's `host` block: `sdk`, `plugin`, `config` and `log` are always there; `db`, `tenant`,
- * `documents`, `vector`, `entities`, `audit`, `llm`, `indexing`, `events`, `settings`, `menu` and `plugins` only when
+ * `documents`, `vector`, `entities`, `audit`, `llm`, `indexing`, `health`, `i18n`, `events`, `settings`, `menu` and `plugins` only when
  * named in `host.needs`. That is documentation, review and versioning, not isolation: a plugin runs in the server process
  * with full rights and can import core itself.
  */
@@ -11,6 +11,8 @@ import { createHostDocuments } from './documents.ts';
 import { createHostAudit } from './audit.ts';
 import { createHostEntities } from './entities.ts';
 import { createHostEvents } from './events.ts';
+import { createHostHealth } from './health.ts';
+import { createHostI18n } from './i18n.ts';
 import { createHostIndexing } from './indexing.ts';
 import { createHostLlm } from './llm.ts';
 import { createHostVector } from './vector.ts';
@@ -18,7 +20,7 @@ import { createHostAuth, createHostConfig, createHostLog, createHostMenu, create
 import { SDK_FEATURES, SDK_VERSION } from './version.ts';
 import type { PluginHost, PluginHostManifest } from './types.ts';
 
-export interface HostPluginInfo { name: string; version: string; dir: string; config: unknown; depends?: string[]; host?: PluginHostManifest; /** false: never read the saved plugin_state (no local database in this process) */ savedConfig?: boolean }
+export interface HostPluginInfo { name: string; version: string; dir: string; config: unknown; depends?: string[]; host?: PluginHostManifest; /** false: never read the saved plugin_state (no local database in this process) */ savedConfig?: boolean; /** plugin.json `i18n`: its catalog files per language */ i18n?: Record<string, string> }
 export interface CreateHostOptions {
   /** The request the call came from: its id tags the log lines. */
   request?: Request;
@@ -48,6 +50,8 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
   if (wants('audit')) host.audit = createHostAudit(plugin.name);
   if (wants('llm')) host.llm = createHostLlm(options.signal);
   if (wants('indexing')) host.indexing = createHostIndexing(plugin.name, writes.has('indexing'));
+  if (wants('health')) host.health = createHostHealth(plugin.name);
+  if (wants('i18n')) host.i18n = createHostI18n(plugin);
   if (wants('events')) host.events = createHostEvents(plugin.name);
   if (wants('settings')) host.settings = createHostSettings(plugin.name);
   if (wants('menu')) host.menu = createHostMenu(plugin.name, writes.has('menu'));

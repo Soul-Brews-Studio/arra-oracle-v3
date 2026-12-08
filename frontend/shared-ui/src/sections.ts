@@ -35,7 +35,6 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Compare models', path: '/compare', also: ['/vector/compare'] },
   ] },
   { key: 'memory', label: 'Memory', tabs: [
-    { label: 'Tiers', path: '/memory' },
     { label: 'Learn', path: '/learn' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
   ] },

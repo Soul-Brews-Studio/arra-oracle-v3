@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { isContainedPluginPath } from '../plugins/path-containment.ts';
 import { providesOf } from '../plugins/provides.ts';
 import { manifestSurfaces, normalizeUnifiedPluginManifest } from '../plugins/unified-manifest.ts';
+import { i18nFilesOf } from '../plugins/sdk/i18n-manifest.ts';
 import { extendsTarget } from './extends.ts';
 import type { ConfigField, MenuEntry, PluginDef, PluginPage, Tier } from './types.ts';
 
@@ -127,6 +128,7 @@ export function readInstalled(dir: string): InstalledPlugin | null {
     what: manifest.description ?? '',
     tier: TIERS.includes(manifest.tier as Tier) ? (manifest.tier as Tier) : 'extra',
     ...(manifest.depends.length ? { depends: manifest.depends } : {}),
+    ...(manifest.dependRanges ? { dependRanges: manifest.dependRanges } : {}),
     ...(manifest.apiRoutes.length ? { api: manifest.apiRoutes.map((route) => route.path) } : {}),
     pages: pagesOf(extra.pages),
     provides: providesOf({ ...manifest, pages: pagesOf(extra.pages), embedder: extra.embedder }),
@@ -134,6 +136,7 @@ export function readInstalled(dir: string): InstalledPlugin | null {
     config: configOf(manifest.configSchema, manifest.config),
     ...(strings(extra.hooks).length ? { hooks: strings(extra.hooks) } : {}),
     ...(typeof extra.extends === 'string' ? { extends: extendsTarget(extra.extends) } : {}),
+    ...(i18nFilesOf(manifest.i18n) ? { i18n: i18nFilesOf(manifest.i18n) } : {}),
     ...(strings(extra.ui).some((file) => UI_FILE.test(file)) ? { ui: strings(extra.ui).filter((file) => UI_FILE.test(file)) } : {}),
   };
   return { def, version: manifest.version, dir, manifestEnabled: manifest.enabled !== false, surfaces: manifestSurfaces(manifest) };

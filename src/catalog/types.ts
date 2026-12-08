@@ -56,6 +56,8 @@ export interface PluginDef {
   /** Cannot be turned off (search, knowledge, dashboard, admin, viz-data). */
   required?: boolean;
   depends?: string[];
+  /** The version ranges written for some of `depends` (plugin.json `{ "name": ">=26.12.8" }`); a name without one takes any version. */
+  dependRanges?: Record<string, string>;
   /** Server extensions (src/extensions) that belong to it: off with it, from the next start. */
   extensions?: string[];
   api?: string[];
@@ -70,6 +72,8 @@ export interface PluginDef {
   ui?: string[];
   /** What it offers (embedder, page, mcp, api, cli, server, menu, ...): the manifest's `provides`, else derived from what it declares. */
   provides?: string[];
+  /** Its translation catalogs, `{ en: 'locales/en.json', th: ... }` (plugin.json `i18n`, #3161): files in its own folder, served by GET /api/plugins/:name/i18n/:locale. */
+  i18n?: Record<string, string>;
 }
 
 /** Where a plugin came from. `builtin+installed`: a built-in whose server half is a plugin.json (oracle-dig). */
@@ -87,8 +91,10 @@ export interface PageChain {
   modules: Array<{ plugin: string; url: string }>;
 }
 
-export interface CatalogPlugin extends Omit<PluginDef, 'config' | 'provides'> {
+export interface CatalogPlugin extends Omit<PluginDef, 'config' | 'provides' | 'i18n'> {
   provides: string[];
+  /** The languages its catalogs cover (`['en', 'th']`); the files are fetched per language, never listed here. */
+  i18n?: string[];
   source: PluginSource;
   version?: string;
   enabled: boolean;
@@ -100,6 +106,8 @@ export interface CatalogPlugin extends Omit<PluginDef, 'config' | 'provides'> {
   config: Record<string, ConfigField & { value: unknown }>;
   /** The plugins that extend this one and are on. */
   children: string[];
+  /** Every plugin that lists this one in its `depends`, on or off (on ones first needs `force` to switch this one off: src/catalog/dependents.ts). */
+  dependents: string[];
   pageChains: PageChain[];
   /** Turning it on or off changes server routes or jobs, which happens at the next start. */
   restartToApply: boolean;

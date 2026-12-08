@@ -5,6 +5,8 @@
  */
 import { PluginConfigValidationError, validatePluginConfig, type JsonSchema } from '../plugins/config-schema.ts';
 import { BUILTIN_PLUGINS } from './builtin.ts';
+import { needText } from '../plugins/dependency-spec.ts';
+import { neededBy } from './dependents.ts';
 import { installedPlugins } from './installed.ts';
 import { resolveCatalog } from './resolve.ts';
 import { forgetPluginChoice, readPluginState, savePluginChoice } from './state.ts';
@@ -87,10 +89,10 @@ function checkConfig(plugin: CatalogPlugin, raw: unknown): { config: Record<stri
 
 export type SetPluginResult =
   | { ok: true; plugin: CatalogPlugin; alsoOff: string[]; alsoOn: string[] }
-  | { ok: false; status: 400 | 404; error: string };
+  | { ok: false; status: 400 | 404 | 409; error: string; dependents?: string[] };
 
 /** Turn a plugin on or off, change its settings, or forget both (reset). Checked first; a bad change saves nothing. */
-export function setPlugin(name: string, input: { enabled?: unknown; config?: unknown; reset?: unknown }): SetPluginResult {
+export function setPlugin(name: string, input: { enabled?: unknown; config?: unknown; reset?: unknown; force?: unknown }): SetPluginResult {
   const before = readCatalog();
   const plugin = before.find((p) => p.name === name);
   if (!plugin) return { ok: false, status: 404, error: `no plugin named ${JSON.stringify(name)} (oracle_plugins lists them)` };
@@ -99,6 +101,8 @@ export function setPlugin(name: string, input: { enabled?: unknown; config?: unk
   } else {
     if (input.enabled !== undefined && typeof input.enabled !== 'boolean') return { ok: false, status: 400, error: 'enabled must be true or false' };
     if (input.enabled === false && plugin.required) return { ok: false, status: 400, error: `${name} is required and cannot be turned off` };
+    const needed = input.enabled === false && plugin.enabled ? neededBy(name, before, 'turning it off', input.force) : null; // #3162
+    if (needed) return needed;
     const checked = input.config === undefined ? undefined : checkConfig(plugin, input.config);
     if (checked && 'error' in checked) return { ok: false, status: 400, error: checked.error };
     if (input.enabled === undefined && !checked) return { ok: false, status: 400, error: 'send enabled, config, or reset: true' };
@@ -119,6 +123,7 @@ export function catalogOutline(list: CatalogPlugin[]): string {
   return list.map((p) => {
     const tabs = (p.menu ?? []).map((entry) => `${entry.label} ${entry.path}`).join(', ');
     const settings = Object.entries(p.config).map(([key, field]) => `${key}=${JSON.stringify(field.value)}`).join(', ');
-    return `${p.name} [${p.tier}] ${p.enabled ? 'on' : `off (${p.why})`}: ${p.what || '-'}${tabs ? `; tabs: ${tabs}` : ''}${settings ? `; settings: ${settings}` : ''}`;
+    const needs = (p.depends ?? []).map((dep) => needText(dep, p.dependRanges)).join(', ');
+    return `${p.name} [${p.tier}] ${p.enabled ? 'on' : `off (${p.why})`}: ${p.what || '-'}${needs ? `; needs: ${needs}` : ''}${p.dependents.length ? `; needed by: ${p.dependents.join(', ')}` : ''}${tabs ? `; tabs: ${tabs}` : ''}${settings ? `; settings: ${settings}` : ''}`;
   }).join('\n');
 }

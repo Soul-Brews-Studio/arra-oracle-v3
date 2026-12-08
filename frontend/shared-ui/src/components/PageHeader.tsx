@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SectionTabs, useCurrentTab, useSubnavSlot } from './SectionNav';
+import { labelOf, useT } from '../i18n';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -30,9 +31,10 @@ interface PageHeaderProps {
 export function PageHeader({ title, subtitle, actions, className = '', sectionTabs = true, tabs }: PageHeaderProps) {
   // With the section header (Nat 2026-12-06) the tabs live in the header tray and the title is the tab's
   // label, so the page does not name itself twice. Detail pages under a tab keep their own title.
+  const t = useT();
   const slot = useSubnavSlot();
   const tab = useCurrentTab();
-  const shown = slot && tab ? tab.label : title;
+  const shown = slot && tab ? labelOf('menu.tab', tab.label, t) : title;
   const inlineTabs = slot ? null : tabs ?? (sectionTabs ? <SectionTabs /> : null);
   // With the section header there is no tab row under the title, so actions sit on the title row, right-aligned
   // (grid review 2026-12-07: a lone Reload on its own row pushed MCP tools / Tools config content 72px down).

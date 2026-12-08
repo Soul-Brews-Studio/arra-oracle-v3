@@ -2,16 +2,17 @@ import { clearStoredHost, hostLabel, isDefault, setManuallyDisconnected, setStor
 import { localStore, idbStore } from '../../cache';
 import { askText } from '../AppDialog';
 import { UI } from '../../ui-classes';
+import { t, useT } from '../../i18n';
 
 /** Ask for a new Oracle host in an in-app dialog (no browser prompt). Returns false on Cancel. Empty = default. */
 export async function askHost(): Promise<boolean> {
   const next = await askText({
-    title: 'Change Oracle host',
-    body: 'The arra server this Studio talks to. Leave empty for the default, localhost:47778.',
+    title: t('host.changeTitle'),
+    body: t('host.changeBody'),
     value: isDefault ? '' : hostLabel().replace(' (default)', ''),
     placeholder: 'localhost:47778',
     examples: ['localhost:47778', 'http://<machine>.<tailnet>.ts.net:47778', 'https://oracle.example.com'],
-    confirm: 'Connect',
+    confirm: t('host.connect'),
   });
   if (next === null) return false;
   setManuallyDisconnected(false); // picking a host is an explicit connect intent
@@ -35,6 +36,7 @@ export async function askHost(): Promise<boolean> {
  * otherwise serve stale data from the old backend after a future reconnect).
  */
 export function HostPicker() {
+  const t = useT();
   const onClick = () => { void askHost(); };
 
   const onDisconnect = async (e: React.MouseEvent) => {
@@ -49,7 +51,7 @@ export function HostPicker() {
     <div className="flex items-center gap-1">
       <button
         onClick={onClick}
-        title={`Click to change host. Currently: ${hostLabel()}`}
+        title={t('host.change', { host: hostLabel() })}
         className={`${UI.btn} gap-1.5 ${
           isDefault ? '' : 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'
         }`}
@@ -61,10 +63,10 @@ export function HostPicker() {
       </button>
       <button
         onClick={onDisconnect}
-        title="Disconnect — stop connecting to any backend until you reconnect"
+        title={t('host.disconnectHint')}
         className={UI.btnDanger}
       >
-        Disconnect
+        {t('host.disconnect')}
       </button>
     </div>
   );

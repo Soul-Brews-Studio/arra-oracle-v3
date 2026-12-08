@@ -1,4 +1,4 @@
-# Plugin SDK, server half: `ctx.host` (SDK 0.2.4, #3133, #3153, #3156)
+# Plugin SDK, server half: `ctx.host` (SDK 0.2.6, #3133, #3153, #3156, #3159, #3161)
 
 The browser half is [plugin-sdk.md](plugin-sdk.md); both are numbered by `SDK_VERSION`.
 
@@ -28,10 +28,12 @@ that imports core directly still can.
 | `host.audit` | `write({ what, requestId? })` = one `audit_log` row; `who` is always `plugin:<name>` (the actor goes inside `what`); `what` is a string or an object stored as JSON, at most 16 KiB; returns `{ id }` | `storage/audit-log.ts` |
 | `host.llm` | `available()`, `ask({ instruction, question, sources? }, { signal? })`: the `POST /api/ask` client (`ORACLE_ASK_LLM=1`, `ORACLE_ASK_LLM_URL`); `signal` defaults to `ctx.signal` and aborts the HTTP request. Throws when not configured | `search/llm-client.ts` `envAskClient` (moved out of `routes/ask/` by #3136; the ask plugin calls it) |
 | `host.indexing` | `enqueue(docIds, models?)` = core's `enqueueIndexJob` per document and model (default all); a missing or other-tenant document and a failed insert come back in `errors`, a pending or claimed job already there counts in `skipped`; up to 1000 ids. `host.documents.index` (#3145) stores a ψ/learn file and queues it; this is the lower call. 0.2.4 (#3156) adds the worker's half, so the indexer daemon runs in process: `claim(model, limit?, leaseMs?)` (1 to 100 jobs, oldest first, each atomic; a claim older than `leaseMs`, default 10 min, is taken over), `complete(jobId, claimedAt?)`, `fail(jobId, error, claimedAt?)` (backoff and the five-attempt end are core's; `claimedAt` is the lease token: false when it was lost), `prune(keepMs?)` (done rows older than 7 days by default), which need `write: ["indexing"]`; and read-only `list({ status?, modelKey?, limit? })` (newest first), `depth(model?)` (pending + claimed per model) and `docText(docId)` (the stored original that `oracle_fts` keeps, not the file on disk that `documents.get` reads first; null when gone or another tenant's) | `indexer/jobs.ts`, `indexer/jobs-queue.ts` |
+| `host.health` | `contribute(fn)` (0.2.5, #3159; needs `health`): `fn` returns a small JSON object (at most 4 KiB; `status` a word of the plugin's choosing, `ok` when missing) that `GET /api/health` shows under `plugins.<name>` (a plugin named `count`, `status` or `items` is refused: those keys are core's). `fn` must be fast and free of side effects. Health never waits long or fails because of it: the answer is cached for 5 s, a stale one is served at once and refreshed once in the background, a first answer is waited for at most 250 ms (all plugins together), a function still running is not called again, and a throw, a timeout, a non-object or an oversize answer is `{ status: 'unknown', error }`. It does not change core's own `status`. One per plugin (a second call replaces it); core drops it when the plugin's runtime stops (reload, uninstall, shutdown), so register in `init`. Returns the unregister | `sdk/health.ts`, `routes/health/health.ts` |
+| `host.i18n` | `t(key, vars?, locale?)`, `locale()`, `locales()` (0.2.6, #3161; needs `i18n`): the plugin's own text in the user's language, from the catalogs its `plugin.json` `i18n` names (`{ "en": "locales/en.json", "th": "locales/th.json" }`, `en` required, files inside the plugin folder). `key` as written in the file, no `<plugin>.` prefix. Falls back to `en`, then to the key, so it never returns blank. `{name}` variables, a numeric `count` picks `key_one`/`key_other`, `{n:number}` and `{when:date}` format through `Intl`. The language is the one the user chose in Studio Settings (`ui_locale`, per tenant), `en` when none; `locale` overrides it for one call. Catalogs are read once per handler call. See [i18n.md](i18n.md) | `sdk/i18n.ts`, `sdk/i18n-manifest.ts`, `sdk/i18n-translate.ts` |
 | `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
 | `host.settings` | `get(key)`, `set(key, json)` in the `settings` table as `plugin:<name>:<key>`; `null` deletes | `db/index.ts` |
 | `host.menu` | `get()`, `set(sections)` (needs `write: ["menu"]`) = `oracle_menu`, `oracle_menu_set` | `tools/menu.ts` |
-| `host.plugins` | `call(plugin, handler, args)`, only for a plugin named in `depends` | `unified-invoke.ts` |
+| `host.plugins` | `call(plugin, handler, args)`, only for a plugin named in `depends` (a name, or `{ name: range }`; a dependency that is missing, off, out of range or degraded degrades the plugin itself, so it never runs to call: `docs/design/plugin-dependencies.md`) | `unified-invoke.ts` |
 
 ## Asking for members: the `host` block
 
@@ -40,21 +42,21 @@ that imports core directly still can.
 ```
 
 `sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
-`settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` (all eight) or one of
+`settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `health`, `i18n`, `documents` (all eight) or one of
 `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve`. `write` may name `db`, `menu`, `vector` and `indexing`: the members that read and
 write say so twice (`indexing`: `enqueue` needs only `needs`, the worker half also `write`); a member that only writes (`audit`, `documents.learn|supersede|index|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
-(`plugin "x" needs host.teleport, which SDK 0.2.4 does not have`) and none of its surfaces mount. Capability names are
+(`plugin "x" needs host.teleport, which SDK 0.2.6 does not have`) and none of its surfaces mount. Capability names are
 public surface: renaming one is a minor bump.
 
 ## Versioning
 
-`SDK_VERSION = '0.2.4'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
+`SDK_VERSION = '0.2.6'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
 member, need or method is a patch (0.2.1 `auth`, 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage`,
-`tenant.current()`, 0.2.3 `documents.learn` identity, `rawBody`, the engine headers, `queryById`, 0.2.4 the indexing worker's half and `write: ["indexing"]`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
+`tenant.current()`, 0.2.3 `documents.learn` identity, `rawBody`, the engine headers, `queryById`, 0.2.4 the indexing worker's half and `write: ["indexing"]`, 0.2.5 `host.health`, 0.2.6 `host.i18n` and the browser's `host.t`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
 pinned `^0.2.0` (federation, oracle-dig, canvas, watcher, fleet-log) keeps loading on every 0.2.x, and one that needs a
 member pins the patch that added it (`^0.2.2` for `vector`, `^0.2.1` for `auth`): an older server refuses it instead of
 running it without the member. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
-block**: one asking for a newer SDK (`^0.2.5` on 0.2.4, `^0.3.0`) is `degraded` with both numbers in
+block**: one asking for a newer SDK (`^0.2.7` on 0.2.6, `^0.3.0`) is `degraded` with both numbers in
 the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).

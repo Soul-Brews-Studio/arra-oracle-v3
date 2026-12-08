@@ -12,7 +12,7 @@ import { asLayout, layoutFromInput } from '@/menu/nav-layout.ts';
 // A built-in that hides its own tab, as feed and schedule did before they became plugins: no real built-in does now.
 const HIDDEN_SAMPLE = { name: 'hidden-sample', what: 'A sample whose plugin hides its tab', tier: 'standard' as const, pages: [{ path: '/hidden-sample', react: 'Sample' }],
   menu: [{ section: 'workspace' as const, label: 'Hidden sample', path: '/hidden-sample', order: 90, hidden: true }] };
-const entries = navEntries(resolveCatalog({ builtin: [...BUILTIN_PLUGINS, HIDDEN_SAMPLE], saved: { 'memory-tiers': { enabled: false } } }));
+const entries = navEntries(resolveCatalog({ builtin: [...BUILTIN_PLUGINS, HIDDEN_SAMPLE], saved: { 'oracle-dig': { enabled: false } } }));
 const layoutOf = (input: unknown) => {
   const out = layoutFromInput(input, entries);
   if ('error' in out) throw new Error(out.error);
@@ -37,7 +37,7 @@ test('a tab of a plugin that is on and not sent is hidden; tabs hidden by their 
   expect(layout.hidden).toContain('search:/vector');
   expect(layout.hidden).toContain('admin:/settings');
   expect(layout.hidden).not.toContain('hidden-sample:/hidden-sample');
-  expect(layout.hidden).not.toContain('memory-tiers:/memory');
+  expect(layout.hidden).not.toContain('oracle-dig:/oracle-dig');
   expect(layout.hidden).not.toContain('search:/search');
 });
 
@@ -59,7 +59,7 @@ test('the same tab sent twice is refused, by id or by path', () => {
 });
 
 test('a menu that would show nothing is refused; the checks are validateNav\'s', () => {
-  const nothing = layoutFromInput([{ key: 'a', label: 'A', tabs: [{ label: 'Tiers', path: '/memory' }] }], entries);
+  const nothing = layoutFromInput([{ key: 'a', label: 'A', tabs: [{ label: 'Dig', path: '/oracle-dig' }] }], entries);
   expect(nothing).toEqual({ error: 'the menu must keep at least one tab in the header' });
   expect(layoutFromInput([], entries)).toEqual({ error: 'sections must be a non-empty array' });
   expect(layoutFromInput('menu', entries)).toEqual({ error: 'sections must be a non-empty array' });

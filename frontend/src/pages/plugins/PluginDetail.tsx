@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { EmptyState, PageHeader, PageShell, UI, askConfirm } from '@ui-oracle/shared-ui';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { EmptyState, PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField } from '../../plugins/catalog';
 
 /**
@@ -11,8 +11,9 @@ import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigFie
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4';
 
 function Field({ name, field, value, onChange }: { name: string; field: ConfigField; value: unknown; onChange: (v: unknown) => void }) {
+  const t = useT();
   const id = `setting-${name}`;
-  const range = field.minimum !== undefined || field.maximum !== undefined ? ` (${field.minimum ?? '…'} to ${field.maximum ?? '…'})` : '';
+  const range = field.minimum !== undefined || field.maximum !== undefined ? t('plugin.range', { min: field.minimum ?? '…', max: field.maximum ?? '…' }) : '';
   return (
     <div className="grid gap-1 sm:grid-cols-[180px_1fr] sm:items-center">
       <label htmlFor={id} className="font-mono text-sm text-text-primary">{name}</label>
@@ -28,23 +29,24 @@ function Field({ name, field, value, onChange }: { name: string; field: ConfigFi
             step="any" min={field.minimum} max={field.maximum}
             onChange={(e) => onChange(field.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} className={UI.input} />
         )}
-        <p className="mt-0.5 text-xs text-text-muted">{field.description ?? ''}{range}{field.default !== undefined ? `, default ${JSON.stringify(field.default)}` : ''}</p>
+        <p className="mt-0.5 text-xs text-text-muted">{field.description ?? ''}{range}{field.default !== undefined ? t('plugin.default', { value: JSON.stringify(field.default) }) : ''}</p>
       </div>
     </div>
   );
 }
 
 function Facts({ plugin }: { plugin: CatalogPlugin }) {
+  const t = useT();
   const rows: Array<[string, string]> = [
-    ['source', plugin.source === 'builtin' ? 'the Studio build' : plugin.source === 'installed' ? `installed${plugin.version ? `, ${plugin.version}` : ''}` : 'the Studio build + an installed plugin.json'],
-    ['needs', plugin.depends?.join(', ') || '-'],
-    ['extends', plugin.extends ?? '-'],
-    ['extended by', plugin.children.join(', ') || '-'],
-    ['tabs', (plugin.menu ?? []).map((m) => `${m.label} ${m.path}${m.hidden ? ' (unticked)' : ''}`).join(', ') || '-'],
-    ['pages', (plugin.pages ?? []).map((p) => `${p.path}${p.mjs ? ` (${p.mjs})` : ''}`).join(', ') || '-'],
-    ['server', [...(plugin.extensions ?? []).map((e) => `extension ${e}`), ...plugin.surfaces].join(', ') || '-'],
+    [t('plugin.fact.source'), plugin.source === 'builtin' ? t('plugin.source.builtin') : plugin.source === 'installed' ? t('plugin.source.installed') + (plugin.version ? `, ${plugin.version}` : '') : t('plugin.source.both')],
+    [t('plugin.fact.needs'), plugin.depends?.join(', ') || '-'],
+    [t('plugin.fact.extends'), plugin.extends ?? '-'],
+    [t('plugin.fact.extendedBy'), plugin.children.join(', ') || '-'],
+    [t('plugin.fact.tabs'), (plugin.menu ?? []).map((m) => `${m.label} ${m.path}${m.hidden ? t('plugin.unticked') : ''}`).join(', ') || '-'],
+    [t('plugin.fact.pages'), (plugin.pages ?? []).map((p) => `${p.path}${p.mjs ? ` (${p.mjs})` : ''}`).join(', ') || '-'],
+    [t('plugin.fact.server'), [...(plugin.extensions ?? []).map((e) => t('plugin.extension', { name: e })), ...plugin.surfaces].join(', ') || '-'],
     ['API', plugin.api?.join(', ') || '-'],
-    ['hook points', plugin.hooks?.join(', ') || '-'],
+    [t('plugin.fact.hooks'), plugin.hooks?.join(', ') || '-'],
   ];
   return (
     <dl className="mb-8 grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[140px_1fr]">
@@ -58,8 +60,14 @@ function Facts({ plugin }: { plugin: CatalogPlugin }) {
   );
 }
 
+/** Old links (and published plugins' docs) say /plugins/available: that is the Available tab, not a plugin. */
 export function PluginDetail() {
   const { name = '' } = useParams();
+  return name === 'available' ? <Navigate to="/plugins?tab=available" replace /> : <PluginSettings name={name} />;
+}
+
+function PluginSettings({ name }: { name: string }) {
+  const t = useT();
   const catalog = useCatalog();
   const plugin = catalog?.get(name);
   const [draft, setDraft] = useState<Record<string, unknown>>({});
@@ -71,12 +79,12 @@ export function PluginDetail() {
     setDraft(Object.fromEntries(Object.entries(plugin?.config ?? {}).map(([k, f]) => [k, f.value])));
   }, [configKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!catalog) return <PageShell width="form"><PageHeader title={name} subtitle="Loading…" /></PageShell>;
+  if (!catalog) return <PageShell width="form"><PageHeader title={name} subtitle={t('common.loading')} /></PageShell>;
   if (!plugin) {
     return (
       <PageShell width="form">
-        <PageHeader title={name} subtitle="No such plugin" />
-        <EmptyState title={`No plugin is called ${name}`}><Link to="/plugins" className="text-accent">All plugins</Link></EmptyState>
+        <PageHeader title={name} subtitle={t('plugin.none')} />
+        <EmptyState title={t('plugin.noneNamed', { name })}><Link to="/plugins" className="text-accent">{t('plugin.all')}</Link></EmptyState>
       </PageShell>
     );
   }
@@ -85,7 +93,7 @@ export function PluginDetail() {
     setBusy(true); setError(null); setNote(null);
     try {
       const result = await changePlugin(name, change);
-      setNote([done, result.alsoOff.length ? `also off: ${result.alsoOff.join(', ')}` : '', result.restart ?? ''].filter(Boolean).join('; '));
+      setNote([done, result.alsoOff.length ? t('plugins.alsoOff', { names: result.alsoOff.join(', ') }) : '', result.restart ?? ''].filter(Boolean).join('; '));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -101,14 +109,14 @@ export function PluginDetail() {
       <PageHeader title={plugin.name} subtitle={plugin.what} />
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <span className={`${CHIP} ${TIER_CHIP[plugin.tier]}`}>{plugin.tier}</span>
-        <span className={`${CHIP} ${plugin.enabled ? 'border-accent/50 text-accent' : 'border-amber-400/50 text-amber-300'}`}>{plugin.enabled ? 'on' : 'off'}</span>
+        <span className={`${CHIP} ${plugin.enabled ? 'border-accent/50 text-accent' : 'border-amber-400/50 text-amber-300'}`}>{plugin.enabled ? t('common.on') : t('common.off')}</span>
         {plugin.why && <span className="text-xs text-text-secondary">{plugin.why}</span>}
         {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
         <span className="grow" />
         {!plugin.required && (
-          <button type="button" disabled={busy} onClick={() => void run({ enabled: !plugin.enabled }, `${plugin.name} is ${plugin.enabled ? 'off' : 'on'}`)}
+          <button type="button" disabled={busy} onClick={() => void run({ enabled: !plugin.enabled }, t(plugin.enabled ? 'plugins.isOff' : 'plugins.isOn', { name: plugin.name }))}
             className={UI.btn}>
-            {plugin.enabled ? 'Turn off' : 'Turn on'}
+            {plugin.enabled ? t('plugin.turnOff') : t('plugin.turnOn')}
           </button>
         )}
       </div>
@@ -116,15 +124,15 @@ export function PluginDetail() {
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
       <Facts plugin={plugin} />
       <section aria-labelledby="settings-title">
-        <h2 id="settings-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">Settings</h2>
-        {fields.length === 0 ? <p className="text-sm text-text-muted">This plugin has no settings.</p> : (
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run({ config: changed }, 'Settings saved'); }}>
+        <h2 id="settings-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('plugin.settings')}</h2>
+        {fields.length === 0 ? <p className="text-sm text-text-muted">{t('plugin.noSettings')}</p> : (
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run({ config: changed }, t('plugin.saved')); }}>
             {fields.map(([key, field]) => <Field key={key} name={key} field={field} value={draft[key]} onChange={(v) => setDraft((d) => ({ ...d, [key]: v }))} />)}
             <div className="flex gap-2 pt-2">
-              <button type="submit" disabled={busy || !Object.keys(changed).length} className={UI.btnPrimary}>Save settings</button>
+              <button type="submit" disabled={busy || !Object.keys(changed).length} className={UI.btnPrimary}>{t('plugin.save')}</button>
               <button type="button" disabled={busy}
-                onClick={async () => { if (await askConfirm({ title: `Back to the defaults for ${plugin.name}? (switch and settings)`, confirm: 'Reset' })) void run({ reset: true }, 'Back to the defaults'); }}
-                className={UI.btn}>Reset to defaults</button>
+                onClick={async () => { if (await askConfirm({ title: t('plugin.resetTitle', { name: plugin.name }), confirm: t('plugin.reset') })) void run({ reset: true }, t('plugin.resetDone')); }}
+                className={UI.btn}>{t('plugin.resetButton')}</button>
             </div>
           </form>
         )}

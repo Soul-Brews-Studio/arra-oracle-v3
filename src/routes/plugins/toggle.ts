@@ -5,6 +5,8 @@ import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { sanitizePluginName } from './model.ts';
 import { forgetPluginChoice } from '@/catalog/state.ts';
 import { forgetInstalledScan } from '@/catalog/installed.ts';
+import { readCatalog } from '@/catalog/catalog.ts';
+import { neededBy } from '@/catalog/dependents.ts';
 import { readPluginEnabled, writePluginEnabled } from './manifest-state.ts';
 
 type ToggleRuntime = Pick<UnifiedRuntime, 'mcpTools' | 'reload'>;
@@ -14,7 +16,7 @@ export interface PluginToggleRouteOptions {
   runtimeRef?: UnifiedRuntimeRef<ToggleRuntime>;
 }
 
-type ToggleBody = { enabled?: boolean } | undefined;
+type ToggleBody = { enabled?: boolean; force?: boolean } | undefined;
 
 function mcpToolNames(runtime: Pick<UnifiedRuntime, 'mcpTools'>, plugin: string): string[] {
   return runtime.mcpTools
@@ -35,6 +37,11 @@ export default route('POST /api/plugins/:name/toggle', (app, path, options: Plug
       const requested = (body as ToggleBody)?.enabled;
       const current = readPluginEnabled(params.name);
       const nextEnabled = requested ?? !(current ?? true);
+      const needed = nextEnabled === false && current !== false ? neededBy(params.name, readCatalog(), 'turning it off', (body as ToggleBody)?.force) : null; // #3162
+      if (needed) {
+        set.status = needed.status;
+        return { ok: false, error: needed.error, dependents: needed.dependents };
+      }
       const result = writePluginEnabled(params.name, nextEnabled);
       if (!result) {
         set.status = 404;
@@ -59,8 +66,8 @@ export default route('POST /api/plugins/:name/toggle', (app, path, options: Plug
     },
     {
       params: t.Object({ name: t.String({ minLength: 1 }) }),
-      body: t.Optional(t.Object({ enabled: t.Optional(t.Boolean()) })),
-      detail: { tags: ['plugins'], summary: 'Enable or disable a plugin and reload runtime MCP tools' },
+      body: t.Optional(t.Object({ enabled: t.Optional(t.Boolean()), force: t.Optional(t.Boolean()) })),
+      detail: { tags: ['plugins'], summary: 'Enable or disable a plugin and reload runtime MCP tools (turning off one that others need takes force: true)' },
     },
   );
 });

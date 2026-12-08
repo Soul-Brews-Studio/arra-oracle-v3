@@ -3,6 +3,7 @@ import { PageShell, PageHeader, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { getSettings, updateSettings, type Settings as SettingsType } from '../api/oracle';
 import { useAuth } from '../contexts/AuthContext';
 import { PasskeysCard } from '../components/PasskeysCard';
+import { LanguageCard } from '../components/LanguageCard';
 
 export function Settings() {
   const [settings, setSettings] = useState<SettingsType | null>(null);
@@ -19,9 +20,7 @@ export function Settings() {
 
   const { checkAuth, isLocal } = useAuth();
 
-  useEffect(() => {
-    loadSettings();
-  }, []);
+  useEffect(() => { loadSettings(); }, []);
 
   async function loadSettings() {
     try {
@@ -165,6 +164,7 @@ export function Settings() {
         </div>
       )}
 
+      <LanguageCard />
       <PasskeysCard />
 
       <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">

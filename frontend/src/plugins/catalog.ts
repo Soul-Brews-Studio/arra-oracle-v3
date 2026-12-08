@@ -6,6 +6,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { loadSections } from '@ui-oracle/shared-ui';
 import { API_BASE } from '../api/oracle';
+import { loadPluginCatalogs } from '../i18n/plugin-catalogs';
 
 export type Tier = 'core' | 'standard' | 'extra';
 /** scene: Three.js scene (PluginScene). dom: a module drawing into a plain box. react: a prebuilt bundle (PluginBundle). */
@@ -36,6 +37,8 @@ export interface CatalogPlugin {
   surfaces: string[];
   /** What it offers: embedder, page, mcp, api, cli, server, menu, ... */
   provides: string[];
+  /** The languages its own catalogs cover (plugin.json `i18n`); merged under `<plugin>.*` (i18n/plugin-catalogs.ts). */
+  i18n?: string[];
   restartToApply: boolean;
   pending?: string;
 }
@@ -56,6 +59,7 @@ export function loadCatalog(force = false): Promise<void> {
       if (!Array.isArray(json?.plugins)) return;
       current = new Map((json.plugins as CatalogPlugin[]).map((plugin) => [plugin.name, plugin]));
       notify();
+      void loadPluginCatalogs([...current.values()]);
     } catch {
       // Server unreachable: pages stay open (the gate only closes on a known "off").
     }
@@ -97,7 +101,6 @@ export async function changePlugin(name: string, change: PluginChange): Promise<
   return { restart: json.restart, alsoOff: json.alsoOff ?? [], alsoOn: json.alsoOn ?? [] };
 }
 
-export const TIER_LABEL: Record<Tier, string> = { core: 'Core', standard: 'Standard', extra: 'Extra' };
 /** Paper "09 /menu · Studio header as rows": the chip says which tier gave the tab. core blue, standard purple, extra green. */
 export const TIER_CHIP: Record<Tier, string> = {
   core: 'border-transparent bg-[#64B5F6]/[0.12] text-[#90CAF9]',

@@ -20,6 +20,7 @@ type UnifiedPluginManifest = {
   tier?: 'core' | 'standard' | 'extra';
   enabled?: boolean;
   description?: string;
+  depends?: Array<string | { [name: string]: string /* range */ }> | { [name: string]: string }; // docs/design/plugin-dependencies.md
 
   mcpTools?: McpToolContribution[];
   apiRoutes?: ApiRouteContribution[];
@@ -89,6 +90,13 @@ loads normalized manifests at boot, then registers whichever surfaces are presen
 Missing surfaces are skipped. Invalid or failing plugin manifests are warned and
 ignored so one plugin cannot prevent the server from booting.
 
+**Dependencies (#3162).** `depends` names the plugins a plugin needs, with an optional version range each
+(`["viz-data", { "arra-sessions": ">=26.12.8" }]`). Dependencies load first. A plugin whose dependency is missing, off,
+degraded or out of range, or that sits in a cycle, is `degraded` with the reason and mounts nothing; its dependents are
+degraded too. Core built-ins (`viz-data`, `knowledge`, ...) count as present at arra's own version. Install fetches missing
+dependencies from the plugin indexes first, and switching off or uninstalling a plugin others on depend on needs `force`.
+All of it: `docs/design/plugin-dependencies.md`.
+
 ## Studio fields: the plugin catalog (2026-12-07)
 
 Every Studio page, header tab and built-in server feature now belongs to a plugin
@@ -144,7 +152,7 @@ Install from GitHub with `POST /api/plugins/install` or MCP `oracle_plugin_insta
 starts off unless `enable: true`). Uninstall with `POST /api/plugins/uninstall` or
 MCP `oracle_plugin_uninstall`: the folder moves to `.removed/`, nothing is deleted;
 built-ins are turned off instead. Off
-takes the plugin's tabs, its pages and the plugins that need it at once. An
+takes the plugin's tabs and its pages at once (refused with 409 while a plugin that is on depends on it, unless `force: true`). An
 installed plugin's MCP tools and API reload at once; a built-in plugin's routes
 and jobs follow at the next restart.
 

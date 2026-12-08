@@ -33,7 +33,7 @@ test('every plugin carries provides: built-ins from their pages and API, install
   for (const plugin of json.plugins) expect(Array.isArray(plugin.provides)).toBe(true);
   expect(json.plugins.find((p: { name: string }) => p.name === 'embed-ollama').provides).toEqual(['embedder']);
   expect(json.plugins.find((p: { name: string }) => p.name === 'notes').provides).toEqual(['cli']);
-  expect(json.plugins.find((p: { name: string }) => p.name === 'memory-tiers').provides).toContain('page');
+  expect(json.plugins.find((p: { name: string }) => p.name === 'pulse').provides).toContain('page');
 });
 
 test('?provides=embedder lists the embedder plugins and nothing else', async () => {

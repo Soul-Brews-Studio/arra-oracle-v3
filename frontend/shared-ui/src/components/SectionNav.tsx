@@ -4,6 +4,7 @@ import { getSections, locate, subscribeSections, type Section, type SectionTab }
 import { loadSections } from '../sections-load';
 import { PillRow, pillClass } from './Pills';
 import { PAGE_COLUMN } from '../tokens';
+import { labelOf, useT } from '../i18n';
 
 /**
  * Header design (Nat 2026-12-06, Paper "arra Studio — Plugins" / Style guide): one band, three rows: brand,
@@ -41,6 +42,7 @@ function useLocated() {
 /** Top bar: the sections. Plain router links (absolute paths), so they work inside any mounted app. */
 export function SectionLinks({ className = '' }: { className?: string }) {
   const { sections, here } = useLocated();
+  const t = useT();
   const current = here?.section ?? null;
   return (
     <>
@@ -55,7 +57,7 @@ export function SectionLinks({ className = '' }: { className?: string }) {
               active ? 'bg-accent/[0.12] text-accent font-semibold border-accent/60' : 'text-text-secondary hover:bg-bg-card hover:text-accent border-transparent'
             } ${className}`}
           >
-            {s.label}
+            {labelOf('menu.section', s.label, t)}
             {active && (
               <svg
                 aria-hidden="true"
@@ -96,6 +98,7 @@ export function useSubnavSlot(): HTMLElement | null {
 export function SectionSubnav() {
   const ref = useRef<HTMLDivElement>(null);
   const { pathname, search, here } = useLocated();
+  const t = useT();
   const section = here?.section ?? null;
   const tabs = section && section.tabs.length > 1 ? section.tabs : [];
   useEffect(() => {
@@ -117,14 +120,14 @@ export function SectionSubnav() {
       <div
         data-subnav
         role="tablist"
-        aria-label={section ? `${section.label} pages` : 'pages'}
+        aria-label={section ? t('menu.pages', { section: labelOf('menu.section', section.label, t) }) : t('menu.pagesOnly')}
         className="hidden has-[a]:flex gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-t-lg bg-accent/5 px-2.5 pt-2.5"
       >
-        {tabs.map((t, i) => {
-          const active = here?.tab === t;
+        {tabs.map((tab, i) => {
+          const active = here?.tab === tab;
           return (
-            <Link key={`${i}:${t.path}`} to={t.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={subTabClass(active)}>
-              {t.label}
+            <Link key={`${i}:${tab.path}`} to={tab.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={subTabClass(active)}>
+              {labelOf('menu.tab', tab.label, t)}
             </Link>
           );
         })}
@@ -137,15 +140,16 @@ export function SectionSubnav() {
 /** Apps without the section header: the section's pages as one pill row in the page. */
 export function SectionTabs({ className = '' }: { className?: string }) {
   const { here } = useLocated();
+  const t = useT();
   const section = here?.section ?? null;
   if (!section || section.tabs.length < 2) return null;
   return (
-    <PillRow label={`${section.label} pages`} className={className}>
-      {section.tabs.map((t, i) => {
-        const active = here?.tab === t;
+    <PillRow label={t('menu.pages', { section: labelOf('menu.section', section.label, t) })} className={className}>
+      {section.tabs.map((tab, i) => {
+        const active = here?.tab === tab;
         return (
-          <Link key={`${i}:${t.path}`} to={t.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={pillClass(active)}>
-            {t.label}
+          <Link key={`${i}:${tab.path}`} to={tab.path} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={pillClass(active)}>
+            {labelOf('menu.tab', tab.label, t)}
           </Link>
         );
       })}
