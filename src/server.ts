@@ -11,6 +11,8 @@ import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItem
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
 import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
 import { startUnifiedPluginServers } from './plugins/unified-server.ts';
+import { startCoreListeners } from './plugins/core-listeners.ts';
+import { doorListeners } from './arra/door-listeners.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
 import { syncPluginVectorEngines } from './plugins/vector-engine-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
@@ -176,6 +178,8 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
   const pluginDb = { sqlite, migrate: true }; // the only process that migrates plugin tables (plugin-db.ts, #3132)
   const onVectorEngines = (engines: Parameters<typeof syncPluginVectorEngines>[0]) => { syncPluginVectorEngines(engines, { warn: pluginWarn }); }; // vectorEngines[] -> the vector factory's registry
+  const coreListeners = startCoreListeners(doorListeners); // core's reactions to plugin events (the hub door's), listening before any plugin starts
+  registerGracefulShutdown({ close: () => coreListeners.stop() });
   const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
