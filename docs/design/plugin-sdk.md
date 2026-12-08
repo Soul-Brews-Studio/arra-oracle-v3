@@ -68,6 +68,13 @@ not in it. A bundle ships its own CSS (`css` in `pages[]`) with scoped class nam
 from the plugin's own sources with the Studio's `@theme` tokens (`frontend/src/index.css`); the Studio links it while
 the page is mounted and removes it on unmount. The fixture's `fixture.page.css` is the plain-CSS form.
 
+**A plugin sheet must never define a bare utility** (`.flex`, `.grid`, `.hidden`, ...). It is linked after the Studio's
+own CSS at the same specificity, so a bare `.flex` beats the Studio's responsive `lg:hidden` and changes the Studio's
+own header (2026-12-08: arra-ask, arra-fleet-log and arra-memory-tiers showed the phone-only Menu cluster on desktop).
+Either scope every class (`.fm-row`, like arra-forum) or build Tailwind with a prefix
+(`@import "tailwindcss/utilities.css" prefix(ask)` and `ask:flex` in the sources), and add the two guard tests those
+three plugins carry: the built sheet defines no unprefixed class, and every utility in `page/` has the prefix.
+
 **Served** by `GET /api/plugins/:name/ui/:file`, like `.mjs` pages: only files `pages[].mjs|bundle|css` or `ui[]`
 name, only while the plugin is on.
 
