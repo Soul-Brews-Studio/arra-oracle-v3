@@ -10,7 +10,6 @@ const TAGS: Record<string, string> = {
   auth: 'Login, logout, and session status.',
   dashboard: 'Dashboard summaries and trends.',
   export: 'Data export, import, and export jobs.',
-  feed: 'Local and remote event feed.',
   files: 'Repository file and graph inspection.',
   forum: 'Forum threads and statuses.',
   gateway: 'Gateway proxy status and upstream health.',

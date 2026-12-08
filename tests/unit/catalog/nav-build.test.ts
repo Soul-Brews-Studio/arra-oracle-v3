@@ -18,8 +18,8 @@ test('no layout: every tab where its plugin puts it; a hidden-by-default tab is 
   const { rows, sections } = buildNav(catalog(), null);
   expect(sections).toEqual(DEFAULT_NAV);
   expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'workspace', 'history', 'hub', 'settings']);
-  expect(row(rows, 'feed:/feed')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'feed', tier: 'standard' });
-  expect(drawn(sections)).not.toContain('/feed');
+  expect(row(rows, 'schedule:/schedule')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'schedule', tier: 'standard' });
+  expect(drawn(sections)).not.toContain('/schedule');
   expect(row(rows, 'search:/search')).toMatchObject({ marks: [], also: ['/doc'], manifest: { label: 'Search', section: 'search' } });
 });
 
@@ -32,7 +32,7 @@ test('a layout moves and renames: marked edited; a tab the layout never saw show
   expect(row(rows, 'dashboard:/activity')).toMatchObject({ section: 'overview', marks: ['new'] });
   expect(row(rows, 'ask:/ask')).toMatchObject({ section: 'overview', marks: ['edited'] });
   expect(row(rows, 'search:/search')).toMatchObject({ section: 'search', marks: ['new'] });
-  expect(row(rows, 'feed:/feed')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
+  expect(row(rows, 'schedule:/schedule')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
 });
 
 test('a custom tab draws as saved; a hidden one stays listed; an off plugin keeps its rows, not its tabs', () => {
