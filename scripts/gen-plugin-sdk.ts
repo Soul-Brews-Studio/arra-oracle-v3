@@ -9,7 +9,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NEEDS, SDK_FEATURES, SDK_VERSION, WRITES } from '../src/plugins/sdk/version.ts';
+import { NEEDS, SDK_FEATURES, SDK_VERSION, WRITES } from '@/plugins/sdk/version.ts';
 
 const ROOT = join(import.meta.dir, '..');
 export const DTS_PATH = join(ROOT, 'docs', 'sdk', 'plugin-sdk.d.ts');

@@ -10,7 +10,7 @@
  */
 import { announceCoreEvent } from './events.ts';
 import type { HostDocuments } from './types.ts';
-import type { ToolContext, ToolResponse } from '../../tools/types.ts';
+import type { ToolContext, ToolResponse } from '@/tools/types.ts';
 
 export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean };
 
@@ -21,9 +21,9 @@ export function setHostDocumentsContext(make: (() => Promise<ToolContext>) | nul
 async function toolContext(): Promise<ToolContext> {
   if (contextOverride) return contextOverride();
   const [{ db, sqlite }, { REPO_ROOT }, vector, pkg] = await Promise.all([
-    import('../../db/index.ts'),
-    import('../../config.ts'),
-    import('../../vector/factory.ts'),
+    import('@/db/index.ts'),
+    import('@/config.ts'),
+    import('@/vector/factory.ts'),
     import('../../../package.json', { with: { type: 'json' } }),
   ]);
   return {
@@ -50,12 +50,12 @@ export function announceLearned(response: ToolResponse, input: { pattern?: strin
 
 export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
   const documents: HostDocuments = {};
-  if (allowed.search) documents.search = async (query, opts) => unwrapTool(await (await import('../../tools/search.ts')).handleSearch(await toolContext(), { ...opts, query } as never));
-  if (allowed.get) documents.get = async (id) => unwrapTool(await (await import('../../tools/read.ts')).handleRead(await toolContext(), { id }));
-  if (allowed.list) documents.list = async (opts) => unwrapTool(await (await import('../../tools/list.ts')).handleList(await toolContext(), (opts ?? {}) as never));
+  if (allowed.search) documents.search = async (query, opts) => unwrapTool(await (await import('@/tools/search.ts')).handleSearch(await toolContext(), { ...opts, query } as never));
+  if (allowed.get) documents.get = async (id) => unwrapTool(await (await import('@/tools/read.ts')).handleRead(await toolContext(), { id }));
+  if (allowed.list) documents.list = async (opts) => unwrapTool(await (await import('@/tools/list.ts')).handleList(await toolContext(), (opts ?? {}) as never));
   if (allowed.learn) {
     documents.learn = async (input) => {
-      const response = await (await import('../../tools/learn.ts')).handleLearn(await toolContext(), input);
+      const response = await (await import('@/tools/learn.ts')).handleLearn(await toolContext(), input);
       const result = unwrapTool(response);
       announceLearned(response, input);
       return result;
@@ -63,7 +63,7 @@ export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
   }
   if (allowed.supersede) {
     documents.supersede = async (id, by, reason) => // runSupersede announces core:document-superseded
-      unwrapTool(await (await import('../../tools/supersede.ts')).handleSupersede(await toolContext(), { oldId: id, newId: by, reason }));
+      unwrapTool(await (await import('@/tools/supersede.ts')).handleSupersede(await toolContext(), { oldId: id, newId: by, reason }));
   }
   return documents;
 }

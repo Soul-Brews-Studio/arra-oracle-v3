@@ -7,7 +7,7 @@
  * installing a guard with `setHostDbWriteGuard`. Every statement goes through `connection()` and `assertWrite()`
  * below, so those two are the one place to wrap.
  */
-import { sqlite } from '../../db/index.ts';
+import { sqlite } from '@/db/index.ts';
 import type { HostDb } from './types.ts';
 
 type Params = unknown[];

@@ -4,11 +4,11 @@
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
-import { getSetting, setSetting } from '../../db/index.ts';
-import { readPluginState } from '../../catalog/state.ts';
-import { activeTenantId, tenantDataPath, tenantSql } from '../../middleware/tenant.ts';
-import { requestIdFor } from '../../middleware/correlation.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
+import { getSetting, setSetting } from '@/db/index.ts';
+import { readPluginState } from '@/catalog/state.ts';
+import { activeTenantId, tenantDataPath, tenantSql } from '@/middleware/tenant.ts';
+import { requestIdFor } from '@/middleware/correlation.ts';
 import type { HostConfig, HostJson, HostLog, HostMenu, HostPlugin, HostSettings, HostTenant } from './types.ts';
 
 export interface MemberPlugin { name: string; version: string; dir: string; config?: unknown }
@@ -74,10 +74,10 @@ export function createHostMenu(plugin: string, canWrite: boolean): HostMenu {
     try { return JSON.parse(text) as unknown; } catch { return text; }
   };
   return {
-    get: async () => parse(await (await import('../../tools/menu.ts')).handleMenu()),
+    get: async () => parse(await (await import('@/tools/menu.ts')).handleMenu()),
     set: async (sections) => {
       if (!canWrite) throw new Error(`plugin ${plugin} cannot set the menu: add "host": { "write": ["menu"] } to its plugin.json`);
-      return parse(await (await import('../../tools/menu.ts')).handleMenuSet({ sections }));
+      return parse(await (await import('@/tools/menu.ts')).handleMenuSet({ sections }));
     },
   };
 }

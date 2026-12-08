@@ -5,7 +5,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { discoverPlugins } from "../../../cli/src/plugin/loader.ts";
 import { discoverUnifiedPluginManifests } from "@/plugins/unified-loader.ts";
-import { pluginDir } from "../../plugins/_fixtures.ts";
+import { pluginDir } from "@tests/plugins/_fixtures.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "arra-loader-refused-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
