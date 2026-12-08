@@ -12,7 +12,7 @@ Tracking: TODO.md only.
 
 - [ ] **Backend** (`src/tiers/`, `src/routes/tiers/`, schema, indexer, search, MCP) — the API contract in SPEC.md.
       สมมติฐาน: a `tier` column + setting list covers every case → คาดหวัง: counts sum to the document count.
-      ตรวจสอบ: `bun test --isolate tests/http/tiers/ tests/unit/tiers/` green; backfill on a copy of the DB gives bible=7,938, pattern=25.
+      ตรวจสอบ: `bun test --isolate tests/http/tiers/ tests/unit/tiers/` green; backfill on a copy of the DB gives bible=7,938, believe=25.
 - [ ] **Studio** (`frontend/src/pages/memory-tiers/`, Settings tab, menu) — T2 and T3.
       สมมติฐาน: tier tabs replace Learn's single tab and the History › Superseded tab → คาดหวัง: two tab rows max.
       ตรวจสอบ: `bun test --isolate frontend/` green; ego-browser screenshot of /memory and /settings/tiers.
