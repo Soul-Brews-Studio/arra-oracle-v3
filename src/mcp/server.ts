@@ -23,7 +23,7 @@ import { pluginMcpToolsFrom } from './plugin-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
 import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
-import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts';
+import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerRefusal, peerSees } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts';
 import { movedTool, movedToolMessage } from '@/catalog/moved.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
@@ -184,8 +184,8 @@ export class OracleMCPServer {
   }
 
   private setupHandlers(): void {
-    this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
-      tools: (await this.availableTools()).map(toMcpToolDefinition),
+    this.server.setRequestHandler(ListToolsRequestSchema, async (_request, extra) => ({
+      tools: (await this.availableTools()).filter((tool) => peerSees(extra, tool)).map(toMcpToolDefinition),
     }));
 
     this.server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<any> => {
@@ -201,7 +201,7 @@ export class OracleMCPServer {
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
       const given = request.params.arguments, rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};
-      const refused = this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs); // remote MCP: core allowlist, plugin opt-out, admin switch
+      const refused = peerRefusal(extra, tool) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
       if (refused) return errorResponse(refused);
       if (this.isDisabled(tool)) return errorResponse(`Error: Tool "${toolName}" is disabled by tool group config. Check ${ORACLE_DATA_DIR}/config.json or arra.config.json.`);
       if (this.readOnly && tool.readOnly === false) {
@@ -210,7 +210,7 @@ export class OracleMCPServer {
       try {
         // Tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
         const tenantId = tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers));
-        const args = stripMcpTenantArgs(rawArgs);
+        const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs)); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
         const proxied = await proxyToolCall(this.oracleApiBase, toolName, args, tenantId);
         if (proxied) return proxied;

@@ -24,32 +24,38 @@ export function mcpApp(options: Partial<McpStreamableRoutesOptions> & { env?: Re
   return new Elysia().use(mcpStreamableRoute.with({ env: { ORACLE_MCP_HTTP_TOKEN: TOKEN, ...env }, enableJsonResponse: true, toolGroups: allGroups, ...rest }));
 }
 
-function post(app: Elysia, body: unknown, sessionId?: string) {
+function post(app: Elysia, body: unknown, sessionId?: string, token = TOKEN) {
   return app.handle(new Request('http://local/mcp', {
     method: 'POST',
     headers: {
-      'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TOKEN}`,
+      'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`,
       ...(sessionId ? { 'mcp-session-id': sessionId, 'mcp-protocol-version': '2025-11-25' } : {}),
     },
     body: JSON.stringify(body),
   }));
 }
 
-export async function openSession(app: Elysia): Promise<string> {
+export async function openSession(app: Elysia, token = TOKEN): Promise<string> {
   const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '0.0.0' } } };
-  const res = await post(app, init);
+  const res = await post(app, init, undefined, token);
   expect(res.status).toBe(200);
   const sessionId = res.headers.get('mcp-session-id')!;
-  expect((await post(app, { jsonrpc: '2.0', method: 'notifications/initialized' }, sessionId)).status).toBe(202);
+  expect((await post(app, { jsonrpc: '2.0', method: 'notifications/initialized' }, sessionId, token)).status).toBe(202);
   return sessionId;
 }
 
-export async function listNames(app: Elysia, sessionId: string): Promise<string[]> {
-  const body = await (await post(app, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }, sessionId)).json() as any;
+export async function listNames(app: Elysia, sessionId: string, token = TOKEN): Promise<string[]> {
+  const body = await (await post(app, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }, sessionId, token)).json() as any;
   return body.result.tools.map((tool: { name: string }) => tool.name);
 }
 
-export async function callTool(app: Elysia, sessionId: string, name: string, args: Record<string, unknown> = {}): Promise<{ isError?: boolean; text: string }> {
-  const body = await (await post(app, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name, arguments: args } }, sessionId)).json() as any;
+export async function callTool(app: Elysia, sessionId: string, name: string, args: Record<string, unknown> = {}, token = TOKEN): Promise<{ isError?: boolean; text: string }> {
+  const body = await (await post(app, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name, arguments: args } }, sessionId, token)).json() as any;
   return { isError: body.result.isError, text: body.result.content[0].text };
+}
+
+/** A raw initialize with any bearer, for auth tests: returns the HTTP status. */
+export async function initStatus(app: Elysia, token: string): Promise<number> {
+  const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '0.0.0' } } };
+  return (await post(app, init, undefined, token)).status;
 }

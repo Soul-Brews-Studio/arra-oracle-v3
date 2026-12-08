@@ -3,6 +3,7 @@
  * core already has, so a plugin gets the same rules the Studio and the MCP tools get.
  */
 import { existsSync, mkdirSync } from 'node:fs';
+import { registerPeerToken, revokePeer } from '@/mcp/peer-tokens.ts';
 import { join } from 'node:path';
 import { ORACLE_DATA_DIR } from '@/config.ts';
 import { getSetting, setSetting } from '@/db/index.ts';
@@ -67,7 +68,10 @@ function sessionCookie(request: Request): string | undefined {
 }
 
 /** The check `src/routes/feed`, `settings` and `vault` made before they answered: `isAuthenticated` of `routes/auth/session.ts`. */
-export const createHostAuth = (): HostAuth => ({ isAuthenticated: (request) => isAuthenticated(undefined, request, sessionCookie(request)) });
+export const createHostAuth = (): HostAuth => ({
+  isAuthenticated: (request) => isAuthenticated(undefined, request, sessionCookie(request)),
+  registerPeerToken, revokePeer,
+});
 
 /** `plugin:<name>:<key>` in the `settings` table, JSON in the value, so a plugin keeps numbers and objects. `null` deletes. */
 export function createHostSettings(plugin: string): HostSettings {
