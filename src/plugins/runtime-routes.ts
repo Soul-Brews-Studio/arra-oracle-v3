@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import type { UnifiedRuntime } from './unified-loader.ts';
 import { methodNotAllowedResponse, type RouteLike } from '../middleware/not-found.ts';
+import { pluginAuthFailure, withCoreHeaders } from './route-guard.ts';
 
 type ElysiaApp = Elysia<any, any, any, any, any, any, any>;
 type RuntimeRouteSource = Pick<UnifiedRuntime, 'routes'>;
@@ -36,18 +37,23 @@ export function createUnifiedPluginRouteMount(
     // (GET /api/plugins/oracle-dig): that 404'd every plugin API living under /api/plugins/<name>.
     if (routeDecision(local.filter(isStatic), request, false).kind === 'allowed') return;
     const exact = runtimeRouteFor(runtimeRef.current.routes, request, true);
-    if (exact.kind === 'route') return exact.app.handle(request);
+    if (exact.kind === 'route') return guarded(request, exact.app);
     if (routeDecision(local, request, false).kind === 'allowed') return;
     const match = runtimeRouteFor(runtimeRef.current.routes, request);
     if (match.kind === 'none') return;
     if (match.kind === 'method-not-allowed') {
-      return Response.json(methodNotAllowedResponse(request, match.allowed), {
+      return pluginAuthFailure(request) ?? withCoreHeaders(Response.json(methodNotAllowedResponse(request, match.allowed), {
         status: 405,
         headers: { Allow: match.allowed.join(', ') },
-      });
+      }));
     }
-    return match.app.handle(request);
+    return guarded(request, match.app);
   });
+}
+
+// Fail closed: the token check runs before the plugin handler, and the answer gets core's security headers (#3152).
+async function guarded(request: Request, app: ElysiaApp): Promise<Response> {
+  return pluginAuthFailure(request) ?? withCoreHeaders(await app.handle(request));
 }
 
 function isStatic(route: RouteLike): boolean {
