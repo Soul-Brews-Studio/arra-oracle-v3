@@ -8,6 +8,8 @@ export interface FakeEmbedderOptions {
   healthy?: boolean;
   /** Answer /embed with this status instead of vectors. */
   embedStatus?: number;
+  /** Serve under this path prefix (a plugin server behind /api/plugins/<name>/server): other paths 404. */
+  prefix?: string;
 }
 
 export function fakeEmbedder(options: FakeEmbedderOptions = {}) {
@@ -16,7 +18,10 @@ export function fakeEmbedder(options: FakeEmbedderOptions = {}) {
   const server = Bun.serve({
     port: 0,
     async fetch(req) {
-      const path = new URL(req.url).pathname;
+      const full = new URL(req.url).pathname;
+      const prefix = options.prefix ?? '';
+      if (!full.startsWith(prefix)) return new Response('not found', { status: 404 });
+      const path = full.slice(prefix.length);
       const body = req.method === 'POST' ? await req.json().catch(() => undefined) : undefined;
       requests.push({ method: req.method, path, body });
       if (req.method === 'GET' && path === '/health') return options.healthy === false ? new Response('down', { status: 500 }) : Response.json({ status: 'ok' });

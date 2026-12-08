@@ -66,3 +66,25 @@ learns the dimension from the first vector, as before.
 | Task prefixes, model aliases, batching limits | the service |
 | Provider API keys | the service (its own environment); core never reads one |
 | One model and one dimension per collection (identity guard), fallback to FTS5 | core |
+
+## Plugins that serve the contract (#3125)
+
+A plugin announces itself with an `embedder` block in `plugin.json`, next to its `server` block:
+
+```json
+{
+  "name": "arra-embed-ollama",
+  "server": { "command": "bun", "args": ["serve.ts"], "healthPath": "/health", "autostart": true },
+  "embedder": { "contract": 1, "models": [{ "name": "bge-m3", "dimensions": 1024 }] }
+}
+```
+
+- `contract` must be `1`; `models` is a list (may be empty) of `{ name, dimensions }`. `provides` derives to include `embedder`.
+- When the server loads a plugin with both blocks (boot, install, enable, reload), it registers the service `embed:<plugin>`
+  with `plugin: <plugin>` and the endpoint `http://127.0.0.1:<port>/api/plugins/<plugin>/server`: the plugin server behind
+  core's proxy, which starts it on first use. The registry's default `model` is the plugin's only model, when it lists one.
+- When the plugin is no longer loaded (uninstalled, disabled, block removed) its service is unregistered at the next
+  load. A collection that still chose it is `degraded` and names the service; search answers from full text.
+- A service the user registered under the same name is never overwritten or removed: the plugin is skipped with a warning.
+  A user's `enabled: false` on the plugin's own entry survives a re-sync.
+- Nothing is written to `vector-server.json` unless an entry changes. Core never reads a provider key: the plugin owns it.

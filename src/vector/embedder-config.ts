@@ -1,7 +1,7 @@
 /** Env/config resolver for the optional embedder capability. */
 import { configuredPrimaryEmbedder } from './configured-embedder.ts';
-import { SERVICE_SELECTION, createServiceEmbedder } from './embedder-service-choice.ts';
-import { createEmbeddingProvider } from './embeddings.ts';
+import { embeddingChoiceFromPreset, resolveEmbedder } from './embedder-resolver.ts';
+import { SERVICE_SELECTION } from './embedder-service-choice.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
 
 const VALID = new Set<EmbeddingProviderType>(['none', 'local', 'remote', 'chromadb-internal', 'ollama', 'openai', 'gemini', 'cloudflare-ai']);
@@ -97,13 +97,8 @@ export async function probeConfiguredEmbedder(
     if (selection.provider === 'chromadb-internal') {
       return setEmbedderRuntimeStatus({ status: 'connected', ...selection, checkedAt: new Date().toISOString() });
     }
-    const provider = embedder?.service
-      ? createServiceEmbedder({ service: embedder.service, model: embedder.model ?? preset?.model, dimensions: embedder.dimensions })
-      : createEmbeddingProvider(selection.provider, resolveEmbeddingModel(embedder?.model ?? preset?.model), {
-        url: embedder?.url ?? preset?.endpoint,
-        dimensions: embedder?.dimensions,
-        fallbackChain: resolveEmbeddingFallbackChain(embedder?.fallbackChain ?? (embedder?.fallback ? [embedder.fallback] : undefined)),
-      });
+    // The probe's own url fallback: the collection's endpoint. The store factory has never used it (embedder.url only).
+    const provider = resolveEmbedder(embeddingChoiceFromPreset({ ...preset, embedder: { ...embedder, url: embedder?.url ?? preset?.endpoint } }, selection.provider), undefined, selection);
     return await probeEmbeddingProvider(provider, selection, options);
   } catch (error) {
     return setEmbedderRuntimeStatus(degraded(selection, reasonOf(error)));

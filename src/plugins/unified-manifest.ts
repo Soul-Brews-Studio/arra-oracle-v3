@@ -1,6 +1,7 @@
 import type { ServerPluginTier } from '../server/plugin/types.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
 import { validateExportFormatManifests, type UnifiedExportFormatManifest } from './export-format-manifest.ts';
+import { validateEmbedderManifest, type UnifiedEmbedderManifest } from './embedder-manifest.ts';
 
 export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats';
 
@@ -73,6 +74,7 @@ export interface UnifiedPluginManifest {
   apiRoutes?: UnifiedApiRouteManifest[];
   proxy?: UnifiedProxyManifest[];
   server?: UnifiedServerManifest;
+  embedder?: UnifiedEmbedderManifest; // with `server`: registered as the embedding service embed:<name> (embedder-registration.ts)
   menu?: UnifiedMenuManifest[];
   cliSubcommands?: UnifiedCliSubcommandManifest[];
   exportFormats?: UnifiedExportFormatManifest[];
@@ -185,16 +187,13 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertMethods(item.methods, 'proxy.methods');
   }
   if (manifest.server) {
-    if (!isNonBlankString(manifest.server.command)) {
-      throw new Error('server.command must be a string');
-    }
+    if (!isNonBlankString(manifest.server.command)) throw new Error('server.command must be a string');
     assertStringArray(manifest.server.args, 'server.args');
     assertStringRecord(manifest.server.env, 'server.env');
     if (manifest.server.healthPath !== undefined) assertAbsolutePath(manifest.server.healthPath, 'server.healthPath');
-    if (manifest.server.autostart !== undefined && typeof manifest.server.autostart !== 'boolean') {
-      throw new Error('server.autostart must be a boolean');
-    }
+    assertOptionalBoolean(manifest.server.autostart, 'server.autostart');
   }
+  validateEmbedderManifest(manifest.embedder);
   for (const item of menu) {
     assertAbsolutePath(item.path, 'menu.path');
     if (!isNonBlankString(item.label)) throw new Error('menu.label must be a string');

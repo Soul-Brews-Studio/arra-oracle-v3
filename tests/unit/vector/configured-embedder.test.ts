@@ -41,6 +41,18 @@ describe('configuredPrimaryEmbedder', () => {
   });
 });
 
+describe('a collection that only names an embedding service', () => {
+  test('is configured (#3125): the probe reaches the service, and a missing one is degraded by name', async () => {
+    for (const name of ENV) delete process.env[name];
+    const file = configFile({ main: { collection: 'b', model: 'bge-m3', adapter: 'lancedb', enabled: true, embedder: { service: 'embed:gone' } } });
+    const preset = configuredPrimaryEmbedder(file);
+    expect(preset?.embedder).toEqual({ service: 'embed:gone' });
+    const status = await probeConfiguredEmbedder(preset, { timeoutMs: 1500 });
+    expect(status).toMatchObject({ status: 'degraded', source: 'configured' });
+    expect(status.reason).toContain('embed:gone');
+  });
+});
+
 describe('probeConfiguredEmbedder with no embedder env', () => {
   test('a file-named embedder is probed: an unreachable one reports the probe error, not "nothing configured"', async () => {
     for (const name of ENV) delete process.env[name];

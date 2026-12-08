@@ -11,6 +11,7 @@ import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItem
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
 import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
 import { startUnifiedPluginServers } from './plugins/unified-server.ts';
+import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
 import { closeCachedVectorStores } from './vector/factory.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
@@ -173,11 +174,12 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
   const pluginWarn = (message: string) => console.warn(message);
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn });
+  const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 

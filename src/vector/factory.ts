@@ -1,7 +1,7 @@
 import { VECTORS_DB_PATH, LANCEDB_DIR, CHROMADB_DIR } from '../config.ts';
 import { COLLECTION_NAME } from '../const.ts';
 import type { VectorStoreAdapter } from './adapter.ts';
-import type { EmbedderConfig, VectorDBType, EmbeddingProviderType, EmbeddingProvider } from './types.ts';
+import type { EmbedderConfig, VectorDBType, EmbeddingProvider } from './types.ts';
 import { ChromaMcpAdapter } from './adapters/chroma-mcp.ts';
 import { SqliteVecAdapter } from './adapters/sqlite-vec.ts';
 import { LanceDBAdapter } from './adapters/lancedb.ts';
@@ -10,27 +10,19 @@ import { createCloudflareVectorStore, type CloudflareAIWorkerBinding, type Cloud
 import { ProxyVectorAdapter } from './adapters/proxy.ts';
 import { requireVectorProxyContract } from './proxy-contract.ts';
 import { TurboVecAdapter } from './adapters/turbovec.ts';
-import { createEmbeddingProvider, FallbackEmbeddings } from './embeddings.ts';
-import { GeminiEmbeddings } from './providers/gemini.ts';
-import { observeEmbeddingProvider, resolveEmbeddingFallbackChain, resolveEmbeddingModel, resolveEmbeddingProviderSelection, resolveEmbeddingProviderType } from './embedder-config.ts';
+import { observeEmbeddingProvider, resolveEmbeddingModel } from './embedder-config.ts';
+import { embeddingChoiceFromPreset, embeddingSelection, resolveEmbedder, type EmbeddingChoice } from './embedder-resolver.ts';
 import { configPath, loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
 import { tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
-import { SERVICE_SELECTION, serviceEmbedderFor } from './embedder-service-choice.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
 
 export type { VectorStoreAdapter } from './adapter.ts';
-export interface VectorStoreConfig {
+export interface VectorStoreConfig extends EmbeddingChoice {
   type?: VectorDBType;
   collectionName?: string;
   dataPath?: string;
   pythonVersion?: string;
-  embeddingProvider?: EmbeddingProviderType;
-  embeddingModel?: string;
-  embeddingUrl?: string;
-  embeddingDimensions?: number;
-  embeddingFallbackChain?: EmbeddingProviderType[];
-  embeddingService?: string; // a registered embedding service (embedder-service-choice.ts): provider and url above are not used
   qdrantUrl?: string; qdrantApiKey?: string;
   cfAccountId?: string; cfApiToken?: string;
   cfAi?: CloudflareAIWorkerBinding; cfVectorize?: CloudflareVectorizeBinding;
@@ -43,24 +35,8 @@ export interface EmbeddingModelConfig {
   cfAccountId?: string; cfApiToken?: string;
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
-  const viaService = serviceEmbedderFor(config); if (viaService) return observeEmbeddingProvider(viaService, SERVICE_SELECTION);
-  const selection = resolveEmbeddingProviderSelection(config.embeddingProvider ?? (config.embeddingModel ? 'ollama' : undefined));
-  const provider = selection.provider;
-  const model = resolveEmbeddingModel(config.embeddingModel);
-  const fallbackChain = resolveEmbeddingFallbackChain(config.embeddingFallbackChain);
-  const options = { url: config.embeddingUrl, dimensions: config.embeddingDimensions, fallbackChain };
-  const observe = (embedder: EmbeddingProvider) => observeEmbeddingProvider(embedder, selection);
-  const chain = [provider, ...fallbackChain].filter((item, index, all) =>
-    item !== 'none' && all.indexOf(item) === index
-  );
-  if (chain.length > 1 && chain.includes('gemini')) {
-    const singleOptions = { url: config.embeddingUrl, dimensions: config.embeddingDimensions };
-    return observe(new FallbackEmbeddings(chain.map((item) => item === 'gemini'
-      ? new GeminiEmbeddings({ model })
-      : createEmbeddingProvider(item, model, singleOptions))));
-  }
-  if (provider === 'gemini' && fallbackChain.length === 0) return observe(new GeminiEmbeddings({ model }));
-  return observe(createEmbeddingProvider(provider, model, options));
+  const selection = embeddingSelection(config);
+  return observeEmbeddingProvider(resolveEmbedder(config, config.collectionName, selection), selection);
 }
 export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAdapter {
   const type = (clean(config.type) || clean(process.env.ORACLE_VECTOR_DB) || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase() as VectorDBType;
@@ -168,15 +144,7 @@ function vectorStoreConfigFromPreset(preset: EmbeddingModelConfig): VectorStoreC
   return {
     type: preset.adapter || 'lancedb',
     collectionName: preset.collection,
-    embeddingProvider: resolveEmbeddingProviderType(
-      (preset.provider as EmbeddingProviderType | undefined) ?? preset.embedder?.backend,
-    ),
-    embeddingModel: preset.embedder?.model || preset.model,
-    embeddingUrl: preset.embedder?.url,
-    embeddingDimensions: preset.embedder?.dimensions,
-    ...(preset.embedder?.service && { embeddingService: preset.embedder.service }),
-    embeddingFallbackChain: preset.embedder?.fallbackChain
-      ?? (preset.embedder?.fallback ? [preset.embedder.fallback] : undefined),
+    ...embeddingChoiceFromPreset(preset),
     proxyEndpoint: preset.endpoint,
     ...(preset.dataPath && { dataPath: preset.dataPath }),
     ...(preset.pythonVersion && { pythonVersion: preset.pythonVersion }),

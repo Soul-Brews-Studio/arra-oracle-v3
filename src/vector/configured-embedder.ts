@@ -17,6 +17,6 @@ export function configuredPrimaryEmbedder(file = configPath()): ConfiguredEmbedd
   if (!config) return undefined;
   const enabled = Object.values(config.collections).filter((collection) => collection.enabled !== false);
   const chosen = enabled.find((collection) => collection.primary) ?? enabled[0];
-  if (!chosen || !(chosen.embedder?.backend || chosen.provider)) return undefined;
+  if (!chosen || !(chosen.embedder?.backend || chosen.embedder?.service || chosen.provider)) return undefined;
   return { provider: chosen.provider, model: chosen.model, endpoint: chosen.endpoint, embedder: chosen.embedder };
 }

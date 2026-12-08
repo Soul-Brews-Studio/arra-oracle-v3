@@ -16,7 +16,7 @@ import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-catalog-provides-'));
 pluginDir(tmp, 'embed-ollama', { description: 'local embeddings', provides: ['embedder'] });
-pluginDir(tmp, 'embed-by-key', { description: 'names an embedder block', embedder: { model: 'nomic' } });
+pluginDir(tmp, 'embed-by-key', { description: 'names an embedder block', embedder: { contract: 1, models: [{ name: 'nomic', dimensions: 768 }] } });
 pluginDir(tmp, 'notes', { description: 'notes', cliSubcommands: [{ command: 'notes', help: 'h' }] });
 const app = new Elysia().use(catalogList);
 const get = async (path: string) => {
