@@ -30,7 +30,9 @@ export function peerRefusal(extra: Extra, tool: RuntimeMcpToolManifest): string 
 export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>): Record<string, unknown> {
   const peer = peerOf(extra);
   if (!peer) return args;
-  const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: [...SHARED_TIERS] } : args;
+  const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: [...SHARED_TIERS] }
+    : tool.implements?.includes('arra.chat/1') ? { ...args, from: peer } // who sent it is arra's word, never the caller's
+    : args;
   void auditPeerCall(peer, tool, args);
   return narrowed;
 }

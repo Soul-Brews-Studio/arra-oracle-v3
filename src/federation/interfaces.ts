@@ -47,5 +47,17 @@ export const TIERS_V1 = defineInterface<Record<string, never>, TiersOutput, Reco
   merge: (answers) => Object.fromEntries(answers.map(({ peer, output }) => [peer, output?.tiers ?? []])),
 });
 
-export const INTERFACES: ReadonlyArray<ArraInterface<any, any, any>> = [SEARCH_V1, ASK_V1, TIERS_V1];
+/** A message to another oracle's session (Nat 2026-12-08: "like claude channel's discord"). `from` is never trusted from
+ * the caller: arra sets it to the paired peer's name (src/mcp/peer-policy.ts). */
+export interface ChatInput { text: string; thread?: string; from?: string }
+export interface ChatOutput { delivered: boolean; id: string }
+export const CHAT_V1 = defineInterface<ChatInput, ChatOutput, Array<ChatOutput & { peer: string }>>({
+  id: 'arra.chat/1',
+  summary: 'Send a message into another oracle\'s session; each oracle answers delivered + id.',
+  input: { type: 'object', properties: { text: { type: 'string' }, thread: { type: 'string' } }, required: ['text'] },
+  output: { type: 'object', properties: { delivered: { type: 'boolean' }, id: { type: 'string' } }, required: ['delivered', 'id'] },
+  merge: (answers) => answers.map(({ peer, output }) => ({ ...output, peer })),
+});
+
+export const INTERFACES: ReadonlyArray<ArraInterface<any, any, any>> = [SEARCH_V1, ASK_V1, TIERS_V1, CHAT_V1];
 export const interfaceById = (id: string) => INTERFACES.find((i) => i.id === id);
