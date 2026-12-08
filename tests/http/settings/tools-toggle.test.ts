@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import toggleRoute from '@/routes/settings/tools-toggle.ts';
-import { toolConfigFixture } from '../../tools/tool-switch/fixture.ts';
+import { toolConfigFixture } from '@tests/tools/tool-switch/fixture.ts';
 
 const fx = toolConfigFixture();
 afterAll(fx.cleanup);
