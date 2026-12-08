@@ -13,7 +13,7 @@ See [README.md](./README.md) for the docs index that links every guide in this w
 | Operator CLI targets | `alpha` | `ORACLE_API`, `--at`, `.arra/config.json`, XDG config | `arra config` |
 | Vector adapter selection | `alpha` | `ORACLE_VECTOR_DB`, `ORACLE_VECTOR_DB_PATH`, `QDRANT_URL`, `VECTOR_URL` | `ORACLE_VECTOR_DB=qdrant QDRANT_URL=http://localhost:6333 bun run server` |
 | Docker/GHCR | `alpha` | Docker targets `http-server`, `mcp-stdio` | `docker run --rm -p 47778:47778 ghcr.io/soul-brews-studio/arra-oracle-v3:http` |
-| Docker MCP Toolkit catalog | `alpha` | `catalog/arra-oracle.yaml` | `docker mcp profile create --server file://$(pwd)/catalog/arra-oracle.yaml` |
+| Docker MCP Toolkit catalog | `alpha` | `deploy/docker/arra-oracle.yaml` | `docker mcp profile create --server file://$(pwd)/catalog/arra-oracle.yaml` |
 | Federation mesh provider | opt-in on `alpha` | `ORACLE_ENABLED_PLUGINS=federation` | `curl /api/federation/status` |
 
 ## MCP modes: embedded vs HTTP-proxy
@@ -175,7 +175,7 @@ Per-collection adapter config is read from the vector config file managed by [`s
 
 **What shipped:** the repo has a multi-target Dockerfile, Compose HTTP smoke path, GHCR publishing on `alpha`, and a Docker MCP Toolkit catalog that points at the real published stdio image.
 
-- **Code:** [`Dockerfile`](../Dockerfile), [`docker-compose.yml`](../deploy/docker/docker-compose.yml), [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml), [`catalog/arra-oracle.yaml`](../catalog/arra-oracle.yaml)
+- **Code:** [`Dockerfile`](../Dockerfile), [`docker-compose.yml`](../deploy/docker/docker-compose.yml), [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml), [`deploy/docker/arra-oracle.yaml`](../deploy/docker/arra-oracle.yaml)
 - **Published images:**
   - `ghcr.io/soul-brews-studio/arra-oracle-v3:http`
   - `ghcr.io/soul-brews-studio/arra-oracle-v3:http-alpha`
@@ -198,7 +198,7 @@ curl -sf http://localhost:47778/api/health
 
 # Docker MCP Toolkit catalog.
 mkdir -p ~/.docker/mcp/catalogs
-cp catalog/arra-oracle.yaml ~/.docker/mcp/catalogs/
+cp deploy/docker/arra-oracle.yaml ~/.docker/mcp/catalogs/
 ```
 
 The catalog image is `ghcr.io/soul-brews-studio/arra-oracle-v3:stdio`, so click-to-install flows do not need a local build once GHCR publishing has run.

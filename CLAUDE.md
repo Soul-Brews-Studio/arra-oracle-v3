@@ -79,6 +79,15 @@ Updated 2026-04-19. These override anything below that conflicts.
   mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/forum/` is the
   simplest reference.
 
+### Path aliases
+- `tsconfig.json` registers `@/*` -> `src/*`, `@tools/*` -> `tools/*`, `@tests/*` -> `tests/*`. Bun resolves them at
+  run time from the nearest tsconfig, so tests and tools import `@/plugins/x.ts` instead of `../../../src/plugins/x.ts`.
+  New code uses the alias; a moved file then changes one line, not every `../` above it. Runtime `new URL(..., import.meta.url)`
+  paths cannot use aliases.
+- Root layout (2026-12-08): deploy configs in `deploy/docker` and `deploy/pm2`, Python services in `services/`, the maw
+  plugins and export app in `tools/`, specs in `docs/specs`. `vercel.json`, `wrangler.jsonc`, `Dockerfile`, `patches/`
+  stay at the root because their tools read it.
+
 ### Runtime
 - **Bun ≥ 1.2.** Use `bun test`, `bun run`, `bunx --bun`. Do not add Node-specific APIs.
 

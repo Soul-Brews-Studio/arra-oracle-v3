@@ -11,9 +11,9 @@ identify gaps before making the backend a fully installable maw plugin surface.
 - Built-in ARRA plugin manifest: `src/plugins/arra/plugin.json`.
 - Built-in ARRA plugin CLI dispatcher: `src/plugins/arra/index.ts`.
 - Serve implementation: `src/plugins/arra/serve-cli.ts`.
-- Legacy/package plugin surface: `maw-plugin/index.ts`, `maw-plugin/serve.ts`.
+- Legacy/package plugin surface: `tools/maw-plugin/index.ts`, `tools/maw-plugin/serve.ts`.
 - Tests: `src/plugins/__tests__/arra-plugin.test.ts` and
-  `maw-plugin/__tests__/serve.test.ts`.
+  `tools/maw-plugin/__tests__/serve.test.ts`.
 - Runtime smoke using `serveCli` with an isolated `ORACLE_DATA_DIR` and random
   local port.
 

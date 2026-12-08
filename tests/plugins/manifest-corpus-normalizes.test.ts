@@ -35,7 +35,7 @@ describe('plugin manifest corpus', () => {
     expect(paths.every((path) => path.endsWith('plugin.json'))).toBe(true);
     // maw-plugin is the anchor maw-plugin-mcp-verb-parity.test.ts depends on;
     // if the scan ever stops reaching it, fail here rather than there.
-    expect(paths).toContain('maw-plugin/plugin.json');
+    expect(paths).toContain('tools/maw-plugin/plugin.json');
   });
 
   test('every discovered manifest survives normalizeUnifiedPluginManifest', async () => {

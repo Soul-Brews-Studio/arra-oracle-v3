@@ -62,7 +62,6 @@ vault-data.json
 
 services/**/__pycache__/
 services/**/*.pyc
-sidecar/**/__pycache__/
 sidecar/**/*.pyc
 
 # Codex agent worktrees (git worktree, registered in .git/worktrees — not tracked)
@@ -86,3 +85,6 @@ agents/
 
 # Cloudflare local dev state
 .wrangler/
+
+# herdr worktrees (also in many global ignores)
+/wt/

@@ -53,7 +53,7 @@ import {
 
 export const REPO_ROOT = join(import.meta.dir, '..', '..');
 
-export const PLUGIN_ROOTS = ['cli/src/plugins', 'src/plugins', 'maw-plugin', 'tools', 'docs/examples'] as const;
+export const PLUGIN_ROOTS = ['cli/src/plugins', 'src/plugins', 'tools', 'docs/examples'] as const;
 
 const EXCLUDED_SEGMENTS = new Set(['node_modules', 'dist', 'build', 'target', 'coverage']);
 
@@ -98,7 +98,7 @@ export async function loadCorpus(): Promise<Corpus> {
 }
 
 /**
- * Mirrors `key()` at maw-plugin/index.ts:111 EXACTLY — `.toLowerCase()` then
+ * Mirrors `key()` at tools/maw-plugin/index.ts:111 EXACTLY — `.toLowerCase()` then
  * hyphen-to-underscore. An earlier draft used `.trim().replace(/-/g, '_')`
  * without lowercasing; that is latent drift, not a live bug (no manifest ships
  * an uppercase verb today), but the moment one does, the suite would disagree

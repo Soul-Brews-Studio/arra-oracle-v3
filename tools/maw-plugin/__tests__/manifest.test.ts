@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import manifest from '../plugin.json' with { type: 'json' };
-import { manifestSurfaces, normalizeUnifiedPluginManifest } from '../../src/plugins/unified-manifest.ts';
+import { manifestSurfaces, normalizeUnifiedPluginManifest } from '@/plugins/unified-manifest.ts';
 
 test('arra maw plugin declares modern dual surfaces and swappable backend config', () => {
   expect(manifest).toMatchObject({

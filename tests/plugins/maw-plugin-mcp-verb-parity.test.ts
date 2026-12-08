@@ -20,7 +20,7 @@
  *
  * WHY IT IMPORTS MCP_COMMANDS INSTEAD OF RE-DERIVING IT
  * -----------------------------------------------------
- * The allowlist is built at maw-plugin/index.ts:181 and enforced at :241:
+ * The allowlist is built at tools/maw-plugin/index.ts:181 and enforced at :241:
  *
  *   :241  if (ctx.source === 'mcp' && args.length && !MCP_COMMANDS.has(key(args[0])))
  *           return { ok: false, error: 'MCP surface exposes read-only commands only' };
@@ -28,22 +28,22 @@
  * Re-implementing the `!spec.write && spec.method === 'GET'` filter in this file
  * would mean the test keeps passing when the real filter changes — precisely the
  * drift it is supposed to catch. `MCP_COMMANDS` was therefore given an `export`
- * keyword (a zero-line edit; maw-plugin/index.ts sits at 249 of its 250-line
+ * keyword (a zero-line edit; tools/maw-plugin/index.ts sits at 249 of its 250-line
  * budget, so nothing else would fit). The behavioural alternative — driving the
  * exported default handler with `ctx.source: 'mcp'` across all 68 verbs — was
  * measured at ~15s because each accepted verb races a 250ms network timeout.
  * Too slow for a unit test, and it proves the same thing.
  *
- * EDITING maw-plugin/index.ts AT ALL INVALIDATES A SUPPLY-CHAIN HASH
+ * EDITING tools/maw-plugin/index.ts AT ALL INVALIDATES A SUPPLY-CHAIN HASH
  * ------------------------------------------------------------------
- * maw-plugin/plugin.json carries `artifact: { path: './index.ts', sha256 }`, and
- * maw-plugin/__tests__/manifest.test.ts:32 re-hashes the file and compares. So
+ * tools/maw-plugin/plugin.json carries `artifact: { path: './index.ts', sha256 }`, and
+ * tools/maw-plugin/__tests__/manifest.test.ts:32 re-hashes the file and compares. So
  * even a one-keyword edit turns that test red until the recorded hash is
  * updated. Adding `export` here cost exactly that: verified 41 pass/1 fail
  * before, 40/2 after, back to 41/1 once the sha256 was corrected to the file's
- * true digest. That record is hand-maintained — maw-plugin/scripts/build.ts:103
+ * true digest. That record is hand-maintained — tools/maw-plugin/scripts/build.ts:103
  * only computes a hash for the DIST manifest (`./index.js`), never for the
- * source one. If you touch index.ts, re-run `shasum -a 256 maw-plugin/index.ts`
+ * source one. If you touch index.ts, re-run `shasum -a 256 tools/maw-plugin/index.ts`
  * and update plugin.json.
  *
  * A NOTE ON `scan`, WHICH THIS TEST DELIBERATELY DOES NOT FAIL ON
@@ -57,10 +57,10 @@
  * observation is not lost, but a conformance test must not silently legislate it.
  */
 import { describe, expect, test } from 'bun:test';
-import { MCP_COMMANDS } from '../../maw-plugin/index.ts';
+import { MCP_COMMANDS } from '@tools/maw-plugin/index.ts';
 import { commandEnum, key, loadCorpus } from './_manifest-corpus.ts';
 
-const MANIFEST_PATH = 'maw-plugin/plugin.json';
+const MANIFEST_PATH = 'tools/maw-plugin/plugin.json';
 
 async function manifestVerbs(): Promise<string[]> {
   const { ok } = await loadCorpus();

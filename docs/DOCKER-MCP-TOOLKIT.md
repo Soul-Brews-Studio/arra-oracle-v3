@@ -44,11 +44,11 @@ FTS5 remains local to the core server. If the vector sidecar is unavailable, hyb
 
 ## Docker MCP Gateway (stdio clients)
 
-The repo includes a custom Docker MCP catalog at [`catalog/arra-oracle.yaml`](../catalog/arra-oracle.yaml). For a local Gateway run:
+The repo includes a custom Docker MCP catalog at [`deploy/docker/arra-oracle.yaml`](../deploy/docker/arra-oracle.yaml). For a local Gateway run:
 
 ```bash
 mkdir -p ~/.docker/mcp/catalogs
-cp catalog/arra-oracle.yaml ~/.docker/mcp/catalogs/arra-oracle.yaml
+cp deploy/docker/arra-oracle.yaml ~/.docker/mcp/catalogs/arra-oracle.yaml
 
 docker mcp gateway run \
   --catalog arra-oracle.yaml \
