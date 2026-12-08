@@ -6,7 +6,7 @@ import {
   createEtagMiddleware,
   etagForBody,
   ifNoneMatchMatches,
-} from '../../../src/middleware/etag.ts';
+} from '@/middleware/etag.ts';
 
 function app() {
   return new Elysia()

@@ -8,7 +8,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { generate } from '../../scripts/gen-routes.ts';
-import { route } from '../../src/routes/route.ts';
+import { route } from '@/routes/route.ts';
 
 describe('generated route lists', () => {
   const { outputs, problems, routes } = generate();

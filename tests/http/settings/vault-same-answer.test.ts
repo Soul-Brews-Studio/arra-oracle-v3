@@ -8,11 +8,11 @@ const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vault-same-'));
 process.env.ORACLE_DATA_DIR = tempData;
 process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { createTenantFetch } = await import('../../../src/middleware/tenant.ts');
-const { settingsRoutes } = await import('../../../src/routes/settings/index.ts');
-const { vaultStatus } = await import('../../../src/vault/handler.ts');
+const { createTenantFetch } = await import('@/middleware/tenant.ts');
+const { settingsRoutes } = await import('@/routes/settings/index.ts');
+const { vaultStatus } = await import('@/vault/handler.ts');
 
 dbModule.setSetting('vault_repo', 'no-such-vault-repo-2856');
 dbModule.setSetting('vault_enabled', 'false');

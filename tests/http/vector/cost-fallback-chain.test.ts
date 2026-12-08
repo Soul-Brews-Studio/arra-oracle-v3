@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import costEstimateRoute from '../../../src/routes/vector/cost.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import costEstimateRoute from '@/routes/vector/cost.ts';
 
 test('GET /api/v1/vector/cost-estimate reports fallback-chain worst-case spend', async () => {
   const app = new Elysia().use(costEstimateRoute.with({

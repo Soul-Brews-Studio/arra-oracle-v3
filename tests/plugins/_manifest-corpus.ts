@@ -49,7 +49,7 @@ import {
   normalizeUnifiedPluginManifest,
   type NormalizedUnifiedPluginManifest,
   type UnifiedMcpToolManifest,
-} from '../../src/plugins/unified-manifest.ts';
+} from '@/plugins/unified-manifest.ts';
 
 export const REPO_ROOT = join(import.meta.dir, '..', '..');
 

@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from 'bun:test';
-import type { VectorDocument } from '../../../src/vector/types.ts';
-import { ProxyVectorAdapter } from '../../../src/vector/adapters/proxy.ts';
-import { createVectorStore } from '../../../src/vector/factory.ts';
-import { vectorServiceUrl } from '../../../src/vector/registry.ts';
+import type { VectorDocument } from '@/vector/types.ts';
+import { ProxyVectorAdapter } from '@/vector/adapters/proxy.ts';
+import { createVectorStore } from '@/vector/factory.ts';
+import { vectorServiceUrl } from '@/vector/registry.ts';
 
 const requests: Array<{ method: string; path: string; body?: unknown }> = [];
 

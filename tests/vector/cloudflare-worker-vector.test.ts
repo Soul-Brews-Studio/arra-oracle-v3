@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createVectorStore } from '../../src/vector/factory.ts';
+import { createVectorStore } from '@/vector/factory.ts';
 import {
   CloudflareVectorizeD1Adapter,
   CloudflareWorkerAIEmbeddings,
@@ -7,7 +7,7 @@ import {
   type CloudflareD1Database,
   type CloudflareD1Statement,
   type CloudflareVectorizeBinding,
-} from '../../src/vector/adapters/cloudflare.ts';
+} from '@/vector/adapters/cloudflare.ts';
 
 type Row = { id: string; document: string; metadata: string };
 type Vector = { id: string; values: number[]; metadata?: Record<string, unknown> };

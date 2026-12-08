@@ -1,4 +1,4 @@
-import type { OracleV2Collection, OracleV2Document, OracleV2Record } from '../../lib/oracle-v2-client.ts';
+import type { OracleV2Collection, OracleV2Document, OracleV2Record } from '@/lib/oracle-v2-client.ts';
 
 export interface OracleV2CsvInput {
   baseUrl: string;

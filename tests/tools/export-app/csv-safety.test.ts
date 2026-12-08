@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { formatCsvCollection } from '../../../tools/export-app/format-csv.ts';
-import { formatDocumentsCsv } from '../../../tools/export-app/document-csv.ts';
+import { formatCsvCollection } from '@tools/export-app/format-csv.ts';
+import { formatDocumentsCsv } from '@tools/export-app/document-csv.ts';
 
 test('collection CSV escapes spreadsheet formula prefixes', () => {
   const csv = formatCsvCollection('oracle_documents', [{

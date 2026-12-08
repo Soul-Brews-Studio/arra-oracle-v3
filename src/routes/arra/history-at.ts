@@ -1,5 +1,5 @@
 /** GET /api/arra/history/:sha: the vault as it was at one commit (#3110). Owner only, read-only. */
-import { vaultAt } from '../../arra/history.ts';
+import { vaultAt } from '@/arra/history.ts';
 import { route } from '../route.ts';
 import { failed } from './guard.ts';
 

@@ -6,7 +6,7 @@ import {
   setLogger,
   spawnDaemon,
   type Logger,
-} from '../../src/process-manager/index.ts';
+} from '@/process-manager/index.ts';
 
 const originalLogger = getLogger();
 

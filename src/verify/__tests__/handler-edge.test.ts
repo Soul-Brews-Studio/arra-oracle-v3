@@ -12,7 +12,7 @@ mkdirSync(repoRoot, { recursive: true });
 process.env.ORACLE_DATA_DIR = dataDir;
 process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
 
-const dbModule = await import('../../db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { db, oracleDocuments } = dbModule;
 const { verifyKnowledgeBase } = await import('../handler.ts');

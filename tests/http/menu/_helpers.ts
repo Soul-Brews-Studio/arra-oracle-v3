@@ -1,6 +1,6 @@
-import type { MenuItem } from '../../../src/routes/menu/model.ts';
-import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
-import { db, menuItems } from '../../../src/db/index.ts';
+import type { MenuItem } from '@/routes/menu/model.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
+import { db, menuItems } from '@/db/index.ts';
 
 type AppLike = { handle(request: Request): Response | Promise<Response> };
 type MenuInsert = typeof menuItems.$inferInsert;

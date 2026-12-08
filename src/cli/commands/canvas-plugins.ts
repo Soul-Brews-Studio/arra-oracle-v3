@@ -1,4 +1,4 @@
-import { findCanvasPlugin, listCanvasPlugins, type CanvasPluginKind } from '../../canvas/plugins.ts';
+import { findCanvasPlugin, listCanvasPlugins, type CanvasPluginKind } from '@/canvas/plugins.ts';
 
 interface Options {
   json: boolean;

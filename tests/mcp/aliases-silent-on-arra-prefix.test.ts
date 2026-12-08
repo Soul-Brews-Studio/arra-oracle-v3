@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { deprecatedAliasWarning, resolveInboundToolName } from '../../src/mcp/aliases.ts';
+import { deprecatedAliasWarning, resolveInboundToolName } from '@/mcp/aliases.ts';
 
 test('MCP aliases resolve arra prefixes silently — arra_ is not deprecated', () => {
   expect(deprecatedAliasWarning('arra_search')).toBeNull();

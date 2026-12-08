@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import {
   createMetricsTracker,
-} from '../../../src/routes/metrics/metrics.ts';
-import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
+} from '@/routes/metrics/metrics.ts';
+import metricsRoute from '@/routes/metrics/metrics-get.ts';
 
 test('metrics tracker ignores duplicate begin calls and clamps backward clocks', () => {
   let now = 1_000;

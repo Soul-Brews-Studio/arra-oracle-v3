@@ -1,4 +1,4 @@
-import { removePasskey } from '../../auth/passkey-store.ts';
+import { removePasskey } from '@/auth/passkey-store.ts';
 import { route } from '../route.ts';
 import { detail, hasSession } from './passkey-model.ts';
 

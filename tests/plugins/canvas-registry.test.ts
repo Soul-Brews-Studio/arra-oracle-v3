@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { listCanvasPlugins, findCanvasPlugin } from '../../src/canvas/plugins.ts';
-import { createRoutes as createPluginsRouter } from '../../src/routes/plugins/routes.gen.ts';
-import { canvasPluginsCommand } from '../../src/cli/commands/canvas-plugins.ts';
+import { listCanvasPlugins, findCanvasPlugin } from '@/canvas/plugins.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
+import { canvasPluginsCommand } from '@/cli/commands/canvas-plugins.ts';
 
 describe('canvas plugin registry', () => {
   test('registers three and react canvas plugins', () => {

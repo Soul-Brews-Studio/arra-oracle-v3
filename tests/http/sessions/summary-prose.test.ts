@@ -10,7 +10,7 @@
  * horizontal rule, not a frontmatter fence, and must survive.
  */
 import { describe, expect, test } from 'bun:test';
-import { authorFromContent, summaryProse } from '../../../src/routes/sessions/summaries.ts';
+import { authorFromContent, summaryProse } from '@/routes/sessions/summaries.ts';
 
 const stored = (body: string, source = 'session-summary from claude-opus-5') =>
   `---\nid: session-summary_abc\ntype: learning\ntitle: "Truncated headline that stops mid"\n` +

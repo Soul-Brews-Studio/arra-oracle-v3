@@ -10,12 +10,12 @@ process.env.ORACLE_DATA_DIR = dir;
 const ORIGIN = 'https://arra.test';
 
 let app: { handle: (r: Request) => Promise<Response> };
-let store: typeof import('../../../src/auth/passkey-store.ts');
+let store: typeof import('@/auth/passkey-store.ts');
 
 beforeAll(async () => {
   const { Elysia } = await import('elysia');
-  const { default: authRoutes } = await import('../../../src/routes/auth/routes.gen.ts');
-  store = await import('../../../src/auth/passkey-store.ts');
+  const { default: authRoutes } = await import('@/routes/auth/routes.gen.ts');
+  store = await import('@/auth/passkey-store.ts');
   app = new Elysia().use(authRoutes);
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));

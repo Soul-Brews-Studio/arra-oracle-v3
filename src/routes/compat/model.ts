@@ -1,6 +1,6 @@
 // Old Studio compatibility stubs: helpers shared by the routes in this folder.
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 type SessionRow = { name: string; last_seen: number | null; traces: number };
 

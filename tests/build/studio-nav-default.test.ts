@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { DEFAULT_NAV } from '../../src/menu/studio-nav.ts';
+import { DEFAULT_NAV } from '@/menu/studio-nav.ts';
 import { DEFAULT_SECTIONS } from '../../frontend/shared-ui/src/sections.ts';
 
 // The header draws the frontend copy until GET /api/menu/nav answers, and whenever it cannot. Two different defaults

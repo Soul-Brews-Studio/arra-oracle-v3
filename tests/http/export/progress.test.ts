@@ -3,9 +3,9 @@ import { Elysia } from 'elysia';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createRoutes as createExportRoutes } from '../../../src/routes/export/routes.gen.ts';
-import { createExportJobManager } from '../../../src/routes/export/jobs.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createRoutes as createExportRoutes } from '@/routes/export/routes.gen.ts';
+import { createExportJobManager } from '@/routes/export/jobs.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'export-progress-'));
 

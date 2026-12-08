@@ -15,12 +15,12 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 process.env.ORACLE_REPO_ROOT = root;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { default: sessionsRoutes } = await import('../../../src/routes/sessions/routes.gen.ts');
-const { persistSessionSummary } = await import('../../../src/routes/sessions/store.ts');
-const { MAX_SUMMARY_CHARS } = await import('../../../src/routes/sessions/model.ts');
-const { createTenantFetch, DEFAULT_TENANT_ID, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
+const { default: sessionsRoutes } = await import('@/routes/sessions/routes.gen.ts');
+const { persistSessionSummary } = await import('@/routes/sessions/store.ts');
+const { MAX_SUMMARY_CHARS } = await import('@/routes/sessions/model.ts');
+const { createTenantFetch, DEFAULT_TENANT_ID, TENANT_HEADER } = await import('@/middleware/tenant.ts');
 
 function restore(name: string, value: string | undefined) {
   if (value === undefined) delete process.env[name];

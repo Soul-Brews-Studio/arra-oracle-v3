@@ -11,10 +11,10 @@ const tmp = mkdtempSync(join(tmpdir(), 'arra-plugin-metadata-'));
 process.env.ORACLE_DATA_DIR = tmp;
 process.env.ORACLE_DB_PATH = join(tmp, 'oracle.db');
 
-const { createDrizzleSqliteBackend } = await import('../../../src/storage/drizzle-sqlite.ts');
-const { registeredCanvasPluginMetadataRegistry } = await import('../../../src/routes/plugins/canvas-metadata-db.ts');
-const { createTenantFetch, DEFAULT_TENANT_ID, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { createRoutes: createPluginsRouter } = await import('../../../src/routes/plugins/routes.gen.ts');
+const { createDrizzleSqliteBackend } = await import('@/storage/drizzle-sqlite.ts');
+const { registeredCanvasPluginMetadataRegistry } = await import('@/routes/plugins/canvas-metadata-db.ts');
+const { createTenantFetch, DEFAULT_TENANT_ID, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { createRoutes: createPluginsRouter } = await import('@/routes/plugins/routes.gen.ts');
 
 const storage = createDrizzleSqliteBackend({ dbPath: process.env.ORACLE_DB_PATH });
 const app = new Elysia().use(createPluginsRouter({

@@ -3,9 +3,9 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createVectorStore } from '../../src/vector/factory.ts';
-import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../src/config/defaults.ts';
-import { localVectorIndexMissingReason } from '../../src/vector/cpu-capabilities.ts';
+import { createVectorStore } from '@/vector/factory.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
+import { localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
 
 const saved = process.env.ORACLE_VECTOR_DB;
 afterEach(() => { if (saved === undefined) delete process.env.ORACLE_VECTOR_DB; else process.env.ORACLE_VECTOR_DB = saved; });

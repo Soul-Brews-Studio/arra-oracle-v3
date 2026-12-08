@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { configToModels, generateDefaultConfig } from '../../src/vector/config.ts';
+import { configToModels, generateDefaultConfig } from '@/vector/config.ts';
 import { clearVectorEnv } from './helpers.ts';
 
 test('vector config global embedder applies to every collection with collection model fallback', () => {

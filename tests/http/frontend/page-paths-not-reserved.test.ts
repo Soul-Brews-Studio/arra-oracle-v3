@@ -4,8 +4,8 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import pages from '../../../src/menu/frontend.ts';
-import { isReservedPath } from '../../../src/middleware/spa.ts';
+import pages from '@/menu/frontend.ts';
+import { isReservedPath } from '@/middleware/spa.ts';
 
 const appTsx = readFileSync(join(import.meta.dir, '../../../frontend/src/App.tsx'), 'utf8');
 // Plugin pages are declared in their own list since 2026-12-07 (everything is a plugin), not as <Route> lines.

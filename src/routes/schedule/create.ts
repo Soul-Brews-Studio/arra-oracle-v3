@@ -1,6 +1,6 @@
-import { db, schedule } from '../../db/index.ts';
-import { tenantIdForWrite } from '../../middleware/tenant.ts';
-import { parseDate } from '../../tools/schedule.ts';
+import { db, schedule } from '@/db/index.ts';
+import { tenantIdForWrite } from '@/middleware/tenant.ts';
+import { parseDate } from '@/tools/schedule.ts';
 import { createBody } from './model.ts';
 import { route } from '../route.ts';
 

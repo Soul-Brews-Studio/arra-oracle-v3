@@ -1,4 +1,4 @@
-import { DB_PATH } from '../../config.ts';
+import { DB_PATH } from '@/config.ts';
 import { Database } from 'bun:sqlite';
 import { route } from '../route.ts';
 

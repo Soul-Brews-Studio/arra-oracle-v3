@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { eq, or } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { db, menuItems, sqlite } from '../../../db/index.ts';
+import { db, menuItems, sqlite } from '@/db/index.ts';
 import { readApiMenuItemsFromDb } from '../menu.ts';
 
 const MIGRATION_SQL = readFileSync(

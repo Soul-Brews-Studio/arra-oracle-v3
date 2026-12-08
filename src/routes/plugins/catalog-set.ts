@@ -6,9 +6,9 @@
  * The MCP tool oracle_plugin_set answers the same.
  */
 import { t } from 'elysia';
-import { setPlugin } from '../../catalog/catalog.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
+import { setPlugin } from '@/catalog/catalog.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { route } from '../route.ts';
 
 export interface CatalogSetRouteOptions {

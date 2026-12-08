@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
 
 const previousApi = process.env.ORACLE_API;
 

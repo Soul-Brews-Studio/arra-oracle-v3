@@ -1,5 +1,5 @@
-import { sqlite } from '../../db/index.ts';
-import { FTS_BY_ID } from '../../search/fts-lookup.ts';
+import { sqlite } from '@/db/index.ts';
+import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 import { docParams } from './model.ts';
 import { tenantFilter } from './doc-model.ts';
 import { route } from '../route.ts';

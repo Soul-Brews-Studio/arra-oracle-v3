@@ -3,11 +3,11 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { handleVectorConfig, handleVectorSet, handleVectorTest } from '../../src/tools/vector.ts';
-import { mcpToolByName } from '../../src/tools/mcp-manifest.ts';
-import { mcpRestMapByName } from '../../src/tools/mcp-rest-map.ts';
-import { proxyRequestForTool } from '../../src/mcp/http-proxy.ts';
-import type { ToolResponse } from '../../src/tools/types.ts';
+import { handleVectorConfig, handleVectorSet, handleVectorTest } from '@/tools/vector.ts';
+import { mcpToolByName } from '@/tools/mcp-manifest.ts';
+import { mcpRestMapByName } from '@/tools/mcp-rest-map.ts';
+import { proxyRequestForTool } from '@/mcp/http-proxy.ts';
+import type { ToolResponse } from '@/tools/types.ts';
 
 const body = (r: ToolResponse) => JSON.parse(r.content[0].text);
 const dir = mkdtempSync(join(tmpdir(), 'arra-vector-tools-'));

@@ -1,5 +1,5 @@
-import { getScopedSetting, setScopedSetting } from '../../db/scoped-settings.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { getScopedSetting, setScopedSetting } from '@/db/scoped-settings.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { passwordMatches, usablePassword } from '../auth/session.ts';
 import { UpdateSettingsBody } from './model.ts';
 import { route } from '../route.ts';

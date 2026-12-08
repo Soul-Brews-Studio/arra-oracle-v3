@@ -3,8 +3,8 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildLearningMarkdown } from '../../learn/markdown.ts';
-import { loadVectorIndexDocuments } from '../../routes/vector/indexer-source.ts';
+import { buildLearningMarkdown } from '@/learn/markdown.ts';
+import { loadVectorIndexDocuments } from '@/routes/vector/indexer-source.ts';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vector-index-source-'));
 const vaultRoot = path.join(tmpRoot, 'vault');

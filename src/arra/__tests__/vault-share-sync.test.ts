@@ -36,8 +36,8 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = path.join(node, '.arra');
   process.env.ORACLE_DB_PATH = path.join(node, '.arra', 'oracle.db');
   process.env.ORACLE_EMBEDDER = 'none';
-  ({ sqlite } = await import('../../db/index.ts'));
-  ({ arraRoutes: api } = await import('../../routes/arra/index.ts'));
+  ({ sqlite } = await import('@/db/index.ts'));
+  ({ arraRoutes: api } = await import('@/routes/arra/index.ts'));
   vault = await import('../vault.ts');
 }, 60_000);
 

@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, isNull, like, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { db as defaultDb, oracleMemories } from '../../db/index.ts';
-import { currentTenantId, tenantIdForWrite } from '../../middleware/tenant.ts';
-import type * as schema from '../../db/schema.ts';
+import { db as defaultDb, oracleMemories } from '@/db/index.ts';
+import { currentTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
+import type * as schema from '@/db/schema.ts';
 import { parseMemoryLimit } from './model.ts';
 import { memorySalience, normalizeMemoryTier, type MemoryTier } from './salience.ts';
 

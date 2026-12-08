@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, test } from 'bun:test';
-import { resetDefaultDatabaseForTests, sqlite } from '../../src/db/index.ts';
-import { bumpDocumentUsage } from '../../src/server/logging.ts';
+import { resetDefaultDatabaseForTests, sqlite } from '@/db/index.ts';
+import { bumpDocumentUsage } from '@/server/logging.ts';
 
 beforeEach(() => {
   resetDefaultDatabaseForTests(':memory:');

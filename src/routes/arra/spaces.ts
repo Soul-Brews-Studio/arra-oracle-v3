@@ -1,8 +1,8 @@
 /** GET /api/arra/spaces — the Studio header's space switcher (#3110). Owner only. */
-import { sqlite } from '../../db/index.ts';
-import { sourceInventory } from '../../db/cached-inventory.ts';
-import { listSpaces } from '../../arra/space.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { sourceInventory } from '@/db/cached-inventory.ts';
+import { listSpaces } from '@/arra/space.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 import { failed } from './guard.ts';
 

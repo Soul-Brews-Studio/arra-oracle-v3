@@ -1,4 +1,4 @@
-import { getMenuSource } from '../../menu/config.ts';
+import { getMenuSource } from '@/menu/config.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { route } from '../route.ts';
 import { MenuSourceSchema } from './menu.ts';

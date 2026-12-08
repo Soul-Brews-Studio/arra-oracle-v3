@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { createEmbeddingProviderApi, type ProviderTestRequest } from '../../vector/provider-api.ts';
+import { createEmbeddingProviderApi, type ProviderTestRequest } from '@/vector/provider-api.ts';
 import { route } from '../route.ts';
 import { embeddingProviderSchema, type VectorProvidersEndpointOptions } from './providers-model.ts';
 

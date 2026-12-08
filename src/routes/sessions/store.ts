@@ -1,16 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { eq } from 'drizzle-orm';
-import { REPO_ROOT } from '../../config.ts';
-import { db, oracleDocuments, sqlite } from '../../db/index.ts';
-import { buildLearningMarkdown } from '../../learn/markdown.ts';
-import { DEFAULT_TENANT_ID, tenantIdForWrite } from '../../middleware/tenant.ts';
-import { replaceEntityLinks } from '../../search/entity-ranking.ts';
-import { replaceDocumentPointers } from '../../search/pointer-index.ts';
-import { logLearning } from '../../server/logging.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
+import { buildLearningMarkdown } from '@/learn/markdown.ts';
+import { DEFAULT_TENANT_ID, tenantIdForWrite } from '@/middleware/tenant.ts';
+import { replaceEntityLinks } from '@/search/entity-ranking.ts';
+import { replaceDocumentPointers } from '@/search/pointer-index.ts';
+import { logLearning } from '@/server/logging.ts';
 import { MAX_SUMMARY_CHARS } from './model.ts';
-import { FTS_DELETE_BY_ID } from '../../search/fts-lookup.ts';
-import { ftsContent } from '../../search/fts-write.ts';
+import { FTS_DELETE_BY_ID } from '@/search/fts-lookup.ts';
+import { ftsContent } from '@/search/fts-write.ts';
 
 const SUMMARY_ROOT = 'ψ/memory/session-summaries';
 

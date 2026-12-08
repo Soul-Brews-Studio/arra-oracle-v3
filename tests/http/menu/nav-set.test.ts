@@ -1,9 +1,9 @@
 /** POST /api/menu/nav: saves a whole menu after checking it, refuses a bad one without saving, resets to the default. */
 import { beforeEach, expect, test } from 'bun:test';
-import { createRoutes } from '../../../src/routes/menu/routes.gen.ts';
-import { setSetting } from '../../../src/db/index.ts';
-import { DEFAULT_NAV } from '../../../src/menu/studio-nav.ts';
-import { NAV_SETTING } from '../../../src/menu/nav-store.ts';
+import { createRoutes } from '@/routes/menu/routes.gen.ts';
+import { setSetting } from '@/db/index.ts';
+import { DEFAULT_NAV } from '@/menu/studio-nav.ts';
+import { NAV_SETTING } from '@/menu/nav-store.ts';
 import { requestJson } from './_helpers.ts';
 
 const app = createRoutes();

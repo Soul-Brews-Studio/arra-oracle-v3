@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 const scratch = mkdtempSync(join(tmpdir(), 'arra-old-studio-compat-'));
 const originalDataDir = process.env.ORACLE_DATA_DIR;
@@ -14,9 +14,9 @@ process.env.ORACLE_DB_PATH = join(scratch, 'oracle.db');
 process.env.ORACLE_EMBEDDER = 'none';
 delete process.env.ARRA_API_TOKEN;
 
-const { createApp } = await import('../../../src/server.ts');
-const { closeDb } = await import('../../../src/db/index.ts');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
+const { createApp } = await import('@/server.ts');
+const { closeDb } = await import('@/db/index.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
 
 function runtime(): UnifiedRuntime {
   return {

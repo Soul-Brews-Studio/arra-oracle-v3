@@ -4,7 +4,7 @@ import { Database } from 'bun:sqlite';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { runWithTenant } from '../../middleware/tenant.ts';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import { buildGraph } from '../graph.ts';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'graph-tenant-'));

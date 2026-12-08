@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import type { ProviderApiOptions } from '../../vector/provider-api.ts';
+import type { ProviderApiOptions } from '@/vector/provider-api.ts';
 
 export type VectorProvidersEndpointOptions = ProviderApiOptions;
 

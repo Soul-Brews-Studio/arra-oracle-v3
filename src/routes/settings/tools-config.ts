@@ -1,7 +1,7 @@
 /** Shared by tools-get.ts and tools-update.ts (GET/PUT /api/settings/tools). */
 import fs from 'fs';
 import { t } from 'elysia';
-import { REPO_ROOT } from '../../config.ts';
+import { REPO_ROOT } from '@/config.ts';
 import {
   ALL_TOOL_NAMES,
   ALWAYS_ON_TOOLS,
@@ -11,7 +11,7 @@ import {
   loadToolGroupConfig,
   resolveToolConfigSource,
   type ToolGroupName,
-} from '../../config/tool-groups.ts';
+} from '@/config/tool-groups.ts';
 
 /** Ordered projection of the shared config vocabulary — the same set the loader governs. */
 export const ALL_TOOL_LIST = [...ALL_TOOL_NAMES];

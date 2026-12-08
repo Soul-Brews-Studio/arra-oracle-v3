@@ -3,16 +3,16 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { menuItems } from '../../src/db/schema.ts';
+import { menuItems } from '@/db/schema.ts';
 import {
   notDeleted,
   restoreById,
   softDeleteById,
   softDeleteMenuItemById,
   softDeleteMenuItems,
-} from '../../src/storage/soft-delete.ts';
-import { createStorageBackend } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+} from '@/storage/soft-delete.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 let tempDir = '';
 let backend: StorageBackend | undefined;

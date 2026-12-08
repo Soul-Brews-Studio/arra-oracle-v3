@@ -1,9 +1,9 @@
 /** MCP keyword search reads one tenant: the caller's, or default when none (#3110). */
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { runWithTenant } from '../../../middleware/tenant.ts';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import { searchFts } from '../fts.ts';
-import type { ToolContext } from '../../types.ts';
+import type { ToolContext } from '@/tools/types.ts';
 
 function ctx(): ToolContext {
   const sqlite = new Database(':memory:');

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveToolName } from '../../src/mcp/aliases.ts';
+import { resolveToolName } from '@/mcp/aliases.ts';
 
 test('MCP aliases trim names and normalize already-canonical alias suffixes', () => {
   // muninn_ is retired (#2824), so trimming no longer leads to a rewrite.

@@ -55,8 +55,8 @@ beforeAll(async () => {
   mkdirSync(process.env.GHQ_ROOT, { recursive: true });
 
   const { Elysia } = await import('elysia');
-  const { default: filesRoutes } = await import('../../src/routes/files/routes.gen.ts');
-  const { default: pluginsRouter } = await import('../../src/routes/plugins/routes.gen.ts');
+  const { default: filesRoutes } = await import('@/routes/files/routes.gen.ts');
+  const { default: pluginsRouter } = await import('@/routes/plugins/routes.gen.ts');
 
   combined = new Elysia().use(filesRoutes);
   pluginsOnly = new Elysia().use(pluginsRouter);

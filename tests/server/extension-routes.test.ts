@@ -1,10 +1,10 @@
 // Route clusters as extensions (design phase 6): forum, feed and schedule are mounted by the registry.
 // Switched off, their paths answer 404 like any unknown path; the rest of the API is untouched.
 import { afterEach, expect, test } from 'bun:test';
-import { BUILTIN_EXTENSIONS, setExtensionsForTests } from '../../src/extensions/index.ts';
-import { createExtensionRegistry } from '../../src/extensions/registry.ts';
-import { EXTENSION_ROUTES } from '../../src/extensions/routes.ts';
-import { createApp } from '../../src/server.ts';
+import { BUILTIN_EXTENSIONS, setExtensionsForTests } from '@/extensions/index.ts';
+import { createExtensionRegistry } from '@/extensions/registry.ts';
+import { EXTENSION_ROUTES } from '@/extensions/routes.ts';
+import { createApp } from '@/server.ts';
 
 const runtime = () => ({ pluginCount: 0, routes: [], mcpTools: [], menu: [], cliSubcommands: [], servers: [],
   callMcpTool: async () => ({}), pluginStatuses: () => [], pluginRegistry: () => [],

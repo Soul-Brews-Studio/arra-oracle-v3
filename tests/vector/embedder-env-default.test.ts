@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveEmbeddingProviderSelection, resolveEmbeddingProviderType } from '../../src/vector/embedder-config.ts';
+import { resolveEmbeddingProviderSelection, resolveEmbeddingProviderType } from '@/vector/embedder-config.ts';
 import { clearVectorEnv } from './helpers.ts';
 
 test('embedder resolver auto-selects ollama when no env or config selects a backend', () => {

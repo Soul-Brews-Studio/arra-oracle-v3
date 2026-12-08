@@ -1,5 +1,5 @@
 import { route } from '../route.ts';
-import { listThreads, getMessages } from '../../forum/handler.ts';
+import { listThreads, getMessages } from '@/forum/handler.ts';
 import { parsePagination, parseThreadStatus, threadsQuery } from './model.ts';
 
 export default route('GET /api/threads', (app, path) => app.get(path, ({ query, set }) => {

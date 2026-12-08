@@ -1,7 +1,7 @@
 
 import { createTenantTrace } from './tenant-scope.ts';
 import { traceCreateBody } from './model.ts';
-import type { CreateTraceInput } from '../../trace/types.ts';
+import type { CreateTraceInput } from '@/trace/types.ts';
 import { route } from '../route.ts';
 
 export default route('POST /api/traces', (app, path) => app.post(path, ({ body, set }) => {

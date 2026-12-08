@@ -5,7 +5,7 @@
  * oracle_documents.superseded_by directly, not this table.
  */
 
-import { db, supersedeLog } from '../../db/index.ts';
+import { db, supersedeLog } from '@/db/index.ts';
 import { SupersedeBody, cleanString } from './model.ts';
 import { route } from '../route.ts';
 

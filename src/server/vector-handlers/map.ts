@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { db, oracleDocuments } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 type MapDoc = {
   id: string;

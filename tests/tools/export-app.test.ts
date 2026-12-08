@@ -10,9 +10,9 @@ const defaultDbPath = join(root, 'oracle.db');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = defaultDbPath;
 
-const dbModule = await import('../../src/db/index.ts');
-const appModule = await import('../../tools/export-app/index.ts');
-const exporterModule = await import('../../tools/export-app/exporter.ts');
+const dbModule = await import('@/db/index.ts');
+const appModule = await import('@tools/export-app/index.ts');
+const exporterModule = await import('@tools/export-app/exporter.ts');
 
 const { createDatabase, oracleDocuments, oracleMemories, resetDefaultDatabaseForTests } = dbModule;
 const { parseArgs, runExportApp } = appModule;

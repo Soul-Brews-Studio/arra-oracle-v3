@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../../src/vector/adapter.ts';
-import { withEmbedderIdentityGuard } from '../../src/vector/embedder-identity.ts';
+import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '@/vector/adapter.ts';
+import { withEmbedderIdentityGuard } from '@/vector/embedder-identity.ts';
 import { tempDir } from './helpers.ts';
 
 function memoryAdapter(): VectorStoreAdapter & { deleted: boolean } {

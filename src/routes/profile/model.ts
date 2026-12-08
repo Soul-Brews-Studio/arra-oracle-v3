@@ -1,7 +1,7 @@
 // Oracle profile schemas and helpers shared by the two profile routes.
 import { t } from 'elysia';
-import { listOracleProfiles } from '../../oracles/registry.ts';
-import type { OracleProfile } from '../../oracles/model.ts';
+import { listOracleProfiles } from '@/oracles/registry.ts';
+import type { OracleProfile } from '@/oracles/model.ts';
 
 function oracleCapabilitySchema() {
   return t.Object({

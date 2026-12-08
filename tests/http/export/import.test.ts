@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import exportImportRoute from '../../../src/routes/export/import.ts';
-import type { VectorDocument } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import exportImportRoute from '@/routes/export/import.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 function createStore() {
   const batches: VectorDocument[][] = [];

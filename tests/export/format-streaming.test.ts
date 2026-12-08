@@ -4,7 +4,7 @@ import {
   exportFormatInfo,
   getExportFormat,
   type EmbeddingDump,
-} from '../../src/vector/export-formats.ts';
+} from '@/vector/export-formats.ts';
 
 const decoder = new TextDecoder();
 

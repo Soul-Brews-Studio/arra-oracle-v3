@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { getDetectedEmbeddingProviders } from '../../vector/provider-detection.ts';
+import { getDetectedEmbeddingProviders } from '@/vector/provider-detection.ts';
 import {
   estimateEmbeddingCost,
   estimateEmbeddingCosts,
@@ -7,8 +7,8 @@ import {
   isCostProvider,
   recommendEmbeddingModel,
   type CostProvider,
-} from '../../vector/cost-estimation.ts';
-import { getEmbeddingModels, createVectorStoreForModel, type EmbeddingModelConfig } from '../../vector/factory.ts';
+} from '@/vector/cost-estimation.ts';
+import { getEmbeddingModels, createVectorStoreForModel, type EmbeddingModelConfig } from '@/vector/factory.ts';
 import { route } from '../route.ts';
 
 export interface VectorCostEndpointOptions {

@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { db, tenants } from '../../db/index.ts';
+import { db, tenants } from '@/db/index.ts';
 import { route } from '../route.ts';
 import { normalizeTenantId } from './model.ts';
 

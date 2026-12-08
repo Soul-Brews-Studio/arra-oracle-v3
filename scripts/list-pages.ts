@@ -13,7 +13,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import menu from '../src/menu/frontend.ts';
+import menu from '@/menu/frontend.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const APP = join(ROOT, 'frontend', 'src', 'App.tsx');

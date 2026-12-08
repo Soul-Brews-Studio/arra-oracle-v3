@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseArgs, runExportApp, validateCliOptions } from '../../../tools/export-app/index.ts';
+import { parseArgs, runExportApp, validateCliOptions } from '@tools/export-app/index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'arra-export-output-safety-'));
 const dbPath = join(root, 'oracle.db');

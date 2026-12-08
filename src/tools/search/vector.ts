@@ -1,6 +1,6 @@
-import { ensureVectorStoreConnected } from '../../vector/factory.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
+import { ensureVectorStoreConnected } from '@/vector/factory.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
 import type { VectorResult } from './types.ts';

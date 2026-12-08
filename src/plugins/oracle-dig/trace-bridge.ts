@@ -1,7 +1,7 @@
-import { handleTrace, handleTraceList } from '../../tools/trace.ts';
-import type { ToolResponse } from '../../tools/types.ts';
-import type { CreateTraceInput, FoundFile, FoundIssue, ListTracesInput } from '../../trace/types.ts';
-import type { oracleFindingEvidence } from '../../db/oracle-dig-schema.ts';
+import { handleTrace, handleTraceList } from '@/tools/trace.ts';
+import type { ToolResponse } from '@/tools/types.ts';
+import type { CreateTraceInput, FoundFile, FoundIssue, ListTracesInput } from '@/trace/types.ts';
+import type { oracleFindingEvidence } from '@/db/oracle-dig-schema.ts';
 
 export type OracleFindingEvidenceInsert = typeof oracleFindingEvidence.$inferInsert;
 

@@ -1,7 +1,7 @@
 /** What the /api/vector/collections routes share: schemas and config persistence. */
 import { t } from 'elysia';
-import { reloadCachedVectorStores } from '../../vector/factory.ts';
-import { configToModels, type VectorServerConfig } from '../../vector/config.ts';
+import { reloadCachedVectorStores } from '@/vector/factory.ts';
+import { configToModels, type VectorServerConfig } from '@/vector/config.ts';
 import {
   atomicWriteVectorConfig,
   resolveCollection,

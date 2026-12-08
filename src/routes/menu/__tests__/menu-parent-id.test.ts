@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { readApiMenuItemsFromDb } from '../menu.ts';
-import { db, menuItems } from '../../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 
 describe('readApiMenuItemsFromDb — id + parentId', () => {
   it('exposes id and parentId as strings so buildNavSet can attach children', () => {

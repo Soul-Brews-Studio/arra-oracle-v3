@@ -1,9 +1,9 @@
 import { t } from 'elysia';
 import { statfsSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DB_PATH, ORACLE_DATA_DIR } from '../../config.ts';
-import { sqlite } from '../../db/index.ts';
-import { readVectorBackendHealth } from '../../vector/health.ts';
+import { DB_PATH, ORACLE_DATA_DIR } from '@/config.ts';
+import { sqlite } from '@/db/index.ts';
+import { readVectorBackendHealth } from '@/vector/health.ts';
 import type { HealthEndpointOptions } from './health.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { route } from '../route.ts';

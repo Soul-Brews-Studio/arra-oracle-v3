@@ -14,10 +14,10 @@ process.env.ORACLE_DB_PATH = path.join(tmpRoot, 'data', 'oracle.db');
 process.env.ORACLE_REPO_ROOT = tmpRoot;
 delete process.env.ORACLE_VECTOR_ENABLED;
 
-const dbModule = await import('../../db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { sqlite, closeDb, resetDefaultDatabaseForTests } = dbModule;
-const { generateDefaultConfig, writeVectorConfig } = await import('../../vector/config.ts');
+const { generateDefaultConfig, writeVectorConfig } = await import('@/vector/config.ts');
 const { handleSearch } = await import('../handlers.ts');
 
 sqlite.exec(`

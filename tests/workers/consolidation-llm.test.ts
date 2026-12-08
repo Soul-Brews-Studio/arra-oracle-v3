@@ -8,9 +8,9 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const root = mkdtempSync(join(tmpdir(), 'arra-consolidation-llm-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const dbModule = await import('../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 const { createDatabase, oracleDocuments, resetDefaultDatabaseForTests } = dbModule;
-const { createConsolidationWorker, runConsolidationWorker } = await import('../../src/workers/consolidation.ts');
+const { createConsolidationWorker, runConsolidationWorker } = await import('@/workers/consolidation.ts');
 
 type Connection = ReturnType<typeof createDatabase>;
 type LlmResult = Awaited<ReturnType<typeof runConsolidationWorker>> & {

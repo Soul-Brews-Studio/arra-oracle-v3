@@ -6,12 +6,12 @@
  * 206 chunks that contain it; after segmentation it is found, and nobody sees the inserted spaces.
  */
 import { expect, test } from 'bun:test';
-import { createDatabase } from '../../db/index.ts';
-import { storeDocuments } from '../../indexer/storage.ts';
-import { searchFts } from '../../tools/search/fts.ts';
-import { sanitizeFtsQuery } from '../../tools/search/helpers.ts';
-import type { ToolContext } from '../../tools/types.ts';
-import type { OracleDocument } from '../../types.ts';
+import { createDatabase } from '@/db/index.ts';
+import { storeDocuments } from '@/indexer/storage.ts';
+import { searchFts } from '@/tools/search/fts.ts';
+import { sanitizeFtsQuery } from '@/tools/search/helpers.ts';
+import type { ToolContext } from '@/tools/types.ts';
+import type { OracleDocument } from '@/types.ts';
 import { FTS_BY_ID, FTS_CONTENT_BY_ID, ftsContentIn } from '../fts-lookup.ts';
 
 const THAI = 'ฉันชอบภาษาไทยและการเขียนโปรแกรมนักบัญชียิ้มเสมอ';

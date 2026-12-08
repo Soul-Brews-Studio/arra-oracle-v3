@@ -13,11 +13,11 @@ const saved = { data: process.env.ORACLE_DATA_DIR, db: process.env.ORACLE_DB_PAT
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 
-const dbModule = await import('../../../src/db/index.ts');
-const { activityLog } = await import('../../../src/db/logistics-schema.ts');
-const { exportSizeQuery } = await import('../../../src/routes/export/stats.ts');
-const { measureExportSize } = await import('../../../src/db/export-size.ts');
-const { introspectDrizzleTables } = await import('../../../src/cli/commands/backup.ts');
+const dbModule = await import('@/db/index.ts');
+const { activityLog } = await import('@/db/logistics-schema.ts');
+const { exportSizeQuery } = await import('@/routes/export/stats.ts');
+const { measureExportSize } = await import('@/db/export-size.ts');
+const { introspectDrizzleTables } = await import('@/cli/commands/backup.ts');
 const connection = dbModule.createDatabase(join(root, 'oracle.db'));
 
 afterAll(() => {

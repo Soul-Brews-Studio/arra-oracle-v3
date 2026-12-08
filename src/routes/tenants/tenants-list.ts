@@ -1,4 +1,4 @@
-import { db, tenants } from '../../db/index.ts';
+import { db, tenants } from '@/db/index.ts';
 import { route } from '../route.ts';
 import { ensureDefaultTenant } from './model.ts';
 

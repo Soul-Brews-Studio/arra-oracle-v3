@@ -11,11 +11,11 @@ mkdirSync(root, { recursive: true });
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { default: traceLinkRoute } = await import('../../../src/routes/traces/link.ts');
-const { default: traceUnlinkRoute } = await import('../../../src/routes/traces/unlink.ts');
-const { default: tracesApi } = await import('../../../src/routes/traces/routes.gen.ts');
+const { default: traceLinkRoute } = await import('@/routes/traces/link.ts');
+const { default: traceUnlinkRoute } = await import('@/routes/traces/unlink.ts');
+const { default: tracesApi } = await import('@/routes/traces/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const traceA = `trace-a-${stamp}`;

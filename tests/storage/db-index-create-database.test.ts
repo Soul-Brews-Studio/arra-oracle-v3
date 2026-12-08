@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { settings } from '../../src/db/schema.ts';
-import { createDatabase } from '../../src/db/index.ts';
+import { settings } from '@/db/schema.ts';
+import { createDatabase } from '@/db/index.ts';
 
 let tempDir = '';
 

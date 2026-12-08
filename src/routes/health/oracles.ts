@@ -1,6 +1,6 @@
 import { t } from 'elysia';
-import { oracleActivity } from '../../db/cached-inventory.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { oracleActivity } from '@/db/cached-inventory.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { route } from '../route.ts';
 

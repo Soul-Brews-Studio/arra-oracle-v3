@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
@@ -13,10 +13,10 @@ const outputRoot = join(root, 'exports');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbModule = await import('../../../src/db/index.ts');
-const { runExportEngine } = await import('../../../src/routes/export/core.ts');
-const { default: collectionsListRoute } = await import('../../../src/routes/export/collections-list.ts');
-const { default: documentsGetRoute } = await import('../../../src/routes/export/documents-get.ts');
+const dbModule = await import('@/db/index.ts');
+const { runExportEngine } = await import('@/routes/export/core.ts');
+const { default: collectionsListRoute } = await import('@/routes/export/collections-list.ts');
+const { default: documentsGetRoute } = await import('@/routes/export/documents-get.ts');
 
 const { createDatabase, oracleDocuments, resetDefaultDatabaseForTests } = dbModule;
 const connection = createDatabase(dbPath);

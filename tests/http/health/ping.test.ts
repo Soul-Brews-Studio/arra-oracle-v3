@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import pingRoute from '../../../src/routes/health/ping.ts';
+import pingRoute from '@/routes/health/ping.ts';
 
 // The header chip pings this every few seconds, so it must answer without work (it used to ping /api/stats).
 test('GET /api/ping answers ok without touching the database', async () => {

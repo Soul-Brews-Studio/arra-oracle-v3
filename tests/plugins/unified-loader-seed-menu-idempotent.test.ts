@@ -21,8 +21,8 @@ afterAll(() => {
 test("the same plugin menu seeded again writes no row; a change still lands; a person's edit is kept", async () => {
   process.env.ORACLE_DATA_DIR = tmp;
   process.env.ORACLE_DB_PATH = join(tmp, "oracle.db");
-  const { seedUnifiedPluginMenuItems: seed } = await import("../../src/plugins/unified-loader.ts");
-  const dbModule = await import("../../src/db/index.ts");
+  const { seedUnifiedPluginMenuItems: seed } = await import("@/plugins/unified-loader.ts");
+  const dbModule = await import("@/db/index.ts");
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   cleanup = () => { dbModule.closeDb(); dbModule.resetDefaultDatabaseForTests(":memory:"); };
   const { db, menuItems, sqlite } = dbModule;

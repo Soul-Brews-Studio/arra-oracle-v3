@@ -2,9 +2,9 @@
 // behaviour (tenant before auth, etag after compress, the error formatter last), so the order is pinned here:
 // a change to it must change this file too.
 import { expect, test } from 'bun:test';
-import { MIDDLEWARE } from '../../src/middleware/switches.ts';
-import { chainGaps, wrapFetchChain } from '../../src/middleware/chain.ts';
-import { createApp } from '../../src/server.ts';
+import { MIDDLEWARE } from '@/middleware/switches.ts';
+import { chainGaps, wrapFetchChain } from '@/middleware/chain.ts';
+import { createApp } from '@/server.ts';
 
 const runtime = () => ({ pluginCount: 0, routes: [], mcpTools: [], menu: [], cliSubcommands: [], servers: [],
   callMcpTool: async () => ({}), pluginStatuses: () => [], pluginRegistry: () => [],

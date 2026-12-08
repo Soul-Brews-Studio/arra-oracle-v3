@@ -4,9 +4,9 @@
 
 import { and, eq } from 'drizzle-orm';
 import { t } from 'elysia';
-import { db, oracleDocuments } from '../../db/index.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
-import type { OracleSupersededInput } from '../../tools/types.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
+import type { OracleSupersededInput } from '@/tools/types.ts';
 
 export const SupersedeQuery = t.Object({
   project: t.Optional(t.String()),

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { proxyToolCall } from '../../src/mcp/http-proxy.ts';
+import { proxyToolCall } from '@/mcp/http-proxy.ts';
 
 test('HTTP proxy sends JSON bodies for write tools', async () => {
   const server = Bun.serve({ port: 0, fetch: async (request) => Response.json({ method: request.method, body: await request.json() }) });

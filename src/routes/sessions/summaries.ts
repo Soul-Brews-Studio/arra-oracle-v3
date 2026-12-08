@@ -21,8 +21,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
-import { REPO_ROOT } from '../../config.ts';
-import { db, oracleDocuments } from '../../db/index.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
 
 /** Same resolution as `./store.ts:15` — the writer and the reader must agree on the root. */
 function repoRoot(): string {

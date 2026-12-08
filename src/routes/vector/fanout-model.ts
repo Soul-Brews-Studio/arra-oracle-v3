@@ -1,11 +1,11 @@
 /** What the /api/vector/fanout routes share: the query cache, config and backend resolution. */
-import { sqlite } from '../../db/index.ts';
-import { attachSupersedeStatus, supersedeWarnings } from '../../search/supersede-status.ts';
-import type { EmbeddingModelConfig } from '../../vector/factory.ts';
-import type { FanoutStrategy } from '../../vector/fanout-query.ts';
-import { loadVectorConfig } from '../../vector/config.ts';
-import { QueryCache } from '../../vector/query-cache.ts';
-import type { VectorStoreAdapter } from '../../vector/types.ts';
+import { sqlite } from '@/db/index.ts';
+import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { FanoutStrategy } from '@/vector/fanout-query.ts';
+import { loadVectorConfig } from '@/vector/config.ts';
+import { QueryCache } from '@/vector/query-cache.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 export const fanoutCache = new QueryCache<unknown>();
 

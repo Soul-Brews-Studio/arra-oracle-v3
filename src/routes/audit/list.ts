@@ -4,8 +4,8 @@
  * Studio's Audit page (Settings > Audit log) reads it.
  */
 import { t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { readAuditPage } from '../../storage/audit-read.ts';
+import { sqlite } from '@/db/index.ts';
+import { readAuditPage } from '@/storage/audit-read.ts';
 import { route } from '../route.ts';
 
 const int = (v: unknown) => { const n = Number(v); return Number.isSafeInteger(n) && n > 0 ? n : undefined; };

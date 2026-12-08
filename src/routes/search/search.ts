@@ -2,20 +2,20 @@
  * GET /api/search — hybrid/FTS/vector search with input sanitization.
  */
 
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
-import { filterResultsAsOf, parseAsOf } from '../../search/bitemporal.ts';
-import { compactSearchResults, parseSearchRetrievalMode } from '../../search/compact-summary.ts';
-import { rerankByEntityLinks } from '../../search/entity-ranking.ts';
-import { attachSupersedeStatus, supersedeWarnings } from '../../search/supersede-status.ts';
-import { handleSearch } from '../../server/handlers.ts';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
+import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
+import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact-summary.ts';
+import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
+import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
+import { handleSearch } from '@/server/handlers.ts';
 import { asOfResponse } from './asof.ts';
 import { SearchQuery } from './model.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
 import { parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
 import { handleTenantSearch } from './tenant-search.ts';
-import { filterBySpace, parseSpace, type Space } from '../../arra/space.ts';
+import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/search', (app, path) => app.get(path,

@@ -1,6 +1,6 @@
 /** GET /api/vector/export/progress: SSE stream of vector export progress. */
 import { t } from 'elysia';
-import { getVectorStoreByModel } from '../../vector/factory.ts';
+import { getVectorStoreByModel } from '@/vector/factory.ts';
 import { route } from '../route.ts';
 import { progressStream, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
 

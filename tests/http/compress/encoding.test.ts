@@ -7,7 +7,7 @@ import {
   compressBytes,
   createCompressMiddleware,
   responseBodyBytes,
-} from '../../../src/middleware/compress.ts';
+} from '@/middleware/compress.ts';
 
 const LARGE = 'x'.repeat(MIN_COMPRESSIBLE_BYTES + 1);
 const SMALL = 'x'.repeat(MIN_COMPRESSIBLE_BYTES);

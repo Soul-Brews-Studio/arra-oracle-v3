@@ -9,8 +9,8 @@ const originalDbPath = process.env.ORACLE_DB_PATH;
 process.env.ORACLE_DATA_DIR = tmp;
 process.env.ORACLE_DB_PATH = path.join(tmp, 'oracle.db');
 
-const { createApp } = await import('../../server.ts');
-const { loadUnifiedPlugins } = await import('../../plugins/unified-loader.ts');
+const { createApp } = await import('@/server.ts');
+const { loadUnifiedPlugins } = await import('@/plugins/unified-loader.ts');
 
 describe('server app factory', () => {
   test('importing server.ts has no runnable server side effects', () => {

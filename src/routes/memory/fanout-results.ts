@@ -1,5 +1,5 @@
-import type { SearchResult } from '../../server/types.ts';
-import type { VectorQueryResult } from '../../vector/types.ts';
+import type { SearchResult } from '@/server/types.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 import { safeVectorDistance, scoreFromVectorDistance } from './fanout-score.ts';
 
 export type FanoutSearchResult = SearchResult & {

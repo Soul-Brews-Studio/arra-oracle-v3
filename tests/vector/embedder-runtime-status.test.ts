@@ -3,7 +3,7 @@ import {
   clearEmbedderRuntimeStatusForTests,
   formatEmbedderDegradedWarning,
   probeConfiguredEmbedder,
-} from '../../src/vector/embedder-config.ts';
+} from '@/vector/embedder-config.ts';
 import { clearVectorEnv } from './helpers.ts';
 
 test('boot probe reports unset auto embedder as degraded FTS5-only without network', async () => {

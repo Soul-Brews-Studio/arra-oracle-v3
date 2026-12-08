@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { detectLegacyDataDir, formatLegacyDataDirWarning } from '../../src/config/legacy-datadir.ts';
+import { detectLegacyDataDir, formatLegacyDataDirWarning } from '@/config/legacy-datadir.ts';
 
 // #3041: ~/.oracle holds the memory, ~/.arra-oracle-v2 is a fresh empty dir -> must be said out loud.
 function home(legacyBytes: number, newBytes: number) {

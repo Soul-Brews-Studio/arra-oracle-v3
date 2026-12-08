@@ -4,7 +4,7 @@ import { Elysia } from 'elysia';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createSpaMiddleware } from '../../../src/middleware/spa.ts';
+import { createSpaMiddleware } from '@/middleware/spa.ts';
 
 let app: Elysia;
 let distDir: string;

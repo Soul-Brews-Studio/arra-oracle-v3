@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
-import { FallbackEmbeddings } from '../../src/vector/embeddings.ts';
-import type { EmbeddingProvider } from '../../src/vector/types.ts';
+import { FallbackEmbeddings } from '@/vector/embeddings.ts';
+import type { EmbeddingProvider } from '@/vector/types.ts';
 
 function provider(name: string, result: number[][] | Error): EmbeddingProvider {
   return {

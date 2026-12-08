@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { createOracleV2Client } from '../../lib/oracle-v2-client.ts';
+import { createOracleV2Client } from '@/lib/oracle-v2-client.ts';
 import { route } from '../route.ts';
 import { oracleV2Url } from './history-artifact.ts';
 

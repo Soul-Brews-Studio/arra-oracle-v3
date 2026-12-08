@@ -1,8 +1,8 @@
 import { t } from 'elysia';
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
-import { db, menuItems } from '../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import { menuRowToItem } from './list-paginated.ts';
-import { menuVisibleWhere } from '../../menu/tenant.ts';
+import { menuVisibleWhere } from '@/menu/tenant.ts';
 import { route } from '../route.ts';
 
 function searchTerm(value: unknown): string {

@@ -8,9 +8,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase, type DatabaseConnection } from '../../db/index.ts';
-import type { VectorDocument, VectorStoreAdapter } from '../../vector/types.ts';
-import { buildLanceRows } from '../../vector/adapters/lancedb-rows.ts';
+import { createDatabase, type DatabaseConnection } from '@/db/index.ts';
+import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
+import { buildLanceRows } from '@/vector/adapters/lancedb-rows.ts';
 import { applyVectorIndexPlan, loadVectorIndexManifest, planVectorIndex, writeVectorIndexManifest } from '../vector-index-manifest.ts';
 import { verifyVectorIndex } from '../vector-index-verify.ts';
 

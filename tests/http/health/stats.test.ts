@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
-import statsRoute from '../../../src/routes/health/stats.ts';
-import { clearEmbedderRuntimeStatusForTests, setEmbedderRuntimeStatus } from '../../../src/vector/embedder-config.ts';
-import { db, getSetting, oracleDocuments, setSetting, settings } from '../../../src/db/index.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
+import statsRoute from '@/routes/health/stats.ts';
+import { clearEmbedderRuntimeStatusForTests, setEmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
+import { db, getSetting, oracleDocuments, setSetting, settings } from '@/db/index.ts';
 
 const savedTimeout = process.env.ORACLE_CHROMA_TIMEOUT;
 const docId = `stats-audit-${Date.now()}-${Math.random().toString(16).slice(2)}`;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { ToolResponse } from '../../../tools/types.ts';
+import type { ToolResponse } from '@/tools/types.ts';
 import { bridgeTraceToGithubEvidence, mapTraceGithubEvidence } from '../trace-bridge.ts';
 
 const toolJson = (value: unknown): ToolResponse => ({

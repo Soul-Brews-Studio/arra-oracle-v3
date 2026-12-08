@@ -1,4 +1,4 @@
-import { buildFtsMatchQuery } from '../../search/fts-query.ts';
+import { buildFtsMatchQuery } from '@/search/fts-query.ts';
 import type { CombinedSearchResult, FtsResult, PointerResult, SearchConfidence, SearchProvenance, VectorResult } from './types.ts';
 
 const FTS_TOKEN_LIMIT = 32;

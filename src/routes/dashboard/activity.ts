@@ -1,4 +1,4 @@
-import { handleDashboardActivity } from '../../server/dashboard.ts';
+import { handleDashboardActivity } from '@/server/dashboard.ts';
 import { ActivityQuery, normalizeActivityDays } from './model.ts';
 import { route } from '../route.ts';
 

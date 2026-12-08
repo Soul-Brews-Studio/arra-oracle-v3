@@ -17,7 +17,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { collectVaultExtraDocuments } from '../collect-vault-extras.ts';
-import type { IndexerConfig, OracleDocument } from '../../types.ts';
+import type { IndexerConfig, OracleDocument } from '@/types.ts';
 
 const NOTE = '# Handoff\n\nThe queue drained before the embedder came back.\n';
 

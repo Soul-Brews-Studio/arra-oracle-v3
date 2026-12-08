@@ -1,8 +1,8 @@
 // Extensions (design phase 2): switched off by name, off when a dependency is off, a throwing hook is
 // contained and marked failed, jobs start and stop through the registry, health parts merge one level deep.
 import { expect, test } from 'bun:test';
-import { defineExtension } from '../../src/extensions/define.ts';
-import { createExtensionRegistry, logExtensions, mergeSections } from '../../src/extensions/registry.ts';
+import { defineExtension } from '@/extensions/define.ts';
+import { createExtensionRegistry, logExtensions, mergeSections } from '@/extensions/registry.ts';
 
 const quiet = { warn: () => {} };
 const part = (name: string, section: Record<string, unknown>, depends?: string[]) =>

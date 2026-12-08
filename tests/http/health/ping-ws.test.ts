@@ -4,7 +4,7 @@
  */
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import pingWs, { upgradePingSocket } from '../../../src/routes/health/ping-ws.ts';
+import pingWs, { upgradePingSocket } from '@/routes/health/ping-ws.ts';
 import { pingSocketUrl, createPingSocket } from '../../../frontend/src/api/ping-socket.ts';
 
 const app = new Elysia().use(pingWs).listen({ port: 0, hostname: '127.0.0.1' });

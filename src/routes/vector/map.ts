@@ -5,9 +5,9 @@
  * Falls back to local handleMap() when proxy is unavailable or unset.
  */
 
-import { handleMap } from '../../server/vector-handlers.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { resolveVectorUrl } from '../../config.ts';
+import { handleMap } from '@/server/vector-handlers.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { resolveVectorUrl } from '@/config.ts';
 import { route } from '../route.ts';
 
 const currentProxy = () => createVectorProxy(resolveVectorUrl());

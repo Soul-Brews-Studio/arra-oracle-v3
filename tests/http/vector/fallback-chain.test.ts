@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
-import { EmbeddingFallbackChain } from '../../../src/vector/fallback-chain.ts';
-import type { EmbeddingProvider, EmbedType } from '../../../src/vector/types.ts';
+import { EmbeddingFallbackChain } from '@/vector/fallback-chain.ts';
+import type { EmbeddingProvider, EmbedType } from '@/vector/types.ts';
 
 function provider(
   name: string,

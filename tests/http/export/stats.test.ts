@@ -11,11 +11,11 @@ const exportDir = join(root, 'export-app');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 const { Elysia } = await import('elysia');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
-const { default: exportStatsRoute, formatExportSize } = await import('../../../src/routes/export/stats.ts');
-const { default: exportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+const { default: exportStatsRoute, formatExportSize } = await import('@/routes/export/stats.ts');
+const { default: exportRoutes } = await import('@/routes/export/routes.gen.ts');
 
 const { createDatabase, oracleDocuments, supersedeLog, traceLog, resetDefaultDatabaseForTests } = dbModule;
 const connection = createDatabase(dbPath);

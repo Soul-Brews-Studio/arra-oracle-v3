@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveOracleApiBase } from '../../src/mcp/http-proxy.ts';
+import { resolveOracleApiBase } from '@/mcp/http-proxy.ts';
 
 test('HTTP proxy base resolver skips blank higher-priority env vars', () => {
   const previous = snapshotApiEnv();

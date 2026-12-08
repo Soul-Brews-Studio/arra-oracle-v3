@@ -19,7 +19,7 @@ import {
   collectVaultExtraDocuments,
   type VaultExtraLimits,
 } from '../collect-vault-extras.ts';
-import type { IndexerConfig } from '../../types.ts';
+import type { IndexerConfig } from '@/types.ts';
 
 const roots: string[] = [];
 

@@ -35,8 +35,8 @@ beforeAll(async () => {
   ] }));
   process.env.ORACLE_DATA_DIR = dir;
   process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
-  ({ arraRoutes: arra } = await import('../../routes/arra/index.ts'));
-  ({ hubRoutes: door } = await import('../../routes/hub/index.ts'));
+  ({ arraRoutes: arra } = await import('@/routes/arra/index.ts'));
+  ({ hubRoutes: door } = await import('@/routes/hub/index.ts'));
   (await import('../door-log.ts')).resetDoorLog();
 }, 60_000);
 

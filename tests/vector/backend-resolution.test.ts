@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import {
   resolveEmbeddingProvider,
   resolveVectorBackend,
-} from '../../src/vector/backend-resolution.ts';
-import { generateDefaultConfig } from '../../src/vector/config.ts';
-import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../src/config/defaults.ts';
+} from '@/vector/backend-resolution.ts';
+import { generateDefaultConfig } from '@/vector/config.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 
 test('fresh installs resolve a local vector backend without provider prompt', () => {
   const cfg = generateDefaultConfig();

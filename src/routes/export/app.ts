@@ -1,9 +1,9 @@
 // The export app (Studio's export page): formats, table reads and the graph, shared by the app-*.ts routes.
 import { count, getTableName } from 'drizzle-orm';
-import { db as defaultDb, type DatabaseConnection } from '../../db/index.ts';
-import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
+import { db as defaultDb, type DatabaseConnection } from '@/db/index.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
 import { tenantWhereFor } from './tenant.ts';
-import { isMissingTableError } from '../../db/errors.ts';
+import { isMissingTableError } from '@/db/errors.ts';
 export type ExportRecord = Record<string, unknown>;
 type BaseExportFormat = 'json' | 'csv' | 'markdown';
 export type ExportFormat = BaseExportFormat | 'jsonl';

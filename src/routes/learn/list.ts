@@ -1,7 +1,7 @@
 import { and, count, desc, eq, isNull, type SQL } from 'drizzle-orm';
-import { db, oracleDocuments, sqlite } from '../../db/index.ts';
-import { ftsContentIn } from '../../search/fts-lookup.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
+import { ftsContentIn } from '@/search/fts-lookup.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 type LearnDoc = typeof oracleDocuments.$inferSelect;
 

@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
-import { db, searchLog } from '../../db/index.ts';
+import { db, searchLog } from '@/db/index.ts';
 import { logsQuery } from './model.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/logs', (app, path) => app.get(path,

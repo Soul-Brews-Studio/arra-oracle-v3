@@ -1,7 +1,7 @@
 import { asc } from 'drizzle-orm';
-import { db, menuItems } from '../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import { buildTree } from './admin-model.ts';
-import { menuVisibleWhere } from '../../menu/tenant.ts';
+import { menuVisibleWhere } from '@/menu/tenant.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/menu/tree', (app, path) => app.get(

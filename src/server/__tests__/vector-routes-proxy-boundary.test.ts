@@ -38,13 +38,13 @@ const remote = Bun.serve({
 
 process.env.VECTOR_URL = `http://127.0.0.1:${remote.port}`;
 
-const { default: mapRoute } = await import('../../routes/vector/map.ts');
-const { default: map3dRoute } = await import('../../routes/vector/map3d.ts');
-const { default: indexStart } = await import('../../routes/vector/index-start.ts');
-const { default: indexStatus } = await import('../../routes/vector/index-status.ts');
-const { default: indexStop } = await import('../../routes/vector/index-stop.ts');
-const { default: indexModels } = await import('../../routes/vector/index-models.ts');
-const { default: vectorModels } = await import('../../routes/vector/models.ts');
+const { default: mapRoute } = await import('@/routes/vector/map.ts');
+const { default: map3dRoute } = await import('@/routes/vector/map3d.ts');
+const { default: indexStart } = await import('@/routes/vector/index-start.ts');
+const { default: indexStatus } = await import('@/routes/vector/index-status.ts');
+const { default: indexStop } = await import('@/routes/vector/index-stop.ts');
+const { default: indexModels } = await import('@/routes/vector/index-models.ts');
+const { default: vectorModels } = await import('@/routes/vector/models.ts');
 
 const app = new Elysia()
   .use(mapRoute)

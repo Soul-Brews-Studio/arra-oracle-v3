@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
-import { filterResultsAsOf } from '../../../src/search/bitemporal.ts';
-import { attachSupersedeStatus } from '../../../src/search/supersede-status.ts';
+import { filterResultsAsOf } from '@/search/bitemporal.ts';
+import { attachSupersedeStatus } from '@/search/supersede-status.ts';
 
 function memoryDb() {
   const sqlite = new Database(':memory:');

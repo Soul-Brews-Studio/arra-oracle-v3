@@ -1,7 +1,7 @@
 import { t } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { db, menuItems } from '../../db/index.ts';
-import { menuOwnedWhere } from '../../menu/tenant.ts';
+import { db, menuItems } from '@/db/index.ts';
+import { menuOwnedWhere } from '@/menu/tenant.ts';
 import { parseMenuIdParam } from './ids.ts';
 import { route } from '../route.ts';
 

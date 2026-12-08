@@ -3,10 +3,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
-import { createRoutes as createMcpRoutes } from '../../../src/routes/mcp/routes.gen.ts';
-import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
+import { createRoutes as createMcpRoutes } from '@/routes/mcp/routes.gen.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-plugin-toggle-runtime-'));
 const previousDirs = process.env.ARRA_PLUGIN_DIRS;

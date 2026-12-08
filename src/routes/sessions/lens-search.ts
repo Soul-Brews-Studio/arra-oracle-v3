@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { searchBeats } from '../../sessions/query.ts';
+import { searchBeats } from '@/sessions/query.ts';
 import { route } from '../route.ts';
 import { asBool, asNum, TZ_NOTE, UNAVAILABLE } from './model.ts';
 

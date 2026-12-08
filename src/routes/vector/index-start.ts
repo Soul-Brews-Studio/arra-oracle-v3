@@ -1,6 +1,6 @@
 /** POST /api/vector/index/start: trigger a vector reindex for one or all models. */
 import { t } from 'elysia';
-import { getEmbeddingModels, getVectorStoreConfigByModel } from '../../vector/factory.ts';
+import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { route } from '../route.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { indexer, runIndexJob, type StartBody } from './indexer-job.ts';

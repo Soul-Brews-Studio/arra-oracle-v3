@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, like, lte, or, type SQL } from 'drizzle-orm';
-import { db, schedule } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { parseDate } from '../../tools/schedule.ts';
+import { db, schedule } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { parseDate } from '@/tools/schedule.ts';
 import { listQuery } from './model.ts';
 import { route } from '../route.ts';
 

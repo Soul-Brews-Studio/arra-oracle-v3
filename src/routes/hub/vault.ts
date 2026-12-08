@@ -1,6 +1,6 @@
 /** GET /api/federation/vault: the hub vault's markdown + commit, for arra sync (node token). */
-import { headSha } from '../../arra/git.ts';
-import { readVaultFiles } from '../../arra/vault-index.ts';
+import { headSha } from '@/arra/git.ts';
+import { readVaultFiles } from '@/arra/vault-index.ts';
 import { route } from '../route.ts';
 import { hubVault, nodeOr401 } from './model.ts';
 

@@ -18,7 +18,7 @@ afterAll(() => {
 });
 
 test('entries newest first with verbs, tables and counts; who narrows; next pages back; bad params are ignored', async () => {
-  const dbModule = await import('../../../src/db/index.ts');
+  const dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   cleanup = () => { dbModule.closeDb(); dbModule.resetDefaultDatabaseForTests(':memory:'); };
   const add = dbModule.sqlite.prepare('INSERT INTO audit_log (who, what, "when", request_id) VALUES (?, ?, ?, ?)');
@@ -26,7 +26,7 @@ test('entries newest first with verbs, tables and counts; who narrows; next page
   add.run('mcp', 'update "menu_items" set "label" = ? where "id" = ?', 2, 'b');
   add.run('mcp', 'update "menu_items" set "label" = ? where "id" = ?', 3, 'b');
   add.run('http', 'insert into "search_log" ("query") values (?)', 4, 'c');
-  const { default: routes } = await import('../../../src/routes/audit/routes.gen.ts');
+  const { default: routes } = await import('@/routes/audit/routes.gen.ts');
   const app = new Elysia().use(routes);
   const get = async (q = '') => (await app.handle(new Request(`http://local/api/audit${q}`))).json() as Promise<any>;
 

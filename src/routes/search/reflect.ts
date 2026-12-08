@@ -2,10 +2,10 @@
  * GET /api/reflect — oracle's current self-reflection.
  */
 
-import { isDbLockError, sqlite } from '../../db/index.ts';
-import { parseConcepts } from '../../search/query.ts';
+import { isDbLockError, sqlite } from '@/db/index.ts';
+import { parseConcepts } from '@/search/query.ts';
 import { handleTenantReflect } from './tenant-search.ts';
-import { FTS_CONTENT_BY_ID } from '../../search/fts-lookup.ts';
+import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { route } from '../route.ts';
 
 type ReflectRow = { id: string; type: string; source_file: string; concepts: string | null; content: string | null };

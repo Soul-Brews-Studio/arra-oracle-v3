@@ -1,7 +1,7 @@
 /** PUT /api/federation/snapshots/:file: upload one snapshot from a joined node (node token). */
 import fs from 'fs';
 import path from 'path';
-import { snapshotDir } from '../../arra/snapshot.ts';
+import { snapshotDir } from '@/arra/snapshot.ts';
 import { failed } from '../arra/guard.ts';
 import { route } from '../route.ts';
 import { nodeOr401, SNAPSHOT_FILE } from './model.ts';

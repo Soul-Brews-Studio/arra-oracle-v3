@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 type MigrateOptions = { dryRun: boolean; symlink?: boolean; tenantId?: string };
 interface MigrateResult {
@@ -26,8 +26,8 @@ let projectMatchesTenant: (project: string, tenantId: string) => boolean;
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  ({ default: vaultSyncRoute } = await import('../../../src/routes/vault/sync.ts') as unknown as { default: VaultSyncRoute });
-  ({ projectMatchesTenant } = await import('../../../src/vault/migrate.ts'));
+  ({ default: vaultSyncRoute } = await import('@/routes/vault/sync.ts') as unknown as { default: VaultSyncRoute });
+  ({ projectMatchesTenant } = await import('@/vault/migrate.ts'));
 });
 
 const emptyMigrate: MigrateResult = {

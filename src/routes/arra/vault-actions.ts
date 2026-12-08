@@ -3,13 +3,13 @@
  */
 
 import { t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { readConfig, readHubs } from '../../arra/state.ts';
-import { listSnapshots } from '../../arra/status.ts';
-import { applySnapshot, createSnapshot, pullSnapshotFromDir, pushSnapshotToDir, snapshotDir } from '../../arra/snapshot.ts';
-import { noteFrom, shareToVault, syncVault, type ShareInput } from '../../arra/vault.ts';
-import { vectorModels } from '../../arra/models.ts';
-import { pullSnapshotFromHub, pushSnapshotToHub, shareToHub, syncHub } from '../../arra/hub-client.ts';
+import { sqlite } from '@/db/index.ts';
+import { readConfig, readHubs } from '@/arra/state.ts';
+import { listSnapshots } from '@/arra/status.ts';
+import { applySnapshot, createSnapshot, pullSnapshotFromDir, pushSnapshotToDir, snapshotDir } from '@/arra/snapshot.ts';
+import { noteFrom, shareToVault, syncVault, type ShareInput } from '@/arra/vault.ts';
+import { vectorModels } from '@/arra/models.ts';
+import { pullSnapshotFromHub, pushSnapshotToHub, shareToHub, syncHub } from '@/arra/hub-client.ts';
 import { failed } from './guard.ts';
 
 export const ShareBody = t.Object({

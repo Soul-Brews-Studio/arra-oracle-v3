@@ -3,8 +3,8 @@ import { Elysia } from 'elysia';
 import {
   RESPONSE_TIME_HEADER,
   createCorrelationMiddleware,
-} from '../../../src/middleware/correlation.ts';
-import { createErrorMiddleware } from '../../../src/middleware/errors.ts';
+} from '@/middleware/correlation.ts';
+import { createErrorMiddleware } from '@/middleware/errors.ts';
 
 const RESPONSE_TIME_RE = /^\d+\.\dms$/;
 

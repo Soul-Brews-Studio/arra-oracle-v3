@@ -14,11 +14,11 @@ process.env.ORACLE_DATA_DIR = dataDir;
 process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
 process.env.ORACLE_REPO_ROOT = repoRoot;
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { db, oracleDocuments } = dbModule;
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { default: verifyRoutes } = await import('../../../src/routes/verify/routes.gen.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: verifyRoutes } = await import('@/routes/verify/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `verify-a-${stamp}`;

@@ -12,9 +12,9 @@ process.env.ORACLE_DATA_DIR = path.join(tmp, 'data');
 process.env.ORACLE_DB_PATH = path.join(tmp, 'data', 'oracle.db');
 delete process.env.ORACLE_VECTOR_ENABLED;
 
-const { createDatabase, closeDb, resetDefaultDatabaseForTests } = await import('../../db/index.ts');
+const { createDatabase, closeDb, resetDefaultDatabaseForTests } = await import('@/db/index.ts');
 resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { oracleDocuments } = await import('../../db/schema.ts');
+const { oracleDocuments } = await import('@/db/schema.ts');
 const { handleSearch } = await import('../search.ts');
 
 function parse(response: { content: Array<{ text: string }> }) {

@@ -7,7 +7,7 @@ import { describe, it, expect } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { toResponse } from '../admin-model.ts';
 import { readApiMenuItemsFromDb } from '../menu.ts';
-import { db, menuItems } from '../../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 
 type Row = Parameters<typeof toResponse>[0];
 

@@ -1,14 +1,14 @@
 import { getTableName } from 'drizzle-orm';
 import { t } from 'elysia';
-import { DB_PATH } from '../../config.ts';
+import { DB_PATH } from '@/config.ts';
 import {
   db as defaultDb,
   sqlite as defaultSqlite,
   storage as defaultStorage,
   type DatabaseConnection,
-} from '../../db/index.ts';
-import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
+} from '@/db/index.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 import { route } from '../route.ts';
 
 type ConnectionLike = Pick<DatabaseConnection, 'db' | 'sqlite'> & Partial<Pick<DatabaseConnection, 'storage'>>;

@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import { mkdtempSync, readdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedHealthTimeout = process.env.ORACLE_VECTOR_HEALTH_TIMEOUT;
@@ -10,7 +10,7 @@ const root = mkdtempSync(join(tmpdir(), 'vector-config-api-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = '1500';
 
-const vectorConfig = await import('../../../src/vector/config.ts');
+const vectorConfig = await import('@/vector/config.ts');
 const { vectorConfigRoutes } = await import('./_clusters.ts');
 const vectorConfigApiRoutes = vectorConfigRoutes();
 

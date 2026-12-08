@@ -14,10 +14,10 @@
  * This file holds what the route files share; index.ts puts the private-address check in front of them.
  */
 
-import { authenticateNode, HubAuthError } from '../../arra/hub.ts';
-import { peerIp } from '../../arra/net.ts';
-import { recordKnock } from '../../arra/door-log.ts';
-import { readConfig } from '../../arra/state.ts';
+import { authenticateNode, HubAuthError } from '@/arra/hub.ts';
+import { peerIp } from '@/arra/net.ts';
+import { recordKnock } from '@/arra/door-log.ts';
+import { readConfig } from '@/arra/state.ts';
 import { bearerToken, denied } from '../arra/guard.ts';
 
 export const SNAPSHOT_FILE = /^lancedb-[a-z0-9.-]+-[0-9a-f]{7,40}\.tar\.zst$/;

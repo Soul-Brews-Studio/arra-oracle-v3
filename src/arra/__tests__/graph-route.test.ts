@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import { Elysia } from 'elysia';
 import { PEER_IP_HEADER } from '../net.ts';
-import { createResponseFormatMiddleware } from '../../middleware/response-format.ts';
+import { createResponseFormatMiddleware } from '@/middleware/response-format.ts';
 
 let routes: { handle(r: Request): Promise<Response> };
 
@@ -13,7 +13,7 @@ beforeAll(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-graph-route-'));
   process.env.ORACLE_DATA_DIR = dir;
   process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
-  ({ arraRoutes: routes } = await import('../../routes/arra/index.ts'));
+  ({ arraRoutes: routes } = await import('@/routes/arra/index.ts'));
 }, 60_000);
 
 const get = (url: string, ip = '127.0.0.1') => routes.handle(new Request(`http://local${url}`, { headers: { [PEER_IP_HEADER]: ip } }));

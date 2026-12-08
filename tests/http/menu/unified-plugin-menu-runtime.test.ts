@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { loadUnifiedPlugins } from '../../../src/plugins/unified-loader.ts';
-import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
-import { menuItemsFromUnifiedPlugins } from '../../../src/routes/menu/unified-plugin-menu.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
+import { menuItemsFromUnifiedPlugins } from '@/routes/menu/unified-plugin-menu.ts';
 import { deleteMenuPath, fetchMenuItems, writeUnifiedPlugin } from './unified-plugin-fixture.ts';
 
 const pluginPath = '/unified-runtime-demo';

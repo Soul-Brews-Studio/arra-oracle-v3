@@ -11,11 +11,11 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 process.env.ORACLE_REPO_ROOT = root;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { loadUnifiedPlugins } = await import('../../../src/plugins/unified-loader.ts');
-const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
-const { menuItemsFromUnifiedPlugins } = await import('../../../src/routes/menu/unified-plugin-menu.ts');
+const { loadUnifiedPlugins } = await import('@/plugins/unified-loader.ts');
+const { createRoutes: createMenuRoutes } = await import('@/routes/menu/routes.gen.ts');
+const { menuItemsFromUnifiedPlugins } = await import('@/routes/menu/unified-plugin-menu.ts');
 
 afterAll(() => {
   try { dbMod.closeDb(); } catch {}

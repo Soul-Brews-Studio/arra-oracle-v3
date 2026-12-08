@@ -7,17 +7,17 @@
  * self-calibrating — it needs no hardcoded key lists to rot.
  */
 import { Elysia } from 'elysia';
-import { createResponseFormatMiddleware } from '../../../src/middleware/response-format.ts';
-import deepHealthRoute from '../../../src/routes/health/deep.ts';
-import statsRoute from '../../../src/routes/health/stats.ts';
-import oraclesRoute from '../../../src/routes/health/oracles.ts';
-import thorRoute from '../../../src/routes/health/thor.ts';
-import profileRoutes from '../../../src/routes/profile/routes.gen.ts';
-import menuSourceRoute from '../../../src/routes/menu/source-get.ts';
-import menuReloadRoute from '../../../src/routes/menu/reload.ts';
-import menuCustomListRoute from '../../../src/routes/menu/custom-list.ts';
-import { createMetricsTracker } from '../../../src/routes/metrics/metrics.ts';
-import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
+import { createResponseFormatMiddleware } from '@/middleware/response-format.ts';
+import deepHealthRoute from '@/routes/health/deep.ts';
+import statsRoute from '@/routes/health/stats.ts';
+import oraclesRoute from '@/routes/health/oracles.ts';
+import thorRoute from '@/routes/health/thor.ts';
+import profileRoutes from '@/routes/profile/routes.gen.ts';
+import menuSourceRoute from '@/routes/menu/source-get.ts';
+import menuReloadRoute from '@/routes/menu/reload.ts';
+import menuCustomListRoute from '@/routes/menu/custom-list.ts';
+import { createMetricsTracker } from '@/routes/metrics/metrics.ts';
+import metricsRoute from '@/routes/metrics/metrics-get.ts';
 
 export type AppLike = { handle(request: Request): Response | Promise<Response> };
 

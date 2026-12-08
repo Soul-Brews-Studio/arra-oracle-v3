@@ -5,9 +5,9 @@
  * directly so frontends can poll the vector layer without the SQLite stats hit.
  */
 
-import { handleVectorStats } from '../../server/vector-handlers.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { VECTOR_URL } from '../../config.ts';
+import { handleVectorStats } from '@/server/vector-handlers.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { VECTOR_URL } from '@/config.ts';
 import { route } from '../route.ts';
 
 const proxy = createVectorProxy(VECTOR_URL);

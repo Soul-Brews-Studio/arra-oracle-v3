@@ -1,7 +1,7 @@
 // ORACLE_DISABLE_MIDDLEWARE turns optional middleware off by name; the ones that keep tenants apart, check keys,
 // cap bodies or format errors are refused; startup and /api/health say which are off and which could be.
 import { afterEach, expect, test } from 'bun:test';
-import { middlewareSwitches, mw, fetchLayer, logMiddlewareSwitches } from '../../src/middleware/switches.ts';
+import { middlewareSwitches, mw, fetchLayer, logMiddlewareSwitches } from '@/middleware/switches.ts';
 
 const saved = process.env.ORACLE_DISABLE_MIDDLEWARE;
 afterEach(() => { if (saved === undefined) delete process.env.ORACLE_DISABLE_MIDDLEWARE; else process.env.ORACLE_DISABLE_MIDDLEWARE = saved; });

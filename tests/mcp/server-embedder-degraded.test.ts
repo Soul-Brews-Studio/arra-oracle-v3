@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
-import { createDatabase, oracleDocuments } from '../../src/db/index.ts';
-import { clearEmbedderRuntimeStatusForTests } from '../../src/vector/embedder-config.ts';
-import { OracleMCPServer } from '../../src/mcp/server.ts';
+import { createDatabase, oracleDocuments } from '@/db/index.ts';
+import { clearEmbedderRuntimeStatusForTests } from '@/vector/embedder-config.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
 import { allToolGroups, callToolHandler } from './support/server.ts';
 
 const saved = {

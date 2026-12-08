@@ -2,10 +2,10 @@ import { desc } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DB_PATH, ORACLE_DATA_DIR, REPO_ROOT } from '../../config.ts';
-import { db, storage } from '../../db/index.ts';
-import { DEFAULT_STORAGE_BACKEND, loadStorageConfig } from '../../storage/config.ts';
-import { configPath, generateDefaultConfig, loadVectorConfig } from '../../vector/config.ts';
+import { DB_PATH, ORACLE_DATA_DIR, REPO_ROOT } from '@/config.ts';
+import { db, storage } from '@/db/index.ts';
+import { DEFAULT_STORAGE_BACKEND, loadStorageConfig } from '@/storage/config.ts';
+import { configPath, generateDefaultConfig, loadVectorConfig } from '@/vector/config.ts';
 import { route } from '../route.ts';
 
 type JournalEntry = { tag: string; when?: number };

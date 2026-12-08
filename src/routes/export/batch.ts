@@ -2,10 +2,10 @@
 import { t } from 'elysia';
 import { route } from '../route.ts';
 import { getTableName, isTable } from 'drizzle-orm';
-import { DB_PATH } from '../../config.ts';
-import * as schema from '../../db/schema.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
-import { isMissingTableError } from '../../db/errors.ts';
+import { DB_PATH } from '@/config.ts';
+import * as schema from '@/db/schema.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
+import { isMissingTableError } from '@/db/errors.ts';
 import {
   EXPORT_FORMATS,
   extensionFor,

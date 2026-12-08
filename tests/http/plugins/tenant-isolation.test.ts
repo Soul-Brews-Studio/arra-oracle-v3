@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { Elysia } from 'elysia';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
 
 const WASM = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
 const savedDataDir = process.env.ORACLE_DATA_DIR;

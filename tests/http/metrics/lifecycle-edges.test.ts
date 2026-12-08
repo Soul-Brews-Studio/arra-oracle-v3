@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import {
   createMetricsLifecycle,
   createMetricsTracker,
-} from '../../../src/routes/metrics/metrics.ts';
+} from '@/routes/metrics/metrics.ts';
 
 test('metrics lifecycle records errored requests and clears active connections', async () => {
   let now = 1_000;

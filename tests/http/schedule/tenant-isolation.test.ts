@@ -11,9 +11,9 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 process.env.ORACLE_REPO_ROOT = root;
 
-const dbMod = await import('../../../src/db/index.ts');
-const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { default: scheduleApi } = await import('../../../src/routes/schedule/routes.gen.ts');
+const dbMod = await import('@/db/index.ts');
+const tenantMod = await import('@/middleware/tenant.ts');
+const { default: scheduleApi } = await import('@/routes/schedule/routes.gen.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

@@ -4,8 +4,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import instructionsRoute from '../../../src/routes/instructions/instructions.ts';
-import { createSpaMiddleware } from '../../../src/middleware/spa.ts';
+import instructionsRoute from '@/routes/instructions/instructions.ts';
+import { createSpaMiddleware } from '@/middleware/spa.ts';
 
 const dataDir = (config?: object) => {
   const dir = mkdtempSync(join(tmpdir(), 'arra-instr-'));

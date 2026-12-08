@@ -4,9 +4,9 @@
  * not sent is hidden. A tab sent twice, or a menu that would show nothing, is refused.
  */
 import { expect, test } from 'bun:test';
-import { BUILTIN_PLUGINS } from '../../catalog/builtin.ts';
-import { navEntries } from '../../catalog/nav-build.ts';
-import { resolveCatalog } from '../../catalog/resolve.ts';
+import { BUILTIN_PLUGINS } from '@/catalog/builtin.ts';
+import { navEntries } from '@/catalog/nav-build.ts';
+import { resolveCatalog } from '@/catalog/resolve.ts';
 import { asLayout, layoutFromInput } from '../nav-layout.ts';
 
 const entries = navEntries(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { planets: { enabled: false } } }));

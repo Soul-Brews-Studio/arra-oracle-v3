@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createCorsMiddleware, createPrivateNetworkPreflightMiddleware, parseCorsOrigins } from '../../src/middleware/cors.ts';
+import { createCorsMiddleware, createPrivateNetworkPreflightMiddleware, parseCorsOrigins } from '@/middleware/cors.ts';
 
 const HOSTED_STUDIO = 'https://god.buildwithoracle.com';
 

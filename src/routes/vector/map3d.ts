@@ -5,7 +5,7 @@
  * memory map reflects the full SQLite/FTS corpus, not a partial vector index.
  */
 
-import { handleMap3d } from '../../server/vector-handlers.ts';
+import { handleMap3d } from '@/server/vector-handlers.ts';
 import { Map3dQuery } from './model.ts';
 import { route } from '../route.ts';
 

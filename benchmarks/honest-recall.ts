@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { candidatePoolSize } from '../src/search/retrieve-depth.ts';
+import { candidatePoolSize } from '@/search/retrieve-depth.ts';
 import { buildRetrievalMetrics, type MetricSamples, type RetrievalMetricRow } from './honest-recall-methodology.ts';
 import { rerankStage, searchWithOptionalRerank, type RerankOptions, type RerankStage } from './honest-recall-rerank.ts';
 

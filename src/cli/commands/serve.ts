@@ -1,5 +1,5 @@
-import { configure, forceKillProcess, isProcessAlive, readPidFile, removePidFile, waitForProcessesExit } from '../../process-manager/index.ts';
-import { ORACLE_DATA_DIR } from '../../config.ts';
+import { configure, forceKillProcess, isProcessAlive, readPidFile, removePidFile, waitForProcessesExit } from '@/process-manager/index.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
 
 type StopReason =
   | 'not_running'
@@ -80,7 +80,7 @@ function badFlag(scope: string, flag: string): number {
 }
 
 async function runServerBackground(): Promise<number> {
-  const { ensureServerRunning, getServerStatus } = await import('../../ensure-server.ts');
+  const { ensureServerRunning, getServerStatus } = await import('@/ensure-server.ts');
   const ok = await ensureServerRunning({ verbose: false, timeout: 15000 });
   if (!ok) {
     console.error('failed to start server');
@@ -98,7 +98,7 @@ async function runServerBackground(): Promise<number> {
 }
 
 async function runServerForeground(): Promise<number> {
-  const { startServer } = await import('../../server.ts');
+  const { startServer } = await import('@/server.ts');
   const server = await startServer();
 
   console.log(`🔮 Oracle server running in foreground on http://localhost:${server.port}`);
@@ -115,7 +115,7 @@ async function runServerForeground(): Promise<number> {
 
 async function runServerStatus(args: string[]): Promise<number> {
   const withJson = args.includes('--json');
-  const { getServerStatus } = await import('../../ensure-server.ts');
+  const { getServerStatus } = await import('@/ensure-server.ts');
   const status = await getServerStatus();
 
   if (withJson) {

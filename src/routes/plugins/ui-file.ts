@@ -9,9 +9,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { t } from 'elysia';
-import { readCatalog } from '../../catalog/catalog.ts';
-import { UI_FILE, installedPlugins } from '../../catalog/installed.ts';
-import { isContainedPluginPath } from '../../plugins/path-containment.ts';
+import { readCatalog } from '@/catalog/catalog.ts';
+import { UI_FILE, installedPlugins } from '@/catalog/installed.ts';
+import { isContainedPluginPath } from '@/plugins/path-containment.ts';
 import { route } from '../route.ts';
 
 const MIME: Record<string, string> = {

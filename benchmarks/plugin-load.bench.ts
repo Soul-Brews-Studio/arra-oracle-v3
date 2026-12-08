@@ -23,7 +23,7 @@ for (let i = 0; i < 8; i += 1) {
   }));
 }
 
-const { loadUnifiedPlugins } = await import('../src/plugins/unified-loader.ts');
+const { loadUnifiedPlugins } = await import('@/plugins/unified-loader.ts');
 
 try {
   await runBench('plugin load unified manifests (8 plugins)', async () => {

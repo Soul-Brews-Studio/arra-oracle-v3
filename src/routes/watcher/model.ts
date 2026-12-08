@@ -1,4 +1,4 @@
-import { fileWatcherService, type FileWatcherControl } from '../../services/file-watcher.ts';
+import { fileWatcherService, type FileWatcherControl } from '@/services/file-watcher.ts';
 
 /** What the watcher routes take: the service they drive (the process-wide watcher by default). */
 export type WatcherOptions = { service?: FileWatcherControl };

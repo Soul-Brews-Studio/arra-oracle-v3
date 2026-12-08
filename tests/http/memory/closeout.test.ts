@@ -1,11 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
 import { inArray } from 'drizzle-orm';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { db, oracleMemories } from '../../../src/db/index.ts';
-import { formatCloseoutMemory } from '../../../src/routes/memory/closeout.ts';
-import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
-import type { MemoryRecord } from '../../../src/routes/memory/store.ts';
-import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { db, oracleMemories } from '@/db/index.ts';
+import { formatCloseoutMemory } from '@/routes/memory/closeout.ts';
+import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
+import type { MemoryRecord } from '@/routes/memory/store.ts';
+import type { MemoryVectorIndex } from '@/routes/memory/vector.ts';
 
 const savedIds: string[] = [];
 

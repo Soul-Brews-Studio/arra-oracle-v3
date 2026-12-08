@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
-import { readVectorServerHealth } from '../../../src/routes/health/vector-server.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
+import { readVectorServerHealth } from '@/routes/health/vector-server.ts';
 
 function baseOptions(vectorServerHealth: () => Promise<any>) {
   return {

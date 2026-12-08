@@ -23,7 +23,7 @@ process.env.ORACLE_DATA_DIR = dataDir;
 process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
 delete process.env.ORACLE_REPO_ROOT;
 
-const { createDatabase, closeDb, resetDefaultDatabaseForTests } = await import('../../db/index.ts');
+const { createDatabase, closeDb, resetDefaultDatabaseForTests } = await import('@/db/index.ts');
 resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { normalizeIndexerRepoRoot, runOracleReindex } = await import('../runner.ts');
 

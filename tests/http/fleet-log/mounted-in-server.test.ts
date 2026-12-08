@@ -14,8 +14,8 @@
  * directly instead of inferring it from a response.
  */
 import { describe, expect, test } from 'bun:test';
-import { createApp } from '../../../src/server.ts';
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import { createApp } from '@/server.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 function runtime(): UnifiedRuntime {
   return {

@@ -1,12 +1,12 @@
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { inArray } from 'drizzle-orm';
-import { db, oracleDocuments } from '../../../src/db/index.ts';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import memoryFanoutRoute from '../../../src/routes/memory/fanout.ts';
-import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import memoryFanoutRoute from '@/routes/memory/fanout.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const touchedIds: string[] = [];
 const models: Record<string, EmbeddingModelConfig> = {

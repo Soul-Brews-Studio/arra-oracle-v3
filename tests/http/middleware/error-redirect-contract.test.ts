@@ -4,8 +4,8 @@ import {
   API_VERSION_HEADER,
   apiRequestPath,
   createApiVersionedFetch,
-} from '../../../src/middleware/api-version.ts';
-import { BadRequestError, createErrorMiddleware } from '../../../src/middleware/errors.ts';
+} from '@/middleware/api-version.ts';
+import { BadRequestError, createErrorMiddleware } from '@/middleware/errors.ts';
 
 describe('middleware error boundary hardening', () => {
   test('logger failures do not replace the structured API error response', async () => {

@@ -1,4 +1,4 @@
-import { lensStatus } from '../../sessions/lens.ts';
+import { lensStatus } from '@/sessions/lens.ts';
 import { route } from '../route.ts';
 import { TZ_NOTE } from './model.ts';
 

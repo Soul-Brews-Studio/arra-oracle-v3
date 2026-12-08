@@ -2,9 +2,9 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createDatabase } from '../../db/index.ts';
-import { oracleDocuments } from '../../db/schema.ts';
-import type { DatabaseConnection } from '../../db/create.ts';
+import { createDatabase } from '@/db/index.ts';
+import { oracleDocuments } from '@/db/schema.ts';
+import type { DatabaseConnection } from '@/db/create.ts';
 import type { ToolContext } from '../types.ts';
 import { handleSearch } from '../search.ts';
 

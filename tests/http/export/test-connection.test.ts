@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createDatabase, oracleDocuments } from '../../../src/db/index.ts';
-import exportTestConnectionRoute from '../../../src/routes/export/test-connection.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createDatabase, oracleDocuments } from '@/db/index.ts';
+import exportTestConnectionRoute from '@/routes/export/test-connection.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'arra-export-conn-'));
 const dbPath = join(root, 'oracle.db');

@@ -12,7 +12,7 @@ const savedDbPath = process.env.ORACLE_DB_PATH;
 const savedGhqRoot = process.env.GHQ_ROOT;
 
 let root = '';
-let dbMod: typeof import('../../db/index.ts');
+let dbMod: typeof import('@/db/index.ts');
 let ctx: ToolContext;
 
 function parse(response: { content: Array<{ text: string }> }) {
@@ -29,7 +29,7 @@ beforeEach(async () => {
   process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
   process.env.GHQ_ROOT = path.join(root, 'missing-ghq');
 
-  dbMod = await import('../../db/index.ts');
+  dbMod = await import('@/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   ctx = { db: dbMod.db, sqlite: dbMod.sqlite, repoRoot } as ToolContext;
 

@@ -9,9 +9,9 @@ const savedRepoRoot = process.env.ORACLE_REPO_ROOT;
 const repoRoot = mkdtempSync(join(tmpdir(), 'arra-research-route-'));
 process.env.ORACLE_REPO_ROOT = repoRoot;
 
-const dbMod = await import('../../../src/db/index.ts');
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { default: researchRoutes } = await import('../../../src/routes/research/routes.gen.ts');
+const dbMod = await import('@/db/index.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: researchRoutes } = await import('@/routes/research/routes.gen.ts');
 
 const app = new Elysia().use(researchRoutes);
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { resolveOracleApiBase } from '../../src/mcp/http-proxy.ts';
+import { resolveOracleApiBase } from '@/mcp/http-proxy.ts';
 
 test('HTTP proxy base resolver trims usable API URLs', () => {
   withApiEnv(' http://127.0.0.1:47778/// ', () => {

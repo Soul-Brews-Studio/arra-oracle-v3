@@ -5,12 +5,12 @@
 //     [--embed 'ane=http://127.0.0.1:11445#embeddinggemma:ane-w8a16'] [--embed 'gpu=http://127.0.0.1:11434#bge-m3']
 //     [--openthai <dir>] [--n 200] [--json out.json]
 import { Database } from 'bun:sqlite';
-import { chunkText } from '../src/indexer/chunker.ts';
-import { getOpenThai } from '../src/nlp/openthai/index.ts';
-import { entitySignalsForCandidates } from '../src/search/entity-ranking.ts';
-import { queryPointerIndex } from '../src/search/pointer-index.ts';
-import { thaiQueryKeys } from '../src/search/thai-query-keys.ts';
-import { extractEntities } from '../src/vector/entities.ts';
+import { chunkText } from '@/indexer/chunker.ts';
+import { getOpenThai } from '@/nlp/openthai/index.ts';
+import { entitySignalsForCandidates } from '@/search/entity-ranking.ts';
+import { queryPointerIndex } from '@/search/pointer-index.ts';
+import { thaiQueryKeys } from '@/search/thai-query-keys.ts';
+import { extractEntities } from '@/vector/entities.ts';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { OracleMCPServer } from '../../src/mcp/server.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
 import { allToolGroups, callToolHandler } from './support/server.ts';
 
 test('MCP server call handler resolves legacy tool aliases before dispatch', async () => {

@@ -20,7 +20,7 @@ import {
   isReservedPath,
   safeAssetPath,
   wantsHtml,
-} from '../../../src/middleware/spa.ts';
+} from '@/middleware/spa.ts';
 
 const INDEX_HTML = '<!doctype html><title>Arra</title><div id="root"></div>';
 const ASSET_JS = 'export const built = true;';

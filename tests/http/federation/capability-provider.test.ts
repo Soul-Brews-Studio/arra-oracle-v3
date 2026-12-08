@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { FederationCapabilityProvider } from '../../../src/federation/capability-provider.ts';
-import { createRoutes as createFederationRoutes } from '../../../src/routes/federation/routes.gen.ts';
+import { FederationCapabilityProvider } from '@/federation/capability-provider.ts';
+import { createRoutes as createFederationRoutes } from '@/routes/federation/routes.gen.ts';
 
 function createFetch() {
   const provider = new FederationCapabilityProvider({

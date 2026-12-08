@@ -1,9 +1,9 @@
 // ORACLE_THAI_CHUNKS=1: a long Thai line is cut between sentences, from ends cached before chunking.
 import { Database } from 'bun:sqlite';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { chunkText } from '../../src/indexer/chunker.ts';
-import type { OpenThai } from '../../src/nlp/openthai/index.ts';
-import { cachedEnds, primeThaiSegments, resetThaiSegmentsForTests, splitThaiLine } from '../../src/nlp/thai-chunks.ts';
+import { chunkText } from '@/indexer/chunker.ts';
+import type { OpenThai } from '@/nlp/openthai/index.ts';
+import { cachedEnds, primeThaiSegments, resetThaiSegmentsForTests, splitThaiLine } from '@/nlp/thai-chunks.ts';
 
 const saved = process.env.ORACLE_THAI_CHUNKS;
 const S = ['ฝนตกหนักมากในจังหวัดเชียงใหม่เมื่อวานนี้ ', 'ถนนหลายสายมีน้ำท่วมขัง ', 'กรมอุตุนิยมวิทยาประกาศเตือนให้ระวัง '];

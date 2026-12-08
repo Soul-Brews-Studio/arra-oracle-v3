@@ -1,5 +1,5 @@
 import type Database from 'bun:sqlite';
-import type { WorkerEvent } from '../../indexer/worker.ts';
+import type { WorkerEvent } from '@/indexer/worker.ts';
 
 export interface DaemonApiDeps {
   db: Database;

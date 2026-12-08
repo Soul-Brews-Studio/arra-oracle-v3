@@ -18,7 +18,7 @@ import { Database } from 'bun:sqlite';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../config/defaults.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 
 /**
  * Probe whether the sqlite-vec (vec0) extension can be loaded.

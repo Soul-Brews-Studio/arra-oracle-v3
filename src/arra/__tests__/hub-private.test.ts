@@ -10,7 +10,7 @@ beforeAll(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-hubpriv-'));
   process.env.ORACLE_DATA_DIR = dir;
   process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
-  ({ hubRoutes: hub } = await import('../../routes/hub/index.ts'));
+  ({ hubRoutes: hub } = await import('@/routes/hub/index.ts'));
 });
 
 const call = (ip: string, p = '/api/federation/join', init: RequestInit = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"code":"X"}' }) => {

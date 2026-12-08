@@ -4,7 +4,7 @@
  * The MCP tool oracle_plugin_uninstall answers the same.
  */
 import { t } from 'elysia';
-import { uninstallPlugin } from '../../catalog/install.ts';
+import { uninstallPlugin } from '@/catalog/install.ts';
 import { route } from '../route.ts';
 import { reloadRuntime, type InstallRouteOptions } from './install.ts';
 

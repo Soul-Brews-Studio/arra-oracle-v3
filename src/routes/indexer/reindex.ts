@@ -1,7 +1,7 @@
 import { t } from 'elysia';
-import { runOracleReindex, resolveIndexerRepoRoot } from '../../indexer/runner.ts';
-import { indexRetrospectives, indexRetroFile } from '../../indexer/retro-index.ts';
-import { currentTenantId, runWithTenant } from '../../middleware/tenant.ts';
+import { runOracleReindex, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
+import { indexRetrospectives, indexRetroFile } from '@/indexer/retro-index.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 type ReindexResult =

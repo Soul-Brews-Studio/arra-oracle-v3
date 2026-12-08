@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ChromaDBInternalEmbeddings } from '../../src/vector/embeddings.ts';
+import { ChromaDBInternalEmbeddings } from '@/vector/embeddings.ts';
 
 test('chroma internal embedder refuses direct embedding calls', async () => {
   const provider = new ChromaDBInternalEmbeddings();

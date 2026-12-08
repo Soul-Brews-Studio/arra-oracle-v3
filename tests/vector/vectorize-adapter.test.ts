@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { createVectorStore } from '../../src/vector/factory.ts';
-import { VectorizeAdapter } from '../../src/vector/adapters/cloudflare.ts';
-import type { EmbeddingProvider, EmbedType } from '../../src/vector/types.ts';
-import type { CloudflareVectorizeBinding } from '../../src/vector/adapters/cloudflare.ts';
+import { createVectorStore } from '@/vector/factory.ts';
+import { VectorizeAdapter } from '@/vector/adapters/cloudflare.ts';
+import type { EmbeddingProvider, EmbedType } from '@/vector/types.ts';
+import type { CloudflareVectorizeBinding } from '@/vector/adapters/cloudflare.ts';
 
 type Vector = { id: string; values: number[]; namespace?: string; metadata?: Record<string, unknown> };
 

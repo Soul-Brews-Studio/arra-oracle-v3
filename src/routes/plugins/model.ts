@@ -13,8 +13,8 @@ import {
   normalizeUnifiedPluginManifest,
   publicUnifiedServerManifest,
   type PublicUnifiedServerManifest,
-} from '../../plugins/unified-manifest.ts';
-import { resolveContainedPluginEntry } from '../../plugins/path-containment.ts';
+} from '@/plugins/unified-manifest.ts';
+import { resolveContainedPluginEntry } from '@/plugins/path-containment.ts';
 import { tenantScopedPluginDir } from './tenant.ts';
 
 export const PLUGIN_DIR = join(homedir(), '.oracle', 'plugins');

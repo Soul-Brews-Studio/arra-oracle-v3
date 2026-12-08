@@ -7,8 +7,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { Elysia } from 'elysia';
 import { and, eq, isNull, or } from 'drizzle-orm';
-import { db, menuItems } from '../../../db/index.ts';
-import { seedMenuItems } from '../../../db/seeders/menu-seeder.ts';
+import { db, menuItems } from '@/db/index.ts';
+import { seedMenuItems } from '@/db/seeders/menu-seeder.ts';
 
 const FORUM_STUDIO = 'forum.buildwithoracle.com';
 const FEED_STUDIO = 'feed.buildwithoracle.com';

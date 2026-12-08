@@ -27,7 +27,7 @@ import {
   daemonApiPlugin,
   makeEventBus,
   type DaemonApiDeps,
-} from '../../routes/indexer-daemon/index.ts';
+} from '@/routes/indexer-daemon/index.ts';
 import { createDaemonApp, MODELS, makeDeps, URL_BASE } from './api-harness.ts';
 
 type ApiDeps = DaemonApiDeps;

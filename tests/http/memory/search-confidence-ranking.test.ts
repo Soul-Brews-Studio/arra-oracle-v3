@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
-import type { MemoryRecord, MemoryStore } from '../../../src/routes/memory/store.ts';
-import type { MemoryVectorHit, MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
+import type { MemoryRecord, MemoryStore } from '@/routes/memory/store.ts';
+import type { MemoryVectorHit, MemoryVectorIndex } from '@/routes/memory/vector.ts';
 
 const fresh = new Date().toISOString();
 

@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { registrationOptions } from '../../auth/passkey.ts';
+import { registrationOptions } from '@/auth/passkey.ts';
 import { route } from '../route.ts';
 import { detail, fail, mayEnrol } from './passkey-model.ts';
 

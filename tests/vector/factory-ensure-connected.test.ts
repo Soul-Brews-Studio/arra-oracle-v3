@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ensureVectorStoreConnected } from '../../src/vector/factory.ts';
+import { ensureVectorStoreConnected } from '@/vector/factory.ts';
 import { tempDir } from './helpers.ts';
 
 test('vector store registry waits for a model connection promise when requested', async () => {

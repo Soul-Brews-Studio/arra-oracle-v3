@@ -3,11 +3,11 @@
 import { getTableName } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
-import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
-import { isMissingTableError } from '../../db/errors.ts';
-import type { DatabaseConnection } from '../../db/index.ts';
-import { createStorageBackend } from '../../storage/registry.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import { isMissingTableError } from '@/db/errors.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
+import { createStorageBackend } from '@/storage/registry.ts';
 import {
   normalizeRecords,
   type ExportRecord,

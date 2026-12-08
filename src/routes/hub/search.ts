@@ -1,8 +1,8 @@
 /** GET /api/federation/search?q=: shared rows only, ids, titles, scores (node token). */
 import { t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { hubName } from '../../arra/hub.ts';
-import { groupedSearch } from '../../arra/search.ts';
+import { sqlite } from '@/db/index.ts';
+import { hubName } from '@/arra/hub.ts';
+import { groupedSearch } from '@/arra/search.ts';
 import { route } from '../route.ts';
 import { nodeOr401 } from './model.ts';
 

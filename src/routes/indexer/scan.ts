@@ -1,8 +1,8 @@
 import { t } from 'elysia';
 import fs from 'fs';
 import path from 'path';
-import { getAllMarkdownFiles } from '../../indexer/collectors.ts';
-import { normalizeIndexerRepoRoot, resolveIndexerRepoRoot } from '../../indexer/runner.ts';
+import { getAllMarkdownFiles } from '@/indexer/collectors.ts';
+import { normalizeIndexerRepoRoot, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
 import { route } from '../route.ts';
 
 

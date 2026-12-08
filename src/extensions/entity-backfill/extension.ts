@@ -1,6 +1,6 @@
 // Repairs entity links for notes indexed before the entity sidecar existed.
 import { defineExtension } from '../define.ts';
-import { createEntityBackfillWorker, entityBackfillStatus } from '../../workers/entity-backfill.ts';
+import { createEntityBackfillWorker, entityBackfillStatus } from '@/workers/entity-backfill.ts';
 
 export default defineExtension({
   name: 'entity-backfill',

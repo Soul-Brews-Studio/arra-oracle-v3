@@ -4,9 +4,9 @@ import { Elysia } from 'elysia';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createRoutes as createWatcherRoutes } from '../../../src/routes/watcher/routes.gen.ts';
-import { FileWatcherService } from '../../../src/services/file-watcher.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createRoutes as createWatcherRoutes } from '@/routes/watcher/routes.gen.ts';
+import { FileWatcherService } from '@/services/file-watcher.ts';
 
 const SCHEMA = `
 CREATE TABLE oracle_documents (

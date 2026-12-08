@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { vectorConfigCommand } from '../../../src/cli/commands/vector-config.ts';
-import { configPath, generateDefaultConfig, writeVectorConfig } from '../../../src/vector/config.ts';
+import { vectorConfigCommand } from '@/cli/commands/vector-config.ts';
+import { configPath, generateDefaultConfig, writeVectorConfig } from '@/vector/config.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 

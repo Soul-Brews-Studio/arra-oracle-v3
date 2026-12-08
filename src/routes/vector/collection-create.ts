@@ -1,5 +1,5 @@
 /** POST /api/vector/collections: create a vector collection config. */
-import type { VectorServerConfig } from '../../vector/config.ts';
+import type { VectorServerConfig } from '@/vector/config.ts';
 import { route } from '../route.ts';
 import { activeConfig, normalizedCreate, withPrimary } from './config-api-utils.ts';
 import { cleanName, collectionConflict, collectionCreateSchema, persistConfig } from './collections-model.ts';

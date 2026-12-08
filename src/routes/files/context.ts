@@ -1,4 +1,4 @@
-import { handleContext } from '../../server/context.ts';
+import { handleContext } from '@/server/context.ts';
 import { contextQuery } from './model.ts';
 import { projectAllowedForTenant } from './tenant.ts';
 import { route } from '../route.ts';

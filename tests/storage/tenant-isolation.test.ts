@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { settings } from '../../src/db/schema.ts';
-import { closeTenantDbsForTests, getTenantDb } from '../../src/db/tenant.ts';
+import { settings } from '@/db/schema.ts';
+import { closeTenantDbsForTests, getTenantDb } from '@/db/tenant.ts';
 
 let tempDir = '';
 const cwd = process.cwd();

@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 export interface MemoryUsageSnapshot {
   rss: number;

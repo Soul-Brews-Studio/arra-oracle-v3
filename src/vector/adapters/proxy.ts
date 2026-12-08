@@ -13,7 +13,7 @@ import type {
   VectorDocument,
   VectorQueryResult,
 } from '../types.ts';
-import { currentTenantId, TENANT_HEADER } from '../../middleware/tenant.ts';
+import { currentTenantId, TENANT_HEADER } from '@/middleware/tenant.ts';
 import {
   VECTOR_PROXY_ROUTES,
   buildVectorProxyUrl,

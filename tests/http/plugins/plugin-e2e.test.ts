@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { loadUnifiedPlugins, type UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
-import { stopUnifiedPluginServers } from '../../../src/plugins/unified-server.ts';
-import { createRoutes as createPluginsRouter } from '../../../src/routes/plugins/routes.gen.ts';
-import { runCli } from '../../cli/_run.ts';
+import { loadUnifiedPlugins, type UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import { stopUnifiedPluginServers } from '@/plugins/unified-server.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
+import { runCli } from '@tests/cli/_run.ts';
 
 const previousDirs = process.env.ARRA_PLUGIN_DIRS;
 let root = '';

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { ingestVaultInbox } from '../src/fleet-log/vault-ingest.ts';
+import { ingestVaultInbox } from '@/fleet-log/vault-ingest.ts';
 
 function value(args: string[], flag: string): string | undefined {
   const index = args.indexOf(flag);

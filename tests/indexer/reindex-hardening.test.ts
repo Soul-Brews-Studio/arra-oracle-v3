@@ -3,8 +3,8 @@ import Database from 'bun:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { IndexerConfig } from '../../src/types.ts';
-import { OracleIndexer } from '../../src/indexer/index.ts';
+import type { IndexerConfig } from '@/types.ts';
+import { OracleIndexer } from '@/indexer/index.ts';
 
 const originalDataDir = process.env.ORACLE_DATA_DIR;
 const originalDbPath = process.env.ORACLE_DB_PATH;

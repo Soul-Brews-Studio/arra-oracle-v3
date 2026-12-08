@@ -1,4 +1,4 @@
-import { canvasRegistry, parseCanvasKind } from '../../canvas/registry.ts';
+import { canvasRegistry, parseCanvasKind } from '@/canvas/registry.ts';
 
 function resolveKind(value: unknown): ReturnType<typeof parseCanvasKind> | 'invalid' {
   if (typeof value !== 'string' || !value.trim()) return undefined;

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createVectorStoreForModel } from '../../src/vector/factory.ts';
+import { createVectorStoreForModel } from '@/vector/factory.ts';
 
 test('vector store factory honors remote embedder presets for model stores', () => {
   const store = createVectorStoreForModel({

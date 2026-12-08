@@ -19,9 +19,9 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { createRoutes as createMenuRoutes } from '../../../src/routes/menu/routes.gen.ts';
-import { db, menuItems } from '../../../src/db/index.ts';
-import { seedMenuItems } from '../../../src/db/seeders/menu-seeder.ts';
+import { createRoutes as createMenuRoutes } from '@/routes/menu/routes.gen.ts';
+import { db, menuItems } from '@/db/index.ts';
+import { seedMenuItems } from '@/db/seeders/menu-seeder.ts';
 
 function clearMenu() {
   db.delete(menuItems).run();

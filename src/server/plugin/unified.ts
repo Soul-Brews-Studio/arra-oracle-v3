@@ -15,7 +15,7 @@ import {
   type UnifiedInvokeResult,
   type UnifiedManifestPluginOptions,
 } from './unified-types.ts';
-import { resolveContainedPluginEntry } from '../../plugins/path-containment.ts';
+import { resolveContainedPluginEntry } from '@/plugins/path-containment.ts';
 import type {
   ElysiaApp,
   ServerPlugin,

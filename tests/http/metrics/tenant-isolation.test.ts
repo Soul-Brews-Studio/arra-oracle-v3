@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 import {
   createMetricsLifecycle,
   createMetricsTracker,
-} from '../../../src/routes/metrics/metrics.ts';
-import metricsRoute from '../../../src/routes/metrics/metrics-get.ts';
+} from '@/routes/metrics/metrics.ts';
+import metricsRoute from '@/routes/metrics/metrics-get.ts';
 
 test('GET /api/metrics reports counters for only the active tenant', async () => {
   let now = 1_000;

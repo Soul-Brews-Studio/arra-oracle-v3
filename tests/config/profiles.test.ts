@@ -4,8 +4,8 @@ import {
   applyProfileDefaultsToProcessEnv,
   resolveArraEnv,
   resolveConfigProfile,
-} from '../../src/config/profiles.ts';
-import { validateEnv } from '../../src/config/validate.ts';
+} from '@/config/profiles.ts';
+import { validateEnv } from '@/config/validate.ts';
 
 describe('environment config profiles', () => {
   test('defaults to development with verbose logging and no rate limit', () => {

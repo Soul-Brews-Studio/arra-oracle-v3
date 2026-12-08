@@ -3,7 +3,7 @@ import {
   OracleV2Client,
   OracleV2ClientError,
   createOracleV2Client,
-} from '../../src/lib/oracle-v2-client.ts';
+} from '@/lib/oracle-v2-client.ts';
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {

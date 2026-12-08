@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '../../search/bitemporal.ts';
-import { isoTimestamp } from '../../search/timestamp.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
+import { isoTimestamp } from '@/search/timestamp.ts';
 import type { FanoutSearchResult } from './fanout-results.ts';
 
 type Row = {

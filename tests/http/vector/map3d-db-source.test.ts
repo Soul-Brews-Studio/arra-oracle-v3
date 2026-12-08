@@ -11,20 +11,20 @@ const dbPath = path.join(root, 'oracle.db');
 const tenantA = `map3d-a-${Date.now()}`;
 const tenantB = `map3d-b-${Date.now()}`;
 
-let dbMod: typeof import('../../../src/db/index.ts');
+let dbMod: typeof import('@/db/index.ts');
 let app: Elysia;
-let tenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
+let tenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let tenantHeader: string;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_DB_PATH = dbPath;
-  dbMod = await import('../../../src/db/index.ts');
+  dbMod = await import('@/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(dbPath);
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   tenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  const { default: map3dRoute } = await import('../../../src/routes/vector/map3d.ts');
+  const { default: map3dRoute } = await import('@/routes/vector/map3d.ts');
   app = new Elysia().use(map3dRoute);
   seedDoc('a-1', tenantA, 30);
   seedDoc('a-2', tenantA, 20);

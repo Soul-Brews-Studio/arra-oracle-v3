@@ -1,6 +1,6 @@
 // Ported from d03aed04 by mdes-innova (PR #2929): token-gated remote Ollama.
 import { afterEach, expect, test } from 'bun:test';
-import { OllamaEmbeddings } from '../../src/vector/embeddings.ts';
+import { OllamaEmbeddings } from '@/vector/embeddings.ts';
 
 const realFetch = globalThis.fetch;
 const saved = { a: process.env.ORACLE_OLLAMA_TOKEN, b: process.env.OLLAMA_TOKEN };

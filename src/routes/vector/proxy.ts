@@ -4,7 +4,7 @@
  * routes.ts, src/vector-server.ts).
  */
 import { Elysia } from 'elysia';
-import { activeVectorProxyManifest, proxyVectorSidecarRequest } from '../../vector/proxy-manifest.ts';
+import { activeVectorProxyManifest, proxyVectorSidecarRequest } from '@/vector/proxy-manifest.ts';
 
 function routePath(publicPath: string): string {
   const withoutApi = publicPath.startsWith('/api/') ? publicPath.slice('/api'.length) : publicPath;

@@ -1,7 +1,7 @@
 /** POST /api/federation/share: commit a note from a joined node into the hub vault (node token). */
 import { t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { commitNote, noteMarkdown, syncVault } from '../../arra/vault.ts';
+import { sqlite } from '@/db/index.ts';
+import { commitNote, noteMarkdown, syncVault } from '@/arra/vault.ts';
 import { failed } from '../arra/guard.ts';
 import { route } from '../route.ts';
 import { hubVault, nodeOr401 } from './model.ts';

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { callExternalMcpTool } from '../../src/mcp/client.ts';
+import { callExternalMcpTool } from '@/mcp/client.ts';
 import { writeExternalMcpServer } from './support/external-server.ts';
 
 test('MCP client calls one external stdio tool with env overrides', async () => {

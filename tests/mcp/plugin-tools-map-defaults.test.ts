@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { pluginMcpToolsFrom } from '../../src/mcp/plugin-tools.ts';
+import { pluginMcpToolsFrom } from '@/mcp/plugin-tools.ts';
 import { runtimeReturning } from './support/plugin-runtime.ts';
 
 test('plugin MCP tools map loader metadata with safe defaults', () => {

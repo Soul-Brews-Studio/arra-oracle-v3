@@ -7,8 +7,8 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
-import { db, menuItems } from '../../../db/index.ts';
-import { seedMenuItems } from '../../../db/seeders/menu-seeder.ts';
+import { db, menuItems } from '@/db/index.ts';
+import { seedMenuItems } from '@/db/seeders/menu-seeder.ts';
 import { buildTree } from '../admin-model.ts';
 
 const CHILD_PATHS = ['/playground', '/plugins', '/evolution', '/pulse', '/map'] as const;

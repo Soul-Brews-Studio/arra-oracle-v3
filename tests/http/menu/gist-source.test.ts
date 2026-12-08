@@ -7,11 +7,11 @@
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { Elysia } from 'elysia';
-import menuRoutes from '../../../src/routes/menu/routes.gen.ts';
-import { setSetting, getSetting } from '../../../src/db/index.ts';
-import { _resetMenuSource, getMenuConfig } from '../../../src/menu/config.ts';
-import { MENU_GIST_SETTING_KEY } from '../../../src/menu/source-store.ts';
-import { _clearGistCache, _setRetryDelays } from '../../../src/menu/gist.ts';
+import menuRoutes from '@/routes/menu/routes.gen.ts';
+import { setSetting, getSetting } from '@/db/index.ts';
+import { _resetMenuSource, getMenuConfig } from '@/menu/config.ts';
+import { MENU_GIST_SETTING_KEY } from '@/menu/source-store.ts';
+import { _clearGistCache, _setRetryDelays } from '@/menu/gist.ts';
 
 function buildApp() {
   return new Elysia().use(menuRoutes);

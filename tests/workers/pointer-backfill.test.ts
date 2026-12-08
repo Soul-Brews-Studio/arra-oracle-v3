@@ -14,9 +14,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase } from '../../src/db/create.ts';
-import { oracleDocuments, tenants } from '../../src/db/schema.ts';
-import { runPointerBackfill } from '../../src/workers/pointer-backfill.ts';
+import { createDatabase } from '@/db/create.ts';
+import { oracleDocuments, tenants } from '@/db/schema.ts';
+import { runPointerBackfill } from '@/workers/pointer-backfill.ts';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => { while (cleanups.length) cleanups.pop()!(); });

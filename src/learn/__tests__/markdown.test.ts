@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildLearningMarkdown, dateSlug, learningSlug, normalizeLearningPattern } from '../markdown.ts';
-import { parseLearningFile } from '../../indexer/parser.ts';
+import { parseLearningFile } from '@/indexer/parser.ts';
 
 const createdAt = new Date('2026-06-01T01:02:03.000Z');
 

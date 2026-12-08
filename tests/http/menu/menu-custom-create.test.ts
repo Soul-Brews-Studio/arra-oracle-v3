@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { CUSTOM_MENU_FILE } from '../../../src/menu/custom-store.ts';
+import { CUSTOM_MENU_FILE } from '@/menu/custom-store.ts';
 import { createMenuApp, requestJson } from './_helpers.ts';
 
 let original: string | null;

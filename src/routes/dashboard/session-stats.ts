@@ -1,7 +1,7 @@
 import { and, eq, gt, sql, type SQL } from 'drizzle-orm';
-import { db, searchLog, learnLog, isDbLockError } from '../../db/index.ts';
+import { db, searchLog, learnLog, isDbLockError } from '@/db/index.ts';
 import { normalizeSessionSince, SessionStatsQuery } from './model.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 type TenantLogTable = { tenantId: unknown };

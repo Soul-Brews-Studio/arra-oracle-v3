@@ -9,9 +9,9 @@ const previousDb = process.env.ORACLE_DB_PATH;
 process.env.ORACLE_DATA_DIR = tempData;
 process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
 
-const dbModule = await import('../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const forum = await import('../../src/forum/handler.ts');
+const forum = await import('@/forum/handler.ts');
 
 afterAll(() => {
   dbModule.closeDb();

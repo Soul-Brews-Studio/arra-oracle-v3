@@ -10,9 +10,9 @@ const root = mkdtempSync(join(tmpdir(), 'arra-export-v2-md-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-const { default: exportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
+const { default: exportRoutes } = await import('@/routes/export/routes.gen.ts');
 
 function legacyOracle() {
   const seen: string[] = [];

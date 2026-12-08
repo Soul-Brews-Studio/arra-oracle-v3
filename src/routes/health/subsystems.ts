@@ -1,11 +1,11 @@
-import { DB_PATH } from '../../config.ts';
-import { sqlite } from '../../db/index.ts';
-import { cachedFtsCounts } from '../../db/fts-counts.ts';
-import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '../../vector/embedder-config.ts';
-import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '../../vector/provider-detection.ts';
-import { cachedEntityCoverageStats, type EntityCoverageStats } from '../../search/entity-coverage.ts';
-import type { VectorBackendHealth } from '../../vector/health.ts';
-import type { VectorRuntimeStatus } from '../../vector/runtime-status.ts';
+import { DB_PATH } from '@/config.ts';
+import { sqlite } from '@/db/index.ts';
+import { cachedFtsCounts } from '@/db/fts-counts.ts';
+import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '@/vector/embedder-config.ts';
+import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '@/vector/provider-detection.ts';
+import { cachedEntityCoverageStats, type EntityCoverageStats } from '@/search/entity-coverage.ts';
+import type { VectorBackendHealth } from '@/vector/health.ts';
+import type { VectorRuntimeStatus } from '@/vector/runtime-status.ts';
 import type { VectorServerHealth } from './vector-server.ts';
 
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };

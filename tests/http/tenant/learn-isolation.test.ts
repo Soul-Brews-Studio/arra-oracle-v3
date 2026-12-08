@@ -3,10 +3,10 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '../../../src/db/index.ts';
+import { db, oracleDocuments, resetDefaultDatabaseForTests, sqlite } from '@/db/index.ts';
 
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import learnRoutes from '../../../src/routes/learn/routes.gen.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import learnRoutes from '@/routes/learn/routes.gen.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-tenant-learn-'));
 const previousRoot = process.env.ORACLE_REPO_ROOT;

@@ -4,8 +4,8 @@
 
 import { and, eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
-import { db, oracleDocuments } from '../../db/index.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 function decodePathParam(value: unknown): string | null {

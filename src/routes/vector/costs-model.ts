@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { CostEstimator } from '../../vector/cost-estimator.ts';
+import { CostEstimator } from '@/vector/cost-estimator.ts';
 
 export interface VectorCostsEndpointOptions {
   estimator?: CostEstimator;

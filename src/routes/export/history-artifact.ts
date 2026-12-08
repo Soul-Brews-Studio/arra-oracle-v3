@@ -1,9 +1,9 @@
 // Legacy Oracle v2 export artifacts: names, paths, content types and the writer, shared by the history routes.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
-import { createOracleV2Client, type OracleV2Document } from '../../lib/oracle-v2-client.ts';
-import { tenantDataPath } from '../../middleware/tenant.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
+import { createOracleV2Client, type OracleV2Document } from '@/lib/oracle-v2-client.ts';
+import { tenantDataPath } from '@/middleware/tenant.ts';
 import type { ExportHistoryJob } from './model.ts';
 import { formatOracleV2DocumentsCsv } from './oracle-v2-csv.ts';
 import { formatOracleV2DocumentsMarkdown } from './oracle-v2-markdown.ts';

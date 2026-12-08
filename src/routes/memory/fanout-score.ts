@@ -1,1 +1,1 @@
-export { safeVectorDistance, scoreFromVectorDistance } from '../../vector/scoring.ts';
+export { safeVectorDistance, scoreFromVectorDistance } from '@/vector/scoring.ts';

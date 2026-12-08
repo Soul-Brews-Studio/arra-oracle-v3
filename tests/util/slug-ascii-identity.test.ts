@@ -21,7 +21,7 @@
  * still be dropped; ASCII digits are \p{Nd}; no ASCII character is \p{M}).
  */
 import { describe, expect, test } from 'bun:test';
-import { slugifySnippet, slugifyTitle } from '../../src/util/slug.ts';
+import { slugifySnippet, slugifyTitle } from '@/util/slug.ts';
 
 /** The rule as it stood on alpha before this change: src/learn/markdown.ts:29-35. */
 function legacyTitle(value: string, limit: number): string {

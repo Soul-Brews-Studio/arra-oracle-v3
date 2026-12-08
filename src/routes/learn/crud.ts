@@ -3,10 +3,10 @@ import { and, eq } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import fs from 'fs';
 import path from 'path';
-import { db, learnLog, oracleDocuments, sqlite } from '../../db/index.ts';
-import { currentTenantId, tenantIdForWrite } from '../../middleware/tenant.ts';
-import { replaceEntityLinks } from '../../search/entity-ranking.ts';
-import { replaceDocumentPointers } from '../../search/pointer-index.ts';
+import { db, learnLog, oracleDocuments, sqlite } from '@/db/index.ts';
+import { currentTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
+import { replaceEntityLinks } from '@/search/entity-ranking.ts';
+import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
 import {
   INVALID_LEARNING_ID,
@@ -15,8 +15,8 @@ import {
   safeLearningId,
   safeLearningSourceFile,
 } from './safety.ts';
-import { ftsContent as ftsSearchText } from '../../search/fts-write.ts';
-import { FTS_CONTENT_BY_ID } from '../../search/fts-lookup.ts';
+import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
+import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),

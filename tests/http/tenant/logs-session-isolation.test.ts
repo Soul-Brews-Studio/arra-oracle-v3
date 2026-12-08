@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from 'bun:test';
 import { inArray } from 'drizzle-orm';
-import { db, learnLog, resetDefaultDatabaseForTests, searchLog } from '../../../src/db/index.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import sessionStatsEndpoint from '../../../src/routes/dashboard/session-stats.ts';
-import logsRoute from '../../../src/routes/files/logs.ts';
+import { db, learnLog, resetDefaultDatabaseForTests, searchLog } from '@/db/index.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import sessionStatsEndpoint from '@/routes/dashboard/session-stats.ts';
+import logsRoute from '@/routes/files/logs.ts';
 
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

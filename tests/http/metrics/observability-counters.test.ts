@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 import {
   createMetricsLifecycle,
   createMetricsTracker,
-} from '../../../src/routes/metrics/metrics.ts';
+} from '@/routes/metrics/metrics.ts';
 
 describe('metrics observability counters', () => {
   test('counts methods, status classes, errors, and response timings', async () => {

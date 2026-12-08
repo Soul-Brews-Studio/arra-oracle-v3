@@ -3,14 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { registerPluginExportFormats } from '../../src/plugins/export-format-init.ts';
+import { registerPluginExportFormats } from '@/plugins/export-format-init.ts';
 import {
   exportFormatInfo,
   getExportFormat,
   registerExportFormat,
   type EmbeddingDump,
   type ExportFormatter,
-} from '../../src/vector/export-formats.ts';
+} from '@/vector/export-formats.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-export-registry-'));
 const emptyDump: EmbeddingDump = { ids: [], embeddings: [], metadatas: [], documents: [] };

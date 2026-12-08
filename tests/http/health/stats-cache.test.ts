@@ -13,7 +13,7 @@
  * one per panel.
  */
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_STATS_TTL_MS, createStatsCache } from '../../../src/routes/health/stats-cache.ts';
+import { DEFAULT_STATS_TTL_MS, createStatsCache } from '@/routes/health/stats-cache.ts';
 
 function counter() {
   let calls = 0;

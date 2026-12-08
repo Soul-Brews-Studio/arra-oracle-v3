@@ -11,10 +11,10 @@ mkdirSync(root, { recursive: true });
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { default: forumApi } = await import('../../../src/routes/forum/routes.gen.ts');
+const tenantMod = await import('@/middleware/tenant.ts');
+const { default: forumApi } = await import('@/routes/forum/routes.gen.ts');
 
 const tenantHandler = tenantMod.createTenantFetch((request) => forumApi.handle(request));
 

@@ -1,21 +1,21 @@
 import { t } from 'elysia';
-import { createVectorStoreForModel, getEmbeddingModels } from '../../vector/factory.ts';
-import { createDatabase } from '../../db/index.ts';
-import { setIndexingStatus } from '../../indexer/status.ts';
-import { DB_PATH, REPO_ROOT } from '../../config.ts';
-import { currentTenantId, runWithTenant } from '../../middleware/tenant.ts';
-import { replaceEntityLinks } from '../../search/entity-ranking.ts';
-import { replaceDocumentPointers } from '../../search/pointer-index.ts';
-import { entityCollectionName, entityDocumentsFor } from '../../vector/entities.ts';
+import { createVectorStoreForModel, getEmbeddingModels } from '@/vector/factory.ts';
+import { createDatabase } from '@/db/index.ts';
+import { setIndexingStatus } from '@/indexer/status.ts';
+import { DB_PATH, REPO_ROOT } from '@/config.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { replaceEntityLinks } from '@/search/entity-ranking.ts';
+import { replaceDocumentPointers } from '@/search/pointer-index.ts';
+import { entityCollectionName, entityDocumentsFor } from '@/vector/entities.ts';
 import {
   applyVectorIndexPlan,
   loadVectorIndexManifest,
   planVectorIndex,
   writeVectorIndexManifest,
-} from '../../indexer/vector-index-manifest.ts';
-import type { IndexerConfig } from '../../types.ts';
-import type { VectorDocument } from '../../vector/types.ts';
-import { FTS_BY_ID } from '../../search/fts-lookup.ts';
+} from '@/indexer/vector-index-manifest.ts';
+import type { IndexerConfig } from '@/types.ts';
+import type { VectorDocument } from '@/vector/types.ts';
+import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 import { route } from '../route.ts';
 
 let abortFlag = false;

@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { getOracleProfile } from '../../oracles/registry.ts';
+import { getOracleProfile } from '@/oracles/registry.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { route } from '../route.ts';
 import { notFoundSchema, oracleProfileSchema, profileChoice, sortedProfiles } from './model.ts';

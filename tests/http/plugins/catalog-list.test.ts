@@ -8,12 +8,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { BUILTIN_PLUGINS } from '../../../src/catalog/builtin.ts';
-import { configureInstalledPlugins } from '../../../src/catalog/installed.ts';
-import { PLUGIN_STATE_SETTING } from '../../../src/catalog/state.ts';
-import { setSetting } from '../../../src/db/index.ts';
-import catalogList from '../../../src/routes/plugins/catalog-list.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { BUILTIN_PLUGINS } from '@/catalog/builtin.ts';
+import { configureInstalledPlugins } from '@/catalog/installed.ts';
+import { PLUGIN_STATE_SETTING } from '@/catalog/state.ts';
+import { setSetting } from '@/db/index.ts';
+import catalogList from '@/routes/plugins/catalog-list.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-catalog-list-'));
 pluginDir(tmp, 'relic', { description: 'session history', enabled: false });

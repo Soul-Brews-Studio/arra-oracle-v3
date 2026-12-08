@@ -8,13 +8,13 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { githubSource } from '../../../src/catalog/install.ts';
-import { configureInstalledPlugins } from '../../../src/catalog/installed.ts';
-import { PLUGIN_STATE_SETTING, readPluginState } from '../../../src/catalog/state.ts';
-import { setSetting } from '../../../src/db/index.ts';
-import install from '../../../src/routes/plugins/install.ts';
-import uninstall from '../../../src/routes/plugins/uninstall.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { githubSource } from '@/catalog/install.ts';
+import { configureInstalledPlugins } from '@/catalog/installed.ts';
+import { PLUGIN_STATE_SETTING, readPluginState } from '@/catalog/state.ts';
+import { setSetting } from '@/db/index.ts';
+import install from '@/routes/plugins/install.ts';
+import uninstall from '@/routes/plugins/uninstall.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-install-'));
 const root = join(tmp, 'plugins');

@@ -1,4 +1,4 @@
-import { rerankCandidates } from '../src/server/reranker.ts';
+import { rerankCandidates } from '@/server/reranker.ts';
 import type { BenchmarkMode, Searcher, SearchHit } from './honest-recall.ts';
 
 const RERANK_MODEL = 'bge-reranker-v2-m3';

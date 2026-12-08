@@ -2,7 +2,7 @@ import { t } from 'elysia';
 import {
   createDefaultFederationProvider,
   FederationCapabilityProvider,
-} from '../../federation/capability-provider.ts';
+} from '@/federation/capability-provider.ts';
 
 /** What the federation routes take: the provider they read and write (one default, shared by all four). */
 export type FederationOptions = { provider?: FederationCapabilityProvider };

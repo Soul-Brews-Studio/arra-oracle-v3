@@ -1,5 +1,5 @@
 import { route } from '../route.ts';
-import { candidatePoolSize } from '../../search/retrieve-depth.ts';
+import { candidatePoolSize } from '@/search/retrieve-depth.ts';
 import { asOfResponse } from '../search/asof.ts';
 import { SemanticMemoryQuery, parseMemoryLimit } from './model.ts';
 import { MEMORY_CONFIDENCE_STRATEGY } from './confidence.ts';

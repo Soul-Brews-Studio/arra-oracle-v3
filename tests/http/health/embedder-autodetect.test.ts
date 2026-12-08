@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
-import { clearEmbedderRuntimeStatusForTests, setEmbedderRuntimeStatus } from '../../../src/vector/embedder-config.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
+import { clearEmbedderRuntimeStatusForTests, setEmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
 
 test('unset ORACLE_EMBEDDER auto-selects ollama when probe is available', async () => {
   const previous = saveEmbedderEnv();

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { aliasNotice, resolveInboundToolName, retiredAliasNotice } from '../../src/mcp/aliases.ts';
+import { aliasNotice, resolveInboundToolName, retiredAliasNotice } from '@/mcp/aliases.ts';
 
 /**
  * `muninn_` finished its deprecation cycle (#2824): warned in #2839, shipped in

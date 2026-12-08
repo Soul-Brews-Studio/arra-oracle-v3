@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildPlugin } from '../../../tools/maw-plugin-arra/scripts/build.ts';
+import { buildPlugin } from '@tools/maw-plugin-arra/scripts/build.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'maw-plugin-arra-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

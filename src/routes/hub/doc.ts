@@ -1,6 +1,6 @@
 /** GET /api/federation/doc/:id: one shared document, never a private row (node token). */
-import { sqlite } from '../../db/index.ts';
-import { readLocal } from '../../arra/search.ts';
+import { sqlite } from '@/db/index.ts';
+import { readLocal } from '@/arra/search.ts';
 import { failed } from '../arra/guard.ts';
 import { route } from '../route.ts';
 import { nodeOr401 } from './model.ts';

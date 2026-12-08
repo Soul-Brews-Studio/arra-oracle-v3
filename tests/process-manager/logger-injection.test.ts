@@ -10,7 +10,7 @@ import {
   readPidFile,
   setLogger,
   type Logger,
-} from '../../src/process-manager/index.ts';
+} from '@/process-manager/index.ts';
 
 const previousPid = { dataDir: getDataDir(), pidFileName: basename(getPidFilePath()) };
 const originalLogger = getLogger();

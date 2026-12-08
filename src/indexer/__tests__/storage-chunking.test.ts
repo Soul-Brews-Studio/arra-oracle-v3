@@ -2,10 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createDatabase } from '../../db/index.ts';
+import { createDatabase } from '@/db/index.ts';
 import { storeDocuments } from '../storage.ts';
-import type { OracleDocument } from '../../types.ts';
-import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import type { OracleDocument } from '@/types.ts';
+import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 
 class FakeVectorStore implements VectorStoreAdapter {
   readonly name = 'fake-vector';

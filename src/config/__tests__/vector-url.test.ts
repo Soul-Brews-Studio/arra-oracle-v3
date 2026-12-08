@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { isVectorServerEntrypoint, resolveVectorUrl } from '../../config.ts';
+import { isVectorServerEntrypoint, resolveVectorUrl } from '@/config.ts';
 
 describe('VECTOR_URL routing guard', () => {
   const originalDataDir = process.env.ORACLE_DATA_DIR;

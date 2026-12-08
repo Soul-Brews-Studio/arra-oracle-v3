@@ -1,4 +1,4 @@
-import { getEmbeddingModels } from '../../vector/factory.ts';
+import { getEmbeddingModels } from '@/vector/factory.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/indexer/config', (app, path) => app.get(path, async () => {

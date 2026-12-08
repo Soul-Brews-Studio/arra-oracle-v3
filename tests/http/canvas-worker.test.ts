@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { handleCanvasRequest } from '../../src/workers/canvas/index.ts';
+import { handleCanvasRequest } from '@/workers/canvas/index.ts';
 
 describe('canvas subdomain worker app', () => {
   test('renders wave, map, planets, and legacy three plugins over HTTPS', async () => {

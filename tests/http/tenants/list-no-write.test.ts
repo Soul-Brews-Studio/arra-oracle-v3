@@ -18,11 +18,11 @@ afterAll(() => {
 });
 
 test('the default tenant is created once; later lists write nothing (no audited insert)', async () => {
-  const dbModule = await import('../../../src/db/index.ts');
+  const dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   cleanup = () => { dbModule.closeDb(); dbModule.resetDefaultDatabaseForTests(':memory:'); };
-  const { ensureDefaultTenant } = await import('../../../src/routes/tenants/model.ts');
-  const { runWithDbRequestContext } = await import('../../../src/middleware/db-context.ts');
+  const { ensureDefaultTenant } = await import('@/routes/tenants/model.ts');
+  const { runWithDbRequestContext } = await import('@/middleware/db-context.ts');
   const inserts = () => (dbModule.sqlite.prepare(`SELECT count(*) AS n FROM audit_log WHERE what LIKE 'insert into "tenants"%'`).get() as { n: number }).n;
 
   runWithDbRequestContext('first', () => ensureDefaultTenant());

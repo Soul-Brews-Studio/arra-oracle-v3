@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { enqueueIndexJob } from '../../indexer/jobs.ts';
+import { enqueueIndexJob } from '@/indexer/jobs.ts';
 import { route } from '../route.ts';
 import { NO_DEPS, type DaemonApiDeps } from './deps.ts';
 import { parseOptionalModelKey, parseRequiredString } from './model.ts';

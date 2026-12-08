@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseIndexerCliArgs } from '../../../src/indexer/cli.ts';
+import { parseIndexerCliArgs } from '@/indexer/cli.ts';
 
 describe('indexer CLI argument parsing', () => {
   test('parses append and repo root options', () => {

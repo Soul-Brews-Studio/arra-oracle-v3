@@ -13,12 +13,12 @@ import {
   createVectorStoreForModel,
   getEmbeddingModels,
   type EmbeddingModelConfig,
-} from '../../vector/factory.ts';
-import type { VectorDocument, VectorStoreAdapter } from '../../vector/types.ts';
+} from '@/vector/factory.ts';
+import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 import { loadVectorIndexDocuments, type VectorIndexSource } from './indexer-source.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
-import { localVectorOperations } from '../../server/vector-operations.ts';
-import type { RebuildStrategy } from '../../server/vector-operation-types.ts';
+import { localVectorOperations } from '@/server/vector-operations.ts';
+import type { RebuildStrategy } from '@/server/vector-operation-types.ts';
 
 type VectorModelEntry = { collection: string; model: string; adapter: string; provider?: string; count?: number };
 

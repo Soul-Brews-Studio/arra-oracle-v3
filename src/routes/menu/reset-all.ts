@@ -1,5 +1,5 @@
-import { resetAllMenu } from '../../menu/source-store.ts';
-import { getMenuSource, reloadMenuConfig } from '../../menu/config.ts';
+import { resetAllMenu } from '@/menu/source-store.ts';
+import { getMenuSource, reloadMenuConfig } from '@/menu/config.ts';
 import { route } from '../route.ts';
 
 export default route('POST /api/menu/reset-all', (app, path) => app.post(

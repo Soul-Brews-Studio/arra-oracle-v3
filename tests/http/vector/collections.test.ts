@@ -2,13 +2,13 @@ import { afterAll, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const root = mkdtempSync(join(tmpdir(), 'vector-collections-api-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const vectorConfig = await import('../../../src/vector/config.ts');
+const vectorConfig = await import('@/vector/config.ts');
 const { vectorCollectionsRoutes } = await import('./_clusters.ts');
 const collectionsApp = vectorCollectionsRoutes();
 const versionedFetch = createApiVersionedFetch((request) => collectionsApp.handle(request));

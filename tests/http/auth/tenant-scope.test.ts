@@ -15,12 +15,12 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 process.env.ORACLE_REPO_ROOT = root;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { default: authRoutes } = await import('../../../src/routes/auth/routes.gen.ts');
-const { default: sessionsRoutes } = await import('../../../src/routes/sessions/routes.gen.ts');
-const { createTenantFetch, runWithTenant, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { setScopedSetting } = await import('../../../src/db/scoped-settings.ts');
+const { default: authRoutes } = await import('@/routes/auth/routes.gen.ts');
+const { default: sessionsRoutes } = await import('@/routes/sessions/routes.gen.ts');
+const { createTenantFetch, runWithTenant, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { setScopedSetting } = await import('@/db/scoped-settings.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `auth-a-${stamp}`;

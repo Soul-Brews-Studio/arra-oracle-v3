@@ -4,9 +4,9 @@
 
 import { eq, isNotNull, desc, sql, and } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
-import { db, oracleDocuments } from '../../db/index.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
 import { SupersedeQuery } from './model.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 function boundedInteger(raw: string | undefined, fallback: number, min: number, max: number): number {

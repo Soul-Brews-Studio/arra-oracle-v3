@@ -1,6 +1,6 @@
 /** #3103: a pointer-only hit must not outrank a real keyword (FTS-only) hit. */
 import { describe, expect, test } from 'bun:test';
-import { combineResults } from '../../src/tools/search/helpers.ts';
+import { combineResults } from '@/tools/search/helpers.ts';
 
 const base = { type: 'learning', content: '', source_file: '', concepts: [] as string[] };
 

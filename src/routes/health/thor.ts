@@ -1,4 +1,4 @@
-import { thorOracleProfile } from '../../oracles/thor.ts';
+import { thorOracleProfile } from '@/oracles/thor.ts';
 import { oracleProfileSchema } from '../profile/model.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { route } from '../route.ts';

@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { backgroundCached } from '../../src/db/background-count.ts';
+import { backgroundCached } from '@/db/background-count.ts';
 
 const fileDb = new Database(join(mkdtempSync(join(tmpdir(), 'bg-count-')), 'x.db'));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { db, tenants } from '../../db/index.ts';
+import { db, tenants } from '@/db/index.ts';
 import { route } from '../route.ts';
 import { TenantBody, normalizeTenantId, now } from './model.ts';
 

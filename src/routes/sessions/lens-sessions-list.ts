@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { listSessions } from '../../sessions/query.ts';
+import { listSessions } from '@/sessions/query.ts';
 import { route } from '../route.ts';
 import { asNum, TZ_NOTE, UNAVAILABLE } from './model.ts';
 import { summaryStates } from './summaries.ts';

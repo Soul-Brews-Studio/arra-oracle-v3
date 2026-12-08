@@ -9,8 +9,8 @@ const root = mkdtempSync(join(tmpdir(), 'arra-export-schema-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 
-const dbModule = await import('../../../src/db/index.ts');
-const exporterModule = await import('../../../tools/export-app/exporter.ts');
+const dbModule = await import('@/db/index.ts');
+const exporterModule = await import('@tools/export-app/exporter.ts');
 
 const { createDatabase, resetDefaultDatabaseForTests } = dbModule;
 const { exportOracleData, EXPORT_MANIFEST_SCHEMA } = exporterModule;

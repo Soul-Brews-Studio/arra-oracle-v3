@@ -5,12 +5,12 @@ import { afterEach, expect, test } from 'bun:test';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { join } from 'node:path';
-import * as schema from '../../src/db/schema.ts';
-import type { OpenThai } from '../../src/nlp/openthai/index.ts';
-import { rerankByEntityLinks } from '../../src/search/entity-ranking.ts';
-import { queryPointerIndex } from '../../src/search/pointer-index.ts';
-import { runEntityBackfillSweep } from '../../src/workers/entity-backfill.ts';
-import { pendingThaiDocs, runThaiNerSweep } from '../../src/workers/thai-ner.ts';
+import * as schema from '@/db/schema.ts';
+import type { OpenThai } from '@/nlp/openthai/index.ts';
+import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
+import { queryPointerIndex } from '@/search/pointer-index.ts';
+import { runEntityBackfillSweep } from '@/workers/entity-backfill.ts';
+import { pendingThaiDocs, runThaiNerSweep } from '@/workers/thai-ner.ts';
 
 const dbs: Database[] = [];
 afterEach(() => { while (dbs.length) dbs.pop()?.close(); });

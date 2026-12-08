@@ -3,10 +3,10 @@
  */
 
 import path from 'path';
-import { REPO_ROOT } from '../../config.ts';
-import { tenantDataPath } from '../../middleware/tenant.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { tenantDataPath } from '@/middleware/tenant.ts';
 import { HandoffBody } from './model.ts';
-import { relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '../../knowledge/handoff.ts';
+import { relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '@/knowledge/handoff.ts';
 import { route } from '../route.ts';
 
 const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;

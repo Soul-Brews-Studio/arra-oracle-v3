@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { scopeMatches, readApiMenuItemsFromDb } from '../menu.ts';
-import { db, menuItems } from '../../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 
 // ---------------------------------------------------------------------------
 // scopeMatches unit tests (pure function, no DB)

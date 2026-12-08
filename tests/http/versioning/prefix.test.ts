@@ -4,7 +4,7 @@ import {
   API_VERSION_HEADER,
   createApiVersionHeaderMiddleware,
   createApiVersionedFetch,
-} from '../../../src/middleware/api-version.ts';
+} from '@/middleware/api-version.ts';
 
 test('API routes are served under /api/v1 and legacy /api paths redirect', async () => {
   const app = new Elysia()

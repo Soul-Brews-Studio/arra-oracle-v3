@@ -2,9 +2,9 @@
  * GET /api/similar — vector nearest-neighbor lookup for a given doc id.
  */
 
-import { handleSimilar } from '../../server/vector-handlers.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { VECTOR_URL } from '../../config.ts';
+import { handleSimilar } from '@/server/vector-handlers.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { VECTOR_URL } from '@/config.ts';
 import { SimilarQuery } from './model.ts';
 import { route } from '../route.ts';
 

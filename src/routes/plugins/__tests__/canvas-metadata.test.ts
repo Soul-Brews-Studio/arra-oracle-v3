@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 
-import { canvasPluginMetadataRegistry } from '../../../canvas/metadata.ts';
-import { listCanvasPlugins } from '../../../canvas/plugins.ts';
+import { canvasPluginMetadataRegistry } from '@/canvas/metadata.ts';
+import { listCanvasPlugins } from '@/canvas/plugins.ts';
 import { createRoutes as createPluginsRouter } from '../routes.gen.ts';
 
 describe('/api/plugins?kind=canvas', () => {

@@ -13,8 +13,8 @@ process.env.ORACLE_DATA_DIR = dataDir;
 process.env.QDRANT_URL = 'http://127.0.0.1:9';
 
 // Dynamic imports after ORACLE_DATA_DIR is set because config.ts freezes env.
-const { writeVectorConfig } = await import('../../vector/config.ts');
-const { default: indexModels } = await import('../../routes/vector/index-models.ts');
+const { writeVectorConfig } = await import('@/vector/config.ts');
+const { default: indexModels } = await import('@/routes/vector/index-models.ts');
 
 describe('vector indexer config', () => {
   test('GET /api/vector/index/models reports configured adapter/provider per collection', async () => {

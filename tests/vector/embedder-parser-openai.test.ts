@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { parseRemoteEmbeddingResponse } from '../../src/vector/embedding-backends.ts';
+import { parseRemoteEmbeddingResponse } from '@/vector/embedding-backends.ts';
 
 test('remote embedder parser orders OpenAI-style data arrays by index', () => {
   expect(parseRemoteEmbeddingResponse({ data: [

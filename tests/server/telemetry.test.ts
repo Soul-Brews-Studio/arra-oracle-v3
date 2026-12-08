@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { context, trace, SpanStatusCode } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
-import { createTelemetry, otelConfig, span, watchEventLoop } from '../../src/telemetry/otel.ts';
+import { createTelemetry, otelConfig, span, watchEventLoop } from '@/telemetry/otel.ts';
 
 describe('telemetry switch', () => {
   test('off unless ORACLE_OTEL=1, with an OTLP endpoint that defaults to local', () => {

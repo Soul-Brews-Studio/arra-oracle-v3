@@ -7,9 +7,9 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as schema from '../../src/db/schema.ts';
-import { countEntityCoverage } from '../../src/search/entity-coverage-count.ts';
-import { countDocumentStats } from '../../src/db/document-stats.ts';
+import * as schema from '@/db/schema.ts';
+import { countEntityCoverage } from '@/search/entity-coverage-count.ts';
+import { countDocumentStats } from '@/db/document-stats.ts';
 
 const path = join(mkdtempSync(join(tmpdir(), 'coverage-worker-')), 'oracle.db');
 const db = new Database(path);

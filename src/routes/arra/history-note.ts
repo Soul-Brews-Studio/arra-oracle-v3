@@ -1,6 +1,6 @@
 /** GET /api/arra/history/:sha/note: one note as it was at one commit (#3110). Owner only, read-only. */
 import { t } from 'elysia';
-import { noteAt } from '../../arra/history.ts';
+import { noteAt } from '@/arra/history.ts';
 import { route } from '../route.ts';
 import { failed } from './guard.ts';
 

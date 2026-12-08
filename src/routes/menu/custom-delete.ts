@@ -1,5 +1,5 @@
 /** DELETE /api/menu/custom/:path: remove a custom item (path URL-encoded). */
-import { removeCustomMenuItem } from '../../menu/custom-store.ts';
+import { removeCustomMenuItem } from '@/menu/custom-store.ts';
 import { route } from '../route.ts';
 
 export default route('DELETE /api/menu/custom/*', (app, path) => app.delete(

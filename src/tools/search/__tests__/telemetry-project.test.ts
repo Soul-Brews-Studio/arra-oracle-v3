@@ -26,7 +26,7 @@ process.env.NODE_ENV = 'test';
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 
 function restore(name: string, value: string | undefined) {

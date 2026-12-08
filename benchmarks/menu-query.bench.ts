@@ -17,9 +17,9 @@ process.env.ORACLE_MENU_GIST_URL = '';
 process.env.ORACLE_NAV_DISABLE = '';
 
 const { Elysia } = await import('elysia');
-const { createMenuRoutes } = await import('../src/routes/menu/index.ts');
-const { seedMenuItems } = await import('../src/db/seeders/menu-seeder.ts');
-const { db, menuItems, closeDb } = await import('../src/db/index.ts');
+const { createMenuRoutes } = await import('@/routes/menu/index.ts');
+const { seedMenuItems } = await import('@/db/seeders/menu-seeder.ts');
+const { db, menuItems, closeDb } = await import('@/db/index.ts');
 
 try {
   db.delete(menuItems).run();

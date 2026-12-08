@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { applyToolEnvOverrides, type ToolGroupConfig } from '../../src/config/tool-groups.ts';
-import { resetAliasWarnings } from '../../src/config/tool-alias-warn.ts';
+import { applyToolEnvOverrides, type ToolGroupConfig } from '@/config/tool-groups.ts';
+import { resetAliasWarnings } from '@/config/tool-alias-warn.ts';
 
 // ORACLE_ENABLED_TOOLS / ORACLE_DISABLED_TOOLS are the third inbound surface that
 // rewrites muninn_ names — the only lever available on a read-only container, and

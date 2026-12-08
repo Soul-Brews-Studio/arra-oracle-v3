@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createEmbeddingProvider } from '../../src/vector/embeddings.ts';
+import { createEmbeddingProvider } from '@/vector/embeddings.ts';
 import { clearVectorEnv } from './helpers.ts';
 
 test('remote embedder reports FTS fallback when no endpoint URL is configured', async () => {

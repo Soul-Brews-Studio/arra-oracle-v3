@@ -15,7 +15,7 @@
  * the corpus size makes that failure loud.
  */
 import { describe, expect, test } from 'bun:test';
-import { manifestSurfaces } from '../../src/plugins/unified-manifest.ts';
+import { manifestSurfaces } from '@/plugins/unified-manifest.ts';
 import { loadCorpus, manifestPaths } from './_manifest-corpus.ts';
 
 /**

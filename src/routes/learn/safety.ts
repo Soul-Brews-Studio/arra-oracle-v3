@@ -1,5 +1,5 @@
 import path from 'path';
-import { REPO_ROOT } from '../../config.ts';
+import { REPO_ROOT } from '@/config.ts';
 
 const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 

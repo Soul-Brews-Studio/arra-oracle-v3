@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Elysia } from 'elysia';
 
-import { loadUnifiedPlugins, type UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import { loadUnifiedPlugins, type UnifiedRuntime } from '@/plugins/unified-loader.ts';
 import {
   startUnifiedPluginServers,
   type UnifiedServerRuntime,
-} from '../../../src/plugins/unified-server.ts';
+} from '@/plugins/unified-server.ts';
 
 type TestServer = ReturnType<typeof Bun.serve>;
 

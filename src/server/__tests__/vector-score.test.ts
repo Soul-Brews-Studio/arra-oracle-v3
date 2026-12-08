@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 
 describe('cosineDistanceToSimilarity', () => {
   test('maps LanceDB cosine distance across the full 0..1 relevance range', () => {

@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
-import * as schema from '../../db/schema.ts';
-import { oracleVectorDocuments, vectorDocumentsTable } from '../../db/schema.ts';
+import * as schema from '@/db/schema.ts';
+import { oracleVectorDocuments, vectorDocumentsTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
 
 type D1Value = string | number | null;

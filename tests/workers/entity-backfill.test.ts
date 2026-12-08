@@ -1,8 +1,8 @@
 import { Database } from 'bun:sqlite';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
-import { entityDocumentsFor } from '../../src/vector/entities.ts';
-import { runEntityBackfillSweep } from '../../src/workers/entity-backfill.ts';
-import type { VectorDocument } from '../../src/vector/types.ts';
+import { entityDocumentsFor } from '@/vector/entities.ts';
+import { runEntityBackfillSweep } from '@/workers/entity-backfill.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 const models = () => ({ nomic: { collection: 'test_docs', model: 'nomic-embed-text' } });
 const dbs: Database[] = [];

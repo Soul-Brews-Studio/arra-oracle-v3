@@ -7,14 +7,14 @@
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { Elysia } from 'elysia';
-import menuRoutes from '../../../src/routes/menu/routes.gen.ts';
+import menuRoutes from '@/routes/menu/routes.gen.ts';
 import {
   fetchGistMenu,
   invalidateGistCache,
   _clearGistCache,
   _setRetryDelays,
-} from '../../../src/menu/gist.ts';
-import { _resetMenuSource } from '../../../src/menu/config.ts';
+} from '@/menu/gist.ts';
+import { _resetMenuSource } from '@/menu/config.ts';
 
 const ORIG_FETCH = globalThis.fetch;
 const ORIG_ENV_GIST = process.env.ORACLE_MENU_GIST;

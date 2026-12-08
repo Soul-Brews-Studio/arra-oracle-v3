@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { OpenAIEmbeddings } from '../../src/vector/embeddings.ts';
+import { OpenAIEmbeddings } from '@/vector/embeddings.ts';
 
 test('openai embedder sorts returned embeddings by provider index', async () => {
   const originalFetch = globalThis.fetch;

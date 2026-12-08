@@ -1,5 +1,5 @@
 // Valid-time parsing and vector-hit merging, shared by the memory recall and search routes.
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { parseValidTime, type MemoryRecord } from './store.ts';
 import type { MemoryVectorHit } from './vector.ts';
 

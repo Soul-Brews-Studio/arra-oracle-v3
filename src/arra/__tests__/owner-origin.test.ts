@@ -1,7 +1,7 @@
 /** Owner API from a browser: a loopback page may call it, a website in the owner's browser may not. */
 import { describe, expect, test } from 'bun:test';
 import { PEER_IP_HEADER } from '../net.ts';
-import { isOwnerRequest } from '../../routes/arra/guard.ts';
+import { isOwnerRequest } from '@/routes/arra/guard.ts';
 
 const req = (ip: string, origin?: string) =>
   new Request('http://local/api/arra/hub/invite', { headers: { [PEER_IP_HEADER]: ip, ...(origin ? { origin } : {}) } });

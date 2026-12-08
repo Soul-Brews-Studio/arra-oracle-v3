@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import type { RegisteredVectorService } from '../../vector/service-registry.ts';
+import type { RegisteredVectorService } from '@/vector/service-registry.ts';
 import { route } from '../route.ts';
 import { capabilitySchema, reloadResult, servicesDeps, type VectorServicesApiOptions } from './services-model.ts';
 

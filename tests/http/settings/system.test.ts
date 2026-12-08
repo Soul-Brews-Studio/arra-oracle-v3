@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import systemSettingsRoute from '../../../src/routes/settings/system.ts';
+import systemSettingsRoute from '@/routes/settings/system.ts';
 
 test('GET /system returns runtime storage, embedder, and migration status', async () => {
   const res = await systemSettingsRoute.handle(new Request('http://local/api/settings/system'));

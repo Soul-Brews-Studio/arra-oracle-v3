@@ -17,7 +17,7 @@ process.env.ORACLE_REPO_ROOT = repoRoot;
 process.env.VECTOR_URL = 'http://127.0.0.1:9';
 process.env.ORACLE_VECTOR_SERVER = '1';
 
-const { createVectorServerApp } = await import('../../vector-server.ts');
+const { createVectorServerApp } = await import('@/vector-server.ts');
 
 describe('vector-server route surface', () => {
   it('serves /api/search as the VECTOR_URL gateway target', async () => {

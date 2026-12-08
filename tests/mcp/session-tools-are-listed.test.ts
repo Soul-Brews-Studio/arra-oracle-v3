@@ -12,7 +12,7 @@
  * by someone who has never read this file.
  */
 import { describe, expect, test } from 'bun:test';
-import { mcpTools } from '../../src/tools/mcp-manifest.ts';
+import { mcpTools } from '@/tools/mcp-manifest.ts';
 
 const names = new Set(mcpTools.map((tool) => tool.name));
 
@@ -52,7 +52,7 @@ describe('session tools reach MCP', () => {
    * tool, so it must be listed. This is what would have caught #3017 and #3018 at the time.
    */
   test('EVERY exported tool definition appears in the manifest', async () => {
-    const barrel = await import('../../src/tools/index.ts') as Record<string, unknown>;
+    const barrel = await import('@/tools/index.ts') as Record<string, unknown>;
 
     const missing: string[] = [];
     for (const [exportName, value] of Object.entries(barrel)) {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatStartupBanner, printStartupBanner } from '../../src/lifecycle/banner.ts';
+import { formatStartupBanner, printStartupBanner } from '@/lifecycle/banner.ts';
 
 describe('startup banner', () => {
   test('formats version and port in the server banner', () => {

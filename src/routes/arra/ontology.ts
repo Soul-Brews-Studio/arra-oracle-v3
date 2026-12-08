@@ -1,6 +1,6 @@
 /** GET /api/arra/ontology: the Ossie ontology document, or its schema graph — #3110 graph view. */
 import { t } from 'elysia';
-import { arraOntology, ontologyGraph } from '../../arra/ontology.ts';
+import { arraOntology, ontologyGraph } from '@/arra/ontology.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/arra/ontology', (app, path) => app.get(path, ({ query }) => {

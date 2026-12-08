@@ -1,6 +1,6 @@
 /** #3026: YAML frontmatter is metadata — it must not be indexed as document content. */
 import { describe, expect, test } from 'bun:test';
-import { indexableBody } from '../../../src/indexer/frontmatter.ts';
+import { indexableBody } from '@/indexer/frontmatter.ts';
 
 const NOTE = '---\ntitle: "Deploy"\ntags: [ops, rollback]\ncreated: 2026-08-13\n---\n\n# Real Heading\nbody text';
 

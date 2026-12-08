@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { currentTenantId, tenantDataPath } from '../../middleware/tenant.ts';
+import { currentTenantId, tenantDataPath } from '@/middleware/tenant.ts';
 
 type TenantColumnTable = { tenantId?: unknown };
 

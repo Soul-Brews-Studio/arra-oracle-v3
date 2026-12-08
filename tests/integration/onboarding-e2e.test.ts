@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chunkText } from '../../src/indexer/chunker.ts';
+import { chunkText } from '@/indexer/chunker.ts';
 import { runSmokeCli, startSmokeServer, type SmokeServer } from '../smoke/_helpers.ts';
 
 let server: SmokeServer | null = null;

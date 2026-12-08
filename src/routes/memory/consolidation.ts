@@ -1,11 +1,11 @@
 // Memory consolidation suggestions: listing, approving and rejecting, shared by the consolidation-*.ts routes.
-import { db, sqlite } from '../../db/index.ts';
-import { activeTenantId, runWithTenant } from '../../middleware/tenant.ts';
-import { auditLog } from '../../storage/audit-log.ts';
-import { runSupersede } from '../../tools/supersede.ts';
-import { runConsolidationWorker, type ConsolidationPlan } from '../../workers/consolidation.ts';
-import { listQueuedConsolidationPlans } from '../../workers/consolidation-queue.ts';
-import { FTS_BY_ID } from '../../search/fts-lookup.ts';
+import { db, sqlite } from '@/db/index.ts';
+import { activeTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { auditLog } from '@/storage/audit-log.ts';
+import { runSupersede } from '@/tools/supersede.ts';
+import { runConsolidationWorker, type ConsolidationPlan } from '@/workers/consolidation.ts';
+import { listQueuedConsolidationPlans } from '@/workers/consolidation-queue.ts';
+import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 
 type DocPreview = { id: string; title: string; sourceFile: string; type: string; content: string };
 type Suggestion = {

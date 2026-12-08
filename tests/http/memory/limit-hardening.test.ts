@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import memoryFanoutRoute from '../../../src/routes/memory/fanout.ts';
-import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
-import type { MemoryRecord, MemoryStore } from '../../../src/routes/memory/store.ts';
-import type { MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
-import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import memoryFanoutRoute from '@/routes/memory/fanout.ts';
+import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
+import type { MemoryRecord, MemoryStore } from '@/routes/memory/store.ts';
+import type { MemoryVectorIndex } from '@/routes/memory/vector.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const memory: MemoryRecord = {
   id: 'mem_limit',

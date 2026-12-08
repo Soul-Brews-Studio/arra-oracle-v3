@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createEmbeddingProvider } from '../../src/vector/embeddings.ts';
+import { createEmbeddingProvider } from '@/vector/embeddings.ts';
 import { startServer } from './helpers.ts';
 
 test('remote embedder posts text payloads and accepts embeddings arrays', async () => {

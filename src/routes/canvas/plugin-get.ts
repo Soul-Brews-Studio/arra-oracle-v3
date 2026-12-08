@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { canvasPluginEntry } from '../../canvas/registry.ts';
+import { canvasPluginEntry } from '@/canvas/registry.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/canvas/plugins/:id', (app, path) => app.get(path, ({ params, set }) => {

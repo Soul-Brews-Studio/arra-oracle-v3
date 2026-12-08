@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-files-http-'));
 const ghqRoot = path.join(tempRoot, 'ghq');
@@ -30,12 +30,12 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
 
-  const dbModule = await import('../../../src/db/index.ts');
+  const dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   db = dbModule.db;
   sqlite = dbModule.sqlite;
   oracleDocuments = dbModule.oracleDocuments;
-  const { default: filesRoutes } = await import('../../../src/routes/files/routes.gen.ts');
+  const { default: filesRoutes } = await import('@/routes/files/routes.gen.ts');
   // The plugin symlink-escape case moved to tests/http/plugins/symlink-escape.test.ts.
   filesRouter = new Elysia().use(filesRoutes);
   insertDoc(ids.a, tenantA, 'learning', 'alpha tenant file body');

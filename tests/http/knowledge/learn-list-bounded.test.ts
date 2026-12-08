@@ -19,15 +19,15 @@
  * the work as below.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { assertCorpusNotEmpty, clearLearnCorpus, seedLearnCorpus } from '../../helpers/seed-learn-corpus.ts';
+import { assertCorpusNotEmpty, clearLearnCorpus, seedLearnCorpus } from '@tests/helpers/seed-learn-corpus.ts';
 import {
   DEFAULT_LEARN_LIMIT,
   MAX_LEARN_LIMIT,
   clampLimit,
   clampOffset,
   listLearnEntries,
-} from '../../../src/routes/learn/list.ts';
-import learnListRoute from '../../../src/routes/learn/learn-list.ts';
+} from '@/routes/learn/list.ts';
+import learnListRoute from '@/routes/learn/learn-list.ts';
 
 describe('learn list pagination guards', () => {
   test('an absent or unparseable limit falls back to the default', () => {

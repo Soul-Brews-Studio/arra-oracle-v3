@@ -11,12 +11,12 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { db, menuItems } from '../../../src/db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import {
   seedMenuItems,
   collectRouteMenuRows,
-} from '../../../src/db/seeders/menu-seeder.ts';
-import { readApiMenuItemsFromDb } from '../../../src/routes/menu/menu.ts';
+} from '@/db/seeders/menu-seeder.ts';
+import { readApiMenuItemsFromDb } from '@/routes/menu/menu.ts';
 
 function clearMenu() {
   db.delete(menuItems).run();

@@ -2,7 +2,7 @@ import { t } from 'elysia';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
 import { route } from '../route.ts';
 import { rememberExportProgress } from './progress.ts';
 import { currentExportTenantId, tenantScopedOutputDir } from './tenant.ts';

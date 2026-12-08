@@ -1,7 +1,7 @@
 import fs from 'fs';
-import { FEED_LOG } from '../../config.ts';
-import { currentTenantId, tenantDataPath, TENANT_HEADER } from '../../middleware/tenant.ts';
-import { feedTimestampMs, normalizeFeedLimit, parseLocalEvent, parseMawEvent, type FeedEvent } from '../../feed/events.ts';
+import { FEED_LOG } from '@/config.ts';
+import { currentTenantId, tenantDataPath, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { feedTimestampMs, normalizeFeedLimit, parseLocalEvent, parseMawEvent, type FeedEvent } from '@/feed/events.ts';
 import { route } from '../route.ts';
 import { FeedQuery } from './model.ts';
 

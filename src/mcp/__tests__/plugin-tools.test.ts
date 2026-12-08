@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { pluginMcpToolsFrom } from '../plugin-tools.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 describe('plugin MCP registry adapter', () => {
   it('binds loader MCP tools to runtime handlers', async () => {

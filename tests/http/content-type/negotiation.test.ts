@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import {
   acceptsJson,
   createContentTypeMiddleware,
-} from '../../../src/middleware/content-type.ts';
+} from '@/middleware/content-type.ts';
 
 function app() {
   return new Elysia()

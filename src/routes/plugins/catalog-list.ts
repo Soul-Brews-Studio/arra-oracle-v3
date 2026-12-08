@@ -4,7 +4,7 @@
  * `?tier=` to filter. The MCP tool oracle_plugins answers the same.
  */
 import { t } from 'elysia';
-import { catalogOutline, readCatalog } from '../../catalog/catalog.ts';
+import { catalogOutline, readCatalog } from '@/catalog/catalog.ts';
 import { route } from '../route.ts';
 
 const tier = t.Union([t.Literal('core'), t.Literal('standard'), t.Literal('extra')]);

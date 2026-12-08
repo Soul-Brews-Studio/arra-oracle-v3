@@ -19,11 +19,11 @@ process.env.GHQ_ROOT = path.join(root, 'ghq');
 mkdirSync(repoRoot, { recursive: true });
 mkdirSync(dataDir, { recursive: true });
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { default: readRoute } = await import('../../../src/routes/files/read.ts');
-const { default: listRoute } = await import('../../../src/routes/search/list.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: readRoute } = await import('@/routes/files/read.ts');
+const { default: listRoute } = await import('@/routes/search/list.ts');
 
 const app = new Elysia()
   .use(readRoute)

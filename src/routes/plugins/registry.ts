@@ -1,8 +1,8 @@
 import { t } from 'elysia';
 import { route } from '../route.ts';
-import { publicMcpToolsByPlugin, type LoadedPluginRegistryEntry } from '../../plugins/registry.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
+import { publicMcpToolsByPlugin, type LoadedPluginRegistryEntry } from '@/plugins/registry.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { basePluginDir, scanPlugins } from './model.ts';
 import { readPluginEnabled } from './manifest-state.ts';
 import { hasTenantPluginScope, tenantScopedPluginDir } from './tenant.ts';

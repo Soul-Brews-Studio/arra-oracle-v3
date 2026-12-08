@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { OllamaEmbeddings } from '../../src/vector/embeddings.ts';
+import { OllamaEmbeddings } from '@/vector/embeddings.ts';
 import { startServer } from './helpers.ts';
 
 function capture() {

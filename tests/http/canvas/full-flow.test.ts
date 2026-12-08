@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { createCanvasStandaloneApp } from '../../../src/canvas/standalone.ts';
-import { listCanvasPlugins } from '../../../src/canvas/plugins.ts';
-import { handleCanvasRequest } from '../../../src/workers/canvas/index.ts';
+import { createCanvasStandaloneApp } from '@/canvas/standalone.ts';
+import { listCanvasPlugins } from '@/canvas/plugins.ts';
+import { handleCanvasRequest } from '@/workers/canvas/index.ts';
 
 const HOST = 'https://canvas.buildwithoracle.com';
 const PLUGIN_IDS = listCanvasPlugins().map((plugin) => plugin.id);

@@ -4,7 +4,7 @@ import {
   estimateEmbeddingCosts,
   estimateFallbackChainCost,
   isCostProvider,
-} from '../../src/vector/cost-estimation.ts';
+} from '@/vector/cost-estimation.ts';
 
 test('embedding cost estimates clamp unsafe counts and preserve explicit model only for matching provider', () => {
   const single = estimateEmbeddingCost({

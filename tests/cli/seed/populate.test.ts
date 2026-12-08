@@ -11,8 +11,8 @@ const importRoot = mkdtempSync(join(tmpdir(), 'arra-seed-import-'));
 process.env.ORACLE_DATA_DIR = join(importRoot, 'data');
 process.env.ORACLE_REPO_ROOT = importRoot;
 
-const dbModule = await import('../../../src/db/index.ts');
-const seedModule = await import('../../../src/cli/commands/seed.ts');
+const dbModule = await import('@/db/index.ts');
+const seedModule = await import('@/cli/commands/seed.ts');
 
 const {
   createDatabase,

@@ -1,7 +1,7 @@
 // Thai query words reach entity keys: a Thai run has no spaces, and Thai vowels and tone marks are part of a key.
 import { expect, test } from 'bun:test';
-import { entityKey } from '../../src/search/entity-key.ts';
-import { thaiQueryKeys } from '../../src/search/thai-query-keys.ts';
+import { entityKey } from '@/search/entity-key.ts';
+import { thaiQueryKeys } from '@/search/thai-query-keys.ts';
 
 test('entityKey keeps Thai vowels and tone marks', () => {
   expect(entityKey('เชียงใหม่')).toBe('เชียงใหม่');

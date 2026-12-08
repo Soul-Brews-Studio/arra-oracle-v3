@@ -3,7 +3,7 @@
  * Built per request from this arra's own state and the URL the caller used, so every address in it
  * is one the caller can reach. Never contains a token, invite code or private note.
  */
-import { readConfig } from '../../arra/state.ts';
+import { readConfig } from '@/arra/state.ts';
 
 export function instructionsText(origin: string, version: string, dir?: string): string {
   const config = readConfig(dir);

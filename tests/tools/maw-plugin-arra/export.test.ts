@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseExportArgs, runExportCommand } from '../../../tools/maw-plugin-arra/commands/export.ts';
+import { parseExportArgs, runExportCommand } from '@tools/maw-plugin-arra/commands/export.ts';
 
 type Call = { url: string; init?: RequestInit };
 

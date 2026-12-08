@@ -1,5 +1,5 @@
 import { route } from '../route.ts';
-import { getFullThread } from '../../forum/handler.ts';
+import { getFullThread } from '@/forum/handler.ts';
 import { parseThreadId, threadIdParam } from './model.ts';
 
 export default route('GET /api/thread/:id', (app, path) => app.get(path, ({ params, set }) => {

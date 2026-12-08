@@ -1,27 +1,27 @@
-import { detectProject } from '../../server/project-detect.ts';
-import { onePerSourceFile } from '../../search/one-per-file.ts';
-import { augmentQueryWithAcronyms } from '../../search/acronyms.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { rerankByEntityLinks } from '../../search/entity-ranking.ts';
-import { queryPointerIndex } from '../../search/pointer-index.ts';
-import { noteRankingSignalCoverage } from '../../search/signal-health.ts';
-import { rerankCandidates } from '../../server/reranker.ts';
-import type { SearchResult } from '../../server/types.ts';
-import { filterResultsAsOf, parseAsOf } from '../../search/bitemporal.ts';
-import { compactSearchResults, parseSearchRetrievalMode } from '../../search/compact-summary.ts';
-import { candidatePoolSize } from '../../search/retrieve-depth.ts';
-import { asOfResponse } from '../../routes/search/asof.ts';
-import { isVectorSectionEnabled } from '../../vector/config.ts';
+import { detectProject } from '@/server/project-detect.ts';
+import { onePerSourceFile } from '@/search/one-per-file.ts';
+import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
+import { queryPointerIndex } from '@/search/pointer-index.ts';
+import { noteRankingSignalCoverage } from '@/search/signal-health.ts';
+import { rerankCandidates } from '@/server/reranker.ts';
+import type { SearchResult } from '@/server/types.ts';
+import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
+import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact-summary.ts';
+import { candidatePoolSize } from '@/search/retrieve-depth.ts';
+import { asOfResponse } from '@/routes/search/asof.ts';
+import { isVectorSectionEnabled } from '@/vector/config.ts';
 import type { ToolContext, ToolResponse, OracleSearchInput } from '../types.ts';
 import { applyEntityLinkBoost, hasEntityLinkSearchHook, queryEntityLinks } from './entities.ts';
 import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
-import { commonTerms } from '../../search/common-terms.ts';
+import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
 
-let logSearchFn: typeof import('../../server/logging.ts').logSearch | null = null;
-async function loadLogSearch(): Promise<typeof import('../../server/logging.ts').logSearch> {
-  logSearchFn ??= (await import('../../server/logging.ts')).logSearch;
+let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
+async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').logSearch> {
+  logSearchFn ??= (await import('@/server/logging.ts')).logSearch;
   return logSearchFn;
 }
 

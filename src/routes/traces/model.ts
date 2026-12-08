@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import type { ListTracesInput } from '../../trace/types.ts';
+import type { ListTracesInput } from '@/trace/types.ts';
 
 export const traceIdParam = t.Object({ id: t.String() });
 

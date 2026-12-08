@@ -1,10 +1,10 @@
 import { and, asc, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { canvasRegistry } from '../../canvas/registry.ts';
-import { listCanvasPluginMetadata, type CanvasPluginMetadataEntry } from '../../canvas/metadata.ts';
-import * as schema from '../../db/schema.ts';
-import { pluginMetadata } from '../../db/plugin-schema.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { canvasRegistry } from '@/canvas/registry.ts';
+import { listCanvasPluginMetadata, type CanvasPluginMetadataEntry } from '@/canvas/metadata.ts';
+import * as schema from '@/db/schema.ts';
+import { pluginMetadata } from '@/db/plugin-schema.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 
 const CANVAS_SURFACE = 'canvas';
 
@@ -77,6 +77,6 @@ export function registeredCanvasPluginMetadataRegistry(
 }
 
 export async function defaultCanvasPluginMetadataRegistry(tenantId = activeTenantId()) {
-  const { db } = await import('../../db/index.ts');
+  const { db } = await import('@/db/index.ts');
   return registeredCanvasPluginMetadataRegistry(db, tenantId);
 }

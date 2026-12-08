@@ -1,9 +1,9 @@
 /** Thai runs are word-segmented the same way at index and query time; other text is untouched. */
 import { expect, test } from 'bun:test';
 import { segmentThaiText } from '../fts-text.ts';
-import { sanitizeFtsQuery } from '../../tools/search/helpers.ts';
+import { sanitizeFtsQuery } from '@/tools/search/helpers.ts';
 import { buildTenantFtsQuery } from '../query.ts';
-import { buildFtsQuery } from '../../server/handlers.ts';
+import { buildFtsQuery } from '@/server/handlers.ts';
 
 test('Thai words are separated without losing vowel or tone marks', () => {
   expect(segmentThaiText('ฉันชอบภาษาไทยและการเขียนโปรแกรม'))

@@ -2,9 +2,9 @@
  * What the /api/vector/export routes share: collection resolution, the progress stream, store cleanup.
  */
 
-import { COLLECTION_NAME } from '../../const.ts';
-import type { VectorCollectionConfig, VectorServerConfig } from '../../vector/config.ts';
-import type { VectorStoreAdapter } from '../../vector/types.ts';
+import { COLLECTION_NAME } from '@/const.ts';
+import type { VectorCollectionConfig, VectorServerConfig } from '@/vector/config.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 import { activeConfig, resolveCollection as resolveConfigCollection } from './config-api-utils.ts';
 
 export interface VectorExportDeps {

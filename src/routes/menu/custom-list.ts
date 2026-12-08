@@ -2,7 +2,7 @@
 import { t } from 'elysia';
 import { MenuItemSchema } from './model.ts';
 import { withEnvelope } from '../response-envelope.ts';
-import { listCustomMenuItems } from '../../menu/custom-store.ts';
+import { listCustomMenuItems } from '@/menu/custom-store.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/menu/custom', (app, path) => app.get(

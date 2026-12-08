@@ -4,8 +4,8 @@
 //      (ORACLE_DISABLE_MIDDLEWARE), then with every optional one off. The difference is that layer's cost.
 //   2. Elysia's own trace ({ as: 'global' }): the time of every lifecycle hook, by function name.
 // Usage: bun scripts/bench-middleware.ts [--path /api] [--n 3000] [--json out.json]
-import { MIDDLEWARE } from '../src/middleware/switches.ts';
-import type { UnifiedRuntime } from '../src/plugins/unified-loader.ts';
+import { MIDDLEWARE } from '@/middleware/switches.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -17,7 +17,7 @@ const runtime = (): UnifiedRuntime => ({
   callMcpTool: async () => ({}), pluginStatuses: () => [], pluginRegistry: () => [],
   init: async () => {}, reload: async () => {}, stop: async () => {},
 });
-const { createApp } = await import('../src/server.ts');
+const { createApp } = await import('@/server.ts');
 const request = () => new Request(`http://localhost${PATH}`, { headers: { accept: 'application/json', 'accept-encoding': 'gzip, br' } });
 
 async function measure(disabled: string[]): Promise<{ p50: number; p95: number; status: number }> {

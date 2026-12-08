@@ -1,10 +1,10 @@
 import { route } from '../route.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { mcpToolByName, toMcpToolDefinition, type RuntimeMcpToolManifest } from '../../tools/mcp-manifest.ts';
-import { mcpRestMap, type McpRestMapEntry } from '../../tools/mcp-rest-map.ts';
-import { getEnabledToolNames, loadToolGroupConfig } from '../../config/tool-groups-core.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { mcpToolByName, toMcpToolDefinition, type RuntimeMcpToolManifest } from '@/tools/mcp-manifest.ts';
+import { mcpRestMap, type McpRestMapEntry } from '@/tools/mcp-rest-map.ts';
+import { getEnabledToolNames, loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 
 type PluginTool = UnifiedRuntime['mcpTools'][number];
 type PluginToolSource = PluginTool[] | (() => PluginTool[]);

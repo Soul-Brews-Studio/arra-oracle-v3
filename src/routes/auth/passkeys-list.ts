@@ -1,5 +1,5 @@
-import { listPasskeys } from '../../auth/passkey-store.ts';
-import { relyingParty } from '../../auth/passkey.ts';
+import { listPasskeys } from '@/auth/passkey-store.ts';
+import { relyingParty } from '@/auth/passkey.ts';
 import { route } from '../route.ts';
 import { detail, view } from './passkey-model.ts';
 

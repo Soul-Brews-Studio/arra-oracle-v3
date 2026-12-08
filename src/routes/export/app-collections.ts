@@ -6,8 +6,8 @@
  * A connection passed in (tests) is counted in-process with COUNT(*).
  */
 import { getTableColumns } from 'drizzle-orm';
-import { tableRowCounts } from '../../db/cached-inventory.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { tableRowCounts } from '@/db/cached-inventory.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 import { APP_EXPORT_FORMATS, countRows, tableMap, type ExportAppDeps } from './app.ts';
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 
 function restoreEnv(key: string, value: string | undefined) {
   if (value === undefined) delete process.env[key];

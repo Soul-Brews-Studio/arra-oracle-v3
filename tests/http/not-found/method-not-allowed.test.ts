@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createNotFoundMiddleware } from '../../../src/middleware/not-found.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createNotFoundMiddleware } from '@/middleware/not-found.ts';
 
 test('known routes hit with the wrong method return 405 JSON', async () => {
   const app = new Elysia().get('/api/known', () => ({ ok: true }));

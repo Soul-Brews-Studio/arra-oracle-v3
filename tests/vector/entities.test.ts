@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { entityKey, entityLinksForDocument } from '../../src/search/entity-ranking.ts';
-import { entityCollectionName, entityDocumentsFor, extractEntities } from '../../src/vector/entities.ts';
+import { entityKey, entityLinksForDocument } from '@/search/entity-ranking.ts';
+import { entityCollectionName, entityDocumentsFor, extractEntities } from '@/vector/entities.ts';
 
 test('extractEntities combines concept metadata with write-time text entities', () => {
   const entities = extractEntities('Arra Oracle indexes Cloudflare Workers and mem0-style entity links.', '["LanceDB","Cloudflare Workers"]');

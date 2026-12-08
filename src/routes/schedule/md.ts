@@ -1,8 +1,8 @@
 import { asc, eq } from 'drizzle-orm';
 import fs from 'fs';
-import { SCHEDULE_PATH } from '../../config.ts';
-import { db, schedule } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { SCHEDULE_PATH } from '@/config.ts';
+import { db, schedule } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 function tenantMarkdown(tenantId: string): string {

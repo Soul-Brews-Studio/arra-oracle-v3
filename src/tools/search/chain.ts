@@ -1,8 +1,8 @@
-import type { VectorQueryResult } from '../../vector/types.ts';
-import { linkTraces } from '../../trace/links.ts';
-import { createTrace } from '../../trace/store.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
-import type { FoundFile } from '../../trace/types.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
+import { linkTraces } from '@/trace/links.ts';
+import { createTrace } from '@/trace/store.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import type { FoundFile } from '@/trace/types.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
 import type { VectorResult } from './types.ts';

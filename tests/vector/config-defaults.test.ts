@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { defaultVectorProxyManifest, generateDefaultConfig } from '../../src/vector/config.ts';
+import { defaultVectorProxyManifest, generateDefaultConfig } from '@/vector/config.ts';
 
 test('vector config defaults stay FTS-first with a sidecar proxy manifest', () => {
   const defaults = generateDefaultConfig();

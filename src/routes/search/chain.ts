@@ -1,10 +1,10 @@
 import { t } from 'elysia';
 import pkg from '../../../package.json' with { type: 'json' };
-import { REPO_ROOT } from '../../config.ts';
-import { db, sqlite } from '../../db/index.ts';
-import { chainSearch } from '../../tools/search.ts';
-import type { ToolContext } from '../../tools/types.ts';
-import { ensureVectorStoreConnected } from '../../vector/factory.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { db, sqlite } from '@/db/index.ts';
+import { chainSearch } from '@/tools/search.ts';
+import type { ToolContext } from '@/tools/types.ts';
+import { ensureVectorStoreConnected } from '@/vector/factory.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
 import { route } from '../route.ts';
 

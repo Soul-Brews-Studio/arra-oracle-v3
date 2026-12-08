@@ -2,7 +2,7 @@
 // counts, search bookkeeping marked, and pages by id that neither skip nor repeat a write.
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { groupAudit, readAuditPage, writeOf, type AuditRow } from '../../src/storage/audit-read.ts';
+import { groupAudit, readAuditPage, writeOf, type AuditRow } from '@/storage/audit-read.ts';
 
 const db = new Database(':memory:');
 db.exec(`CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, what TEXT NOT NULL, "when" INTEGER NOT NULL, request_id TEXT);

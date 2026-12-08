@@ -54,7 +54,7 @@ describe('oracle_session_summarize', () => {
 
   test('the summary is a real, retrievable oracle_document — not just a file', async () => {
     const { handleSessionSummarize } = await import('../session-summary.ts');
-    const { db, oracleDocuments } = await import('../../db/index.ts');
+    const { db, oracleDocuments } = await import('@/db/index.ts');
     const { eq } = await import('drizzle-orm');
     const sessionId = `sess-doc-${Date.now()}`;
 

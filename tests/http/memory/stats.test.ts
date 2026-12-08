@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createDatabase } from '../../../src/db/create.ts';
-import { oracleMemories } from '../../../src/db/schema.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import memoryStatsRoute, { memoryStats } from '../../../src/routes/memory/stats.ts';
+import { createDatabase } from '@/db/create.ts';
+import { oracleMemories } from '@/db/schema.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import memoryStatsRoute, { memoryStats } from '@/routes/memory/stats.ts';
 
 const connection = createDatabase(':memory:');
 const now = Date.parse('2026-06-17T00:00:00.000Z');

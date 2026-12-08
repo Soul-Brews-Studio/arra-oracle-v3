@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ORACLE_DATA_DIR, REPO_ROOT } from '../../config.ts';
+import { ORACLE_DATA_DIR, REPO_ROOT } from '@/config.ts';
 import { stringifyMarkdown } from './frontmatter.ts';
 import { generateIndexes } from './index-gen.ts';
 import { rewriteWikilinks } from './links.ts';

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-await import('../../../src/config.ts');
+await import('@/config.ts');
 
 const scratch = mkdtempSync(join(tmpdir(), 'old-studio-endpoints-'));
 const originalEnv = {
@@ -23,24 +23,24 @@ process.env.ORACLE_VECTOR_DB = 'sqlite-vec';
 delete process.env.ARRA_API_KEY;
 delete process.env.ARRA_API_TOKEN;
 
-const dbModule = await import('../../../src/db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 
-const { createApp } = await import('../../../src/server.ts');
-const { default: healthRoute } = await import('../../../src/routes/health/health.ts');
-const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
-const { default: filesRoutes } = await import('../../../src/routes/files/routes.gen.ts');
-const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
-const { default: vectorRoutes } = await import('../../../src/routes/vector/routes.gen.ts');
-const { vectorProxyEndpoint } = await import('../../../src/routes/vector/proxy.ts');
-const { default: oldStudioCompatRoutes } = await import('../../../src/routes/compat/routes.gen.ts');
-const { default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts');
-const { default: configEndpoint } = await import('../../../src/routes/indexer/config.ts');
-const { default: scanEndpoint } = await import('../../../src/routes/indexer/scan.ts');
-const { default: startRoute } = await import('../../../src/routes/indexer/start.ts');
-const { default: progressEndpoint } = await import('../../../src/routes/indexer/progress.ts');
-const { default: stopEndpoint } = await import('../../../src/routes/indexer/stop.ts');
-const { createApiVersionedFetch } = await import('../../../src/middleware/api-version.ts');
+const { createApp } = await import('@/server.ts');
+const { default: healthRoute } = await import('@/routes/health/health.ts');
+const { default: statsRoute } = await import('@/routes/health/stats.ts');
+const { default: filesRoutes } = await import('@/routes/files/routes.gen.ts');
+const { createRoutes: createMenuRoutes } = await import('@/routes/menu/routes.gen.ts');
+const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
+const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
+const { default: oldStudioCompatRoutes } = await import('@/routes/compat/routes.gen.ts');
+const { default: searchRoutes } = await import('@/routes/search/routes.gen.ts');
+const { default: configEndpoint } = await import('@/routes/indexer/config.ts');
+const { default: scanEndpoint } = await import('@/routes/indexer/scan.ts');
+const { default: startRoute } = await import('@/routes/indexer/start.ts');
+const { default: progressEndpoint } = await import('@/routes/indexer/progress.ts');
+const { default: stopEndpoint } = await import('@/routes/indexer/stop.ts');
+const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
 
 type Endpoint = { method: string; path: string; body?: unknown; expectJson?: boolean };
 

@@ -1,4 +1,4 @@
-import { bumpDocumentUsage } from '../../server/logging.ts';
+import { bumpDocumentUsage } from '@/server/logging.ts';
 
 type ReinforceFn = (ids: string[]) => void | Promise<void>;
 type ReinforceableResult = { id: string };

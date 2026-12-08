@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { t } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { db, exportJobs } from '../../db/index.ts';
+import { db, exportJobs } from '@/db/index.ts';
 import { route } from '../route.ts';
 import { canReadTenantResource } from './tenant.ts';
 import { artifactPath, oracleV2ContentType, oracleV2Extension, safeName } from './history-artifact.ts';

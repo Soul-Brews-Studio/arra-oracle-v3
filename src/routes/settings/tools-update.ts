@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { ALL_TOOL_NAMES, normalizeToolName, resolveToolConfigSource } from '../../config/tool-groups.ts';
-import { warnDeprecatedAlias } from '../../config/tool-alias-warn.ts';
-import { retiredAliasNotice } from '../../mcp/aliases.ts';
+import { ALL_TOOL_NAMES, normalizeToolName, resolveToolConfigSource } from '@/config/tool-groups.ts';
+import { warnDeprecatedAlias } from '@/config/tool-alias-warn.ts';
+import { retiredAliasNotice } from '@/mcp/aliases.ts';
 import { route } from '../route.ts';
 import { ALL_TOOL_LIST, readExistingConfig, repoRoot, serializeToolConfig, UpdateToolsBody } from './tools-config.ts';
 

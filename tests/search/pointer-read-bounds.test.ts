@@ -24,7 +24,7 @@ import {
   rankDocs,
   tooCommonToRank,
   topRankedIds,
-} from '../../src/search/pointer-ranking.ts';
+} from '@/search/pointer-ranking.ts';
 
 function rankedOf(n: number): Map<string, { score: number; matches: string[] }> {
   const map = new Map<string, { score: number; matches: string[] }>();

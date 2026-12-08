@@ -9,9 +9,9 @@ const savedDbPath = process.env.ORACLE_DB_PATH;
 const root = mkdtempSync(join(tmpdir(), 'stats-health-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const dbMod = await import('../../../src/db/index.ts');
-const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
-const { default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts');
+const dbMod = await import('@/db/index.ts');
+const { default: statsRoute } = await import('@/routes/health/stats.ts');
+const { default: searchRoutes } = await import('@/routes/search/routes.gen.ts');
 
 type VectorStats = {
   vector: { enabled: boolean; count: number; collection: string };

@@ -1,5 +1,5 @@
-import { reloadCachedVectorStores } from '../../vector/factory.ts';
-import { configToModels, type VectorServerConfig } from '../../vector/config.ts';
+import { reloadCachedVectorStores } from '@/vector/factory.ts';
+import { configToModels, type VectorServerConfig } from '@/vector/config.ts';
 import { route } from '../route.ts';
 import { activeConfig, atomicWriteVectorConfig, normalizedCreate, withPrimary } from './config-api-utils.ts';
 import { createSchema, collectionParams } from './config-model.ts';

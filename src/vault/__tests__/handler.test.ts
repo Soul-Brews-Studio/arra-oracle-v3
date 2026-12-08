@@ -17,7 +17,7 @@ const previousOracleDataDir = process.env.ORACLE_DATA_DIR;
 const testOracleDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oracle-data-'));
 process.env.ORACLE_DATA_DIR = testOracleDataDir;
 
-mock.module('../../db/index.ts', () => ({
+mock.module('@/db/index.ts', () => ({
   getSetting: (key: string) => settings.get(key) ?? null,
   setSetting: (key: string, value: string | null) => { settings.set(key, value); },
 }));

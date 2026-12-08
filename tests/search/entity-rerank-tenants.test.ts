@@ -6,8 +6,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { join } from 'node:path';
-import * as schema from '../../src/db/schema.ts';
-import { entitySignalsForCandidates } from '../../src/search/entity-ranking.ts';
+import * as schema from '@/db/schema.ts';
+import { entitySignalsForCandidates } from '@/search/entity-ranking.ts';
 
 const dbs: Database[] = [];
 afterEach(() => { while (dbs.length) dbs.pop()?.close(); });

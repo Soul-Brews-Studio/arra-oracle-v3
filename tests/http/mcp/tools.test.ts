@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { createRoutes as createMcpRoutes } from '../../../src/routes/mcp/routes.gen.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import { mcpRestMap } from '../../../src/tools/mcp-rest-map.ts';
-import { createUnifiedRuntimeRef } from '../../../src/plugins/runtime-routes.ts';
+import { createRoutes as createMcpRoutes } from '@/routes/mcp/routes.gen.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { mcpRestMap } from '@/tools/mcp-rest-map.ts';
+import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 
 function pluginTool(name: string) {
   return { name, description: `${name} tool`, inputSchema: { type: 'object' }, handler: 'run', plugin: 'demo' };

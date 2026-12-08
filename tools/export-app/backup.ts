@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildSqlDump } from '../../src/cli/commands/backup.ts';
-import type { DatabaseConnection } from '../../src/db/index.ts';
+import { buildSqlDump } from '@/cli/commands/backup.ts';
+import type { DatabaseConnection } from '@/db/index.ts';
 
 type BackupTables = NonNullable<Parameters<typeof buildSqlDump>[1]>;
 

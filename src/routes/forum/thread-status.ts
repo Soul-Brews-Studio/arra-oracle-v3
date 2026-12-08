@@ -1,5 +1,5 @@
 import { route } from '../route.ts';
-import { updateThreadStatus } from '../../forum/handler.ts';
+import { updateThreadStatus } from '@/forum/handler.ts';
 import { parseThreadId, parseThreadStatus, threadIdParam, threadStatusBody } from './model.ts';
 
 export default route('PATCH /api/thread/:id/status', (app, path) => app.patch(path, async ({ params, body, set }) => {

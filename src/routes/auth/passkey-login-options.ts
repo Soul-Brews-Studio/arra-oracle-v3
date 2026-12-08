@@ -1,4 +1,4 @@
-import { loginOptions } from '../../auth/passkey.ts';
+import { loginOptions } from '@/auth/passkey.ts';
 import { route } from '../route.ts';
 import { detail, fail } from './passkey-model.ts';
 

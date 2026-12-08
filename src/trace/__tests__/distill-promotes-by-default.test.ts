@@ -32,7 +32,7 @@ afterAll(() => {
 });
 
 async function seedTrace(traceId: string) {
-  const { db, traceLog } = await import('../../db/index.ts');
+  const { db, traceLog } = await import('@/db/index.ts');
   const now = Date.now();
   db.insert(traceLog).values({
     traceId,

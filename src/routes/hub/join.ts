@@ -1,8 +1,8 @@
 /** POST /api/federation/join: a one-use code for a node token (private address, no token). */
 import { t } from 'elysia';
-import { HubAuthError, redeemInvite } from '../../arra/hub.ts';
-import { peerIp } from '../../arra/net.ts';
-import { recordKnock } from '../../arra/door-log.ts';
+import { HubAuthError, redeemInvite } from '@/arra/hub.ts';
+import { peerIp } from '@/arra/net.ts';
+import { recordKnock } from '@/arra/door-log.ts';
 import { denied, failed } from '../arra/guard.ts';
 import { route } from '../route.ts';
 

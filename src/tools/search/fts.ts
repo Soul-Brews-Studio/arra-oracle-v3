@@ -1,6 +1,6 @@
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { FTS_MATCH_CONTENT } from '../../search/fts-lookup.ts';
-import { attachSupersedeStatus } from '../../search/supersede-status.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
+import { attachSupersedeStatus } from '@/search/supersede-status.ts';
 import type { ToolContext } from '../types.ts';
 import { normalizeFtsScore } from './helpers.ts';
 import type { FtsResult, FtsRow } from './types.ts';

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { defaultMcpToolOrder } from '../../src/tools/mcp-manifest.ts';
+import { defaultMcpToolOrder } from '@/tools/mcp-manifest.ts';
 
 test('MCP manifest default order appends enabled MCP-IN bridge tools', () => {
   const order = defaultMcpToolOrder(['____IMPORTANT']);

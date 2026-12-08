@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { proxyVectorSidecarRequest } from '../../src/vector/proxy-manifest.ts';
-import type { VectorProxyManifest } from '../../src/vector/config.ts';
+import { proxyVectorSidecarRequest } from '@/vector/proxy-manifest.ts';
+import type { VectorProxyManifest } from '@/vector/config.ts';
 
 export const manifest: VectorProxyManifest = {
   path: '/api/vector-db',

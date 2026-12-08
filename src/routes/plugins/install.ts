@@ -4,9 +4,9 @@
  * tool oracle_plugin_install answers the same.
  */
 import { t } from 'elysia';
-import { installPlugin } from '../../catalog/install.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
+import { installPlugin } from '@/catalog/install.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { route } from '../route.ts';
 
 export interface InstallRouteOptions { runtimeRef?: UnifiedRuntimeRef<Pick<UnifiedRuntime, 'reload'>> }

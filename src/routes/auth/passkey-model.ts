@@ -11,10 +11,10 @@
  *   POST   /api/auth/passkey/login/verify        { response } -> sets the same oracle_session cookie as /login
  *   DELETE /api/auth/passkeys/:id                a signed-in session only
  */
-import { checkSetupCode, listPasskeys } from '../../auth/passkey-store.ts';
-import { PasskeyError } from '../../auth/passkey.ts';
-import { peerIp } from '../../arra/net.ts';
-import { getScopedSetting } from '../../db/scoped-settings.ts';
+import { checkSetupCode, listPasskeys } from '@/auth/passkey-store.ts';
+import { PasskeyError } from '@/auth/passkey.ts';
+import { peerIp } from '@/arra/net.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
 import { SESSION_COOKIE_NAME, verifySessionToken } from './session.ts';
 
 export const detail = (summary: string) => ({ tags: ['auth'], menu: { group: 'hidden' as const }, summary });

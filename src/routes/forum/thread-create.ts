@@ -1,5 +1,5 @@
 import { route } from '../route.ts';
-import { getThread, handleThreadMessage } from '../../forum/handler.ts';
+import { getThread, handleThreadMessage } from '@/forum/handler.ts';
 import { optionalThreadId, parseMessageRole, threadCreateBody, trimmedString } from './model.ts';
 
 export default route('POST /api/thread', (app, path) => app.post(path, async ({ body, set }) => {

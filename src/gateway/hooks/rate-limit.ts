@@ -18,7 +18,7 @@
  * variant can come later.
  */
 import { registerHook, type GatewayContext } from '../hooks.ts';
-import { currentTenantId, tenantIdFor } from '../../middleware/tenant.ts';
+import { currentTenantId, tenantIdFor } from '@/middleware/tenant.ts';
 
 interface RateLimitOptions {
   header?: string;

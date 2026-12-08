@@ -6,7 +6,7 @@ import {
   migrateCommand,
   runDrizzleMigrations,
   type CommandRunner,
-} from '../../../src/cli/commands/migrate.ts';
+} from '@/cli/commands/migrate.ts';
 import { runCli } from '../_run.ts';
 
 const roots: string[] = [];

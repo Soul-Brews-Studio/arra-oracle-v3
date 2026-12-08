@@ -8,7 +8,7 @@ import {
   tenantIdFromHeaders,
   TENANT_API_KEY_HEADER,
   TENANT_HEADER,
-} from '../../../src/middleware/tenant.ts';
+} from '@/middleware/tenant.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

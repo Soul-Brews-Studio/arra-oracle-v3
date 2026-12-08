@@ -6,10 +6,10 @@ import { Elysia } from "elysia";
 import { discoverPlugins } from "../../cli/src/plugin/loader.ts";
 import { invokePluginCommand } from "../../cli/src/plugin/invoke.ts";
 import { registerPlugins, resolveCommand } from "../../cli/src/plugin/registry.ts";
-import { PID_FILE_NAME } from "../../src/const.ts";
-import { configure, getPidFilePath, readPidFile, writePidFile } from "../../src/process-manager/index.ts";
-import { serveCli } from "../../src/plugins/arra/serve-cli.ts";
-import { discoverUnifiedPluginManifests, loadUnifiedPlugins } from "../../src/plugins/unified-loader.ts";
+import { PID_FILE_NAME } from "@/const.ts";
+import { configure, getPidFilePath, readPidFile, writePidFile } from "@/process-manager/index.ts";
+import { serveCli } from "@/plugins/arra/serve-cli.ts";
+import { discoverUnifiedPluginManifests, loadUnifiedPlugins } from "@/plugins/unified-loader.ts";
 
 const pluginRoot = join(process.cwd(), "src/plugins");
 const savedEnv = {

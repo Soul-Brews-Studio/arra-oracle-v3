@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createRoutes as createWatcherRoutes } from '../../../src/routes/watcher/routes.gen.ts';
+import { createRoutes as createWatcherRoutes } from '@/routes/watcher/routes.gen.ts';
 
 function throwingService(message: string) {
   const fail = () => { throw new Error(message); };

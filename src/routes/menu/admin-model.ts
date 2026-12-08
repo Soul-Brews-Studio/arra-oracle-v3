@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { menuItems } from '../../db/index.ts';
+import { menuItems } from '@/db/index.ts';
 
 export type MenuRow = typeof menuItems.$inferSelect;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { embedAhead, sortByLength } from '../../src/indexer/vector-embed-ahead.ts';
-import type { EmbeddingProvider, VectorDocument } from '../../src/vector/types.ts';
+import { embedAhead, sortByLength } from '@/indexer/vector-embed-ahead.ts';
+import type { EmbeddingProvider, VectorDocument } from '@/vector/types.ts';
 
 const doc = (id: string, document: string): VectorDocument => ({ id, document, metadata: {} });
 

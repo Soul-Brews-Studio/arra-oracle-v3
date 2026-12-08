@@ -14,13 +14,13 @@
  * is a pure-vector operation — no FTS fallback makes sense).
  */
 
-import { handleSearch } from '../../server/handlers.ts';
-import { getEmbeddingModels } from '../../vector/factory.ts';
+import { handleSearch } from '@/server/handlers.ts';
+import { getEmbeddingModels } from '@/vector/factory.ts';
 import { computeAgreement, type ByModel } from './agreement.ts';
 import { CompareQuery } from './model.ts';
-import { createVectorProxy } from '../../server/vector-proxy.ts';
-import { VECTOR_URL } from '../../config.ts';
-import type { SearchResult } from '../../server/types.ts';
+import { createVectorProxy } from '@/server/vector-proxy.ts';
+import { VECTOR_URL } from '@/config.ts';
+import type { SearchResult } from '@/server/types.ts';
 import { route } from '../route.ts';
 
 const proxy = createVectorProxy(VECTOR_URL);

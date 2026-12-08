@@ -32,8 +32,8 @@ afterAll(() => {
 
 describe('arra_supersede writes an audit row', () => {
   test('a successful supersession appends exactly one supersede_log row', async () => {
-    const { db, oracleDocuments } = await import('../../db/index.ts');
-    const { supersedeLog } = await import('../../db/logistics-schema.ts');
+    const { db, oracleDocuments } = await import('@/db/index.ts');
+    const { supersedeLog } = await import('@/db/logistics-schema.ts');
     const { runSupersede } = await import('../supersede.ts');
     const { eq } = await import('drizzle-orm');
 
@@ -75,8 +75,8 @@ describe('arra_supersede writes an audit row', () => {
   });
 
   test('an already-superseded no-op does not append a second row', async () => {
-    const { db, oracleDocuments } = await import('../../db/index.ts');
-    const { supersedeLog } = await import('../../db/logistics-schema.ts');
+    const { db, oracleDocuments } = await import('@/db/index.ts');
+    const { supersedeLog } = await import('@/db/logistics-schema.ts');
     const { runSupersede } = await import('../supersede.ts');
 
     const now = Date.now();

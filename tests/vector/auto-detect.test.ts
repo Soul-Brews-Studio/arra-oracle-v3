@@ -2,7 +2,7 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import {
   clearEmbeddingProviderAutoDetectCache,
   detectEmbeddingProviders,
-} from '../../src/vector/auto-detect.ts';
+} from '@/vector/auto-detect.ts';
 
 afterEach(() => {
   clearEmbeddingProviderAutoDetectCache();

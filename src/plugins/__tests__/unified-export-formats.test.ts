@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { getExportFormat } from '../../vector/export-formats.ts';
+import { getExportFormat } from '@/vector/export-formats.ts';
 import { loadUnifiedPlugins } from '../unified-loader.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-export-format-plugin-'));

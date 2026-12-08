@@ -1,6 +1,6 @@
 /** Vector service registry API: what its routes share. */
 import { t } from 'elysia';
-import { vectorServiceRegistry, type VectorServiceRegistryClient } from '../../vector/service-registry.ts';
+import { vectorServiceRegistry, type VectorServiceRegistryClient } from '@/vector/service-registry.ts';
 
 export interface VectorServicesApiOptions {
   registry?: VectorServiceRegistryClient;
@@ -11,7 +11,7 @@ export const capabilitySchema = t.Record(t.String(), t.Unknown());
 export const serviceNameParams = () => t.Object({ name: t.String({ minLength: 1 }) });
 
 async function defaultAfterChange(): Promise<{ reloaded: number }> {
-  const { reloadCachedVectorStores } = await import('../../vector/factory.ts');
+  const { reloadCachedVectorStores } = await import('@/vector/factory.ts');
   return reloadCachedVectorStores();
 }
 

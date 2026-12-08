@@ -29,7 +29,7 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = path.join(hubDir, '.arra');
   process.env.ORACLE_DB_PATH = path.join(hubDir, '.arra', 'oracle.db');
   process.env.ORACLE_EMBEDDER = 'none';
-  ({ sqlite } = await import('../../db/index.ts'));
+  ({ sqlite } = await import('@/db/index.ts'));
   snap = await import('../snapshot.ts');
   // a stand-in vector store on the hub
   fs.mkdirSync(path.join(hubDir, '.arra', 'lancedb', 'oracle.lance'), { recursive: true });

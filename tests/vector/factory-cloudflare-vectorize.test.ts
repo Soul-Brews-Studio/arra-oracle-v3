@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createVectorStore } from '../../src/vector/factory.ts';
+import { createVectorStore } from '@/vector/factory.ts';
 import { trackEnv } from './helpers.ts';
 
 test('vector store factory can build Cloudflare Vectorize with colocated AI embeddings', () => {

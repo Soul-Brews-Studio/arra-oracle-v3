@@ -10,19 +10,19 @@ const saved = { dir: process.env.ORACLE_DATA_DIR, db: process.env.ORACLE_DB_PATH
 const root = mkdtempSync(path.join(tmpdir(), 'map3d-cache-'));
 const dbPath = path.join(root, 'oracle.db');
 const tenant = `map3d-cache-${Date.now()}`;
-let dbMod: typeof import('../../../src/db/index.ts');
-let disk: typeof import('../../../src/db/map3d-disk.ts');
+let dbMod: typeof import('@/db/index.ts');
+let disk: typeof import('@/db/map3d-disk.ts');
 let app: Elysia;
 let send: (headers?: Record<string, string>) => Promise<Response>;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_DB_PATH = dbPath;
-  dbMod = await import('../../../src/db/index.ts');
+  dbMod = await import('@/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(dbPath);
-  disk = await import('../../../src/db/map3d-disk.ts');
-  const t = await import('../../../src/middleware/tenant.ts');
-  const { default: route } = await import('../../../src/routes/vector/map3d.ts');
+  disk = await import('@/db/map3d-disk.ts');
+  const t = await import('@/middleware/tenant.ts');
+  const { default: route } = await import('@/routes/vector/map3d.ts');
   app = new Elysia().use(route);
   for (const id of ['c-1', 'c-2']) {
     dbMod.db.insert(dbMod.oracleDocuments).values({ id, tenantId: tenant, type: 'learning', sourceFile: `ψ/${id}.md`,

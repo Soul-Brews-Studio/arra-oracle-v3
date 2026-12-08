@@ -2,14 +2,14 @@
  * GET /api/list — paginated document listing with optional type/asOf filters.
  */
 
-import { sqlite } from '../../db/index.ts';
-import { filterResultsAsOf, parseAsOf } from '../../search/bitemporal.ts';
-import { handleList } from '../../server/handlers.ts';
+import { sqlite } from '@/db/index.ts';
+import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
+import { handleList } from '@/server/handlers.ts';
 import { asOfResponse } from './asof.ts';
 import { ListQuery } from './model.ts';
 import { parseOffset, parsePositiveInt } from './query.ts';
 import { handleTenantList } from './tenant-search.ts';
-import { filterBySpace, parseSpace, type Space } from '../../arra/space.ts';
+import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/list', (app, path) => app.get(path,

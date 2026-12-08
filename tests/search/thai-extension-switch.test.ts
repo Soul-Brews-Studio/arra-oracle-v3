@@ -2,9 +2,9 @@
 // query.entityKeys (Thai word n-grams for a query) and document.entities (names from the NER cache).
 // ORACLE_DISABLE_EXTENSION=thai-nlp takes both away; the core pointers stay.
 import { afterEach, expect, test } from 'bun:test';
-import { BUILTIN_EXTENSIONS, extraDocumentEntities, setExtensionsForTests } from '../../src/extensions/index.ts';
-import { createExtensionRegistry } from '../../src/extensions/registry.ts';
-import { queryPointers } from '../../src/search/pointer-index.ts';
+import { BUILTIN_EXTENSIONS, extraDocumentEntities, setExtensionsForTests } from '@/extensions/index.ts';
+import { createExtensionRegistry } from '@/extensions/registry.ts';
+import { queryPointers } from '@/search/pointer-index.ts';
 
 const use = (env: Record<string, string>) => setExtensionsForTests(createExtensionRegistry(BUILTIN_EXTENSIONS, env, { warn: () => {} }));
 afterEach(() => setExtensionsForTests(null));

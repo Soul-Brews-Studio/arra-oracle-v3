@@ -2,9 +2,9 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { closeDb, getSetting, resetDefaultDatabaseForTests, setSetting } from '../../src/db/index.ts';
-import { registerStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+import { closeDb, getSetting, resetDefaultDatabaseForTests, setSetting } from '@/db/index.ts';
+import { registerStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;

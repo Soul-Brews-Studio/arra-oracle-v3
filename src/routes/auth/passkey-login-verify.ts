@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { relyingParty, verifyLogin } from '../../auth/passkey.ts';
+import { relyingParty, verifyLogin } from '@/auth/passkey.ts';
 import { route } from '../route.ts';
 import { detail, fail } from './passkey-model.ts';
 import { SESSION_COOKIE_NAME, SESSION_DURATION_MS, generateSessionToken } from './session.ts';

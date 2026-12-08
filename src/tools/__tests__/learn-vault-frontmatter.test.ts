@@ -5,8 +5,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import * as schema from '../../db/schema.ts';
-import { REPO_ROOT } from '../../config.ts';
+import * as schema from '@/db/schema.ts';
+import { REPO_ROOT } from '@/config.ts';
 import { handleLearn } from '../learn.ts';
 import type { ToolContext } from '../types.ts';
 

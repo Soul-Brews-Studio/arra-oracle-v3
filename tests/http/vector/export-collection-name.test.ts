@@ -1,9 +1,9 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 import { vectorExportRoutes } from './_clusters.ts';
-import { generateDefaultConfig } from '../../../src/vector/config.ts';
-import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
+import { generateDefaultConfig } from '@/vector/config.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 function createStore(): VectorStoreAdapter {
   return {

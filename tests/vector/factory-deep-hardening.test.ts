@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { createVectorStore, createVectorStoreForModel } from '../../src/vector/factory.ts';
+import { createVectorStore, createVectorStoreForModel } from '@/vector/factory.ts';
 import { trackEnv } from './helpers.ts';
-import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../src/config/defaults.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 
 test('vector factory trims adapter type, collection, and proxy endpoint config', () => {
   const store = createVectorStore({

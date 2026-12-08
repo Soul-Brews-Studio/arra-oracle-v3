@@ -1,4 +1,4 @@
-import { slugifyTitle } from '../../util/slug.ts';
+import { slugifyTitle } from '@/util/slug.ts';
 
 export type LearnConceptInput = string[] | string | undefined;
 

@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import type { MessageRole, ThreadStatus } from '../../forum/types.ts';
+import type { MessageRole, ThreadStatus } from '@/forum/types.ts';
 
 export const threadStatuses = ['active', 'answered', 'pending', 'closed'] as const;
 export const messageRoles = ['human', 'oracle', 'claude'] as const;

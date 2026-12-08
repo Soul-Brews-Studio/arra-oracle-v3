@@ -1,6 +1,6 @@
 /** GET /api/federation/hub: hub name and active node count, for `arra discover` (private address, no token). */
-import { listNodes } from '../../arra/hub.ts';
-import { headSha } from '../../arra/git.ts';
+import { listNodes } from '@/arra/hub.ts';
+import { headSha } from '@/arra/git.ts';
 import { failed } from '../arra/guard.ts';
 import { route } from '../route.ts';
 import { hubVault } from './model.ts';

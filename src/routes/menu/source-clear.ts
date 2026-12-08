@@ -1,5 +1,5 @@
-import { clearMenuGistUrl } from '../../menu/source-store.ts';
-import { getMenuSource, reloadMenuConfig } from '../../menu/config.ts';
+import { clearMenuGistUrl } from '@/menu/source-store.ts';
+import { getMenuSource, reloadMenuConfig } from '@/menu/config.ts';
 import { route } from '../route.ts';
 
 export default route('DELETE /api/menu/source', (app, path) => app.delete(

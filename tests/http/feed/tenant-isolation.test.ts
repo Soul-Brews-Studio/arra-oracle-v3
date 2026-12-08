@@ -36,10 +36,10 @@ const maw = Bun.serve({
 });
 process.env.MAW_JS_URL = String(maw.url).replace(/\/$/, '');
 
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { default: feedRoutes } = await import('../../../src/routes/feed/routes.gen.ts');
-const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
-const dbMod = await import('../../../src/db/index.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { default: feedRoutes } = await import('@/routes/feed/routes.gen.ts');
+const { default: dashboardRoutes } = await import('@/routes/dashboard/routes.gen.ts');
+const dbMod = await import('@/db/index.ts');
 const { learnLog, oracleDocuments, searchLog } = dbMod;
 
 const feedApp = feedRoutes;

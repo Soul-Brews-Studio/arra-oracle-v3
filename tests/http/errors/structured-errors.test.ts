@@ -5,7 +5,7 @@ import {
   NotFoundError,
   UnprocessableEntityError,
   createErrorMiddleware,
-} from '../../../src/middleware/errors.ts';
+} from '@/middleware/errors.ts';
 
 function createApp() {
   return new Elysia()

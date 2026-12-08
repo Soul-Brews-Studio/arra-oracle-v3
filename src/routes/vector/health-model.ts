@@ -9,11 +9,11 @@
  * load-balancer health checks.
  */
 
-import { createVectorProxy, type VectorProxy } from '../../server/vector-proxy.ts';
-import { resolveVectorUrl } from '../../config.ts';
-import { getDetectedEmbeddingProviders } from '../../vector/provider-detection.ts';
-import { vectorServiceRegistry, type VectorServiceRegistryClient } from '../../vector/service-registry.ts';
-import { attachVectorDashboardHealth, buildVectorServiceHealth, readVectorBackendHealth } from '../../vector/health.ts';
+import { createVectorProxy, type VectorProxy } from '@/server/vector-proxy.ts';
+import { resolveVectorUrl } from '@/config.ts';
+import { getDetectedEmbeddingProviders } from '@/vector/provider-detection.ts';
+import { vectorServiceRegistry, type VectorServiceRegistryClient } from '@/vector/service-registry.ts';
+import { attachVectorDashboardHealth, buildVectorServiceHealth, readVectorBackendHealth } from '@/vector/health.ts';
 
 type VectorHealthResult = Awaited<ReturnType<typeof readVectorBackendHealth>>;
 

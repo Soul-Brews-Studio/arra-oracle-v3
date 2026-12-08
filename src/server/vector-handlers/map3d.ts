@@ -6,10 +6,10 @@
 // 25 MB on the server thread for every request (150-300 ms each, everything else waiting). Now the gzip is made once
 // per body, the response carries an ETag, and a client that already has this build gets 304 and no body. computed_at
 // is when the body was built, not when it was asked for, so the same build is the same bytes.
-import { documentInventory, map3dBody, map3dBuiltAt } from '../../db/cached-inventory.ts';
-import { withTotal } from '../../db/map3d-body.ts';
-import { acceptedEncoding } from '../../middleware/compress.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { documentInventory, map3dBody, map3dBuiltAt } from '@/db/cached-inventory.ts';
+import { withTotal } from '@/db/map3d-body.ts';
+import { acceptedEncoding } from '@/middleware/compress.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 
 type Sent = { body: string; total: number; json: string; etag: string; gzip?: Uint8Array };
 const sent = new Map<string, Sent>();

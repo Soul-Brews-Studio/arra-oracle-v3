@@ -2,9 +2,9 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { configToModels, generateDefaultConfig, loadVectorConfig, writeVectorConfig } from '../../../src/vector/config.ts';
-import { createEmbeddingProvider, FallbackEmbeddings } from '../../../src/vector/embeddings.ts';
-import type { EmbeddingProvider } from '../../../src/vector/types.ts';
+import { configToModels, generateDefaultConfig, loadVectorConfig, writeVectorConfig } from '@/vector/config.ts';
+import { createEmbeddingProvider, FallbackEmbeddings } from '@/vector/embeddings.ts';
+import type { EmbeddingProvider } from '@/vector/types.ts';
 
 const savedOpenAiKey = process.env.OPENAI_API_KEY;
 

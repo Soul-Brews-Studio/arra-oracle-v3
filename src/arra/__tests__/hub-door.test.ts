@@ -47,7 +47,7 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = path.join(nodeDir, '.arra');
   process.env.ORACLE_DB_PATH = path.join(nodeDir, '.arra', 'oracle.db');
   process.env.ORACLE_EMBEDDER = 'none';
-  ({ sqlite } = await import('../../db/index.ts'));
+  ({ sqlite } = await import('@/db/index.ts'));
   client = await import('../hub-client.ts');
 }, 60_000);
 

@@ -3,9 +3,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { loadUnifiedPlugins } from '../../src/plugins/unified-loader.ts';
-import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef } from '../../src/plugins/runtime-routes.ts';
-import { createNotFoundMiddleware } from '../../src/middleware/not-found.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
+import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
+import { createNotFoundMiddleware } from '@/middleware/not-found.ts';
 import { pluginDir } from './_fixtures.ts';
 
 const temps: string[] = [];

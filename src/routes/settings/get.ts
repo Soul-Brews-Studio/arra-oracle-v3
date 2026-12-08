@@ -1,6 +1,6 @@
-import { getScopedSetting } from '../../db/scoped-settings.ts';
-import { currentVaultReport } from '../../vault/report.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
+import { currentVaultReport } from '@/vault/report.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/settings/', (app, path) => app.get(path, () => {

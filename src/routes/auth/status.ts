@@ -1,6 +1,6 @@
-import { isDbLockError } from '../../db/index.ts';
-import { getScopedSetting } from '../../db/scoped-settings.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { isDbLockError } from '@/db/index.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import {
   SESSION_COOKIE_NAME,
   isAuthenticated,

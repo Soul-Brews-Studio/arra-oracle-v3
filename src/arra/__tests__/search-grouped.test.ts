@@ -16,11 +16,11 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = path.join(root, '.arra');
   process.env.ORACLE_DB_PATH = path.join(root, '.arra', 'oracle.db');
   process.env.ORACLE_EMBEDDER = 'none';
-  const { sqlite } = await import('../../db/index.ts');
+  const { sqlite } = await import('@/db/index.ts');
   const { indexVaultFiles } = await import('../vault-index.ts');
   indexVaultFiles(sqlite, 'soul-brews', [{ rel: 'ψ/memory/shared/glaze.md', content: '---\ntitle: Glaze recipe\nshared_by: node-a\n---\nCone 6 clear glaze: silica, kaolin, frit.\n' }]);
   indexVaultFiles(sqlite, 'acme', [{ rel: 'ψ/memory/shared/glaze-2.md', content: '# Glaze test tiles\nTest every glaze on a tile first.\n' }]);
-  ({ arraRoutes: api } = await import('../../routes/arra/index.ts'));
+  ({ arraRoutes: api } = await import('@/routes/arra/index.ts'));
 }, 60_000);
 
 const get = async (p: string) => {

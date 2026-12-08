@@ -1,4 +1,4 @@
-import { resolveVectorUrl } from '../../config.ts';
+import { resolveVectorUrl } from '@/config.ts';
 
 const TIMEOUT_MS = 15_000;
 

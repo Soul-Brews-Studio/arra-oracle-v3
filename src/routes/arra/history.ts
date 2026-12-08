@@ -1,6 +1,6 @@
 /** GET /api/arra/history: vault time travel for the hub UI, every commit (#3110). Owner only, read-only. */
 import { t } from 'elysia';
-import { vaultHistory } from '../../arra/history.ts';
+import { vaultHistory } from '@/arra/history.ts';
 import { route } from '../route.ts';
 import { failed } from './guard.ts';
 

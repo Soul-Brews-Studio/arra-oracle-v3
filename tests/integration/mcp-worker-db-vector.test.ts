@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { atomicOps } from '../../src/db/atomic-ops.ts';
-import { createDb } from '../../src/db/factory.ts';
-import type { VectorStoreAdapter } from '../../src/vector/adapter.ts';
-import { createVectorStore } from '../../src/vector/factory.ts';
+import { atomicOps } from '@/db/atomic-ops.ts';
+import { createDb } from '@/db/factory.ts';
+import type { VectorStoreAdapter } from '@/vector/adapter.ts';
+import { createVectorStore } from '@/vector/factory.ts';
 import type {
   CloudflareD1Database,
   CloudflareD1Statement,
   CloudflareVectorizeBinding,
-} from '../../src/vector/adapters/cloudflare.ts';
+} from '@/vector/adapters/cloudflare.ts';
 import { oracleProxyTool, type TextToolResult } from '../../workers/mcp/src/proxy.ts';
 
 type SqliteLike = {

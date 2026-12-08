@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import vectorDocumentsRoute from '../../../src/routes/vector/documents.ts';
-import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import vectorDocumentsRoute from '@/routes/vector/documents.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 const docs = [
   { id: 'doc-1', document: 'alpha', metadata: { type: 'note' } },

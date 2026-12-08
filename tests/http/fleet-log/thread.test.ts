@@ -8,10 +8,10 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { db } from '../../../src/db/index.ts';
-import { fleetMessages } from '../../../src/db/fleet-log-schema.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import fleetLogRoutes from '../../../src/routes/fleet-log/routes.gen.ts';
+import { db } from '@/db/index.ts';
+import { fleetMessages } from '@/db/fleet-log-schema.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import fleetLogRoutes from '@/routes/fleet-log/routes.gen.ts';
 
 const stamp = `${Date.now()}`;
 const TENANT = `fleet-thread-${stamp}`;

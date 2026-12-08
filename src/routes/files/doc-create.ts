@@ -1,9 +1,9 @@
-import { db, oracleDocuments, sqlite } from '../../db/index.ts';
-import { tenantIdForWrite } from '../../middleware/tenant.ts';
-import { replaceEntityLinks } from '../../search/entity-ranking.ts';
-import { replaceDocumentPointers } from '../../search/pointer-index.ts';
-import { FTS_DELETE_BY_ID } from '../../search/fts-lookup.ts';
-import { ftsContent } from '../../search/fts-write.ts';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
+import { tenantIdForWrite } from '@/middleware/tenant.ts';
+import { replaceEntityLinks } from '@/search/entity-ranking.ts';
+import { replaceDocumentPointers } from '@/search/pointer-index.ts';
+import { FTS_DELETE_BY_ID } from '@/search/fts-lookup.ts';
+import { ftsContent } from '@/search/fts-write.ts';
 import { PostDocBody, tenantFilter } from './doc-model.ts';
 import { route } from '../route.ts';
 

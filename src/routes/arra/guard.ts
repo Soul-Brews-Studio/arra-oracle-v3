@@ -9,7 +9,7 @@
  * test calling `app.handle`); it is treated as local.
  */
 
-import { isLoopback, isPrivateIp, peerIp } from '../../arra/net.ts';
+import { isLoopback, isPrivateIp, peerIp } from '@/arra/net.ts';
 
 /**
  * Owner = a loopback caller. A browser on this machine also sends an Origin; it must be a

@@ -14,8 +14,8 @@ process.env.ORACLE_REPO_ROOT = repoRoot;
 process.env.ORACLE_DATA_DIR = dataDir;
 process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
 
-const { default: traceCreateRoute } = await import('../../routes/traces/create.ts');
-const { getTrace } = await import('../../trace/handler.ts');
+const { default: traceCreateRoute } = await import('@/routes/traces/create.ts');
+const { getTrace } = await import('@/trace/handler.ts');
 
 describe('POST /api/traces', () => {
   it('creates a trace and returns the MCP-compatible summary shape', async () => {

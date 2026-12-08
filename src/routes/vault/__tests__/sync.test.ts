@@ -6,7 +6,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { Elysia } from 'elysia';
 import vaultSyncRoute from '../sync.ts';
-import type { MigrateResult } from '../../../vault/migrate.ts';
+import type { MigrateResult } from '@/vault/migrate.ts';
 
 const emptyMigrate: MigrateResult = {
   reposFound: 0,

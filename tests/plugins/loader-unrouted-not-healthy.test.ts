@@ -14,7 +14,7 @@ const server = Bun.serve({ port: 0, fetch: () => new Response('ok') });
 write('sub', { name: 'sub', version: '1.0.0', type: 'subprocess', command: 'sleep', args: ['30'] });
 write('web', { name: 'web', version: '1.0.0', type: 'http', port: server.port, routes: [{ prefix: '/web' }] });
 process.env.ORACLE_PLUGIN_DIRS = base;
-const { loadPlugins, UNROUTED_HTTP, UNBRIDGED_SUBPROCESS } = await import('../../src/plugins/loader');
+const { loadPlugins, UNROUTED_HTTP, UNBRIDGED_SUBPROCESS } = await import('@/plugins/loader');
 const registry = await loadPlugins();
 
 afterAll(() => {

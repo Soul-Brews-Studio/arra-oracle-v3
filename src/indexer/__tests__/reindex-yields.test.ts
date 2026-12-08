@@ -16,7 +16,7 @@ const saved = { d: process.env.ORACLE_DATA_DIR, p: process.env.ORACLE_DB_PATH, r
 process.env.ORACLE_DATA_DIR = path.join(tmp, 'data');
 process.env.ORACLE_DB_PATH = path.join(tmp, 'data', 'oracle.db');
 delete process.env.ORACLE_REPO_ROOT;
-const { closeDb, resetDefaultDatabaseForTests } = await import('../../db/index.ts');
+const { closeDb, resetDefaultDatabaseForTests } = await import('@/db/index.ts');
 resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { runOracleReindex } = await import('../runner.ts');
 

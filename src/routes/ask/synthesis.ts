@@ -1,4 +1,4 @@
-import type { SearchResult } from '../../server/types.ts';
+import type { SearchResult } from '@/server/types.ts';
 
 export type AskSource = {
   index: number; id: string; type: string; title: string; sourceFile: string; score: number; confidence: number;

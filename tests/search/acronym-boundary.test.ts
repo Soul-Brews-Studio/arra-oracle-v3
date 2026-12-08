@@ -21,10 +21,10 @@
  * assuming it.
  */
 import { describe, expect, test } from 'bun:test';
-import { augmentQueryWithAcronyms } from '../../src/search/acronyms.ts';
-import { buildTenantFtsQuery } from '../../src/search/query.ts';
-import { extractEntities } from '../../src/vector/entities.ts';
-import { noteEntityBoostOutcome, rankingSignalCounters, resetSignalHealth } from '../../src/search/signal-health.ts';
+import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
+import { buildTenantFtsQuery } from '@/search/query.ts';
+import { extractEntities } from '@/vector/entities.ts';
+import { noteEntityBoostOutcome, rankingSignalCounters, resetSignalHealth } from '@/search/signal-health.ts';
 
 const TWO_ACRONYMS = 'what does the API and db do';
 

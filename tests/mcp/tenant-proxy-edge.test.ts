@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
-import { proxyToolCall } from '../../src/mcp/http-proxy.ts';
-import { tenantIdFromMcpArgs } from '../../src/mcp/tenant.ts';
-import { TENANT_HEADER } from '../../src/middleware/tenant.ts';
+import { proxyToolCall } from '@/mcp/http-proxy.ts';
+import { tenantIdFromMcpArgs } from '@/mcp/tenant.ts';
+import { TENANT_HEADER } from '@/middleware/tenant.ts';
 import { captureProxyRequest } from './support/http-proxy.ts';
 
 afterEach(() => {

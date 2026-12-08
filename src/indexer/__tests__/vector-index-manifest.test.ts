@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase, type DatabaseConnection } from '../../db/index.ts';
-import type { VectorDocument, VectorStoreAdapter } from '../../vector/types.ts';
+import { createDatabase, type DatabaseConnection } from '@/db/index.ts';
+import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 import {
   applyVectorIndexPlan,
   loadVectorIndexManifest,

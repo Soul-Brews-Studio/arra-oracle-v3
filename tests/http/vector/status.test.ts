@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { API_VERSION_HEADER, createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { API_VERSION_HEADER, createApiVersionedFetch } from '@/middleware/api-version.ts';
 import { vectorHealthRoutes } from './_clusters.ts';
 import { vectorModelRoutes } from './_clusters.ts';
-import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
-import type { HealthStatus, RegisteredVectorService, VectorServiceRegistryClient } from '../../../src/vector/service-registry.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { HealthStatus, RegisteredVectorService, VectorServiceRegistryClient } from '@/vector/service-registry.ts';
 
 const services: RegisteredVectorService[] = [
   { name: 'lancedb', type: 'builtin' },

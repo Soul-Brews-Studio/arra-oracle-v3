@@ -1,13 +1,13 @@
-import { normalizeFtsScore } from '../../tools/search/helpers.ts';
-import { sqlite } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '../../search/bitemporal.ts';
-import { isoTimestamp } from '../../search/timestamp.ts';
-import { logDocumentAccess } from '../../server/logging.ts';
-import type { SearchResponse } from '../../server/types.ts';
-import { buildTenantFtsQuery, parseConcepts } from '../../search/query.ts';
-import { FTS_BY_ID, FTS_MATCH_CONTENT } from '../../search/fts-lookup.ts';
-import { span } from '../../telemetry/otel.ts';
+import { normalizeFtsScore } from '@/tools/search/helpers.ts';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
+import { isoTimestamp } from '@/search/timestamp.ts';
+import { logDocumentAccess } from '@/server/logging.ts';
+import type { SearchResponse } from '@/server/types.ts';
+import { buildTenantFtsQuery, parseConcepts } from '@/search/query.ts';
+import { FTS_BY_ID, FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
+import { span } from '@/telemetry/otel.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;

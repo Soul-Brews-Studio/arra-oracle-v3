@@ -1,6 +1,6 @@
 /** Behind `tailscale serve --https`, the legacy /api -> /api/v1 redirect must stay on https. */
 import { expect, test } from 'bun:test';
-import { handleApiVersionedRequest } from '../../../src/middleware/api-version.ts';
+import { handleApiVersionedRequest } from '@/middleware/api-version.ts';
 
 const next = async () => new Response('app');
 const proxied = (peer: string) => new Request('http://127.0.0.1:47944/api/auth/status?x=1', {

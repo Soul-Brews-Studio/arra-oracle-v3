@@ -1,7 +1,7 @@
 /** What the /api/vector/config routes share: body schemas and the config response. */
 import { t } from 'elysia';
-import { LOCAL_VECTOR_ENGINES, activeVectorEngine, type VectorServerConfig } from '../../vector/config.ts';
-import { resolveVectorBackend } from '../../vector/backend-resolution.ts';
+import { LOCAL_VECTOR_ENGINES, activeVectorEngine, type VectorServerConfig } from '@/vector/config.ts';
+import { resolveVectorBackend } from '@/vector/backend-resolution.ts';
 import { inspectCollection, vectorConfigState } from './config-api-utils.ts';
 
 const adapterSchema = t.Union([

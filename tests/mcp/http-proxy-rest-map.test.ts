@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { proxyRequestForTool } from '../../src/mcp/http-proxy.ts';
-import { mcpRestMap, remoteableMcpRestMap } from '../../src/tools/mcp-rest-map.ts';
+import { proxyRequestForTool } from '@/mcp/http-proxy.ts';
+import { mcpRestMap, remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
 
 const sampleArgs: Record<string, unknown> = {
   query: 'needle',

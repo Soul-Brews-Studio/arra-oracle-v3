@@ -3,8 +3,8 @@
  */
 
 import { t } from 'elysia';
-import { getVectorStoreByModel } from '../../vector/factory.ts';
-import { availableExportFormats, exportFormatInfo, getExportFormat } from '../../vector/export-formats.ts';
+import { getVectorStoreByModel } from '@/vector/factory.ts';
+import { availableExportFormats, exportFormatInfo, getExportFormat } from '@/vector/export-formats.ts';
 import { route } from '../route.ts';
 import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
 

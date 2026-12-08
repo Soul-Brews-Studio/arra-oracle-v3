@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { proxyToService } from '../proxy.ts';
-import { LEGACY_TENANT_HEADER, runWithTenant, TENANT_HEADER } from '../../middleware/tenant.ts';
+import { LEGACY_TENANT_HEADER, runWithTenant, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 const servers: ReturnType<typeof Bun.serve>[] = [];
 

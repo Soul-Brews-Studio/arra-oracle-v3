@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { createRoutes as createHealthRoutes } from '../../../src/routes/health/routes.gen.ts';
-import profileRoutes from '../../../src/routes/profile/routes.gen.ts';
+import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
+import profileRoutes from '@/routes/profile/routes.gen.ts';
 import {
   db,
   forumMessages,
@@ -9,7 +9,7 @@ import {
   learnLog,
   oracleDocuments,
   traceLog,
-} from '../../../src/db/index.ts';
+} from '@/db/index.ts';
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const author = `oracle-audit-${stamp}`;

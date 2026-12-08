@@ -1,11 +1,11 @@
 /** oracle_menu / oracle_menu_set, embedded: the same /api/menu/nav routes, in-process. */
 import { beforeEach, expect, test } from 'bun:test';
-import { setSetting } from '../../src/db/index.ts';
-import { NAV_SETTING } from '../../src/menu/nav-store.ts';
-import { handleMenu, handleMenuSet } from '../../src/tools/menu.ts';
-import { mcpToolByName } from '../../src/tools/mcp-manifest.ts';
-import { mcpRestMapByName } from '../../src/tools/mcp-rest-map.ts';
-import type { ToolResponse } from '../../src/tools/types.ts';
+import { setSetting } from '@/db/index.ts';
+import { NAV_SETTING } from '@/menu/nav-store.ts';
+import { handleMenu, handleMenuSet } from '@/tools/menu.ts';
+import { mcpToolByName } from '@/tools/mcp-manifest.ts';
+import { mcpRestMapByName } from '@/tools/mcp-rest-map.ts';
+import type { ToolResponse } from '@/tools/types.ts';
 
 const body = (response: ToolResponse) => JSON.parse(response.content[0].text);
 beforeEach(() => setSetting(NAV_SETTING, null));

@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 import { vectorConfigRoutes } from './_clusters.ts';
-import { createVectorStore } from '../../../src/vector/factory.ts';
-import { TurboVecAdapter } from '../../../src/vector/adapters/turbovec.ts';
-import type { VectorDocument } from '../../../src/vector/types.ts';
+import { createVectorStore } from '@/vector/factory.ts';
+import { TurboVecAdapter } from '@/vector/adapters/turbovec.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 const requests: Array<{ method: string; path: string; body?: unknown }> = [];
 const savedUrl = process.env.ORACLE_TURBOVEC_URL;

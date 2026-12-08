@@ -7,8 +7,8 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { openThaiDir } from '../src/nlp/openthai/assets.ts';
-import { readZip } from '../src/nlp/openthai/zip.ts';
+import { openThaiDir } from '@/nlp/openthai/assets.ts';
+import { readZip } from '@/nlp/openthai/zip.ts';
 
 const PACKAGE = 'OpenThai2.0-NLP-Core-Lite', PREFIX = 'openthai_nlp_core_lite/assets/';
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };

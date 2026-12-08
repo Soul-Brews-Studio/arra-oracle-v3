@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { startSmokeServer, type SmokeServer } from '../../smoke/_helpers.ts';
+import { startSmokeServer, type SmokeServer } from '@tests/smoke/_helpers.ts';
 
 type JsonRecord = Record<string, unknown>;
 type DbConnection = Awaited<ReturnType<typeof openDb>>;
@@ -33,8 +33,8 @@ afterAll(async () => {
 
 async function openDb() {
   expect(server).not.toBeNull();
-  const dbMod = await import('../../../src/db/index.ts');
-  const worker = await import('../../../src/workers/consolidation.ts');
+  const dbMod = await import('@/db/index.ts');
+  const worker = await import('@/workers/consolidation.ts');
   return { connection: dbMod.createDatabase(server!.dbPath), worker };
 }
 

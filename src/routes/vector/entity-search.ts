@@ -1,9 +1,9 @@
 import { t } from 'elysia';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { entityCollectionName } from '../../vector/entities.ts';
-import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '../../vector/factory.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { entityCollectionName } from '@/vector/entities.ts';
+import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
 
 type EntityStore = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'query'> & Partial<Pick<VectorStoreAdapter, 'close'>>;

@@ -14,14 +14,14 @@ beforeAll(async () => {
   initArra({ dir: root, name: 'status-node' });
   process.env.ORACLE_DATA_DIR = dataDir;
   process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
-  const { sqlite } = await import('../../db/index.ts');
+  const { sqlite } = await import('@/db/index.ts');
   const now = Date.now();
   const insert = sqlite.query(`INSERT INTO oracle_documents (id, type, source_file, concepts, created_at, updated_at, indexed_at, origin)
     VALUES (?, 'learning', ?, '[]', ?, ?, ?, ?)`);
   insert.run('mine', 'ψ/memory/learnings/mine.md', now, now, now, null);
   insert.run('shared-1', 'hub/soul-brews/a.md', now, now, now, 'hub:soul-brews');
   insert.run('shared-2', 'hub/soul-brews/b.md', now, now, now, 'hub:soul-brews');
-  ({ arraRoutes: routes } = await import('../../routes/arra/index.ts'));
+  ({ arraRoutes: routes } = await import('@/routes/arra/index.ts'));
 }, 60_000);
 
 const get = (headers: Record<string, string> = {}) => routes.handle(new Request('http://local/api/arra/status', { headers }));

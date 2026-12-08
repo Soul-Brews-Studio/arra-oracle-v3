@@ -27,7 +27,7 @@ import {
   MIN_TOKEN_LENGTH,
   tokenizeForConsolidation,
   tokenSetForConsolidation,
-} from '../../src/workers/tokenize.ts';
+} from '@/workers/tokenize.ts';
 
 describe('one definition of a token', () => {
   test('the set form and the list form agree', () => {

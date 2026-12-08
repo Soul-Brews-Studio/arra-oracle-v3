@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { applyVectorIndexPlanAhead } from '../../src/indexer/vector-index-ahead.ts';
-import type { VectorIndexPlan } from '../../src/indexer/vector-index-manifest.ts';
-import type { EmbeddingProvider, VectorDocument, VectorStoreAdapter } from '../../src/vector/types.ts';
+import { applyVectorIndexPlanAhead } from '@/indexer/vector-index-ahead.ts';
+import type { VectorIndexPlan } from '@/indexer/vector-index-manifest.ts';
+import type { EmbeddingProvider, VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 
 const doc = (id: string, document: string): VectorDocument => ({ id, document, metadata: {} });
 const embedder: EmbeddingProvider = { name: 'fake', dimensions: 1, embed: async (t) => t.map((x) => [x.length]) };

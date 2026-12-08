@@ -9,8 +9,8 @@ const originalDataDir = process.env.ORACLE_DATA_DIR;
 process.env.ORACLE_DATA_DIR = path.join(tmpRoot, 'data');
 
 const { default: vectorRoutes } = await import('../routes.gen.ts');
-const { configPath } = await import('../../../vector/config.ts');
-const { getEmbeddingModels, getVectorStoreConfigByModel } = await import('../../../vector/factory.ts');
+const { configPath } = await import('@/vector/config.ts');
+const { getEmbeddingModels, getVectorStoreConfigByModel } = await import('@/vector/factory.ts');
 
 const app = new Elysia().use(vectorRoutes);
 

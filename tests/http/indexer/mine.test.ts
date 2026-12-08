@@ -3,7 +3,7 @@ import { Database } from 'bun:sqlite';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { mineFolder } from '../../../src/indexer/mine.ts';
+import { mineFolder } from '@/indexer/mine.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'arra-mine-onboarding-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

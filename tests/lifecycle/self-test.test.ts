@@ -3,7 +3,7 @@ import {
   createStartupSelfTest,
   runStartupSelfTest,
   validateVectorConfig,
-} from '../../src/lifecycle/self-test.ts';
+} from '@/lifecycle/self-test.ts';
 
 describe('startup self-test', () => {
   test('logs pass and fail results without throwing', async () => {

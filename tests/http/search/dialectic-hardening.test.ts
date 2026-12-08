@@ -11,20 +11,20 @@ const docA = `search-a-${stamp}`;
 const docB = `search-b-${stamp}`;
 const term = `dialecticsearch${stamp}`;
 
-let dbModule: typeof import('../../../src/db/index.ts');
+let dbModule: typeof import('@/db/index.ts');
 let searchRoutes: { handle: (request: Request) => Response | Promise<Response> };
-let createTenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let tenantHeader: string;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ default: searchRoutes } = await import('../../../src/routes/search/routes.gen.ts'));
+  ({ default: searchRoutes } = await import('@/routes/search/routes.gen.ts'));
   insertDoc(docA, tenantA, `alpha dialectic evidence ${term}`);
   insertDoc(docB, tenantB, `beta dialectic evidence ${term}`);
 });

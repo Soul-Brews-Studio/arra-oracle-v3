@@ -1,8 +1,8 @@
 /** Shared schemas and tenant filters for the /api/doc routes. */
 import { t } from 'elysia';
 import { and, eq } from 'drizzle-orm';
-import { oracleDocuments } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { oracleDocuments } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 // Body schemas for PATCH/POST.
 export const PatchDocBody = t.Object({

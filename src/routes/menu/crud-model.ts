@@ -1,9 +1,9 @@
 /** Shared body schemas and writes for POST/PUT/DELETE /api/menu[/:id]. */
 import { t } from 'elysia';
-import { db, menuItems } from '../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import { ScopeSchema } from './model.ts';
 import { AccessSchema, GroupSchema, type MenuRow } from './admin-model.ts';
-import { menuTenantIdForWrite } from '../../menu/tenant.ts';
+import { menuTenantIdForWrite } from '@/menu/tenant.ts';
 
 export function insertMenuItem(body: MenuCreateBody) {
   const now = new Date();

@@ -1,12 +1,12 @@
 /** GET /api/arra/topology — live hub topology for the hub UI's Topology tab (#3110). Owner only. */
 
 import fs from 'fs';
-import { sqlite } from '../../db/index.ts';
-import { sourceInventory } from '../../db/cached-inventory.ts';
-import { buildTopology } from '../../arra/topology.ts';
-import { vaultGit } from '../../arra/git.ts';
-import { dataDir, readConfig } from '../../arra/state.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { sourceInventory } from '@/db/cached-inventory.ts';
+import { buildTopology } from '@/arra/topology.ts';
+import { vaultGit } from '@/arra/git.ts';
+import { dataDir, readConfig } from '@/arra/state.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 import { failed } from './guard.ts';
 

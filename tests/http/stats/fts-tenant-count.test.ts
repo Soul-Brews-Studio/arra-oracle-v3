@@ -12,8 +12,8 @@ const root = mkdtempSync(join(tmpdir(), 'stats-fts-tenant-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'hub.db');
 
-const dbMod = await import('../../../src/db/index.ts');
-const { default: statsRoute } = await import('../../../src/routes/health/stats.ts');
+const dbMod = await import('@/db/index.ts');
+const { default: statsRoute } = await import('@/routes/health/stats.ts');
 dbMod.resetDefaultDatabaseForTests(join(root, 'hub.db'));
 
 function insertDoc(id: string, tenantId: string, withFts: boolean) {

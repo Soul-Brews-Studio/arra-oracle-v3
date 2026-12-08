@@ -1,4 +1,4 @@
-import type { MeshNodeInput } from '../../federation/capability-provider.ts';
+import type { MeshNodeInput } from '@/federation/capability-provider.ts';
 import { route } from '../route.ts';
 import { failure, federationProvider, MeshNodeBody, type FederationOptions } from './model.ts';
 

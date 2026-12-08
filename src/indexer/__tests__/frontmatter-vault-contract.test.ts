@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { buildLearningMarkdown } from '../../learn/markdown.ts';
+import { buildLearningMarkdown } from '@/learn/markdown.ts';
 import { parseLearningFile } from '../parser.ts';
 
 describe('parseLearningFile — oracle_learn frontmatter contract', () => {

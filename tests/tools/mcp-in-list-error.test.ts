@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { handleMcpListTools } from '../../src/tools/mcp-in.ts';
+import { handleMcpListTools } from '@/tools/mcp-in.ts';
 
 test('MCP-IN list handler returns validation errors as tool errors', async () => {
   const response = await handleMcpListTools({ command: '' });

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { proxyToolCall } from '../../src/mcp/http-proxy.ts';
+import { proxyToolCall } from '@/mcp/http-proxy.ts';
 
 test('HTTP proxy maps oracle_search to an API search request', async () => {
   const server = Bun.serve({ port: 0, fetch: (request) => Response.json({ path: new URL(request.url).pathname, query: new URL(request.url).searchParams.get('q') }) });

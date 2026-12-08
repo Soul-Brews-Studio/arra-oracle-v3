@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
-import { parseStudioTag } from '../../../src/routes/menu/studio-tag.ts';
-import { studioHref } from '../../../src/routes/menu/studio-href.ts';
+import { parseStudioTag } from '@/routes/menu/studio-tag.ts';
+import { studioHref } from '@/routes/menu/studio-href.ts';
 
 describe('studio:<domain> tag', () => {
   test('extracts domain from tag list', () => {

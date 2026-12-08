@@ -1,6 +1,6 @@
 import { eq, gt, lt, or, sql } from 'drizzle-orm';
-import { db, indexingStatus, oracleDocuments } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { db, indexingStatus, oracleDocuments } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 
 /**
  * True when this DB also hosts other oracles' rows (tenants joined this arra). Two range seeks on idx_documents_tenant:

@@ -4,15 +4,15 @@ import { Database } from 'bun:sqlite';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import type { VectorStoreAdapter, VectorDocument } from '../../../src/vector/types.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import type { VectorStoreAdapter, VectorDocument } from '@/vector/types.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const isolatedDataDir = mkdtempSync(join(tmpdir(), 'indexer-http-'));
 process.env.ORACLE_DATA_DIR = isolatedDataDir;
 
-const { default: startRoute } = await import('../../../src/routes/indexer/start.ts');
-const { default: indexerRoutes } = await import('../../../src/routes/indexer/routes.gen.ts');
+const { default: startRoute } = await import('@/routes/indexer/start.ts');
+const { default: indexerRoutes } = await import('@/routes/indexer/routes.gen.ts');
 
 afterAll(() => {
   rmSync(isolatedDataDir, { recursive: true, force: true });

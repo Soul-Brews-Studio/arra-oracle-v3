@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { runCli, tryParseJson } from "../_run.ts";
-import { getEnabledToolNames, loadToolGroupConfig } from "../../../src/config/tool-groups.ts";
+import { getEnabledToolNames, loadToolGroupConfig } from "@/config/tool-groups.ts";
 
 function writeJson(path: string, value: unknown) {
   mkdirSync(join(path, ".."), { recursive: true });

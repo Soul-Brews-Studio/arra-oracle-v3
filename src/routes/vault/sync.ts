@@ -9,8 +9,8 @@
  */
 
 import { t } from 'elysia';
-import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '../../vault/migrate.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '@/vault/migrate.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 export interface SyncDeps {

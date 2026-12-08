@@ -1,6 +1,6 @@
 import { t } from 'elysia';
-import { checkSetupCode } from '../../auth/passkey-store.ts';
-import { verifyRegistration } from '../../auth/passkey.ts';
+import { checkSetupCode } from '@/auth/passkey-store.ts';
+import { verifyRegistration } from '@/auth/passkey.ts';
 import { route } from '../route.ts';
 import { detail, fail, mayEnrol, view } from './passkey-model.ts';
 

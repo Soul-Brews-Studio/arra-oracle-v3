@@ -2,11 +2,11 @@ import type { Database } from 'bun:sqlite';
 import { getTableColumns, getTableName } from 'drizzle-orm';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ORACLE_DATA_DIR } from '../../config.ts';
-import { sqlite as defaultSqlite, type DatabaseConnection } from '../../db/index.ts';
-import { introspectDrizzleTables } from '../../cli/commands/backup.ts';
-import { countOnWorker, workerAvailable } from '../../db/background-count.ts';
-import { measureExportSize, type ExportSize } from '../../db/export-size.ts';
+import { ORACLE_DATA_DIR } from '@/config.ts';
+import { sqlite as defaultSqlite, type DatabaseConnection } from '@/db/index.ts';
+import { introspectDrizzleTables } from '@/cli/commands/backup.ts';
+import { countOnWorker, workerAvailable } from '@/db/background-count.ts';
+import { measureExportSize, type ExportSize } from '@/db/export-size.ts';
 import { route } from '../route.ts';
 
 type DumpTable = ReturnType<typeof introspectDrizzleTables>[number];

@@ -1,4 +1,4 @@
-import { handleDashboardSummary } from '../../server/dashboard.ts';
+import { handleDashboardSummary } from '@/server/dashboard.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/dashboard/summary', (app, path) => app.get(path, () => handleDashboardSummary(), {

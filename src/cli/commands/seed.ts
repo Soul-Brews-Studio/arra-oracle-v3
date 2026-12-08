@@ -5,7 +5,7 @@ import {
   menuItems,
   oracleDocuments,
   type DatabaseConnection,
-} from '../../db/index.ts';
+} from '@/db/index.ts';
 
 type Writer = (message: string) => void;
 type MenuInsert = typeof menuItems.$inferInsert;

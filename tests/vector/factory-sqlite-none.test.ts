@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createVectorStore } from '../../src/vector/factory.ts';
+import { createVectorStore } from '@/vector/factory.ts';
 import { clearVectorEnv, tempDir } from './helpers.ts';
 
 test('vector store factory auto-selects ollama for sqlite-vec when no backend is configured', () => {

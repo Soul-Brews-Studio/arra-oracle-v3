@@ -15,10 +15,10 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 delete process.env.ORACLE_COUNT_WORKER;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const tenantMod = await import('../../../src/middleware/tenant.ts');
-const { default: dashboardRoutes } = await import('../../../src/routes/dashboard/routes.gen.ts');
+const tenantMod = await import('@/middleware/tenant.ts');
+const { default: dashboardRoutes } = await import('@/routes/dashboard/routes.gen.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const now = Date.now();

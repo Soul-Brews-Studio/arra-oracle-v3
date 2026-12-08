@@ -2,36 +2,36 @@
 // rebuilt from their one-route files with the same options. Paths are full (/api/...), so no prefix wrapper.
 // The server mounts src/routes/vector/routes.gen.ts; this file exists only so tests can hand stand-ins to a group.
 import { Elysia } from 'elysia';
-import type { RouteOptions } from '../../../src/routes/route.ts';
-import collectionCreate from '../../../src/routes/vector/collection-create.ts';
-import collectionDelete from '../../../src/routes/vector/collection-delete.ts';
-import collectionRename from '../../../src/routes/vector/collection-rename.ts';
-import configCollectionCreate from '../../../src/routes/vector/config-collection-create.ts';
-import configCollectionDelete from '../../../src/routes/vector/config-collection-delete.ts';
-import configCollectionPrimary from '../../../src/routes/vector/config-collection-primary.ts';
-import configCollectionTest from '../../../src/routes/vector/config-collection-test.ts';
-import configCollectionUpdate from '../../../src/routes/vector/config-collection-update.ts';
-import configGet from '../../../src/routes/vector/config-get.ts';
-import configReload from '../../../src/routes/vector/config-reload.ts';
-import configUpdate from '../../../src/routes/vector/config-update.ts';
-import costs from '../../../src/routes/vector/costs.ts';
-import costsUsage from '../../../src/routes/vector/costs-usage.ts';
-import exportFormats from '../../../src/routes/vector/export-formats-list.ts';
-import exportProgress from '../../../src/routes/vector/export-progress.ts';
-import exportRoute from '../../../src/routes/vector/export.ts';
-import fanout from '../../../src/routes/vector/fanout.ts';
-import fanoutCache from '../../../src/routes/vector/fanout-cache.ts';
-import fanoutCacheClear from '../../../src/routes/vector/fanout-cache-clear.ts';
-import health from '../../../src/routes/vector/health.ts';
-import indexModels from '../../../src/routes/vector/index-models.ts';
-import models from '../../../src/routes/vector/models.ts';
-import providers from '../../../src/routes/vector/providers.ts';
-import providersTest from '../../../src/routes/vector/providers-test.ts';
-import serviceRegister from '../../../src/routes/vector/service-register.ts';
-import serviceTest from '../../../src/routes/vector/service-test.ts';
-import serviceUnregister from '../../../src/routes/vector/service-unregister.ts';
-import services from '../../../src/routes/vector/services.ts';
-import status from '../../../src/routes/vector/status.ts';
+import type { RouteOptions } from '@/routes/route.ts';
+import collectionCreate from '@/routes/vector/collection-create.ts';
+import collectionDelete from '@/routes/vector/collection-delete.ts';
+import collectionRename from '@/routes/vector/collection-rename.ts';
+import configCollectionCreate from '@/routes/vector/config-collection-create.ts';
+import configCollectionDelete from '@/routes/vector/config-collection-delete.ts';
+import configCollectionPrimary from '@/routes/vector/config-collection-primary.ts';
+import configCollectionTest from '@/routes/vector/config-collection-test.ts';
+import configCollectionUpdate from '@/routes/vector/config-collection-update.ts';
+import configGet from '@/routes/vector/config-get.ts';
+import configReload from '@/routes/vector/config-reload.ts';
+import configUpdate from '@/routes/vector/config-update.ts';
+import costs from '@/routes/vector/costs.ts';
+import costsUsage from '@/routes/vector/costs-usage.ts';
+import exportFormats from '@/routes/vector/export-formats-list.ts';
+import exportProgress from '@/routes/vector/export-progress.ts';
+import exportRoute from '@/routes/vector/export.ts';
+import fanout from '@/routes/vector/fanout.ts';
+import fanoutCache from '@/routes/vector/fanout-cache.ts';
+import fanoutCacheClear from '@/routes/vector/fanout-cache-clear.ts';
+import health from '@/routes/vector/health.ts';
+import indexModels from '@/routes/vector/index-models.ts';
+import models from '@/routes/vector/models.ts';
+import providers from '@/routes/vector/providers.ts';
+import providersTest from '@/routes/vector/providers-test.ts';
+import serviceRegister from '@/routes/vector/service-register.ts';
+import serviceTest from '@/routes/vector/service-test.ts';
+import serviceUnregister from '@/routes/vector/service-unregister.ts';
+import services from '@/routes/vector/services.ts';
+import status from '@/routes/vector/status.ts';
 
 /** GET /api/vector/export/formats, /export/progress, /export (was createVectorExportEndpoint). */
 export function vectorExportRoutes(deps: RouteOptions<typeof exportRoute> = {}) {

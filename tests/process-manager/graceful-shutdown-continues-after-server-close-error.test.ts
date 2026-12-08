@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { performGracefulShutdown } from '../../src/process-manager/index.ts';
+import { performGracefulShutdown } from '@/process-manager/index.ts';
 
 test('graceful shutdown continues after HTTP server close errors', async () => {
   const calls: string[] = [];

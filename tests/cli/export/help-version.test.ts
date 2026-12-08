@@ -3,7 +3,7 @@ import {
   exportCommand,
   renderRemoteExportHelp,
   renderRemoteExportVersion,
-} from "../../../src/cli/commands/export.ts";
+} from "@/cli/commands/export.ts";
 
 async function captureOutput(action: () => Promise<number>): Promise<{
   code: number;

@@ -4,14 +4,14 @@
  * in-process; in HTTP-proxy mode mcp-rest-map forwards them there.
  */
 import { afterAll, beforeEach, expect, test } from 'bun:test';
-import { PLUGIN_STATE_SETTING } from '../../src/catalog/state.ts';
-import { TOOL_GROUPS } from '../../src/config/tool-groups-core.ts';
-import { setSetting } from '../../src/db/index.ts';
-import { NAV_SETTING, readNav } from '../../src/menu/nav-store.ts';
-import { mcpToolByName } from '../../src/tools/mcp-manifest.ts';
-import { mcpRestMapByName } from '../../src/tools/mcp-rest-map.ts';
-import { handlePluginSet, handlePlugins } from '../../src/tools/plugins.ts';
-import type { ToolResponse } from '../../src/tools/types.ts';
+import { PLUGIN_STATE_SETTING } from '@/catalog/state.ts';
+import { TOOL_GROUPS } from '@/config/tool-groups-core.ts';
+import { setSetting } from '@/db/index.ts';
+import { NAV_SETTING, readNav } from '@/menu/nav-store.ts';
+import { mcpToolByName } from '@/tools/mcp-manifest.ts';
+import { mcpRestMapByName } from '@/tools/mcp-rest-map.ts';
+import { handlePluginSet, handlePlugins } from '@/tools/plugins.ts';
+import type { ToolResponse } from '@/tools/types.ts';
 
 const body = (response: ToolResponse) => JSON.parse(response.content[0].text);
 const reset = () => { setSetting(PLUGIN_STATE_SETTING, null); setSetting(NAV_SETTING, null); };
@@ -67,7 +67,7 @@ test('mistakes come back as errors and change nothing', async () => {
 });
 
 test('install and uninstall are listed too, map to their routes, and refuse what they must', async () => {
-  const { handlePluginInstall, handlePluginUninstall } = await import('../../src/tools/plugins.ts');
+  const { handlePluginInstall, handlePluginUninstall } = await import('@/tools/plugins.ts');
   expect(mcpToolByName.get('oracle_plugin_install')?.readOnly).toBe(false);
   expect(mcpRestMapByName.get('oracle_plugin_install')).toMatchObject({ method: 'POST', path: '/api/plugins/install', body: 'args' });
   expect(mcpRestMapByName.get('oracle_plugin_uninstall')).toMatchObject({ method: 'POST', path: '/api/plugins/uninstall', body: 'args' });

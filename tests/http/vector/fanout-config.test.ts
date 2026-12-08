@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { QueryCache } from '../../../src/vector/query-cache.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { QueryCache } from '@/vector/query-cache.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const models = {
   local: { collection: 'local_docs', model: 'bge-m3', adapter: 'lancedb' as const },

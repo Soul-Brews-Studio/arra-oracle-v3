@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { discoverPlugins } from "../../../cli/src/plugin/loader.ts";
-import type { LoadedUnifiedPlugin } from "../../../src/plugins/unified-loader.ts";
+import type { LoadedUnifiedPlugin } from "@/plugins/unified-loader.ts";
 import { manifest } from "./_fixtures.ts";
 
 describe("discoverPlugins", () => {

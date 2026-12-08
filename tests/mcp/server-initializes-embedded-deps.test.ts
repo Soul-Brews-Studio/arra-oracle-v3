@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { OracleMCPServer } from '../../src/mcp/server.ts';
-import { clearEmbedderRuntimeStatusForTests } from '../../src/vector/embedder-config.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
+import { clearEmbedderRuntimeStatusForTests } from '@/vector/embedder-config.ts';
 import { allToolGroups } from './support/server.ts';
 
 test('MCP server initializes embedded resources from injectable dependencies', async () => {

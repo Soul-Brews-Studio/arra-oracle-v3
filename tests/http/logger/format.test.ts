@@ -6,7 +6,7 @@ import {
   REQUEST_LOG_FORMATS,
   startupRequestLogFormat,
   type RequestLogEntry,
-} from '../../../src/middleware/logger.ts';
+} from '@/middleware/logger.ts';
 
 const CORRELATION_ID = 'abcdef12-correlation-id';
 

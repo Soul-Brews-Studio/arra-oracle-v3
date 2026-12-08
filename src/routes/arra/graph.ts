@@ -1,10 +1,10 @@
 /** GET /api/arra/graph: the memory graph — #3110 graph view. */
 import { t } from 'elysia';
-import { sqlite } from '../../db/index.ts';
-import { documentInventory, sourceInventory } from '../../db/cached-inventory.ts';
-import { buildGraph } from '../../arra/graph.ts';
-import { SELF } from '../../arra/status.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { documentInventory, sourceInventory } from '@/db/cached-inventory.ts';
+import { buildGraph } from '@/arra/graph.ts';
+import { SELF } from '@/arra/status.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { statsTenant } from '../health/tenant-stats.ts';
 import { route } from '../route.ts';
 import { failed } from './guard.ts';

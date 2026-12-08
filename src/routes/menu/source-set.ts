@@ -1,7 +1,7 @@
 import { t } from 'elysia';
-import { parseGistUrl } from '../../menu/gist.ts';
-import { applyMenuGistUrl } from '../../menu/source-store.ts';
-import { getMenuSource, reloadMenuConfig } from '../../menu/config.ts';
+import { parseGistUrl } from '@/menu/gist.ts';
+import { applyMenuGistUrl } from '@/menu/source-store.ts';
+import { getMenuSource, reloadMenuConfig } from '@/menu/config.ts';
 import { route } from '../route.ts';
 
 const ModeSchema = t.Union([t.Literal('merge'), t.Literal('override')]);

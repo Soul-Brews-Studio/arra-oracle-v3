@@ -3,7 +3,7 @@
  * rows (every tab, with marks: edited, new, custom, off, hidden) for the editor, sections (what shows) for the header.
  */
 import { expect, test } from 'bun:test';
-import { DEFAULT_NAV } from '../../menu/studio-nav.ts';
+import { DEFAULT_NAV } from '@/menu/studio-nav.ts';
 import { BUILTIN_PLUGINS } from '../builtin.ts';
 import { buildNav, type Layout, type NavRowSection } from '../nav-build.ts';
 import { resolveCatalog } from '../resolve.ts';

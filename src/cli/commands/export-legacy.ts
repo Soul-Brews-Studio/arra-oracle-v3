@@ -1,11 +1,11 @@
 import { writeFile } from "fs/promises";
-import { createDatabase, oracleDocuments, type DatabaseConnection } from "../../db/index.ts";
-import { getExportFormat, streamMarkdown } from "../../vector/export-formats.ts";
+import { createDatabase, oracleDocuments, type DatabaseConnection } from "@/db/index.ts";
+import { getExportFormat, streamMarkdown } from "@/vector/export-formats.ts";
 import {
   createVectorStoreForModel,
   getEmbeddingModels,
   getVectorStoreByModel,
-} from "../../vector/factory.ts";
+} from "@/vector/factory.ts";
 import { buildCollectionName, coerceRecordsForExport } from "./export-markdown.ts";
 
 const DEFAULT_COLLECTION = "bge-m3";

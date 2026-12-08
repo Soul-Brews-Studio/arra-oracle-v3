@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PluginEventBus, pluginEventBus, type PluginEventHandler } from "../../src/plugins/event-bus.ts";
+import { PluginEventBus, pluginEventBus, type PluginEventHandler } from "@/plugins/event-bus.ts";
 
 describe("PluginEventBus", () => {
   test("routes typed plugin lifecycle events between listeners", async () => {

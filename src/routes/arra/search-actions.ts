@@ -1,7 +1,7 @@
 /** What /api/arra/search (search.ts), /api/arra/read (read.ts) and the MCP dispatch share — #3110 step 3. */
 
-import { sqlite } from '../../db/index.ts';
-import { groupedSearch, readLocal } from '../../arra/search.ts';
+import { sqlite } from '@/db/index.ts';
+import { groupedSearch, readLocal } from '@/arra/search.ts';
 import { failed } from './guard.ts';
 
 /** Remote fallback for ids this arra does not hold; filled in by the hub client. */

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createStorageBackend, registerStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+import { createStorageBackend, registerStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 test('reset removes test-registered storage backends', () => {
   registerStorageBackend('temporary', (): StorageBackend => ({

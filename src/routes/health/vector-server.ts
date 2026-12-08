@@ -1,5 +1,5 @@
-import { resolveVectorUrl } from '../../config.ts';
-import { resolveVectorProxyContract } from '../../vector/proxy-contract.ts';
+import { resolveVectorUrl } from '@/config.ts';
+import { resolveVectorProxyContract } from '@/vector/proxy-contract.ts';
 
 export type VectorServerHealth = {
   configured: boolean;

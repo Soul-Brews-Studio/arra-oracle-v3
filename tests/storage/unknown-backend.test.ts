@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { createStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
+import { createStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
 
 afterEach(() => resetStorageBackendsForTests());
 

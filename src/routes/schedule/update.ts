@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
-import { db, schedule } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { parseDate } from '../../tools/schedule.ts';
+import { db, schedule } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { parseDate } from '@/tools/schedule.ts';
 import { scheduleIdParam, updateBody } from './model.ts';
 import { route } from '../route.ts';
 

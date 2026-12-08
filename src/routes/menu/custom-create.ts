@@ -1,6 +1,6 @@
 /** POST /api/menu/custom: add (or replace by path) a custom item; merges into GET /api/menu as source:'page' + added:true. */
 import { t } from 'elysia';
-import { addCustomMenuItem } from '../../menu/custom-store.ts';
+import { addCustomMenuItem } from '@/menu/custom-store.ts';
 import { route } from '../route.ts';
 
 const GroupSchema = t.Union([

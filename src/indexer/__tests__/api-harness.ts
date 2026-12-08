@@ -34,7 +34,7 @@ import {
   daemonApiPlugin,
   makeEventBus,
   type DaemonApiDeps,
-} from '../../routes/indexer-daemon/index.ts';
+} from '@/routes/indexer-daemon/index.ts';
 
 type ApiDeps = DaemonApiDeps;
 

@@ -1,7 +1,7 @@
 // The shared job loop: no start when disabled, never two runs at once, a failed run is logged and the
 // next one still happens, stop clears the timer and says so.
 import { expect, test } from 'bun:test';
-import { intervalJob } from '../../src/extensions/job.ts';
+import { intervalJob } from '@/extensions/job.ts';
 
 test('disabled: start does nothing', () => {
   const job = intervalJob({ name: 'x', config: () => ({ enabled: false, intervalMs: 10 }), run: async () => 1 });

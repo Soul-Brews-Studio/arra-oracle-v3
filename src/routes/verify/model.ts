@@ -1,6 +1,6 @@
 import { t } from 'elysia';
-import { REPO_ROOT } from '../../config.ts';
-import type { OracleVerifyInput } from '../../tools/types.ts';
+import { REPO_ROOT } from '@/config.ts';
+import type { OracleVerifyInput } from '@/tools/types.ts';
 
 export const VerifyQuery = t.Object({
   check: t.Optional(t.String()),

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import profileRoutes from '../../../src/routes/profile/routes.gen.ts';
+import profileRoutes from '@/routes/profile/routes.gen.ts';
 
 function createApp() {
   return new Elysia().use(profileRoutes);

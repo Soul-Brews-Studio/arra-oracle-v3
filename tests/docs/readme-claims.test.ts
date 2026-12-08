@@ -66,14 +66,14 @@ beforeAll(async () => {
     VECTOR_URL: '',
   });
 
-  const db = await import('../../src/db/index.ts');
+  const db = await import('@/db/index.ts');
   db.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   closeDb = db.closeDb;
-  const { createApp } = await import('../../src/server.ts');
-  const { createApiVersionedFetch } = await import('../../src/middleware/api-version.ts');
-  const { createDbContextFetch } = await import('../../src/middleware/db-context.ts');
-  const { createTenantFetch } = await import('../../src/middleware/tenant.ts');
-  const { mcpToolByName } = await import('../../src/tools/mcp-manifest.ts');
+  const { createApp } = await import('@/server.ts');
+  const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
+  const { createDbContextFetch } = await import('@/middleware/db-context.ts');
+  const { createTenantFetch } = await import('@/middleware/tenant.ts');
+  const { mcpToolByName } = await import('@/tools/mcp-manifest.ts');
   coreMcpToolCount = mcpToolByName.size;
   coreMcpToolNames = [...mcpToolByName.keys()];
 
@@ -123,7 +123,7 @@ describe('README/docs advertised claims', () => {
     // CLI *advertises* this usage, which is true wherever the entry happens to live. The file
     // read broke when the help tables moved to help-entries.ts (#2833) without the advertised
     // behaviour changing at all.
-    const { builtinHelpFor } = await import('../../src/cli/help.ts');
+    const { builtinHelpFor } = await import('@/cli/help.ts');
     expect(builtinHelpFor('mine')?.usage ?? '').toContain('arra-cli mine <dir>');
     const result = await smokeArraMine(repoRoot, scratch);
     expect(result.stdout).toContain('Mined 1 document');

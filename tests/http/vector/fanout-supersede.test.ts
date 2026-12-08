@@ -3,18 +3,18 @@ import { Elysia } from 'elysia';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { QueryCache } from '../../../src/vector/query-cache.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { QueryCache } from '@/vector/query-cache.ts';
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vector-fanout-supersede-'));
 const supersededAt = Date.now() - 2000;
-let dbModule: typeof import('../../../src/db/index.ts');
+let dbModule: typeof import('@/db/index.ts');
 let fetcher: (request: Request) => Response | Promise<Response>;
 
 beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempRoot;
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
-  dbModule = await import('../../../src/db/index.ts');
+  dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   const { vectorFanoutRoutes } = await import('./_clusters.ts');
   const now = Date.now();

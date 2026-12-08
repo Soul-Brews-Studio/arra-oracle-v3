@@ -1,11 +1,11 @@
 import { WebStandardStreamableHTTPServerTransport, type WebStandardStreamableHTTPServerTransportOptions } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
-import type { HttpOracleMcpServerOptions } from '../../mcp/http-server.ts';
-import { OracleMCPServer } from '../../mcp/server.ts';
-import { createHttpOracleMcpServer } from '../../mcp/http-server.ts';
-import { requireMcpBearerAuth } from '../../mcp/http-auth.ts';
-import { loadToolGroupConfig } from '../../config/tool-groups-core.ts';
+import type { HttpOracleMcpServerOptions } from '@/mcp/http-server.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
+import { createHttpOracleMcpServer } from '@/mcp/http-server.ts';
+import { requireMcpBearerAuth } from '@/mcp/http-auth.ts';
+import { loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 import { route } from '../route.ts';
 
 type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: OracleMCPServer };

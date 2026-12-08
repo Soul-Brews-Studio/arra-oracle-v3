@@ -1,7 +1,7 @@
 /** GET /api/vector/fanout: fan a vector query out across configured collections/backends. */
-import { ensureVectorStoreConnected, getEmbeddingModels } from '../../vector/factory.ts';
-import { queryFanout } from '../../vector/fanout-query.ts';
-import { stableCacheKey } from '../../vector/query-cache.ts';
+import { ensureVectorStoreConnected, getEmbeddingModels } from '@/vector/factory.ts';
+import { queryFanout } from '@/vector/fanout-query.ts';
+import { stableCacheKey } from '@/vector/query-cache.ts';
 import { route } from '../route.ts';
 import { FanoutQuery } from './model.ts';
 import {

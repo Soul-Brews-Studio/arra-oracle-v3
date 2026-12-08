@@ -1,5 +1,5 @@
 /** GET /api/vector/export/formats: the registered vector export formats. */
-import { availableExportFormats } from '../../vector/export-formats.ts';
+import { availableExportFormats } from '@/vector/export-formats.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/vector/export/formats', (app, path) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createStartupSelfTest, runStartupSelfTest } from '../../src/lifecycle/self-test.ts';
+import { createStartupSelfTest, runStartupSelfTest } from '@/lifecycle/self-test.ts';
 
 describe('startup self-test default vector config', () => {
   test('falls back to the generated vector config when no loader is supplied', async () => {

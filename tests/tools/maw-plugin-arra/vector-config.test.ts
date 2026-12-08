@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import handler from '../../../tools/maw-plugin-arra/index.ts';
+import handler from '@tools/maw-plugin-arra/index.ts';
 
 type Call = { url: string; init?: RequestInit; body?: unknown };
 

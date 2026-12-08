@@ -9,8 +9,8 @@
 import { Elysia } from 'elysia';
 import fs from 'fs';
 import path from 'path';
-import { REPO_ROOT } from '../../config.ts';
-import { getVaultPsiRoot } from '../../vault/handler.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { getVaultPsiRoot } from '@/vault/handler.ts';
 import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
 import { projectAllowedForTenant } from './tenant.ts';

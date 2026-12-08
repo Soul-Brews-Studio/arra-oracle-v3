@@ -1,4 +1,4 @@
-import { handleDashboardGrowth } from '../../server/dashboard.ts';
+import { handleDashboardGrowth } from '@/server/dashboard.ts';
 import { GrowthQuery, normalizeGrowthPeriod } from './model.ts';
 import { route } from '../route.ts';
 

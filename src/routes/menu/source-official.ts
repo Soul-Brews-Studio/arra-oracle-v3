@@ -1,4 +1,4 @@
-import { getOfficialGistUrl } from '../../menu/source-store.ts';
+import { getOfficialGistUrl } from '@/menu/source-store.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/menu/source/official', (app, path) => app.get(

@@ -8,11 +8,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
-import { configureInstalledPlugins } from '../../../src/catalog/installed.ts';
-import { PLUGIN_STATE_SETTING } from '../../../src/catalog/state.ts';
-import { setSetting } from '../../../src/db/index.ts';
-import uiFile from '../../../src/routes/plugins/ui-file.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { configureInstalledPlugins } from '@/catalog/installed.ts';
+import { PLUGIN_STATE_SETTING } from '@/catalog/state.ts';
+import { setSetting } from '@/db/index.ts';
+import uiFile from '@/routes/plugins/ui-file.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-ui-wasm-'));
 const dir = pluginDir(tmp, 'game', {

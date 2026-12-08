@@ -3,14 +3,14 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import type { VectorStoreAdapter } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const root = mkdtempSync(join(tmpdir(), 'vector-export-config-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const vectorConfig = await import('../../../src/vector/config.ts');
+const vectorConfig = await import('@/vector/config.ts');
 const { vectorConfigRoutes, vectorExportRoutes } = await import('./_clusters.ts');
 
 const formats = ['json', 'jsonl', 'csv', 'markdown'] as const;

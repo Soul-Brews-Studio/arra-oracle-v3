@@ -6,7 +6,7 @@ import {
   changelogCommand,
   generateChangelog,
   parseChangelogOptions,
-} from "../../../src/cli/commands/changelog.ts";
+} from "@/cli/commands/changelog.ts";
 import { runCli } from "../_run.ts";
 
 const gitEnv = {

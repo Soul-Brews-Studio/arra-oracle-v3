@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Elysia } from 'elysia';
 
-import { collectRouteMenuRows } from '../../../db/seeders/menu-seeder.ts';
+import { collectRouteMenuRows } from '@/db/seeders/menu-seeder.ts';
 import { menuItemsFromRoutes } from '../menu.ts';
 
 function routeSource() {

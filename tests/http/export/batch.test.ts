@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import exportBatchRoute from '../../../src/routes/export/batch.ts';
-import type { ExportRecord } from '../../../src/routes/export/format.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import exportBatchRoute from '@/routes/export/batch.ts';
+import type { ExportRecord } from '@/routes/export/format.ts';
 
 const decoder = new TextDecoder();
 

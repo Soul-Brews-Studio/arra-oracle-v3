@@ -1,5 +1,5 @@
-import type { ToolGroupConfig } from '../../../src/config/tool-groups.ts';
-import { OracleMCPServer } from '../../../src/mcp/server.ts';
+import type { ToolGroupConfig } from '@/config/tool-groups.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
 
 export const allToolGroups: ToolGroupConfig = {
   search: true,

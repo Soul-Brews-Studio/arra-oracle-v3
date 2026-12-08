@@ -5,7 +5,7 @@
  * "Nothing is Deleted" — the original chroma-mcp.ts stays untouched.
  */
 
-import { ChromaMcpClient } from '../../chroma-mcp.ts';
+import { ChromaMcpClient } from '@/chroma-mcp.ts';
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult } from '../types.ts';
 
 export class ChromaMcpAdapter implements VectorStoreAdapter {

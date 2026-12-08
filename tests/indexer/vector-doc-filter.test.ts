@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { filterVectorDocs, isLearnOrigin } from '../../src/indexer/vector-doc-filter.ts';
-import type { VectorDocument } from '../../src/vector/types.ts';
+import { filterVectorDocs, isLearnOrigin } from '@/indexer/vector-doc-filter.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 const doc = (id: string, document: string, source_file = 'ψ/memory/x.md'): VectorDocument =>
   ({ id, document, metadata: { source_file } });

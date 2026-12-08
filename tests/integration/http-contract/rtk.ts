@@ -8,7 +8,7 @@ import {
   REPO_ROOT,
   writeOraclePlugin,
   type SmokeEnv,
-} from '../../smoke/_helpers.ts';
+} from '@tests/smoke/_helpers.ts';
 
 export type JsonRecord = Record<string, unknown>;
 type Spawned = ReturnType<typeof Bun.spawn>;

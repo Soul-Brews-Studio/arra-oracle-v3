@@ -3,8 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createDatabase } from '../../../src/db/index.ts';
-import { mineFolder } from '../../../src/indexer/mine.ts';
+import { createDatabase } from '@/db/index.ts';
+import { mineFolder } from '@/indexer/mine.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });

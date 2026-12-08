@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { watchPluginManifests, type PluginWatchFn } from "../../src/plugins/watcher.ts";
+import { watchPluginManifests, type PluginWatchFn } from "@/plugins/watcher.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "arra-plugin-watcher-fail-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

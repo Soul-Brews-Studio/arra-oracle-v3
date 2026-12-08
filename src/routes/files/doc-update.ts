@@ -1,8 +1,8 @@
-import { db, oracleDocuments, sqlite } from '../../db/index.ts';
-import { replaceEntityLinks } from '../../search/entity-ranking.ts';
-import { replaceDocumentPointers } from '../../search/pointer-index.ts';
-import { FTS_BY_ID, FTS_DELETE_BY_ID } from '../../search/fts-lookup.ts';
-import { ftsContent } from '../../search/fts-write.ts';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
+import { replaceEntityLinks } from '@/search/entity-ranking.ts';
+import { replaceDocumentPointers } from '@/search/pointer-index.ts';
+import { FTS_BY_ID, FTS_DELETE_BY_ID } from '@/search/fts-lookup.ts';
+import { ftsContent } from '@/search/fts-write.ts';
 import { docParams } from './model.ts';
 import { docWhere, PatchDocBody, tenantFilter } from './doc-model.ts';
 import { route } from '../route.ts';

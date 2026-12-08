@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ToolContext } from '../../types.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../../vector/types.ts';
+import type { ToolContext } from '@/tools/types.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 
 const savedNodeEnv = process.env.NODE_ENV;
 const savedDataDir = process.env.ORACLE_DATA_DIR;
@@ -15,10 +15,10 @@ process.env.NODE_ENV = 'test';
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
 const { chainSearch } = await import('../chain.ts');
-const { getTrace } = await import('../../../trace/store.ts');
+const { getTrace } = await import('@/trace/store.ts');
 
 function restore(name: string, value: string | undefined) {
   if (value === undefined) delete process.env[name];

@@ -1,16 +1,16 @@
 import { t } from 'elysia';
-import { DB_PATH } from '../../config.ts';
-import { isDbLockError } from '../../db/index.ts';
-import { documentInventory, filesByType, spaceInventory } from '../../db/cached-inventory.ts';
-import type { DocumentInventory } from '../../db/document-inventory.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { readEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '../../vector/embedder-config.ts';
-import { handleVectorStats } from '../../server/vector-handlers.ts';
+import { DB_PATH } from '@/config.ts';
+import { isDbLockError } from '@/db/index.ts';
+import { documentInventory, filesByType, spaceInventory } from '@/db/cached-inventory.ts';
+import type { DocumentInventory } from '@/db/document-inventory.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { readEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
+import { handleVectorStats } from '@/server/vector-handlers.ts';
 import { createStatsCache, type StatsCache } from './stats-cache.ts';
 import { isIndexingNow, statsTenant } from './tenant-stats.ts';
 import { withEnvelope } from '../response-envelope.ts';
-import { parseSpace, type Space } from '../../arra/space.ts';
-import { currentVaultReport } from '../../vault/report.ts';
+import { parseSpace, type Space } from '@/arra/space.ts';
+import { currentVaultReport } from '@/vault/report.ts';
 import { route } from '../route.ts';
 
 type VectorStats = Awaited<ReturnType<typeof handleVectorStats>>;

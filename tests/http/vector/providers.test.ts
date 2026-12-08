@@ -1,9 +1,9 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 import { vectorProvidersRoutes } from './_clusters.ts';
-import { clearProviderDetectionCache } from '../../../src/vector/provider-detection.ts';
-import type { EmbeddingProvider } from '../../../src/vector/types.ts';
+import { clearProviderDetectionCache } from '@/vector/provider-detection.ts';
+import type { EmbeddingProvider } from '@/vector/types.ts';
 
 function fetcher() {
   const tags = mock(async () => new Response(JSON.stringify({

@@ -26,8 +26,8 @@
  * is also why composition.test.ts sat red on alpha unnoticed.
  */
 import { describe, expect, test } from 'bun:test';
-import { createApp } from '../../src/server.ts';
-import type { UnifiedRuntime } from '../../src/plugins/unified-loader.ts';
+import { createApp } from '@/server.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 /** No plugins: this asserts the CORE clusters, not anything a plugin contributes. */
 function runtime(): UnifiedRuntime {

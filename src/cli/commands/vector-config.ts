@@ -1,5 +1,5 @@
-import { closeCachedVectorStores } from '../../vector/factory.ts';
-import type { VectorDBType } from '../../vector/types.ts';
+import { closeCachedVectorStores } from '@/vector/factory.ts';
+import type { VectorDBType } from '@/vector/types.ts';
 import {
   activeConfig,
   atomicWriteVectorConfig,
@@ -8,7 +8,7 @@ import {
   resolveCollection,
   withPrimary,
   withoutCollection,
-} from '../../routes/vector/config-api-utils.ts';
+} from '@/routes/vector/config-api-utils.ts';
 
 const ADAPTERS = new Set(['lancedb', 'qdrant', 'chroma', 'sqlite-vec', 'cloudflare-vectorize', 'proxy', 'turbovec']);
 const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'endpoint', 'model', 'primary', 'provider', 'service']);

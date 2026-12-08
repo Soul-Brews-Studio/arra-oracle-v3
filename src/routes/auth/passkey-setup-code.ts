@@ -1,4 +1,4 @@
-import { createSetupCode } from '../../auth/passkey-store.ts';
+import { createSetupCode } from '@/auth/passkey-store.ts';
 import { route } from '../route.ts';
 import { detail, isDirectLocal } from './passkey-model.ts';
 

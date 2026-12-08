@@ -3,9 +3,9 @@ import { eq } from 'drizzle-orm';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createDatabase, oracleDocuments } from '../../src/db/index.ts';
-import type { DatabaseConnection } from '../../src/db/create.ts';
-import { runSupersede } from '../../src/tools/supersede.ts';
+import { createDatabase, oracleDocuments } from '@/db/index.ts';
+import type { DatabaseConnection } from '@/db/create.ts';
+import { runSupersede } from '@/tools/supersede.ts';
 
 const roots: string[] = [];
 const connections: DatabaseConnection[] = [];

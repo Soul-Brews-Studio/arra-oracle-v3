@@ -23,7 +23,7 @@ import {
   getEmbedderRuntimeStatus,
   readEmbedderRuntimeStatus,
   setEmbedderRuntimeStatus,
-} from '../../src/vector/embedder-config.ts';
+} from '@/vector/embedder-config.ts';
 
 const previousTtl = process.env.ORACLE_EMBEDDER_STATUS_TTL_MS;
 

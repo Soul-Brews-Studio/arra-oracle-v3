@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createDatabase, oracleDocuments } from '../../src/db/index.ts';
-import type { DatabaseConnection } from '../../src/db/create.ts';
-import { FileWatcherService } from '../../src/services/file-watcher.ts';
+import { createDatabase, oracleDocuments } from '@/db/index.ts';
+import type { DatabaseConnection } from '@/db/create.ts';
+import { FileWatcherService } from '@/services/file-watcher.ts';
 
 let repoRoot = '';
 let connection: DatabaseConnection | undefined;

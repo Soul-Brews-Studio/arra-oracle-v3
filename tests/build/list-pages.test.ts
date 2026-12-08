@@ -1,6 +1,6 @@
 // `just pages` / `gen-routes.ts --pages` reads Studio pages from App.tsx and the nested <Routes> it mounts.
 import { describe, expect, test } from 'bun:test';
-import menu from '../../src/menu/frontend.ts';
+import menu from '@/menu/frontend.ts';
 import { listPages } from '../../scripts/list-pages.ts';
 
 const pages = listPages();

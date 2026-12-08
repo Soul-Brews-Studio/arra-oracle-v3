@@ -1,6 +1,6 @@
 /** #3026 (2a): keyword concepts match whole words, not substrings. */
 import { expect, test } from 'bun:test';
-import { extractConcepts } from '../../../src/indexer/concepts.ts';
+import { extractConcepts } from '@/indexer/concepts.ts';
 
 test('latest / rapid / prefix / tissue / explanation do not become test / api / fix / issue / plan', () => {
   const concepts = extractConcepts('the latest rapid prefix tissue explanation');

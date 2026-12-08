@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { describeVault } from '../../src/vault/report.ts';
+import { describeVault } from '@/vault/report.ts';
 
 // #2856: a configured-but-broken vault must not read as plain "off".
 const missing = () => { throw new Error('Vault repo "coverage-vault" not found via ghq. Run vault:init first.'); };

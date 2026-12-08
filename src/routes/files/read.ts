@@ -1,7 +1,7 @@
-import { REPO_ROOT } from '../../config.ts';
-import { db, sqlite } from '../../db/index.ts';
-import { handleRead } from '../../tools/read.ts';
-import type { ToolContext } from '../../tools/types.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { db, sqlite } from '@/db/index.ts';
+import { handleRead } from '@/tools/read.ts';
+import type { ToolContext } from '@/tools/types.ts';
 import { readQuery } from './model.ts';
 import { route } from '../route.ts';
 

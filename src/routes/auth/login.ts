@@ -1,4 +1,4 @@
-import { getScopedSetting } from '../../db/scoped-settings.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
 import {
   SESSION_COOKIE_NAME,
   SESSION_DURATION_MS,

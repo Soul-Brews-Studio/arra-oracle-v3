@@ -8,7 +8,7 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 const savedRepoRoot = process.env.ORACLE_REPO_ROOT;
 let tmp = '';
-let dbMod: typeof import('../../../src/db/index.ts') | undefined;
+let dbMod: typeof import('@/db/index.ts') | undefined;
 
 afterEach(() => {
   process.chdir(originalCwd);
@@ -44,11 +44,11 @@ async function loadMenuModules(root: string) {
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
   process.env.ORACLE_REPO_ROOT = root;
-  dbMod = await import('../../../src/db/index.ts');
+  dbMod = await import('@/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
-  const plugins = await import('../../../src/plugins/unified-loader.ts');
-  const { createRoutes: createMenuRoutes } = await import('../../../src/routes/menu/routes.gen.ts');
-  const { menuItemsFromUnifiedPlugins } = await import('../../../src/routes/menu/unified-plugin-menu.ts');
+  const plugins = await import('@/plugins/unified-loader.ts');
+  const { createRoutes: createMenuRoutes } = await import('@/routes/menu/routes.gen.ts');
+  const { menuItemsFromUnifiedPlugins } = await import('@/routes/menu/unified-plugin-menu.ts');
   return { ...plugins, createMenuRoutes, menuItemsFromUnifiedPlugins };
 }
 

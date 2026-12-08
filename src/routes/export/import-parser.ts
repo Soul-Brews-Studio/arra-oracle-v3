@@ -1,4 +1,4 @@
-import type { VectorDocument } from '../../vector/types.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 export type ImportFormat = 'json' | 'jsonl' | 'markdown';
 export type ImportRow = Record<string, unknown>;

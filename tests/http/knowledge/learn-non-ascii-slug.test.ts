@@ -27,7 +27,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { dateSlug, learningSlug, uniqueTail } from '../../../src/learn/markdown.ts';
+import { dateSlug, learningSlug, uniqueTail } from '@/learn/markdown.ts';
 
 const NON_ASCII = ['ทดสอบภาษาไทย', 'บันทึกที่สอง', '日本語のテスト', 'Кириллица', '한국어 테스트'];
 

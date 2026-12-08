@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { auditLog, createAuditLogObserver } from '../../src/storage/audit-log.ts';
-import { runWithDbRequestContext } from '../../src/middleware/db-context.ts';
+import { auditLog, createAuditLogObserver } from '@/storage/audit-log.ts';
+import { runWithDbRequestContext } from '@/middleware/db-context.ts';
 
 function harness(includeSystem?: boolean) {
   const sqlite = new Database(':memory:');

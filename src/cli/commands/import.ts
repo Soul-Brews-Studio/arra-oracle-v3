@@ -1,5 +1,5 @@
 import { readFile } from "fs/promises";
-import { createDatabase, oracleDocuments, type DatabaseConnection } from "../../db/index.ts";
+import { createDatabase, oracleDocuments, type DatabaseConnection } from "@/db/index.ts";
 
 export interface DataImportOptions {
   format: "json";

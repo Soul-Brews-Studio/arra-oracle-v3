@@ -1,6 +1,6 @@
 /** #3050: a truncated non-ASCII title ends on a word boundary, never mid-word. */
 import { describe, expect, test } from 'bun:test';
-import { slugifySnippet, slugifyTitle } from '../../src/util/slug.ts';
+import { slugifySnippet, slugifyTitle } from '@/util/slug.ts';
 
 const THAI = 'ไม้บรรทัดที่ถูกตัดด้วยมีดเล่มเดียวกัน มองไม่เห็นรอยตัดของตัวเอง';
 

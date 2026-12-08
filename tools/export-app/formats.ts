@@ -1,4 +1,4 @@
-import { exportFormatInfo } from '../../src/vector/export-formats.ts';
+import { exportFormatInfo } from '@/vector/export-formats.ts';
 import { formatCsvCollection } from './format-csv.ts';
 import { formatJsonCollection } from './format-json.ts';
 import { formatJsonlCollection } from './format-jsonl.ts';

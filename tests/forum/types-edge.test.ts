@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { buildIssueUrl, parseIssueUrl } from '../../src/forum/types.ts';
+import { buildIssueUrl, parseIssueUrl } from '@/forum/types.ts';
 
 test('parseIssueUrl accepts only canonical GitHub issue URLs', () => {
   expect(parseIssueUrl('https://github.com/Owner/Repo/issues/123')).toMatchObject({

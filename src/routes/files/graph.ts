@@ -1,4 +1,4 @@
-import { handleGraph } from '../../server/handlers.ts';
+import { handleGraph } from '@/server/handlers.ts';
 import { graphQuery } from './model.ts';
 import { handleTenantGraph } from './tenant.ts';
 import { route } from '../route.ts';

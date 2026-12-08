@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createCorsMiddleware, createPrivateNetworkPreflightMiddleware } from '../../../src/middleware/cors.ts';
-import { isApiAuthorized, isApiPathProtected } from '../../../src/server/api-token-auth.ts';
+import { createCorsMiddleware, createPrivateNetworkPreflightMiddleware } from '@/middleware/cors.ts';
+import { isApiAuthorized, isApiPathProtected } from '@/server/api-token-auth.ts';
 
 const previousApiToken = process.env.ARRA_API_TOKEN;
 const previousCorsOrigins = process.env.ARRA_CORS_ORIGINS;

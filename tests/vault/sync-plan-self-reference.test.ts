@@ -21,7 +21,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assertVaultIsNotSelf, planSync } from '../../src/vault/sync-plan.ts';
+import { assertVaultIsNotSelf, planSync } from '@/vault/sync-plan.ts';
 
 describe('a vault that is the source repository is refused', () => {
   test('the same path for both throws', () => {

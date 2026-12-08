@@ -3,9 +3,9 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { oracleDocuments } from '../../src/db/schema.ts';
-import { initializeDrizzleSqlite } from '../../src/storage/drizzle-sqlite.ts';
-import { createStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
+import { oracleDocuments } from '@/db/schema.ts';
+import { initializeDrizzleSqlite } from '@/storage/drizzle-sqlite.ts';
+import { createStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
 
 let tempDir = '';
 

@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
-import { db, menuItems } from '../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import type { MenuItem, Scope } from './model.ts';
-import { menuVisibleWhere } from '../../menu/tenant.ts';
+import { menuVisibleWhere } from '@/menu/tenant.ts';
 
 type MenuRow = typeof menuItems.$inferSelect;
 

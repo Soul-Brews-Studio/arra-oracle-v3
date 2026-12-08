@@ -17,8 +17,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { buildTenantFtsQuery } from '../query.ts';
-import { sanitizeFtsQuery } from '../../tools/search/helpers.ts';
-import { buildFtsQuery } from '../../server/handlers.ts';
+import { sanitizeFtsQuery } from '@/tools/search/helpers.ts';
+import { buildFtsQuery } from '@/server/handlers.ts';
 
 const BUILDERS: Array<[string, (q: string) => string]> = [
   ['sanitizeFtsQuery', sanitizeFtsQuery],

@@ -11,9 +11,9 @@
  */
 import { t } from 'elysia';
 import { and, asc, eq } from 'drizzle-orm';
-import { db } from '../../db/index.ts';
-import { fleetMessages } from '../../db/fleet-log-schema.ts';
-import { activeTenantId } from '../../middleware/tenant.ts';
+import { db } from '@/db/index.ts';
+import { fleetMessages } from '@/db/fleet-log-schema.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { fleetMessageSchema } from './message-schema.ts';
 import { route } from '../route.ts';
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { OracleMCPServer } from '../../src/mcp/server.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
 import { allToolGroups } from './support/server.ts';
 
 test('MCP server hot reload applies watched tool group config updates', async () => {

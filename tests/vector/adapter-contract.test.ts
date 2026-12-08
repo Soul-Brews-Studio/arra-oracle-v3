@@ -3,9 +3,9 @@ import type {
   VectorDocument,
   VectorQueryResult,
   VectorStoreAdapter,
-} from '../../src/vector/adapter.ts';
-import type { VectorStoreAdapter as FactoryVectorStoreAdapter } from '../../src/vector/factory.ts';
-import type { VectorStoreAdapter as LegacyVectorStoreAdapter } from '../../src/vector/types.ts';
+} from '@/vector/adapter.ts';
+import type { VectorStoreAdapter as FactoryVectorStoreAdapter } from '@/vector/factory.ts';
+import type { VectorStoreAdapter as LegacyVectorStoreAdapter } from '@/vector/types.ts';
 
 function createMemoryAdapter() {
   const docs: VectorDocument[] = [];

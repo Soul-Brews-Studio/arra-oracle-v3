@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { closeCachedVectorStores, getVectorStoreByModel, reloadCachedVectorStores } from '../../src/vector/factory.ts';
-import type { VectorStoreAdapter } from '../../src/vector/types.ts';
+import { closeCachedVectorStores, getVectorStoreByModel, reloadCachedVectorStores } from '@/vector/factory.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 function models(collection: string) {
   return {

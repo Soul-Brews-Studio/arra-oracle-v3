@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 
 const savedEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
@@ -42,7 +42,7 @@ beforeAll(async () => {
   process.env.OPENAI_API_KEY = 'sk-smoke';
   process.env.GEMINI_API_KEY = 'gemini-smoke';
 
-  const vectorConfig = await import('../../../src/vector/config.ts');
+  const vectorConfig = await import('@/vector/config.ts');
   const config = vectorConfig.generateDefaultConfig();
   config.dataPath = join(root, 'lancedb');
   config.collections = {
@@ -56,8 +56,8 @@ beforeAll(async () => {
   };
   vectorConfig.writeVectorConfig(config, vectorConfig.configPath(root));
 
-  const { default: vectorRoutes } = await import('../../../src/routes/vector/routes.gen.ts');
-  const { vectorProxyEndpoint } = await import('../../../src/routes/vector/proxy.ts');
+  const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
+  const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
   const app = new Elysia().use(vectorProxyEndpoint).use(vectorRoutes);
   api = Bun.serve({
     hostname: '127.0.0.1',

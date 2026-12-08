@@ -1,6 +1,6 @@
-import { ensureVectorStoreConnected } from '../../vector/factory.ts';
-import { activeTenantId, currentTenantId } from '../../middleware/tenant.ts';
-import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import { ensureVectorStoreConnected } from '@/vector/factory.ts';
+import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
+import type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import type { MemoryRecord } from './store.ts';
 
 export type MemoryVectorHit = {

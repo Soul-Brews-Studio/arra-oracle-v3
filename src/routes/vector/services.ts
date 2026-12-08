@@ -1,5 +1,5 @@
 /** GET /api/vector/services: list registered vector services with their health. */
-import type { HealthStatus } from '../../vector/service-registry.ts';
+import type { HealthStatus } from '@/vector/service-registry.ts';
 import { route } from '../route.ts';
 import { servicesDeps, type VectorServicesApiOptions } from './services-model.ts';
 

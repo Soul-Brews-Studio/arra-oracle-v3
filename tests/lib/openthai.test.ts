@@ -2,12 +2,12 @@
 // ORACLE_OPENTHAI_DIR) the real model. Parity with the Python package was measured on 417 vault texts: words,
 // sentences, clauses and entities identical in all 417 (2026-12-03).
 import { expect, test } from 'bun:test';
-import { lexiconBits } from '../../src/nlp/openthai/chars.ts';
-import { bioEntities, bioViterbi, sentenceStarts } from '../../src/nlp/openthai/decode.ts';
-import { OpenThai, openThaiDir, openThaiInstalled } from '../../src/nlp/openthai/index.ts';
-import { isSpace, u16Offsets } from '../../src/nlp/openthai/text.ts';
-import { readNpy } from '../../src/nlp/openthai/zip.ts';
-import { linkableEntities, withoutTitle } from '../../src/nlp/thai-entities.ts';
+import { lexiconBits } from '@/nlp/openthai/chars.ts';
+import { bioEntities, bioViterbi, sentenceStarts } from '@/nlp/openthai/decode.ts';
+import { OpenThai, openThaiDir, openThaiInstalled } from '@/nlp/openthai/index.ts';
+import { isSpace, u16Offsets } from '@/nlp/openthai/text.ts';
+import { readNpy } from '@/nlp/openthai/zip.ts';
+import { linkableEntities, withoutTitle } from '@/nlp/thai-entities.ts';
 
 test('BIO decoding never starts an entity with I-, and joins B-X I-X', () => {
   const labels = ['O', 'B-LOC', 'I-LOC'];
@@ -61,7 +61,7 @@ test.skipIf(!openThaiInstalled())('the real model: words, sentences and entities
 });
 
 test.skipIf(!openThaiInstalled())('on its own thread the model gives the same answer as in this one', async () => {
-  const { getOpenThai, resetOpenThaiForTests } = await import('../../src/nlp/openthai/index.ts');
+  const { getOpenThai, resetOpenThaiForTests } = await import('@/nlp/openthai/index.ts');
   resetOpenThaiForTests();
   const text = ['ฝนตกหนักในจังหวัดเชียงใหม่ ถนนหลายสายมีน้ำท่วมขัง'];
   const threaded = await (await getOpenThai())!.analyze(text, { sentences: true, ner: true });

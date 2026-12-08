@@ -1,6 +1,6 @@
 /** POST /api/export/import - restore uploaded JSON/JSONL/Markdown into a vector collection. */
-import { getEmbeddingModels, getVectorStoreByModel } from '../../vector/factory.ts';
-import type { VectorDocument, VectorStoreAdapter } from '../../vector/types.ts';
+import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 import {
   documentFrom,
   parseRows,

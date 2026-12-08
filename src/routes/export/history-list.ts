@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
-import { db, exportJobs } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
+import { db, exportJobs } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/export/history', (app, path) => app.get(path, () => {

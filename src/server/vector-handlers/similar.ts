@@ -1,9 +1,9 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { db, oracleDocuments } from '../../db/index.ts';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { EMBEDDING_MODELS, ensureVectorStoreConnected } from '../../vector/factory.ts';
-import { cosineDistanceToSimilarity } from '../../vector/scoring.ts';
-import type { VectorStoreAdapter } from '../../vector/types.ts';
+import { db, oracleDocuments } from '@/db/index.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { EMBEDDING_MODELS, ensureVectorStoreConnected } from '@/vector/factory.ts';
+import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 import type { SearchResult } from '../types.ts';
 
 async function getVectorStore(model?: string): Promise<VectorStoreAdapter> {

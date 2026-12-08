@@ -3,10 +3,10 @@ import { Elysia } from 'elysia';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createApp } from '../../../src/server.ts';
-import mcpStreamableRoute from '../../../src/routes/mcp/streamable.ts';
-import type { ToolGroupConfig } from '../../../src/config/tool-groups.ts';
-import type { UnifiedRuntime } from '../../../src/plugins/unified-loader.ts';
+import { createApp } from '@/server.ts';
+import mcpStreamableRoute from '@/routes/mcp/streamable.ts';
+import type { ToolGroupConfig } from '@/config/tool-groups.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
 
 const originalEnv = {
   ORACLE_HTTP_URL: process.env.ORACLE_HTTP_URL,

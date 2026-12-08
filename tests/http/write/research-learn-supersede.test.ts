@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-await import('../../../src/config.ts');
+await import('@/config.ts');
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
@@ -21,13 +21,13 @@ process.env.ORACLE_DB_PATH = dbPath;
 process.env.ORACLE_REPO_ROOT = repoRoot;
 process.env.ORACLE_VECTOR_DISABLED = '1';
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { createTenantFetch, TENANT_HEADER } = await import('../../../src/middleware/tenant.ts');
-const { knowledgeRoutes } = await import('../../../src/routes/knowledge/index.ts');
-const { default: researchRoutes } = await import('../../../src/routes/research/routes.gen.ts');
-const { default: supersedeRoutes } = await import('../../../src/routes/supersede/routes.gen.ts');
-const { createRoutes: createMcpRoutes } = await import('../../../src/routes/mcp/routes.gen.ts');
+const { createTenantFetch, TENANT_HEADER } = await import('@/middleware/tenant.ts');
+const { knowledgeRoutes } = await import('@/routes/knowledge/index.ts');
+const { default: researchRoutes } = await import('@/routes/research/routes.gen.ts');
+const { default: supersedeRoutes } = await import('@/routes/supersede/routes.gen.ts');
+const { createRoutes: createMcpRoutes } = await import('@/routes/mcp/routes.gen.ts');
 
 const app = new Elysia()
   .use(knowledgeRoutes)

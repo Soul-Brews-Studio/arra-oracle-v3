@@ -2,8 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createStorageBackend, registerStorageBackend, resetStorageBackendsForTests } from '../../src/storage/registry.ts';
-import type { StorageBackend } from '../../src/storage/types.ts';
+import { createStorageBackend, registerStorageBackend, resetStorageBackendsForTests } from '@/storage/registry.ts';
+import type { StorageBackend } from '@/storage/types.ts';
 
 let tempDir = '';
 

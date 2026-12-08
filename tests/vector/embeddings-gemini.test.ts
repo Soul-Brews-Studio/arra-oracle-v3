@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test';
-import { GeminiEmbeddings } from '../../src/vector/embeddings.ts';
+import { GeminiEmbeddings } from '@/vector/embeddings.ts';
 
 const originalFetch = globalThis.fetch;
 const originalKey = process.env.GEMINI_API_KEY;

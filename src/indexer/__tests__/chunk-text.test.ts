@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { chunkDocumentForIndexing, chunkText, chunk_text } from '../chunker.ts';
-import type { OracleDocument } from '../../types.ts';
+import type { OracleDocument } from '@/types.ts';
 
 function doc(content: string): OracleDocument {
   return {

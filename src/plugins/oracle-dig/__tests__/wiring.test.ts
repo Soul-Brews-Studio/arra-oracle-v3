@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
 
-import { closeDb, db, oracleFindingEvidence, oracleFindings, resetDefaultDatabaseForTests } from '../../../db/index.ts';
-import { createApiVersionedFetch } from '../../../middleware/api-version.ts';
-import { OracleMCPServer } from '../../../mcp/server.ts';
-import { loadUnifiedPlugins } from '../../unified-loader.ts';
-import { createRoutes as createPluginsRouter } from '../../../routes/plugins/routes.gen.ts';
+import { closeDb, db, oracleFindingEvidence, oracleFindings, resetDefaultDatabaseForTests } from '@/db/index.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { OracleMCPServer } from '@/mcp/server.ts';
+import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
+import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
 
 const pluginsDir = join(process.cwd(), 'src/plugins');
 const manifestPath = join(pluginsDir, 'oracle-dig/plugin.json');

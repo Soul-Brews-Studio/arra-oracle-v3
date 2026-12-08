@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { isDbLockError } from '../../src/db/index.ts';
+import { isDbLockError } from '@/db/index.ts';
 
 test('db/index lock helper detects sqlite contention messages', () => {
   expect(isDbLockError(new Error('SQLITE_BUSY: database is locked'))).toBe(true);

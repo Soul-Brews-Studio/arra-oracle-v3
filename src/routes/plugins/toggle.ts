@@ -1,10 +1,10 @@
 import { t } from 'elysia';
 import { route } from '../route.ts';
-import type { UnifiedRuntime } from '../../plugins/unified-loader.ts';
-import type { UnifiedRuntimeRef } from '../../plugins/runtime-routes.ts';
+import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
+import type { UnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 import { sanitizePluginName } from './model.ts';
-import { forgetPluginChoice } from '../../catalog/state.ts';
-import { forgetInstalledScan } from '../../catalog/installed.ts';
+import { forgetPluginChoice } from '@/catalog/state.ts';
+import { forgetInstalledScan } from '@/catalog/installed.ts';
 import { readPluginEnabled, writePluginEnabled } from './manifest-state.ts';
 
 type ToggleRuntime = Pick<UnifiedRuntime, 'mcpTools' | 'reload'>;

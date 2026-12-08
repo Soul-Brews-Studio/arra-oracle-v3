@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { serveCommand } from '../../../src/cli/commands/serve.ts';
+import { serveCommand } from '@/cli/commands/serve.ts';
 
 const originalLog = console.log;
 const originalError = console.error;

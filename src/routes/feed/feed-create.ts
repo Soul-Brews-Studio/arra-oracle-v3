@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { FEED_LOG } from '../../config.ts';
-import { formatLocalFeedLine } from '../../feed/events.ts';
-import { tenantDataPath, tenantIdForWrite } from '../../middleware/tenant.ts';
+import { FEED_LOG } from '@/config.ts';
+import { formatLocalFeedLine } from '@/feed/events.ts';
+import { tenantDataPath, tenantIdForWrite } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 import { CreateFeedBody } from './model.ts';
 

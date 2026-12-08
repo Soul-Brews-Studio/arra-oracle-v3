@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { resolveServerHostname } from '../../src/server-host.ts';
+import { resolveServerHostname } from '@/server-host.ts';
 
 describe('resolveServerHostname', () => {
   test('defaults to loopback when ORACLE_HOST is unset or blank', () => {

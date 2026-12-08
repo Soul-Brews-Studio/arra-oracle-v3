@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { createRoutes as createMemoryRoutes } from '../../../src/routes/memory/routes.gen.ts';
-import type { MemoryRecord, MemoryStore } from '../../../src/routes/memory/store.ts';
-import type { MemoryVectorHit, MemoryVectorIndex } from '../../../src/routes/memory/vector.ts';
+import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.ts';
+import type { MemoryRecord, MemoryStore } from '@/routes/memory/store.ts';
+import type { MemoryVectorHit, MemoryVectorIndex } from '@/routes/memory/vector.ts';
 
 type RankedMemory = MemoryRecord & {
   ranking: {

@@ -24,8 +24,8 @@ const runtime = () => ({ pluginCount: 0, routes: [], mcpTools: [], menu: [], cli
   init: async () => {}, reload: async () => {}, stop: async () => {} }) as any;
 
 test('app shell and asset responses leave the in-flight count where it was; API requests still count', async () => {
-  const { createApp } = await import('../../../src/server.ts');
-  const { serverMetrics } = await import('../../../src/routes/metrics/metrics.ts');
+  const { createApp } = await import('@/server.ts');
+  const { serverMetrics } = await import('@/routes/metrics/metrics.ts');
   const app = createApp({ unifiedPlugins: runtime() }) as unknown as { handle(r: Request): Promise<Response> };
   const before = serverMetrics.snapshot();
 

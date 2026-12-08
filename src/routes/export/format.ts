@@ -1,4 +1,4 @@
-import { exportFormatInfo } from '../../vector/export-formats.ts';
+import { exportFormatInfo } from '@/vector/export-formats.ts';
 
 export type ExportRecord = Record<string, unknown>;
 export const EXPORT_FORMATS = ['json', 'jsonl', 'csv', 'markdown'] as const;

@@ -19,7 +19,7 @@ import os from 'os';
 import fs from 'fs';
 import Database from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import * as schema from '../../db/schema.ts';
+import * as schema from '@/db/schema.ts';
 import type { ToolContext } from '../types.ts';
 
 const FULL_SCHEMA = `

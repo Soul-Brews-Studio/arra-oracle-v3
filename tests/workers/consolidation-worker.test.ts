@@ -9,8 +9,8 @@ const savedDbPath = process.env.ORACLE_DB_PATH;
 const root = mkdtempSync(join(tmpdir(), 'arra-consolidation-'));
 process.env.ORACLE_DATA_DIR = root;
 
-const dbModule = await import('../../src/db/index.ts');
-const workerModule = await import('../../src/workers/consolidation.ts');
+const dbModule = await import('@/db/index.ts');
+const workerModule = await import('@/workers/consolidation.ts');
 const { createDatabase, oracleDocuments, resetDefaultDatabaseForTests } = dbModule;
 const { createConsolidationWorker, runConsolidationWorker } = workerModule;
 

@@ -1,6 +1,6 @@
 import { t } from 'elysia';
-import { getMenuConfig } from '../../menu/config.ts';
-import { listCustomMenuItems } from '../../menu/custom-store.ts';
+import { getMenuConfig } from '@/menu/config.ts';
+import { listCustomMenuItems } from '@/menu/custom-store.ts';
 import { route } from '../route.ts';
 import { buildMenuItems, readApiMenuItemsFromDb } from './menu-items.ts';
 import { ScopeSchema, type MenuItem, type Scope } from './model.ts';

@@ -3,9 +3,9 @@
  */
 
 import { createHmac, timingSafeEqual } from 'crypto';
-import { getScopedSetting } from '../../db/scoped-settings.ts';
-import { activeTenantId, DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
-import { peerIp } from '../../arra/net.ts';
+import { getScopedSetting } from '@/db/scoped-settings.ts';
+import { activeTenantId, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { peerIp } from '@/arra/net.ts';
 
 const SESSION_SECRET = process.env.ORACLE_SESSION_SECRET || crypto.randomUUID();
 export const SESSION_COOKIE_NAME = 'oracle_session';

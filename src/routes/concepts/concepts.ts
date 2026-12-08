@@ -1,8 +1,8 @@
 import { t } from 'elysia';
 
-import { db } from '../../db/index.ts';
-import { listConcepts } from '../../tools/concepts.ts';
-import type { OracleConceptsInput } from '../../tools/types.ts';
+import { db } from '@/db/index.ts';
+import { listConcepts } from '@/tools/concepts.ts';
+import type { OracleConceptsInput } from '@/tools/types.ts';
 import { route } from '../route.ts';
 
 const ConceptsQuery = t.Object({

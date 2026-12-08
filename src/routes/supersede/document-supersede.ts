@@ -2,9 +2,9 @@
  * POST /api/supersede/document — mark an indexed document as superseded by another (same tenant only).
  */
 
-import { db } from '../../db/index.ts';
-import { runSupersede } from '../../tools/supersede.ts';
-import type { OracleSupersededInput } from '../../tools/types.ts';
+import { db } from '@/db/index.ts';
+import { runSupersede } from '@/tools/supersede.ts';
+import type { OracleSupersededInput } from '@/tools/types.ts';
 import { SupersedeDocumentBody, tenantDocumentError } from './model.ts';
 import { route } from '../route.ts';
 

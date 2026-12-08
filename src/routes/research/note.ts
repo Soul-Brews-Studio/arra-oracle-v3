@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { buildResearchNoteLearning } from '../../research/note.ts';
+import { buildResearchNoteLearning } from '@/research/note.ts';
 import { createLearning, type LearnCreateBody } from '../learn/crud.ts';
 import { route } from '../route.ts';
 

@@ -1,9 +1,9 @@
 import { expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
-import entitySearchRoute from '../../../src/routes/vector/entity-search.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import entitySearchRoute from '@/routes/vector/entity-search.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const result: VectorQueryResult = {
   ids: ['doc-a:entity:alpha-project'],

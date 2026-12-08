@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { handleMcpCall } from '../../src/tools/mcp-in.ts';
+import { handleMcpCall } from '@/tools/mcp-in.ts';
 import { writeExternalMcpServer } from '../mcp/support/external-server.ts';
 
 test('MCP-IN call handler returns external tool results as JSON text', async () => {

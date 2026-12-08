@@ -65,7 +65,7 @@ describe('a missing corpus degrades rather than throwing', () => {
     process.env.ORACLE_LENS_DB = join(TMP, 'absent-for-tools.db');
     const { resetLens } = await import('../lens.ts');
     resetLens();
-    const { handleSessionSearch, handleSessionList } = await import('../../tools/sessions.ts');
+    const { handleSessionSearch, handleSessionList } = await import('@/tools/sessions.ts');
     const ctx = {} as Parameters<typeof handleSessionList>[0];
 
     for (const res of [
@@ -81,7 +81,7 @@ describe('a missing corpus degrades rather than throwing', () => {
   });
 
   test('a missing required argument is rejected before the corpus is even consulted', async () => {
-    const { handleSessionGet, handleSessionSearch } = await import('../../tools/sessions.ts');
+    const { handleSessionGet, handleSessionSearch } = await import('@/tools/sessions.ts');
     const ctx = {} as Parameters<typeof handleSessionGet>[0];
 
     const noId = await handleSessionGet(ctx, {});

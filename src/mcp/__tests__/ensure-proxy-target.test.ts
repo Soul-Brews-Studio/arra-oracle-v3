@@ -8,7 +8,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { ensureProxyTarget, isLocalDaemonTarget } from '../ensure-proxy-target.ts';
-import { PORT } from '../../config.ts';
+import { PORT } from '@/config.ts';
 
 describe('isLocalDaemonTarget', () => {
   test('accepts the local daemon on our port', () => {

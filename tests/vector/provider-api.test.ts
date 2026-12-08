@@ -3,8 +3,8 @@ import {
   clearEmbeddingProviderApiCache,
   createEmbeddingProviderApi,
   detectEmbeddingProviderApi,
-} from '../../src/vector/provider-api.ts';
-import type { EmbeddingProvider } from '../../src/vector/types.ts';
+} from '@/vector/provider-api.ts';
+import type { EmbeddingProvider } from '@/vector/types.ts';
 
 afterEach(() => clearEmbeddingProviderApiCache());
 

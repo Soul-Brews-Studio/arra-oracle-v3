@@ -1,6 +1,6 @@
 /** GET /api/federation/snapshots: the snapshots this hub holds (node token). */
 import fs from 'fs';
-import { snapshotDir } from '../../arra/snapshot.ts';
+import { snapshotDir } from '@/arra/snapshot.ts';
 import { route } from '../route.ts';
 import { nodeOr401, SNAPSHOT_FILE } from './model.ts';
 

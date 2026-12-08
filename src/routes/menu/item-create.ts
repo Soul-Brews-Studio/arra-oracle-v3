@@ -1,8 +1,8 @@
 import { t } from 'elysia';
-import { db, menuItems } from '../../db/index.ts';
+import { db, menuItems } from '@/db/index.ts';
 import { ScopeSchema } from './model.ts';
 import { AccessSchema, GroupSchema, toResponse } from './admin-model.ts';
-import { menuTenantIdForWrite } from '../../menu/tenant.ts';
+import { menuTenantIdForWrite } from '@/menu/tenant.ts';
 import { route } from '../route.ts';
 
 export default route('POST /api/menu/items', (app, path) => app.post(

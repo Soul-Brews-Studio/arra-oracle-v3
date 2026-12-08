@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Elysia } from 'elysia';
-import knowledgeOwnRoutes from '../../../src/routes/knowledge/routes.gen.ts';
+import knowledgeOwnRoutes from '@/routes/knowledge/routes.gen.ts';
 
 const previousRoot = process.env.ORACLE_REPO_ROOT;
 let tempRoot = '';

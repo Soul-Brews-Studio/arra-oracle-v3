@@ -2,10 +2,10 @@
 import { describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { buildFtsMatchQuery } from '../fts-query.ts';
-import { buildFtsQuery } from '../../server/handlers.ts';
+import { buildFtsQuery } from '@/server/handlers.ts';
 import { buildTenantFtsQuery } from '../query.ts';
-import { combineResults, sanitizeFtsQuery } from '../../tools/search/helpers.ts';
-import { normalizeFtsScore } from '../../tools/search/helpers.ts';
+import { combineResults, sanitizeFtsQuery } from '@/tools/search/helpers.ts';
+import { normalizeFtsScore } from '@/tools/search/helpers.ts';
 
 describe('buildFtsMatchQuery', () => {
   test('opaque token: phrase clause first, fragment OR after; all three builders agree', () => {

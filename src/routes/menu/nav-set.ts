@@ -3,7 +3,7 @@
  * The menu is checked first (src/menu/studio-nav.ts validateNav); a bad one is refused with 400 and nothing is saved.
  */
 import { t } from 'elysia';
-import { resetNav, saveNav, withOutline } from '../../menu/nav-store.ts';
+import { resetNav, saveNav, withOutline } from '@/menu/nav-store.ts';
 import { route } from '../route.ts';
 
 export default route('POST /api/menu/nav', (app, path) => app.post(path, ({ body, set }) => {

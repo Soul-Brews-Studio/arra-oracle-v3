@@ -1,6 +1,6 @@
 /** Raw bun:sqlite writers (learn, session summaries, doc edits, vault sync) segment Thai the same way. */
 import { expect, test } from 'bun:test';
-import { createDatabase } from '../../db/index.ts';
+import { createDatabase } from '@/db/index.ts';
 import { FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../fts-lookup.ts';
 import { ftsContent } from '../fts-write.ts';
 import { buildTenantFtsQuery } from '../query.ts';

@@ -18,11 +18,11 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase } from '../../db/index.ts';
-import type { DatabaseConnection } from '../../db/create.ts';
-import { oracleDocuments } from '../../db/schema.ts';
-import { handleSearch } from '../../tools/search.ts';
-import type { ToolContext } from '../../tools/types.ts';
+import { createDatabase } from '@/db/index.ts';
+import type { DatabaseConnection } from '@/db/create.ts';
+import { oracleDocuments } from '@/db/schema.ts';
+import { handleSearch } from '@/tools/search.ts';
+import type { ToolContext } from '@/tools/types.ts';
 import { replaceDocumentPointers } from '../pointer-index.ts';
 
 const roots: string[] = [];

@@ -3,8 +3,8 @@ import { Elysia } from 'elysia';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { closeCachedVectorStores, getVectorStoreByModel } from '../../../src/vector/factory.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { closeCachedVectorStores, getVectorStoreByModel } from '@/vector/factory.ts';
 
 type ProxyHarness = {
   endpoint: string;
@@ -22,9 +22,9 @@ process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = '500';
 
 const oldProxy = startProxy('old-proxy', 11);
 const newProxy = startProxy('new-proxy', 22);
-const vectorConfig = await import('../../../src/vector/config.ts');
+const vectorConfig = await import('@/vector/config.ts');
 const { vectorConfigRoutes } = await import('./_clusters.ts');
-const { default: vectorDocumentsRoute } = await import('../../../src/routes/vector/documents.ts');
+const { default: vectorDocumentsRoute } = await import('@/routes/vector/documents.ts');
 const app = new Elysia()
   .use(vectorDocumentsRoute)
   .use(vectorConfigRoutes());

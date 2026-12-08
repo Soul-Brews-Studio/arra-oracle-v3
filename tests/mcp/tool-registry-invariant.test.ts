@@ -4,8 +4,8 @@ import {
   ALWAYS_ON_TOOLS,
   getDisabledTools,
   type ToolGroupConfig,
-} from '../../src/config/tool-groups.ts';
-import { mcpTools } from '../../src/tools/mcp-manifest.ts';
+} from '@/config/tool-groups.ts';
+import { mcpTools } from '@/tools/mcp-manifest.ts';
 
 const ALL_GROUPS_ON: ToolGroupConfig = {
   search: true, knowledge: true, session: true,

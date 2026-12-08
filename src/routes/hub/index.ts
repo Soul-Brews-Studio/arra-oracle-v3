@@ -6,7 +6,7 @@
  */
 
 import { Elysia } from 'elysia';
-import { recordKnock } from '../../arra/door-log.ts';
+import { recordKnock } from '@/arra/door-log.ts';
 import { denied, isPrivateRequest } from '../arra/guard.ts';
 import routes from './routes.gen.ts';
 

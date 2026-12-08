@@ -1,6 +1,6 @@
-import { CloudflareAIEmbeddings } from '../src/vector/adapters/cloudflare-vectorize.ts';
-import { OllamaEmbeddings } from '../src/vector/embeddings.ts';
-import { runBgeM3DriftBenchmark, type BenchmarkConfig } from '../src/vector/drift-benchmark.ts';
+import { CloudflareAIEmbeddings } from '@/vector/adapters/cloudflare-vectorize.ts';
+import { OllamaEmbeddings } from '@/vector/embeddings.ts';
+import { runBgeM3DriftBenchmark, type BenchmarkConfig } from '@/vector/drift-benchmark.ts';
 
 const config: BenchmarkConfig = {
   dbPath: process.env.BGE_DRIFT_DB_PATH || process.env.ORACLE_DB_PATH,

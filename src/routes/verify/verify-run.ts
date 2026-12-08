@@ -1,4 +1,4 @@
-import { runVerify } from '../../tools/verify.ts';
+import { runVerify } from '@/tools/verify.ts';
 import { route } from '../route.ts';
 import { VerifyBody, bodyToInput, currentRepoRoot } from './model.ts';
 

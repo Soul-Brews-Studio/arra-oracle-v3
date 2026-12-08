@@ -5,7 +5,7 @@
  * Uses createDatabase() to ensure schema (migrations + FTS5)
  * is initialized before seeding.
  */
-import { createDatabase } from "../src/db/index.ts";
+import { createDatabase } from "@/db/index.ts";
 
 const { sqlite } = createDatabase();
 

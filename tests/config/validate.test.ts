@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ConfigValidationError, validateEnv } from '../../src/config/validate.ts';
+import { ConfigValidationError, validateEnv } from '@/config/validate.ts';
 
 describe('config env validation', () => {
   test('throws a clear error when required path env is missing', () => {

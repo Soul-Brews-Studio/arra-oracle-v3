@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { loadHooks, runHooks, type GatewayContext } from '../hooks.ts';
 import { _resetRateLimitState } from '../hooks/rate-limit.ts';
-import { TENANT_HEADER } from '../../middleware/tenant.ts';
+import { TENANT_HEADER } from '@/middleware/tenant.ts';
 
 const pipeline = loadHooks({ onRequest: ['rate-limit'] });
 const run = (ctx: GatewayContext) => runHooks(pipeline.onRequest, ctx);

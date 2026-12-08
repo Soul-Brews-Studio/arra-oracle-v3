@@ -1,7 +1,7 @@
 import { t } from 'elysia';
 import { eq } from 'drizzle-orm';
-import { db, tenants } from '../../db/index.ts';
-import { DEFAULT_TENANT_ID } from '../../middleware/tenant.ts';
+import { db, tenants } from '@/db/index.ts';
+import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 
 export const TenantBody = t.Object({
   id: t.String({ minLength: 1 }),

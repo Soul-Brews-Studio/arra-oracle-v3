@@ -2,11 +2,11 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDatabase } from '../../db/index.ts';
-import type { DatabaseConnection } from '../../db/create.ts';
-import { storeDocuments } from '../../indexer/storage.ts';
-import { handleSearch } from '../../tools/search.ts';
-import type { ToolContext } from '../../tools/types.ts';
+import { createDatabase } from '@/db/index.ts';
+import type { DatabaseConnection } from '@/db/create.ts';
+import { storeDocuments } from '@/indexer/storage.ts';
+import { handleSearch } from '@/tools/search.ts';
+import type { ToolContext } from '@/tools/types.ts';
 import { documentPointers, queryPointerIndex, replaceDocumentPointers } from '../pointer-index.ts';
 
 const roots: string[] = [];
@@ -73,7 +73,7 @@ test('storeDocuments maintains the pointer index for cheap entity and date looku
 
 test('oracle_search surfaces pointer-only hits when FTS misses', async () => {
   const conn = connection();
-  conn.db.insert((await import('../../db/schema.ts')).oracleDocuments).values({
+  conn.db.insert((await import('@/db/schema.ts')).oracleDocuments).values({
     id: 'pointer-only',
     type: 'learning',
     sourceFile: 'ψ/memory/learnings/pointer-only.md',

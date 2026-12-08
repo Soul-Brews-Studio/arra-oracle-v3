@@ -3,9 +3,9 @@
  */
 
 import { t } from 'elysia';
-import { currentTenantId } from '../../middleware/tenant.ts';
-import { getEmbeddingModels, getVectorStoreByModel } from '../../vector/factory.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../vector/types.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
 
 interface DocumentItem {

@@ -2,7 +2,7 @@ import { describe, expect, test, afterEach } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DEFAULT_SAFE_VECTOR_ENGINE } from '../../config/defaults.ts';
+import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 
 const originalEnv = { ...process.env };
 

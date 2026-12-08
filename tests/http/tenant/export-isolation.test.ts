@@ -3,8 +3,8 @@ import { Elysia } from 'elysia';
 import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import { createTenantFetch, TENANT_HEADER } from '../../../src/middleware/tenant.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 
 const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
@@ -15,17 +15,17 @@ mkdirSync(root, { recursive: true });
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
-const dbMod = await import('../../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { default: exportRoutes, createRoutes: createExportRoutes } = await import('../../../src/routes/export/routes.gen.ts');
-const { default: appCollectionsRoute } = await import('../../../src/routes/export/app-collections.ts');
-const { default: appExportRoute } = await import('../../../src/routes/export/app-export.ts');
-const { default: appRunRoute } = await import('../../../src/routes/export/app-run.ts');
-const { default: appJobDownloadRoute } = await import('../../../src/routes/export/app-job-download.ts');
+const { default: exportRoutes, createRoutes: createExportRoutes } = await import('@/routes/export/routes.gen.ts');
+const { default: appCollectionsRoute } = await import('@/routes/export/app-collections.ts');
+const { default: appExportRoute } = await import('@/routes/export/app-export.ts');
+const { default: appRunRoute } = await import('@/routes/export/app-run.ts');
+const { default: appJobDownloadRoute } = await import('@/routes/export/app-job-download.ts');
 type AppDeps = Parameters<typeof appRunRoute.with>[0];
 const createExportAppRoutes = (deps: AppDeps = {}) => new Elysia()
   .use(appCollectionsRoute.with(deps)).use(appExportRoute.with(deps)).use(appRunRoute.with(deps)).use(appJobDownloadRoute);
-const { createExportJobManager } = await import('../../../src/routes/export/jobs.ts');
+const { createExportJobManager } = await import('@/routes/export/jobs.ts');
 
 const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;

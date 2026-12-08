@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { mcpTools } from '../../src/tools/mcp-manifest.ts';
-import { mcpRestMap, mcpRestMapByName, remoteableMcpRestMap } from '../../src/tools/mcp-rest-map.ts';
+import { mcpTools } from '@/tools/mcp-manifest.ts';
+import { mcpRestMap, mcpRestMapByName, remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
 
 describe('pure MCP REST map', () => {
   test('has no imports and stays free of Bun-only tool/db/vector dependencies', () => {

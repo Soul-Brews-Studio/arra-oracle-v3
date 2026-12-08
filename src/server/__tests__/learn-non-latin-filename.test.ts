@@ -30,7 +30,7 @@ const ORIGINAL_DATA_DIR = process.env.ORACLE_DATA_DIR;
 process.env.ORACLE_REPO_ROOT = TMP_REPO_ROOT;
 process.env.ORACLE_DATA_DIR = TMP_DATA_DIR;
 
-const { resetDefaultDatabaseForTests } = await import('../../db/index.ts');
+const { resetDefaultDatabaseForTests } = await import('@/db/index.ts');
 resetDefaultDatabaseForTests(path.join(TMP_DATA_DIR, 'oracle.db'));
 const { handleLearn } = await import('../handlers.ts');
 

@@ -6,11 +6,11 @@
  * Either:     POST /retire (RETIRED.md row) · POST /hub (MCP arra_hub dispatch)
  */
 
-import { createInvite, listInvites, listNodes, revokeNode } from '../../arra/hub.ts';
-import { joinHub, leaveHub, readFromHub } from '../../arra/hub-client.ts';
-import { discoverHubs } from '../../arra/discover.ts';
-import { retire } from '../../arra/retire.ts';
-import { publicHub, readHubs } from '../../arra/state.ts';
+import { createInvite, listInvites, listNodes, revokeNode } from '@/arra/hub.ts';
+import { joinHub, leaveHub, readFromHub } from '@/arra/hub-client.ts';
+import { discoverHubs } from '@/arra/discover.ts';
+import { retire } from '@/arra/retire.ts';
+import { publicHub, readHubs } from '@/arra/state.ts';
 import { failed } from './guard.ts';
 import { setRemoteReader } from './search-actions.ts';
 

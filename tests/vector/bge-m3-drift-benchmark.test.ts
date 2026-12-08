@@ -3,8 +3,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { decideCompatibility, loadBenchmarkDocs, runBgeM3DriftBenchmark, type DriftDoc } from '../../src/vector/drift-benchmark.ts';
-import type { EmbeddingProvider, EmbedType } from '../../src/vector/types.ts';
+import { decideCompatibility, loadBenchmarkDocs, runBgeM3DriftBenchmark, type DriftDoc } from '@/vector/drift-benchmark.ts';
+import type { EmbeddingProvider, EmbedType } from '@/vector/types.ts';
 
 const scratch: string[] = [];
 afterEach(() => { for (const dir of scratch.splice(0)) fs.rmSync(dir, { recursive: true, force: true }); });

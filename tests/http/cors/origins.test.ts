@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createCorsMiddleware } from '../../../src/middleware/cors.ts';
+import { createCorsMiddleware } from '@/middleware/cors.ts';
 
 const previousOrigins = process.env.ARRA_CORS_ORIGINS;
 

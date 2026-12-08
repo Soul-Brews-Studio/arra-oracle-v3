@@ -12,7 +12,7 @@ const stamp = `${Date.now()}${Math.random().toString(16).slice(2)}`;
 const tenantId = `tenant-edge-${stamp}`;
 
 let knowledgeRoutes: { handle: (request: Request) => Response | Promise<Response> };
-let createTenantFetch: typeof import('../../../src/middleware/tenant.ts').createTenantFetch;
+let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let tenantHeader: string;
 let closeDb: () => void;
 
@@ -20,13 +20,13 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = tempData;
   process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
   process.env.ORACLE_REPO_ROOT = tempRoot;
-  const dbModule = await import('../../../src/db/index.ts');
+  const dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   closeDb = dbModule.closeDb;
-  const tenant = await import('../../../src/middleware/tenant.ts');
+  const tenant = await import('@/middleware/tenant.ts');
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
-  ({ knowledgeRoutes } = await import('../../../src/routes/knowledge/index.ts'));
+  ({ knowledgeRoutes } = await import('@/routes/knowledge/index.ts'));
 });
 
 function requestKnowledge(pathname: string, init: RequestInit = {}) {

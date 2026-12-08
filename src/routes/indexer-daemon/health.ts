@@ -1,4 +1,4 @@
-import { jobsByStatus } from '../../indexer/jobs.ts';
+import { jobsByStatus } from '@/indexer/jobs.ts';
 import { route } from '../route.ts';
 import { NO_DEPS, type DaemonApiDeps } from './deps.ts';
 

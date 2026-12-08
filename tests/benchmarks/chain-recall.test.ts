@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseDatasetText, type BenchmarkCase, type SearchHit } from '../../benchmarks/honest-recall.ts';
 import { buildRetrievalMetrics, type RetrievalCase } from '../../benchmarks/honest-recall-methodology.ts';
-import type { ToolContext, ToolResponse } from '../../src/tools/types.ts';
-import type { ChainSearchResult } from '../../src/tools/search.ts';
-import type { VectorQueryResult, VectorStoreAdapter } from '../../src/vector/types.ts';
+import type { ToolContext, ToolResponse } from '@/tools/types.ts';
+import type { ChainSearchResult } from '@/tools/search.ts';
+import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 
 type SearchRow = SearchHit & { score?: number; distance?: number; source?: string };
 type Scenario = { direct: string[]; neighbors: Record<string, string[]> };
@@ -30,9 +30,9 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 process.env.ORACLE_VECTOR_ENABLED = '1';
 
-const dbMod = await import('../../src/db/index.ts');
+const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { chainSearch, handleSearch } = await import('../../src/tools/search.ts');
+const { chainSearch, handleSearch } = await import('@/tools/search.ts');
 
 const cases = parseDatasetText(`
 {"id":"cli","query":"cli bootstrap memory","expectedIds":["doc-cli-runbook"]}

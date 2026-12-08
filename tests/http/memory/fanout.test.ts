@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { createApiVersionedFetch } from '../../../src/middleware/api-version.ts';
-import memoryFanoutRoute, { fuseRankedResults } from '../../../src/routes/memory/fanout.ts';
-import { memoryConfidenceRerankConfig } from '../../../src/routes/memory/rerank-config.ts';
-import type { EmbeddingModelConfig } from '../../../src/vector/factory.ts';
-import type { VectorQueryResult } from '../../../src/vector/types.ts';
+import { createApiVersionedFetch } from '@/middleware/api-version.ts';
+import memoryFanoutRoute, { fuseRankedResults } from '@/routes/memory/fanout.ts';
+import { memoryConfidenceRerankConfig } from '@/routes/memory/rerank-config.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { VectorQueryResult } from '@/vector/types.ts';
 
 const models: Record<string, EmbeddingModelConfig> = {
   alpha: { collection: 'alpha_docs', model: 'alpha-embed' },

@@ -13,11 +13,11 @@ process.env.ORACLE_DATA_DIR = dataDir;
 process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');
 delete process.env.VECTOR_URL;
 
-const dbModule = await import('../../db/index.ts');
+const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { sqlite } = dbModule;
 const { buildFtsQuery, handleSearch } = await import('../handlers.ts');
-const { sanitizeFtsQuery } = await import('../../tools/search.ts');
+const { sanitizeFtsQuery } = await import('@/tools/search.ts');
 
 function insertDoc(id: string, content: string, concepts: string[] = []) {
   const now = Date.now();
