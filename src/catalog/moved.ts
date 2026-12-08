@@ -13,6 +13,7 @@ export const MOVED: Record<string, MovedFeature> = {
   'arra-federation': { repo: 'Soul-Brews-Studio/arra-federation', paths: ['/api/federation/status', '/api/federation/capabilities', '/api/federation/mesh/nodes'] },
   'oracle-dig': { repo: 'Soul-Brews-Studio/arra-oracle-dig', paths: ['/api/plugins/oracle-dig'], tools: ['oracle_dig', 'oracle_sessions'] },
   canvas: { repo: 'Soul-Brews-Studio/arra-canvas', paths: ['/api/canvas'] },
+  ask: { repo: 'Soul-Brews-Studio/arra-ask', paths: ['/api/ask'], tools: ['oracle_ask'] },
 };
 
 export const MOVED_INSTALL = 'POST /api/plugins/install {"source":"<repo>","enable":true}, or the Studio Plugins page, Available tab';

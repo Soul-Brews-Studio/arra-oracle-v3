@@ -35,10 +35,11 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 ## Search, knowledge, learn, memory
 
+`POST /api/ask` (cited answers: `{ question | q, llm?, limit?, type?, project?, cwd?, model?, asOf? }`) is the installed plugin `ask`'s, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), not a core route: without the plugin it answers the moved-to-plugin hint.
+
 | Method | Path | Request | Response |
 |---|---|---|---|
 | GET | `/api/search` | `q` required; `limit?, type?, project?, cwd?, mode?` | `{ query, results, total, searchTimeMs }` |
-| POST | `/api/ask` | `{ q, llm?, limit?, type?, project?, cwd?, model? }` | Cited extractive/LLM answer with sources. |
 | GET | `/api/reflect` | None. | Reflection content or fallback error object. |
 | GET | `/api/list` | Optional filters. | Document list. |
 | GET | `/api/learn` | None. | `{ items, total }` active learn entries. |

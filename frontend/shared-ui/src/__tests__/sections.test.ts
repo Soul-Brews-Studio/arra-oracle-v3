@@ -17,7 +17,7 @@ describe('seven-section navigation', () => {
       '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
-      '/ask': 'search', '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
+      '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory',
       '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/forum': 'workspace', '/forum/thread/1': 'workspace', '/fleet-log': 'workspace',

@@ -24,13 +24,13 @@ test('no layout: every tab where its plugin puts it; a hidden-by-default tab is 
 });
 
 test('a layout moves and renames: marked edited; a tab the layout never saw shows up, marked new', () => {
-  const layout: Layout = { sections: [{ key: 'overview', label: 'Home', tabs: [{ id: 'dashboard:/', label: 'Start' }, { id: 'ask:/ask' }] }], hidden: [] };
+  const layout: Layout = { sections: [{ key: 'overview', label: 'Home', tabs: [{ id: 'dashboard:/', label: 'Start' }, { id: 'search:/vector' }] }], hidden: [] };
   const { rows, sections } = buildNav(catalog(), layout);
   expect(sections[0]).toMatchObject({ key: 'overview', label: 'Home' });
-  expect(sections[0].tabs.slice(0, 3)).toEqual([{ label: 'Start', path: '/' }, { label: 'Ask', path: '/ask' }, { label: 'Activity', path: '/activity' }]);
+  expect(sections[0].tabs.slice(0, 3)).toEqual([{ label: 'Start', path: '/' }, { label: 'Vector', path: '/vector' }, { label: 'Activity', path: '/activity' }]);
   expect(row(rows, 'dashboard:/')).toMatchObject({ section: 'overview', label: 'Start', marks: ['edited'] });
   expect(row(rows, 'dashboard:/activity')).toMatchObject({ section: 'overview', marks: ['new'] });
-  expect(row(rows, 'ask:/ask')).toMatchObject({ section: 'overview', marks: ['edited'] });
+  expect(row(rows, 'search:/vector')).toMatchObject({ section: 'overview', marks: ['edited'] });
   expect(row(rows, 'search:/search')).toMatchObject({ section: 'search', marks: ['new'] });
   expect(row(rows, 'feed:/feed')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
 });
@@ -73,4 +73,22 @@ test('a tab that names no section goes beside the Plugins page, wherever the lay
   // Hub's tray is the hub plugin's own tabs only; the page no longer draws a second row into it.
   expect(sections.find((s) => s.key === 'hub')?.tabs.map((t) => t.label))
     .toEqual(['Status', 'Topology', 'Nodes', 'History', 'Search', 'Graph', 'Ontology', 'Invite']);
+});
+
+// ask left core for the arra-ask plugin (#3136): the plugin keeps the name `ask`, so a layout saved with the tab `ask:/ask`
+// keeps drawing it while the plugin is installed and drops it, without an error, while it is not.
+const askDef = { name: 'ask', what: 'Ask', tier: 'standard' as const, pages: [{ path: '/ask', bundle: 'ask.page.mjs' }], menu: [{ section: 'search', label: 'Ask', path: '/ask', order: 20 }] };
+const savedAsk: Layout = { sections: [{ key: 'search', label: 'Search', tabs: [{ id: 'search:/search' }, { id: 'ask:/ask' }] }], hidden: [] };
+
+test('a saved ask tab draws when the ask plugin is installed', () => {
+  const installed = [{ def: askDef, manifestEnabled: true, surfaces: ['api', 'mcp', 'menu', 'page'] }];
+  const { sections } = buildNav(resolveCatalog({ builtin: BUILTIN_PLUGINS, installed, saved: {} }), savedAsk);
+  expect(sections.find((s) => s.key === 'search')!.tabs.slice(0, 2).map((t) => t.path)).toEqual(['/search', '/ask']);
+});
+
+test('a saved ask tab is left out, not an error, when the plugin is not installed', () => {
+  const { rows, sections } = buildNav(catalog(), savedAsk);
+  expect(drawn(sections)).not.toContain('/ask');
+  expect(row(rows, 'ask:/ask')).toBeUndefined();
+  expect(drawn(sections)).toContain('/search');
 });

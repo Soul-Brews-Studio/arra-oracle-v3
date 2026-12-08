@@ -82,3 +82,11 @@ test('a manifest menu entry that names a section moves the built-in tab', () => 
   const merged = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, installed })).get('oracle-dig')!;
   expect(merged.menu).toEqual([{ section: 'hub', label: 'Dig', path: '/oracle-dig' }]);
 });
+
+test('a plugin whose only page is a bundle serves its UI files (/api/plugins/:name/ui/:file), like one with a .mjs page (#3136)', () => {
+  const installed = (pages: PluginDef['pages']) => [{ def: def('bundled', { pages }), manifestEnabled: true, surfaces: ['page'] }];
+  const get = (pages: PluginDef['pages']) => byName(resolveCatalog({ builtin: [], installed: installed(pages) })).get('bundled')!;
+  expect(get([{ path: '/b', bundle: 'b.page.mjs', css: 'b.page.css' }]).uiFiles).toBe(true);
+  expect(get([{ path: '/b', mjs: 'b.mjs' }]).uiFiles).toBe(true);
+  expect(get([{ path: '/b', react: 'B' }]).uiFiles).toBe(false); // a built-in React page has no file of its own
+});

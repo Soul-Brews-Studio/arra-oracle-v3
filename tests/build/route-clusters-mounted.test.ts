@@ -54,7 +54,7 @@ function runtime(): UnifiedRuntime {
  * commit that does it should say so.
  */
 const REQUIRED_SEGMENTS = [
-  'ask', 'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
+  'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
   'docs', 'export', 'feed', 'file', 'fleet-log', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
   'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research', 'schedule',

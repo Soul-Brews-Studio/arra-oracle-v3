@@ -3,7 +3,6 @@
 // and carrying route code there made an import cycle. In the bundled server (dist/, the Docker image) that cycle
 // ran tsyringe before reflect-metadata and the server died at start (2026-12-04); the lazy require() tried
 // first also broke `bun build` (a required module may not have top-level await).
-import askRoutes from './ask/routes.ts';
 import conceptsRoutes from './concepts/routes.ts';
 import dashboardRoutes from './dashboard/routes.ts';
 import exportRoutes from './export/routes.ts';
@@ -25,7 +24,6 @@ import verifyRoutes from './verify/routes.ts';
 import watcherRoutes from './watcher/routes.ts';
 
 export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
-  'ask': askRoutes,
   'concepts': conceptsRoutes,
   'dashboard': dashboardRoutes,
   'export': exportRoutes,

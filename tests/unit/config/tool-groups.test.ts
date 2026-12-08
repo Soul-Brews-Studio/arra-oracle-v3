@@ -16,8 +16,9 @@ import {
 describe('tool-groups', () => {
   it('defines groups with correct tool counts', () => {
     expect(Object.keys(TOOL_GROUPS)).toHaveLength(7);
-    expect(TOOL_GROUPS.search).toHaveLength(6);
-    expect(TOOL_GROUPS.search).toContain('oracle_ask');
+    // oracle_ask left core for the arra-ask plugin (#3136): a plugin tool names its own group (`search` in its plugin.json).
+    expect(TOOL_GROUPS.search).toHaveLength(5);
+    expect(TOOL_GROUPS.search).not.toContain('oracle_ask');
     // 18: oracle_tools (the tool switch) joined the knowledge group beside oracle_plugin_set.
     expect(TOOL_GROUPS.knowledge).toHaveLength(18);
     expect(TOOL_GROUPS.knowledge).toContain('oracle_tools');

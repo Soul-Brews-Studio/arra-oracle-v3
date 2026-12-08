@@ -6,7 +6,6 @@ import { Pulse } from '../pages/Pulse';
 import { Sessions } from '../pages/Sessions';
 import { Planets } from '../pages/Planets';
 import { Hub } from '../pages/Hub';
-import { AskPage } from '../pages/ask/AskPage';
 import { MemoryDashboard } from '../pages/memory/MemoryDashboard';
 import { MemoryConsolidation } from '../pages/memory/MemoryConsolidation';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';
@@ -31,7 +30,6 @@ export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactN
   { plugin: 'sessions', path: 'sessions/:id', element: <Sessions /> },
   { plugin: 'planets', path: 'planets', element: <Planets /> },
   { plugin: 'hub', path: 'hub', element: <Hub /> },
-  { plugin: 'ask', path: 'ask', element: <AskPage /> },
   { plugin: 'memory-tiers', path: 'memory', element: <MemoryDashboard /> },
   { plugin: 'memory-tiers', path: 'memory/consolidation', element: <MemoryConsolidation /> },
   { plugin: 'oracle-dig', path: 'oracle-dig', element: <OracleDigPage /> },

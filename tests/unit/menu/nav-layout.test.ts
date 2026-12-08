@@ -19,19 +19,19 @@ const layoutOf = (input: unknown) => {
 test('tabs match by id, else by path; an unknown path is a custom tab; a label is kept only when it differs', () => {
   const layout = layoutOf([{ key: 'search', label: 'Find', tabs: [
     { id: 'search:/search', label: 'Search', path: '/search' },
-    { label: 'Ask me', path: '/ask' },
+    { label: 'Vector me', path: '/vector' },
     { label: 'Mine', path: '/mine', also: ['/mine/old'] },
   ] }]);
   expect(layout.sections).toEqual([{ key: 'search', label: 'Find', tabs: [
     { id: 'search:/search' },
-    { id: 'ask:/ask', label: 'Ask me' },
+    { id: 'search:/vector', label: 'Vector me' },
     { id: 'custom:/mine', label: 'Mine', path: '/mine', also: ['/mine/old'] },
   ] }]);
 });
 
 test('a tab of a plugin that is on and not sent is hidden; tabs hidden by their plugin, and tabs of off plugins, are not', () => {
   const layout = layoutOf([{ key: 'search', label: 'Search', tabs: [{ label: 'Search', path: '/search' }] }]);
-  expect(layout.hidden).toContain('ask:/ask');
+  expect(layout.hidden).toContain('search:/vector');
   expect(layout.hidden).toContain('admin:/settings');
   expect(layout.hidden).not.toContain('feed:/feed');
   expect(layout.hidden).not.toContain('planets:/map?view=planets');
@@ -40,12 +40,12 @@ test('a tab of a plugin that is on and not sent is hidden; tabs hidden by their 
 
 test('hidden: true keeps a tab in the list but out of the header; an empty section is dropped', () => {
   const layout = layoutOf([
-    { key: 'search', label: 'Search', tabs: [{ id: 'search:/search', label: 'Search', path: '/search' }, { id: 'ask:/ask', label: 'Ask', path: '/ask', hidden: true }] },
+    { key: 'search', label: 'Search', tabs: [{ id: 'search:/search', label: 'Search', path: '/search' }, { id: 'search:/vector', label: 'Vector', path: '/vector', hidden: true }] },
     { key: 'spare', label: 'Spare', tabs: [] },
   ]);
-  expect(layout.hidden).toContain('ask:/ask');
+  expect(layout.hidden).toContain('search:/vector');
   expect(layout.sections.map((s) => s.key)).toEqual(['search']);
-  expect(layout.sections[0].tabs.map((t) => t.id)).toEqual(['search:/search', 'ask:/ask']);
+  expect(layout.sections[0].tabs.map((t) => t.id)).toEqual(['search:/search', 'search:/vector']);
 });
 
 test('the same tab sent twice is refused, by id or by path', () => {
@@ -65,8 +65,8 @@ test('a menu that would show nothing is refused; the checks are validateNav\'s',
 });
 
 test('asLayout reads a saved { v: 2 } layout and nothing else', () => {
-  expect(asLayout({ v: 2, sections: [{ key: 'a', label: 'A', tabs: [{ id: 'hub:/hub' }] }], hidden: ['ask:/ask'] }))
-    .toEqual({ sections: [{ key: 'a', label: 'A', tabs: [{ id: 'hub:/hub' }] }], hidden: ['ask:/ask'] });
+  expect(asLayout({ v: 2, sections: [{ key: 'a', label: 'A', tabs: [{ id: 'hub:/hub' }] }], hidden: ['search:/vector'] }))
+    .toEqual({ sections: [{ key: 'a', label: 'A', tabs: [{ id: 'hub:/hub' }] }], hidden: ['search:/vector'] });
   expect(asLayout({ v: 1, sections: [], hidden: [] })).toBeNull();
   expect(asLayout({ v: 2, sections: [{ key: 'a', label: 'A', tabs: [{ label: 'no id' }] }], hidden: [] })).toBeNull();
   expect(asLayout([{ key: 'a' }])).toBeNull();

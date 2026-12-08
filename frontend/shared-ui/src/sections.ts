@@ -30,7 +30,6 @@ export const DEFAULT_SECTIONS: Section[] = [
   ] },
   { key: 'search', label: 'Search', tabs: [
     { label: 'Search', path: '/search', also: ['/doc'] },
-    { label: 'Ask', path: '/ask' },
     { label: 'Vector', path: '/vector' },
     { label: 'Compare methods', path: '/playground' },
     { label: 'Compare models', path: '/compare', also: ['/vector/compare'] },
