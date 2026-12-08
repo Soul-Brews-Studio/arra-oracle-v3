@@ -185,7 +185,7 @@ export async function startUnifiedPluginServers(
 }
 
 export async function stopUnifiedPluginServers(servers?: UnifiedPluginServer[]): Promise<void> {
-  const names = servers?.map((server) => server.plugin) ?? [...running.keys()];
+  const names = servers?.map((server) => server.plugin) ?? [...new Set([...running.keys(), ...starting.keys()])];
   await Promise.all(names.map((name) => stopServer(name)));
 }
 
