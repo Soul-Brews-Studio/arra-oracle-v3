@@ -82,7 +82,7 @@ Every Studio page, header tab and built-in server feature now belongs to a plugi
 {
   "name": "heat",
   "tier": "extra",
-  "extends": "map3d",
+  "extends": "views",
   "menu": [
     { "section": "memory", "label": "Heat", "path": "/heat", "order": 90 },
     { "label": "Heat map", "path": "/map?view=map3d" }
@@ -91,8 +91,8 @@ Every Studio page, header tab and built-in server feature now belongs to a plugi
     { "path": "/heat", "mjs": "heat-page.mjs" },
     { "path": "/map?view=map3d", "mjs": "heat.mjs" }
   ],
-  "configSchema": { "type": "object", "properties": { "radius": { "type": "number", "minimum": 1, "maximum": 30 } } },
-  "config": { "radius": 6 }
+  "configSchema": { "type": "object", "properties": { "heatRadius": { "type": "number", "minimum": 1, "maximum": 30 } } },
+  "config": { "heatRadius": 6 }
 }
 ```
 

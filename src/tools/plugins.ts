@@ -43,7 +43,7 @@ export const pluginsToolDef = {
   inputSchema: {
     type: 'object',
     properties: {
-      name: { type: 'string', description: 'one plugin, e.g. "map3d"' },
+      name: { type: 'string', description: 'one plugin, e.g. "forum"' },
       tier: { type: 'string', enum: ['core', 'standard', 'extra'] },
       provides: { type: 'string', description: 'only plugins that provide this, e.g. "embedder"' },
     },
@@ -66,9 +66,9 @@ export const pluginSetToolDef = {
   inputSchema: {
     type: 'object',
     properties: {
-      name: { type: 'string', description: 'the plugin, e.g. "planets"' },
+      name: { type: 'string', description: 'the plugin, e.g. "forum"' },
       enabled: { type: 'boolean', description: 'true = on, false = off' },
-      config: { type: 'object', description: 'settings to change, e.g. { "spread": 12 }; null = back to the default' },
+      config: { type: 'object', description: 'settings to change, e.g. { "limit": 12 }; null = back to the default' },
       reset: { type: 'boolean', description: 'true: back to the defaults (switch and settings)' },
     },
     required: ['name'],

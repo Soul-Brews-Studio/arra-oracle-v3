@@ -47,7 +47,7 @@ const tabSchema = {
   type: 'object',
   properties: {
     label: { type: 'string', description: '1-40 characters' },
-    path: { type: 'string', description: 'Studio page, starts with one / (e.g. /traces, /map?view=planets)' },
+    path: { type: 'string', description: 'Studio page, starts with one / (e.g. /traces, /forum)' },
     also: { type: 'array', items: { type: 'string' }, description: 'other paths that light this tab (e.g. /doc for Search)' },
   },
   required: ['label', 'path'],

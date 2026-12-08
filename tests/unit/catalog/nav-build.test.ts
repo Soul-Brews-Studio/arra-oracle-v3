@@ -40,12 +40,12 @@ test('a custom tab draws as saved; a hidden one stays listed; an off plugin keep
     sections: [{ key: 'mine', label: 'Mine', tabs: [{ id: 'custom:/traces?type=principle', label: 'Principles', path: '/traces?type=principle' }, { id: 'pulse:/pulse' }] }],
     hidden: ['pulse:/pulse'],
   };
-  const { rows, sections } = buildNav(catalog({ planets: { enabled: false } }), layout);
+  const { rows, sections } = buildNav(catalog({ 'memory-tiers': { enabled: false } }), layout);
   expect(row(rows, 'custom:/traces?type=principle')).toMatchObject({ section: 'mine', plugin: null, tier: null, marks: ['custom'] });
   expect(row(rows, 'pulse:/pulse')).toMatchObject({ section: 'mine', hidden: true, marks: ['edited', 'hidden'] });
   expect(sections.find((s) => s.key === 'mine')?.tabs).toEqual([{ label: 'Principles', path: '/traces?type=principle' }]);
-  expect(row(rows, 'planets:/map?view=planets')).toMatchObject({ on: false, marks: ['new', 'off'] });
-  expect(drawn(sections)).not.toContain('/map?view=planets');
+  expect(row(rows, 'memory-tiers:/memory')).toMatchObject({ on: false, marks: ['new', 'off'] });
+  expect(drawn(sections)).not.toContain('/memory');
 });
 
 test('a section the layout does not have yet goes before Settings; an empty section is dropped', () => {

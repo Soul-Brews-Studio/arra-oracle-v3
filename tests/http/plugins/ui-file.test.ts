@@ -18,10 +18,17 @@ import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-ui-file-'));
 const outside = mkdtempSync(join(tmpdir(), 'arra-ui-outside-'));
+// the base a child wraps: an installed scene plugin (the built-in map3d used to be the sample; it is a page of `views` now)
+const baseDir = pluginDir(tmp, 'scene-base', {
+  description: 'a scene', tier: 'extra',
+  pages: [{ path: '/map?view=scene', mjs: 'scene.mjs' }],
+  menu: [{ section: 'memory', label: 'Scene', path: '/map?view=scene', order: 30 }],
+});
+writeFileSync(join(baseDir, 'scene.mjs'), 'export default { name: "scene", mount: () => ({}) };\n');
 const dir = pluginDir(tmp, 'heat', {
-  description: 'a heat layer on Map 3D', tier: 'extra', extends: 'map3d',
-  pages: [{ path: '/map?view=map3d', mjs: 'heat.mjs' }, { path: '/heat', mjs: 'heat-page.mjs' }, { path: '/link', mjs: 'link.mjs' }],
-  menu: [{ label: 'Heat map', path: '/map?view=map3d' }, { label: 'Heat', path: '/heat', section: 'memory' }],
+  description: 'a heat layer on the scene', tier: 'extra', extends: 'scene-base',
+  pages: [{ path: '/map?view=scene', mjs: 'heat.mjs' }, { path: '/heat', mjs: 'heat-page.mjs' }, { path: '/link', mjs: 'link.mjs' }],
+  menu: [{ label: 'Heat map', path: '/map?view=scene' }, { label: 'Heat', path: '/heat', section: 'memory' }],
 });
 writeFileSync(join(dir, 'heat.mjs'), 'export default { name: "heat", mount: (ctx, next) => next(ctx) };\n');
 writeFileSync(join(dir, 'heat-page.mjs'), 'export default { name: "heat-page", mount: () => ({}) };\n');
@@ -41,9 +48,9 @@ afterAll(() => {
 });
 
 test('the wrapper a child adds to its base page is chained after the base module and served from the child folder', async () => {
-  const map3d = readCatalog().find((p) => p.name === 'map3d')!;
-  expect(map3d.pageChains[0].modules).toEqual([{ plugin: 'map3d', url: '/plugins/map3d.mjs' }, { plugin: 'heat', url: '/api/plugins/heat/ui/heat.mjs' }]);
-  expect(map3d.menu?.[0].label).toBe('Heat map');
+  const base = readCatalog().find((p) => p.name === 'scene-base')!;
+  expect(base.pageChains[0].modules).toEqual([{ plugin: 'scene-base', url: '/api/plugins/scene-base/ui/scene.mjs' }, { plugin: 'heat', url: '/api/plugins/heat/ui/heat.mjs' }]);
+  expect(base.menu?.[0].label).toBe('Heat map');
   const res = await get('/api/plugins/heat/ui/heat.mjs');
   expect(res.status).toBe(200);
   expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
@@ -78,7 +85,7 @@ test('nothing is served while the plugin is off, and built-in plugins serve no f
   const off = await get('/api/plugins/heat/ui/heat.mjs');
   expect(off.status).toBe(404);
   expect((await off.json() as { error: string }).error).toBe('plugin heat is off');
-  expect(readCatalog().find((p) => p.name === 'map3d')?.pageChains[0].modules).toHaveLength(1);
-  const builtin = await get('/api/plugins/map3d/ui/map3d.mjs');
+  expect(readCatalog().find((p) => p.name === 'scene-base')?.pageChains[0].modules).toHaveLength(1);
+  const builtin = await get('/api/plugins/memory-tiers/ui/memory.mjs');
   expect(builtin.status).toBe(404);
 });

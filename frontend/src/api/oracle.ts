@@ -202,39 +202,6 @@ export async function getSimilar(docId: string, limit: number = 5): Promise<{ re
   }, { tag: 'similar' });
 }
 
-// Get knowledge map data (2D projection)
-export interface MapDocument {
-  id: string;
-  type: string;
-  source_file: string;
-  concepts: string[];
-  chunk_ids?: string[];
-  project: string | null;
-  x: number;
-  y: number;
-  z?: number;
-  created_at: string | null;
-}
-
-export { getOracles, type OracleIdentity, type OracleProject } from './oracles';
-
-export async function getMap(): Promise<{ documents: MapDocument[]; total: number }> {
-  const res = await fetch(`${API_BASE}/map`);
-  return res.json();
-}
-
-export async function getMap3d(model?: string): Promise<{ documents: MapDocument[]; total: number; pca_info?: any }> {
-  const params = model ? `?model=${encodeURIComponent(model)}` : '';
-  const key = hk(`map3d:${model ?? 'default'}`);
-  return cached(key, ONE_HOUR, async () => { // an hour, as getOracles: the index changes under it
-    const res = await fetch(`${API_BASE}/map3d${params}`);
-    const data = await res.json();
-    // Don't cache empty responses — collection may be populating, retry next click
-    if (!data?.documents?.length) throw new Error('empty map3d — not caching');
-    return data;
-  }, { tag: 'map3d', store: 'idb' });
-}
-
 // Dashboard types
 export interface DashboardSummary {
   documents: { total: number; by_type: Record<string, number> };

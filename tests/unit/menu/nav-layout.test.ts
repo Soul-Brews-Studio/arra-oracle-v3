@@ -9,7 +9,7 @@ import { navEntries } from '@/catalog/nav-build.ts';
 import { resolveCatalog } from '@/catalog/resolve.ts';
 import { asLayout, layoutFromInput } from '@/menu/nav-layout.ts';
 
-const entries = navEntries(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { planets: { enabled: false } } }));
+const entries = navEntries(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { 'memory-tiers': { enabled: false } } }));
 const layoutOf = (input: unknown) => {
   const out = layoutFromInput(input, entries);
   if ('error' in out) throw new Error(out.error);
@@ -34,7 +34,7 @@ test('a tab of a plugin that is on and not sent is hidden; tabs hidden by their 
   expect(layout.hidden).toContain('ask:/ask');
   expect(layout.hidden).toContain('admin:/settings');
   expect(layout.hidden).not.toContain('schedule:/schedule');
-  expect(layout.hidden).not.toContain('planets:/map?view=planets');
+  expect(layout.hidden).not.toContain('memory-tiers:/memory');
   expect(layout.hidden).not.toContain('search:/search');
 });
 
@@ -56,7 +56,7 @@ test('the same tab sent twice is refused, by id or by path', () => {
 });
 
 test('a menu that would show nothing is refused; the checks are validateNav\'s', () => {
-  const nothing = layoutFromInput([{ key: 'a', label: 'A', tabs: [{ label: 'Planets', path: '/map?view=planets' }] }], entries);
+  const nothing = layoutFromInput([{ key: 'a', label: 'A', tabs: [{ label: 'Tiers', path: '/memory' }] }], entries);
   expect(nothing).toEqual({ error: 'the menu must keep at least one tab in the header' });
   expect(layoutFromInput([], entries)).toEqual({ error: 'sections must be a non-empty array' });
   expect(layoutFromInput('menu', entries)).toEqual({ error: 'sections must be a non-empty array' });

@@ -36,10 +36,6 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Compare models', path: '/compare', also: ['/vector/compare'] },
   ] },
   { key: 'memory', label: 'Memory', tabs: [
-    { label: 'Map', path: '/map' },
-    { label: 'Planets', path: '/map?view=planets', also: ['/planets'] },
-    { label: 'Map 3D', path: '/map?view=map3d' },
-    { label: 'Graph 3D', path: '/map?view=graph3d' },
     { label: 'Tiers', path: '/memory' },
     { label: 'Learn', path: '/learn' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
