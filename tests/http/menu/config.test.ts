@@ -54,22 +54,22 @@ describe('buildMenuItems with extras', () => {
   });
 
   test('disable also filters frontend-declared items', () => {
-    const items = buildMenuItems([], { disable: ['/canvas'] });
-    expect(items.find((i) => i.path === '/canvas')).toBeUndefined();
+    const items = buildMenuItems([], { disable: ['/feed'] });
+    expect(items.find((i) => i.path === '/feed')).toBeUndefined();
   });
 
   test('deduplicates gist item against existing frontend entry', () => {
     const dupe: MenuItem = {
-      path: '/canvas',
-      label: 'Canvas Override',
+      path: '/feed',
+      label: 'Feed Override',
       group: 'tools',
       order: 1,
       source: 'page',
     };
     const items = buildMenuItems([], { items: [dupe] });
-    const canvases = items.filter((i) => i.path === '/canvas');
-    expect(canvases).toHaveLength(1);
-    expect(canvases[0].label).toBe('Canvas');
+    const feeds = items.filter((i) => i.path === '/feed');
+    expect(feeds).toHaveLength(1);
+    expect(feeds[0].label).toBe('Feed');
   });
 });
 

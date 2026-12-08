@@ -66,3 +66,11 @@ by repo X” must be indexable and answerable without parsing opaque JSON.
 - digger-oracle `ψ/ralph/126-oracle-dig-mcp-tool-schema.md` (dig_seq 126,
   `oracle_dig` MCP tool schema)
 - maw-rs #121, the “no silent contract change” scar cited by the digger design
+
+## Moved (2026-12-08, #3150)
+
+`oracle_dig`, `oracle_sessions` and `GET, POST /api/plugins/oracle-dig` left core for the plugin repo
+[Soul-Brews-Studio/arra-oracle-dig](https://github.com/Soul-Brews-Studio/arra-oracle-dig) (tag `v1.0.0`, same plugin name
+`oracle-dig`). The schema in this record did not change: `oracle_findings` and `oracle_finding_evidence` keep migration
+`0040_oracle_findings.sql` in core's journal, and the plugin adopts both tables in place (`plugin.json` `db.adopts`), so rows
+stay and the foreign key still cascades. The Studio page stays in core for now and reads the plugin's route.

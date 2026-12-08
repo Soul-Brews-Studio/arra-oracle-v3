@@ -5,7 +5,7 @@
  *
  * Same name, built-in and installed: one plugin. The build keeps its menu and pages unless the manifest brings pages
  * of its own (replace: same name wins) or a menu entry that names a section; the manifest adds its server half
- * (MCP tools, API). That is oracle-dig today: its Studio page is in the build, its tools in src/plugins/oracle-dig.
+ * (MCP tools, API). That is oracle-dig today: its Studio page is in the build, its tools and route in the plugin repo Soul-Brews-Studio/arra-oracle-dig.
  */
 import { providesOf } from '../plugins/provides.ts';
 import { alterBase, ownMenu, ownPages, type AlterTarget } from './extends.ts';

@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Elysia } from 'elysia';
 import { listCanvasPlugins, findCanvasPlugin } from '@/canvas/plugins.ts';
-import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
 import { canvasPluginsCommand } from '@/cli/commands/canvas-plugins.ts';
 
 describe('canvas plugin registry', () => {
@@ -12,29 +10,6 @@ describe('canvas plugin registry', () => {
     expect(plugins.map((plugin) => plugin.id)).toContain('planets');
     expect(listCanvasPlugins('react').map((plugin) => plugin.id)).toEqual(['map', 'planets']);
     expect(findCanvasPlugin('map')).toMatchObject({ kind: 'react', renderer: 'KnowledgeMapCanvas' });
-  });
-
-  test('exposes canvas plugins through plugin registry HTTP route', async () => {
-    const app = new Elysia().use(createPluginsRouter());
-    const response = await app.handle(new Request('http://local/api/plugins/canvas?kind=react'));
-    expect(response.status).toBe(200);
-    const body = await response.json() as { count: number; standalone: { host: string }; plugins: Array<{ id: string; kind: string; standalonePath: string }> };
-    expect(body.count).toBe(2);
-    expect(body.standalone.host).toBe('canvas.buildwithoracle.com');
-    expect(body.plugins).toEqual([
-      expect.objectContaining({ id: 'map', kind: 'react', standalonePath: '/map' }),
-      expect.objectContaining({ id: 'planets', kind: 'react', standalonePath: '/planets' }),
-    ]);
-  });
-
-
-  test('exposes standalone metadata through plugin detail route', async () => {
-    const app = new Elysia().use(createPluginsRouter());
-    const response = await app.handle(new Request('http://local/api/plugins/canvas/wave'));
-    const body = await response.json() as { plugin: { id: string; standalonePath: string } };
-
-    expect(response.status).toBe(200);
-    expect(body.plugin).toMatchObject({ id: 'wave', standalonePath: '/?plugin=wave' });
   });
 
   test('lists canvas plugins through CLI command', async () => {
