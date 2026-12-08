@@ -5,12 +5,13 @@ import { parseLearningFile } from '@/indexer/parser.ts';
 import { resolveTier } from '@/tiers/resolve.ts';
 import { defaultTiers } from '@/tiers/defaults.ts';
 import { loadOverrides } from '@/tiers/store.ts';
-import { json, post, tierHarness } from './_harness.ts';
+import { json, post, postAsAgent, tierHarness } from './_harness.ts';
 
 let h: Awaited<ReturnType<typeof tierHarness>>;
 let app: { handle(r: Request): Response | Promise<Response> };
 const move = async (source_file: string, tier: string) => {
-  const res = await app.handle(post('http://local/api/tiers/move', { source_file, tier }));
+  // as an agent: these tests are about how a move writes; who may move is tests/http/tiers/move-gate.test.ts
+  const res = await app.handle(postAsAgent('http://local/api/tiers/move', { source_file, tier }));
   return { status: res.status, body: await json(res) };
 };
 const NOTE = '---\nid: n\ntype: learning\ntitle: N\n---\n\n# N\n\nbody text\n';
@@ -98,7 +99,7 @@ test('unknown tier is 400, unindexed source_file is 404, an empty body is reject
   h.addDoc({ id: 'keep', sourceFile: rel });
   expect(await move(rel, 'nope')).toMatchObject({ status: 400, body: { ok: false } });
   expect(await move('ψ/memory/learnings/not-indexed.md', 'resonance')).toMatchObject({ status: 404, body: { ok: false } });
-  expect((await app.handle(post('http://local/api/tiers/move', { source_file: '', tier: 'bible' }))).status).toBeGreaterThanOrEqual(400);
+  expect((await app.handle(postAsAgent('http://local/api/tiers/move', { source_file: '', tier: 'bible' }))).status).toBeGreaterThanOrEqual(400);
   expect(h.read(rel)).toBe(NOTE);
   expect(h.tierOf(rel)).toBe('learning');
 });

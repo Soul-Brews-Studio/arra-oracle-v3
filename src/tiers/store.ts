@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_VIEWS, defaultTiers } from './defaults.ts';
 import { validateTiers, validateViews } from './validate.ts';
-import { OVERRIDES_FILE, TIERS_SETTING, VIEWS_SETTING, type Tier, type Views } from './types.ts';
+import { HUMAN_MOVE_SETTING, OVERRIDES_FILE, TIERS_SETTING, VIEWS_SETTING, type Tier, type Views } from './types.ts';
 
 /** Reads one `settings` value by key. `getSetting` from src/db/index.ts, or a query on another connection. */
 export type SettingReader = (key: string) => string | null;
@@ -31,6 +31,15 @@ export function loadViews(read: SettingReader): Views {
     if (checked?.ok) return checked.views;
   } catch { /* not JSON, or no settings table */ }
   return { superseded: { ...DEFAULT_VIEWS.superseded } };
+}
+
+/** `human_move`: true only when saved as exactly "true" (default off: moving between tiers is the agents' job). */
+export function loadHumanMove(read: SettingReader): boolean {
+  try { return read(HUMAN_MOVE_SETTING) === 'true'; } catch { return false; }
+}
+
+export function saveHumanMove(write: (key: string, value: string) => void, on: boolean): void {
+  write(HUMAN_MOVE_SETTING, on ? 'true' : 'false');
 }
 
 export function saveViews(write: (key: string, value: string) => void, views: Views): void {

@@ -23,7 +23,8 @@ async function call(method: string, path: string, body?: unknown): Promise<ToolR
   const api = await tiersApi();
   const res = await api.handle(new Request(`http://arra.local${path}`, {
     method,
-    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    // x-arra-client: mcp marks the call as an agent's (agents-only tiers and moving between tiers accept it, src/routes/learn/tier.ts)
+    headers: { 'x-arra-client': 'mcp', ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }));
   return { content: [{ type: 'text', text: await res.text() }], ...(res.ok ? {} : { isError: true }) };
@@ -66,12 +67,15 @@ export const tierSetToolDef = {
       remove: { type: 'boolean', description: 'true: delete this tier' },
       tiers: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, ...tierFields, locked: { type: 'boolean' } }, required: ['key', 'label', 'color', 'enabled', 'search', 'fade'] }, description: 'the whole list, replaces all tiers' },
       views: { type: 'object', properties: { superseded: { type: 'object', properties: { enabled: { type: 'boolean' } }, required: ['enabled'] } }, description: 'with tiers: the Superseded view switch' },
+      human_move: { type: 'boolean', description: 'may people move notes between tiers from the Studio (default false; agents always can)' },
     },
   },
 };
 export async function handleTierSet(input: unknown): Promise<ToolResponse> {
-  const { key, tiers, views, ...rest } = asArgs(input);
-  if (tiers !== undefined || views !== undefined) return call('PUT', '/api/tiers', { ...(tiers !== undefined ? { tiers } : {}), ...(views !== undefined ? { views } : {}) });
+  const { key, tiers, views, human_move, ...rest } = asArgs(input);
+  if (tiers !== undefined || views !== undefined || human_move !== undefined) {
+    return call('PUT', '/api/tiers', { ...(tiers !== undefined ? { tiers } : {}), ...(views !== undefined ? { views } : {}), ...(human_move !== undefined ? { human_move } : {}) });
+  }
   if (typeof key !== 'string' || !key) return fail('oracle_tier_set needs a key (one tier), or tiers / views (the whole list)');
   return call('PATCH', `/api/tiers/${encodeURIComponent(key)}`, rest);
 }

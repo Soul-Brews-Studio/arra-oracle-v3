@@ -1,14 +1,17 @@
 import { getSetting, setSetting } from '@/db/index.ts';
-import { loadTiers, loadViews, saveTiers, saveViews } from './store.ts';
+import { loadHumanMove, loadTiers, loadViews, saveHumanMove, saveTiers, saveViews } from './store.ts';
 import type { Tier, Views } from './types.ts';
 
-/** What GET /api/tiers serves and every tier tool returns: the list in ladder order, and the views. */
-export function currentTiers(): { tiers: Tier[]; views: Views } {
-  return { tiers: loadTiers(getSetting), views: loadViews(getSetting) };
+export interface TiersState { tiers: Tier[]; views: Views; human_move: boolean }
+
+/** What GET /api/tiers serves and every tier tool returns: the list in ladder order, the views, and `human_move`. */
+export function currentTiers(): TiersState {
+  return { tiers: loadTiers(getSetting), views: loadViews(getSetting), human_move: loadHumanMove(getSetting) };
 }
 
-export function commitTiers(tiers: Tier[], views: Views): { tiers: Tier[]; views: Views } {
+export function commitTiers(tiers: Tier[], views: Views, humanMove?: boolean): TiersState {
   saveTiers(setSetting, tiers);
   saveViews(setSetting, views);
+  if (humanMove !== undefined) saveHumanMove(setSetting, humanMove);
   return currentTiers();
 }

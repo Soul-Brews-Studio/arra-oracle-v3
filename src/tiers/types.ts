@@ -27,6 +27,8 @@ export interface Views { superseded: { enabled: boolean } }
 
 export const TIERS_SETTING = 'memory.tiers';
 export const VIEWS_SETTING = 'memory.tiers.views';
+/** May people move notes between tiers from the Studio (agents always can, over MCP). Off unless saved `true`. */
+export const HUMAN_MOVE_SETTING = 'memory.tiers.human_move';
 /** Overrides file, relative to the vault root: `{ source_file: tier }`. Read by the indexer as step 0. */
 export const OVERRIDES_FILE = 'ψ/memory/tier-overrides.json';
 export const TIER_KEY_PATTERN = /^[a-z0-9-]+$/;

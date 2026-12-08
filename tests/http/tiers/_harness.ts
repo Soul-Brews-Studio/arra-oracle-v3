@@ -55,3 +55,5 @@ export async function tierHarness(label: string) {
 export const json = (res: Response) => res.json() as Promise<Record<string, any>>;
 export const put = (url: string, body: unknown) => new Request(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 export const post = (url: string, body: unknown) => new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+/** The same POST as an agent: the MCP proxy and the tier tools mark their calls with x-arra-client: mcp. */
+export const postAsAgent = (url: string, body: unknown) => new Request(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-arra-client': 'mcp' }, body: JSON.stringify(body) });
