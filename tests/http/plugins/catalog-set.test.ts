@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
+import { BUILTIN_PLUGINS } from '@/catalog/builtin.ts';
 import { configureInstalledPlugins } from '@/catalog/installed.ts';
 import { PLUGIN_STATE_SETTING } from '@/catalog/state.ts';
 import { setSetting } from '@/db/index.ts';
@@ -76,9 +77,13 @@ test('an installed plugin turned off takes what needs it along, and its runtime 
 });
 
 test('a built-in plugin with server parts says they follow at the next restart', async () => {
-  const res = await post('export', { enabled: false });
-  expect(res.json).toMatchObject({ plugin: { enabled: false, restartToApply: true }, restart: 'its routes and jobs follow at the next restart', reloaded: false });
-  expect(reloads).toBe(0);
+  // No shipped non-required built-in has server parts since the sessions plugin split (#3142): add one for the test.
+  BUILTIN_PLUGINS.push({ name: 'zz-server-part', what: 'a built-in with a server part', tier: 'standard', extensions: ['zz-server-part'] });
+  try {
+    const res = await post('zz-server-part', { enabled: false });
+    expect(res.json).toMatchObject({ plugin: { enabled: false, restartToApply: true }, restart: 'its routes and jobs follow at the next restart', reloaded: false });
+    expect(reloads).toBe(0);
+  } finally { BUILTIN_PLUGINS.pop(); }
 });
 
 test('settings are checked against the plugin\'s fields; null goes back to the default', async () => {

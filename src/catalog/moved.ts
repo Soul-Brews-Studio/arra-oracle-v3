@@ -13,10 +13,12 @@ export interface MovedFeature { repo: string; paths: string[]; tools?: string[] 
 export const MOVED: Record<string, MovedFeature> = {
   'fleet-log': { repo: 'Soul-Brews-Studio/arra-fleet-log', paths: ['/api/fleet-log'] },
   feed: { repo: 'Soul-Brews-Studio/arra-feed', paths: ['/api/feed'] },
+  hub: { repo: 'Soul-Brews-Studio/arra-hub', paths: ['/api/federation/hub', '/api/federation/join', '/api/federation/share', '/api/federation/vault', '/api/federation/search', '/api/federation/doc', '/api/federation/snapshots'] },
   'arra-federation': { repo: 'Soul-Brews-Studio/arra-federation', paths: ['/api/federation/status', '/api/federation/capabilities', '/api/federation/mesh/nodes'] },
   'oracle-dig': { repo: 'Soul-Brews-Studio/arra-oracle-dig', paths: ['/api/plugins/oracle-dig'], tools: ['oracle_dig', 'oracle_sessions'] },
   canvas: { repo: 'Soul-Brews-Studio/arra-canvas', paths: ['/api/canvas'] },
   ask: { repo: 'Soul-Brews-Studio/arra-ask', paths: ['/api/ask'], tools: ['oracle_ask'] },
+  export: { repo: 'Soul-Brews-Studio/arra-export', paths: ['/api/export'] },
   'arra-watcher': { repo: 'Soul-Brews-Studio/arra-watcher', paths: ['/api/watcher'] },
   forum: { repo: 'Soul-Brews-Studio/arra-forum', paths: ['/api/thread', '/api/threads'], tools: ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update'] },
   sessions: { repo: 'Soul-Brews-Studio/arra-sessions', paths: ['/api/lens', '/api/session/:id/summary'], tools: ['oracle_session_list', 'oracle_session_get', 'oracle_session_search', 'oracle_session_summarize'] },

@@ -9,7 +9,6 @@ import traces from './traces/extension.ts';
 import research from './research/extension.ts';
 import verify from './verify/extension.ts';
 import supersede from './supersede/extension.ts';
-import exportExtension from './export/extension.ts';
 import concepts from './concepts/extension.ts';
 import knowledge from './knowledge/extension.ts';
 import dashboard from './dashboard/extension.ts';
@@ -21,7 +20,7 @@ import indexerExtension from './indexer/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
 export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp,
-  traces, research, verify, supersede, exportExtension,   concepts, knowledge, dashboard, oldStudioCompat,
+  traces, research, verify, supersede, concepts, knowledge, dashboard, oldStudioCompat,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension];
 
 let shared: ExtensionRegistry | null = null;

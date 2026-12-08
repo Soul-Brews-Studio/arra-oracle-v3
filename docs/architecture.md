@@ -61,7 +61,7 @@ Users, agents, Studio, maw-js, MCP clients
 | Vector/indexer | `routes/vector`, `routes/indexer` | `/api/vector/*`, `/api/vector-db*`, `/api/similar`, `/api/compare`, `/api/map*`, `/api/indexer/*` |
 | Studio/admin | `routes/menu`, `routes/plugins`, `routes/settings` | `/api/menu*`, `/api/plugins*`, `/api/settings/*` |
 | Collaboration | `routes/traces`, `routes/supersede` (the forum is the `arra-forum` plugin) | `/api/traces*`, `/api/supersede*` (`/api/schedule*` is the `schedule` plugin) |
-| Import/export | `routes/export`, `routes/vault`, `routes/files` | `/api/export*`, `/api/vault/sync`, `/api/doc*`, `/api/file`, `/api/context`, `/api/graph` |
+| Import/export | `routes/vault`, `routes/files`; the export routes are the plugin `arra-export` (`maw plugin install Soul-Brews-Studio/arra-export`) | `/api/export*` (plugin), `/api/vault/sync`, `/api/doc*`, `/api/file`, `/api/context`, `/api/graph` |
 | MCP catalogue | `routes/mcp`, `src/tools/mcp-rest-map.ts` | `/api/mcp/tools` plus MCP stdio tools |
 
 ## MCP and HTTP coupling

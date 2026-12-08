@@ -48,6 +48,9 @@ arra find "glaze"                               # grouped: self, hub:soul-brews
 
 ## The door
 
+The door is the plugin `hub`: `arra plugin install Soul-Brews-Studio/arra-hub` on every hub. Without it the nine paths below answer
+404 and every joined node's `arra sync` fails. The owner side (invite, nodes, revoke, `/api/arra/*`) stays in core.
+
 - **Layer 1, network:** the caller's socket address must be loopback, LAN (10/8, 172.16/12,
   192.168/16) or tailnet (100.64/10, fd7a:115c:a1e0::/48). The server stamps the real peer address
   into `x-arra-peer-ip` on every request, overwriting any client value. Otherwise 403.

@@ -3,13 +3,14 @@
  *
  *   /api/arra/*        the box owner only: loopback callers (the CLI, the MCP server, skills
  *                      on this machine). A tailnet peer gets 403 — it is not its arra.
- *   /api/federation/*  hub door: private address (tailnet/LAN) AND a live node token.
+ *   /api/federation/*  the hub door is the plugin `hub` (Soul-Brews-Studio/arra-hub): it checks the private address
+ *                      (tailnet/LAN) and a live node token itself; core only stamps the peer address (net.ts).
  *
  * A request with no stamped peer address never came through the real socket (an in-process
  * test calling `app.handle`); it is treated as local.
  */
 
-import { isLoopback, isPrivateIp, peerIp } from '@/arra/net.ts';
+import { isLoopback, peerIp } from '@/arra/net.ts';
 
 /**
  * Owner = a loopback caller. A browser on this machine also sends an Origin; it must be a
@@ -26,16 +27,6 @@ export function isOwnerRequest(request: Request): boolean {
     return host === 'localhost' || isLoopback(host);
   }
   catch { return false; }
-}
-
-export function isPrivateRequest(request: Request): boolean {
-  const ip = peerIp(request);
-  return ip === null || isPrivateIp(ip);
-}
-
-export function bearerToken(request: Request): string | null {
-  const auth = request.headers.get('authorization') ?? '';
-  return auth.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || null;
 }
 
 export function denied(set: { status?: unknown }, status: 401 | 403, error: string) {

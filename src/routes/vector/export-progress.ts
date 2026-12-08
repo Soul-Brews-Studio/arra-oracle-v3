@@ -1,11 +1,10 @@
 /** GET /api/vector/export/progress: SSE stream of vector export progress. */
 import { t } from 'elysia';
-import { getVectorStoreByModel } from '@/vector/factory.ts';
 import { route } from '../route.ts';
-import { progressStream, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
+import { ownStore, progressStream, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
 
 export default route('GET /api/vector/export/progress', (app, path, deps: VectorExportDeps = {}) => {
-  const getStore = deps.getStore ?? getVectorStoreByModel;
+  const getStore = deps.getStore ?? ownStore;
   return app.get(
     path,
     ({ query, set }) => {
