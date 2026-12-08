@@ -21,8 +21,13 @@ describe('Studio page paths vs server-reserved prefixes', () => {
   });
 
   test('the plugin page list is read too (its regex still matches)', () => {
-    expect(pluginPaths).toContain('forum');
-    expect(pluginPaths.length).toBeGreaterThan(10);
+    // Movers keep removing entries, so no count or name is pinned: the regex must find EVERY entry the file declares
+    // (a format change that it stops matching would leave pluginPaths short of the entries), and the stable ones are there.
+    const declared = (pluginPages.match(/\{ plugin: '/g) ?? []).length;
+    expect(declared).toBeGreaterThan(0);
+    expect(pluginPaths).toHaveLength(declared);
+    expect(pluginPaths).toContain('sessions/:id');
+    expect(pluginPaths).toContain('hub');
   });
 
   test('no menu page path is reserved for the server', () => {
