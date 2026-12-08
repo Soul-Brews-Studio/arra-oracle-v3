@@ -1,4 +1,5 @@
 /** Env/config resolver for the optional embedder capability. */
+import { configuredPrimaryEmbedder } from './configured-embedder.ts';
 import { createEmbeddingProvider } from './embeddings.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
 
@@ -95,7 +96,8 @@ export async function probeConfiguredEmbedder(
   const selection = resolveEmbeddingProviderSelection(
     (preset?.provider as EmbeddingProviderType | undefined) ?? embedder?.backend,
   );
-  if (shouldReportNoEmbedder(selection)) {
+  // An embedder named in the config file is configured: probe it (configured-embedder.ts). Env-only before.
+  if (selection.source !== 'configured' && shouldReportNoEmbedder(selection)) {
     return setEmbedderRuntimeStatus(degraded(selection, noEmbedderReason(selection)));
   }
   try {
@@ -118,7 +120,7 @@ export async function readEmbedderRuntimeStatus(options: RuntimeProbeOptions = {
   const checkedAt = runtimeStatus?.checkedAt ? Date.parse(runtimeStatus.checkedAt) : NaN;
   if (!options.force && runtimeStatus?.checkedAt && (!Number.isFinite(checkedAt) || Date.now() - checkedAt < ttlMs)) return runtimeStatus;
   if (runtimeProbe && !options.force) return runtimeProbe;
-  runtimeProbe = (options.probe ? options.probe() : probeConfiguredEmbedder(options.preset, options))
+  runtimeProbe = (options.probe ? options.probe() : probeConfiguredEmbedder(options.preset ?? configuredPrimaryEmbedder(), options))
     .finally(() => { runtimeProbe = null; });
   return runtimeProbe;
 }

@@ -104,3 +104,12 @@ export function serviceDetail(service: VectorServiceHealthRow): string {
   const error = service.health?.error ? ` · ${service.health.error}` : '';
   return `${service.name}: ${status}${error}`;
 }
+
+/** A time the API sends as epoch milliseconds ("1787249089868") or ISO text, shown as local date and minute. */
+export function whenText(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return 'unknown';
+  const date = new Date(/^\d+$/.test(String(value)) ? Number(value) : value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+}

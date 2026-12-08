@@ -4,7 +4,7 @@ import { AppLink, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { getIndexModels, getVectorHealth } from '../../api/vector';
 import {
   buildVectorCollectionCards, docCountLabel, docsLabel, freshnessLine, pendingLine, providerSummary,
-  serviceDetail, serviceSummary, storageSummary, vectorDashboardSummary, type VectorCollectionCard,
+  serviceDetail, serviceSummary, storageSummary, vectorDashboardSummary, whenText, type VectorCollectionCard,
 } from './lib/dashboard';
 import { errorText, type LoadState, type VectorHealthResponse, type VectorIndexModelsResponse } from './lib/types';
 import type { VectorExportFormatOption } from './lib/exporting';
@@ -54,7 +54,7 @@ export function VectorOverview() {
               <dl className="grid gap-3">
                 <Stat label="Total docs">{docsLabel(cards)}</Stat>
                 <Stat label="Models">{cards.length}</Stat>
-                <Stat label="Checked">{health?.checked_at ?? 'unknown'}</Stat>
+                <Stat label="Checked">{whenText(health?.checked_at)}</Stat>
               </dl>
             </Card>
             <HealthCard health={health} />
@@ -87,7 +87,7 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
         <Stat label="Storage backends">{storageSummary(health?.storage)}</Stat>
         <Stat label="Index freshness">{freshnessLine(health?.freshness)}</Stat>
         <Stat label="Docs pending">{pendingLine(health?.freshness)}</Stat>
-        <Stat label="Last indexed">{health?.freshness?.lastIndexed ?? 'unknown'}</Stat>
+        <Stat label="Last indexed">{whenText(health?.freshness?.lastIndexed)}</Stat>
       </dl>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {health?.providers?.map((p) => <Pill key={p.type} tone={p.available ? 'ok' : 'err'}>{p.type}</Pill>)}

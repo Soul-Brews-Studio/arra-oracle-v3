@@ -49,3 +49,15 @@ describe('vector dashboard view-model', () => {
     expect(pendingLine(undefined)).toBe('Pending count unavailable');
   });
 });
+
+test('whenText shows epoch milliseconds and ISO text as a local date and minute', async () => {
+  const { whenText } = await import('../dashboard');
+  const local = new Date(1787249089868);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const expected = `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())} ${two(local.getHours())}:${two(local.getMinutes())}`;
+  expect(whenText('1787249089868')).toBe(expected);
+  expect(whenText(1787249089868)).toBe(expected);
+  expect(whenText(local.toISOString())).toBe(expected);
+  expect(whenText(undefined)).toBe('unknown');
+  expect(whenText('not a date')).toBe('not a date');
+});
