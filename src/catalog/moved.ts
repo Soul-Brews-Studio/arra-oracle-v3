@@ -15,6 +15,7 @@ export const MOVED: Record<string, MovedFeature> = {
   'arra-federation': { repo: 'Soul-Brews-Studio/arra-federation', paths: ['/api/federation/status', '/api/federation/capabilities', '/api/federation/mesh/nodes'] },
   'oracle-dig': { repo: 'Soul-Brews-Studio/arra-oracle-dig', paths: ['/api/plugins/oracle-dig'], tools: ['oracle_dig', 'oracle_sessions'] },
   canvas: { repo: 'Soul-Brews-Studio/arra-canvas', paths: ['/api/canvas'] },
+  ask: { repo: 'Soul-Brews-Studio/arra-ask', paths: ['/api/ask'], tools: ['oracle_ask'] },
   'arra-watcher': { repo: 'Soul-Brews-Studio/arra-watcher', paths: ['/api/watcher'] },
   schedule: { repo: 'Soul-Brews-Studio/arra-schedule', paths: ['/api/schedule'], tools: ['oracle_schedule_add', 'oracle_schedule_list'] },
 };

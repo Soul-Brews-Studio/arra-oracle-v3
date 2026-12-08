@@ -56,7 +56,7 @@ function runtime(): UnifiedRuntime {
  */
 // `watcher` left this list on purpose (#3145): /api/watcher/* is served by the arra-watcher plugin, see tests/plugins/watcher-moved.test.ts.
 const REQUIRED_SEGMENTS = [
-  'ask', 'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
+  'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
   'docs', 'export', 'file', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
   'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research',

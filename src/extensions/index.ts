@@ -15,7 +15,6 @@ import concepts from './concepts/extension.ts';
 import knowledge from './knowledge/extension.ts';
 import sessions from './sessions/extension.ts';
 import dashboard from './dashboard/extension.ts';
-import ask from './ask/extension.ts';
 import oldStudioCompat from './old-studio-compat/extension.ts';
 import vectorExtension from './vector/extension.ts';
 import memoryExtension from './memory/extension.ts';
@@ -24,7 +23,7 @@ import indexerExtension from './indexer/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
 export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, forum,
-  traces, research, verify, supersede, exportExtension,   concepts, knowledge, sessions, dashboard, ask, oldStudioCompat,
+  traces, research, verify, supersede, exportExtension,   concepts, knowledge, sessions, dashboard, oldStudioCompat,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension];
 
 let shared: ExtensionRegistry | null = null;
