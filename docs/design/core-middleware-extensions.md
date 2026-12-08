@@ -214,7 +214,7 @@ Every route is its own file and says what it serves first:
 `scripts/gen-routes.ts` writes each folder's `routes.gen.ts` (route table, `default` app, `createRoutes(options)`);
 `tests/build/routes-generated.test.ts` fails on a stale list, two routes in a file, or a route declared twice.
 The 37 hand-written `index.ts` route lists are gone; 8 `index.ts` stay only for folder-wide hooks or a shared name
-(arra, hub, settings, feed, vault: access checks; indexer-daemon: plugin dedupe; canvas: named instance;
+(arra, hub, settings, feed, vault: access checks; canvas: named instance;
 knowledge: mounts learn + knowledge together). Mounted set unchanged: 240 METHOD+path pairs, diffed against
 d4f273aa after every merge. Left: the vector proxy (`ALL /api/vector-db*`, built at load from the service
 manifest), and `EXTENSION_ROUTES` still maps extension names to their folder's routes.

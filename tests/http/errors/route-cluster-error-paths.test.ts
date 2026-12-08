@@ -17,7 +17,6 @@ import { createRoutes as createMemoryRoutes } from '@/routes/memory/routes.gen.t
 import tenantsRoutes from '@/routes/tenants/routes.gen.ts';
 import { createRoutes as createMcpRoutes } from '@/routes/mcp/routes.gen.ts';
 import indexerRoutes from '@/routes/indexer/routes.gen.ts';
-import { daemonApiPlugin } from '@/routes/indexer-daemon/index.ts';
 import { createErrorMiddleware } from '@/middleware/errors.ts';
 import { createNotFoundMiddleware } from '@/middleware/not-found.ts';
 
@@ -97,18 +96,5 @@ describe('route-cluster error contracts', () => {
     const { res, body } = await hit({ cluster: 'vector', app: () => withErrors(route), path: '/api/vector/export?format=json', status: 500 });
     expect(res.status).toBe(500);
     expect(body).toEqual({ error: 'Vector export failed', message: 'vector db unavailable' });
-  });
-
-  test('indexer-daemon validates missing doc_id as a 400 JSON error', async () => {
-    const route = daemonApiPlugin({
-      db: {} as never,
-      models: { bge: { collection: 'bge' } },
-      isShuttingDown: () => false,
-      requestShutdown: () => undefined,
-      subscribe: () => () => undefined,
-    });
-    const { res, body } = await hit({ cluster: 'indexer-daemon', app: () => withErrors(route), path: '/index', init: jsonPost({}), status: 400 });
-    expect(res.status).toBe(400);
-    expectErrorBody(body, 'doc_id required');
   });
 });

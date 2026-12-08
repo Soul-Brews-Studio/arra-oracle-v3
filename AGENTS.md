@@ -122,7 +122,7 @@ lead. **Coders never self-merge.**
 - HTTP backend on `:47778`; frontend (Vite) on `:3000` proxying `/api/*`
 
 **Route clusters (20, all under `src/routes/<cluster>/`):** auth, dashboard,
-feed, files, health, indexer, indexer-daemon, knowledge, menu, oraclenet,
+feed, files, health, indexer, knowledge, menu, oraclenet,
 peer, plugins, search, sessions, settings, supersede, traces, vault,
 vector. Auth-guarded `/api/*` except open `/health`, `/peer/*`, `/identity`
 (federation). To regenerate this list: `ls src/routes/`. `src/routes/health/` is

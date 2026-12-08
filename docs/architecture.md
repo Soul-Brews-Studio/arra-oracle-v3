@@ -30,7 +30,7 @@ Users, agents, Studio, maw-js, MCP clients
         Core services and storage
         ├─ src/tools/       MCP-ready handlers and REST mapping
         ├─ src/vector/      vector adapters, config, provider detection
-        ├─ src/indexer/     document parsing, scan/reindex, daemon jobs
+        ├─ src/indexer/     document parsing, scan/reindex, the job queue (the worker is the indexer-daemon plugin)
         ├─ src/gateway/     vector/gateway status and proxy guardrails
         ├─ src/middleware/  versioning, auth, tenant, limits, errors
         └─ SQLite + FTS5 + optional vector stores + vault markdown

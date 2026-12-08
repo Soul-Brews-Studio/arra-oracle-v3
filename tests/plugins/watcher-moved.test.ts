@@ -37,7 +37,8 @@ describe('what left and what stayed in core', () => {
     expect(server).not.toContain('ORACLE_FILE_WATCHER');
   });
 
-  test('the files the indexer daemon\'s learn-watcher shares stay', () => {
-    for (const kept of ['indexer/watch-utils.ts', 'indexer/learn-doc-source.ts', 'indexer/jobs.ts', 'indexer/learn-watcher.ts']) expect(existsSync(join(SRC, kept))).toBe(true);
+  test('the files core still shares stay; the indexer daemon\'s learn-watcher and its watch-utils left with the daemon (#3141, arra-watcher owns the folder)', () => {
+    for (const kept of ['indexer/learn-doc-source.ts', 'indexer/jobs.ts']) expect(existsSync(join(SRC, kept))).toBe(true);
+    for (const gone of ['indexer/watch-utils.ts', 'indexer/learn-watcher.ts', 'indexer/daemon.ts']) expect(existsSync(join(SRC, gone))).toBe(false);
   });
 });

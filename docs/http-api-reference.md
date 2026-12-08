@@ -184,8 +184,8 @@ is set.
 | GET | `/api/federation/capabilities` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Capability list and mesh node count. |
 | GET | `/api/federation/mesh/nodes` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh nodes. |
 | POST | `/api/federation/mesh/nodes/register` | Mesh node body; bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh node or 400 error. |
-| GET | `/health` | Daemon-local only. | Indexer daemon health/queue depth. |
-| POST | `/index` | `{ doc_id, model_key? }` | Enqueued daemon jobs. |
-| GET | `/jobs` | `status?, model?, limit?` | Recent daemon jobs. |
-| GET | `/events` | SSE client. | Worker event stream. |
-| POST | `/drain` | None. | Request daemon drain/shutdown. |
+| GET | `/api/indexer-daemon/health` | Plugin `indexer-daemon` (was the daemon's own port, `/health`). | Indexer daemon health/queue depth. |
+| POST | `/api/indexer-daemon/index` | `{ doc_id, model_key? }` | Enqueued daemon jobs. |
+| GET | `/api/indexer-daemon/jobs` | `status?, model?, limit?` | Recent daemon jobs. |
+| GET | `/api/indexer-daemon/events` | SSE client. | Worker event stream. |
+| POST | `/api/indexer-daemon/drain` | None. | Request daemon drain (stop taking work). |
