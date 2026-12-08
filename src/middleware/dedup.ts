@@ -19,7 +19,7 @@ type ResponseSnapshot = {
 
 export type RequestDedupOptions = {
   key?: DedupKeyFn;
-  store?: Map<string, Promise<ResponseSnapshot>>;
+  store?: Map<string, Promise<ResponseSnapshot | null>>;
 };
 
 const COALESCED_METHODS = new Set(['GET', 'HEAD']);
@@ -36,7 +36,7 @@ const VARIANT_HEADERS = [
   TENANT_TOKEN_HEADER,
   TENANT_API_KEY_HEADER,
 ];
-const defaultStore = new Map<string, Promise<ResponseSnapshot>>();
+const defaultStore = new Map<string, Promise<ResponseSnapshot | null>>();
 
 function variantScope(request: Request): string {
   return VARIANT_HEADERS.map((name) => `${name.toLowerCase()}:${request.headers.get(name) ?? ''}`).join('\n');
@@ -65,6 +65,13 @@ function snapshotResponse(snapshot: ResponseSnapshot): Response {
   });
 }
 
+const isEventStream = (response: Response) => (response.headers.get('content-type') ?? '').toLowerCase().startsWith('text/event-stream');
+
+/**
+ * Concurrent identical GETs share one handler run, by buffering its body. A `text/event-stream` answer has no end to wait for
+ * (buffering it holds the headers back until the stream closes: the client sees a 408 after the request timeout), so the first
+ * caller gets the live stream and anyone who waited on it runs the request again for a stream of their own.
+ */
 export async function handleRequestDedup(
   request: Request,
   next: FetchHandler,
@@ -75,19 +82,28 @@ export async function handleRequestDedup(
 
   const store = options.store ?? defaultStore;
   const existing = store.get(key);
-  if (existing) return snapshotResponse(await existing);
+  if (existing) {
+    const shared = await existing;
+    return shared ? snapshotResponse(shared) : next(request);
+  }
 
-  const pending = Promise.resolve().then(() => next(request)).then(responseSnapshot);
+  let stream: Response | undefined;
+  const pending = Promise.resolve().then(() => next(request)).then((response) => {
+    if (!isEventStream(response)) return responseSnapshot(response);
+    stream = response;
+    return null;
+  });
   store.set(key, pending);
 
   try {
-    return snapshotResponse(await pending);
+    const shared = await pending;
+    return shared ? snapshotResponse(shared) : stream!;
   } finally {
     if (store.get(key) === pending) store.delete(key);
   }
 }
 
 export function createRequestDedupFetch(next: FetchHandler, options: RequestDedupOptions = {}): FetchHandler {
-  const store = options.store ?? new Map<string, Promise<ResponseSnapshot>>();
+  const store = options.store ?? new Map<string, Promise<ResponseSnapshot | null>>();
   return (request) => handleRequestDedup(request, next, { ...options, store });
 }

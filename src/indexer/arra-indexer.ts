@@ -37,11 +37,10 @@ export function parseCli(argv: string[]): ParsedArgs {
   return out;
 }
 
-/** `arra-indexer daemon` moved out of core with the daemon (#3141): the worker is a plugin that runs inside arra. */
+/** `arra-indexer daemon` moved out of core (#3141): the worker is a plugin that runs inside arra. */
 export const DAEMON_MOVED = `arra-indexer daemon: the indexer daemon is a plugin now (it runs inside arra, no separate process).
   install:  maw plugin install Soul-Brews-Studio/arra-indexer-daemon
   start:    set its "claim" setting to true on the Plugins page, then reload the plugin (it claims nothing until then)
-  the psi/learn watcher is the arra-watcher plugin.
 `;
 
 export interface CliDeps {
@@ -72,10 +71,6 @@ The status / enqueue / cancel commands operate directly on the SQLite
 queue (oracle.db, indexing_jobs table). They do not require the worker
 to be running.
 
-The worker that claims and embeds the queue is the indexer-daemon plugin
-(it runs inside arra and claims nothing until its claim setting is true);
-the ψ/learn watcher is the arra-watcher plugin. The daemon command only
-says so.
 `;
 
 export function cmdHelp(deps: CliDeps): number {
