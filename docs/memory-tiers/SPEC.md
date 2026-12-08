@@ -81,6 +81,10 @@ names the tier. `boost` tiers multiply the score by 1.25.
   - `oracle_tier_set` → full replace `{tiers}` or patch one `{key, order?, enabled?, label?, search?, fade?}`; `order`
     moves a tier and renumbers the rest; same validation as PUT.
   - `oracle_tier_move` `{source_file, tier}` (= POST /api/tiers/move).
+  - `oracle_tier_docs` `{tier, q?, sort?, limit?, offset?}` (= GET /api/tiers/:key/docs; superseded rows carry `chain`).
+  - `oracle_tier_set` with a new key creates a tier; `remove: true` deletes a non-locked one (files untouched).
+  - Parity (Nat: "make sure can control over mcp"): every Studio action has an MCP twin, pinned by
+    `tests/tools/tiers-mcp-parity.test.ts` — a tiers route without a tool, or a tool without a route, fails.
   - `oracle_search` gains `tier` (key or array) and `sort`: `relevance` (default, boost applied) | `tier` (ladder
     order, then score) | `newest`. The HTTP search route takes the same `sort`. `oracle_learn` gains `tier`.
 
