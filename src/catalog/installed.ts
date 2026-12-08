@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { isContainedPluginPath } from '../plugins/path-containment.ts';
 import { providesOf } from '../plugins/provides.ts';
 import { manifestSurfaces, normalizeUnifiedPluginManifest } from '../plugins/unified-manifest.ts';
+import { extendsTarget } from './extends.ts';
 import type { ConfigField, MenuEntry, PluginDef, PluginPage, Tier } from './types.ts';
 
 export interface InstalledPlugin {
@@ -132,7 +133,7 @@ export function readInstalled(dir: string): InstalledPlugin | null {
     menu: menuOf(manifest.menu as unknown[]),
     config: configOf(manifest.configSchema, manifest.config),
     ...(strings(extra.hooks).length ? { hooks: strings(extra.hooks) } : {}),
-    ...(typeof extra.extends === 'string' ? { extends: extra.extends } : {}),
+    ...(typeof extra.extends === 'string' ? { extends: extendsTarget(extra.extends) } : {}),
     ...(strings(extra.ui).some((file) => UI_FILE.test(file)) ? { ui: strings(extra.ui).filter((file) => UI_FILE.test(file)) } : {}),
   };
   return { def, version: manifest.version, dir, manifestEnabled: manifest.enabled !== false, surfaces: manifestSurfaces(manifest) };

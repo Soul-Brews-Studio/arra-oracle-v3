@@ -37,12 +37,17 @@ export function parseCli(argv: string[]): ParsedArgs {
   return out;
 }
 
+/** `arra-indexer daemon` moved out of core (#3141): the worker is a plugin that runs inside arra. */
+export const DAEMON_MOVED = `arra-indexer daemon: the indexer daemon is a plugin now (it runs inside arra, no separate process).
+  install:  maw plugin install Soul-Brews-Studio/arra-indexer-daemon
+  start:    set its "claim" setting to true on the Plugins page, then reload the plugin (it claims nothing until then)
+`;
+
 export interface CliDeps {
   db: Database;
   models: Record<string, { collection: string }>;
   out: (s: string) => void;
   err: (s: string) => void;
-  startDaemon?: () => Promise<void>;
 }
 
 const HELP_TEXT = `arra-indexer — vector job queue CLI
@@ -51,7 +56,7 @@ Usage:
   arra-indexer status [--model <key>] [--status <state>] [--limit <n>]
   arra-indexer enqueue <doc_id> [--model <key>]
   arra-indexer cancel <job_id>
-  arra-indexer daemon                    # start worker + ψ learn watcher daemon
+  arra-indexer daemon                    # moved: the indexer-daemon plugin (prints how to install it)
   arra-indexer help
 
 Examples:
@@ -63,11 +68,9 @@ Examples:
   arra-indexer cancel idx-1715000000-bgem3-abc
 
 The status / enqueue / cancel commands operate directly on the SQLite
-queue (oracle.db, indexing_jobs table). They do not require the daemon
+queue (oracle.db, indexing_jobs table). They do not require the worker
 to be running.
 
-The daemon command starts the long-running worker process and watches
-ψ/memory/learnings + ψ/learn for Markdown changes.
 `;
 
 export function cmdHelp(deps: CliDeps): number {
@@ -220,9 +223,8 @@ export const COMMANDS: Record<string, SubcommandFn> = {
 export async function dispatch(argv: string[], deps: CliDeps): Promise<number> {
   const args = parseCli(argv);
   if (args.subcommand === 'daemon') {
-    const startDaemon = deps.startDaemon ?? (await import('./daemon.ts')).startDaemon;
-    await startDaemon();
-    return 0;
+    deps.err(DAEMON_MOVED);
+    return 1;
   }
   const fn = COMMANDS[args.subcommand] ?? cmdHelp;
   return await fn(deps, args);

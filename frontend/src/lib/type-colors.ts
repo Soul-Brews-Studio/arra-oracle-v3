@@ -1,4 +1,4 @@
-export const TYPE_COLORS: Record<string, string> = {
+const TYPE_COLORS: Record<string, string> = {
   learning: '#60a5fa',
   principle: '#c084fc',
   retro: '#4ade80',

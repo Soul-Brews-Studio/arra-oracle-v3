@@ -87,3 +87,6 @@ plugin is installed and on, with no tab yet.
 
 Drawn by column position, widths checked (96 columns, no double-width characters) · plugins design
 `everything-is-a-plugin.md` · menu rules `src/catalog/nav-build.ts`
+
+Note 2026-12-08 (#3144): the four map rows (Map, Planets, Map 3D, Graph 3D) are now the tabs of the installed plugin `views`
+(`Soul-Brews-Studio/arra-views`), not of the baked default; their saved ids were rewritten by `src/catalog/migrate-views.ts`.

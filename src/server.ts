@@ -10,8 +10,11 @@ import { seedMenuItems, type HasRoutes as SeedHasRoutes } from './db/seeders/men
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItems } from './plugins/unified-loader.ts';
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
 import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
-import { startUnifiedPluginServers } from './plugins/unified-server.ts';
+import { closePluginServers, startUnifiedPluginServers, sweepLeftoverPluginServers } from './plugins/unified-server.ts';
+import { startCoreListeners } from './plugins/core-listeners.ts';
+import { doorListeners } from './arra/door-listeners.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
+import { syncPluginVectorEngines } from './plugins/vector-engine-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
 import { closeCachedVectorStores } from './vector/factory.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
@@ -48,11 +51,10 @@ import auditRoutes from './routes/audit/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
 import { cachedFtsCounts } from './db/fts-counts.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
-import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
 import pkg from '../package.json' with { type: 'json' };
-import { arraRoutes, hubRoutes, stampPeerIp, instructionsRoutes } from './arra/server-mount.ts';
+import { arraRoutes, stampPeerIp, instructionsRoutes } from './arra/server-mount.ts';
 
 type UnifiedRuntime = Awaited<ReturnType<typeof loadUnifiedPlugins>>;
 type ServerSpec = { port: number; websocket: typeof pingSocket; fetch(request: Request, server?: { requestIP?(r: Request): { address: string } | null; upgrade?(r: Request, options: { data: unknown }): boolean }): Response | undefined | Promise<Response> }; // server: peer IP for the hub door (#3110)
@@ -128,8 +130,8 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, auditRoutes, arraRoutes, hubRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
-  return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(unifiedPlugins.menu) })];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, auditRoutes, arraRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
+  return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: () => menuItemsFromUnifiedPlugins(runtimeRef.current.menu) })];
 }
 
 export function mountRouteModules(app: ElysiaApp, modules: RouteModule[]): void {
@@ -169,18 +171,21 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
     configure({ dataDir: ORACLE_DATA_DIR, pidFileName: 'oracle-http.pid' });
     writePidFile({ pid: process.pid, port: Number(PORT), startedAt: new Date().toISOString(), name: 'oracle-http' });
   }
-  if (process.env.ORACLE_FILE_WATCHER !== '0') fileWatcherService.start();
   extensions().startJobs({ sqlite }); // background jobs belong to extensions: src/extensions/
   registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
   const pluginWarn = (message: string) => console.warn(message);
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
   const pluginDb = { sqlite, migrate: true }; // the only process that migrates plugin tables (plugin-db.ts, #3132)
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb });
+  const onVectorEngines = (engines: Parameters<typeof syncPluginVectorEngines>[0]) => { syncPluginVectorEngines(engines, { warn: pluginWarn }); }; // vectorEngines[] -> the vector factory's registry
+  const coreListeners = startCoreListeners(doorListeners); // core's reactions to plugin events (the hub door's), listening before any plugin starts
+  registerGracefulShutdown({ close: () => coreListeners.stop() });
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
+  sweepLeftoverPluginServers(unifiedPlugins.servers, pluginWarn); // reports servers an earlier run left behind; never kills
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 
@@ -229,10 +234,9 @@ async function announceStartup(app: any, startupConfig: ReturnType<typeof valida
 async function shutdown(unifiedPlugins: UnifiedRuntime, unifiedServers: Awaited<ReturnType<typeof startUnifiedPluginServers>>, pluginWatcher: PluginManifestWatcher, ownsPidFile: boolean): Promise<void> {
   console.log('\n🔮 Shutting down gracefully...');
   await runShutdownSteps([
-    { name: 'file-watcher', run: () => { fileWatcherService.stop(); } },
     { name: 'unified-plugin-watcher', run: () => { pluginWatcher.close(); } },
     { name: 'unified-plugins', run: () => unifiedPlugins.stop() },
-    { name: 'unified-plugin-servers', run: () => unifiedServers.stop() },
+    { name: 'unified-plugin-servers', run: async () => { await closePluginServers(); await unifiedServers.stop(); } },
     { name: 'vector-stores', run: () => closeCachedVectorStores() },
     { name: 'database', run: () => closeDb() },
     ...(ownsPidFile ? [{ name: 'pid-file', run: () => removePidFile() }] : []),

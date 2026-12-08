@@ -30,11 +30,18 @@ describe('HTTP proxy MCP REST map', () => {
     expect(requests).not.toContainEqual(expect.arrayContaining([expect.any(String), null]));
     expect(Object.fromEntries(requests)).toMatchObject({
       oracle_search: { method: 'GET', path: '/api/search', query: { q: 'needle' } },
-      oracle_thread_update: { method: 'PATCH', path: '/api/thread/thread-1/status', body: { status: 'open' } },
       oracle_trace_distill: { method: 'POST', path: '/api/traces/trace-1/distill' },
       oracle_session_get: { method: 'GET', path: '/api/lens/sessions/sess-1' },
       oracle_session_summarize: { method: 'POST', path: '/api/session/sess-1/summary' },
     });
+  });
+
+  test('the forum tools left the map with the arra-forum plugin: a plugin tool is never proxied by name (#3148)', () => {
+    const names = mcpRestMap.map((entry) => entry.name);
+    for (const gone of ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update']) {
+      expect(names).not.toContain(gone);
+      expect(proxyRequestForTool(gone, sampleArgs)).toBeNull();
+    }
   });
 
   test('does not proxy local-only pure-map entries', () => {

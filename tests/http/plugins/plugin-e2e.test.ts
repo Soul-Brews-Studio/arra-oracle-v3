@@ -7,12 +7,14 @@ import { loadUnifiedPlugins, type UnifiedRuntime } from '@/plugins/unified-loade
 import { stopUnifiedPluginServers } from '@/plugins/unified-server.ts';
 import { createRoutes as createPluginsRouter } from '@/routes/plugins/routes.gen.ts';
 import { runCli } from '@tests/cli/_run.ts';
+import { enablePluginServers } from '@tests/helpers/plugin-servers.ts';
 
 const previousDirs = process.env.ARRA_PLUGIN_DIRS;
 let root = '';
 let home = '';
 let runtime: UnifiedRuntime;
 let app: Elysia;
+let restoreSwitch = () => {};
 
 function writeE2ePlugin(base: string) {
   const dir = join(base, 'registry-e2e');
@@ -67,6 +69,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 
 describe('plugin system E2E through registry surfaces', () => {
   beforeAll(async () => {
+    restoreSwitch = enablePluginServers(); // the test preload switches plugin servers off (#3155)
     home = mkdtempSync(join(tmpdir(), 'arra-plugin-e2e-home-'));
     root = join(home, '.arra', 'plugins');
     writeE2ePlugin(root);
@@ -78,6 +81,7 @@ describe('plugin system E2E through registry surfaces', () => {
 
   afterAll(async () => {
     await stopUnifiedPluginServers(runtime?.servers);
+    restoreSwitch();
     if (previousDirs === undefined) delete process.env.ARRA_PLUGIN_DIRS;
     else process.env.ARRA_PLUGIN_DIRS = previousDirs;
     if (home) rmSync(home, { recursive: true, force: true });

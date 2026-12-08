@@ -11,12 +11,12 @@ import {
   OPTIONAL_DEFAULTS,
   PORT_ENV_KEYS,
   URL_ENV_KEYS,
-  VECTOR_DB_VALUES,
   VECTOR_FALLBACK_VALUES,
   type RuntimeEnv,
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
+import { vectorDbEnvProblem } from '../vector/engine-known.ts';
 
 export class ConfigValidationError extends Error {
   constructor(readonly issues: string[]) {
@@ -129,7 +129,7 @@ function validateUrls(env: RuntimeEnv, issues: string[]): void {
 function validateEnums(env: RuntimeEnv, issues: string[]): void {
   checkEnum(env, issues, ['ARRA_ENV'], ARRA_ENV_VALUES);
   checkEnum(env, issues, ['ORACLE_EMBEDDER', 'ORACLE_EMBEDDER_BACKEND', 'ORACLE_EMBEDDING_PROVIDER', 'EMBEDDER_TYPE'], EMBEDDER_VALUES);
-  checkEnum(env, issues, ['ORACLE_VECTOR_DB'], VECTOR_DB_VALUES);
+  issues.push(...[vectorDbEnvProblem(env.ORACLE_VECTOR_DB)].filter((issue): issue is string => !!issue));
   checkEnum(env, issues, ['VECTOR_FALLBACK'], VECTOR_FALLBACK_VALUES);
   checkEnum(env, issues, ['LOG_FORMAT'], ['nginx', 'json', 'short'] as const);
 }
@@ -156,8 +156,7 @@ function validateProviderRequirements(env: RuntimeEnv, issues: string[]): void {
   }
   if (embedder === 'openai' && !filled(env.OPENAI_API_KEY)) issues.push('OpenAI embedder requires OPENAI_API_KEY.');
   if (embedder === 'gemini' && !filled(env.GEMINI_API_KEY) && !filled(env.GOOGLE_API_KEY)) issues.push('Gemini embedder requires GEMINI_API_KEY or GOOGLE_API_KEY.');
-  const cloudflare = embedder === 'cloudflare-ai' || env.ORACLE_VECTOR_DB === 'cloudflare-vectorize';
-  if (cloudflare && ((!filled(env.CLOUDFLARE_ACCOUNT_ID) && !filled(env.CF_ACCOUNT_ID)) || (!filled(env.CLOUDFLARE_API_TOKEN) && !filled(env.CF_API_TOKEN)))) {
+  if (embedder === 'cloudflare-ai' && ((!filled(env.CLOUDFLARE_ACCOUNT_ID) && !filled(env.CF_ACCOUNT_ID)) || (!filled(env.CLOUDFLARE_API_TOKEN) && !filled(env.CF_API_TOKEN)))) {
     issues.push('Cloudflare vector/AI config requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.');
   }
 }
@@ -170,7 +169,6 @@ function validateRuntimePaths(env: RuntimeEnv, issues: string[]): void {
 }
 function validateVectorConnectionConfig(env: RuntimeEnv, issues: string[]): void {
   const type = (env.ORACLE_VECTOR_DB?.trim() || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase();
-  if (type === 'qdrant' && !filled(env.QDRANT_URL)) issues.push('Qdrant vector DB requires QDRANT_URL.');
   if (type === 'proxy' && !filled(env.ORACLE_PROXY_VECTOR_URL)) issues.push('Proxy vector DB requires ORACLE_PROXY_VECTOR_URL.');
   if (type === 'lancedb' || type === 'sqlite-vec') {
     const dataDir = firstFilled(env.ORACLE_DATA_DIR, resolve(homeDir(env) || '.', '.arra-oracle-v2'));

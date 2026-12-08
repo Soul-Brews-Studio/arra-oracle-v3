@@ -102,8 +102,8 @@ export function createSpaMiddleware(options: SpaOptions = {}) {
 
     const pathname = new URL(request.url).pathname;
     // /plugins/ stays reserved for routes, but a real file the build ships there is the build's: Studio's
-    // canvas loads /plugins/map3d.mjs etc. from dist, and the reservation turned every one into a JSON 404
-    // ("Could not load map3d", 2026-11-30). Only regular files in dist pass; anything else falls through.
+    // canvas loads /plugins/cube.mjs etc. from dist, and the reservation turned every one into a JSON 404
+    // ("Could not load cube", 2026-11-30). Only regular files in dist pass; anything else falls through.
     if (pathname.startsWith('/plugins/')) {
       const asset = safeAssetPath(distDir, pathname);
       if (asset && existsSync(asset) && statSync(asset).isFile()) {

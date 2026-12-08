@@ -131,55 +131,6 @@ html[data-subnav="collapsed"] header [data-subnav] { display: none !important; }
 }
 .prose-handoff strong { color: var(--accent); }
 
-/* Proximity labels for Map 3D view (imperatively managed) */
-.proximity-label {
-  position: absolute;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-shadow: 0 0 8px rgba(0, 0, 0, 1), 0 1px 3px rgba(0, 0, 0, 0.9);
-  transition: opacity 0.15s ease-out;
-  pointer-events: none;
-  letter-spacing: 0.3px;
-}
-
-/* Pulsing dot animation for Map search indicator */
-@keyframes search-pulse {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 1; }
-}
-.animate-search-pulse {
-  animation: search-pulse 1s infinite;
-}
-
-/* HUD slider styles (Graph/Graph3D) */
-.hud-slider {
-  width: 100%;
-  margin-top: 4px;
-  height: 4px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: #333;
-  border-radius: 2px;
-  outline: none;
-}
-.hud-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  background: #a78bfa;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.hud-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  background: #a78bfa;
-  border-radius: 50%;
-  cursor: pointer;
-  border: none;
-}
-
 /* Playground page animations */
 @keyframes gradientShift {
   0%, 100% { background-position: 0% 50%; }

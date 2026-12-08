@@ -1,7 +1,7 @@
 // Learn entries CRUD client — ported from the retired UI's ApiClient learn methods (#3110).
 // `${API_BASE}/learn` 308s to /api/v1/learn; fetch re-sends method and body on a 308.
 import { API_BASE } from './oracle';
-import { readApiJson } from './forum';
+import { readApiJson } from './envelope';
 
 export interface LearnEntry {
   id: string;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { PageShell, PageHeader } from '@ui-oracle/shared-ui';
-import { getFeed } from '../api/oracle';
+import { FeedNotInstalledError, getFeed } from '../api/oracle';
+import { FeedNotInstalled } from './PulseFeedNotInstalled';
 import type { FeedEvent } from '../api/oracle';
 
 const MAW_BASE = `http://${window.location.hostname}:3456`;
@@ -382,6 +383,7 @@ export function Pulse() {
   const [total, setTotal] = useState(0);
   const [filterOracle, setFilterOracle] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [feedMissing, setFeedMissing] = useState(false);   // the plugin `feed` is not installed: say so, stop polling
   const [paused, setPaused] = useState(false);
   const [tmuxWindows, setTmuxWindows] = useState<TmuxWindow[]>([]);
   const [terminalTarget, setTerminalTarget] = useState<{ oracle: string; target: string } | null>(null);
@@ -404,13 +406,14 @@ export function Pulse() {
       setActiveOracles(data.active_oracles);
       setTotal(data.total);
       setLoading(false);
-    } catch {
+    } catch (error) {
+      if (error instanceof FeedNotInstalledError) setFeedMissing(true);   // the effect below re-runs and stops polling: one 404, not one every 3 s
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadFeed();
+    if (!feedMissing) loadFeed();
     // Load tmux windows
     fetch(`${MAW_BASE}/api/sessions`).then(r => r.json()).then((sessions: any[]) => {
       const windows: TmuxWindow[] = [];
@@ -423,11 +426,11 @@ export function Pulse() {
       setTmuxWindows(windows);
     }).catch(() => {});
 
-    if (!paused) {
+    if (!paused && !feedMissing) {
       intervalRef.current = setInterval(loadFeed, 3000);
     }
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [filterOracle, paused]);
+  }, [filterOracle, paused, feedMissing]);
 
   // Unique oracles from events for filter
   const allOracles = [...new Set(events.map(e => e.oracle))].sort();
@@ -444,7 +447,7 @@ export function Pulse() {
         <div>
           <PageHeader
             title="Oracle Pulse"
-            subtitle={`${total} events`}
+            subtitle={feedMissing ? 'feed plugin not installed' : `${total} events`}
             actions={<>
               <button
                 onClick={() => setPaused(!paused)}
@@ -516,9 +519,7 @@ export function Pulse() {
 
       {/* Event stream */}
       <div className="py-4">
-        {loading && (
-          <div className="text-center text-text-secondary py-12 text-sm">Loading feed...</div>
-        )}
+        {loading && <div className="text-center text-text-secondary py-12 text-sm">Loading feed...</div>}
 
         <div className="flex flex-col">
           {events.flatMap((ev, i) => {
@@ -675,11 +676,8 @@ export function Pulse() {
           })}
         </div>
 
-        {events.length === 0 && !loading && (
-          <div className="text-center text-white/20 py-12 font-mono text-sm">
-            No activity yet. Oracles are sleeping.
-          </div>
-        )}
+        {feedMissing && <FeedNotInstalled />}
+        {events.length === 0 && !loading && !feedMissing && <div className="text-center text-white/20 py-12 font-mono text-sm">No activity yet. Oracles are sleeping.</div>}
       </div>
 
       {/* Hover popup */}

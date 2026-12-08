@@ -6,8 +6,8 @@
  * `/api/auth/login`, `/api/menu`. Everything else could be dropped from `apiModules` and no
  * test would notice.
  *
- * That is not hypothetical. It was found in `tests/http/fleet-log/`, where **31 tests passed
- * against a completely unmounted cluster** because they all call
+ * That is not hypothetical. It was found in `tests/http/fleet-log/` (since moved out with the feature), where **31 tests
+ * passed against a completely unmounted cluster** because they all called
  * `fleetLogRoutes.handle(request)` (fleet-log/routes.gen.ts) — the cluster in isolation. Most route clusters here
  * are tested the same way, which is fine for behaviour and blind to wiring (#2879, #2923).
  *
@@ -51,15 +51,18 @@ function runtime(): UnifiedRuntime {
  * Every `/api/<segment>` present on 2026-07-27, verified identical across repeated boots.
  *
  * Removing an entry is a deliberate act — it means a cluster was intentionally retired, and the
- * commit that does it should say so.
+ * commit that does it should say so. `fleet-log` was removed on 2026-12-08 (#3147): the feature is the
+ * `fleet-log` plugin now, docs/RETIRED.md has the row and src/catalog/moved.ts the hint. `export` went the same way on 2026-12-08
+ * (#3146): `/api/export/*` is the `export` plugin (`arra-export`); without it the path answers the moved hint. `feed` likewise (#3139), `memory` (#3149: /api/memory/* is the memory-tiers plugin's), and `thread` and `threads` (the forum, #3148: the arra-forum plugin's own golden test proves the URLs are served again).
  */
+// `watcher` left this list on purpose (#3145): /api/watcher/* is served by the arra-watcher plugin, see tests/plugins/watcher-moved.test.ts.
 const REQUIRED_SEGMENTS = [
-  'ask', 'auth', 'canvas', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
-  'docs', 'export', 'feed', 'file', 'fleet-log', 'gateway', 'graph', 'handoff', 'health',
-  'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
-  'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research', 'schedule',
+  'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
+  'docs', 'file', 'gateway', 'graph', 'handoff', 'health',
+  'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'menu',
+  'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research',
   'search', 'send', 'session', 'sessions', 'settings', 'similar', 'stats', 'supersede',
-  'tenants', 'thread', 'threads', 'traces', 'v1', 'vault', 'vector', 'verify', 'watcher',
+  'tenants', 'traces', 'v1', 'vault', 'vector', 'verify',
 ] as const;
 
 function apiSegments(): Set<string> {

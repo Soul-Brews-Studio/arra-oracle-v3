@@ -30,7 +30,7 @@ Users, agents, Studio, maw-js, MCP clients
         Core services and storage
         ├─ src/tools/       MCP-ready handlers and REST mapping
         ├─ src/vector/      vector adapters, config, provider detection
-        ├─ src/indexer/     document parsing, scan/reindex, daemon jobs
+        ├─ src/indexer/     document parsing, scan/reindex, the job queue (the worker is the indexer-daemon plugin)
         ├─ src/gateway/     vector/gateway status and proxy guardrails
         ├─ src/middleware/  versioning, auth, tenant, limits, errors
         └─ SQLite + FTS5 + optional vector stores + vault markdown
@@ -59,9 +59,9 @@ Users, agents, Studio, maw-js, MCP clients
 | Health/status | `routes/health`, `routes/metrics`, `gateway` | `/api/health`, `/api/health/deep`, `/api/stats`, `/api/metrics`, `/api/gateway/*` |
 | Search/knowledge | `routes/search`, `routes/learn`, `routes/knowledge` | `/api/search`, `/api/list`, `/api/read`, `/api/learn*`, `/api/handoff`, `/api/inbox` |
 | Vector/indexer | `routes/vector`, `routes/indexer` | `/api/vector/*`, `/api/vector-db*`, `/api/similar`, `/api/compare`, `/api/map*`, `/api/indexer/*` |
-| Studio/admin | `routes/menu`, `routes/plugins`, `routes/canvas`, `routes/settings` | `/api/menu*`, `/api/plugins*`, `/api/canvas/*`, `/api/settings/*` |
-| Collaboration | `routes/forum`, `routes/traces`, `routes/schedule`, `routes/supersede` | `/api/thread*`, `/api/threads`, `/api/traces*`, `/api/schedule*`, `/api/supersede*` |
-| Import/export | `routes/export`, `routes/vault`, `routes/files` | `/api/export*`, `/api/vault/sync`, `/api/doc*`, `/api/file`, `/api/context`, `/api/graph` |
+| Studio/admin | `routes/menu`, `routes/plugins`, `routes/settings` | `/api/menu*`, `/api/plugins*`, `/api/settings/*` |
+| Collaboration | `routes/traces`, `routes/supersede` (the forum is the `arra-forum` plugin) | `/api/traces*`, `/api/supersede*` (`/api/schedule*` is the `schedule` plugin) |
+| Import/export | `routes/vault`, `routes/files`; the export routes are the plugin `arra-export` (`maw plugin install Soul-Brews-Studio/arra-export`) | `/api/export*` (plugin), `/api/vault/sync`, `/api/doc*`, `/api/file`, `/api/context`, `/api/graph` |
 | MCP catalogue | `routes/mcp`, `src/tools/mcp-rest-map.ts` | `/api/mcp/tools` plus MCP stdio tools |
 
 ## MCP and HTTP coupling

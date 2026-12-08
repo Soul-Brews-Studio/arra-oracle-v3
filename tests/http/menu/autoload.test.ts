@@ -73,7 +73,7 @@ describe('loadMenuItemsFromDir', () => {
     const items = await loadMenuItemsFromDir(missing);
 
     expect(items.length).toBeGreaterThan(0);
-    expect(items.some((i) => i.path === '/canvas')).toBe(true);
+    expect(items.some((i) => i.path === '/status')).toBe(true);
   });
 
   test('ignores non-.ts / non-.json files', async () => {

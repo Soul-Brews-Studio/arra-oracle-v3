@@ -9,12 +9,10 @@ import { menuVisibleWhere } from '@/menu/tenant.ts';
 export const API_TO_STUDIO: ReadonlyArray<readonly [string, string]> = [
   ['/api/supersede', '/superseded'],
   ['/api/search', '/search'],
-  ['/api/list', '/feed'],
   ['/api/reflect', '/playground'],
   ['/api/threads', '/'],
   ['/api/learn', '/learn'],
   ['/api/traces', '/traces'],
-  ['/api/schedule', '/schedule'],
   ['/api/plugins', '/plugins'],
   ['/api/graph', '/map'],
   ['/api/map3d', '/map'],

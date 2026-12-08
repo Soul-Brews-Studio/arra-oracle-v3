@@ -78,8 +78,8 @@ Updated 2026-04-19. These override anything below that conflicts.
   full path. Run `bun scripts/gen-routes.ts` to rewrite the folder's `routes.gen.ts` (its route table, `default`
   app, `createRoutes(options)`); never list routes by hand. `--table` prints every route. A stale list, two routes
   in one file, or one route declared twice fails `tests/build/routes-generated.test.ts`. A folder-wide hook stays
-  in a small `index.ts` around `routes.gen.ts`, with no route list (arra, hub, settings, feed, vault). New folder:
-  mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/forum/` is the
+  in a small `index.ts` around `routes.gen.ts`, with no route list (arra, hub, settings, vault). New folder:
+  mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/concepts/` is the
   simplest reference.
 
 ### Path aliases
@@ -88,7 +88,7 @@ Updated 2026-04-19. These override anything below that conflicts.
   New code uses the alias; a moved file then changes one line, not every `../` above it. Runtime `new URL(..., import.meta.url)`
   paths cannot use aliases.
 - Root layout (2026-12-08): deploy configs in `deploy/docker` and `deploy/pm2`, Python services in `services/`, the maw
-  plugins and export app in `tools/`, specs in `docs/specs`. `vercel.json`, `wrangler.jsonc`, `Dockerfile`, `patches/`
+  plugins and export app in `tools/`, specs in `docs/specs`. `vercel.json`, `wrangler.jsonc` and `Dockerfile`
   stay at the root because their tools read it.
 
 ### Runtime

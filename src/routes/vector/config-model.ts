@@ -4,15 +4,8 @@ import { LOCAL_VECTOR_ENGINES, activeVectorEngine, type VectorServerConfig } fro
 import { resolveVectorBackend } from '@/vector/backend-resolution.ts';
 import { inspectCollection, vectorConfigState } from './config-api-utils.ts';
 
-const adapterSchema = t.Union([
-  t.Literal('chroma'),
-  t.Literal('sqlite-vec'),
-  t.Literal('lancedb'),
-  t.Literal('qdrant'),
-  t.Literal('cloudflare-vectorize'),
-  t.Literal('proxy'),
-  t.Literal('turbovec'),
-]);
+/** Any string: whether it names an engine is answered per request (`isKnownVectorEngine`: built-ins and the plugins registered now), 400 from the handler. */
+const adapterSchema = t.String({ minLength: 1 });
 
 export const updateSchema = t.Object({
   adapter: t.Optional(adapterSchema),
@@ -50,7 +43,7 @@ export const configPatchSchema = t.Object({
   port: t.Optional(t.Number()),
   collections: t.Optional(t.Record(t.String(), t.Unknown())),
   dataPath: t.Optional(t.String()),
-  engine: t.Optional(t.Union([t.Literal('lancedb'), t.Literal('qdrant'), t.Literal('sqlite-vec')])),
+  engine: t.Optional(t.Union([t.Literal('lancedb'), t.Literal('sqlite-vec')])),
   embedder: t.Optional(t.Any()),
   embeddingEndpoint: t.Optional(t.String()),
   enabled: t.Optional(t.Boolean()),

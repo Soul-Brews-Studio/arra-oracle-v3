@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { mcpTools } from '@/tools/mcp-manifest.ts';
 import { mcpRestMap, mcpRestMapByName, remoteableMcpRestMap } from '@/tools/mcp-rest-map.ts';
+import { movedTool } from '@/catalog/moved.ts';
 
 describe('pure MCP REST map', () => {
   test('has no imports and stays free of Bun-only tool/db/vector dependencies', () => {
@@ -13,12 +14,15 @@ describe('pure MCP REST map', () => {
     expect(source).not.toContain('@lancedb');
   });
 
-  test('covers every core MCP tool name exactly once', () => {
+  test('covers every core MCP tool name exactly once; any extra entry is a tool that moved to a plugin', () => {
     const manifestNames = mcpTools.map((tool) => tool.name).sort();
     const restNames = mcpRestMap.map((entry) => entry.name).sort();
 
     expect(new Set(restNames).size).toBe(restNames.length);
-    expect(restNames).toEqual(manifestNames);
+    // The Cloudflare worker (workers/mcp) imports this map, so a moved tool may keep its entry (#3142).
+    const extra = restNames.filter((name) => !manifestNames.includes(name));
+    expect(extra.filter((name) => movedTool(name) === null)).toEqual([]);
+    expect(restNames.filter((name) => !extra.includes(name))).toEqual(manifestNames);
   });
 
   test('marks remoteable tools with concrete REST request metadata', () => {

@@ -1,5 +1,7 @@
 import { closeCachedVectorStores } from '@/vector/factory.ts';
 import type { VectorDBType } from '@/vector/types.ts';
+import { isKnownVectorEngine, knownVectorEngineNames } from '@/vector/engine-known.ts';
+import { MOVED_VECTOR_ENGINES } from '@/vector/engine-moved.ts';
 import {
   activeConfig,
   atomicWriteVectorConfig,
@@ -10,7 +12,6 @@ import {
   withoutCollection,
 } from '@/routes/vector/config-api-utils.ts';
 
-const ADAPTERS = new Set(['lancedb', 'qdrant', 'chroma', 'sqlite-vec', 'cloudflare-vectorize', 'proxy', 'turbovec']);
 const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'endpoint', 'model', 'primary', 'provider', 'service']);
 type Field = 'adapter' | 'collection' | 'embedder' | 'enabled' | 'endpoint' | 'model' | 'primary' | 'provider' | 'service';
 type Writer = (message: string) => void;
@@ -52,7 +53,8 @@ function parseValue(field: Field, value: string): unknown {
   if (field === 'embedder') return JSON.parse(trimmed) as unknown;
   if (field === 'adapter') {
     const normalized = trimmed === 'cloudflare' ? 'cloudflare-vectorize' : trimmed;
-    if (!ADAPTERS.has(normalized)) throw new Error(`adapter must be one of ${[...ADAPTERS].join(', ')}`);
+    // this process loads no plugins, so a name that moved to one is accepted: the server answers for it when it is used
+    if (!isKnownVectorEngine(normalized) && !Object.hasOwn(MOVED_VECTOR_ENGINES, normalized)) throw new Error(`adapter must be one of ${knownVectorEngineNames().join(', ')}`);
     return normalized;
   }
   return trimmed;
@@ -127,8 +129,8 @@ async function switchBackend(args: string[], jsonOut: boolean, out: Writer): Pro
   const requested = args[1];
   if (!requested) throw new Error('switch requires <adapter>');
   const adapter = parseValue('adapter', requested) as VectorDBType;
-  if (!['lancedb', 'qdrant', 'chroma', 'sqlite-vec'].includes(adapter)) {
-    throw new Error('switch adapter must be lancedb, qdrant, chroma, or sqlite-vec');
+  if (!['lancedb', 'sqlite-vec'].includes(adapter) && !Object.hasOwn(MOVED_VECTOR_ENGINES, adapter)) {
+    throw new Error('switch adapter must be lancedb, sqlite-vec, or an engine plugin (qdrant, chroma, cloudflare-vectorize, turbovec)');
   }
   const enabledIndex = args.indexOf('--enabled');
   const enabledValue = args[enabledIndex + 1];

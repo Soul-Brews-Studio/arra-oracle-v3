@@ -31,8 +31,10 @@ function uniqueDirs(dirs: string[]): string[] {
 
 function isPluginManifest(filename: string | Buffer | null): boolean {
   if (filename === null) return true;
-  const text = typeof filename === 'string' ? filename : filename.toString();
-  return text.replaceAll('\\', '/').split('/').at(-1) === 'plugin.json';
+  const parts = (typeof filename === 'string' ? filename : filename.toString()).replaceAll('\\', '/').split('/');
+  // A folder moved in or out (mv, git clone into .installing-* then rename, the installer's .removed) is reported as
+  // the folder's own name, with no plugin.json event after it (#3154): a top-level name counts as a manifest change.
+  return parts.at(-1) === 'plugin.json' || (parts.length === 1 && !parts[0].startsWith('.'));
 }
 
 function warn(options: PluginManifestWatcherOptions, message: string): void {
@@ -49,7 +51,7 @@ export function watchPluginManifests(options: PluginManifestWatcherOptions): Plu
   let reloadChain: Promise<void> = Promise.resolve();
 
   const runReload = async (): Promise<UnifiedRuntime> => {
-    const runtime = await loader({ dirs, timeoutMs: options.timeoutMs, warn: options.warn, onEmbedders: options.onEmbedders, db: options.db });
+    const runtime = await loader({ dirs, timeoutMs: options.timeoutMs, warn: options.warn, onEmbedders: options.onEmbedders, onVectorEngines: options.onVectorEngines, db: options.db, dbUnavailable: options.dbUnavailable });
     await options.onReload(runtime);
     return runtime;
   };

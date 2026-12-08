@@ -3,20 +3,17 @@ import { ALWAYS_ON_TOOLS } from '../config/tool-groups.ts';
 import { GUIDE_TOOL_NAME, guideToolDefinition, guideToolResponse } from '../mcp/guide.ts';
 import type { ToolContext, ToolResponse } from './types.ts';
 import { recapToolDef, handleRecap } from './recap.ts';
-import { askToolDef, handleAsk } from './ask.ts';
 import { chainSearchToolDef, handleChainSearch } from './chain-search.ts';
 import { searchToolDef, handleSearch } from './search.ts';
 import { readToolDef, handleRead } from './read.ts';
 import { learnToolDef, handleLearn } from './learn.ts';
+import { announceLearned } from '../plugins/sdk/documents.ts';
 import { listToolDef, handleList } from './list.ts';
 import { statsToolDef, handleStats } from './stats.ts';
 import { conceptsToolDef, handleConcepts } from './concepts.ts';
 import { supersedeToolDef, handleSupersede } from './supersede.ts';
 import { handoffToolDef, handleHandoff } from './handoff.ts';
 import { inboxToolDef, handleInbox } from './inbox.ts';
-import { sessionListToolDef, sessionGetToolDef, sessionSearchToolDef, handleSessionList, handleSessionGet, handleSessionSearch } from './sessions.ts';
-import { sessionSummarizeToolDef, handleSessionSummarize } from './session-summary.ts';
-import { forumToolDefs, handleThread, handleThreads, handleThreadRead, handleThreadUpdate } from './forum.ts';
 import { traceToolDefs, handleTrace, handleTraceList, handleTraceGet, handleTraceLink, handleTraceUnlink, handleTraceChain } from './trace.ts';
 import {
   oracleProfileToolDef,
@@ -56,18 +53,21 @@ function noCtxTool<I>(def: ToolDef, group: string, readOnly: boolean, handlerId:
   return { ...def, group, readOnly, enabledByDefault: true, handlerId, handler: (input) => fn(input as I) };
 }
 
-const forumHandlers: Array<(input: unknown) => Promise<ToolResponse>> = [handleThread, handleThreads, handleThreadRead, handleThreadUpdate] as Array<(input: unknown) => Promise<ToolResponse>>;
+/** `noCtxTool` copies a def's fields once; a def with getters (the engines a plugin registers) keeps them live here. */
+function liveTool(tool: RuntimeMcpToolManifest, def: ToolDef): RuntimeMcpToolManifest {
+  return Object.defineProperties(tool, { description: { get: () => def.description, enumerable: true }, inputSchema: { get: () => def.inputSchema, enumerable: true } });
+}
+
 const traceHandlers: Array<(input: unknown) => Promise<ToolResponse>> = [handleTrace, handleTraceList, handleTraceGet, handleTraceLink, handleTraceUnlink, handleTraceChain] as Array<(input: unknown) => Promise<ToolResponse>>;
 const traceReadOnly = [false, true, true, false, false, true];
 
 export const mcpTools: RuntimeMcpToolManifest[] = [
   { ...guideToolDefinition(), group: 'guide', readOnly: true, enabledByDefault: true, handlerId: 'guide', handler: (_input, runtime) => guideToolResponse(runtime.version) },
   ctxTool(recapToolDef, 'oracle', true, 'handleRecap', handleRecap),
-  noCtxTool(askToolDef, 'search', true, 'handleAsk', handleAsk),
   ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch),
   ctxTool(chainSearchToolDef, 'search', false, 'handleChainSearch', handleChainSearch),
   ctxTool(readToolDef, 'search', true, 'handleRead', handleRead),
-  ctxTool(learnToolDef, 'knowledge', false, 'handleLearn', handleLearn),
+  ctxTool(learnToolDef, 'knowledge', false, 'handleLearn', async (ctx, input: { pattern?: string; source?: string; project?: string }) => { const response = await handleLearn(ctx, input as never); announceLearned(response, input ?? {}); return response; }), // announces core:document-learned (#3133)
   ctxTool(listToolDef, 'search', true, 'handleList', handleList),
   ctxTool(statsToolDef, 'knowledge', true, 'handleStats', handleStats),
   ctxTool(conceptsToolDef, 'search', true, 'handleConcepts', handleConcepts),
@@ -79,7 +79,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(menuToolDef, 'knowledge', true, 'handleMenu', handleMenu),
   noCtxTool(menuSetToolDef, 'knowledge', false, 'handleMenuSet', handleMenuSet),
   noCtxTool(vectorConfigToolDef, 'knowledge', true, 'handleVectorConfig', handleVectorConfig),
-  noCtxTool(vectorSetToolDef, 'knowledge', false, 'handleVectorSet', handleVectorSet),
+  liveTool(noCtxTool(vectorSetToolDef, 'knowledge', false, 'handleVectorSet', handleVectorSet), vectorSetToolDef), // its engine list is read per tools/list
   noCtxTool(vectorTestToolDef, 'knowledge', true, 'handleVectorTest', handleVectorTest),
   noCtxTool(pluginsToolDef, 'knowledge', true, 'handlePlugins', handlePlugins),
   noCtxTool(pluginSetToolDef, 'knowledge', false, 'handlePluginSet', handlePluginSet),
@@ -89,14 +89,6 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(toolsToolDef, 'knowledge', false, 'handleTools', handleTools),
   ctxTool(handoffToolDef, 'session', false, 'handleHandoff', handleHandoff),
   ctxTool(inboxToolDef, 'session', true, 'handleInbox', handleInbox),
-  // Reading the session corpus (#3017) and writing a summary back (#3018) shipped as exports
-  // without ever being listed here, so ListTools never advertised them and CallTool could not
-  // dispatch them — the one thing #3018 existed to provide.
-  ctxTool(sessionListToolDef, 'session', true, 'handleSessionList', handleSessionList),
-  ctxTool(sessionGetToolDef, 'session', true, 'handleSessionGet', handleSessionGet),
-  ctxTool(sessionSearchToolDef, 'session', true, 'handleSessionSearch', handleSessionSearch),
-  ctxTool(sessionSummarizeToolDef, 'session', false, 'handleSessionSummarize', handleSessionSummarize),
-  ...forumToolDefs.map((def, index) => noCtxTool(def, 'forum', index !== 0 && index !== 3, forumHandlers[index].name, forumHandlers[index])),
   noCtxTool(oracleProfileToolDef, 'oracle', true, 'handleOracleProfile', handleOracleProfile),
   ...traceToolDefs.map((def, index) => noCtxTool(def, index === 0 ? 'trace' : 'dig', traceReadOnly[index], traceHandlers[index].name, traceHandlers[index])),
   noCtxTool(oracleTraceDistillToolDef, 'trace', false, 'handleOracleTraceDistill', handleOracleTraceDistill),

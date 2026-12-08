@@ -212,25 +212,6 @@ describe("HTTP API Integration", () => {
   });
 
   // ===================
-  // Threads
-  // ===================
-  describe("Threads", () => {
-    test("GET /api/threads returns thread list", async () => {
-      const res = await fetch(`${baseUrl}/api/threads`);
-      expect(res.ok).toBe(true);
-      const data = await res.json();
-      expect(Array.isArray(data.threads)).toBe(true);
-    });
-
-    test("GET /api/threads with status filter", async () => {
-      const res = await fetch(`${baseUrl}/api/threads?status=active`);
-      expect(res.ok).toBe(true);
-      const data = await res.json();
-      expect(Array.isArray(data.threads)).toBe(true);
-    });
-  });
-
-  // ===================
   // Error Handling
   // ===================
   describe("Error Handling", () => {

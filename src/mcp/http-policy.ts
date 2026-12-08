@@ -21,6 +21,7 @@ export function emptyHttpPluginRuntime(): UnifiedRuntime {
     cliSubcommands: [],
     servers: [],
     embedders: [],
+    vectorEngines: [],
     callMcpTool: async () => { throw new Error('Plugin MCP tools are not exposed over Streamable HTTP'); },
     pluginStatuses: () => [],
     pluginRegistry: () => [],

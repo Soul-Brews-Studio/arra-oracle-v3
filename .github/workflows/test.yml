@@ -83,10 +83,10 @@ jobs:
             tests/build/ tests/docs/ frontend/src/ frontend/shared-ui/ tests/mcp/ tests/vector/ \
             tests/plugins/ tests/storage/ tests/workers/ tests/tools/ \
             tests/config/ tests/process-manager/ tests/lifecycle/ \
-            tests/export/ tests/services/ tests/knowledge/ tests/forum/ tests/eval/ \
+            tests/export/ tests/knowledge/ tests/eval/ \
             tests/bin/ tests/canvas/ tests/db/ tests/indexer/ tests/lib/ tests/oracles/ \
             tests/runtime/ tests/search/ tests/server/ tests/util/ tests/vault/ \
-            tests/http/menu/ tests/http/plugins/ tests/http/memory/ tests/http/health/ \
+            tests/http/menu/ tests/http/plugins/ tests/http/health/ \
             tests/http/tenant/ tests/http/export/ tests/http/search/
           do
             echo "::group::${group}"

@@ -22,8 +22,6 @@ export type {
 // Recap
 export { recapToolDef, handleRecap } from './recap.ts';
 
-// Ask
-export { askToolDef, handleAsk } from './ask.ts';
 
 // Search (+ pure helpers)
 export {
@@ -70,21 +68,6 @@ export { inboxToolDef, handleInbox } from './inbox.ts';
 // Read
 export { readToolDef, handleRead } from './read.ts';
 
-// Forum
-export type {
-  OracleThreadInput,
-  OracleThreadsInput,
-  OracleThreadReadInput,
-  OracleThreadUpdateInput,
-} from './forum.ts';
-export {
-  forumToolDefs,
-  handleThread,
-  handleThreads,
-  handleThreadRead,
-  handleThreadUpdate,
-} from './forum.ts';
-
 // Trace
 export {
   traceToolDefs,
@@ -99,18 +82,12 @@ export {
 // Standalone tools (closes #972 — handlers existed in-source but weren't wired
 // into the MCP dispatch. Same handlers ALSO power HTTP routes /api/reflect,
 // /api/verify, so they're battle-tested by HTTP consumers).
-//
-// NOTE: schedule_add / schedule_list are NOT wired as MCP tools per maintainer
-// direction — they remain HTTP-only at /api/schedule/*. Their exports stay in
-// place for the HTTP route consumers (src/routes/schedule/*.ts).
 export type {
   OracleReflectInput,
   OracleVerifyInput,
 } from './types.ts';
 export { reflectToolDef, handleReflect } from './reflect.ts';
 export { verifyToolDef, handleVerify } from './verify.ts';
-export { sessionListToolDef, sessionGetToolDef, sessionSearchToolDef, handleSessionList, handleSessionGet, handleSessionSearch } from './sessions.ts';
-export { sessionSummarizeToolDef, handleSessionSummarize } from './session-summary.ts';
 
 // MCP-IN bridge tools: consume tools from external stdio MCP servers.
 export type { OracleMcpServerInput, OracleMcpCallInput } from './mcp-in.ts';

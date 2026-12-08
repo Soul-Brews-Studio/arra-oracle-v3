@@ -64,7 +64,7 @@ is additive, so an allow-list only becomes exclusive once its complement is in
 ```json
 {
   "enabled_tools": ["oracle_search", "oracle_read", "oracle_list", "oracle_stats"],
-  "disabled_tools": ["oracle_learn", "oracle_thread", "oracle_trace"]
+  "disabled_tools": ["oracle_learn", "oracle_verify", "oracle_trace"]
 }
 ```
 
@@ -77,7 +77,7 @@ are applied on top of whichever config file wins:
 ```bash
 ORACLE_ENABLED_TOOLS=oracle_search,oracle_read,oracle_list,oracle_stats bun src/index.ts
 # or hide only a few:
-ORACLE_DISABLED_TOOLS=oracle_trace,oracle_thread bun src/index.ts
+ORACLE_DISABLED_TOOLS=oracle_trace,oracle_verify bun src/index.ts
 ```
 
 ### HTTP API and web toggle UI
@@ -172,7 +172,7 @@ curl -X PATCH http://localhost:47778/api/vector/config \
   -d '{"engine":"lancedb"}'
 ```
 
-Supported local engines are exposed by the response and currently include `lancedb`, `sqlite-vec`, and `qdrant`. Embedding model collections live in `vector-server.json` under `ORACLE_DATA_DIR` once you save config.
+Supported local engines are exposed by the response and currently include `lancedb` and `sqlite-vec`. Qdrant, Chroma, Cloudflare Vectorize and TurboVec are engine plugins (`arra-vector-qdrant`, `arra-vector-chroma`, `arra-vector-cloudflare`, `arra-vector-turbovec`): install one, then set a collection's `adapter` to its name. Embedding model collections live in `vector-server.json` under `ORACLE_DATA_DIR` once you save config.
 
 Build vectors from the FTS-indexed rows:
 

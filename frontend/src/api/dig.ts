@@ -1,10 +1,10 @@
-// Oracle Dig client (#3110). The oracle-dig plugin declares GET/POST /api/plugins/oracle-dig
-// (src/plugins/oracle-dig/plugin.json). On the running server that path is shadowed by the local
-// route GET /api/plugins/:name (wasm bytes, src/routes/plugins/get-by-name.ts): runtime plugin
-// routes only answer when no local route matches (src/plugins/runtime-routes.ts). So a findings
-// list is only trusted when the body actually carries `findings`.
+// Oracle Dig client (#3110). The oracle-dig plugin (repo Soul-Brews-Studio/arra-oracle-dig, installed like any plugin)
+// declares GET/POST /api/plugins/oracle-dig. A plugin's fixed path beats the server route GET /api/plugins/:name
+// (wasm bytes, src/routes/plugins/get-by-name.ts): src/plugins/runtime-routes.ts lets a fixed path win and
+// tests/plugins/runtime-route-precedence.test.ts pins it. The list is still only trusted when the body carries
+// `findings`: with the plugin not installed, that path answers from the :name route instead.
 import { API_BASE } from './oracle';
-import { readApiJson, unwrapEnvelope } from './forum';
+import { readApiJson, unwrapEnvelope } from './envelope';
 
 export const DIG_FINDINGS_ENDPOINT = '/api/plugins/oracle-dig';
 export const DIG_TOGGLE_ENDPOINT = '/api/plugins/oracle-dig/toggle';
@@ -91,7 +91,7 @@ export async function fetchDigFindings(query: DigListQuery = {}): Promise<DigLis
   const response = await fetch(`${API_BASE}${path}`, { headers: { accept: 'application/json' } });
   const body = await readApiJson<unknown>(response, `/api${path}`);
   const parsed = parseDigList(body);
-  if (!parsed) throw new Error(`${DIG_FINDINGS_ENDPOINT} did not return findings — the oracle-dig plugin is not loaded by this server.`);
+  if (!parsed) throw new Error(`${DIG_FINDINGS_ENDPOINT} did not return findings — the oracle-dig plugin is not loaded by this server (install it: maw plugin install Soul-Brews-Studio/arra-oracle-dig).`);
   return parsed;
 }
 

@@ -1,0 +1,110 @@
+{
+  "name": "host-probe",
+  "version": "1.0.0",
+  "entry": "./index.ts",
+  "sdk": "^0.2.2",
+  "description": "Fixture for #3133: every handler receives ctx.host.",
+  "config": {
+    "greeting": "hello",
+    "limit": 3
+  },
+  "host": {
+    "needs": [
+      "db",
+      "tenant",
+      "events",
+      "settings",
+      "documents.search",
+      "documents.get",
+      "documents.list",
+      "documents.bumpUsage",
+      "vector",
+      "entities",
+      "audit",
+      "llm",
+      "indexing"
+    ],
+    "write": []
+  },
+  "apiRoutes": [
+    {
+      "path": "/api/plugins/host-probe/probe",
+      "methods": [
+        "GET"
+      ],
+      "handler": "probe"
+    },
+    {
+      "path": "/api/plugins/host-probe/sleep",
+      "methods": [
+        "GET"
+      ],
+      "handler": "sleep",
+      "timeoutMs": 30000
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "host_probe",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "probe"
+    },
+    {
+      "name": "host_probe_write",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "writeCore"
+    },
+    {
+      "name": "host_probe_sleep",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "sleep",
+      "timeoutMs": 30000
+    },
+    {
+      "name": "host_probe_config_twice",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "configTwice"
+    },
+    {
+      "name": "host_probe_tenant",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "whoseTenant"
+    },
+    {
+      "name": "host_probe_ports",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "ports"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "greeting": {
+        "type": "string",
+        "default": "hello"
+      },
+      "limit": {
+        "type": "number",
+        "default": 3
+      }
+    }
+  }
+}

@@ -88,6 +88,14 @@ Design and rules: `docs/design/plugin-db.md`.
    Core's old migrations are never edited.
 6. Core's journal (`__drizzle_migrations`) is never touched by a plugin. Ledger: `__plugin_<name>_migrations`.
    Owner of each table: `plugin_tables` (core migration 0049).
+7. Worked examples: forum (`arra-forum`) and fleet-log (`Soul-Brews-Studio/arra-fleet-log`, #3147). The second one shows
+   the whole removal order: re-record the golden answers from core, adopt the tables in the plugin, then in ONE core
+   change delete the routes and drop the schema exports AND the names from `drizzle.config.ts` `tablesFilter` (a name left
+   in `tablesFilter` with no schema entry makes `bun db:push` propose `DROP TABLE`). Core's `0041_fleet_log.sql` and its
+   journal entry stay; the plugin's `0000_adopt.sql` repeats the DDL with `IF NOT EXISTS`.
+   `arra-export` (#3146) is the exception: `export_jobs` keeps its drizzle schema (`src/db/export-schema.ts`) and its `tablesFilter`
+   name in core, because `introspectDrizzleTables` (the CLI backup, `tools/export-app`, and the plugin's table list) reads every
+   drizzle table; only the routes, page and tests left. Nothing for `bun db:push` to propose.
 
 `bun db:generate` note: `meta/` holds snapshots only up to 0030, so a plain `bun db:generate` today emits a
 124-line diff that recreates the schema (checked 2026-12-08, #3132). Do not treat "empty diff" as a gate until a

@@ -70,8 +70,6 @@ describe('config env validation', () => {
   });
 
   test('requires connection settings for remote vector backends', () => {
-    expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_VECTOR_DB: 'qdrant' }, emitOptionalWarnings: false }))
-      .toThrow(/Qdrant vector DB requires QDRANT_URL/);
     expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_VECTOR_DB: 'proxy' }, emitOptionalWarnings: false }))
       .toThrow(/Proxy vector DB requires ORACLE_PROXY_VECTOR_URL/);
   });
@@ -81,7 +79,7 @@ describe('config env validation', () => {
       .toThrow(/Remote embedder requires ORACLE_EMBEDDER_URL or ORACLE_REMOTE_EMBEDDING_URL/);
     expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_EMBEDDER: 'openai' }, emitOptionalWarnings: false }))
       .toThrow(/OpenAI embedder requires OPENAI_API_KEY/);
-    expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_VECTOR_DB: 'cloudflare-vectorize' }, emitOptionalWarnings: false }))
+    expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_EMBEDDER: 'cloudflare-ai' }, emitOptionalWarnings: false }))
       .toThrow(/Cloudflare vector\/AI config requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN/);
   });
 

@@ -3,13 +3,12 @@ import { warnDeprecatedAliasOnce, warnOnce } from './tool-alias-warn.ts';
 import { resolveToolName } from '../mcp/aliases.ts';
 
 export const TOOL_GROUPS = {
-  search: ['oracle_search', 'oracle_search_chain', 'oracle_read', 'oracle_list', 'oracle_concepts', 'oracle_ask'],
+  search: ['oracle_search', 'oracle_search_chain', 'oracle_read', 'oracle_list', 'oracle_concepts'],
   knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note', 'oracle_status', 'oracle_vault', 'oracle_hub', 'oracle_menu', 'oracle_menu_set', 'oracle_vector_config', 'oracle_vector_set', 'oracle_vector_test', 'oracle_plugins', 'oracle_plugin_set', 'oracle_plugin_install', 'oracle_plugin_uninstall', 'oracle_plugin_index', 'oracle_tools'],
-  // The oracle_session_* tools appear here as well as in mcp-manifest.ts: every built-in must be
-  // disableable by config (tests/mcp/tool-registry-invariant.test.ts) — a tool an operator cannot
-  // turn off is one they cannot govern.
+  // oracle_session_* are tools of the `sessions` plugin (#3142), not of mcp-manifest.ts: their names stay in this group so an operator's
+  // enabled_tools / disabled_tools naming them still applies (the plugin declares group `session`). Every BUILT-IN must be
+  // disableable by config (tests/mcp/tool-registry-invariant.test.ts), and a tool an operator cannot turn off is one they cannot govern.
   session: ['oracle_handoff', 'oracle_inbox', 'oracle_session_list', 'oracle_session_get', 'oracle_session_search', 'oracle_session_summarize'],
-  forum: ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update'],
   oracle: ['oracle_profile', 'oracle_recap'],
   trace: ['oracle_trace', 'oracle_trace_list', 'oracle_trace_get', 'oracle_trace_link', 'oracle_trace_unlink', 'oracle_trace_chain', 'oracle_trace_distill'],
   standalone: ['oracle_reflect', 'oracle_verify'],
@@ -40,7 +39,6 @@ export const TOOL_PLUGINS: Record<string, ToolPlugin> = {
   knowledge: { name: 'knowledge', tier: 'core', weight: 20, tools: TOOL_GROUPS.knowledge },
   oracle: { name: 'oracle', tier: 'standard', weight: 25, tools: TOOL_GROUPS.oracle },
   session: { name: 'session', tier: 'standard', weight: 30, tools: TOOL_GROUPS.session },
-  forum: { name: 'forum', tier: 'standard', weight: 40, tools: TOOL_GROUPS.forum },
   trace: { name: 'trace', tier: 'standard', weight: 50, tools: ['oracle_trace', 'oracle_trace_distill'] },
   dig: {
     name: 'dig', tier: 'standard', weight: 60,
@@ -60,7 +58,6 @@ const DEFAULT_CONFIG: ToolGroupConfig = {
   search: true,
   knowledge: true,
   session: true,
-  forum: true,
   oracle: true,
   trace: true,
   standalone: true,

@@ -1,9 +1,8 @@
 import { afterAll, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { inArray } from 'drizzle-orm';
-import { db, forumMessages, forumThreads, oracleDocuments, sqlite } from '@/db/index.ts';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
-import forumApi from '@/routes/forum/routes.gen.ts';
 import searchRoutes from '@/routes/search/routes.gen.ts';
 import vectorDocumentsRoute from '@/routes/vector/documents.ts';
 import mapRoute from '@/routes/vector/map.ts';
@@ -13,7 +12,6 @@ const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;
 const tenantB = `tenant-b-${stamp}`;
 const docIds = [`tenant-http-a-${stamp}`, `tenant-http-b-${stamp}`];
-const threadIds: number[] = [];
 
 function tenantRequest(app: Elysia, tenantId: string, path: string, init: RequestInit = {}) {
   return createTenantFetch((request) => app.handle(request))(new Request(`http://local${path}`, {
@@ -76,10 +74,6 @@ insertSearchDoc(docIds[1], tenantB, `beta-only-${stamp} shared-tenant-term`);
 afterAll(() => {
   db.delete(oracleDocuments).where(inArray(oracleDocuments.id, docIds)).run();
   for (const id of docIds) sqlite.prepare('DELETE FROM oracle_fts WHERE id = ?').run(id);
-  if (threadIds.length) {
-    db.delete(forumMessages).where(inArray(forumMessages.threadId, threadIds)).run();
-    db.delete(forumThreads).where(inArray(forumThreads.id, threadIds)).run();
-  }
 });
 
 test('GET /api/vector/documents hides tenant B vector documents from tenant A', async () => {
@@ -111,23 +105,4 @@ test('GET /api/map hides tenant B document nodes from tenant A', async () => {
   expect(body.total).toBe(1);
   expect(body.documents.map((item) => item.id)).toContain(docIds[0]);
   expect(body.documents.map((item) => item.id)).not.toContain(docIds[1]);
-});
-
-test('forum thread HTTP endpoints hide tenant A thread from tenant B', async () => {
-  const created = await tenantRequest(forumApi, tenantA, '/api/thread', {
-    method: 'POST',
-    body: JSON.stringify({ title: `tenant thread ${stamp}`, message: `hello ${stamp}` }),
-  });
-  const createdBody = await created.json() as { thread_id: number };
-  threadIds.push(createdBody.thread_id);
-
-  const denied = await tenantRequest(forumApi, tenantB, `/api/thread/${createdBody.thread_id}`);
-  const listed = await tenantRequest(forumApi, tenantB, '/api/threads?limit=20');
-  const allowed = await tenantRequest(forumApi, tenantA, `/api/thread/${createdBody.thread_id}`);
-  const listedBody = await listed.json() as { threads: Array<{ id: number }> };
-
-  expect(created.status).toBe(200);
-  expect(denied.status).toBe(404);
-  expect(allowed.status).toBe(200);
-  expect(listedBody.threads.map((thread) => thread.id)).not.toContain(createdBody.thread_id);
 });

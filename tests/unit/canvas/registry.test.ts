@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { canvasPluginDataPath } from '@/canvas/index.ts';
+import { canvasPluginDataPath } from '@/canvas/urls.ts';
 import { findCanvasPlugin, listCanvasPlugins } from '@/canvas/plugins.ts';
 import { parseCanvasKind } from '@/canvas/registry.ts';
 

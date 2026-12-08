@@ -7,14 +7,8 @@ import {
   resolveCollection,
 } from './config-api-utils.ts';
 
-const adapterSchema = t.Union([
-  t.Literal('chroma'),
-  t.Literal('sqlite-vec'),
-  t.Literal('lancedb'),
-  t.Literal('qdrant'),
-  t.Literal('cloudflare-vectorize'),
-  t.Literal('proxy'),
-]);
+/** Any string: whether it names an engine is checked by `normalizedCreate` (`isKnownVectorEngine`), 400 from the handler. */
+const adapterSchema = t.String({ minLength: 1 });
 
 export const collectionCreateSchema = t.Object({
   name: t.String({ minLength: 1 }),

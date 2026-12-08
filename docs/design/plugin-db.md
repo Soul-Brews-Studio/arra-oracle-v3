@@ -32,10 +32,15 @@ and never drops anything. Code: `src/plugins/plugin-db.ts` (runner), `plugin-db-
   is `degraded`, its routes and tools answer 503 `{ ok: false, error: "plugin db not migrated" }`, its `init` does
   not run, and core keeps booting.
 
-## Adoption (forum is the model)
+## Adoption (forum is the model; fleet-log is the second)
 
 `0000_adopt.sql` is core's exact DDL with `IF NOT EXISTS`. On the live DB it changes nothing and records itself;
 on a fresh DB the tables already exist because core's old migrations are never edited. The owner rows are what changes.
+`arra-fleet-log` (#3147) adopts `fleet_messages` and `fleet_ingest_cursor` the same way: both were empty on the live DB, so
+only the ledger table and the two owner rows are new. It reads and writes them through `ctx.host.db` and the tenant through
+`ctx.host.tenant`; core has no schema entry, no route and no import of them any more.
+`arra-export` (#3146) adopts `export_jobs` the same way (reads through `ctx.host.db`, writes it under `host.write: ["db"]`); core keeps
+its drizzle schema entry because the backup introspection lists every drizzle table, and has no route or import of it.
 
 ## Two processes
 

@@ -112,12 +112,14 @@ export interface ClaimedJob extends EnqueuedJob {
  * ponytail: no schema change — lease = claimed_at, backoff clock = finished_at.
  * Ceiling: an expired claim already at MAX stays `claimed`; add a dead-sweep if it shows up.
  *
+ * `leaseMs` (default LEASE_MS) is how long a claim lasts before another worker may take the job over.
  * Returns null when nothing is runnable for that model.
  */
 export function claimNextJob(
   conn: JobsDb,
   modelKey: string,
   now: number = Date.now(),
+  leaseMs: number = LEASE_MS,
 ): ClaimedJob | null {
   const db = asDrizzle(conn);
   // Dead-sweep: a claim whose lease ran out on its last attempt can never be re-claimed; close it as an error
@@ -125,13 +127,13 @@ export function claimNextJob(
   db.update(indexingJobs)
     .set({ status: 'error', error: 'lease expired on the last attempt', finishedAt: now })
     .where(and(eq(indexingJobs.modelKey, modelKey), eq(indexingJobs.status, 'claimed'),
-      lte(indexingJobs.claimedAt, now - LEASE_MS), gte(indexingJobs.attempts, MAX_ATTEMPTS)))
+      lte(indexingJobs.claimedAt, now - leaseMs), gte(indexingJobs.attempts, MAX_ATTEMPTS)))
     .run();
   const runnable = or(
     eq(indexingJobs.status, 'pending'),
     and(
       eq(indexingJobs.status, 'claimed'),
-      lte(indexingJobs.claimedAt, now - LEASE_MS),
+      lte(indexingJobs.claimedAt, now - leaseMs),
       lt(indexingJobs.attempts, MAX_ATTEMPTS),
     ),
     and(

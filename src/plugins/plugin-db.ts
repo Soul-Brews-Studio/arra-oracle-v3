@@ -20,14 +20,23 @@ import type { UnifiedPluginStatus } from './unified-loader.ts';
 export interface PluginDbContext { sqlite: Database; migrate: boolean }
 export interface PluginDbTarget { manifest: { name: string; db?: UnifiedDbManifest }; dir: string }
 export const PLUGIN_DB_NOT_MIGRATED = 'plugin db not migrated';
+/** What a plugin that needs the local database answers in the stdio process while it proxies through ORACLE_API. */
+export const PLUGIN_DB_PROXY_MODE = 'plugin needs the local database, which this MCP process never opens while it proxies through ORACLE_API: call the server over HTTP, or run the MCP without ORACLE_API';
 
-/** Core tables a plugin may adopt in place: the features that move out of core (forum, fleet-log, oracle-dig, schedule, traces). */
+/** Core tables a plugin may adopt in place: the features that move out of core (forum, fleet-log, oracle-dig, schedule, traces, export, memory tiers). */
 export const ADOPTABLE_TABLES: ReadonlySet<string> = new Set([
   'forum_threads', 'forum_messages', 'fleet_messages', 'fleet_ingest_cursor',
-  'oracle_findings', 'oracle_finding_evidence', 'schedule', 'trace_log',
+  'oracle_findings', 'oracle_finding_evidence', 'schedule', 'trace_log', 'export_jobs', 'oracle_memories',
 ]);
 
 const blocked = new WeakMap<object, string>();
+const withoutLocalDb = new WeakSet<object>(); // plugins loaded by a process that must not open the local database (ORACLE_API proxy mode)
+/** The `host.needs` members that read or write core's SQLite file. */
+const DB_NEEDS = ['db', 'documents', 'entities', 'audit', 'settings', 'menu', 'auth', 'indexing'];
+export const pluginNeedsLocalDb = (manifest: { db?: unknown; host?: { needs?: string[] } }): boolean =>
+  !!manifest.db || (manifest.host?.needs ?? []).some((need) => DB_NEEDS.some((member) => need === member || need.startsWith(`${member}.`)));
+/** True when the process that loaded `plugin` never opens the local database: `ctx.config` then skips the saved plugin_state read. */
+export const pluginHasNoLocalDb = (plugin: object): boolean => withoutLocalDb.has(plugin);
 export const pluginLedgerTable = (name: string): string => `__plugin_${name.replaceAll('-', '_')}_migrations`;
 
 /** A degraded plugin's routes and tools answer this instead of running against a half-built schema. */
@@ -55,9 +64,20 @@ function ledgerComplete(sqlite: Database, plugin: PluginDbTarget, db: UnifiedDbM
   } catch { return false; }
 }
 
-/** Read-only: is this plugin's ledger complete? Marks it blocked when not. Used at load, in both processes. */
-export function checkPluginDb(plugin: PluginDbTarget, ctx: PluginDbContext | undefined): UnifiedPluginStatus {
+/**
+ * Read-only: is this plugin's ledger complete? Marks it blocked when not. Used at load, in both processes.
+ * `unavailable` is the stdio process in ORACLE_API proxy mode: it never opens the local database, so a plugin that needs it
+ * is blocked with that message (a clear error from every tool, route and call, no init) and the others never read it.
+ */
+export function checkPluginDb(plugin: PluginDbTarget, ctx: PluginDbContext | undefined, unavailable?: string): UnifiedPluginStatus {
   const { name, db } = plugin.manifest;
+  if (unavailable) {
+    withoutLocalDb.add(plugin);
+    if (!pluginNeedsLocalDb(plugin.manifest)) { blocked.delete(plugin); return { name, status: 'ok' }; }
+    blocked.set(plugin, unavailable);
+    return { name, status: 'degraded', error: unavailable };
+  }
+  withoutLocalDb.delete(plugin);
   if (!db || !ctx || ledgerComplete(ctx.sqlite, plugin, db)) { blocked.delete(plugin); return { name, status: 'ok' }; }
   blocked.set(plugin, PLUGIN_DB_NOT_MIGRATED);
   return { name, status: 'degraded', error: PLUGIN_DB_NOT_MIGRATED };
@@ -104,7 +124,8 @@ function runPluginMigrations(plugin: PluginDbTarget, sqlite: Database): void {
 /** Runs the plugin's migrations (server only). Returns true when the plugin is blocked and must not run its `init`. */
 export async function migratePluginDb(plugin: PluginDbTarget, options: { db?: PluginDbContext; warn?: (message: string) => void }, statuses: Map<string, UnifiedPluginStatus>): Promise<boolean> {
   const { name, db } = plugin.manifest;
-  if (!db || !options.db) return false;
+  if (!options.db) return blocked.has(plugin); // no database context: only a plugin blocked for want of the local database stops here
+  if (!db) return false;
   if (options.db.migrate) {
     const result = await runPluginWithErrorContainment({ plugin: name, phase: 'init' }, () => runPluginMigrations(plugin, options.db!.sqlite));
     if (result.ok) { blocked.delete(plugin); statuses.set(name, { name, status: 'ok' }); }

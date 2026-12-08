@@ -1,6 +1,5 @@
 import type { ElysiaSwaggerConfig } from '@elysiajs/swagger';
 import pkg from '../../package.json' with { type: 'json' };
-import { documentMemoryOpenApi } from './memory.ts';
 
 export const OPENAPI_INTERNAL_SPEC_PATH = '/api/docs/__raw.json';
 
@@ -8,22 +7,17 @@ const METHODS = ['get', 'put', 'post', 'delete', 'head', 'patch', 'trace'] as co
 const TAGS: Record<string, string> = {
   ask: 'Cited oracle question answering.',
   auth: 'Login, logout, and session status.',
-  canvas: 'Canvas plugin registry endpoints.',
   dashboard: 'Dashboard summaries and trends.',
   export: 'Data export, import, and export jobs.',
-  feed: 'Local and remote event feed.',
   files: 'Repository file and graph inspection.',
-  forum: 'Forum threads and statuses.',
   gateway: 'Gateway proxy status and upstream health.',
   health: 'Runtime health and profile checks.',
   indexer: 'Indexer scans, jobs, and configuration.',
   knowledge: 'Learnings, inbox, handoffs, and research notes.',
   mcp: 'MCP transport and tool discovery.',
-  memory: 'Persisted memory save and recall.',
   menu: 'Navigation menu registry.',
   metrics: 'Prometheus-compatible service metrics.',
   plugins: 'Plugin registries and toggles.',
-  schedule: 'Scheduled work records.',
   search: 'Search, reflection, concepts, and verification.',
   sessions: 'Session summaries.',
   settings: 'Runtime settings and tool configuration.',
@@ -35,7 +29,6 @@ const TAGS: Record<string, string> = {
   vector: 'Vector search, config, exports, and maps.',
   'vector-indexer': 'Vector model indexing jobs.',
   'vector-registry': 'Registered vector sidecar services.',
-  watcher: 'Learning file watcher lifecycle.',
 };
 
 type Spec = Record<string, any>;
@@ -96,7 +89,6 @@ export function documentOpenApiSpec(raw: Spec, routes: RouteLike[] = []): Spec {
       if (op) completeOperation(op, method, path, spec.components);
     }
   }
-  documentMemoryOpenApi(spec);
   spec.tags = mergeTags(spec.tags, spec.paths);
   return spec;
 }

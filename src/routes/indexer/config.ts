@@ -1,4 +1,5 @@
 import { getEmbeddingModels } from '@/vector/factory.ts';
+import { registeredVectorEngineNames } from '@/vector/engine-registry.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/indexer/config', (app, path) => app.get(path, async () => {
@@ -13,7 +14,7 @@ export default route('GET /api/indexer/config', (app, path) => app.get(path, asy
     speed: key === 'nomic' ? '~100 doc/s' : key === 'bge-m3' ? '~50 doc/s' : '~30 doc/s',
   }));
 
-  const adapters = ['lancedb', 'sqlite-vec', 'chroma', 'qdrant', 'cloudflare-vectorize'];
+  const adapters = [...new Set(['lancedb', 'sqlite-vec', ...registeredVectorEngineNames()])]; // plus the plugin engines registered now
 
   let ollamaModels: string[] = [];
   try {

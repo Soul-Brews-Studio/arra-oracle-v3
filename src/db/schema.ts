@@ -227,8 +227,5 @@ export const traceLog = sqliteTable('trace_log', {
   index('idx_trace_created').on(table.createdAt),
 ]);
 export { exportJobs } from './export-schema.ts';
-export { forumMessages, forumThreads } from './forum-schema.ts';
-export { fleetIngestCursor, fleetMessages } from './fleet-log-schema.ts';
-export { oracleFindingEvidence, oracleFindings } from './oracle-dig-schema.ts';
-export { activityLog, menuItems, schedule, settings, supersedeLog } from './logistics-schema.ts';
-export { assertSqliteIdentifier, oracleVectorDocuments, sqliteVecEmbeddingsTable, sqliteVecMetadataTable, vectorDocumentsTable } from './vector-schema.ts';
+export { activityLog, menuItems, settings, supersedeLog } from './logistics-schema.ts';
+export { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from './vector-schema.ts';

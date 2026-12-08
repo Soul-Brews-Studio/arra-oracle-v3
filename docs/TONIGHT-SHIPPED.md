@@ -14,7 +14,7 @@ See [README.md](./README.md) for the docs index that links every guide in this w
 | Vector adapter selection | `alpha` | `ORACLE_VECTOR_DB`, `ORACLE_VECTOR_DB_PATH`, `QDRANT_URL`, `VECTOR_URL` | `ORACLE_VECTOR_DB=qdrant QDRANT_URL=http://localhost:6333 bun run server` |
 | Docker/GHCR | `alpha` | Docker targets `http-server`, `mcp-stdio` | `docker run --rm -p 47778:47778 ghcr.io/soul-brews-studio/arra-oracle-v3:http` |
 | Docker MCP Toolkit catalog | `alpha` | `deploy/docker/arra-oracle.yaml` | `docker mcp profile create --server file://$(pwd)/catalog/arra-oracle.yaml` |
-| Federation mesh provider | opt-in on `alpha` | `ORACLE_ENABLED_PLUGINS=federation` | `curl /api/federation/status` |
+| Federation mesh provider | opt-in on `alpha`; since 2026-12-08 the plugin `arra-federation` | `ORACLE_ENABLED_PLUGINS=federation` (history) | `curl /api/federation/status` |
 
 ## MCP modes: embedded vs HTTP-proxy
 
@@ -204,6 +204,8 @@ cp deploy/docker/arra-oracle.yaml ~/.docker/mcp/catalogs/
 The catalog image is `ghcr.io/soul-brews-studio/arra-oracle-v3:stdio`, so click-to-install flows do not need a local build once GHCR publishing has run.
 
 ## Federation mesh provider
+
+> Moved to the plugin `arra-federation` (#3138), see `docs/RETIRED.md`. The text below is history.
 
 Federation is now an opt-in `/api/federation/*` mesh capability provider, not
 the removed peer-pairing stack. Enable it with `ORACLE_ENABLED_PLUGINS=federation`

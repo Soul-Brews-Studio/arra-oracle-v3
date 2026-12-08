@@ -96,11 +96,36 @@ export async function runShutdownSteps(
   if (errors.length) throw new Error(`shutdown cleanup failed (${errors.join('; ')})`);
 }
 
+// One signal handler for the process, however many parts register a close step. Each registerGracefulShutdown call used to install its own
+// handler, and they all share `shuttingDown`: the first handler won, ran only ITS close, and called exit(0). Of the three registrations in
+// src/server.ts only the first ran on SIGTERM, so the plugin servers were never stopped (#3155).
+const closers: Array<() => Promise<void>> = [];
+let installed: { timeoutMs: number; minDrainMs: number; log: (message: string) => void; exit: (code: number) => never } | null = null;
+
+async function runClosers(log: (message: string) => void): Promise<boolean> {
+  let ok = true;
+  for (const close of closers) { // registration order: jobs stop before the database closes
+    try {
+      await close();
+    } catch (error) {
+      ok = false;
+      log(`[Shutdown] close step failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return ok;
+}
+
+/** Add a close step. The signal handlers, timeout, log and exit come from the first call; later calls only add their `close`. */
 export function registerGracefulShutdown(options: ShutdownOptions): void {
-  const timeoutMs = options.timeoutMs ?? envMs('ARRA_SHUTDOWN_TIMEOUT_MS', 10_000);
-  const minDrainMs = options.minDrainMs ?? envMs('ARRA_SHUTDOWN_MIN_DRAIN_MS', 250);
-  const log = options.log ?? ((message) => console.log(message));
-  const exit = options.exit ?? ((code) => process.exit(code) as never);
+  closers.push(options.close);
+  if (installed) return;
+  installed = {
+    timeoutMs: options.timeoutMs ?? envMs('ARRA_SHUTDOWN_TIMEOUT_MS', 10_000),
+    minDrainMs: options.minDrainMs ?? envMs('ARRA_SHUTDOWN_MIN_DRAIN_MS', 250),
+    log: options.log ?? ((message) => console.log(message)),
+    exit: options.exit ?? ((code) => process.exit(code) as never),
+  };
+  const { timeoutMs, minDrainMs, log, exit } = installed;
 
   const shutdown = async (signal: SignalName) => {
     if (shuttingDown) return;
@@ -109,9 +134,9 @@ export function registerGracefulShutdown(options: ShutdownOptions): void {
     log(`[Shutdown] ${signal} received; draining active requests`);
     const drained = await waitForActiveRequests(timeoutMs, minDrainMs);
     if (!drained) log(`[Shutdown] drain timed out with ${activeRequests} active request(s)`);
-    await options.close();
+    const ok = await runClosers(console.error);
     log('[Shutdown] complete');
-    exit(0);
+    exit(ok ? 0 : 1);
   };
 
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

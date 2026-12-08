@@ -12,6 +12,7 @@ import {
 import { createVectorStoreForModel } from '@/vector/factory.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
 import type { VectorDBType } from '@/vector/types.ts';
+import { unknownVectorEngineProblem } from '@/vector/engine-known.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 
 export type CollectionUpdate = Partial<Pick<VectorCollectionConfig,
@@ -99,8 +100,9 @@ export async function inspectCollection(
   const timeout = parseInt(process.env.ORACLE_VECTOR_HEALTH_TIMEOUT || '2000', 10);
   const preset = configToModels(config)[key];
   if (!preset) throw new Error(`Collection ${key} is not enabled`);
-  const store = createVectorStoreForModel(preset);
+  let store: ReturnType<typeof createVectorStoreForModel> | undefined;
   try {
+    store = createVectorStoreForModel(preset); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
     await withYieldingTimeout(store.connect(), timeout);
     const stats = await withYieldingTimeout(store.getStats(), timeout);
     return {
@@ -116,12 +118,14 @@ export async function inspectCollection(
       error: e instanceof Error ? e.message : String(e),
     };
   } finally {
-    await store.close().catch(() => undefined);
+    await store?.close().catch(() => undefined);
   }
 }
 
 export function normalizedUpdate(body: CollectionUpdate): CollectionUpdate | { error: string } {
   const update: CollectionUpdate = {};
+  const adapterProblem = body.adapter === undefined ? undefined : unknownVectorEngineProblem(body.adapter);
+  if (adapterProblem) return { error: adapterProblem };
   if (body.adapter !== undefined) update.adapter = body.adapter;
   if (body.model !== undefined) {
     const model = body.model.trim();
@@ -143,6 +147,8 @@ export function normalizedUpdate(body: CollectionUpdate): CollectionUpdate | { e
 }
 
 export function normalizedCreate(key: string, body: CollectionCreate): VectorCollectionConfig | { error: string } {
+  const adapterProblem = body.adapter === undefined ? undefined : unknownVectorEngineProblem(body.adapter);
+  if (adapterProblem) return { error: adapterProblem };
   const collection = (body.collection ?? key).trim();
   const model = body.model?.trim();
   const provider = body.provider?.trim() ?? 'none';

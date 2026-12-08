@@ -5,6 +5,7 @@
  * request to the same routes in-process, so the rules that run are always the routes' (src/routes/vector/).
  */
 import type { ToolResponse } from './types.ts';
+import { knownVectorEngineNames } from '@/vector/engine-known.ts';
 
 type Handle = { handle(request: Request): Promise<Response> };
 let routes: Handle | null = null;
@@ -36,7 +37,6 @@ async function call(method: 'GET' | 'PUT' | 'POST' | 'DELETE', path: string, bod
 }
 
 const collectionArg = { type: 'string', description: 'collection key, e.g. "bge-m3" (see oracle_vector_config)' };
-const ADAPTERS = ['sqlite-vec', 'lancedb', 'qdrant', 'cloudflare-vectorize', 'chroma', 'turbovec', 'proxy'];
 
 export const vectorConfigToolDef = {
   name: 'oracle_vector_config',
@@ -46,15 +46,16 @@ export const vectorConfigToolDef = {
 
 export const vectorSetToolDef = {
   name: 'oracle_vector_set',
-  description: `Change one vector collection and reload the stores: its engine (adapter: ${ADAPTERS.join(', ')}; "proxy" = any engine over HTTP speaking vector-proxy-v1 at endpoint), model, provider, endpoint, enabled, or primary=true to make it the one search uses first. Only the fields you send change. Changing model or provider does not re-embed old vectors: reindex that collection. Same as PUT /api/vector/config/:collection. Embedding services: embedderName + embedderEndpoint (+ embedderModel, embedderEnabled) registers one (POST /api/vector/embedders/register); embedderName + embedderRemove=true unregisters it; collection + embedderService="<name>" makes that collection embed through a registered service ("" clears; refused when the service's dimension differs from the one the collection records).`,
-  inputSchema: {
+  // getters: read each time tools/list builds its answer, so an engine a plugin registers shows up without a restart (#3143)
+  get description(): string { return `Change one vector collection and reload the stores: its engine (adapter: ${knownVectorEngineNames().join(', ')}; "proxy" = any engine over HTTP speaking vector-proxy-v1 at endpoint), model, provider, endpoint, enabled, or primary=true to make it the one search uses first. Only the fields you send change. Changing model or provider does not re-embed old vectors: reindex that collection. Same as PUT /api/vector/config/:collection. Embedding services: embedderName + embedderEndpoint (+ embedderModel, embedderEnabled) registers one (POST /api/vector/embedders/register); embedderName + embedderRemove=true unregisters it; collection + embedderService="<name>" makes that collection embed through a registered service ("" clears; refused when the service's dimension differs from the one the collection records).`; },
+  get inputSchema() { return {
     type: 'object',
     properties: {
       collection: collectionArg,
-      adapter: { type: 'string', enum: ADAPTERS },
+      adapter: { type: 'string', enum: knownVectorEngineNames() },
       model: { type: 'string', description: 'embedding model, e.g. bge-m3' },
       provider: { type: 'string', description: 'embedding provider, e.g. ollama' },
-      endpoint: { type: 'string', description: 'engine URL for adapter "proxy" (or qdrant/chroma)' },
+      endpoint: { type: 'string', description: 'engine URL for adapter "proxy" (or the engine a plugin registers)' },
       enabled: { type: 'boolean' },
       primary: { type: 'boolean', description: 'true: search uses this collection first' },
       embedderService: { type: 'string', description: 'name of a registered embedding service this collection embeds through; "" clears' },
@@ -65,7 +66,7 @@ export const vectorSetToolDef = {
       embedderRemove: { type: 'boolean', description: 'with embedderName: true unregisters it' },
     },
     required: [],
-  },
+  }; },
 };
 
 export const vectorTestToolDef = {

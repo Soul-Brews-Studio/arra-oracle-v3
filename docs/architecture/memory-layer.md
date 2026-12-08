@@ -1,5 +1,10 @@
 # Memory layer architecture (#2251 close-out)
 
+> **Moved (#3149, 2026-12-08).** The memory routes (`/api/memory/*`), the store, the review and the sleep workers are the plugin `memory-tiers`
+> (`Soul-Brews-Studio/arra-memory-tiers`); the `src/routes/memory/` and `src/workers/` anchors below name files that were removed from core in the commit after
+> `dafb9d19` (`git show dafb9d19:src/routes/memory/fanout.ts`). The scoring stayed: `src/search/memory-confidence.ts` and `src/search/memory-rerank-config.ts`.
+> The worker's status is the plugin's `GET /api/memory/worker` (core's `/api/health` no longer carries `memory.consolidationWorker`).
+
 Current source of truth for the memory/search layer on `alpha` as verified for
 #2721. Every implementation claim cites code as `file:line`. The design law is:
 **retrieval is fast, auditable, tenant-aware, and LLM-free; curation is
@@ -31,11 +36,12 @@ suggest-only or explicit supersede, never hard delete.**
    (`src/server/handlers.ts:252-287`). Hybrid score is per-leg normalized score
    plus reciprocal-rank weight, with overlap boost capped at 1
    (`src/server/handlers.ts:306-340`).
-3. `/api/ask` reuses the search path, applies asOf, entity rerank, supersede
-   attachment, then ranks sources and synthesizes cited output
-   (`src/routes/ask/answer.ts`). Setting `llm:false` bypasses the optional
-   LLM client because the client is only chosen when `body.llm !== false`
-   (`src/routes/ask/answer.ts`).
+3. `/api/ask` (the `ask` plugin, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), since #3136) reuses the search
+   path through `host.documents.retrieve`, which applies asOf, entity rerank
+   and supersede attachment (`src/search/ask-evidence.ts`); the plugin then
+   ranks sources and synthesizes cited output (`ask-answer.ts`,
+   `ask-synthesis.ts`). Setting `llm:false` bypasses the optional LLM client
+   because the client is only chosen when `body.llm !== false`.
 
 ### Memory fan-out
 
@@ -66,14 +72,14 @@ including entity signal config, at `src/routes/memory/fanout.ts:197-205`.
 
 `confidenceWeight` defaults to `0.25`, clamps to `0..1`, and uses
 `ORACLE_MEMORY_FANOUT_CONFIDENCE_WEIGHT` before the legacy
-`ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT` (`src/routes/memory/rerank-config.ts:1-5`,
-`src/routes/memory/rerank-config.ts:27-40`,
-`src/routes/memory/rerank-config.ts:47-55`).
+`ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT` (`src/search/memory-rerank-config.ts:1-5`,
+`src/search/memory-rerank-config.ts:27-40`,
+`src/search/memory-rerank-config.ts:47-55`).
 
 ## 3. Confidence and heat
 
 The query-time confidence model is not stored as a column. It returns score,
-label, components, warnings, and reasons (`src/routes/memory/confidence.ts:3-18`).
+label, components, warnings, and reasons (`src/search/memory-confidence.ts:3-18`).
 The formula is:
 
 ```text
@@ -85,12 +91,12 @@ score = match*0.5 + freshness*0.3 + provenance*0.2
       + usage*ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT
 ```
 
-Code anchors: half-lives and env key at `src/routes/memory/confidence.ts:29-33`;
-provenance, usage, weight, and score at `src/routes/memory/confidence.ts:49-64`;
-usage curve at `src/routes/memory/confidence.ts:150-154`; warnings/reasons at
-`src/routes/memory/confidence.ts:132-164`. The usage weight defaults to `0.1`,
+Code anchors: half-lives and env key at `src/search/memory-confidence.ts:29-33`;
+provenance, usage, weight, and score at `src/search/memory-confidence.ts:49-64`;
+usage curve at `src/search/memory-confidence.ts:150-154`; warnings/reasons at
+`src/search/memory-confidence.ts:132-164`. The usage weight defaults to `0.1`,
 clamps to `0..0.1`, and can be disabled with `0`
-(`src/routes/memory/confidence.ts:90-108`).
+(`src/search/memory-confidence.ts:90-108`).
 
 Retrieval reinforcement is off-response-path for fan-out: returned ids are
 scheduled with `setTimeout`, then each id calls `bumpDocumentUsage()`
@@ -107,7 +113,7 @@ Core search still logs and bumps synchronously after slicing
 | HTTP supersede | `/api/supersede/document` delegates to `runSupersede()`. | `src/routes/supersede/document-supersede.ts` |
 | Result surfacing | `attachSupersedeStatus()` normalizes existing fields, reads doc supersede fields, and mutates result records; `supersedeWarnings()` emits user-visible warnings. | `src/search/supersede-status.ts:40-62`, `src/search/supersede-status.ts:65-100` |
 | Bi-temporal asOf | `parseAsOf()` accepts ms or parseable dates; asOf filtering includes docs whose valid start is <= asOf and whose successor valid time/superseded_at is null or > asOf; it annotates `valid_time`/`valid_until`. | `src/search/bitemporal.ts:16-29`, `src/search/bitemporal.ts:53-63`, `src/search/bitemporal.ts:65-113` |
-| Ask citations | Ask returns `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `mode`, `generatedAt`, `asOf`, `search`, and `sources`; sources carry id/type/title/file/score/confidence/excerpt/stale/entity/chunk. | `src/routes/ask/answer.ts`; `src/routes/ask/synthesis.ts:21-60` |
+| Ask citations | Ask returns `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `mode`, `generatedAt`, `asOf`, `search`, and `sources`; sources carry id/type/title/file/score/confidence/excerpt/stale/entity/chunk. | `arra-ask` `ask-answer.ts`, `ask-synthesis.ts` |
 | MCP search provenance | Search evidence adds confidence signals and provenance scores for FTS/vector/pointer/entity matches. | `src/tools/search/helpers.ts:129-175`; metadata at `src/tools/search/handler.ts:121-151` |
 
 ## 5. Consolidation and curation
@@ -116,7 +122,6 @@ Core search still logs and bumps synchronously after slicing
 |---|---|---|
 | HTTP suggestion queue | `/memory/consolidation/pending|suggestions` dry-runs `runConsolidationWorker()`, merges queued sleep suggestions, and exposes approve/reject endpoints. Approval calls `runSupersede()`; reject/approve writes audit rows. | `src/routes/memory/consolidation.ts:25-89`, `src/routes/memory/consolidation.ts:145-164` |
 | Non-LLM corpus worker | `runConsolidationWorker()` scans active `oracle_documents`, same tenant/type only, lexical cosine + FTS overlap, chooses lower-confidence/older old side, defaults dry-run, applies only through supersede, returns `deleted: 0`. | `src/workers/consolidation.ts:39-61`, `src/workers/consolidation.ts:111-179`, `src/workers/consolidation.ts:182-221` |
-| Memory-table worker — ⚠️ **NOT WIRED** | `runMemoryConsolidationWorker()` handles `oracle_memories`, same tenant, dry-run default, cosine/overlap thresholds, writes supersede fields directly and returns `deleted: 0`. **It has no production caller** — the symbol appears only in its own file, its own test, and this row. The memory tier is **manual by decision** (Nat, 2026-07-25): memories come from `POST /api/v1/memory` or Simple mode, never from an automatic pass. Every other row in this table is genuinely reachable; this one is listed so it is not mistaken for one. | `src/workers/memory-consolidation.ts:22-72`, `src/workers/memory-consolidation.ts:88-123`; see #2859 |
 | Sleep vector worker (#2704) | Env-gated worker scans active docs off-path, uses vector `queryById`, emits queued suggestions, never applies them. | `src/workers/sleep-consolidation.ts:69-76`, `src/workers/sleep-consolidation.ts:90-135`, `src/workers/sleep-consolidation.ts:138-223`; queue `src/workers/consolidation-queue.ts:12-28` |
 | Sleep LLM pass (#2713) | If `ORACLE_CONSOLIDATION_LLM=1`, it reviews near-but-not-duplicate vector pairs, asks the same ask-client, accepts only `SUPERSEDE`, queues suggestions with model/reason provenance. | `src/workers/sleep-consolidation-llm.ts:36-74`, `src/workers/sleep-consolidation-llm.ts:123-153`, `src/workers/sleep-consolidation-llm.ts:169-179` |
 | Legacy LLM worker | `runConsolidationWorker(..., { llm })` dispatches to `runLlmConsolidationWorker()`, which accepts only validated `SUPERSEDE` calls and still applies through `runSupersede()`. | `src/workers/consolidation.ts:187-190`; `src/workers/consolidation-llm.ts:29-45`, `src/workers/consolidation-llm.ts:131-155`, `src/workers/consolidation-llm.ts:195-235` |
@@ -134,7 +139,7 @@ Current alpha already has the low-cost entity sidecar:
 - `/api/indexer/start` builds and refreshes the entity vector store
   (`src/routes/indexer/start.ts:103-169`);
 - `/api/search` and `/api/ask` apply SQL candidate boosts
-  (`src/routes/search/search.ts:66-78`; `src/routes/ask/answer.ts`);
+  (`src/routes/search/search.ts:66-78`; `src/search/ask-evidence.ts`);
 - candidate boost is capped at `min(0.24, matches*0.08)` and never adds
   entity-only hits (`src/search/entity-ranking.ts:8-10`,
   `src/search/entity-ranking.ts:84-105`);
@@ -167,13 +172,13 @@ PR provenance was checked with `git log -S <ENV_KEY>`.
 
 | Knob | Default / range | Effect | Code refs | Added |
 |---|---:|---|---|---|
-| `ORACLE_MEMORY_FANOUT_CONFIDENCE_WEIGHT` | `0.25`, `0..1` | Fanout non-RRF confidence budget. | `src/routes/memory/rerank-config.ts:1-5`, `src/routes/memory/rerank-config.ts:27-40` | #2261; exposed in health by #2284 |
-| `ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT` | legacy fallback | Same as above if primary missing. | `src/routes/memory/rerank-config.ts:1-2`, `src/routes/memory/rerank-config.ts:47-55` | #2261 |
-| `ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT` | `0.1`, `0..0.1` | Usage/last-accessed term inside confidence. | `src/routes/memory/confidence.ts:32-43`, `src/routes/memory/confidence.ts:90-108` | #2698 |
+| `ORACLE_MEMORY_FANOUT_CONFIDENCE_WEIGHT` | `0.25`, `0..1` | Fanout non-RRF confidence budget. | `src/search/memory-rerank-config.ts:1-5`, `src/search/memory-rerank-config.ts:27-40` | #2261; exposed in health by #2284 |
+| `ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT` | legacy fallback | Same as above if primary missing. | `src/search/memory-rerank-config.ts:1-2`, `src/search/memory-rerank-config.ts:47-55` | #2261 |
+| `ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT` | `0.1`, `0..0.1` | Usage/last-accessed term inside confidence. | `src/search/memory-confidence.ts:32-43`, `src/search/memory-confidence.ts:90-108` | #2698 |
 | `ORACLE_RETRIEVE_DEPTH` | `100`, max `500` | Candidate pool depth for search/memory semantic search. | `src/search/retrieve-depth.ts:1-15`; call `src/routes/memory/search.ts:20-21` | #2476 |
 | `ORACLE_SEARCH_RETRIEVE_DEPTH` | legacy fallback | Same as retrieve depth if primary missing. | `src/search/retrieve-depth.ts:4-6` | #2476 |
-| `ORACLE_ASK_LLM` | off | Enables ask synthesis client; `llm:false` bypasses it. | `src/routes/ask/synthesis.ts:74-82`; `src/routes/ask/answer.ts` | #2303 |
-| `ORACLE_ASK_LLM_URL` | none | HTTP endpoint for ask/sleep LLM client. | `src/routes/ask/synthesis.ts:74-82`; sleep use `src/workers/sleep-consolidation-llm.ts:48-51` | #2303 |
+| `ORACLE_ASK_LLM` | off | Enables ask synthesis client; `llm:false` bypasses it. | `src/search/llm-client.ts` (sleep worker); `arra-ask` `ask-llm.ts` | #2303 |
+| `ORACLE_ASK_LLM_URL` | none | HTTP endpoint for ask/sleep LLM client. | `src/search/llm-client.ts`, `arra-ask` `ask-llm.ts`; sleep use `src/workers/sleep-consolidation-llm.ts:48-51` | #2303 |
 | `ORACLE_CONSOLIDATION_WORKER` | off | Enables sleep vector suggestion worker when `1`. | `src/workers/sleep-consolidation.ts:69-76` | #2704 |
 | `ORACLE_CONSOLIDATION_WORKER_INTERVAL_MS` | `900000`, clamp `60000..86400000` | Sleep worker interval. | `src/workers/sleep-consolidation.ts:60-76`, `src/workers/sleep-consolidation.ts:240-246` | #2704 |
 | `ORACLE_CONSOLIDATION_SIMILARITY_THRESHOLD` | `0.95`, `0..1` | Vector duplicate threshold; also LLM dedup threshold input. | `src/workers/sleep-consolidation.ts:60-76`, `src/workers/sleep-consolidation.ts:99-110` | #2704; reused #2713 |
@@ -201,7 +206,7 @@ plus entity coverage/backfill under `entities` (`src/routes/health/health.ts:158
   invalidation history without a graph DB.
 - **No LLM on synchronous read.** Fanout calls vector stores and confidence only
   (`src/routes/memory/fanout.ts:161-190`); ask LLM is optional and can be
-  disabled per request (`src/routes/ask/answer.ts`). Zep's landscape lesson
+  disabled per request (`arra-ask` `ask-answer.ts`). Zep's landscape lesson
   in #2251 was zero-LLM retrieval for latency.
 - **No LLM on sync write.** Consolidation LLMs are worker/sleep paths and emit
   supersede suggestions/calls only (`src/workers/sleep-consolidation-llm.ts:123-153`;
@@ -211,7 +216,7 @@ plus entity coverage/backfill under `entities` (`src/routes/health/health.ts:158
   #2251 captured mem0's 2026 lesson: graph gave about 2% lift for 2x tokens, so
   Oracle skips straight to entity-link ranking.
 - **No hyperparameter sprawl.** Fanout has one confidence weight today
-  (`src/routes/memory/rerank-config.ts:1-5`); entity fanout already carves its
+  (`src/search/memory-rerank-config.ts:1-5`); entity fanout already carves its
   third signal out of that budget instead of adding a new env knob
   (`src/routes/memory/fanout.ts:66-69`, `src/routes/memory/fanout.ts:80-82`).
 
