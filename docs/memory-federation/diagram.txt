@@ -6,9 +6,9 @@
  1 ─ FLOW                                       built = B   not built = - -
 
    pair ──► discover ──► name ──► call by interface ──► merge ──► answer
-   - -        B           B            - -                 B
+   B          B           B            B (one peer)        B
    token     tools/list  neo__search  oracle_fed_call     rrfMerge / keep-all
-   expires   + _meta     convention   fan-out to peers    / per-oracle
+   expires   + _meta     convention   peer_call; fan-out  / per-oracle
 
  2 ─ INTERFACE (src/federation/interface.ts)
 
@@ -40,4 +40,4 @@
      │             ├─ SEARCH_V1.merge (rank fusion, tag peer)   │
      │◄────────────┤ merged hits + audit row (peer, tool, hash) │
 
-  - - pair, fed_call and forwarding: spec only (docs/memory-federation/SPEC.md)
+  - - oracle_fed_call fan-out: spec only. pair + oracle_peer_call: arra-signal 6531d9b
