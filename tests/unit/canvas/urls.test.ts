@@ -7,7 +7,7 @@ import {
   canvasPluginAbsoluteUrl,
   canvasPluginDataPath,
   canvasPluginPath,
-} from '@/canvas/index.ts';
+} from '@/canvas/urls.ts';
 
 describe('canvas URL helpers', () => {
   test('exposes canonical canvas host and default plugin constants', () => {

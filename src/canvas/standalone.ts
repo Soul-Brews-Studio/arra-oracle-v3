@@ -1,5 +1,4 @@
 import { Elysia } from 'elysia';
-import { canvasRoutes } from '../routes/canvas/index.ts';
 import { CANVAS_HOST } from './urls.ts';
 import { handleCanvasRequest, type CanvasWorkerEnv } from '../workers/canvas/index.ts';
 
@@ -13,7 +12,6 @@ export const DEFAULT_CANVAS_PORT = 47779;
 
 export function createCanvasStandaloneApp(env: CanvasWorkerEnv = {}) {
   return new Elysia({ name: 'canvas-standalone' })
-    .use(canvasRoutes)
     .all('*', ({ request }) => handleCanvasRequest(request, env));
 }
 

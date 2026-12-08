@@ -8,7 +8,6 @@ import schedule from './schedule/extension.ts';
 import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
 import type { Database } from 'bun:sqlite';
-import canvas from './canvas/extension.ts';
 import traces from './traces/extension.ts';
 import research from './research/extension.ts';
 import verify from './verify/extension.ts';
@@ -29,7 +28,7 @@ import indexerExtension from './indexer/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
 export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum, schedule,
-  canvas, traces, research, verify, supersede, exportExtension, watcher, fleetLog,
+  traces, research, verify, supersede, exportExtension, watcher, fleetLog,
   concepts, knowledge, sessions, dashboard, ask, oldStudioCompat,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension];
 
