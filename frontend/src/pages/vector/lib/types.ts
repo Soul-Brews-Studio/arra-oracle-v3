@@ -1,3 +1,5 @@
+import type { EmbedderHealthRow } from './embedders';
+
 // Response shapes for /api/v1/vector/* as the live backend returns them (checked on
 // 127.0.0.1:47790, 2026-12-05). Every field the backend may omit is optional.
 
@@ -15,6 +17,8 @@ export interface VectorHealthEngine {
   model?: string;
   collection?: string;
   adapter?: string;
+  /** The registered embedding service this collection embeds through; absent = the built-in backend. */
+  embedderService?: string;
   ok?: boolean;
   error?: string;
 }
@@ -42,6 +46,7 @@ export interface VectorHealthResponse {
   error?: string;
   providers?: VectorProviderHealth[];
   services?: VectorServiceHealthRow[];
+  embedders?: EmbedderHealthRow[];
   storage?: VectorStorageHealth[];
   freshness?: VectorFreshness;
 }

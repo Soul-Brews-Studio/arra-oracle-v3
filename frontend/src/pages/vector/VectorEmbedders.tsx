@@ -6,7 +6,7 @@ import { embedderSummary, embedderView, validateEmbedderForm, type EmbedderRow, 
 import { errorText } from './lib/types';
 import { Card, Field, Notice, Pill, Stat } from './ui';
 
-export function VectorEmbedders() {
+export function VectorEmbedders({ onChanged }: { onChanged?: () => void } = {}) {
   const [rows, setRows] = useState<EmbedderRow[]>([]);
   const [tests, setTests] = useState<Record<string, EmbedderTest>>({});
   const [name, setName] = useState('');
@@ -49,6 +49,7 @@ export function VectorEmbedders() {
       setName('');
       setEndpoint('');
       setRows(await getEmbedders());
+      onChanged?.();
       await runTest(added);
     } catch (cause) {
       setError(errorText(cause));
@@ -64,6 +65,7 @@ export function VectorEmbedders() {
     try {
       await unregisterEmbedder(service);
       setRows(await getEmbedders());
+      onChanged?.();
     } catch (cause) {
       setError(errorText(cause));
     } finally {

@@ -1,20 +1,23 @@
 // Vector overview: stats, health (providers/services/storage/freshness), per-collection cards.
 import { useEffect, useMemo, useState } from 'react';
 import { AppLink, EmptyState, UI } from '@ui-oracle/shared-ui';
-import { getIndexModels, getVectorHealth } from '../../api/vector';
+import { getEmbedders, getIndexModels, getVectorHealth } from '../../api/vector';
 import {
   buildVectorCollectionCards, docCountLabel, docsLabel, freshnessLine, pendingLine, providerSummary,
   serviceDetail, serviceSummary, storageSummary, vectorDashboardSummary, whenText, type VectorCollectionCard,
 } from './lib/dashboard';
+import { embedderHealthPill, embedderHealthSummary, type EmbedderRow } from './lib/embedders';
 import { errorText, type LoadState, type VectorHealthResponse, type VectorIndexModelsResponse } from './lib/types';
 import type { VectorExportFormatOption } from './lib/exporting';
 import { useVectorExport } from './useVectorExport';
 import { Card, Loading, Notice, Pill, Stat } from './ui';
+import { VectorEmbedderChoice } from './VectorEmbedderChoice';
 import { VectorEmbedders } from './VectorEmbedders';
 
 export function VectorOverview() {
   const [models, setModels] = useState<VectorIndexModelsResponse | null>(null);
   const [health, setHealth] = useState<VectorHealthResponse | null>(null);
+  const [services, setServices] = useState<EmbedderRow[]>([]);
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
   const exporter = useVectorExport();
@@ -22,10 +25,11 @@ export function VectorOverview() {
   function load() {
     setState('loading');
     setError('');
-    Promise.allSettled([getIndexModels(), getVectorHealth()]).then(([m, h]) => {
+    Promise.allSettled([getIndexModels(), getVectorHealth(), getEmbedders()]).then(([m, h, e]) => {
       if (m.status === 'fulfilled') setModels(m.value);
       if (h.status === 'fulfilled') setHealth(h.value);
-      const failed = [m, h].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
+      if (e.status === 'fulfilled') setServices(e.value);
+      const failed = [m, h, e].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
       if (failed) setError(errorText(failed.reason));
       setState(m.status === 'fulfilled' ? 'ready' : 'error');
     });
@@ -60,7 +64,7 @@ export function VectorOverview() {
             </Card>
             <HealthCard health={health} />
           </div>
-          <VectorEmbedders />
+          <VectorEmbedders onChanged={() => void getEmbedders().then(setServices, () => {})} />
           {cards.length === 0 ? (
             <EmptyState title="No vector collections are registered.">
               <AppLink to="/vector/first-run" className="text-accent">Run first-time setup</AppLink>, or configure
@@ -69,7 +73,8 @@ export function VectorOverview() {
           ) : (
             <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
               {cards.map((card) => (
-                <CollectionCard key={card.key} card={card} formats={exporter.formats}
+                <CollectionCard key={card.key} card={card} formats={exporter.formats} services={services}
+                  healthKnown={health !== null} onChanged={load}
                   busy={exporter.downloading[card.collection]} onExport={exporter.exportCollection} />
               ))}
             </div>
@@ -86,6 +91,7 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
       <dl className="grid gap-3 sm:grid-cols-2">
         <Stat label="Embedding providers">{providerSummary(health?.providers)}</Stat>
         <Stat label="Services">{serviceSummary(health?.services)}</Stat>
+        <Stat label="Embedding services">{embedderHealthSummary(health?.embedders)}</Stat>
         <Stat label="Storage backends">{storageSummary(health?.storage)}</Stat>
         <Stat label="Index freshness">{freshnessLine(health?.freshness)}</Stat>
         <Stat label="Docs pending">{pendingLine(health?.freshness)}</Stat>
@@ -94,15 +100,19 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
       <div className="mt-3 flex flex-wrap gap-1.5">
         {health?.providers?.map((p) => <Pill key={p.type} tone={p.available ? 'ok' : 'err'}>{p.type}</Pill>)}
         {health?.services?.map((s) => <Pill key={s.name} tone={s.status === 'green' ? 'ok' : s.status === 'yellow' ? 'warn' : 'err'}>{serviceDetail(s)}</Pill>)}
+        {health?.embedders?.map((e) => { const pill = embedderHealthPill(e); return <Pill key={e.name} tone={pill.tone}>{pill.text}</Pill>; })}
         {health?.storage?.map((s) => <Pill key={s.adapter} tone={s.status === 'green' ? 'ok' : 'err'}>{s.adapter}: {s.healthy}/{s.total}</Pill>)}
       </div>
     </Card>
   );
 }
 
-function CollectionCard({ card, formats, busy, onExport }: {
+function CollectionCard({ card, formats, services, healthKnown, busy, onExport, onChanged }: {
   card: VectorCollectionCard;
   formats: VectorExportFormatOption[];
+  services: EmbedderRow[];
+  healthKnown: boolean;
+  onChanged: () => void;
   busy?: string;
   onExport: (collection: string, format: string) => void;
 }) {
@@ -122,6 +132,7 @@ function CollectionCard({ card, formats, busy, onExport }: {
         <Stat label="Docs">{docCountLabel(card.count)}</Stat>
       </dl>
       {card.healthDetail && <p className="mt-2 text-xs text-[#ef4444] [overflow-wrap:anywhere]">{card.healthDetail}</p>}
+      <VectorEmbedderChoice collectionKey={card.key} current={card.service} services={services} known={healthKnown} onChanged={onChanged} />
       <div className="mt-3 flex gap-2">
         <select aria-label={`Export format for ${card.collection}`} className={`${UI.select} min-w-0 flex-1`}
           value={format} disabled={Boolean(busy)} onChange={(e) => setFormat(e.target.value)}>

@@ -100,6 +100,14 @@ export const reloadVectorConfig = () => v1Json<unknown>('/vector/config/reload',
 export function updateVectorCollection(key: string, patch: Record<string, unknown>): Promise<unknown> {
   return v1Json(`/vector/config/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify(patch) });
 }
+/**
+ * Choose the registered embedding service of one collection ('' = the built-in backend). The server refuses an
+ * unknown or disabled service and a dimension mismatch with a 400 and the reason in `error`; that body is the
+ * result (read it with embedderChoiceResult), not a thrown error.
+ */
+export function setCollectionEmbedderService(key: string, service: string): Promise<unknown> {
+  return v1Json<unknown>(`/vector/config/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ embedderService: service }) }, { allowError: true });
+}
 export function patchVectorConfig(body: Record<string, unknown>): Promise<unknown> {
   return v1Json('/vector/config', { method: 'PATCH', body: JSON.stringify(body) });
 }

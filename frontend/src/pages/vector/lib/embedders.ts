@@ -59,3 +59,26 @@ export function embedderSummary(views: EmbedderView[]): string {
   const up = views.filter((v) => v.status === 'Up').length;
   return `${views.length} service${views.length === 1 ? '' : 's'}, ${up} up.`;
 }
+
+/** One registered service as GET /api/vector/health lists it: the server's cached reachability, never a live probe. */
+export interface EmbedderHealthRow {
+  name: string;
+  plugin?: string;
+  enabled: boolean;
+  status: 'up' | 'down' | 'unknown';
+  checkedAt?: string;
+}
+
+export function embedderHealthSummary(rows: EmbedderHealthRow[] = []): string {
+  if (rows.length === 0) return 'No embedding services registered';
+  const enabled = rows.filter((r) => r.enabled);
+  if (enabled.length === 0) return `${rows.length} registered, all disabled`;
+  return `${enabled.filter((r) => r.status === 'up').length}/${enabled.length} enabled services up`;
+}
+
+export function embedderHealthPill(row: EmbedderHealthRow): { tone: Tone; text: string } {
+  // A plugin's service is named embed:<plugin>: the plugin only needs saying when the name does not already.
+  const name = row.plugin && row.name !== `embed:${row.plugin}` ? `${row.name} (plugin ${row.plugin})` : row.name;
+  if (!row.enabled) return { tone: 'muted', text: `${name}: disabled` };
+  return { tone: row.status === 'up' ? 'ok' : row.status === 'down' ? 'err' : 'muted', text: `${name}: ${row.status}` };
+}

@@ -88,3 +88,12 @@ A plugin announces itself with an `embedder` block in `plugin.json`, next to its
 - A service the user registered under the same name is never overwritten or removed: the plugin is skipped with a warning.
   A user's `enabled: false` on the plugin's own entry survives a re-sync.
 - Nothing is written to `vector-server.json` unless an entry changes. Core never reads a provider key: the plugin owns it.
+
+## Health and the Studio picker (#3123)
+
+- `GET /api/vector/health` (and `/status`) carry `embedders: [{ name, plugin?, enabled, status: "up" | "down" | "unknown", checkedAt? }]`.
+  The answer never waits on a service: it returns the last probe (`GET <service>/health`, 2 s timeout) and, once that is
+  older than 30 s, starts one probe in the background for the next call. A service never probed, or disabled, reads
+  `unknown`. `src/vector/embedder-health.ts`. Each collection row in `engines[]` names its service as `embedderService`.
+- The Vector overview picks a collection's service with `PUT /api/vector/config/:collection { embedderService }`
+  (`""` = built-in backend) and shows the server's refusal text as it is written.
