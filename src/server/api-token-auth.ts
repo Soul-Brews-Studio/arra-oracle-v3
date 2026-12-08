@@ -12,10 +12,17 @@ function safeEqual(a: string, b: string) {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
+function isOpenApiPath(pathname: string) {
+  return OPEN_API_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+}
+
 export function isApiPathProtected(pathname: string) {
-  if (!pathname.startsWith('/api/')) return false;
-  if (OPEN_API_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`))) return false;
-  return true;
+  return pathname.startsWith('/api/') && !isOpenApiPath(pathname);
+}
+
+/** A plugin route can be mounted at any path, so every one is protected except the open roots (fail closed). */
+export function isPluginPathProtected(pathname: string) {
+  return !isOpenApiPath(pathname);
 }
 
 export function isApiAuthorized(request: Request) {

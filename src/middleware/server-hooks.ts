@@ -11,10 +11,14 @@ export function createApiTokenMiddleware() {
     });
 }
 
+export const CACHE_HEADER_ENTRIES: [string, string][] = [
+  ['Cache-Control', 'no-cache, no-store, must-revalidate'],
+  ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+];
+
 export function createCacheHeadersMiddleware() {
   return new Elysia({ name: 'cache-headers' })
     .onAfterHandle({ as: 'global' }, function cacheHeadersOnAfterHandle({ set }) {
-      set.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
-      set.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin';
+      for (const [name, value] of CACHE_HEADER_ENTRIES) set.headers[name] = value;
     });
 }
