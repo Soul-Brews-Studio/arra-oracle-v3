@@ -36,6 +36,17 @@ instead of billing ⚠️ verify current limits with /cf-billing), a WAF rate-li
 codes rejected on the first line, 4 KB messages, 2 peers per room, 10-minute rooms, no TURN relay (fall back to
 the hub). Consequence: a flood can stop pairing for a day; it cannot cost money.
 
+**Federation is MCP-first** (Nat, 2026-12-08: "share should be just an MCP method … the MCP is dynamic, we can
+register the method, edit / remove and logging audit"). Joining, sharing and calling are MCP tools on the hub:
+`oracle_federation_join {name, for}` (member row + its own expiring token), `oracle_method_register / _edit /
+_remove {name, description, inputSchema}` (shows in the hub's tools/list as `fed.<member>.<name>`, forwarded to the
+member's own /mcp over the tailnet), `oracle_share {note, tier}` (shared-scope tiers only). Reused: live tool-list
+changes (#3157, 47→43→47), reserved core names (`src/plugins/reserved-tools.ts`), /mcp token rate limit and 120 s
+cap (`src/mcp/remote-policy.ts`). New: a `federation_methods` table, a tools/list_changed notification (none is sent
+today), method expiry with the join, and audit rows that name the member and the method. Consequence: today's
+`audit_log` (2,362 rows) says `who = http` with raw SQL — the federation audit must log member + method + a hash of
+the arguments, never the arguments themselves (a shared note's text would leak into the log).
+
 ## Constraints
 
 - **`curl` against arra needs `-L`**: `/api/*` answers 308 → `/api/v1/*`.
