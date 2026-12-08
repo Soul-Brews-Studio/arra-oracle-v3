@@ -88,3 +88,6 @@ agents/
 
 # herdr worktrees (also in many global ignores)
 /wt/
+
+# embedder-compare writes the sampled document ids of the LOCAL memory: private, never committed
+benchmarks/out/embedder-compare.json
