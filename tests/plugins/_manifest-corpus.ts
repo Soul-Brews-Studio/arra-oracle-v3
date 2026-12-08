@@ -53,7 +53,8 @@ import {
 
 export const REPO_ROOT = join(import.meta.dir, '..', '..');
 
-export const PLUGIN_ROOTS = ['cli/src/plugins', 'src/plugins', 'tools', 'docs/examples'] as const;
+// tests/fixtures/plugin-corpus holds manifests that exist for the checks themselves (readOnly honesty needs a tool that writes).
+export const PLUGIN_ROOTS = ['cli/src/plugins', 'src/plugins', 'tools', 'docs/examples', 'tests/fixtures/plugin-corpus'] as const;
 
 const EXCLUDED_SEGMENTS = new Set(['node_modules', 'dist', 'build', 'target', 'coverage']);
 
@@ -109,8 +110,9 @@ export async function loadCorpus(): Promise<Corpus> {
 export const key = (verb: string) => verb.trim().toLowerCase().replace(/-/g, '_');
 
 /**
- * Reads EVERY tool's `command` enum, never just index 0. src/plugins/oracle-dig
- * ships two tools (oracle_dig, oracle_sessions); an index-0 read inspected half
+ * Reads EVERY tool's `command` enum, never just index 0. a plugin
+ * with two tools (oracle-dig had oracle_dig and oracle_sessions; the fixture
+ * tests/fixtures/plugin-corpus/store-finding still has two); an index-0 read inspected half
  * the surface and reported a pass. A check that inspects incompletely and calls
  * itself green is the exact failure class this suite exists to prevent.
  */
