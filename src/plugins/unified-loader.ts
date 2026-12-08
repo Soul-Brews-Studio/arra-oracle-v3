@@ -29,6 +29,8 @@ export interface UnifiedLoaderOptions {
   onVectorEngines?: (engines: PluginVectorEngine[]) => void;
   /** Where plugin-owned tables live (plugin-db.ts). Only src/server.ts passes `migrate: true`; without it nothing is migrated or guarded. */
   db?: PluginDbContext;
+  /** Set by the stdio MCP process in ORACLE_API proxy mode (no `db`): a plugin that needs the local database answers this message and never opens it (plugin-db.ts). */
+  dbUnavailable?: string;
 }
 
 export type UnifiedPluginStatus = { name: string; status: 'ok' | 'degraded'; error?: string };
@@ -133,7 +135,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear();
     replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []); replaceAll(vectorEngines, []);
     for (const plugin of plugins) {
-      pluginStatus.set(plugin.manifest.name, plugin.refused ? { name: plugin.manifest.name, status: 'degraded', error: plugin.refused } : checkPluginDb(plugin, options.db));
+      pluginStatus.set(plugin.manifest.name, plugin.refused ? { name: plugin.manifest.name, status: 'degraded', error: plugin.refused } : checkPluginDb(plugin, options.db, options.dbUnavailable));
       if (plugin.refused) continue;
       for (const tool of plugin.manifest.mcpTools) {
         if (tool.enabled === false) continue;

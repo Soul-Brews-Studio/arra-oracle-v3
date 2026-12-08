@@ -14,7 +14,7 @@ export type SceneTitle = { title: string; meta?: string; icon?: string };
 export type SubnavMode = 'shown' | 'collapsed';
 
 /** The SDK number this host speaks: the server half reports the same one (src/plugins/sdk/version.ts, GET /api/plugins/sdk). */
-export const SDK_VERSION = '0.2.2';
+export const SDK_VERSION = '0.2.3';
 
 export interface PluginHost {
   /** The plugin's name in the catalog. */

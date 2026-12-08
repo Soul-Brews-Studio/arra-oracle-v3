@@ -12,13 +12,14 @@ import { requestIdFor } from '@/middleware/correlation.ts';
 import { SESSION_COOKIE_NAME, isAuthenticated } from '@/routes/auth/session.ts';
 import type { HostAuth, HostConfig, HostJson, HostLog, HostMenu, HostPlugin, HostSettings, HostTenant } from './types.ts';
 
-export interface MemberPlugin { name: string; version: string; dir: string; config?: unknown }
+export interface MemberPlugin { name: string; version: string; dir: string; config?: unknown; savedConfig?: boolean }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The manifest `config` with what was saved on top (Plugins page, oracle_plugin_set), read now. A broken database means the manifest's. */
-export function mergedConfig(plugin: Pick<MemberPlugin, 'name' | 'config'>): Record<string, unknown> {
+export function mergedConfig(plugin: Pick<MemberPlugin, 'name' | 'config' | 'savedConfig'>): Record<string, unknown> {
   const base = isRecord(plugin.config) ? plugin.config : {};
+  if (plugin.savedConfig === false) return { ...base };
   try {
     const saved = readPluginState()[plugin.name]?.config;
     return saved ? { ...base, ...saved } : { ...base };

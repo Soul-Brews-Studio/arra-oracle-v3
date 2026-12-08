@@ -59,6 +59,10 @@ the message, warned once per discovery, and never runs. A plugin **without** a `
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).
 
+**Bumping the number is two edits, one commit:** `src/plugins/sdk/version.ts` and `frontend/src/plugins/host.ts` (`SDK_VERSION`, what
+`window.arraHost.sdk.version` reports). `tests/build/sdk-version-sync.test.ts` fails when they differ, and so does
+`frontend/src/plugins/__tests__/host-sdk-version.test.ts`: run `bun test --isolate tests/build/ frontend/src/` before you merge a bump.
+
 ## Events
 
 Topics are strings; listeners run in subscription order and one that throws is contained. A plugin subscribes to
