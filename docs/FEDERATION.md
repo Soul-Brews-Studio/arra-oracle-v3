@@ -14,8 +14,8 @@ restart of arra forgets them. The removed peer-pairing design is not present and
 operator path. See `docs/RETIRED.md` for how to get the old extension back.
 
 The hub door (`/api/federation/hub`, `join`, `share`, `vault`, `search`, `doc/:id`, `snapshots`) shares the
-`/api/federation` prefix and stays in core (`src/routes/hub/`); the plugin owns only `status`, `capabilities` and
-`mesh/nodes`. Both answer side by side.
+`/api/federation` prefix and is the plugin `hub` (`arra plugin install Soul-Brews-Studio/arra-hub`, #3140); this plugin
+owns only `status`, `capabilities` and `mesh/nodes`. Both answer side by side when both are installed.
 
 **Auth.** When `ARRA_API_TOKEN` or `ARRA_API_KEY` is set, every plugin route, these four included, needs
 `Authorization: Bearer <value>`: core checks it before it calls a plugin route (#3152). The plugin has no check of its own.
