@@ -5,6 +5,7 @@
 // the fallback, so the backend can drop its transitional spread (#2821) without
 // blanking these pages.
 import { API_BASE } from './oracle';
+import type { EmbedderRow, EmbedderTest } from '../pages/vector/lib/embedders';
 import type {
   VectorCostEstimate, VectorCostTracking, VectorHealthResponse, VectorIndexModelsResponse,
   VectorIndexStartResponse, VectorIndexStatusResponse, VectorProvider, VectorProviderTestResult,
@@ -122,6 +123,18 @@ export const unregisterService = (name: string) =>
   v1Json(`/vector/services/${encodeURIComponent(name)}`, { method: 'DELETE' });
 export const testService = (name: string) =>
   v1Json<VectorServiceHealth>(`/vector/services/${encodeURIComponent(name)}/test`, post());
+
+// ── Embedding services (the embedder registry, docs/design/embedder-contract.md) ──
+export async function getEmbedders(): Promise<EmbedderRow[]> {
+  return (await v1Json<{ embedders?: EmbedderRow[] }>('/vector/embedders')).embedders ?? [];
+}
+export const registerEmbedder = (input: { name: string; endpoint: string; model?: string }) =>
+  v1Json<{ embedder?: EmbedderRow }>('/vector/embedders/register', post(input));
+export const unregisterEmbedder = (name: string) =>
+  v1Json(`/vector/embedders/${encodeURIComponent(name)}`, { method: 'DELETE' });
+/** A service that is down answers 503 with the reason in the body; that body is the result. */
+export const testEmbedder = (name: string) =>
+  v1Json<EmbedderTest>(`/vector/embedders/${encodeURIComponent(name)}/test`, post(), { allowError: true });
 
 // ── Export ──────────────────────────────────────────────────────────
 export const getExportFormats = () => v1Json<unknown>('/vector/export/formats');

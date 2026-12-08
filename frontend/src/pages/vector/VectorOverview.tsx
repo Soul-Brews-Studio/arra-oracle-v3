@@ -10,6 +10,7 @@ import { errorText, type LoadState, type VectorHealthResponse, type VectorIndexM
 import type { VectorExportFormatOption } from './lib/exporting';
 import { useVectorExport } from './useVectorExport';
 import { Card, Loading, Notice, Pill, Stat } from './ui';
+import { VectorEmbedders } from './VectorEmbedders';
 
 export function VectorOverview() {
   const [models, setModels] = useState<VectorIndexModelsResponse | null>(null);
@@ -59,6 +60,7 @@ export function VectorOverview() {
             </Card>
             <HealthCard health={health} />
           </div>
+          <VectorEmbedders />
           {cards.length === 0 ? (
             <EmptyState title="No vector collections are registered.">
               <AppLink to="/vector/first-run" className="text-accent">Run first-time setup</AppLink>, or configure
