@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'crypto';
 import { Elysia } from 'elysia';
 import { apiErrorResponse } from './errors.ts';
+import { peerForToken } from '../mcp/peer-tokens.ts';
 
 const HEALTH_BYPASS_PATH = '/api/health';
 
@@ -54,6 +55,9 @@ export function apiKeyAuthFailure(request: Request): AuthFailureReason | null {
   if (!key || isApiKeyAuthBypassed(new URL(request.url).pathname)) return null;
   const auth = bearerAuth(request);
   if (auth.token && safeEqual(auth.token, key)) return null;
+  // A paired oracle carries its own token, not the API key: it may reach /mcp only, where the MCP verifier and the
+  // peer policy decide (src/mcp/peer-policy.ts). Without this a server with ARRA_API_KEY refused every peer (#3167).
+  if (auth.token && new URL(request.url).pathname.replace(/\/+$/, '') === '/mcp' && peerForToken(auth.token)) return null;
   return auth.present ? 'invalid' : 'missing';
 }
 
