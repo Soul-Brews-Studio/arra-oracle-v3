@@ -8,6 +8,7 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import fs from 'fs';
 import path from 'path';
 import { DB_PATH } from '../config.ts';
+import { assertNotProductionDb, realProductionDataDir } from '../db/production-db-guard.ts';
 import * as schema from '../db/schema.ts';
 import { createDbContextQueryLogger } from '../middleware/db-context.ts';
 import { auditLog, createAuditLogObserver } from './audit-log.ts';
@@ -79,6 +80,7 @@ export function createDrizzleSqliteBackend(
   const resolvedPath = options.dbPath || DB_PATH;
   const dir = path.dirname(resolvedPath);
   const isMemory = resolvedPath === ':memory:';
+  if (!isMemory) assertNotProductionDb(resolvedPath, realProductionDataDir()); // under NODE_ENV=test only
   if (options.readonly && !isMemory && !fs.existsSync(resolvedPath)) {
     throw new Error(`Readonly sqlite database does not exist: ${resolvedPath}`);
   }

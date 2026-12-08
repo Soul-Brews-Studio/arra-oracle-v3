@@ -63,12 +63,21 @@ afterEach(() => {
   for (const dir of tempRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('oracle_search includes inline supersede successor fields', async () => {
+test('oracle_search folds a superseded hit into its live successor as a chain (memory tiers: Superseded is searched as a trace)', async () => {
+  const ctx = makeCtx();
+  const body = parse(await handleSearch(ctx, { query: 'legacy supersede unique', mode: 'fts', limit: 5 }));
+  expect(body.results).toHaveLength(1);
+  expect(body.results[0]).toMatchObject({ id: 'new-supersede-doc', chain: [{ id: 'old-supersede-doc', source_file: 'ψ/memory/old.md', reason: 'newer MCP memory' }] });
+  expect(body.results[0].chain).toHaveLength(1);
+});
+
+test('oracle_search includes inline supersede successor fields (tier=superseded asks for the old note itself)', async () => {
   const ctx = makeCtx();
   const body = parse(await handleSearch(ctx, {
     query: 'legacy supersede unique',
     mode: 'fts',
     limit: 5,
+    tier: 'superseded',
   }));
 
   expect(body.results).toHaveLength(1);
