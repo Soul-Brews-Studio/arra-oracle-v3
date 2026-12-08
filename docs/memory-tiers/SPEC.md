@@ -60,7 +60,13 @@ names the tier. `boost` tiers multiply the score by 1.25.
 - `GET /api/tiers/counts` → `{ counts: Record<key, number>, superseded: number }`
 - `GET /api/tiers/:key/docs?limit&offset&q` → one row per `source_file` (chunks collapsed): `{ docs: [{ id, source_file, title, preview, chunks, created_at, tier }], total }`; `:key = superseded` gives the view
 - `POST /api/tiers/move` body `{ source_file, tier }` → `{ ok, wrote: 'frontmatter'|'override', reindexed: number }`
-- MCP: `oracle_search` and `oracle_learn` gain an optional `tier` argument.
+- MCP (Nat: "sort and order in mcp"), all remoteable:
+  - `oracle_tiers` → tiers in ladder order with counts (= GET /api/tiers + /counts).
+  - `oracle_tier_set` → full replace `{tiers}` or patch one `{key, order?, enabled?, label?, search?, fade?}`; `order`
+    moves a tier and renumbers the rest; same validation as PUT.
+  - `oracle_tier_move` `{source_file, tier}` (= POST /api/tiers/move).
+  - `oracle_search` gains `tier` (key or array) and `sort`: `relevance` (default, boost applied) | `tier` (ladder
+    order, then score) | `newest`. The HTTP search route takes the same `sort`. `oracle_learn` gains `tier`.
 
 ## Constraints
 
