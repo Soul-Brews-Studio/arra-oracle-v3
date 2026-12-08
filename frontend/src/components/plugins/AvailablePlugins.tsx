@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { installAvailable, providesValues, useAvailable, withProvides, type AvailablePlugin } from '../../plugins/available';
+import { emptyMessage } from '../../plugins/available';
+import { IndexStatus } from './IndexStatus';
 import { ProvidesFilter } from './ProvidesFilter';
 
 /**
  * The Plugins page's Available tab: plugins listed in the static plugin index that are not installed. Install clones
  * the repo through the same route as the MCP tool oracle_plugin_install; the plugin arrives off, so turn it on in the
  * Installed tab. Nothing in the index is trusted: the server validates the repo's own plugin.json. When the index
- * cannot be fetched the last copy is shown, with the reason.
+ * cannot be fetched the last copy is shown, with the reason. Each row carries a chip with the index that listed it, and
+ * IndexStatus above the list says how each index fared and lets you add or remove one.
  */
 const CHIP = 'rounded border border-border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap text-text-secondary';
 
@@ -18,6 +21,7 @@ function Row({ plugin, busy, onInstall }: { plugin: AvailablePlugin; busy: boole
           <span className="font-mono text-sm font-semibold text-text-primary">{plugin.name}</span>
           {plugin.provides.map((value) => <span key={value} className={CHIP}>{value}</span>)}
           {plugin.minArra && <span className={CHIP}>arra {plugin.minArra}+</span>}
+          {plugin.index && <span className={`${CHIP} border-accent/40`} title="the index that lists it">{plugin.index}</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.description || '-'}</p>
         <p className="mt-0.5 font-mono text-[11px] text-text-muted">{plugin.source}</p>
@@ -64,17 +68,15 @@ export function AvailablePlugins({ provides, onPick, onNote, onError }: {
   return (
     <div>
       {answer.warnings.map((warning) => <p key={warning} role="status" className="mb-2 text-xs text-amber-300">{warning}</p>)}
+      {answer.indexes && <IndexStatus indexes={answer.indexes} onChanged={reload} onNote={onNote} onError={onError} />}
       <ProvidesFilter values={providesValues(answer.plugins)} counts={counts} total={answer.plugins.length} picked={provides} onPick={onPick} />
       {shown.length ? (
         <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
           {shown.map((plugin) => <Row key={plugin.name} plugin={plugin} busy={busy === plugin.name} onInstall={() => void install(plugin)} />)}
         </ul>
       ) : (
-        <p className="text-sm text-text-muted">
-          {answer.plugins.length ? 'No available plugin provides that.' : 'No plugins to install: the index is empty or could not be fetched.'}
-        </p>
+        <p className="text-sm text-text-muted">{emptyMessage(answer)}</p>
       )}
-      {answer.index && <p className="mt-2 text-[11px] text-text-muted">Index: {answer.index.url} ({answer.index.from}{answer.index.fetchedAt ? `, fetched ${new Date(answer.index.fetchedAt).toLocaleString()}` : ''})</p>}
     </div>
   );
 }

@@ -11,8 +11,8 @@ afterAll(() => env.restore());
 test('indexes is ordered and exact; index (singular) is still the first', async () => {
   const { json } = await env.get();
   expect(json.indexes).toEqual([
-    { name: 'a', url: a.url, from: 'network', fetchedAt: expect.any(String), count: 2, private: false },
-    { name: 'b', url: b.url, from: 'network', fetchedAt: expect.any(String), count: 1, private: false },
+    { name: 'a', url: a.url, source: 'file', from: 'network', fetchedAt: expect.any(String), count: 2, private: false },
+    { name: 'b', url: b.url, source: 'file', from: 'network', fetchedAt: expect.any(String), count: 1, private: false },
   ]);
   expect(json.index).toMatchObject({ url: a.url, from: 'network' });
   expect(json.count).toBe(2);
