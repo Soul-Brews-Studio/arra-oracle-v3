@@ -11,6 +11,10 @@ export const SearchQuery = t.Object({
   q: t.Optional(t.String()),
   /** "self" | "hub:<name>" — only that space's notes (Studio space switcher, #3110). */
   space: t.Optional(t.String()),
+  /** Memory tier(s), comma separated, or "all" (src/tiers/search.ts): names a tier to reach `ask`/`hidden` ones. */
+  tier: t.Optional(t.String()),
+  /** relevance (default, tier boost applied) | tier (ladder order, then score) | newest. */
+  sort: t.Optional(t.String()),
   type: t.Optional(t.String()),
   limit: t.Optional(t.String()),
   offset: t.Optional(t.String()),

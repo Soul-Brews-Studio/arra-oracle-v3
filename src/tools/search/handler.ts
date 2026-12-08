@@ -18,6 +18,9 @@ import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
+import { sqliteSettingReader } from '@/tiers/for-docs.ts';
+import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
+import { loadTiers } from '@/tiers/store.ts';
 
 let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
 async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').logSearch> {
@@ -34,6 +37,8 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const asOf = parseAsOf(input.asOf);
   if (!asOf.ok) throw new Error(asOf.error);
 
+  const tierSort = parseSearchSort(input.sort);
+  if (!tierSort) throw new Error('Invalid sort. Expected one of: relevance, tier, newest');
   const augmentedQuery = augmentQueryWithAcronyms(query);
   const safeQuery = sanitizeFtsQuery(augmentedQuery, commonTerms(ctx.sqlite));   // src/search/common-terms.ts
   const retrieveDepth = candidatePoolSize(limit);
@@ -115,11 +120,13 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     }
   }
   const entityBoost = applyEntityLinkBoost(finalResults, entityLinkHits);
-  const temporalResults = onePerSourceFile(filterResultsAsOf(
+  const asOfResults = onePerSourceFile(filterResultsAsOf(
     ctx.sqlite,
     entityBoost.results as unknown as Array<Record<string, unknown>>,
     asOf.value,
   ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
+  // Memory tiers: tiers that are off, `hidden` or `ask` stay out unless named; boosted tiers x1.25 (src/tiers/search.ts).
+  const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value));
   const totalMatches = temporalResults.length;
   let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);

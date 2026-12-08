@@ -40,6 +40,7 @@ async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts
 import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
+import { learnTier } from '../tiers/learn.ts';
 
 /** Coerce concepts to string[] — handles string, array, or undefined from MCP input */
 export function coerceConcepts(concepts: unknown): string[] {
@@ -70,7 +71,8 @@ export const learnToolDef = {
       project: {
         type: 'string',
         description: 'Source project. Accepts: "github.com/owner/repo", "owner/repo", local path with ghq/Code prefix, or GitHub URL. Auto-normalized to "github.com/owner/repo" format.'
-      }
+      },
+      tier: { type: 'string', description: 'Optional memory tier key (e.g. "pattern", "dream"); written as tier: frontmatter. Default: learning.' }
     },
     required: ['pattern']
   }
@@ -221,7 +223,10 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   }
   const title = pattern.split('\n')[0].substring(0, 80);
   const conceptsList = coerceConcepts(concepts);
+  const tier = learnTier(ctx.sqlite, input.tier, sourceFileRel);
+  if (!tier.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: tier.error }, null, 2) }], isError: true };
   const frontmatter = buildLearningMarkdown({
+    tier: input.tier || undefined,
     id,
     pattern,
     title,
@@ -245,6 +250,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     origin: null,
     project,
     createdBy: custom?.createdBy ?? 'oracle_learn',
+    tier: tier.tier,
   }).run();
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.

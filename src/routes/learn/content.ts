@@ -26,7 +26,7 @@ export function slugFor(pattern: string): string {
   return slugifyTitle(String(pattern).trim(), 50) || 'learning';
 }
 
-export function learningContent(pattern: string, concepts: string[], source?: string): string {
+export function learningContent(pattern: string, concepts: string[], source?: string, tier?: string): string {
   const cleanPattern = String(pattern).trim();
   const title = oneLine(cleanPattern.split('\n')[0]).slice(0, 80) || 'Untitled learning';
   const sourceValue = yamlScalar(oneLine(source || 'Oracle Learn'));
@@ -38,6 +38,7 @@ export function learningContent(pattern: string, concepts: string[], source?: st
     `tags: ${tags}`,
     `created: ${today}`,
     `source: ${sourceValue}`,
+    ...(tier ? [`tier: ${tier}`] : []),
     '---',
     '',
     `# ${title}`,

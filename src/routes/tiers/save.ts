@@ -1,0 +1,20 @@
+import { t } from 'elysia';
+import { currentTiers, commitTiers } from '@/tiers/api.ts';
+import { validateTiers, validateViews } from '@/tiers/validate.ts';
+import { route } from '../route.ts';
+
+export default route('PUT /api/tiers', (app, path) => app.put(path, ({ body, set }) => {
+  const now = currentTiers();
+  const tiers = body.tiers === undefined ? { ok: true as const, tiers: now.tiers } : validateTiers(body.tiers);
+  const views = body.views === undefined ? { ok: true as const, views: now.views } : validateViews(body.views);
+  if (body.tiers === undefined && body.views === undefined) { set.status = 400; return { error: 'invalid tiers', errors: ['send tiers, views, or both'] }; }
+  if (!tiers.ok || !views.ok) {
+    set.status = 400;
+    return { error: 'invalid tiers', errors: [...(tiers.ok ? [] : tiers.errors), ...(views.ok ? [] : views.errors)] };
+  }
+  return commitTiers(tiers.tiers, views.views);
+}, {
+  // The shape is checked by validateTiers / validateViews, which name every problem; the schema only requires the wrapper.
+  body: t.Object({ tiers: t.Optional(t.Any()), views: t.Optional(t.Any()) }),
+  detail: { tags: ['memory'], summary: 'Validate and save the memory tiers and/or the views (unique keys, archive locked)' },
+}));
