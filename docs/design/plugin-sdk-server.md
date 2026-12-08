@@ -1,4 +1,4 @@
-# Plugin SDK, server half: `ctx.host` (SDK 0.2.1, #3133)
+# Plugin SDK, server half: `ctx.host` (SDK 0.2.2, #3133, #3153)
 
 The browser half is [plugin-sdk.md](plugin-sdk.md); both are numbered by `SDK_VERSION`.
 
@@ -19,9 +19,15 @@ that imports core directly still can.
 | `host.config` | `get()`: the manifest `config` with what the Plugins page or `oracle_plugin_set` saved on top, read at call time (`ctx.config` is the same merge) | `catalog/state.ts` |
 | `host.log` | `info/warn/error(msg, fields)` to stderr, tagged `[plugin:<name>] [<X-Request-Id>]` | `middleware/correlation.ts` |
 | `host.db` | `all`, `get`, `run`, `transaction(fn)` on core's connection. Read-only unless `write: ["db"]`: reads run with `PRAGMA query_only`, so SQLite refuses a smuggled write. `transaction` is synchronous | `db/index.ts` |
-| `host.tenant` | `id()`, `where(alias)` = `{ clause, params }`, `dataPath(p)`; over MCP it is the caller's tenant (the server strips the `tenant` argument and runs the tool inside that tenant) | `middleware/tenant.ts` |
-| `host.auth` | `isAuthenticated(request)`: the session check core's `settings`, `vault` and (until it moved out) `feed` routes make: true when auth is off, or the caller is on a local network and `auth_local_bypass` is not `false`, or the request carries a valid `oracle_session` cookie. Core's API-key and API-token checks already run on plugin routes (#3152); this is the part a plugin could not do. Answer 401 yourself | `routes/auth/session.ts` |
-| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws | `tools/*` |
+| `host.tenant` | `id()` (`default` when there is none, for writes), `current()` (`undefined` when there is none: reads are then not narrowed), `where(alias)` = `{ clause, params }`, `dataPath(p)`; over MCP it is the caller's tenant (the server strips the `tenant` argument and runs the tool inside that tenant) | `middleware/tenant.ts` |
+| `host.auth` | `isAuthenticated(request)`: core's own session check (`routes/auth/session.ts`): true when auth is off, the caller is local with the local bypass on, or the request carries a valid `oracle_session` cookie of the active tenant. For a plugin route core used to guard with the session (feed, settings, vault) | `routes/auth/session.ts` |
+| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws. `index(file, { repoRoot? })` (#3145) is not a tool: it stores the documents of one ψ/learn Markdown file and queues their vector jobs (core's tables, which `host.db` will not let a plugin write); answers `{ ids, jobs, errors }`, refuses a file outside ψ/learn | `tools/*` |
+| `host.documents.bumpUsage` | `bumpUsage(ids)`: one use each (`usage_count`, `last_accessed_at`) as a search that returned them adds, for the active tenant's existing documents; returns how many | `server/logging.ts` `bumpDocumentUsage` |
+| `host.vector` | `models()` (collection, model, adapter: never an endpoint or key), `search(query, { model?, limit?, where? })`, `embed(texts, { model?, type? })`, `connect(model?)` = a store with `query`, and `addDocuments`/`deleteDocuments` only with `write: ["vector"]`. An unknown `model` is an error, omitted means `bge-m3` else the first | `vector/factory.ts` |
+| `host.entities` | `signals(ids, query, { tenant? })` = `Map` id to `{ score, matches }` over `oracle_entity_links` with the query's acronyms expanded (the fanout's call); `boost(hits, query)` = the `GET /api/vector/search` boost. The table stays core's | `search/entity-ranking.ts`, `routes/vector/entity-boost.ts` |
+| `host.audit` | `write({ what, requestId? })` = one `audit_log` row; `who` is always `plugin:<name>` (the actor goes inside `what`); `what` is a string or an object stored as JSON, at most 16 KiB; returns `{ id }` | `storage/audit-log.ts` |
+| `host.llm` | `available()`, `ask({ instruction, question, sources? }, { signal? })`: the `POST /api/ask` client (`ORACLE_ASK_LLM=1`, `ORACLE_ASK_LLM_URL`); `signal` defaults to `ctx.signal` and aborts the HTTP request. Throws when not configured | `routes/ask/synthesis.ts` `envAskClient` (one line in `sdk/llm.ts` to repoint when #3136 moves it) |
+| `host.indexing` | `enqueue(docIds, models?)` = core's `enqueueIndexJob` per document and model (default all); a missing or other-tenant document and a failed insert come back in `errors`, a pending or claimed job already there counts in `skipped`; up to 1000 ids. `host.documents.index` (#3145) stores a ψ/learn file and queues it; this is the lower call | `indexer/jobs.ts` |
 | `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
 | `host.settings` | `get(key)`, `set(key, json)` in the `settings` table as `plugin:<name>:<key>`; `null` deletes | `db/index.ts` |
 | `host.menu` | `get()`, `set(sections)` (needs `write: ["menu"]`) = `oracle_menu`, `oracle_menu_set` | `tools/menu.ts` |
@@ -30,20 +36,25 @@ that imports core directly still can.
 ## Asking for members: the `host` block
 
 ```json
-{ "sdk": "^0.2.0", "host": { "needs": ["db", "documents.search", "events"], "write": ["db"] } }
+{ "sdk": "^0.2.2", "host": { "needs": ["db", "documents.search", "events", "vector"], "write": ["db", "vector"] } }
 ```
 
 `sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
-`settings`, `menu`, `plugins`, `auth`, `documents` (all five) or one of `documents.search|get|list|learn|supersede`. `write` may
-name `db` and `menu`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
-(`plugin "x" needs host.teleport, which SDK 0.2.1 does not have`) and none of its surfaces mount. Capability names are
+`settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` (all seven) or one of
+`documents.search|get|list|learn|supersede|index|bumpUsage`. `write` may name `db`, `menu` and `vector`: the members that read and
+write say so twice; a member that only writes (`audit`, `indexing`, `documents.learn|supersede|index|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
+(`plugin "x" needs host.teleport, which SDK 0.2.2 does not have`) and none of its surfaces mount. Capability names are
 public surface: renaming one is a minor bump.
 
 ## Versioning
 
-`SDK_VERSION = '0.2.1'` (0.2.1 added `host.auth`; a plugin that needs it says `"sdk": "^0.2.1"`, so an older server refuses it instead of serving it open); `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 a minor bump may break a
-plugin and a patch never does. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
-block**: one asking for a newer SDK (or an older minor, since `^0.1.0` excludes 0.2.0) is `degraded` with both numbers in
+`SDK_VERSION = '0.2.2'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
+member, need or method is a patch (0.2.1 `auth`, 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage`,
+`tenant.current()`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
+pinned `^0.2.0` (federation, oracle-dig, canvas, watcher, fleet-log) keeps loading on every 0.2.x, and one that needs a
+member pins the patch that added it (`^0.2.2` for `vector`, `^0.2.1` for `auth`): an older server refuses it instead of
+running it without the member. The `sdk` range is checked with `Bun.semver.satisfies` for a plugin that **has a `host`
+block**: one asking for a newer SDK (`^0.2.3` on 0.2.2, `^0.3.0`) is `degraded` with both numbers in
 the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).

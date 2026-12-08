@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { ORACLE_DATA_DIR } from '@/config.ts';
 import { getSetting, setSetting } from '@/db/index.ts';
 import { readPluginState } from '@/catalog/state.ts';
-import { activeTenantId, tenantDataPath, tenantSql } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId, tenantDataPath, tenantSql } from '@/middleware/tenant.ts';
 import { requestIdFor } from '@/middleware/correlation.ts';
 import { SESSION_COOKIE_NAME, isAuthenticated } from '@/routes/auth/session.ts';
 import type { HostAuth, HostConfig, HostJson, HostLog, HostMenu, HostPlugin, HostSettings, HostTenant } from './types.ts';
@@ -52,7 +52,7 @@ export function createHostLog(plugin: string, request?: Request, sink: LogSink =
   return { info: write('info'), warn: write('warn'), error: write('error') };
 }
 
-export const createHostTenant = (): HostTenant => ({ id: activeTenantId, where: (alias) => tenantSql(alias), dataPath: tenantDataPath });
+export const createHostTenant = (): HostTenant => ({ id: activeTenantId, current: currentTenantId, where: (alias) => tenantSql(alias), dataPath: tenantDataPath });
 
 /** The session value of the `oracle_session` cookie, decoded the way Elysia's `cookie[...]` hands it to core's own guards. */
 function sessionCookie(request: Request): string | undefined {

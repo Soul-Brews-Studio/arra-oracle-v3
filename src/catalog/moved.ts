@@ -10,10 +10,12 @@
 export interface MovedFeature { repo: string; paths: string[]; tools?: string[] }
 
 export const MOVED: Record<string, MovedFeature> = {
+  'fleet-log': { repo: 'Soul-Brews-Studio/arra-fleet-log', paths: ['/api/fleet-log'] },
   feed: { repo: 'Soul-Brews-Studio/arra-feed', paths: ['/api/feed'] },
   'arra-federation': { repo: 'Soul-Brews-Studio/arra-federation', paths: ['/api/federation/status', '/api/federation/capabilities', '/api/federation/mesh/nodes'] },
   'oracle-dig': { repo: 'Soul-Brews-Studio/arra-oracle-dig', paths: ['/api/plugins/oracle-dig'], tools: ['oracle_dig', 'oracle_sessions'] },
   canvas: { repo: 'Soul-Brews-Studio/arra-canvas', paths: ['/api/canvas'] },
+  'arra-watcher': { repo: 'Soul-Brews-Studio/arra-watcher', paths: ['/api/watcher'] },
 };
 
 export const MOVED_INSTALL = 'POST /api/plugins/install {"source":"<repo>","enable":true}, or the Studio Plugins page, Available tab';

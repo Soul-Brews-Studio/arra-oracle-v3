@@ -12,7 +12,7 @@ import { announceCoreEvent } from './events.ts';
 import type { HostDocuments } from './types.ts';
 import type { ToolContext, ToolResponse } from '@/tools/types.ts';
 
-export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean };
+export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean; index: boolean; bumpUsage?: boolean };
 
 let contextOverride: (() => Promise<ToolContext>) | null = null;
 /** Tests: hand the tools a context of their own (a store of their own). */
@@ -65,5 +65,29 @@ export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
     documents.supersede = async (id, by, reason) => // runSupersede announces core:document-superseded
       unwrapTool(await (await import('@/tools/supersede.ts')).handleSupersede(await toolContext(), { oldId: id, newId: by, reason }));
   }
+  if (allowed.bumpUsage) documents.bumpUsage = bumpUsage;
+  if (allowed.index) documents.index = async (file, opts) => (await import('./documents-index.ts')).indexLearnFile(file, opts);
   return documents;
+}
+
+const CHUNK = 500;
+
+/**
+ * `host.documents.bumpUsage(ids)` (#3153): `bumpDocumentUsage` (src/server/logging.ts), the count a search that returned a
+ * document adds. Only documents that exist and belong to the active tenant (none = any) are bumped; returns how many.
+ */
+async function bumpUsage(ids: string[]): Promise<number> {
+  if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) throw new Error('host.documents.bumpUsage needs an array of document ids');
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return 0;
+  const [{ sqlite }, { bumpDocumentUsage }, { currentTenantId }] = await Promise.all([import('@/db/index.ts'), import('@/server/logging.ts'), import('@/middleware/tenant.ts')]);
+  const tenant = currentTenantId();
+  let bumped = 0;
+  for (let i = 0; i < unique.length; i += CHUNK) {
+    const part = unique.slice(i, i + CHUNK);
+    const rows = sqlite.query(`SELECT id FROM oracle_documents WHERE id IN (${part.map(() => '?').join(',')})${tenant ? ' AND tenant_id = ?' : ''}`)
+      .all(...part, ...(tenant ? [tenant] : [])) as Array<{ id: string }>;
+    for (const row of rows) { bumpDocumentUsage(row.id); bumped += 1; }
+  }
+  return bumped;
 }
