@@ -1,8 +1,6 @@
 export {
   consultLog,
   documentAccess,
-  fleetIngestCursor,
-  fleetMessages,
   forumMessages,
   forumThreads,
   indexingJobs,

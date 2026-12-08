@@ -61,6 +61,7 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
     const { name, version, config, depends, host: hostBlock } = plugin.manifest;
     const host = createHost({ name, version, dir: plugin.dir, config, depends, host: hostBlock }, {
       request: ctx.request,
+      signal: abort.signal,
       callPlugin: callPlugin && ((target, name, args) => callPlugin(plugin, target, name, args)),
     });
     try {

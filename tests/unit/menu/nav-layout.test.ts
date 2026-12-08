@@ -33,7 +33,7 @@ test('a tab of a plugin that is on and not sent is hidden; tabs hidden by their 
   const layout = layoutOf([{ key: 'search', label: 'Search', tabs: [{ label: 'Search', path: '/search' }] }]);
   expect(layout.hidden).toContain('search:/vector');
   expect(layout.hidden).toContain('admin:/settings');
-  expect(layout.hidden).not.toContain('feed:/feed');
+  expect(layout.hidden).not.toContain('schedule:/schedule');
   expect(layout.hidden).not.toContain('planets:/map?view=planets');
   expect(layout.hidden).not.toContain('search:/search');
 });

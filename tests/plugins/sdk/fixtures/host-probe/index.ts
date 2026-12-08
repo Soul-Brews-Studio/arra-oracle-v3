@@ -53,3 +53,25 @@ export async function configTwice(ctx: any) {
 export function whoseTenant(ctx: any) {
   return { ok: true, body: { id: ctx.host.tenant.id(), where: ctx.host.tenant.where('d'), args: ctx.args } };
 }
+
+/** The #3153 members, used the way a plugin repo would: through ctx.host only. */
+export async function ports(ctx: any) {
+  const { host } = ctx;
+  const models = await host.vector.models();
+  const hits = await host.vector.search('widget', { limit: 2 });
+  const store = await host.vector.connect();
+  let writeRefused = '';
+  try { await store.addDocuments([{ id: 'x', document: 'x', metadata: {} }]); } catch (error) { writeRefused = (error as Error).message; }
+  const signals = await host.entities.signals(['doc-widget'], 'widget');
+  const bumped = await host.documents.bumpUsage(['doc-widget']);
+  const audit = await host.audit.write({ what: { type: 'probe', who: 'someone' } });
+  const queued = await host.indexing.enqueue(['doc-widget'], ['probe-model']);
+  const answer = await host.llm.ask({ instruction: 'say hi', question: 'hi?' }, { signal: ctx.signal });
+  return {
+    ok: true,
+    body: {
+      models, hits, writeRefused, signals: [...signals], bumped, audit, queued, answer,
+      llmAvailable: host.llm.available(), tenantNow: host.tenant.current() ?? null,
+    },
+  };
+}

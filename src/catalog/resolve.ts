@@ -154,7 +154,8 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
       children: w.children,
       pageChains: w.chains,
       restartToApply: (w.def.extensions?.length ?? 0) > 0,
-      uiFiles: w.ownFiles && (w.def.pages ?? []).some((page) => page.mjs || page.bundle), // a bundle page is served by the same route (#3136: a bundle-only plugin 404ed)
+      // a bundle-only plugin (no mjs page) serves its bundle and css too: the fixture had both kinds, which hid it
+      uiFiles: w.ownFiles && (w.def.pages ?? []).some((page) => page.mjs || page.bundle),
     };
   });
 }
