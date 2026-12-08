@@ -36,7 +36,7 @@ Base `createApp()` with no dynamic plugins/gateway config exposes the route inve
 | Auth/settings | `GET /api/auth/status`; `POST /api/auth/login`, `/api/auth/logout`; `GET/POST /api/settings/`; `GET /api/settings/system` |
 | Health/runtime | `GET /api/health`, `/api/health/deep`, `/api/stats`, `/api/metrics`, `/api/dashboard*`, `/api/session/stats`, `/api/oracles*`, `/api/gateway/*` |
 | Search/knowledge | `GET /api/search`, `/api/read`, `/api/list`, `/api/concepts`, `/api/reflect`; `GET/POST/PUT/DELETE /api/learn*`; `POST /api/handoff`, `/api/research/note`, `/api/verify`; `GET /api/inbox`, `/api/verify` |
-| Memory | `POST /api/memory/save`, `/api/memory/closeout`; `GET /api/memory/morning-tape`, `/api/memory/recall`, `/api/memory/search`, `/api/memory/fanout` |
+| Memory (plugin `memory-tiers`: `POST /api/plugins/install {"source":"Soul-Brews-Studio/arra-memory-tiers"}`) | `POST /api/memory/save`, `/api/memory/closeout`; `GET /api/memory/morning-tape`, `/api/memory/recall`, `/api/memory/search`, `/api/memory/fanout` |
 | Vector/indexer | `GET /api/vector/*`, `/api/similar`, `/api/compare`, `/api/map`, `/api/map3d`; `POST/PATCH/PUT/DELETE /api/vector/config*`, `/api/vector/collections*`, `/api/vector/services*`, `/api/vector/providers/test`, `/api/vector/costs/usage`, `/api/vector/index/*`; `ALL /api/vector-db*`; `GET/POST /api/indexer/*` |
 | Export/import | `GET /api/export*`; `POST /api/export`, `/api/export/run`, `/api/export/app/run`, `/api/export/batch`, `/api/export/import`, `/api/export/test-connection` |
 | Menu/plugins | `GET/POST/PUT/PATCH/DELETE /api/menu*`; `GET/PATCH/POST /api/plugins*`; (`/api/canvas/*` and `/api/plugins/canvas*` are the `canvas` plugin's, [arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) |

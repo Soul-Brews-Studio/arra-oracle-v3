@@ -121,7 +121,7 @@ be able to reach a remote Oracle. This is a default, not a lock — name them in
 ## Consolidation governance decision
 
 Memory consolidation review stays HTTP-first for now: use
-`GET /api/v1/memory/consolidation/pending` or `/suggestions`, then approve or
+`GET /api/v1/memory/consolidation/pending` or `/suggestions` (the plugin `memory-tiers`), then approve or
 reject via the HTTP endpoints only after an explicit human decision. MCP does
 not expose approve/reject tools yet because those actions must carry an audited
 actor (`x-oracle-actor`, `x-actor`, `x-user`, or `x-user-id`) plus a reason.

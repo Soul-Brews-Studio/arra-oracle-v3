@@ -2,7 +2,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { Elysia } from 'elysia';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-phase1-entity-eval-'));
 const stamp = `${Date.now()}${Math.random().toString(16).slice(2)}`;
@@ -17,7 +16,6 @@ type Db = typeof import('@/db/index.ts');
 type SearchBody = { results: Array<Record<string, any>> };
 // /api/ask is the arra-ask plugin now (#3136); its evidence step stays here as host.documents.retrieve (src/search/ask-evidence.ts).
 type AskBody = { citations: Array<{ id: string }>; sources: Array<{ entityMatches?: string[] }> };
-type FanoutBody = { results: Array<Record<string, any>>; warnings?: string[] };
 type CaseKey = 'exact' | 'alias' | 'bigram' | 'tenant' | 'stale' | 'entityOnly';
 
 let db: Db;
@@ -26,7 +24,6 @@ let retrieveAskEvidence: typeof import('@/search/ask-evidence.ts').retrieveAskEv
 let runWithTenant: typeof import('@/middleware/tenant.ts').runWithTenant;
 let tenantHeader: string;
 let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
-let fanoutFetch: (request: Request) => Promise<Response>;
 let entityKey: (value: string) => string;
 
 const cases = {
@@ -55,12 +52,6 @@ beforeAll(async () => {
   ({ retrieveAskEvidence } = await import('@/search/ask-evidence.ts'));
   runWithTenant = tenant.runWithTenant;
   ({ entityKey } = await import('@/search/entity-ranking.ts'));
-  const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
-  const { default: memoryFanoutRoute } = await import('@/routes/memory/fanout.ts');
-  fanoutFetch = createApiVersionedFetch(createTenantFetch((req) => new Elysia().use(memoryFanoutRoute.with({
-    models: () => ({ eval: { collection: 'eval', model: 'eval' } }),
-    connect: async () => ({ query: async (q) => fanoutResult(q) }),
-  })).handle(req)));
   seed();
 });
 
@@ -71,8 +62,10 @@ afterAll(() => {
   if (fs.existsSync(root)) fs.rmSync(root, { recursive: true, force: true });
 });
 
+// The memory fanout leg of this baseline left with the memory cluster (#3149): the arra-memory-tiers plugin's tests/parity-search.test.ts
+// and tests/loader-contract.test.ts hold fanout's entity signal, tenant filter and asOf filter.
 describe('Phase 1 entity golden eval baseline', () => {
-  test('current /api/search, the ask evidence, and fanout capture exact and bigram entity boosts', async () => {
+  test('current /api/search, the ask evidence capture exact and bigram entity boosts', async () => {
     for (const key of ['exact', 'bigram'] as CaseKey[]) {
       const item = cases[key] as ReturnType<typeof pair>;
       const q = `${item.queryEntity} ${item.anchor}`;
@@ -80,38 +73,33 @@ describe('Phase 1 entity golden eval baseline', () => {
       const ask = await askJson(q);
       expect(ask.citations[0]).toMatchObject({ id: item.linked });
       expect(ask.sources[0].entityMatches).toContain(item.entity);
-      expect(ids(await fanout(q))).toEqual([item.linked, item.plain]);
     }
   });
 
-  test('acronym alias is boosted in /api/search, the ask evidence, and fanout', async () => {
+  test('acronym alias is boosted in /api/search and the ask evidence', async () => {
     const item = cases.alias;
     const q = `${item.queryEntity} ${item.anchor}`;
     expect(ids(await search(q))).toEqual([item.linked, item.plain]);
     expect((await askJson(q)).citations.map((hit) => hit.id)).toEqual([item.linked, item.plain]);
-    expect(ids(await fanout(q))).toEqual([item.linked, item.plain]);
   });
 
-  test('tenant isolation blocks cross-tenant entity matches in search, ask, and fanout', async () => {
+  test('tenant isolation blocks cross-tenant entity matches in search and ask', async () => {
     const q = `${cases.tenant.entity} ${cases.tenant.anchor}`;
     expect(ids(await search(q))).toEqual([cases.tenant.plain]);
     expect((await askJson(q)).citations.map((item) => item.id)).toEqual([cases.tenant.plain]);
-    expect(ids(await fanout(q))).toEqual([cases.tenant.plain]);
   });
 
-  test('asOf filters stale entity matches in search, ask, and fanout', async () => {
+  test('asOf filters stale entity matches in search and ask', async () => {
     const q = `${cases.stale.entity} ${cases.stale.anchor}`;
     const asOf = '2026-01-01T00:00:00.000Z';
     expect(ids(await search(q, `&asOf=${encodeURIComponent(asOf)}`))).toEqual([cases.stale.current]);
     expect((await askJson(q, { asOf })).citations.map((item) => item.id)).toEqual([cases.stale.current]);
-    expect(ids(await fanout(q, `&asOf=${encodeURIComponent(asOf)}`))).toEqual([cases.stale.current]);
   });
 
   test('entity-only sidecar hits do not appear unless the document is already a retrieval candidate', async () => {
     const q = `${cases.entityOnly.entity} ${cases.entityOnly.anchor}`;
     expect(ids(await search(q))).toEqual([cases.entityOnly.candidate]);
     expect((await askJson(q)).citations.map((item) => item.id)).toEqual([cases.entityOnly.candidate]);
-    expect(ids(await fanout(q))).toEqual([cases.entityOnly.candidate]);
   });
 });
 
@@ -170,34 +158,6 @@ async function askJson(q: string, extra: Record<string, unknown> = {}): Promise<
   };
 }
 
-async function fanout(q: string, suffix = ''): Promise<FanoutBody> {
-  const res = await fanoutFetch(new Request(`http://local/api/v1/memory/fanout?q=${encodeURIComponent(q)}&limit=5${suffix}`, {
-    headers: { [tenantHeader]: tenantA },
-  }));
-  expect(res.status).toBe(200);
-  return res.json();
-}
-
-function fanoutResult(q: string) {
-  const row = fanoutIds(q);
-  return {
-    ids: row,
-    documents: row.map((id) => `fanout ${id}`),
-    distances: row.map((_, index) => index * 0.1),
-    metadatas: row.map((id) => ({ type: 'memory', source_file: `eval/${id}.md` })),
-  };
-}
-
-function fanoutIds(q: string): string[] {
-  if (q.includes(cases.tenant.anchor)) return [cases.tenant.linked, cases.tenant.plain];
-  if (q.includes(cases.stale.anchor)) return [cases.stale.old, cases.stale.current];
-  if (q.includes(cases.entityOnly.anchor)) return [cases.entityOnly.candidate];
-  for (const key of ['exact', 'alias', 'bigram'] as const) {
-    const item = cases[key];
-    if (q.includes(item.anchor)) return [item.plain, item.linked];
-  }
-  return [];
-}
 
 function ids(body: { results: Array<{ id: string }> }) {
   return body.results.map((item) => item.id);
