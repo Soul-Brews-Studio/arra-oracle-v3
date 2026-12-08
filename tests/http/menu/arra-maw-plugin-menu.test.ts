@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -31,7 +31,10 @@ function restore(name: string, value: string | undefined) {
 }
 
 async function fetchMenu() {
-  const runtime = await loadUnifiedPlugins({ dirs: [process.cwd()], warn: () => {} });
+  // tools/ holds two plugins named arra: load maw-plugin alone, from a copy in the temp root.
+  const pluginRoot = join(root, 'plugins');
+  cpSync(join(process.cwd(), 'tools/maw-plugin'), join(pluginRoot, 'arra'), { recursive: true });
+  const runtime = await loadUnifiedPlugins({ dirs: [pluginRoot], warn: () => {} });
   const app = createMenuRoutes({ pluginItems: menuItemsFromUnifiedPlugins(runtime.menu) });
   const res = await app.handle(new Request('http://local/api/menu'));
   return await res.json() as { items: Array<Record<string, unknown>> };

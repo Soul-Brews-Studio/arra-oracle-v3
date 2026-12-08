@@ -47,7 +47,7 @@ function parseRegistry(output: string): Registry {
 
 describe.skipIf(!maw)('maw arra plugin local install integration', () => {
   test('installs local arra plugin and shares one command registry between CLI and menu', async () => {
-    const pluginDir = join(import.meta.dir, '../../maw-plugin');
+    const pluginDir = join(import.meta.dir, '../../tools/maw-plugin');
     const install = expectOk(run(['plugin', 'install', pluginDir]), 'maw plugin install maw-plugin');
     expect(install).toContain('installed arra@1.0.0');
 
