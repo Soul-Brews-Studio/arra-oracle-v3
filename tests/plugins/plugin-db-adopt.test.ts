@@ -63,4 +63,15 @@ describe('a plugin adopts core tables in place (#3132)', () => {
     expect(runtime.pluginStatuses()[0]).toMatchObject({ status: 'degraded', error: expect.stringContaining('may adopt') });
     expect(sqlite.prepare('SELECT count(*) AS n FROM plugin_tables').get()).toEqual({ n: 0 });
   });
+
+  test('adopting a table core does not have is refused, not silently created', async () => {
+    const dir = mkdtempSync(join(tmp, 'd-'));
+    const sqlite = openCoreDb(join(dir, 'oracle.db'));
+    sqlite.run('DROP TABLE schedule'); // a DB where the table is gone
+    writeDbPlugin(join(dir, 'plugins'), 'sched', { tables: ['schedule'], adopts: ['schedule'], migrations: { '0000_adopt': 'CREATE TABLE IF NOT EXISTS schedule (id integer PRIMARY KEY);' } });
+
+    const runtime = await boot(sqlite, join(dir, 'plugins'));
+
+    expect(runtime.pluginStatuses()[0]).toMatchObject({ status: 'degraded', error: 'db.adopts "schedule" does not exist in core\'s schema' });
+  });
 });
