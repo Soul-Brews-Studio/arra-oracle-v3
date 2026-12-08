@@ -18,6 +18,7 @@ import pkg from '../../../package.json' with { type: 'json' };
 import { span } from '@/telemetry/otel.ts';
 import { extensions as sharedExtensions } from '@/extensions/index.ts';
 import { mergeSections, type ExtensionRegistry } from '@/extensions/registry.ts';
+import { readPluginHealth } from '@/plugins/sdk/health.ts';
 import { route } from '../route.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
@@ -53,6 +54,8 @@ export interface HealthEndpointOptions {
   entityCoverage?: () => EntityCoverageStats;
   /** Extensions answer health.collect with their own parts (workers, Thai NLP...). */
   extensions?: () => ExtensionRegistry;
+  /** What plugins contributed with `host.health.contribute` (#3159), by plugin name. Default: the live registry. */
+  pluginHealth?: () => Promise<Record<string, unknown>>;
 }
 
 function errorMessage(error: unknown): string {
@@ -109,6 +112,11 @@ function injectedEmbedderStatus(options: HealthEndpointOptions): EmbedderRuntime
   return { status: 'unknown', ...selection };
 }
 
+/** The plugins' own sections: bounded (250 ms for a first answer, cached after) and never throws. */
+async function readContributedHealth(read: () => Promise<Record<string, unknown>> = readPluginHealth): Promise<Record<string, unknown>> {
+  try { return await read(); } catch { return {}; }
+}
+
 async function readSafeVectorServerHealth(read = readVectorServerHealth): Promise<VectorServerHealth> {
   try { return await read(); }
   catch (error) { return { configured: true, status: 'down', error: errorMessage(error) }; }
@@ -135,6 +143,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
     const dbStatus = await span('health.db', () => readDbStatus(options.dbPing));
     const vector = await span('health.vector', () => readVectorStatus(options.vectorHealth));
     const pluginItems = await span('health.plugins', () => readPluginStatuses(options.pluginStatuses));
+    const contributed = await span('health.pluginHealth', () => readContributedHealth(options.pluginHealth));
     const vectorServer = await span('health.vectorServer', () => readSafeVectorServerHealth(options.vectorServerHealth));
     const pluginCount = options.pluginCount ?? (pluginItems.length || span('health.scanPlugins', () => installedPluginCount()));
     const pluginStatus = pluginItems.some((plugin) => plugin.status === 'degraded') ? 'degraded' : 'ok';
@@ -184,7 +193,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
       entities: { coverage: entityCoverage },
       mcp: { toolCount }, middleware: middlewareSwitches(),
       extensions: { items: registry.states(), howTo: registry.howTo },
-      plugins: { count: pluginCount, status: pluginStatus, items: pluginItems },
+      plugins: { ...contributed, count: pluginCount, status: pluginStatus, items: pluginItems },
       subsystems,
     }, parts);
   }, {
