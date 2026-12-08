@@ -175,7 +175,7 @@ Per-collection adapter config is read from the vector config file managed by [`s
 
 **What shipped:** the repo has a multi-target Dockerfile, Compose HTTP smoke path, GHCR publishing on `alpha`, and a Docker MCP Toolkit catalog that points at the real published stdio image.
 
-- **Code:** [`Dockerfile`](../Dockerfile), [`docker-compose.yml`](../docker-compose.yml), [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml), [`catalog/arra-oracle.yaml`](../catalog/arra-oracle.yaml)
+- **Code:** [`Dockerfile`](../Dockerfile), [`docker-compose.yml`](../deploy/docker/docker-compose.yml), [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml), [`catalog/arra-oracle.yaml`](../catalog/arra-oracle.yaml)
 - **Published images:**
   - `ghcr.io/soul-brews-studio/arra-oracle-v3:http`
   - `ghcr.io/soul-brews-studio/arra-oracle-v3:http-alpha`

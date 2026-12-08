@@ -25,7 +25,7 @@
 const os = require('node:os');
 const path = require('node:path');
 
-const repoRoot = process.env.ARRA_REPO || __dirname;
+const repoRoot = process.env.ARRA_REPO || require('path').resolve(__dirname, '../..');
 const home = os.homedir();
 
 // One instance = one { name, port, dataDir, [embedderUrl] }.

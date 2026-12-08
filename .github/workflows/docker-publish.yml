@@ -6,7 +6,7 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
-      - docker-compose.yml
+      - deploy/docker/**
       - catalog/arra-oracle.yaml
       - package.json
       - bun.lock

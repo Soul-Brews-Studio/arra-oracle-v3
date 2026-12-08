@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-const morningTape = readFileSync('MORNING-TAPE.md', 'utf8');
+const morningTape = readFileSync('docs/MORNING-TAPE.md', 'utf8');
 const template = readFileSync('docs/MORNING-TAPE-TEMPLATE.md', 'utf8');
 
 function words(markdown: string): number {

@@ -127,7 +127,7 @@ interface OracleDocument {
 | 4. Features | Jan 7-11 | Threads, decisions, traces, dashboard |
 | 5. Release | Jan 15 | Open source |
 
-See [TIMELINE.md](../TIMELINE.md) for full history.
+See [TIMELINE.md](./TIMELINE.md) for full history.
 
 ---
 

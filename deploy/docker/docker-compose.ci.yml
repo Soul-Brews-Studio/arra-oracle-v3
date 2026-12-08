@@ -4,7 +4,7 @@
 
 x-test-image: &test-image
   build:
-    context: .
+    context: ../..
     dockerfile: Dockerfile
     target: test
   image: arra-test:test
