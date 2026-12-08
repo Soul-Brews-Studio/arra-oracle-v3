@@ -21,11 +21,21 @@ export interface MenuEntry {
   hidden?: boolean;
 }
 
-/** A page: `react` names a component in the Studio build, `mjs` a module with the { name, mount(ctx) } contract. */
+/**
+ * A page: `react` names a component in the Studio build, `mjs` a module with the { name, mount(ctx) } contract (a
+ * Three.js scene unless `kind` is "dom": then a plain box, no WebGL), `bundle` a prebuilt ESM React page (option B of
+ * docs/design/plugin-sdk.md) with its own `css`.
+ */
 export interface PluginPage {
   path: string;
   react?: string;
   mjs?: string;
+  /** A prebuilt ESM bundle: default export { name, Page } or { name, mount(el, ctx) }; React and the shared UI come from the host. */
+  bundle?: string;
+  /** The stylesheet a bundle page ships; the Studio links it while the page is mounted. */
+  css?: string;
+  /** An `mjs` page that only draws into a DOM box. */
+  kind?: 'dom';
 }
 
 /** One setting, drawn as a form field on the plugin's page. Validated with src/plugins/config-schema.ts. */
@@ -65,9 +75,15 @@ export interface PluginDef {
 /** Where a plugin came from. `builtin+installed`: a built-in whose server half is a plugin.json (oracle-dig). */
 export type PluginSource = 'builtin' | 'installed' | 'builtin+installed';
 
+/** scene: a Three.js scene (PluginScene). dom: a module that draws into a plain box. react: a prebuilt bundle. */
+export type PageKind = 'scene' | 'dom' | 'react';
+
 /** What one plugin's .mjs page loads: the base module first, then each child's wrapper, in order. */
 export interface PageChain {
   path: string;
+  kind: PageKind;
+  /** A bundle page's stylesheet (url), linked while the page is mounted. */
+  css?: string;
   modules: Array<{ plugin: string; url: string }>;
 }
 

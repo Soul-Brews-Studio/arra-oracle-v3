@@ -33,7 +33,7 @@ test('a child that is on relabels the base tab, sets a new default, and wraps th
   expect(map3d.menu).toEqual([{ section: 'memory', label: 'Heat map', path: '/map?view=map3d', order: 30 }]);
   expect(map3d.config.spread).toMatchObject({ default: 20, value: 20 });
   expect(map3d.pageChains).toEqual([{
-    path: '/map?view=map3d',
+    path: '/map?view=map3d', kind: 'scene',
     modules: [{ plugin: 'map3d', url: '/plugins/map3d.mjs' }, { plugin: 'heat', url: '/api/plugins/heat/ui/heat.mjs' }],
   }]);
 });
@@ -43,7 +43,7 @@ test('what the child adds on new paths stays its own, served from its own folder
   expect(child).toMatchObject({ enabled: true, extends: 'map3d', uiFiles: true, source: 'installed' });
   expect(child.menu).toEqual([{ section: 'memory', label: 'Heat only', path: '/heat' }]);
   expect(child.pages).toEqual([{ path: '/heat', mjs: 'heat-page.mjs' }]);
-  expect(child.pageChains).toEqual([{ path: '/heat', modules: [{ plugin: 'heat', url: '/api/plugins/heat/ui/heat-page.mjs' }] }]);
+  expect(child.pageChains).toEqual([{ path: '/heat', kind: 'scene', modules: [{ plugin: 'heat', url: '/api/plugins/heat/ui/heat-page.mjs' }] }]);
   expect(child.config.glow.value).toBe(true);
 });
 
