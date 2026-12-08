@@ -9,9 +9,10 @@ import fs from 'fs';
 import { oracleDocuments } from '../db/schema.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factory.ts';
-import { REPO_ROOT } from '../config.ts';
-import { buildLearningMarkdown, dateSlug, learningSlug, uniqueTail } from '../learn/markdown.ts';
+import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { defaultLearnLocation, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
 // error in consumers that import learnToolDef synchronously (the tools
@@ -149,7 +150,8 @@ export function errorDetails(error: unknown): {
 // Handler
 // ============================================================================
 
-export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Promise<ToolResponse> {
+/** `identity` is for the plugin SDK (`host.documents.learn`): oracle_learn over MCP never sets it. */
+export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, identity?: LearnIdentity): Promise<ToolResponse> {
   // Null-guard: MCP clients sometimes call with no args. Show usage instead of crashing.
   if (input == null || typeof input !== 'object') {
     return {
@@ -208,26 +210,15 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
     || detectProject(ctx.repoRoot);
   const projectDir = (project || '_universal').toLowerCase();
 
-  const dir = vaultRoot
-    ? path.join(vaultRoot, projectDir, 'ψ', 'memory', 'learnings')
-    // Write to canonical REPO_ROOT, not ctx.repoRoot (the MCP server's cwd):
-    // the dashboard's /api/file resolves source_file against REPO_ROOT, so
-    // writing relative to cwd produces "local file not found" (#557).
-    : path.join(REPO_ROOT, 'ψ/memory/learnings');
-  fs.mkdirSync(dir, { recursive: true });
-
-  // Suffix instead of throwing. Two learnings a day sharing a slug is ordinary —
-  // and now guaranteed for non-ASCII patterns, which all fall back to the same
-  // 'learning' slug. Throwing loses the second one because the caller is an AI
-  // that does not retry. Mirrors routes/learn/crud.ts:78-107. (#2819)
-  const tail = uniqueTail(dir, dateStr, slug);
-  const filename = `${dateStr}_${tail}.md`;
-  const filePath = path.join(dir, filename);
-  const sourceFileRel = vaultRoot
-    ? `${projectDir}/ψ/memory/learnings/${filename}`
-    : `ψ/memory/learnings/${filename}`;
-
-  const id = `learning_${dateStr}_${tail}`;
+  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`,
+    (rowId) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId));
+  let id: string, filePath: string, sourceFileRel: string;
+  if (custom?.id) {
+    ({ id, filePath, sourceFileRel } = custom);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  } else {
+    ({ id, filePath, sourceFileRel } = defaultLearnLocation({ vaultRoot, projectDir, dateStr, slug }));
+  }
   const title = pattern.split('\n')[0].substring(0, 80);
   const conceptsList = coerceConcepts(concepts);
   const frontmatter = buildLearningMarkdown({
@@ -244,6 +235,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
 
   ctx.db.insert(oracleDocuments).values({
     id,
+    tenantId: tenantIdForWrite(),
     type: 'learning',
     sourceFile: sourceFileRel,
     concepts: JSON.stringify(conceptsList),
@@ -252,7 +244,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput): Pr
     indexedAt: now.getTime(),
     origin: null,
     project,
-    createdBy: 'oracle_learn',
+    createdBy: custom?.createdBy ?? 'oracle_learn',
   }).run();
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.

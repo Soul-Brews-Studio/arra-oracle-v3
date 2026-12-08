@@ -52,7 +52,13 @@ export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
-  learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
+  /**
+   * `id`, `sourceFile` and `createdBy` are optional: with none, a learning gets core's `learning_<date>_<slug>` id under
+   * ψ/memory/learnings and `created_by: 'oracle_learn'`; with them it gets the identity core's own write paths set (a session
+   * summary). `sourceFile` is relative to the repo root; an id or file already taken throws `File already exists: <name>`.
+   * The row is written under the active tenant (the one `host.tenant` reports; `default` when none).
+   */
+  learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string; id?: string; sourceFile?: string; createdBy?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
   /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
   bumpUsage?(ids: string[]): Promise<number>;

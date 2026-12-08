@@ -1,0 +1,55 @@
+/**
+ * An identity a caller chose for a learning (`host.documents.learn`, #3142): the id, the file and the `created_by` core's
+ * own write paths set (a session summary is `session-summary_<session>`, `ψ/memory/session-summaries/<session>.md`,
+ * `session_summary`). oracle_learn over MCP never takes one: only the plugin SDK passes it, as the third argument of
+ * `handleLearn`. Checked the way POST /api/learn checks `id` and `sourceFile` (src/routes/learn/safety.ts).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO_ROOT } from '@/config.ts';
+import { uniqueTail } from '@/learn/markdown.ts';
+import { INVALID_LEARNING_ID, INVALID_LEARNING_SOURCE_FILE, learningSourcePath, safeLearningId, safeLearningSourceFile } from '@/routes/learn/safety.ts';
+
+export interface LearnIdentity { id?: string; sourceFile?: string; createdBy?: string }
+/** `id`, `sourceFileRel` and `filePath` come together (the caller chose an id or a file) or not at all (only a created_by). */
+export type ResolvedLearnIdentity =
+  | { id: string; sourceFileRel: string; filePath: string; createdBy?: string }
+  | { id?: undefined; createdBy?: string };
+
+const CREATED_BY = /^[A-Za-z0-9._:-]{1,80}$/;
+
+/** `null` when the caller chose nothing; throws when what it chose is unsafe or taken. An id alone gets `ψ/memory/learnings/<id>.md`; a file alone gets a fresh id. */
+export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId: () => string, rowExists: (id: string) => boolean): ResolvedLearnIdentity | null {
+  if (!identity || (identity.id === undefined && identity.sourceFile === undefined && identity.createdBy === undefined)) return null;
+  const { id: wantedId, sourceFile, createdBy } = identity;
+  if (wantedId !== undefined && (typeof wantedId !== 'string' || !safeLearningId(wantedId))) throw new Error(INVALID_LEARNING_ID);
+  if (createdBy !== undefined && (typeof createdBy !== 'string' || !CREATED_BY.test(createdBy))) throw new Error('Invalid learning createdBy');
+  if (wantedId === undefined && sourceFile === undefined) return { createdBy };
+  const id = wantedId ?? newId();
+  const rel = sourceFile === undefined ? `ψ/memory/learnings/${id}.md` : typeof sourceFile === 'string' ? safeLearningSourceFile(sourceFile) : null;
+  const filePath = rel ? learningSourcePath(rel) : null;
+  if (!rel || !filePath) throw new Error(INVALID_LEARNING_SOURCE_FILE);
+  // core's session summary says the same thing ("File already exists: <name>.md"); a caller maps it to its 409
+  if (wantedId !== undefined && rowExists(id)) throw new Error(`File already exists: ${path.basename(rel)}`);
+  if (fs.existsSync(filePath)) throw new Error(`File already exists: ${path.basename(rel)}`);
+  return { id, sourceFileRel: rel, filePath, createdBy };
+}
+
+/** Where a learning with no chosen identity goes: the vault's project folder, else core's canonical ψ/memory/learnings, under the first free `<date>_<slug>[-N]`. */
+export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: string; dateStr: string; slug: string }): { id: string; filePath: string; sourceFileRel: string } {
+  const dir = o.vaultRoot
+    ? path.join(o.vaultRoot, o.projectDir, 'ψ', 'memory', 'learnings')
+    // Write to canonical REPO_ROOT, not ctx.repoRoot (the MCP server's cwd): the dashboard's /api/file resolves source_file
+    // against REPO_ROOT, so writing relative to cwd produces "local file not found" (#557).
+    : path.join(REPO_ROOT, 'ψ/memory/learnings');
+  fs.mkdirSync(dir, { recursive: true });
+  // Suffix instead of throwing: two learnings a day sharing a slug is ordinary, and certain for non-ASCII patterns, which all
+  // fall back to the same 'learning' slug. The caller is an AI that does not retry. Mirrors routes/learn/crud.ts. (#2819)
+  const tail = uniqueTail(dir, o.dateStr, o.slug);
+  const filename = `${o.dateStr}_${tail}.md`;
+  return {
+    id: `learning_${o.dateStr}_${tail}`,
+    filePath: path.join(dir, filename),
+    sourceFileRel: o.vaultRoot ? `${o.projectDir}/ψ/memory/learnings/${filename}` : `ψ/memory/learnings/${filename}`,
+  };
+}
