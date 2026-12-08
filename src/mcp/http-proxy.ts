@@ -96,6 +96,10 @@ function bodyFromMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown
       return body;
     }
     case 'thread-status': return { status: args.status };
+    case 'tools-toggle': {
+      const key = args.action === 'enable' || args.action === 'disable' || args.action === 'set' ? args.action : null;
+      return key ? { [key]: args.tools } : {};
+    }
     case 'trace-link': return { nextId: args.nextTraceId };
     case 'trace-distill': {
       const { traceId: _traceId, ...body } = args;
@@ -125,7 +129,7 @@ function pathForMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown>
 export function proxyRequestForTool(toolName: string, args: Record<string, unknown>): ProxyRequest | null {
   const base = mcpRestMapByName.get(toolName);
   if (!base?.remoteable) return null;
-  const variant = base.variants?.find((v) => args[v.whenArg] !== undefined && args[v.whenArg] !== false && args[v.whenArg] !== '');
+  const variant = base.variants?.find((v) => v.whenValue !== undefined ? args[v.whenArg] === v.whenValue : args[v.whenArg] !== undefined && args[v.whenArg] !== false && args[v.whenArg] !== '');
   const entry: RemoteableMcpRestEntry = variant ? { ...base, ...variant, body: variant.body, pathParams: variant.pathParams } : base;
   const path = pathForMap(entry, args);
   return path ? { method: entry.method, path, query: queryFromMap(args, entry), body: bodyFromMap(entry, args) } : null;
