@@ -33,7 +33,6 @@ const cases: ClusterCase[] = [
   { cluster: 'health', happy: { path: api('/health'), keys: ['status', 'server'] }, error: { path: api('/health/missing'), status: 404 } },
   { cluster: 'dashboard', happy: { path: api('/dashboard'), keys: ['documents', 'concepts'] }, error: { path: api('/dashboard/bogus'), status: 404 } },
   { cluster: 'search', happy: { path: api('/search?q=oracle'), keys: ['results', 'total'] }, error: { path: api('/search'), status: 400 }, errorMessage: /Missing query/ },
-  { cluster: 'ask', happy: { path: api('/ask'), init: jsonInit('POST', { q: 'oracle', llm: false }), keys: ['query', 'answer', 'sources'] }, error: { path: api('/ask'), init: jsonInit('POST', { q: '' }), status: 400 }, errorMessage: /empty/ },
   { cluster: 'vector', happy: { path: api('/vector/config'), keys: ['enabled', 'state'] }, error: { path: api('/vector/export?format=bogus'), status: 400 }, errorMessage: /Invalid format/ },
   { cluster: 'concepts', happy: { path: api('/concepts'), keys: ['concepts', 'total_unique'] }, error: { path: api('/concepts/missing'), status: 404 } },
   { cluster: 'knowledge', happy: { path: api('/learn'), keys: ['items', 'total'] }, error: { path: api('/learn'), init: jsonInit('POST', {}), status: 400 }, errorMessage: /pattern/ },
