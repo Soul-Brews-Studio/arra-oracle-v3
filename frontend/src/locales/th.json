@@ -226,7 +226,7 @@
   "tiers.editor.fromPlaceholder": "โฟลเดอร์หรือ glob คั่นด้วยจุลภาค",
   "tiers.editor.key": "Key",
   "tiers.editor.keyLocked": "key ถูกเขียนลงในโน้ต (tier: key) จึงเปลี่ยนไม่ได้หลังบันทึก",
-  "tiers.editor.lockedRow": "ชั้นที่ล็อก · ซ่อนจากการค้นหา · สวิตช์ซ่อนแค่แท็บ",
+  "tiers.editor.lockedRow": "ชั้นที่ล็อก · ไม่อยู่ในการค้นหา · สวิตช์ = แสดงแท็บ",
   "tiers.editor.name": "ชื่อ",
   "tiers.editor.namePlaceholder": "ชื่อ",
   "tiers.editor.new": "ใหม่",
@@ -243,7 +243,7 @@
   "tiers.editor.saving": "กำลังบันทึก…",
   "tiers.editor.search": "ค้นหา",
   "tiers.editor.subtitle": "ลากเพื่อจัดลำดับ ลำดับคือบันไดความน่าเชื่อถือ: บนสุด = เชื่อถือที่สุด บันทึกที่ setting memory.tiers",
-  "tiers.editor.supersededRow": "มุมมอง · สร้างจาก superseded_by · สวิตช์ซ่อนแค่แท็บ",
+  "tiers.editor.supersededRow": "มุมมอง · ค้นหาเป็น trace · สวิตช์ = แสดงแท็บ",
   "tiers.editor.title": "ชั้นความจำ",
   "tiers.empty": "ยังไม่มีโน้ตใน {tier}",
   "tiers.hereNow": "อยู่ที่นี่",
@@ -265,5 +265,7 @@
   "tiers.supersededHint": "โน้ตที่มีโน้ตใหม่มาแทนแล้ว (ยังอยู่ชั้นเดิม)",
   "tiers.writes": "เขียน tier: {tier} ลงในไฟล์",
   "menu.tab.memory-tiers": "ชั้นความจำ",
-  "tiers.editor.offGroup": "ปิดอยู่ — เปิดสวิตช์เพื่อใช้"
+  "tiers.editor.offGroup": "ปิดอยู่ — เปิดสวิตช์เพื่อใช้",
+  "trace.chain": "ถูกแทนที่โดย",
+  "trace.replaced_other": "ถูกแทนที่ {count}×"
 }

@@ -7,13 +7,14 @@ Tracking: TODO.md only.
 
 - [x] Design in Paper: T1 ladder, T2 Memory page with tier tabs, T3 tier editor with on/off switches.
       Verified: Paper screenshots reviewed 2026-12-08; Handoff off, Pattern renamed Guide per Nat.
-- [x] **Studio** (`frontend/src/pages/memory-tiers/`, `frontend/src/api/tiers.ts`, Settings tab, menu) — T2 /memory tier tabs and T3 tier editor, on the defaults
-      Resonance, Learning, Retro, Dream, Archive (+ the Superseded view), with Bible, Experience, Religion shipped off.
-      Verified: ego-browser screenshots of /memory?tier=learning (menu open), /memory?tier=superseded and /settings/tiers against a mocked /api/tiers
-      (scratch, not the repo): one `[role=tablist]` row on /memory; a move dropped the card and said "tier written into the file"; switching Bible on put it at
-      the bottom of the ladder; the Superseded switch off hid its tab, and `?tier=superseded` still opened it; Save sent PUT `{ tiers, views: { superseded: { enabled } } }`
-      with `order` renumbered 1..8 and Archive last; /superseded redirects to /memory?tier=superseded; /learn keeps the add-a-note form.
-      Not yet verified against the real backend (built in parallel): the GET/PUT `views` shape is an assumption until `src/routes/tiers/` carries it.
+- [x] **Studio** (`frontend/src/pages/memory-tiers/`, `frontend/src/api/tiers.ts`, `frontend/src/components/SupersedeTrace.tsx`, Settings tab, menu) — T2 /memory tier tabs and T3 tier editor, on the defaults
+      Resonance, Principle, Learning, Retro, Dream, Archive (+ the Superseded view), with Bible, Experience, Religion, Inbox, Handoff shipped off.
+      Verified: ego-browser screenshots against a mocked /api/tiers (scratch, not the repo): one `[role=tablist]` row on /memory reading
+      Resonance · Principle · Learning · Retro · Dream · Superseded | Archive; a move dropped the card and said "tier written into the file"; switching Bible on put it at
+      the bottom of the ladder; the Superseded switch off hid its tab and `?tier=superseded` still opened it; Save sent PUT `{ tiers, views: { superseded: { enabled } } }`
+      with `order` renumbered and Archive last; Superseded cards and a Search result with `chain` draw the trace (old → (date · reason) → new, "replaced 2×" expands it);
+      /superseded redirects to /memory?tier=superseded; /learn keeps the add-a-note form.
+      Not yet verified against the real backend (built in parallel): the GET/PUT `views` shape and the `chain` field are assumptions until `src/routes/tiers/` and search carry them.
 
 ## Now — in flight
 

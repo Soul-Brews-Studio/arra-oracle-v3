@@ -231,7 +231,7 @@
   "tiers.editor.fromPlaceholder": "folders or globs, comma separated",
   "tiers.editor.key": "Key",
   "tiers.editor.keyLocked": "The key is written into notes (tier: key), so it cannot change once saved.",
-  "tiers.editor.lockedRow": "locked tier · search hidden · the switch hides the tab only",
+  "tiers.editor.lockedRow": "locked tier · out of search · switch = show the tab",
   "tiers.editor.name": "Name",
   "tiers.editor.namePlaceholder": "Name",
   "tiers.editor.new": "NEW",
@@ -248,7 +248,7 @@
   "tiers.editor.saving": "Saving…",
   "tiers.editor.search": "Search",
   "tiers.editor.subtitle": "Drag to reorder. Order is the ladder: top = most trusted. Saved to setting memory.tiers.",
-  "tiers.editor.supersededRow": "view · built from superseded_by · the switch hides the tab only",
+  "tiers.editor.supersededRow": "view · searched as a trace · switch = show the tab",
   "tiers.editor.title": "Memory tiers",
   "tiers.empty": "No notes in {tier} yet",
   "tiers.hereNow": "here now",
@@ -270,5 +270,8 @@
   "tiers.supersededHint": "Notes that a newer note replaced (they keep their tier)",
   "tiers.writes": "writes tier: {tier} into the file",
   "menu.tab.memory-tiers": "Memory tiers",
-  "tiers.editor.offGroup": "Off — switch on to use"
+  "tiers.editor.offGroup": "Off — switch on to use",
+  "trace.chain": "Replaced by",
+  "trace.replaced_one": "replaced {count}×",
+  "trace.replaced_other": "replaced {count}×"
 }

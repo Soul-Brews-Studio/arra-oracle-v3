@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useT } from '@ui-oracle/shared-ui';
 import type { Tier, TierDoc } from '../../api/tiers';
+import { SupersedeTrace } from '../../components/SupersedeTrace';
 import { MoveMenu } from './MoveMenu';
 import { dayOf } from './tiersModel';
 
@@ -18,6 +19,7 @@ export function TierDocCard({ doc, tiers, view, busy, onMove }: { doc: TierDoc; 
           {doc.source_file} · {t('tiers.chunks', { count: doc.chunks })}{day && ` · ${day}`}
         </p>
         {doc.preview && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-text-secondary">{doc.preview}</p>}
+        {view === 'superseded' && doc.chain && doc.chain.length > 1 && <div className="mt-3 border-t border-border pt-3"><SupersedeTrace chain={doc.chain} /></div>}
       </div>
       <MoveMenu tiers={tiers} here={view === 'superseded' ? doc.tier : view} busy={busy} onMove={onMove} />
     </li>

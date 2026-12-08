@@ -1,6 +1,7 @@
 // Memory tiers client (docs/memory-tiers/SPEC.md, "API contract"). /api/tiers answers plain JSON, not the v1 envelope.
 import { API_BASE } from './oracle';
 import { readApiJson } from './envelope';
+import type { ChainLink } from './chain';
 
 export type TierSearch = 'boost' | 'normal' | 'ask' | 'hidden';
 export type TierFade = 'never' | 'slow' | 'normal' | 'fast' | 'none';
@@ -33,6 +34,8 @@ export interface TierDoc {
   chunks: number;
   created_at: number | string | null;
   tier: string;
+  /** On the Superseded view: the notes that replaced each other, oldest first. */
+  chain?: ChainLink[];
 }
 
 export interface TierDocsPage { docs: TierDoc[]; total: number }

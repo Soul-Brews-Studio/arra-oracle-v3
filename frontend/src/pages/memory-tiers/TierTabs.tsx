@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { labelOf, subTabClass, useSections, useSubnavClaim, useSubnavSlot, useT } from '@ui-oracle/shared-ui';
 import type { Tier, TierCounts } from '../../api/tiers';
-import { SUPERSEDED, countOf, mainTabs, quietTabs, tierHref } from './tiersModel';
+import { SUPERSEDED, SUPERSEDED_COLOR, countOf, mainTabs, quietTabs, tierHref } from './tiersModel';
 
 const num = (n: number | null) => (n === null ? '' : n.toLocaleString('en-US'));
 
@@ -11,7 +11,7 @@ function Dot({ color }: { color: string }) {
 }
 
 /**
- * The one tab row of /memory (Paper T2): the tiers that are on, a divider, Superseded and Archive muted, then
+ * The one tab row of /memory (Paper T2): the tiers that are on and Superseded, a divider, Archive muted, then
  * "Edit tiers" on the right. It claims the header tray (SectionNav useSubnavClaim), so the section's own tabs step aside:
  * two rows on the page, the section bar and this. The section's other pages (Dig, the map views) follow the quiet tabs.
  */
@@ -33,8 +33,8 @@ export function TierTabs({ tiers, counts, active, supersededOn }: { tiers: Tier[
   return createPortal(
     <>
       {mainTabs(tiers).map((tier) => tab(tier.key, tier.label, tier.color, countOf(tier.key, counts), false))}
-      {(supersededOn || quietTabs(tiers).length > 0) && <span aria-hidden="true" className="mb-2.5 w-px self-stretch bg-border" />}
-      {supersededOn && tab(SUPERSEDED, t('tiers.superseded'), null, null, true)}
+      {supersededOn && tab(SUPERSEDED, t('tiers.superseded'), SUPERSEDED_COLOR, countOf(SUPERSEDED, counts), false)}
+      {quietTabs(tiers).length > 0 && <span aria-hidden="true" className="mb-2.5 w-px self-stretch bg-border" />}
       {quietTabs(tiers).map((tier) => tab(tier.key, tier.label, null, null, true))}
       {others.length > 0 && <span aria-hidden="true" className="mb-2.5 w-px self-stretch bg-border" />}
       {others.map((other) => (
