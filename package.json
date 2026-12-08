@@ -73,7 +73,7 @@
     "serve": "bun dist/server.js",
     "index": "bun src/indexer/cli.ts",
     "index:ane": "bun scripts/psi-ane-index.ts",
-    "build": "tsc --noEmit",
+    "build": "tsc --noEmit && tsc --noEmit -p cli",
     "start": "bun dist/index.js",
     "test": "bun run test:unit && bun run test:integration",
     "test:unit": "bun test --isolate tests/unit/tools/ tests/unit/server/ tests/storage/ tests/http/swagger/ tests/http/health/ tests/lifecycle/ tests/plugins/ tests/unit/vault/ tests/unit/indexer/ tests/unit/drizzle-migration.test.ts tests/unit/indexer-preservation.test.ts",

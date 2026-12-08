@@ -49,6 +49,8 @@ jobs:
         run: |
           export PATH="$PWD/node_modules/.bin:$PATH"
           tsc --noEmit
+          # cli/ has its own tsconfig and the root one does not include it: its errors sat unseen June to December.
+          tsc --noEmit -p cli
 
       # Every group below was timed individually on bun 1.3.14 before being placed here:
       # they sum to 71.4s and 2,780 tests, and the whole list ran end to end — exactly as
