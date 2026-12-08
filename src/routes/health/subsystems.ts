@@ -1,5 +1,6 @@
 import { DB_PATH } from '@/config.ts';
-import { sqlite } from '@/db/index.ts';
+import { isDbLockError, sqlite } from '@/db/index.ts';
+import { withBusyTimeout } from '@/db/busy-timeout.ts';
 import { cachedFtsCounts } from '@/db/fts-counts.ts';
 import { getEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus, type EmbeddingProviderSelection } from '@/vector/embedder-config.ts';
 import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '@/vector/provider-detection.ts';
@@ -88,14 +89,18 @@ function backendSubsystem(uptimeSeconds: number): HealthSubsystem {
   };
 }
 
-// The write probe takes SQLite's write lock: behind an indexer's write it waits out busy_timeout on the server
-// thread. A healthy answer is kept 30 s, so the Studio's poll does not queue there every time.
+// The write probe takes SQLite's write lock. Behind an indexer's write it used to wait out the connection's 5 s
+// busy_timeout on the server thread; it now waits PROBE_BUSY_MS at most. A lock held by another writer is not an
+// unwritable database: that answer is "writable, busy", and only a real failure is "down". A healthy answer is kept
+// 30 s, so the Studio's poll does not probe every time.
 let lastWritable = 0;
+const PROBE_BUSY_MS = 250;
 
 function databaseSubsystem(dbStatus: DbStatus): HealthSubsystem {
   if (dbStatus.status !== 'connected') return down('database writable', dbStatus.error, { path: DB_PATH });
   if (Date.now() - lastWritable < 30_000) return healthy('database writable', `SQLite connected and writable at ${DB_PATH}`, { path: DB_PATH, writable: true });
   try {
+    withBusyTimeout(sqlite, PROBE_BUSY_MS);
     sqlite.exec('SAVEPOINT oracle_health_write');
     sqlite.prepare("UPDATE settings SET updated_at = updated_at WHERE key = '__oracle_health_probe__'").run();
     sqlite.exec('ROLLBACK TO oracle_health_write');
@@ -104,7 +109,12 @@ function databaseSubsystem(dbStatus: DbStatus): HealthSubsystem {
     return healthy('database writable', `SQLite connected and writable at ${DB_PATH}`, { path: DB_PATH, writable: true });
   } catch (error) {
     try { sqlite.exec('ROLLBACK TO oracle_health_write'); sqlite.exec('RELEASE oracle_health_write'); } catch {}
+    if (isDbLockError(error)) {
+      return healthy('database writable', `SQLite connected at ${DB_PATH}; another writer holds the lock right now`, { path: DB_PATH, writable: true, busy: true });
+    }
     return down('database writable', `SQLite write probe failed: ${err(error)}`, { path: DB_PATH, writable: false });
+  } finally {
+    try { withBusyTimeout(sqlite); } catch {}
   }
 }
 

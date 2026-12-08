@@ -21,12 +21,14 @@ export function countFtsMatches(
   filterSql: string,
   params: unknown[],
   run: (stmt: any, args: unknown[]) => unknown = (stmt, args) => stmt.get(...args),
+  joinSql = '',
 ): { total: number; capped: boolean } {
   const stmt = sqlite.prepare(`
     SELECT count(*) AS total FROM (
       SELECT 1 FROM oracle_fts f
       JOIN oracle_fts_content c ON c.id = f.rowid
       JOIN oracle_documents d ON d.id = c.c0
+      ${joinSql}
       WHERE oracle_fts MATCH ? AND ${filterSql}
       LIMIT ${FTS_COUNT_CAP + 1}
     )

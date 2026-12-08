@@ -45,6 +45,7 @@ import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/routes.gen.ts';
 import auditRoutes from './routes/audit/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
+import { cachedFtsCounts } from './db/fts-counts.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
 import { fileWatcherService } from './services/file-watcher.ts';
 import { gatewayPlugin } from './gateway/index.ts';
@@ -70,22 +71,18 @@ function gmt7Now(): string {
   return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().replace('Z', '+07:00');
 }
 
-// Cheap SQLite counts for the root status endpoint. Full breakdown (by-type +
-// embeddings) lives at /api/v1/stats; this is the lightweight at-a-glance view.
-// Guarded so a blank/fresh instance (no tables yet) reports nulls, not a 500.
+// Counts for the root status endpoint, from the same one-minute worker cache /api/health uses (src/db/fts-counts.ts).
+// It ran `COUNT(*) FROM oracle_fts` on the server thread on every GET /: the 18-72 s shape. Until the first count
+// lands, and on a blank instance with no tables yet, the two numbers are null (never a 500).
 function rootCounts(): { documents: number | null; ftsIndexed: number | null; indexing: boolean | null } {
-  const one = (q: string): number | null => {
-    try { return (sqlite.prepare(q).get() as { c: number }).c; } catch { return null; }
-  };
   const indexing = (() => {
     try { return ((sqlite.prepare('SELECT is_indexing AS c FROM indexing_status LIMIT 1').get() as { c: number } | undefined)?.c ?? 0) === 1; }
     catch { return null; }
   })();
-  return {
-    documents: one('SELECT COUNT(*) AS c FROM oracle_documents'),
-    ftsIndexed: one('SELECT COUNT(*) AS c FROM oracle_fts'),
-    indexing,
-  };
+  try {
+    const counts = cachedFtsCounts();
+    return counts.counting ? { documents: null, ftsIndexed: null, indexing } : { documents: counts.documents, ftsIndexed: counts.indexed, indexing };
+  } catch { return { documents: null, ftsIndexed: null, indexing }; }
 }
 
 export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR, vectorUrl = VECTOR_URL }: CreateAppOptions) {

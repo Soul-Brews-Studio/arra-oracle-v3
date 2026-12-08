@@ -26,6 +26,7 @@ import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
+import { withFtsContent } from '../search/list-content.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
@@ -401,15 +402,15 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
       const total = countResult?.total || 0;
 
       // Need raw SQL for FTS JOIN with GROUP BY
+      // The page is picked from oracle_documents alone; its text is read for these ids only (list-content.ts).
       const stmt = sqlite.prepare(`
-        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at, f.content
+        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at
         FROM oracle_documents d
-        JOIN ${FTS_BY_ID} f ON d.id = f.id
         GROUP BY d.source_file
         ORDER BY indexed_at DESC
         LIMIT ? OFFSET ?
       `);
-      const results = stmt.all(limit, offset).map((row: any) => ({
+      const results = withFtsContent(sqlite, stmt.all(limit, offset) as Array<{ id: string }>).map((row: any) => ({
         id: row.id,
         type: row.type,
         content: row.content || '',
@@ -430,15 +431,14 @@ export function handleList(type: string = 'all', limit: number = 10, offset: num
 
       // Need raw SQL for FTS JOIN with GROUP BY
       const stmt = sqlite.prepare(`
-        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at, f.content
+        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at
         FROM oracle_documents d
-        JOIN ${FTS_BY_ID} f ON d.id = f.id
         WHERE d.type = ?
         GROUP BY d.source_file
         ORDER BY indexed_at DESC
         LIMIT ? OFFSET ?
       `);
-      const results = stmt.all(type, limit, offset).map((row: any) => ({
+      const results = withFtsContent(sqlite, stmt.all(type, limit, offset) as Array<{ id: string }>).map((row: any) => ({
         id: row.id,
         type: row.type,
         content: row.content || '',

@@ -36,14 +36,16 @@ export async function handleStats(ctx: ToolContext, _input: OracleStatsInput): P
     totalDocs += row.count;
   }
 
+  // FTS rows are counted in the FTS row store (c0 = the document id, indexed): COUNT(*) FROM oracle_fts walks every
+  // row's text, the 18-72 s shape on a 524k-document index.
   const ftsCount = tenantId
     ? ctx.sqlite.prepare(`
         SELECT COUNT(*) as count
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
+        FROM oracle_fts_content c
+        JOIN oracle_documents d ON d.id = c.c0
         WHERE d.tenant_id = ?
       `).get(tenantId) as { count: number }
-    : ctx.sqlite.prepare('SELECT COUNT(*) as count FROM oracle_fts').get() as { count: number };
+    : ctx.sqlite.prepare('SELECT COUNT(*) as count FROM oracle_fts_content').get() as { count: number };
 
   const lastIndexedQuery = ctx.db.select({
     lastIndexed: sql<number | null>`MAX(indexed_at)`,

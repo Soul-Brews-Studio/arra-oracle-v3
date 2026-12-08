@@ -14,6 +14,7 @@ import { withYieldingTimeout } from '../util/yielding-timeout.ts';
 import { span } from '../telemetry/otel.ts';
 import { countDocumentStats, type DocumentStats } from '../db/document-stats.ts';
 import { backgroundCached, countOnWorker } from '../db/background-count.ts';
+import { withBusyTimeout } from '../db/busy-timeout.ts';
 
 export type VectorBackendEngine = {
   key: string;
@@ -211,7 +212,7 @@ let docStatsDb: Database | undefined;
 function readSourceDocumentStats(): DocumentStats {
   const tenantId = currentTenantId();
   try {
-    docStatsDb ??= new Database(DB_PATH, { readonly: true });
+    docStatsDb ??= withBusyTimeout(new Database(DB_PATH, { readonly: true }));
     const db = docStatsDb;
     return backgroundCached({
       cache: docStatsCache, key: tenantId ?? '', ttlMs: DOC_STATS_TTL_MS, now: Date.now(), sqlite: db, pending: {},

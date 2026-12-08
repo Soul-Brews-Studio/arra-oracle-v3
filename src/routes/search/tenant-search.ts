@@ -7,6 +7,8 @@ import { logDocumentAccess } from '@/server/logging.ts';
 import type { SearchResponse } from '@/server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '@/search/query.ts';
 import { FTS_BY_ID, FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
+import { countFtsMatches } from '@/search/fts-count.ts';
+import { withFtsContent } from '@/search/list-content.ts';
 import { span } from '@/telemetry/otel.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
@@ -41,13 +43,8 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
   const params = type === 'all'
     ? [safeQuery, tenantId, ...temporalParams]
     : [safeQuery, type, tenantId, ...temporalParams];
-  const count = runFtsGet(sqlite.prepare(`
-    SELECT COUNT(*) as total
-    FROM oracle_fts f
-    JOIN oracle_documents d ON f.id = d.id
-    ${temporalJoin}
-    WHERE oracle_fts MATCH ? ${typeClause} AND d.tenant_id = ? ${temporalClause}
-  `), params) as { total: number } | null;
+  // Counted up to FTS_COUNT_CAP through the FTS rowid: the uncapped join read every matching row's text (fts-count.ts).
+  const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}`, params.slice(1), runFtsGet, temporalJoin);
   const rows = runFtsAll(sqlite.prepare(`
     SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
     FROM oracle_fts f
@@ -102,16 +99,16 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
 
   const indexedAt = groupByFile ? 'MAX(d.indexed_at)' : 'd.indexed_at';
   const groupSql = groupByFile ? 'GROUP BY d.source_file' : '';
-  const rows = sqlite.prepare(`
-    SELECT d.id, d.type, d.source_file, d.concepts, d.project, ${indexedAt} as indexed_at, f.content${temporalSelect}
+  // The page is picked from oracle_documents alone; its text is read for these ids only (list-content.ts).
+  const rows = withFtsContent(sqlite, sqlite.prepare(`
+    SELECT d.id, d.type, d.source_file, d.concepts, d.project, ${indexedAt} as indexed_at${temporalSelect}
     FROM oracle_documents d
-    JOIN ${FTS_BY_ID} f ON d.id = f.id
     ${temporalJoin}
     WHERE 1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}
     ${groupSql}
     ORDER BY indexed_at DESC
     LIMIT ? OFFSET ?
-  `).all(...params, limit, offset) as ListRow[];
+  `).all(...params, limit, offset) as Array<{ id: string }>) as unknown as ListRow[];
 
   return {
     results: rows.map((row) => ({

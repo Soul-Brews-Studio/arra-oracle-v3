@@ -10,6 +10,7 @@ import { countTableRows, measureExportSize } from './export-size.ts';
 import { buildMap3dBody } from './map3d-body.ts';
 import { countFtsRows } from './fts-counts-core.ts';
 import { readOracleActivity } from './oracle-activity.ts';
+import { withBusyTimeout } from './busy-timeout.ts';
 
 declare const self: Worker;
 const COUNTS = {
@@ -45,7 +46,7 @@ self.onmessage = (event: MessageEvent<{ id: number; kind: CountKind; path: strin
   const { id, kind, path, tenantId, arg } = event.data;
   try {
     let db = connections.get(path);
-    if (!db) { db = new Database(path, { readonly: true }); connections.set(path, db); }
+    if (!db) { db = withBusyTimeout(new Database(path, { readonly: true })); connections.set(path, db); }
     self.postMessage({ id, value: COUNTS[kind](db, tenantId, arg) });
   } catch (error) {
     self.postMessage({ id, error: error instanceof Error ? error.message : String(error) });

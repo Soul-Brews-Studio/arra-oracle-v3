@@ -17,6 +17,7 @@
  */
 import { Database } from 'bun:sqlite';
 import { existsSync } from 'node:fs';
+import { withBusyTimeout } from '../db/busy-timeout.ts';
 
 export const DEFAULT_LENS_PATH = '/opt/data/.lens/all.db';
 
@@ -47,7 +48,7 @@ export function openLens(): Database | null {
   if (cached) { try { cached.db.close(); } catch { /* ignore */ } cached = null; }
   if (!existsSync(path)) return null;
   try {
-    const db = new Database(path, { readonly: true });
+    const db = withBusyTimeout(new Database(path, { readonly: true }));
     // Cheap proof the file is actually a lens export and not merely present.
     db.query('SELECT 1 FROM sessions LIMIT 1').get();
     cached = { db, path };
