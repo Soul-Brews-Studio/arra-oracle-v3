@@ -55,6 +55,9 @@ export function Overview() {
         </div>
       )}
 
+      {/* Live first (Nat, 2026-12-08: "อันนี้น่าจะมาเรียงไว้บนสุดเลยครับ") */}
+      <RuntimeStrip />
+
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
         <CountCard label="Documents" chunks={stats?.total || 0} files={filesOf(stats?.by_type_files)} />
         <CountCard label="Learnings" chunks={stats?.by_type?.learning || 0} files={filesOf(stats?.by_type_files, ['learning'])} />
@@ -75,8 +78,6 @@ export function Overview() {
           </div>
         )}
       </div>
-
-      <RuntimeStrip />
 
       <WisdomCard />
 
