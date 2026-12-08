@@ -8,7 +8,7 @@ export interface CommandSpec {
 export const COMMON_FLAGS = ["--at", "--json", "--help", "-h", "--version"];
 
 export const BUILTIN_COMMANDS: CommandSpec[] = [
-  { command: "plugin", help: "manage installable CLI plugins", subcommands: ["list", "info", "install", "remove"], flags: ["--json", "--yml", "--help", "-h"] },
+  { command: "plugin", help: "manage installable CLI plugins", subcommands: ["list", "search", "info", "install", "remove"], flags: ["--json", "--yml", "--provides", "--help", "-h"] },
   { command: "plugins", help: "manage MCP tool plugin manifest", subcommands: ["list", "enable", "disable"], flags: ["--json", "--help", "-h"] },
   { command: "session", help: "inspect sessions", subcommands: ["list", "show", "context"], flags: ["--json", "--yml", "--help", "-h"] },
   { command: "menu", help: "inspect and customize studio menu", subcommands: ["list", "add", "remove", "gist-status", "gist-url", "gist-clear", "gist-reload", "reset-all"], flags: ["--json", "--yml", "--help", "-h"] },

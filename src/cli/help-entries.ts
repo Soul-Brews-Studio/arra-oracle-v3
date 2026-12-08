@@ -24,9 +24,9 @@ export const BUILTIN_HELP: CliHelpEntry[] = [
     command: "plugin",
     help: "manage installable CLI plugins",
     usage: "arra-cli plugin <subcommand>",
-    subcommands: ["list", "info <name>", "install <url-or-path>", "remove <name>"],
-    flags: ["--json", "--yml", "--help", "-h"],
-    examples: ["arra-cli plugin list", "arra-cli plugin info search", "arra-cli plugin install ./my-plugin"],
+    subcommands: ["list", "search [text]", "info <name>", "install <url-or-path>", "remove <name>"],
+    flags: ["--json", "--yml", "--provides", "--help", "-h"],
+    examples: ["arra-cli plugin list", "arra-cli plugin ls --provides embedder", "arra-cli plugin search ollama --provides embedder", "arra-cli plugin info search", "arra-cli plugin install ./my-plugin"],
   },
   {
     command: "plugins",

@@ -234,6 +234,10 @@ async function main() {
       const { runInstallCli } = await import("./commands/plugins-install.ts");
       process.exit(await runInstallCli(rest));
     }
+    if (sub === "search") {
+      const { pluginsSearch } = await import("./commands/plugins-provides.ts");
+      process.exit(await pluginsSearch(rest));
+    }
     if (sub === "list" || sub === "ls") {
       process.exit(await pluginsList(rest));
     }
@@ -246,7 +250,7 @@ async function main() {
     if (sub === "disable") process.exit(await pluginsDisable(rest));
     if (sub === "enable") process.exit(await pluginsEnable(rest));
     console.error(`\x1b[31m✗\x1b[0m unknown plugin subcommand: ${args[1]}`);
-    console.error("  try: arra-cli plugin list|info|install|remove|enable|disable");
+    console.error("  try: arra-cli plugin list|search|info|install|remove|enable|disable");
     process.exit(1);
   }
 

@@ -66,6 +66,7 @@ export interface UnifiedPluginManifest {
   enabled?: boolean;
   description?: string;
   depends?: string[];
+  provides?: string[]; // what it offers; derived from its surfaces when absent (src/plugins/provides.ts)
   config?: unknown;
   configSchema?: JsonSchema;
   mcpTools?: UnifiedMcpToolManifest[];
@@ -151,7 +152,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     throw new Error(`manifest.version must be semver, got: ${JSON.stringify(manifest.version)}`);
   }
   if (!manifest.entry || typeof manifest.entry !== 'string') throw new Error('manifest.entry must be a string path');
-  assertStringArray(manifest.depends, 'depends');
+  for (const field of ['depends', 'provides'] as const) assertStringArray(manifest[field], field);
 
   const apiRoutes = [...asArray(manifest.apiRoutes)];
   if (manifest.api) apiRoutes.push({ path: manifest.api.path, methods: manifest.api.methods, handler: 'default' });

@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
 import { changePlugin, TIER_CHIP, TIER_LABEL, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
+import { ProvidesFilter } from '../components/plugins/ProvidesFilter';
 import { WasmPlugins } from '../components/plugins/WasmPlugins';
+import { providesValues, withProvides } from '../plugins/available';
 
 /**
  * Every plugin, by tier (docs/design/everything-is-a-plugin.md): each Studio page, header tab and server feature
@@ -28,6 +31,7 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
           <span className={`${CHIP} ${TIER_CHIP[plugin.tier]}`}>{plugin.tier}</span>
           {plugin.source !== 'builtin' && <span className={`${CHIP} border-border text-text-secondary`}>installed{plugin.version ? ` ${plugin.version}` : ''}</span>}
           {plugin.extends && <span className={`${CHIP} border-border text-text-secondary`}>extends {plugin.extends}</span>}
+          {plugin.provides.map((value) => <span key={value} className={`${CHIP} border-border text-text-muted`}>{value}</span>)}
           {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.what || plugin.surfaces.join(', ') || '-'}</p>
@@ -60,8 +64,11 @@ export function Plugins() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const all = catalog ? [...catalog.values()] : [];
-  const on = all.filter((p) => p.enabled).length;
+  const [tab, setTab] = useState<'installed' | 'available'>('installed');
+  const [provides, setProvides] = useState<string | null>(null);
+  const everyPlugin = catalog ? [...catalog.values()] : [];
+  const all = withProvides(everyPlugin, provides);
+  const on = everyPlugin.filter((p) => p.enabled).length;
 
   async function toggle(plugin: CatalogPlugin) {
     setBusy(plugin.name);
@@ -83,14 +90,38 @@ export function Plugins() {
 
   return (
     <PageShell width="wide">
-      <PageHeader title="Plugins" subtitle={catalog ? `${all.length} plugins, ${on} on, ${all.length - on} off` : 'Loading…'} />
+      <PageHeader title="Plugins" subtitle={catalog ? `${everyPlugin.length} plugins, ${on} on, ${everyPlugin.length - on} off` : 'Loading…'} />
       <p className="mb-6 text-sm text-text-secondary">
         Every page, header tab and server feature belongs to a plugin. A plugin that is off takes its tabs and pages with it.
         Agents use the MCP tools <code>oracle_plugins</code> and <code>oracle_plugin_set</code>.
       </p>
+      <div role="tablist" aria-label="Plugins" className="mb-4 flex gap-1 border-b border-border">
+        {(['installed', 'available'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => { setTab(id); setProvides(null); }}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${tab === id ? 'border-accent text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
+          >
+            {id === 'installed' ? 'Installed' : 'Available'}
+          </button>
+        ))}
+      </div>
       {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
-      {(['core', 'standard', 'extra'] as Tier[]).map((tier) => {
+      {tab === 'available' && <AvailablePlugins provides={provides} onPick={setProvides} onNote={setNote} onError={setError} />}
+      {tab === 'installed' && (
+        <ProvidesFilter
+          values={providesValues(everyPlugin)}
+          counts={Object.fromEntries(providesValues(everyPlugin).map((value) => [value, withProvides(everyPlugin, value).length]))}
+          total={everyPlugin.length}
+          picked={provides}
+          onPick={setProvides}
+        />
+      )}
+      {tab === 'installed' && (['core', 'standard', 'extra'] as Tier[]).map((tier) => {
         const list = all.filter((p) => p.tier === tier);
         if (!list.length) return null;
         return (
@@ -105,7 +136,7 @@ export function Plugins() {
           </section>
         );
       })}
-      <WasmPlugins />
+      {tab === 'installed' && <WasmPlugins />}
     </PageShell>
   );
 }

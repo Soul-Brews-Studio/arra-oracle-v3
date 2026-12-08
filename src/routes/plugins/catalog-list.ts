@@ -1,10 +1,12 @@
 /**
  * GET /api/plugins/catalog: every plugin, built-in and installed (docs/design/everything-is-a-plugin.md): tier, on or
  * off and why, the header tabs it adds, its pages, its settings with their values, what it extends. `?name=` for one,
- * `?tier=` to filter. The MCP tool oracle_plugins answers the same.
+ * `?tier=` or `?provides=` (embedder, page, mcp, api, cli, server, menu, ...; an unknown value is an empty list) to
+ * filter. The MCP tool oracle_plugins answers the same.
  */
 import { t } from 'elysia';
 import { catalogOutline, readCatalog } from '@/catalog/catalog.ts';
+import { filterByProvides } from '@/plugins/provides.ts';
 import { route } from '../route.ts';
 
 const tier = t.Union([t.Literal('core'), t.Literal('standard'), t.Literal('extra')]);
@@ -19,7 +21,7 @@ export default route('GET /api/plugins/catalog', (app, path) => app.get(path, ({
     }
     return { plugin, outline: catalogOutline([plugin]) };
   }
-  const plugins = query.tier ? all.filter((p) => p.tier === query.tier) : all;
+  const plugins = filterByProvides(query.tier ? all.filter((p) => p.tier === query.tier) : all, query.provides);
   const count = (t: string) => all.filter((p) => p.tier === t).length;
   return {
     plugins,
@@ -27,6 +29,6 @@ export default route('GET /api/plugins/catalog', (app, path) => app.get(path, ({
     outline: catalogOutline(plugins),
   };
 }, {
-  query: t.Object({ name: t.Optional(t.String()), tier: t.Optional(tier) }),
+  query: t.Object({ name: t.Optional(t.String()), tier: t.Optional(tier), provides: t.Optional(t.String()) }),
   detail: { tags: ['plugins'], menu: { group: 'hidden' }, summary: 'Every plugin: tier, on or off and why, tabs, pages, settings' },
 }));
