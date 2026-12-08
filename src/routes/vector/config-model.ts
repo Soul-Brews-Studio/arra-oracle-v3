@@ -43,7 +43,7 @@ export const configPatchSchema = t.Object({
   port: t.Optional(t.Number()),
   collections: t.Optional(t.Record(t.String(), t.Unknown())),
   dataPath: t.Optional(t.String()),
-  engine: t.Optional(t.Union([t.Literal('lancedb'), t.Literal('qdrant'), t.Literal('sqlite-vec')])),
+  engine: t.Optional(t.Union([t.Literal('lancedb'), t.Literal('sqlite-vec')])),
   embedder: t.Optional(t.Any()),
   embeddingEndpoint: t.Optional(t.String()),
   enabled: t.Optional(t.Boolean()),

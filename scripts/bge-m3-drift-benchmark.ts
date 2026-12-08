@@ -1,4 +1,4 @@
-import { CloudflareAIEmbeddings } from '@/vector/adapters/cloudflare-vectorize.ts';
+import { CloudflareAIEmbeddings } from '@/vector/cloudflare-ai-embeddings.ts';
 import { OllamaEmbeddings } from '@/vector/embeddings.ts';
 import { runBgeM3DriftBenchmark, type BenchmarkConfig } from '@/vector/drift-benchmark.ts';
 

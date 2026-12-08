@@ -17,6 +17,8 @@ const {
   loadVectorConfig,
   writeVectorConfig,
 } = await import('@/vector/config.ts');
+const { registerVectorEngine, unregisterVectorEngine } = await import('@/vector/engine-registry.ts');
+registerVectorEngine({ name: 'qdrant', plugin: 'arra-vector-qdrant', create: () => ({ name: 'qdrant', connect: async () => { throw new Error('no qdrant in this test'); }, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} }) as never }); // as the plugin's `vectorEngines` does once it is installed (#3143)
 const {
   createVectorStore,
   getEmbeddingModels,
@@ -76,7 +78,7 @@ describe('vector-server config', () => {
     });
   });
 
-  test('getVectorStoreByModel path can select Qdrant from vector-server.json', () => {
+  test('getVectorStoreByModel path can select the Qdrant plugin engine from vector-server.json', () => {
     const cfg = generateDefaultConfig();
     cfg.collections.scale = {
       adapter: 'qdrant',
@@ -96,11 +98,17 @@ describe('vector-server config', () => {
       embeddingModel: 'bge-m3',
       qdrantUrl: 'http://qdrant:6333',
     });
+    // the plugin's engine builds it: core has no qdrant adapter any more, so it hands the plugin the collection's settings
+    unregisterVectorEngine('qdrant');
+    let seen: string | undefined;
+    registerVectorEngine({ name: 'qdrant', plugin: 'arra-vector-qdrant', create: ({ config }) => { seen = config.qdrantUrl; return { name: 'qdrant', connect: async () => {}, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} } as never; } });
     expect(createVectorStore(storeConfig).name).toBe('qdrant');
+    expect(seen).toBe('http://qdrant:6333');
   });
 });
 
 afterAll(() => {
+  unregisterVectorEngine('qdrant');
   try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {}
   if (originalDataDir) process.env.ORACLE_DATA_DIR = originalDataDir;
   else delete process.env.ORACLE_DATA_DIR;

@@ -23,17 +23,13 @@ test('vector factory treats blank ORACLE_VECTOR_DB as unset', () => {
   expect(store.name).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
 });
 
-test('vector factory passes model-level qdrant config when creating stores', () => {
-  const store = createVectorStoreForModel({
+test('vector factory hands a moved engine (qdrant) the plugin to install, whatever its model-level config says', () => {
+  expect(() => createVectorStoreForModel({
     collection: 'qdrant_docs',
     model: 'qdrant-model',
     adapter: 'qdrant',
     qdrantUrl: ' http://qdrant.local ',
     qdrantApiKey: ' secret ',
     embedder: { backend: 'none' },
-  }) as any;
-
-  expect(store.name).toBe('qdrant');
-  expect(store.url).toBe('http://qdrant.local');
-  expect(store.apiKey).toBe('secret');
+  })).toThrow(/vector engine "qdrant" moved to plugin arra-vector-qdrant/);
 });

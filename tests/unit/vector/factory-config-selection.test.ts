@@ -21,7 +21,6 @@ describe('vector engine/config selection coverage', () => {
   test('defaultDataPathForEngine maps local engines to expected storage', async () => {
     const { defaultDataPathForEngine } = await import('@/vector/config.ts');
 
-    expect(defaultDataPathForEngine('qdrant')).toBe('');
     expect(defaultDataPathForEngine('lancedb')).toContain('lancedb');
     expect(defaultDataPathForEngine('sqlite-vec')).toContain('vectors.db');
   });
@@ -30,41 +29,46 @@ describe('vector engine/config selection coverage', () => {
     const { activeVectorEngine, generateDefaultConfig } = await import('@/vector/config.ts');
     const cfg = generateDefaultConfig();
 
-    cfg.collections['bge-m3'].adapter = 'qdrant';
+    cfg.collections['bge-m3'].adapter = 'proxy';
     cfg.collections.nomic.adapter = 'sqlite-vec';
-    expect(activeVectorEngine(cfg)).toBe('qdrant');
+    expect(activeVectorEngine(cfg)).toBe('proxy');
 
     delete cfg.collections['bge-m3'].primary;
-    expect(activeVectorEngine(cfg)).toBe('qdrant');
+    expect(activeVectorEngine(cfg)).toBe('proxy');
 
     cfg.collections = {};
     expect(activeVectorEngine(cfg)).toBe('lancedb');
   });
 
-  test('applyVectorConfigUpdate switches qdrant without per-collection dataPath leakage', async () => {
+  test('applyVectorConfigUpdate switches sqlite-vec and keeps the shared dataPath on every collection', async () => {
     const { applyVectorConfigUpdate, generateDefaultConfig } = await import('@/vector/config.ts');
     const cfg = generateDefaultConfig();
     cfg.collections.nomic.dataPath = '/tmp/old-lance';
 
     const next = applyVectorConfigUpdate(cfg, {
-      engine: 'qdrant',
+      engine: 'sqlite-vec',
       embeddingEndpoint: 'http://ollama.internal:11434',
     });
 
-    expect(next.dataPath).toBe('');
+    expect(next.dataPath).toContain('vectors.db');
     expect(next.embeddingEndpoint).toBe('http://ollama.internal:11434');
-    expect(Object.values(next.collections).every((collection) => collection.adapter === 'qdrant')).toBe(true);
-    expect(Object.values(next.collections).every((collection) => collection.dataPath === undefined)).toBe(true);
+    expect(Object.values(next.collections).every((collection) => collection.adapter === 'sqlite-vec')).toBe(true);
   });
 
   test('applyVectorConfigUpdate rejects unsupported global and per-collection engines', async () => {
     const { applyVectorConfigUpdate, generateDefaultConfig } = await import('@/vector/config.ts');
     const cfg = generateDefaultConfig();
 
+    // qdrant left the local engines when it moved to a plugin (#3143): its per-collection `adapter` is the way now
+    expect(() => applyVectorConfigUpdate(cfg, { engine: 'qdrant' as never })).toThrow('Unsupported local vector engine');
     expect(() => applyVectorConfigUpdate(cfg, { engine: 'chroma' as never })).toThrow('Unsupported local vector engine');
     expect(() => applyVectorConfigUpdate(cfg, {
-      collections: { bad: { adapter: 'cloudflare-vectorize' as never } },
+      collections: { bad: { adapter: 'not-an-engine' as never } },
     })).toThrow('Unsupported local vector engine');
+    // a moved engine whose plugin is not installed says where it went
+    expect(() => applyVectorConfigUpdate(cfg, {
+      collections: { bad: { adapter: 'cloudflare-vectorize' as never } },
+    })).toThrow(/moved to plugin arra-vector-cloudflare/);
   });
 
   test('getVectorStoreConfigByModel carries per-collection model/provider/adapter config', async () => {
@@ -109,19 +113,13 @@ describe('vector engine/config selection coverage', () => {
     }
   });
 
-  test('factory constructors wire lancedb/qdrant/sqlite config without connecting', async () => {
+  test('factory constructors wire lancedb/sqlite config without connecting', async () => {
     const { createVectorStore } = await import('@/vector/factory.ts');
 
     const lance = createVectorStore({ type: 'lancedb', collectionName: 'col_lance', dataPath: '/tmp/lance-a', embeddingModel: 'bge-m3' }) as any;
     expect(lance.name).toBe('lancedb');
     expect(lance.collectionName).toBe('col_lance');
     expect(lance.dbPath).toBe('/tmp/lance-a');
-
-    const qdrant = createVectorStore({ type: 'qdrant', collectionName: 'col_q', qdrantUrl: 'http://q:6333', qdrantApiKey: 'key', embeddingModel: 'bge-m3' }) as any;
-    expect(qdrant.name).toBe('qdrant');
-    expect(qdrant.collectionName).toBe('col_q');
-    expect(qdrant.url).toBe('http://q:6333');
-    expect(qdrant.apiKey).toBe('key');
 
     const sqlite = createVectorStore({ type: 'sqlite-vec', collectionName: 'col_s', dataPath: '/tmp/sqlite.db', embeddingModel: 'bge-m3' }) as any;
     expect(sqlite.name).toBe('sqlite-vec');
@@ -161,8 +159,8 @@ describe('vector engine/config selection coverage', () => {
 
   test('every adapter type gets the model, not just lancedb', async () => {
     const { createVectorStore } = await import('@/vector/factory.ts');
-    for (const type of ['lancedb', 'sqlite-vec', 'qdrant'] as const) {
-      const store = createVectorStore({ type, collectionName: 'c', dataPath: '/tmp/dim', qdrantUrl: 'http://q:6333', embeddingModel: 'all-minilm' }) as any;
+    for (const type of ['lancedb', 'sqlite-vec'] as const) {
+      const store = createVectorStore({ type, collectionName: 'c', dataPath: '/tmp/dim', embeddingModel: 'all-minilm' }) as any;
       expect(store.embedder.dimensions).toBe(384);
     }
   });

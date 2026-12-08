@@ -232,7 +232,7 @@ function createSingleEmbeddingProvider(
     case 'gemini':
       return new GeminiEmbeddings({ model });
     case 'cloudflare-ai': {
-      const { CloudflareAIEmbeddings } = require('./adapters/cloudflare-vectorize.ts');
+      const { CloudflareAIEmbeddings } = require('./cloudflare-ai-embeddings.ts');
       return new CloudflareAIEmbeddings({
         model,
         accountId: process.env.CF_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID,

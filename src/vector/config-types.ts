@@ -1,7 +1,7 @@
 import type { UnifiedProxyManifest } from '../plugins/unified-manifest.ts';
 import type { EmbedderConfig, VectorDBType } from './types.ts';
 
-export type LocalVectorEngine = 'lancedb' | 'qdrant' | 'sqlite-vec';
+export type LocalVectorEngine = 'lancedb' | 'sqlite-vec';
 export type VectorProxyManifest = UnifiedProxyManifest;
 
 export interface VectorStorageService {

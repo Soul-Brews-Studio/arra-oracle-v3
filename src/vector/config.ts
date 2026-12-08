@@ -17,6 +17,8 @@ import type { VectorDBType } from './types.ts';
 import type { LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorProxyManifest, VectorServerConfig, VectorStorageConfig } from './config-types.ts';
 import { zeroConfigEmbedder } from './default-embedder.ts';
 import { normalizeVectorConfig } from './config-normalize.ts';
+import { isKnownVectorEngine, knownVectorEngineNames } from './engine-known.ts';
+import { MOVED_VECTOR_ENGINES, unknownVectorEngineMessage } from './engine-moved.ts';
 
 export const VECTOR_CONFIG_FILE = 'vector-server.json';
 export const LOCAL_VECTOR_ENGINES = DEFAULT_VECTOR_LOCAL_ENGINES;
@@ -139,7 +141,6 @@ export function isLocalVectorEngine(value: unknown): value is LocalVectorEngine 
 
 export function defaultDataPathForEngine(engine: LocalVectorEngine): string {
   if (engine === 'sqlite-vec') return defaultVectorsDbPath();
-  if (engine === 'qdrant') return '';
   return defaultLanceDbDir();
 }
 
@@ -160,8 +161,7 @@ export function applyVectorConfigUpdate(
     next.dataPath = update.dataPath ?? defaultDataPathForEngine(update.engine);
     for (const collection of Object.values(next.collections)) {
       collection.adapter = update.engine;
-      if (update.engine === 'qdrant') delete collection.dataPath;
-      else collection.dataPath = collection.dataPath || next.dataPath;
+      collection.dataPath = collection.dataPath || next.dataPath;
     }
   } else if (update.dataPath !== undefined) {
     next.dataPath = update.dataPath;
@@ -182,8 +182,10 @@ export function applyVectorConfigUpdate(
       provider: 'ollama',
       adapter: update.engine ?? activeVectorEngine(next),
     };
-    if (patch.adapter !== undefined && !isLocalVectorEngine(patch.adapter)) {
-      throw new Error(`Unsupported local vector engine: ${String(patch.adapter)}`);
+    if (patch.adapter !== undefined && !isLocalVectorEngine(patch.adapter)) { // a plugin's engine counts while it is registered (#3143)
+      if (isKnownVectorEngine(patch.adapter)) { /* fine */ }
+      else if (Object.hasOwn(MOVED_VECTOR_ENGINES, String(patch.adapter).toLowerCase())) throw new Error(unknownVectorEngineMessage(String(patch.adapter).toLowerCase(), knownVectorEngineNames()));
+      else throw new Error(`Unsupported local vector engine: ${String(patch.adapter)}`);
     }
     next.collections[key] = {
       ...existing,

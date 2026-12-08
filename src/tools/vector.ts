@@ -55,7 +55,7 @@ export const vectorSetToolDef = {
       adapter: { type: 'string', enum: knownVectorEngineNames() },
       model: { type: 'string', description: 'embedding model, e.g. bge-m3' },
       provider: { type: 'string', description: 'embedding provider, e.g. ollama' },
-      endpoint: { type: 'string', description: 'engine URL for adapter "proxy" (or qdrant/chroma)' },
+      endpoint: { type: 'string', description: 'engine URL for adapter "proxy" (or the engine a plugin registers)' },
       enabled: { type: 'boolean' },
       primary: { type: 'boolean', description: 'true: search uses this collection first' },
       embedderService: { type: 'string', description: 'name of a registered embedding service this collection embeds through; "" clears' },
