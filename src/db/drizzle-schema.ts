@@ -1,8 +1,6 @@
 export {
   consultLog,
   documentAccess,
-  forumMessages,
-  forumThreads,
   indexingJobs,
   indexingStatus,
   learnLog,

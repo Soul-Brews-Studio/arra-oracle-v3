@@ -27,8 +27,6 @@ export default defineConfig({
     'consult_log',
     'learn_log',
     'document_access',
-    'forum_threads',
-    'forum_messages',
     'decisions',
     'trace_log',      // Issue #17
     'supersede_log',  // Issue #18

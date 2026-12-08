@@ -30,14 +30,6 @@ describe('tools barrel export', () => {
     expect(typeof tools.handleInbox).toBe('function');
   });
 
-  it('exports forum tool defs and handlers', () => {
-    expect(tools.forumToolDefs).toBeDefined();
-    expect(typeof tools.handleThread).toBe('function');
-    expect(typeof tools.handleThreads).toBe('function');
-    expect(typeof tools.handleThreadRead).toBe('function');
-    expect(typeof tools.handleThreadUpdate).toBe('function');
-  });
-
   it('exports trace tool defs and handlers', () => {
     expect(tools.traceToolDefs).toBeDefined();
     expect(typeof tools.handleTrace).toBe('function');

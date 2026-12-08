@@ -29,7 +29,7 @@ test('both tools are listed, in the knowledge group, and map to /api/plugins/cat
 
 test('oracle_plugins lists the catalog, one tier, or one plugin with its settings', async () => {
   const all = body(await handlePlugins({}));
-  expect(all.plugins.length).toBeGreaterThan(15);
+  expect(all.plugins.length).toBeGreaterThan(10);
   expect(all.outline).toContain('map3d [core] on: Every document as a point in 3D');
   const core = body(await handlePlugins({ tier: 'core' }));
   expect(core.plugins.every((p: { tier: string }) => p.tier === 'core')).toBe(true);

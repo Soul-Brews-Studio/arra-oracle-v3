@@ -38,7 +38,6 @@ const cases: ClusterCase[] = [
   { cluster: 'research', happy: { path: api('/research/note'), init: jsonInit('POST', { title: 'Contract note', question: 'Q', recommendation: 'R' }), keys: ['success', 'id'] }, error: { path: api('/research/note'), init: jsonInit('POST', {}), status: 400 }, errorMessage: /title/ },
   { cluster: 'verify', happy: { path: api('/verify?check=true&type=all'), keys: ['counts', 'missing'] }, error: { path: api('/verify'), init: jsonInit('POST', { check: 'yes' }), status: 422 }, errorMessage: /Unprocessable/ },
   { cluster: 'supersede', happy: { path: api('/supersede'), keys: ['supersessions', 'total'] }, error: { path: api('/supersede'), init: jsonInit('POST', {}), status: 400 }, errorMessage: /old_path/ },
-  { cluster: 'forum', happy: { path: api('/threads'), keys: ['threads', 'total'] }, error: { path: api('/thread/not-a-number'), status: 400 }, errorMessage: /Invalid thread/ },
   { cluster: 'traces', happy: { path: api('/traces'), keys: ['traces', 'total'] }, error: { path: api('/traces/missing'), status: 404 }, errorMessage: /Trace not found/ },
   { cluster: 'files', happy: { path: api('/graph'), keys: ['nodes', 'links'] }, error: { path: api('/file'), status: 400 }, errorMessage: /Missing path/ },
   { cluster: 'plugins', happy: { path: api('/plugins'), keys: ['plugins', 'count'] }, error: { path: api('/plugins/missing-nope'), status: 404 }, errorMessage: /plugin not found/i },

@@ -15,7 +15,7 @@ import { configSources } from '@/config/tool-config-source.ts';
 
 const ALL_ON: ToolGroupConfig = {
   search: true, knowledge: true, session: true,
-  forum: true, oracle: true, trace: true, standalone: true,
+  oracle: true, trace: true, standalone: true,
 };
 
 const ENV_KEYS = ['ORACLE_ENABLED_TOOLS', 'ORACLE_DISABLED_TOOLS'] as const;
@@ -43,13 +43,13 @@ describe('ORACLE_ENABLED_TOOLS / ORACLE_DISABLED_TOOLS', () => {
   });
 
   it('subtracts ORACLE_DISABLED_TOOLS from an otherwise full surface', () => {
-    withEnv({ ORACLE_DISABLED_TOOLS: 'oracle_thread, oracle_threads,oracle_thread_read,oracle_thread_update' }, () => {
+    withEnv({ ORACLE_DISABLED_TOOLS: 'oracle_verify, oracle_reflect,oracle_recap,oracle_profile' }, () => {
       const config = applyToolEnvOverrides(ALL_ON);
       const names = getEnabledToolNames(config);
-      expect(names).not.toContain('oracle_thread');
-      expect(names).not.toContain('oracle_thread_update');
+      expect(names).not.toContain('oracle_verify');
+      expect(names).not.toContain('oracle_profile');
       expect(names).toContain('oracle_search');
-      expect(getDisabledTools(config).has('oracle_threads')).toBe(true);
+      expect(getDisabledTools(config).has('oracle_reflect')).toBe(true);
     });
   });
 

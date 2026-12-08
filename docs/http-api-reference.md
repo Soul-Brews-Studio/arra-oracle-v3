@@ -142,14 +142,12 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 ## Collaboration, social, traces, schedule
 
+`/api/threads`, `/api/thread`, `/api/thread/:id` and `/api/thread/:id/status` are not core routes: the installed plugin `forum` ([arra-forum](https://github.com/Soul-Brews-Studio/arra-forum)) answers them, with the same status codes and bytes core did. Without it they answer a 404 that names the plugin.
+
 The activity feed (`GET` and `POST /api/feed/`: list and append events) is the plugin `feed` (`Soul-Brews-Studio/arra-feed`), not core; a server without it answers 404 `moved to plugin`.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET | `/api/threads` | Query filters optional. | Forum threads. |
-| POST | `/api/thread` | Thread body. | Created thread. |
-| GET | `/api/thread/:id` | `id` path. | Thread detail. |
-| PATCH | `/api/thread/:id/status` | `{ status }` | Updated thread status. |
 | GET | `/api/traces` | Filters optional. | Trace list. |
 | GET | `/api/traces/:id` | `id` path. | Trace detail. |
 | GET | `/api/traces/:id/chain` | `id` path. | Trace chain. |

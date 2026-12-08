@@ -1,11 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import { readOracleActivity } from '@/db/oracle-activity.ts';
 import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 import profileRoutes from '@/routes/profile/routes.gen.ts';
 import {
   db,
-  forumMessages,
-  forumThreads,
+  sqlite,
   learnLog,
   oracleDocuments,
   traceLog,
@@ -20,20 +20,9 @@ const docId = `doc-audit-${stamp}`;
 const traceId = `trace-audit-${stamp}`;
 
 const now = Date.now();
-const thread = db.insert(forumThreads).values({
-  title: 'coverage oracle activity',
-  createdBy: 'test',
-  createdAt: now,
-  updatedAt: now,
-}).returning().get();
-
-db.insert(forumMessages).values({
-  threadId: thread.id,
-  role: 'oracle',
-  content: 'coverage message',
-  author,
-  createdAt: now,
-}).run();
+// The forum is a plugin (arra-forum, #3148) and owns these two tables; core's journal still creates them, so rows go in with SQL.
+const threadId = Number(sqlite.prepare('INSERT INTO forum_threads (title, created_by, created_at, updated_at) VALUES (?, ?, ?, ?)').run('coverage oracle activity', 'test', now, now).lastInsertRowid);
+sqlite.prepare('INSERT INTO forum_messages (thread_id, role, content, author, created_at) VALUES (?, ?, ?, ?, ?)').run(threadId, 'oracle', 'coverage message', author, now);
 
 db.insert(traceLog).values({
   traceId,
@@ -64,8 +53,7 @@ db.insert(oracleDocuments).values({
 }).run();
 
 afterAll(() => {
-  db.delete(forumMessages).where(eq(forumMessages.threadId, thread.id)).run();
-  db.delete(forumThreads).where(eq(forumThreads.id, thread.id)).run();
+  for (const table of ['forum_messages', 'forum_threads']) { try { sqlite.exec(`DELETE FROM ${table} WHERE ${table === 'forum_threads' ? 'id' : 'thread_id'} = ${threadId}`); } catch { /* dropped by the test below */ } }
   db.delete(traceLog).where(eq(traceLog.traceId, traceId)).run();
   db.delete(learnLog).where(eq(learnLog.documentId, docId)).run();
   db.delete(oracleDocuments).where(eq(oracleDocuments.id, docId)).run();
@@ -87,6 +75,18 @@ test('GET /api/oracles aggregates active identities and projects', async () => {
   expect(body.window_hours).toBe(1);
 });
 
+test('without the forum tables the identities are the same minus the forum rows, and the call does not throw', () => {
+  const forumNames = (rows: Array<{ oracle_name: string; source: string }>) => rows.filter((row) => row.source === 'forum').map((row) => row.oracle_name);
+  const before = readOracleActivity(sqlite as never, undefined, 1);
+  expect(forumNames(before.identities)).toContain(author);
+  sqlite.exec('DROP TABLE forum_messages; DROP TABLE forum_threads;');
+  const after = readOracleActivity(sqlite as never, undefined, 1);
+  expect(forumNames(after.identities)).toEqual([]);
+  expect(after.identities).toEqual(before.identities.filter((row) => row.source !== 'forum'));
+  expect(after.projects).toEqual(before.projects);
+  const scoped = readOracleActivity(sqlite as never, 'default', 1); // the tenant bind list loses the forum's `?` with the block
+  expect(scoped.identities.map((row) => row.oracle_name)).toContain(session);
+});
 
 test('GET /api/oracles/thor exposes the dev-research Stormforge profile', async () => {
   const app = createHealthRoutes({

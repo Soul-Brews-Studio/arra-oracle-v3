@@ -43,9 +43,6 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Learn', path: '/learn' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
   ] },
-  { key: 'workspace', label: 'Workspace', tabs: [
-    { label: 'Forum', path: '/forum' },
-  ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },
     { label: 'Sessions', path: '/sessions' },
