@@ -51,7 +51,8 @@ folded into its newest live successor, which carries `chain: [{id, title, source
 oldest to newest (from `supersede_log` / `superseded_by`). No live end: return the newest note with `live: false`.
 `tier=superseded` returns the old notes themselves, each with its chain. Archive appears only for `tier=archive`.
 Consequence: a search can show a note you never wrote today, under "replaced 2×": that is the history, not a bug.
-Design: Paper artboard T4.
+Design: Paper artboard T4. Because it is searched, the Superseded tab sits in the first tab row after Dream;
+only Archive stays after the divider (Nat, 2026-12-08: "Superseded to above").
 
 **Learning and Experience are one tier** (Nat, 2026-12-08, after Guide / Recipe / Believe / Experience were tried
 for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
