@@ -9,8 +9,10 @@ export async function noteRead(ctx: ToolContext, id: string | undefined, sourceF
       ? (ctx.sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? LIMIT 1').get(sourceFile) as { id: string } | null)?.id
       : undefined);
     if (!docId) return;
-    const { logDocumentAccess } = await import('../server/logging.ts');
-    logDocumentAccess(docId, 'read', project ?? undefined);
+    // Insert only: logDocumentAccess also bumps usage_count, which feeds ranking; a read log must not change ranking.
+    const { db, documentAccess } = await import('../db/index.ts');
+    const { tenantIdForWrite } = await import('../middleware/tenant.ts');
+    db.insert(documentAccess).values({ documentId: docId, accessType: 'read', createdAt: Date.now(), tenantId: tenantIdForWrite(), project: project || null }).run();
   } catch { /* observability must never break a read */ }
 }
 

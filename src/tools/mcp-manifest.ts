@@ -66,7 +66,7 @@ const traceReadOnly = [false, true, true, false, false, true];
 export const mcpTools: RuntimeMcpToolManifest[] = [
   { ...guideToolDefinition(), group: 'guide', readOnly: true, enabledByDefault: true, handlerId: 'guide', handler: (_input, runtime) => guideToolResponse(runtime.version) },
   ctxTool(recapToolDef, 'oracle', true, 'handleRecap', handleRecap),
-  ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch),
+  { ...ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch), implements: ['arra.search/1'] },
   ctxTool(chainSearchToolDef, 'search', false, 'handleChainSearch', handleChainSearch),
   ctxTool(readToolDef, 'search', true, 'handleRead', handleRead),
   ctxTool(learnToolDef, 'knowledge', false, 'handleLearn', async (ctx, input: { pattern?: string; source?: string; project?: string }) => { const response = await handleLearn(ctx, input as never); announceLearned(response, input ?? {}); return response; }), // announces core:document-learned (#3133)
@@ -89,7 +89,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(pluginUninstallToolDef, 'knowledge', false, 'handlePluginUninstall', handlePluginUninstall),
   noCtxTool(pluginIndexToolDef, 'knowledge', false, 'handlePluginIndex', handlePluginIndex),
   noCtxTool(toolsToolDef, 'knowledge', false, 'handleTools', handleTools),
-  noCtxTool(tiersToolDef, 'knowledge', true, 'handleTiers', handleTiers),
+  { ...noCtxTool(tiersToolDef, 'knowledge', true, 'handleTiers', handleTiers), implements: ['arra.tiers/1'] },
   noCtxTool(tierDocsToolDef, 'knowledge', true, 'handleTierDocs', handleTierDocs),
   noCtxTool(tierSetToolDef, 'knowledge', false, 'handleTierSet', handleTierSet),
   noCtxTool(tierMoveToolDef, 'knowledge', false, 'handleTierMove', handleTierMove),
@@ -109,8 +109,12 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
 export const mcpToolByName = new Map(mcpTools.map((tool) => [tool.name, tool]));
 setReservedMcpToolNames(mcpToolByName.keys()); // the loader keeps a plugin off these names (#3157)
 
+/** tools/list entry. `implements` travels in `_meta` (MCP's extension field) so a paired oracle can discover it. */
 export function toMcpToolDefinition(tool: RuntimeMcpToolManifest) {
-  return { name: tool.name, description: tool.description, inputSchema: tool.inputSchema };
+  return {
+    name: tool.name, description: tool.description, inputSchema: tool.inputSchema,
+    ...(tool.implements?.length ? { _meta: { 'arra/implements': tool.implements } } : {}),
+  };
 }
 
 export function defaultMcpToolOrder(configOrder: string[]): string[] {

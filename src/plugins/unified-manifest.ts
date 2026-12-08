@@ -1,4 +1,5 @@
 import type { ServerPluginTier } from '../server/plugin/types.ts';
+import { assertInterfaceIds } from '../federation/interface.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
 import { validateExportFormatManifests, type UnifiedExportFormatManifest } from './export-format-manifest.ts';
 import { validateEmbedderManifest, type UnifiedEmbedderManifest } from './embedder-manifest.ts';
@@ -28,6 +29,8 @@ export interface UnifiedMcpToolManifest {
   remote?: boolean;
   /** How long the handler may run, ms (default 5000, ARRA_PLUGIN_TIMEOUT_MS): LLM calls and uploads need more. */
   timeoutMs?: number;
+  /** Federation interfaces this tool implements, e.g. ["arra.search/1"] (src/federation/interfaces.ts). Sent in tools/list as _meta["arra/implements"]. */
+  implements?: string[];
 }
 
 export interface UnifiedApiRouteManifest {
@@ -154,6 +157,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertOptionalBoolean(tool.enabledByDefault, `mcpTools.${tool.name}.enabledByDefault`);
     assertOptionalBoolean(tool.remote, `mcpTools.${tool.name}.remote`);
     validateTimeoutMs(tool.timeoutMs, `mcpTools.${tool.name}.timeoutMs`);
+    assertInterfaceIds(tool.implements, `mcpTools.${tool.name}.implements`);
   }
   for (const route of apiRoutes) {
     assertAbsolutePath(route.path, 'apiRoutes.path');
