@@ -76,7 +76,7 @@ test('an installed plugin turned off takes what needs it along, and its runtime 
 });
 
 test('a built-in plugin with server parts says they follow at the next restart', async () => {
-  const res = await post('sessions', { enabled: false });
+  const res = await post('export', { enabled: false });
   expect(res.json).toMatchObject({ plugin: { enabled: false, restartToApply: true }, restart: 'its routes and jobs follow at the next restart', reloaded: false });
   expect(reloads).toBe(0);
 });

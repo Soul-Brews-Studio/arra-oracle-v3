@@ -71,6 +71,14 @@ subtractive, and the block list wins where both name the same tool.
 | `oracle_handoff` | Write session context to `ψ/inbox/` for future sessions. |
 | `oracle_inbox` | List pending handoff files, sorted newest-first with previews. |
 
+## Sessions (plugin: 4 tools, not built in)
+
+`oracle_session_list`, `oracle_session_get`, `oracle_session_search` and `oracle_session_summarize` come from the `sessions` plugin
+([arra-sessions](https://github.com/Soul-Brews-Studio/arra-sessions)); they are listed when it is installed and are not in the count
+above. They keep the `session` group, so a `disabled_tools` or `enabled_tools` naming them still applies. Over Streamable HTTP (`/mcp`)
+plugin tools are not served, so that endpoint no longer lists them; the stdio server does, and the Cloudflare worker still registers
+them (see below). Without the plugin a call answers `Tool "oracle_session_list" moved to plugin "sessions" ... which is not installed`.
+
 ## Forum (plugin: 4 tools, not built in)
 
 `oracle_thread`, `oracle_threads`, `oracle_thread_read` and `oracle_thread_update` come from the `forum` plugin

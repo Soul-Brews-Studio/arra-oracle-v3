@@ -679,7 +679,7 @@ export function handleGraph(limitPerType = 310) {
  */
 /**
  * Persist a learning-type document: write .md file, insert row in oracle_documents + FTS.
- * Shared by handleLearn and handleSessionSummary so both take the same path post-#867.
+ * Shared by handleLearn so every learning-type write takes the same path post-#867.
  */
 export function persistLearningDoc(opts: {
   pattern: string;
@@ -792,39 +792,6 @@ export function handleLearn(
   });
 
   return { success: true, file, id };
-}
-
-/**
- * Persist a session summary as a learning with concepts
- * ["session-summary", "session-<id>", "oracle-<name>"].
- * Written to ψ/memory/session-summaries/<session-id>.md so `oracle_search` surfaces it.
- */
-export function handleSessionSummary(
-  sessionId: string,
-  summary: string,
-  oracle?: string
-): { ok: true; source_file: string; learning_id: string } {
-  const safeSession = sessionId.replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);
-  if (!safeSession) throw new Error('Invalid session id');
-
-  const concepts = ['session-summary', `session-${safeSession}`];
-  if (oracle) {
-    const safeOracle = oracle.replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 80);
-    if (safeOracle) concepts.push(`oracle-${safeOracle}`);
-  }
-
-  const { file, id } = persistLearningDoc({
-    pattern: summary,
-    subdir: 'ψ/memory/session-summaries',
-    filename: `${safeSession}.md`,
-    id: `session-summary_${safeSession}`,
-    concepts,
-    source: oracle ? `session-summary from ${oracle}` : 'session-summary',
-    createdBy: 'session_summary',
-    footer: '*Added via session auto-summary*',
-  });
-
-  return { ok: true, source_file: file, learning_id: id };
 }
 
 // Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.

@@ -41,7 +41,6 @@ export const DEFAULT_SECTIONS: Section[] = [
   ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },
-    { label: 'Sessions', path: '/sessions' },
     { label: 'Evolution', path: '/evolution' },
     { label: 'Superseded', path: '/superseded' },
     { label: 'Handoff', path: '/handoff' },
