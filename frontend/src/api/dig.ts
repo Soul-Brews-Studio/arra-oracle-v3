@@ -1,8 +1,8 @@
 // Oracle Dig client (#3110). The oracle-dig plugin declares GET/POST /api/plugins/oracle-dig
-// (src/plugins/oracle-dig/plugin.json). On the running server that path is shadowed by the local
-// route GET /api/plugins/:name (wasm bytes, src/routes/plugins/get-by-name.ts): runtime plugin
-// routes only answer when no local route matches (src/plugins/runtime-routes.ts). So a findings
-// list is only trusted when the body actually carries `findings`.
+// (src/plugins/oracle-dig/plugin.json). A plugin's fixed path beats the server route GET /api/plugins/:name
+// (wasm bytes, src/routes/plugins/get-by-name.ts): src/plugins/runtime-routes.ts:35-38 lets a fixed path win and
+// tests/plugins/runtime-route-precedence.test.ts pins it. The list is still only trusted when the body carries
+// `findings`: with the plugin not loaded, that path answers from the :name route instead.
 import { API_BASE } from './oracle';
 import { readApiJson, unwrapEnvelope } from './forum';
 
