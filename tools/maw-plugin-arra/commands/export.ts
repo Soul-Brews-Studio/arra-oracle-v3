@@ -26,7 +26,7 @@ interface ExportOptions {
 
 export const command = {
   name: 'export',
-  description: 'Export ARRA app collections through the local Oracle API.',
+  description: 'Export ARRA app collections through the local Oracle API (needs the arra-export plugin on the server).',
 };
 
 function normalizeArgs(args: string[]): string[] {
@@ -78,8 +78,23 @@ async function errorText(response: Response): Promise<string> {
   }
 }
 
+/** The export routes are the arra-export plugin's (#3146): an arra without it answers the moved hint, or a bare 404 when it is older. */
+const MOVED_MESSAGE = 'the export routes are served by the plugin arra-export (Soul-Brews-Studio/arra-export), which this arra does not have. Install it: maw plugin install Soul-Brews-Studio/arra-export';
+
+function isMoved(status: number, text: string): boolean {
+  if (status !== 404) return false;
+  try {
+    const data = JSON.parse(text) as { error?: unknown; moved?: unknown };
+    return data?.error === 'moved to plugin' || data?.moved === true || typeof data?.error !== 'string';   // another 404 carries its own `error` (Unknown export collection, Collection is empty)
+  } catch {
+    return true;
+  }
+}
+
 async function ensureOk(response: Response, action: string): Promise<void> {
   if (response.ok) return;
+  const text = await response.clone().text();
+  if (isMoved(response.status, text)) throw new Error(`${action} failed: HTTP 404, ${MOVED_MESSAGE}`);
   throw new Error(`${action} failed: HTTP ${response.status} ${await errorText(response)}`);
 }
 

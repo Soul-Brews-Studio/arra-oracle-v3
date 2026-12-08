@@ -6,7 +6,6 @@
 import askRoutes from './ask/routes.ts';
 import conceptsRoutes from './concepts/routes.ts';
 import dashboardRoutes from './dashboard/routes.ts';
-import exportRoutes from './export/routes.ts';
 import forumRoutes from './forum/routes.ts';
 import indexerRoutes from './indexer/routes.ts';
 import knowledgeRoutes from './knowledge/routes.ts';
@@ -25,7 +24,6 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'ask': askRoutes,
   'concepts': conceptsRoutes,
   'dashboard': dashboardRoutes,
-  'export': exportRoutes,
   'forum': forumRoutes,
   'indexer': indexerRoutes,
   'knowledge': knowledgeRoutes,

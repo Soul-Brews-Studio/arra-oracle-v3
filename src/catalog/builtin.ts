@@ -107,8 +107,4 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
       { section: 'settings', label: 'Audit log', path: '/audit', order: 65 },
     ] },
-  // Export left `admin` (#3146) so it can be switched off, and later moved out, on its own: same page, same tab, same order.
-  { name: 'export', what: 'Export and import of documents, with job history', tier: 'standard', extensions: ['export'],
-    pages: [{ path: '/export', react: 'ExportPage' }],
-    menu: [{ section: 'settings', label: 'Export', path: '/export', order: 70 }] },
 ];

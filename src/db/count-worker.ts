@@ -6,7 +6,6 @@ import { countEntityCoverage } from '../search/entity-coverage-count.ts';
 import { countDashboardConcepts } from '../dashboard/concept-counts.ts';
 import { countDocumentStats } from './document-stats.ts';
 import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace } from './document-inventory.ts';
-import { countTableRows, measureExportSize } from './export-size.ts';
 import { buildMap3dBody } from './map3d-body.ts';
 import { countFtsRows } from './fts-counts-core.ts';
 import { readOracleActivity } from './oracle-activity.ts';
@@ -24,12 +23,6 @@ const COUNTS = {
   spaceCounts: (db: Database, _tenantId?: string, arg?: unknown) => countSpace(db, String(arg)),
   // GET /api/arra/spaces: live documents per source for one tenant.
   sourceCounts: (db: Database, tenantId?: string) => countDocsBySource(db, tenantId ?? 'default'),
-  // arg: the per-table queries built by src/routes/export/stats.ts.
-  exportSize: (db: Database, _tenantId?: string, arg?: unknown) =>
-    measureExportSize((query) => db.query(query).get(), arg as string[]),
-  // arg: JSON [name, query][] built by src/routes/export/app-collections.ts (rows per table for the Export page).
-  tableRows: (db: Database, _tenantId?: string, arg?: unknown) =>
-    countTableRows((query) => db.query(query).get(), JSON.parse(String(arg)) as Array<[string, string]>),
   // GET /api/stats by_type_files: distinct files per type.
   filesByType: (db: Database, tenantId?: string) => countFilesByType(db, tenantId),
   // GET /api/map3d: the globe's JSON text (src/db/map3d-body.ts).
