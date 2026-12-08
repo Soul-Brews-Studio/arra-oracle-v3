@@ -36,16 +36,20 @@ instead of billing ⚠️ verify current limits with /cf-billing), a WAF rate-li
 codes rejected on the first line, 4 KB messages, 2 peers per room, 10-minute rooms, no TURN relay (fall back to
 the hub). Consequence: a flood can stop pairing for a day; it cannot cost money.
 
-**Federation is MCP-first** (Nat, 2026-12-08: "share should be just an MCP method … the MCP is dynamic, we can
-register the method, edit / remove and logging audit"). Joining, sharing and calling are MCP tools on the hub:
-`oracle_federation_join {name, for}` (member row + its own expiring token), `oracle_method_register / _edit /
-_remove {name, description, inputSchema}` (shows in the hub's tools/list as `fed.<member>.<name>`, forwarded to the
-member's own /mcp over the tailnet), `oracle_share {note, tier}` (shared-scope tiers only). Reused: live tool-list
-changes (#3157, 47→43→47), reserved core names (`src/plugins/reserved-tools.ts`), /mcp token rate limit and 120 s
-cap (`src/mcp/remote-policy.ts`). New: a `federation_methods` table, a tools/list_changed notification (none is sent
-today), method expiry with the join, and audit rows that name the member and the method. Consequence: today's
-`audit_log` (2,362 rows) says `who = http` with raw SQL — the federation audit must log member + method + a hash of
-the arguments, never the arguments themselves (a shared note's text would leak into the log).
+**Federation is MCP-first, and joining is pairing** (Nat, 2026-12-08: "share should be just an MCP method … the MCP
+is dynamic, we can register the method, edit / remove and logging audit"; then "no need oracle_share, it should be
+oracle_pair"). Tools on every arra:
+- `oracle_pair {}` → a pairing code (6 words, 10 min); `oracle_pair {code, for}` → paired, each side gets an expiring
+  token for the other. Same handshake over the tailnet hub or the P2P plugin. `oracle_unpair {peer}` ends it.
+- `oracle_method_register / _edit / _remove {name, description, inputSchema}` → shows in the PEER's tools/list as
+  `fed.<oracle>.<name>`; a call is forwarded to the owner's own /mcp.
+- No share tool: sharing is a registered method (e.g. `fed.neo.search` answering from Neo's shared tiers). The tier
+  scope is enforced by the owner, so a personal tier never answers a peer.
+Reused: live tool-list changes (#3157, 47→43→47), reserved core names (`src/plugins/reserved-tools.ts`), /mcp token
+rate limit and 120 s cap (`src/mcp/remote-policy.ts`). New: `peers` and `federation_methods` tables, a
+tools/list_changed notification (none is sent today), methods expire with the pairing, and audit rows that name the
+peer and the method. Consequence: today's `audit_log` (2,362 rows) says `who = http` with raw SQL — federation audit
+logs peer + method + a hash of the arguments, never the arguments (a note's text would leak into the log).
 
 ## Constraints
 
