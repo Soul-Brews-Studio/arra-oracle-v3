@@ -29,20 +29,21 @@ Superseded sits in History behind a third tab row. That is why the tier is a fir
 
 ## Decisions
 
-**Default tiers, in ladder order** — `bible` (Bible: principles + resonance, search boost, never fades), `guide`
-(Guide: proven how-to written as steps, boost, slow), `learning`, `retro`, `handoff` (fast fade), `dream` (search
-only when asked), `inbox` (mined / unsorted), `archive` (locked, search hidden). Plus the view **Superseded**
-(`superseded_by IS NOT NULL`), which is not a tier: a superseded note keeps its tier.
+**Default tiers, in ladder order** — `bible` (Bible: principles + resonance, search boost, never fades), `pattern`
+(Pattern: proven, seen 3+ times, boost, slow), `learning` (default), `retro`, `dream` (search only when asked),
+`archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`), which is not a tier:
+a superseded note keeps its tier. Users add their own (e.g. a handoff or inbox tier) in the editor.
 
-**Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"). Off = tab hidden, excluded from
+**Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"); Nat then cut Handoff and
+Inbox from the defaults ("too much"). Off = tab hidden, excluded from
 search, notes kept. `archive` cannot be renamed or deleted; Superseded cannot be turned off.
 
-**Pattern is renamed Guide** (Nat, 2026-12-08). Old type `pattern` maps to tier `guide`.
+**The name stays Pattern** (Nat, 2026-12-08: Guide "not cool", Recipe "too much").
 
 **Where a note's tier comes from, first match wins** — `tier:` frontmatter (if the key is in the list) → folder rule
-of a tier (`from` globs) → old type map (`principle`→bible, `pattern`→guide, `retro`→retro, rest→learning) →
-`learning`. An unknown `tier:` key lands in `inbox` and logs one warning. Consequence: renaming a tier's key orphans
-notes into inbox — the editor therefore makes the key read-only once created.
+of a tier (`from` globs) → old type map (`principle`→bible, `pattern`→pattern, `retro`→retro, rest→learning) →
+`learning`. An unknown `tier:` key lands in `learning` and logs one warning. Consequence: renaming a tier's key sends its
+notes back to learning — the editor therefore makes the key read-only once created.
 
 **A move writes the file** — `tier: <key>` in the note's frontmatter, then reindexes that one file. A file outside
 the oracle's own vault (mined repos, `ψ/learn`) is never edited: its move goes to `ψ/memory/tier-overrides.json`
