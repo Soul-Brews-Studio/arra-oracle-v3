@@ -123,8 +123,10 @@ Old revisions are never deleted.
 each ask-to-revise with its words, each tier move. It is searched and shown like the Superseded trace, so
 Dream → Learning → Resonance reads as the path from a guess to a truth.
 
-**Two optional switches per tier, both OFF by default**: `agents_only` (only MCP may write there; the Studio hides
-New note) and `review` (the send-queue gate from `laris-co/send-queue`: agent notes wait unsearched until a human
+**Two switches per tier.** `agents_only` ships ON for Learning and Dream (Nat: "learning ui disabled by default like
+dreaming too … create new should be by agent, MCP"), OFF elsewhere: new notes there come only from `oracle_learn`, the
+Studio shows "Written by agents · allow New note", and the HTTP create answers 403; Edit, Move and Archive stay
+human. `review` ships OFF everywhere (the send-queue gate from `laris-co/send-queue`: agent notes wait unsearched until a human
 approves; approval binds to the exact revision; MCP has no approve tool). Paper: S5, and "Who can write" on T3.
 
 ## Phase 2 — MCP tools grouped by feature (Nat, 2026-12-08: "mcp should group … list of features")
