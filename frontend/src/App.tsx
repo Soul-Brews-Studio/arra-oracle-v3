@@ -6,9 +6,7 @@ import { Header } from './components/Header';
 import { Overview } from './pages/Overview';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
-import { Handoff } from './pages/Handoff';
 import { Activity } from './pages/Activity';
-import { Evolution } from './pages/Evolution';
 import { Traces } from './pages/Traces';
 import { Login } from './pages/Login';
 import { Settings } from './pages/Settings';
@@ -31,7 +29,6 @@ import { McpPage } from './pages/mcp/McpPage';
 import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
 import { StatusPage } from './pages/status/StatusPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
-import { LearnPage } from './pages/learn/LearnPage';
 import { MemoryTiers } from './pages/memory-tiers/MemoryTiers';
 import { TierEditor } from './pages/memory-tiers/TierEditor';
 import { VectorArea } from './pages/vector/VectorArea';
@@ -133,13 +130,14 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="map" element={<RequireAuth><Memory /></RequireAuth>} />
           <Route path="graph" element={<GraphRedirect />} />
           <Route path="graph3d" element={<GraphRedirect />} />
-          <Route path="handoff" element={<RequireAuth><Handoff /></RequireAuth>} />
+          {/* History dissolved (2026-12-08): its pages are tiers of Memory; the old URLs keep working. */}
+          <Route path="handoff" element={<MemoryRedirect tier="handoff" />} />
+          <Route path="evolution" element={<MemoryRedirect tier="superseded" />} />
+          <Route path="learn" element={<MemoryRedirect tier="learning" />} />
           <Route path="activity" element={<RequireAuth><Activity /></RequireAuth>} />
-          <Route path="evolution" element={<RequireAuth><Evolution /></RequireAuth>} />
           <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
-          {/* Superseded is a view of the Memory tabs now (memory tiers, 2026-12-08): old links and bookmarks land there. */}
-          <Route path="superseded" element={<SupersededRedirect />} />
+          <Route path="superseded" element={<MemoryRedirect tier="superseded" />} />
           <Route path="memory" element={<RequireAuth><MemoryTiers /></RequireAuth>} />
           <Route path="plugins" element={<RequireAuth><Plugins /></RequireAuth>} />
           <Route path="plugins/:name" element={<RequireAuth><PluginDetail /></RequireAuth>} />
@@ -153,7 +151,6 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
           <Route path="tools/metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
           <Route path="tools/config" element={<RequireAuth><McpPage /></RequireAuth>} />
-          <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
           <Route path="audit" element={<RequireAuth><AuditPage /></RequireAuth>} />
@@ -165,10 +162,10 @@ function GatedStudio({ header }: { header: boolean }) {
   );
 }
 
-// Base-aware redirect for the old /superseded page -> the Superseded tab of Memory.
-function SupersededRedirect() {
+// Base-aware redirect from an old page (/superseded, /evolution, /handoff, /learn) to its tier of Memory.
+function MemoryRedirect({ tier }: { tier: string }) {
   const base = useBase();
-  return <Navigate to={withBase(base, '/memory?tier=superseded')} replace />;
+  return <Navigate to={withBase(base, `/memory?tier=${tier}`)} replace />;
 }
 
 // Base-aware redirect for legacy /graph and /graph3d -> /map.

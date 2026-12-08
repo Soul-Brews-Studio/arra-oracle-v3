@@ -12,7 +12,6 @@ export const BUILTIN_SECTIONS: SectionDef[] = [
   { key: 'search', label: 'Search' },
   { key: 'memory', label: 'Memory' },
   { key: 'workspace', label: 'Workspace' },
-  { key: 'history', label: 'History' },
   { key: 'hub', label: 'Hub' },
   { key: 'settings', label: 'Settings' },
 ];

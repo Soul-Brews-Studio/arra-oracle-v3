@@ -31,7 +31,7 @@ export function TierTabs({ tiers, counts, active, supersededOn }: { tiers: Tier[
     </Link>
   );
   return createPortal(
-    <>
+    <div className="flex min-w-max flex-1 items-end gap-5">
       {mainTabs(tiers).map((tier) => tab(tier.key, tier.label, tier.color, countOf(tier.key, counts), false))}
       {supersededOn && tab(SUPERSEDED, t('tiers.superseded'), SUPERSEDED_COLOR, countOf(SUPERSEDED, counts), false)}
       {quietTabs(tiers).length > 0 && <span aria-hidden="true" className="mb-2.5 w-px self-stretch bg-border" />}
@@ -43,7 +43,7 @@ export function TierTabs({ tiers, counts, active, supersededOn }: { tiers: Tier[
       <Link to="/settings/tiers" className="ml-auto shrink-0 whitespace-nowrap pb-2.5 text-sm leading-[18px] text-accent no-underline hover:underline">
         {t('tiers.edit')}
       </Link>
-    </>,
+    </div>,
     slot,
   );
 }

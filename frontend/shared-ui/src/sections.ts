@@ -33,15 +33,11 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Vector', path: '/vector' },
     { label: 'Compare methods', path: '/playground' },
     { label: 'Compare models', path: '/compare', also: ['/vector/compare'] },
+    { label: 'Traces', path: '/traces' },
   ] },
   { key: 'memory', label: 'Memory', tabs: [
-    { label: 'Tiers', path: '/memory', also: ['/learn'] },
+    { label: 'Tiers', path: '/memory' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
-  ] },
-  { key: 'history', label: 'History', tabs: [
-    { label: 'Traces', path: '/traces' },
-    { label: 'Evolution', path: '/evolution' },
-    { label: 'Handoff', path: '/handoff' },
   ] },
   { key: 'hub', label: 'Hub', tabs: [
     { label: 'Status', path: '/hub' },

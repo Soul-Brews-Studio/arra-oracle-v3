@@ -1,5 +1,5 @@
 // The tier editor's state and rules, without React: rows, reorder, a new tier, what the server will be sent.
-import type { Tier, TierFade, TiersPayload, TierSearch } from '../../api/tiers';
+import type { ResolveMove, Tier, TierFade, TiersPayload, TierSearch } from '../../api/tiers';
 import { inLadder } from './tiersModel';
 
 /** A row of the editor: a tier, whether the server already has it (its key is then read-only), and a stable id. */
@@ -96,3 +96,20 @@ export const isDirty = (rows: Row[], locked: Tier[], supersededOn: boolean, save
 
 export const SEARCH_LABELS: Record<TierSearch, string> = { boost: 'boost', normal: 'normal', ask: 'on ask', hidden: 'hidden' };
 export const FADE_LABELS: Record<TierFade, string> = { never: 'never', slow: 'slow', normal: 'normal', fast: 'fast', none: 'no' };
+
+/**
+ * Whether a save changed how existing notes would sort: a tier switched on or off, or its auto-fill changed, or a new
+ * tier with auto-fill (then the Studio offers "Re-sort existing notes?"). Order, name, colour, search and fade do not.
+ */
+export function needsResort(before: TiersPayload, after: TiersPayload): boolean {
+  const was = new Map(before.tiers.map((tier) => [tier.key, tier]));
+  return after.tiers.some((tier) => {
+    const old = was.get(tier.key);
+    return old ? old.enabled !== tier.enabled || JSON.stringify(old.from) !== JSON.stringify(tier.from) : tier.from.length > 0;
+  }) || before.tiers.some((tier) => !after.tiers.some((next) => next.key === tier.key) && tier.from.length > 0);
+}
+
+/** `learning → inbox 120`, one per move, biggest first; labels come from the tier list when it has the key. */
+export function moveLines(moves: ResolveMove[], labels: Record<string, string>): string[] {
+  return [...moves].sort((a, b) => b.count - a.count).map((m) => `${labels[m.from] ?? m.from} → ${labels[m.to] ?? m.to} ${m.count.toLocaleString('en-US')}`);
+}

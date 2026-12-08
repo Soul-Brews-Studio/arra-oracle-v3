@@ -13,7 +13,8 @@ Tracking: TODO.md only.
       Resonance · Principle · Learning · Retro · Dream · Superseded | Archive; a move dropped the card and said "tier written into the file"; switching Bible on put it at
       the bottom of the ladder; the Superseded switch off hid its tab and `?tier=superseded` still opened it; Save sent PUT `{ tiers, views: { superseded: { enabled } } }`
       with `order` renumbered and Archive last; Superseded cards and a Search result with `chain` draw the trace (old → (date · reason) → new, "replaced 2×" expands it);
-      /superseded redirects to /memory?tier=superseded; /learn keeps the add-a-note form.
+      /superseded, /evolution redirect to /memory?tier=superseded, /handoff to ?tier=handoff, /learn to ?tier=learning; the New note / Edit panel, Archive / Restore (no soft-delete),
+      the empty, off-by-URL and loading states, and the "Re-sort existing notes?" bar (Preview, Apply) all ran against the mock; History left the menu, Traces is under Search.
       Not yet verified against the real backend (built in parallel): the GET/PUT `views` shape and the `chain` field are assumptions until `src/routes/tiers/` and search carry them.
 
 ## Now — in flight

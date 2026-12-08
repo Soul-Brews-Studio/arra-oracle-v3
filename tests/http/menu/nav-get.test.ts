@@ -23,5 +23,5 @@ test('the outline names each section with its tabs, Ask under Search', async () 
   const { json } = await requestJson(app, 'GET', '/api/menu/nav');
   const lines = json.outline.split('\n');
   expect(lines).toHaveLength(DEFAULT_NAV.length);
-  expect(lines[1]).toBe('2. Search [search]: Search /search · Vector /vector · Compare methods /playground · Compare models /compare');
+  expect(lines[1]).toBe('2. Search [search]: Search /search · Vector /vector · Compare methods /playground · Compare models /compare · Traces /traces');
 });

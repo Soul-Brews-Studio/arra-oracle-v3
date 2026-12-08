@@ -30,10 +30,9 @@ interface SidebarLayoutProps {
 }
 
 export const TOOLS_NAV: NavItem[] = [
-  { path: '/evolution', label: 'Evolution' },
   { path: '/traces', label: 'Traces' },
   { path: '/memory?tier=superseded', label: 'Superseded' },
-  { path: '/handoff', label: 'Handoff' },
+  { path: '/memory?tier=handoff', label: 'Handoff' },
 ];
 
 export function SidebarLayout({

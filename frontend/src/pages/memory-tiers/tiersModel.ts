@@ -2,6 +2,7 @@
 import type { Tier, TierCounts, TierDoc, TierFade, TierSearch } from '../../api/tiers';
 
 export const SUPERSEDED = 'superseded';
+export const ARCHIVE = 'archive';
 export const DEFAULT_TIER = 'learning';
 /** The fixed colour of the Superseded view (it is not in the tier list). */
 export const SUPERSEDED_COLOR = '#FB7185';
@@ -19,14 +20,23 @@ export function quietTabs(tiers: Tier[]): Tier[] {
 }
 
 /**
- * The tier a `?tier=` means: the view Superseded and a locked tier (Archive) always, even with their tab switched off
- * (the switch hides the tab only); any other tier only while it is on; else learning, or the first tab.
+ * The tier a `?tier=` means: the view Superseded, or any tier in the list (a tier that is switched off still opens, to say
+ * so: Paper S4); anything else falls to learning, or the first tab.
  */
 export function resolveTier(param: string | null, tiers: Tier[]): string {
   if (param === SUPERSEDED) return SUPERSEDED;
-  if (param && tiers.some((tier) => tier.key === param && (tier.enabled || tier.locked))) return param;
+  if (param && tiers.some((tier) => tier.key === param)) return param;
   const on = mainTabs(tiers);
   return on.find((tier) => tier.key === DEFAULT_TIER)?.key ?? on[0]?.key ?? DEFAULT_TIER;
+}
+
+/** A tier reached by URL while its switch is off (Archive is locked: its switch hides the tab only). */
+export const isOff = (key: string, tiers: Tier[]): boolean => tiers.some((tier) => tier.key === key && !tier.enabled && !tier.locked);
+
+/** Where Restore puts an archived note: the tier it came from if that tier still exists and is on, else Learning. */
+export function restoreTarget(doc: TierDoc, tiers: Tier[]): string {
+  const from = doc.previous_tier;
+  return from && from !== ARCHIVE && tiers.some((tier) => tier.key === from && tier.enabled) ? from : DEFAULT_TIER;
 }
 
 export const tierHref = (key: string): string => `/memory?tier=${encodeURIComponent(key)}`;

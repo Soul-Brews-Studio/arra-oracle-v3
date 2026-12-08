@@ -9,7 +9,7 @@ afterEach(() => setSections(DEFAULT_SECTIONS));
 
 describe('six-section navigation', () => {
   test('six sections, no Tools (Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
-    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'History', 'Hub', 'Settings']);
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Hub', 'Settings']);
     expect(getSections()).toBe(DEFAULT_SECTIONS);
   });
   test('every page lands in exactly one section', () => {
@@ -18,8 +18,8 @@ describe('six-section navigation', () => {
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
-      '/memory': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
-      '/traces': 'history', '/traces/abc': 'history', '/handoff': 'history',
+      '/memory': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
+      '/traces': 'search', '/traces/abc': 'search',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/settings/tiers': 'settings', '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
       '/storage': 'settings', '/audit': 'settings',
@@ -48,11 +48,12 @@ describe('six-section navigation', () => {
     expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
     expect(tab('/planets')).toBe('Planets');
   });
-  test('memory tiers (2026-12-08): the Memory section has one Tiers tab, /learn sits under it, Superseded left History', () => {
-    expect(tab('/memory?tier=guide')).toBe('Tiers');
-    expect(tab('/learn')).toBe('Tiers');
-    expect(DEFAULT_SECTIONS.find((s) => s.key === 'history')?.tabs.map((t) => t.label)).toEqual(['Traces', 'Evolution', 'Handoff']);
-    expect(section('/superseded')).toBeNull();
+  test('memory tiers (2026-12-08): Memory has one Tiers tab; History is gone and its pages moved (Traces under Search, the rest are tiers)', () => {
+    expect(tab('/memory?tier=handoff')).toBe('Tiers');
+    expect(tab('/traces')).toBe('Traces');
+    expect(section('/traces')).toBe('search');
+    expect(DEFAULT_SECTIONS.some((s) => s.key === 'history')).toBe(false);
+    for (const gone of ['/superseded', '/evolution', '/handoff', '/learn']) expect([gone, section(gone)]).toEqual([gone, null]);
   });
   test('the tier editor is its own Settings tab, and Access is not highlighted on it', () => {
     expect(tab('/settings/tiers')).toBe('Memory tiers');

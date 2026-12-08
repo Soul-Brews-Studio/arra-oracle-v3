@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Tier, TierDoc } from '../../../api/tiers';
-import { afterMove, countOf, dayOf, mainTabs, mergeDocs, moveTargets, quietTabs, resolveTier, sortDocs, tierHref } from '../tiersModel';
+import { afterMove, countOf, dayOf, isOff, mainTabs, mergeDocs, moveTargets, quietTabs, resolveTier, restoreTarget, sortDocs, tierHref } from '../tiersModel';
 
 const tier = (key: string, order: number, over: Partial<Tier> = {}): Tier => ({ key, label: key.toUpperCase(), color: '#fff', order, enabled: true, search: 'normal', fade: 'normal', from: [], ...over });
 // The defaults (Nat 2026-12-08): five on, Archive locked, Bible / Experience / Religion shipped off.
@@ -19,12 +19,17 @@ describe('tabs', () => {
     expect(quietTabs(ladder).map((t) => t.key)).toEqual(['archive']);
     expect(quietTabs(ladder.map((t) => (t.key === 'archive' ? { ...t, enabled: false } : t)))).toEqual([]);
   });
-  test('?tier= picks a tier that is on, Superseded and Archive always (their switch hides the tab only); an off tier falls to learning', () => {
+  test('?tier= picks any tier in the list (an off one opens to say it is off), Superseded always; an unknown key falls to learning', () => {
     expect(resolveTier('retro', ladder)).toBe('retro');
     expect(resolveTier('superseded', ladder)).toBe('superseded');
     expect(resolveTier('archive', ladder)).toBe('archive');
     expect(resolveTier('archive', ladder.map((t) => (t.key === 'archive' ? { ...t, enabled: false } : t)))).toBe('archive');
-    expect(resolveTier('bible', ladder)).toBe('learning');
+    expect(resolveTier('bible', ladder)).toBe('bible');
+    expect(isOff('bible', ladder)).toBe(true);
+    expect(isOff('retro', ladder)).toBe(false);
+    expect(isOff('archive', ladder.map((t) => (t.key === 'archive' ? { ...t, enabled: false } : t)))).toBe(false);
+    expect(isOff('nope', ladder)).toBe(false);
+    expect(resolveTier('nope', ladder)).toBe('learning');
     expect(resolveTier('nope', ladder)).toBe('learning');
     expect(resolveTier(null, ladder)).toBe('learning');
   });
@@ -54,6 +59,18 @@ describe('moving', () => {
   test('in Superseded a moved card stays and only its tier changes', () => {
     const list = [doc('a.md', 1)];
     expect(afterMove(list, 'a.md', 'resonance', 'superseded')[0].tier).toBe('resonance');
+  });
+});
+
+describe('restore', () => {
+  test('Restore goes back to the tier the note came from while that tier is on, else to Learning', () => {
+    const archived = (previous_tier?: string | null): TierDoc => ({ ...doc('a.md', 1), tier: 'archive', previous_tier });
+    expect(restoreTarget(archived('retro'), ladder)).toBe('retro');
+    expect(restoreTarget(archived('bible'), ladder)).toBe('learning');
+    expect(restoreTarget(archived('gone'), ladder)).toBe('learning');
+    expect(restoreTarget(archived('archive'), ladder)).toBe('learning');
+    expect(restoreTarget(archived(null), ladder)).toBe('learning');
+    expect(restoreTarget(archived(), ladder)).toBe('learning');
   });
 });
 

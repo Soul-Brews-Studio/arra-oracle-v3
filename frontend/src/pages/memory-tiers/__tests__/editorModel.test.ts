@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Tier } from '../../../api/tiers';
 import type { TiersPayload } from '../../../api/tiers';
-import { dropRow, isDirty, moveRow, newRow, nudge, parseFrom, patchRow, problemOf, relabel, setEnabled, settle, slugKey, toPayload, toRows } from '../editorModel';
+import { dropRow, isDirty, moveLines, moveRow, needsResort, newRow, nudge, parseFrom, patchRow, problemOf, relabel, setEnabled, settle, slugKey, toPayload, toRows } from '../editorModel';
 
 const tier = (key: string, order: number, over: Partial<Tier> = {}): Tier => ({ key, label: key, color: '#fff', order, enabled: true, search: 'normal', fade: 'normal', from: [], ...over });
 const savedTiers = [tier('resonance', 1), tier('learning', 2), tier('bible', 3, { enabled: false }), tier('archive', 4, { locked: true, search: 'hidden' })];
@@ -86,5 +86,28 @@ describe('problems', () => {
     expect(problemOf(patchRow(rows, 'learning', { key: 'Bad Key' }), locked)).toEqual({ id: 'learning', why: 'key' });
     expect(problemOf(patchRow(rows, 'learning', { key: 'resonance' }), locked)).toEqual({ id: 'learning', why: 'dup' });
     expect(problemOf(patchRow(rows, 'learning', { key: 'archive' }), locked)).toEqual({ id: 'learning', why: 'dup' });
+  });
+});
+
+describe('re-sort offer (Nat 2026-12-08)', () => {
+  const after = (edit: (tiers: Tier[]) => Tier[]): TiersPayload => ({ ...saved, tiers: edit(savedTiers) });
+  test('a switch or an auto-fill change asks; order, name, colour, search and fade do not', () => {
+    expect(needsResort(saved, after((t) => t))).toBe(false);
+    expect(needsResort(saved, after((t) => t.map((x) => (x.key === 'bible' ? { ...x, enabled: true } : x))))).toBe(true);
+    expect(needsResort(saved, after((t) => t.map((x) => (x.key === 'learning' ? { ...x, from: ['ψ/memory/learnings'] } : x))))).toBe(true);
+    expect(needsResort(saved, after((t) => t.map((x) => (x.key === 'learning' ? { ...x, label: 'Notes', color: '#000', search: 'boost', fade: 'slow' } : x))))).toBe(false);
+    expect(needsResort(saved, after((t) => [...t].reverse().map((x, i) => ({ ...x, order: i + 1 }))))).toBe(false);
+  });
+  test('a new tier asks only when it has auto-fill; a deleted tier asks only when it had some', () => {
+    expect(needsResort(saved, after((t) => [...t, tier('plain', 9)]))).toBe(false);
+    expect(needsResort(saved, after((t) => [...t, tier('clients', 9, { from: ['ψ/clients/**'] })]))).toBe(true);
+    const withFill: TiersPayload = { ...saved, tiers: savedTiers.map((x) => (x.key === 'resonance' ? { ...x, from: ['ψ/memory/resonance'] } : x)) };
+    expect(needsResort(withFill, { ...withFill, tiers: withFill.tiers.filter((x) => x.key !== 'resonance') })).toBe(true);
+    expect(needsResort(saved, after((t) => t.filter((x) => x.key !== 'bible')))).toBe(false);
+  });
+  test('preview lines read "learning → inbox 120", biggest first, with labels when the tier list has them', () => {
+    expect(moveLines([{ from: 'learning', to: 'inbox', count: 120 }, { from: 'inbox', to: 'dream', count: 4000 }], { learning: 'Learning' }))
+      .toEqual(['inbox → dream 4,000', 'Learning → inbox 120']);
+    expect(moveLines([], {})).toEqual([]);
   });
 });

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { announceTiersChanged, tiersClient, type Tier, type TiersClient, type TiersPayload } from '../../api/tiers';
-import { dropRow, isDirty, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
+import { dropRow, isDirty, needsResort, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
 import { LockedRows } from './LockedRows';
+import { ResortBar } from './ResortBar';
 import { COLS, TierEditorRow } from './TierEditorRow';
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
@@ -20,6 +21,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
   const [over, setOver] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [version, setVersion] = useState(0);
+  const [resort, setResort] = useState(false);
 
   function adopt(payload: TiersPayload) {
     setSaved(payload);
@@ -43,7 +45,10 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
     setError('');
     try {
       await client.saveTiers(toPayload(rows, locked), { superseded: { enabled: supersededOn } });
-      adopt(await client.tiers());
+      const next = await client.tiers();
+      const before = saved;
+      adopt(next);
+      setResort(before !== null && needsResort(before, next));
       setTried(false);
       setState('done');
       announceTiersChanged();
@@ -93,6 +98,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
           </>
         )}
       />
+      {resort && <ResortBar client={client} labels={Object.fromEntries([...rows.map((r) => r.tier), ...locked].map((tier) => [tier.key, tier.label]))} onClose={() => setResort(false)} />}
       <p aria-live="polite" className={state === 'done' && !dirty ? 'mb-4 text-sm text-success' : 'sr-only'}>{state === 'done' && !dirty ? t('tiers.editor.saved') : ''}</p>
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
       {tried && problem && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{problem.why === 'label' ? t('tiers.editor.problemLabel') : problem.why === 'key' ? t('tiers.editor.problemKey') : t('tiers.editor.problemDup')}</p>}

@@ -36,10 +36,17 @@ export interface TierDoc {
   tier: string;
   /** On the Superseded view: the notes that replaced each other, oldest first. */
   chain?: ChainLink[];
+  /** On the Archive view: the tier the note came from (Restore puts it back there) and when it was archived. */
+  previous_tier?: string | null;
+  archived_at?: number | string | null;
 }
 
 export interface TierDocsPage { docs: TierDoc[]; total: number }
 export interface TierDocsQuery { limit?: number; offset?: number; q?: string }
+/** One line of a re-sort preview: how many notes would leave `from` for `to` (POST /api/tiers/resolve). */
+export interface ResolveMove { from: string; to: string; count: number }
+export interface ResolveResult { moves: ResolveMove[]; applied?: number }
+
 export interface MoveResult { ok: boolean; wrote: 'frontmatter' | 'override'; reindexed: number }
 
 export interface TiersClient {
@@ -48,6 +55,8 @@ export interface TiersClient {
   counts(): Promise<TierCounts>;
   docs(key: string, query?: TierDocsQuery): Promise<TierDocsPage>;
   move(sourceFile: string, tier: string): Promise<MoveResult>;
+  /** Re-run the tier rules over existing notes: dry_run lists the moves, otherwise it applies them. */
+  resolve(dryRun: boolean): Promise<ResolveResult>;
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -82,6 +91,10 @@ export const tiersClient: TiersClient = {
     return { docs: Array.isArray(body.docs) ? body.docs : [], total: body.total ?? 0 };
   },
   move: (sourceFile, tier) => call('/tiers/move', { method: 'POST', body: JSON.stringify({ source_file: sourceFile, tier }) }),
+  async resolve(dryRun) {
+    const body = await call<Partial<ResolveResult>>('/tiers/resolve', { method: 'POST', body: JSON.stringify({ dry_run: dryRun }) });
+    return { moves: Array.isArray(body.moves) ? body.moves : [], applied: body.applied };
+  },
 };
 
 /** Tabs, the page and the editor all read the same lists: any of them that changes one tells the others. */

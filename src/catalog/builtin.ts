@@ -35,17 +35,15 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     ] },
   { name: 'viz-data', what: 'Map and graph data for the map views, no page of its own', tier: 'core', required: true,
     api: ['/api/map', '/api/map3d', '/api/graph'] },
-  { name: 'knowledge', what: 'Memory tiers, learn, traces, evolution and handoff', tier: 'core', required: true,
+  { name: 'knowledge', what: 'Memory tiers (learn, superseded, handoff) and traces', tier: 'core', required: true,
     extensions: ['knowledge', 'traces', 'supersede', 'concepts', 'research', 'verify'],
-    pages: [{ path: '/memory', react: 'MemoryTiers' }, { path: '/learn', react: 'LearnPage' }, { path: '/traces', react: 'Traces' }, { path: '/evolution', react: 'Evolution' },
-      { path: '/handoff', react: 'Handoff' }, { path: '/doc/:id', react: 'DocDetail' }],
+    pages: [{ path: '/memory', react: 'MemoryTiers' }, { path: '/traces', react: 'Traces' }, { path: '/doc/:id', react: 'DocDetail' }],
     menu: [
-      // The tier tabs ARE the Memory page (2026-12-08): one tab here, the tiers draw their own row in the tray. /learn stays
-      // the add-a-note form, under this tab; /superseded redirects to ?tier=superseded.
-      { section: 'memory', label: 'Tiers', path: '/memory', also: ['/learn'], order: 70 },
-      { section: 'history', label: 'Traces', path: '/traces', order: 10 },
-      { section: 'history', label: 'Evolution', path: '/evolution', order: 30 },
-      { section: 'history', label: 'Handoff', path: '/handoff', order: 50 },
+      // The tier tabs ARE the Memory page (2026-12-08): one tab here, the tiers draw their own row in the tray. History
+      // dissolved: Superseded and Evolution are the Superseded tab (/memory?tier=superseded), Handoff is the Handoff tier,
+      // /learn is the New note panel, and Traces sits under Search. The old URLs redirect (frontend/src/App.tsx).
+      { section: 'memory', label: 'Tiers', path: '/memory', order: 70 },
+      { section: 'search', label: 'Traces', path: '/traces', order: 60 },
     ] },
   // Only the Studio half is built in. The tools, the route and the tables are the plugin Soul-Brews-Studio/arra-oracle-dig (same name, so
   // saved settings carry over); without it the page below says so. The page moves there once it is a bundle (#3134).
