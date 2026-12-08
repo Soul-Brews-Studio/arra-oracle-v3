@@ -37,8 +37,17 @@ describe('host.llm', () => {
     setHostLlmClient(() => () => new Promise(() => {})); // never answers
     const abort = new AbortController();
     const pending = createHostLlm(abort.signal).ask({ instruction: 'i', question: 'q' });
+    await Bun.sleep(10); // the client is called and waiting by now
     abort.abort(new Error('handler timed out'));
     await expect(pending).rejects.toThrow('handler timed out');
+  });
+
+  test('aborting in the same tick the call started (before the client was loaded) rejects too, it does not wait forever', async () => {
+    setHostLlmClient(() => () => new Promise(() => {}));
+    const abort = new AbortController();
+    const pending = createHostLlm(abort.signal).ask({ instruction: 'i', question: 'q' });
+    abort.abort(new Error('same tick'));
+    await expect(pending).rejects.toThrow('same tick');
   });
 
   test('a signal already aborted never reaches the client; a signal in the call wins over the handler\'s', async () => {
