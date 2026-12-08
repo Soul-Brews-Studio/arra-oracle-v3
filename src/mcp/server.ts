@@ -24,6 +24,7 @@ import { runWithTenant } from '../middleware/tenant.ts';
 import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts';
+import { movedTool, movedToolMessage } from '@/catalog/moved.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
 export class OracleMCPServer {
@@ -193,10 +194,9 @@ export class OracleMCPServer {
       const toolName = resolveInboundToolName(request.params.name);
       const tool = (await this.toolRegistry()).get(toolName);
       if (!tool) {
-        // A retired alias fails like any unknown tool, but the CLIENT gets told why.
-        // `resolveInboundToolName` already logged it to stderr, which the caller may never
-        // see; #2824 flagged exactly this — "a confusing error with no hint about the rename".
-        const retired = retiredAliasNotice(request.params.name);
+        // A retired alias fails like any unknown tool, but the CLIENT gets told why (#2824). So does a tool that moved to a plugin (#3135).
+        const moved = movedTool(toolName), retired = retiredAliasNotice(request.params.name);
+        if (moved) return errorResponse(movedToolMessage(moved, toolName));
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
       if (!this.isAllowed(tool)) return errorResponse(`Error: Unknown tool: ${toolName}`);
