@@ -51,11 +51,11 @@ function runtime(): UnifiedRuntime {
  * Every `/api/<segment>` present on 2026-07-27, verified identical across repeated boots.
  *
  * Removing an entry is a deliberate act — it means a cluster was intentionally retired, and the
- * commit that does it should say so.
+ * commit that does it should say so. Retired: `feed` (2026-12-08, now the plugin `feed`, #3139; docs/RETIRED.md).
  */
 const REQUIRED_SEGMENTS = [
   'ask', 'auth', 'canvas', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
-  'docs', 'export', 'feed', 'file', 'fleet-log', 'gateway', 'graph', 'handoff', 'health',
+  'docs', 'export', 'file', 'fleet-log', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
   'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research', 'schedule',
   'search', 'send', 'session', 'sessions', 'settings', 'similar', 'stats', 'supersede',

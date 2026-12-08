@@ -49,7 +49,6 @@ export default route('GET /api/list', (app, path) => app.get(path,
     query: ListQuery,
     detail: {
       tags: ['search'],
-      menu: { group: 'main', path: '/feed', order: 20 },
       summary: 'List oracle documents with optional asOf valid-time filtering',
     },
   },

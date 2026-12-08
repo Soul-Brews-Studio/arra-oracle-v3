@@ -9,7 +9,6 @@ import conceptsRoutes from './concepts/routes.ts';
 import dashboardRoutes from './dashboard/routes.ts';
 import exportRoutes from './export/routes.ts';
 import federationRoutes from './federation/routes.ts';
-import feedRoutes from './feed/routes.ts';
 import fleetLogRoutes from './fleet-log/routes.ts';
 import forumRoutes from './forum/routes.ts';
 import indexerRoutes from './indexer/routes.ts';
@@ -33,7 +32,6 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'dashboard': dashboardRoutes,
   'export': exportRoutes,
   'federation': federationRoutes,
-  'feed': feedRoutes,
   'fleet-log': fleetLogRoutes,
   'forum': forumRoutes,
   'indexer': indexerRoutes,

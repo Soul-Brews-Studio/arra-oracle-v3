@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { PageShell, PageHeader } from '@ui-oracle/shared-ui';
-import { getFeed } from '../api/oracle';
+import { FeedNotInstalledError, getFeed } from '../api/oracle';
 import type { FeedEvent } from '../api/oracle';
 
 const MAW_BASE = `http://${window.location.hostname}:3456`;
@@ -382,6 +382,8 @@ export function Pulse() {
   const [total, setTotal] = useState(0);
   const [filterOracle, setFilterOracle] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [feedMissing, setFeedMissing] = useState(false);   // the plugin `feed` is not installed: say so, stop polling
+  const feedMissingRef = useRef(false);
   const [paused, setPaused] = useState(false);
   const [tmuxWindows, setTmuxWindows] = useState<TmuxWindow[]>([]);
   const [terminalTarget, setTerminalTarget] = useState<{ oracle: string; target: string } | null>(null);
@@ -404,13 +406,18 @@ export function Pulse() {
       setActiveOracles(data.active_oracles);
       setTotal(data.total);
       setLoading(false);
-    } catch {
+    } catch (error) {
+      if (error instanceof FeedNotInstalledError) {
+        feedMissingRef.current = true;
+        setFeedMissing(true);
+        if (intervalRef.current) clearInterval(intervalRef.current);   // one 404 and no more: a poll every 3 s would fill the console
+      }
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadFeed();
+    if (!feedMissingRef.current) loadFeed();
     // Load tmux windows
     fetch(`${MAW_BASE}/api/sessions`).then(r => r.json()).then((sessions: any[]) => {
       const windows: TmuxWindow[] = [];
@@ -423,7 +430,7 @@ export function Pulse() {
       setTmuxWindows(windows);
     }).catch(() => {});
 
-    if (!paused) {
+    if (!paused && !feedMissingRef.current) {
       intervalRef.current = setInterval(loadFeed, 3000);
     }
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
@@ -444,7 +451,7 @@ export function Pulse() {
         <div>
           <PageHeader
             title="Oracle Pulse"
-            subtitle={`${total} events`}
+            subtitle={feedMissing ? 'feed plugin not installed' : `${total} events`}
             actions={<>
               <button
                 onClick={() => setPaused(!paused)}
@@ -675,7 +682,14 @@ export function Pulse() {
           })}
         </div>
 
-        {events.length === 0 && !loading && (
+        {feedMissing && (
+          <div className="text-center text-white/40 py-12 font-mono text-sm">
+            The feed plugin is not installed, so there is no activity to show.
+            <div className="mt-2 text-white/20">maw plugin install Soul-Brews-Studio/arra-feed</div>
+          </div>
+        )}
+
+        {events.length === 0 && !loading && !feedMissing && (
           <div className="text-center text-white/20 py-12 font-mono text-sm">
             No activity yet. Oracles are sleeping.
           </div>

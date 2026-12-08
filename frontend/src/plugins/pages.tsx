@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
-import { Feed } from '../pages/Feed';
 import { Schedule } from '../pages/Schedule';
 import { Pulse } from '../pages/Pulse';
 import { Sessions } from '../pages/Sessions';
@@ -23,7 +22,6 @@ import { PluginGate } from './PluginGate';
  * tests/http/frontend/page-paths-not-reserved.test.ts reads the paths here as well as App.tsx's.
  */
 export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactNode }> = [
-  { plugin: 'feed', path: 'feed', element: <Feed /> },
   { plugin: 'fleet-log', path: 'fleet-log', element: <FleetLogPage /> },
   { plugin: 'forum', path: 'forum', element: <ForumPage /> },
   { plugin: 'schedule', path: 'schedule', element: <Schedule /> },
