@@ -77,6 +77,8 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'history', label: 'Superseded', path: '/superseded', order: 40 },
       { section: 'history', label: 'Handoff', path: '/handoff', order: 50 },
     ] },
+  // Only the Studio half is built in. The tools, the route and the tables are the plugin Soul-Brews-Studio/arra-oracle-dig (same name, so
+  // saved settings carry over); without it the page below says so. The page moves there once it is a bundle (#3134).
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },

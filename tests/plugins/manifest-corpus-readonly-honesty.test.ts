@@ -8,6 +8,12 @@
  * imposed it on all plugins. src/plugins/oracle-dig/plugin.json failed, and it
  * failed CORRECTLY: `oracle_dig` is genuinely `readOnly: false` — "Store a
  * relationship finding with typed provenance evidence" writes to the DB.
+ * (oracle-dig has since moved to its own repo, Soul-Brews-Studio/arra-oracle-dig,
+ * whose tests/manifest.test.ts asserts `readOnly: false` on oracle_dig. It was
+ * the one mutating tool under src/plugins, so without it the checks below would
+ * pass over an empty set. tests/fixtures/plugin-corpus/store-finding is a
+ * manifest of the same shape, read by loadCorpus(), and the last test here
+ * proves the check still has teeth on it.)
  *
  * Keeping that assertion would have forced oracle-dig's manifest to declare
  * `readOnly: true` on a tool that writes, purely to turn the suite green. That
@@ -55,6 +61,10 @@ import { allMcpTools, loadCorpus } from './_manifest-corpus.ts';
 const MUTATING_VERB =
   /\b(stores?|writes?|creates?|deletes?|removes?|updates?|inserts?|upserts?|modify|modifies|persists?|saves?|overwrites?|renames?|purges?|prunes?)\b/i;
 
+type Tools = ReturnType<typeof allMcpTools>;
+const describesMutation = (tools: Tools) => tools.filter(({ tool }) => MUTATING_VERB.test(tool.description));
+const missingFalse = (tools: Tools) => describesMutation(tools).filter(({ tool }) => tool.readOnly !== false).map(({ path, tool }) => `${path}:${tool.name} (${MUTATING_VERB.exec(tool.description)?.[0]})`);
+
 describe('plugin manifest corpus readOnly honesty', () => {
   test('a tool declaring readOnly:true does not describe a mutation', async () => {
     const { ok } = await loadCorpus();
@@ -66,9 +76,24 @@ describe('plugin manifest corpus readOnly honesty', () => {
 
   test('a tool describing a mutation declares an explicit readOnly:false', async () => {
     const { ok } = await loadCorpus();
-    const offenders = allMcpTools(ok)
-      .filter(({ tool }) => MUTATING_VERB.test(tool.description) && tool.readOnly !== false)
-      .map(({ path, tool }) => `${path}:${tool.name} (${MUTATING_VERB.exec(tool.description)?.[0]})`);
-    expect(offenders).toEqual([]);
+    expect(missingFalse(allMcpTools(ok))).toEqual([]);
+  });
+
+  test('the corpus holds a tool that mutates and says so: the check above is not running over an empty set', async () => {
+    const { ok } = await loadCorpus();
+    const writers = describesMutation(allMcpTools(ok));
+    expect(writers.length).toBeGreaterThan(0);
+    for (const { tool } of writers) expect(tool.readOnly).toBe(false);
+    expect(writers.map(({ path }) => path)).toContain('tests/fixtures/plugin-corpus/store-finding/plugin.json');
+  });
+
+  test('with teeth: the same fixture with readOnly left out, or set to true, is reported', async () => {
+    const { ok } = await loadCorpus();
+    const fixture = allMcpTools(ok).filter(({ path }) => path.includes('plugin-corpus/store-finding'));
+    expect(missingFalse(fixture)).toEqual([]);
+    const omitted = fixture.map(({ path, tool }) => ({ path, tool: { ...tool, readOnly: undefined } }));
+    expect(missingFalse(omitted as Tools)).toEqual(['tests/fixtures/plugin-corpus/store-finding/plugin.json:corpus_store_finding (Store)']);
+    const lying = fixture.map(({ path, tool }) => ({ path, tool: { ...tool, readOnly: true } }));
+    expect(missingFalse(lying as Tools)).toHaveLength(1);
   });
 });

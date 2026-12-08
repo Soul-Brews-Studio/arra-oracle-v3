@@ -30,7 +30,9 @@ function served(pattern: string, prefix: string): boolean {
 }
 
 const app = createApp({ unifiedPlugins: runtime() });
-const corePaths = [...new Set((app.routes as { path: string }[]).map((r) => r.path))];
+// Core's plugin-management routes (`/api/plugins/:name`, `.../state`, `.../toggle`, `.../ui/:file`) answer for any plugin name:
+// they are not the feature of a plugin that serves /api/plugins/<name> itself (oracle-dig), so they do not count as "still served".
+const corePaths = [...new Set((app.routes as { path: string }[]).map((r) => r.path))].filter((p) => !p.startsWith('/api/plugins/:name'));
 
 describe('MOVED table', () => {
   test('the matcher: sub-routes and params collide, siblings do not', () => {
