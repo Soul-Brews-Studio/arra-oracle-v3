@@ -39,7 +39,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 export const pluginsToolDef = {
   name: 'oracle_plugins',
-  description: 'Every arra plugin: each Studio page, header tab and server feature belongs to one. Returns { plugins, counts, outline }; each plugin has tier (core = ships with arra, some cannot be turned off; standard = ships with arra, on by default; extra = installed), enabled and why, menu (its header tabs), pages, config (settings with current values), depends, extends/children, surfaces (MCP tools, API, CLI of installed plugins). name = one plugin, tier = only that tier, provides = only plugins that offer that (embedder, page, mcp, api, cli, server, menu; each plugin lists its own `provides`, derived from what it declares unless the manifest names it). Change one with oracle_plugin_set. Same as GET /api/plugins/catalog.',
+  description: 'Every arra plugin: each Studio page, header tab and server feature belongs to one. Returns { plugins, counts, outline }; each plugin has tier (core = ships with arra, some cannot be turned off; standard = ships with arra, on by default; extra = installed), enabled and why, menu (its header tabs), pages, config (settings with current values), depends (+ dependRanges), dependents (plugins that list it in depends), extends/children, surfaces (MCP tools, API, CLI of installed plugins). name = one plugin, tier = only that tier, provides = only plugins that offer that (embedder, page, mcp, api, cli, server, menu; each plugin lists its own `provides`, derived from what it declares unless the manifest names it). Change one with oracle_plugin_set. Same as GET /api/plugins/catalog.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -62,7 +62,7 @@ export async function handlePlugins(input: unknown): Promise<ToolResponse> {
 
 export const pluginSetToolDef = {
   name: 'oracle_plugin_set',
-  description: 'Turn a plugin on or off, change its settings, or reset it (read them first with oracle_plugins). Required plugins (search, knowledge, dashboard, admin, viz-data) cannot be turned off. Off takes its header tabs and pages with it at once, and also turns off the plugins that need it (alsoOff in the answer). An installed plugin\'s MCP tools and API follow at once (reloaded: true); a built-in plugin\'s server routes and jobs follow at the next restart (restart in the answer). config = { setting: value }, checked against the plugin\'s settings; null takes one back to its default. reset = true forgets the switch and the settings. Same as POST /api/plugins/catalog/:name.',
+  description: 'Turn a plugin on or off, change its settings, or reset it (read them first with oracle_plugins). Required plugins (search, knowledge, dashboard, admin, viz-data) cannot be turned off. Off takes its header tabs and pages with it at once. A plugin that others on depend on is refused (409, dependents lists them) unless force = true; with force the plugins that need it are degraded (alsoOff in the answer). An installed plugin\'s MCP tools and API follow at once (reloaded: true); a built-in plugin\'s server routes and jobs follow at the next restart (restart in the answer). config = { setting: value }, checked against the plugin\'s settings; null takes one back to its default. reset = true forgets the switch and the settings. Same as POST /api/plugins/catalog/:name.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -70,6 +70,7 @@ export const pluginSetToolDef = {
       enabled: { type: 'boolean', description: 'true = on, false = off' },
       config: { type: 'object', description: 'settings to change, e.g. { "limit": 12 }; null = back to the default' },
       reset: { type: 'boolean', description: 'true: back to the defaults (switch and settings)' },
+      force: { type: 'boolean', description: 'true: switch it off even though plugins that are on depend on it (default: refused, naming them)' },
     },
     required: ['name'],
   },
@@ -85,7 +86,7 @@ export async function handlePluginSet(input: unknown): Promise<ToolResponse> {
 
 export const pluginInstallToolDef = {
   name: 'oracle_plugin_install',
-  description: 'Install an arra plugin from GitHub: source = "owner/repo" or https://github.com/owner/repo, ref = a branch or tag (optional). Cloned into the plugin dir maw uses (~/.maw/plugins); its plugin.json must pass the loader\'s checks; a name already installed or built in is refused. It starts OFF unless enable = true (installing runs none of its code; turning it on does): check it with oracle_plugins name=..., then oracle_plugin_set enabled=true. Same as POST /api/plugins/install.',
+  description: 'Install an arra plugin from GitHub: source = "owner/repo" or https://github.com/owner/repo, ref = a branch or tag (optional). Cloned into the plugin dir maw uses (~/.maw/plugins); its plugin.json must pass the loader\'s checks; a name already installed or built in is refused. What its plugin.json depends on and is not installed is installed first, from the plugin indexes (listed under added in the answer); a dependency in no index, outside its version range, or a cycle refuses the whole install. It starts OFF unless enable = true (installing runs none of its code; turning it on does): check it with oracle_plugins name=..., then oracle_plugin_set enabled=true. Same as POST /api/plugins/install.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -103,10 +104,13 @@ export async function handlePluginInstall(input: unknown): Promise<ToolResponse>
 
 export const pluginUninstallToolDef = {
   name: 'oracle_plugin_uninstall',
-  description: 'Uninstall an installed arra plugin: its folder moves to <plugin dir>/.removed/<name>-<time> (nothing is deleted; move it back to restore) and its switch and settings are forgotten. Built-in plugins cannot be uninstalled: turn them off with oracle_plugin_set enabled=false. Same as POST /api/plugins/uninstall.',
+  description: 'Uninstall an installed arra plugin: its folder moves to <plugin dir>/.removed/<name>-<time> (nothing is deleted; move it back to restore) and its switch and settings are forgotten. A plugin that others on depend on is refused (409, dependents lists them) unless force = true. Built-in plugins cannot be uninstalled: turn them off with oracle_plugin_set enabled=false. Same as POST /api/plugins/uninstall.',
   inputSchema: {
     type: 'object',
-    properties: { name: { type: 'string', description: 'the installed plugin, e.g. "solar"' } },
+    properties: {
+      name: { type: 'string', description: 'the installed plugin, e.g. "solar"' },
+      force: { type: 'boolean', description: 'true: uninstall it even though plugins that are on depend on it (default: refused, naming them)' },
+    },
     required: ['name'],
   },
 };

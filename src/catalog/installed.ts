@@ -127,6 +127,7 @@ export function readInstalled(dir: string): InstalledPlugin | null {
     what: manifest.description ?? '',
     tier: TIERS.includes(manifest.tier as Tier) ? (manifest.tier as Tier) : 'extra',
     ...(manifest.depends.length ? { depends: manifest.depends } : {}),
+    ...(manifest.dependRanges ? { dependRanges: manifest.dependRanges } : {}),
     ...(manifest.apiRoutes.length ? { api: manifest.apiRoutes.map((route) => route.path) } : {}),
     pages: pagesOf(extra.pages),
     provides: providesOf({ ...manifest, pages: pagesOf(extra.pages), embedder: extra.embedder }),

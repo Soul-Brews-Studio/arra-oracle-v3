@@ -56,6 +56,8 @@ export interface PluginDef {
   /** Cannot be turned off (search, knowledge, dashboard, admin, viz-data). */
   required?: boolean;
   depends?: string[];
+  /** The version ranges written for some of `depends` (plugin.json `{ "name": ">=26.12.8" }`); a name without one takes any version. */
+  dependRanges?: Record<string, string>;
   /** Server extensions (src/extensions) that belong to it: off with it, from the next start. */
   extensions?: string[];
   api?: string[];
@@ -100,6 +102,8 @@ export interface CatalogPlugin extends Omit<PluginDef, 'config' | 'provides'> {
   config: Record<string, ConfigField & { value: unknown }>;
   /** The plugins that extend this one and are on. */
   children: string[];
+  /** Every plugin that lists this one in its `depends`, on or off (on ones first needs `force` to switch this one off: src/catalog/dependents.ts). */
+  dependents: string[];
   pageChains: PageChain[];
   /** Turning it on or off changes server routes or jobs, which happens at the next start. */
   restartToApply: boolean;
