@@ -1,0 +1,43 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  MCP FEDERATION — flow · interface · sequence                     944610d9   ║
+║  3 interfaces · 2 core tools declare · 149 lines in src/federation · 5 tests ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+ 1 ─ FLOW                                       built = B   not built = - -
+
+   pair ──► discover ──► name ──► call by interface ──► merge ──► answer
+   - -        B           B            - -                 B
+   token     tools/list  neo__search  oracle_fed_call     rrfMerge / keep-all
+   expires   + _meta     convention   fan-out to peers    / per-oracle
+
+ 2 ─ INTERFACE (src/federation/interface.ts)
+
+   ┌─ ArraInterface<I, O, M> ─────────────────────────────────────────────┐
+   │ id        "arra.<capability>/<major>"     new major = new contract   │
+   │ input     JSON Schema, required fields    what a call sends          │
+   │ output    JSON Schema                     what each oracle answers   │
+   │ aliases   { q: ["query"] }                field names tools may use  │
+   │ toArgs?   input -> tool args              default: rename by alias   │
+   │ merge     PeerAnswer<O>[] -> M            fold many oracles into one │
+   └──────────────────────────────────────────────────────────────────────┘
+        │ implemented by any MCP tool:  implements: ["arra.search/1"]
+        ├──► SEARCH_V1  arra.search/1   merge = rank fusion, tag peer
+        ├──► ASK_V1     arra.ask/1      merge = keep every answer
+        └──► TIERS_V1   arra.tiers/1    merge = list per oracle (declared only)
+
+ 3 ─ SEQUENCE  (one arra.search/1 call, two paired oracles)
+
+   caller        m5 arra            neo arra (MCP)       white arra (MCP)
+     │             │                     │                      │
+     ├─ fed_call ──►                     │                      │
+     │             ├ tools/list (cached) │                      │
+     │             ├────────────────────►│ oracle_search        │
+     │             │   {query:"pkill"}   │                      │
+     │             ├───────────────────────────────────────────►│ oracle_search
+     │             │◄── results ─────────┤                      │
+     │             │◄── results ────────────────────────────────┤
+     │             ├─ local oracle_search│                      │
+     │             ├─ SEARCH_V1.merge (rank fusion, tag peer)   │
+     │◄────────────┤ merged hits + audit row (peer, tool, hash) │
+
+  - - pair, fed_call and forwarding: spec only (docs/memory-federation/SPEC.md)
