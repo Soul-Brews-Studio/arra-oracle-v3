@@ -18,7 +18,7 @@ import type { VectorDocument } from '../vector/types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { applyVectorIndexPlanAhead } from '../indexer/vector-index-ahead.ts';
 import { filterVectorDocs } from '../indexer/vector-doc-filter.ts';
-import { createEmbeddingProvider } from '../vector/embeddings.ts';
+import { resolveEndpointEmbedder } from '../vector/embedder-resolver.ts';
 
 const args = process.argv.slice(2);
 const modelKey = args.find((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--also');
@@ -87,7 +87,7 @@ async function main() {
   const store = createVectorStoreForModel(preset);
   const embedders = [createEmbedderForModel(preset), ...also.map((spec) => {
     const [url, model] = spec.split('=');
-    return createEmbeddingProvider('ollama', model, { url, dimensions: preset.embedder?.dimensions });
+    return resolveEndpointEmbedder(url, model, preset.embedder?.dimensions);
   })];
   const shares: number[] = [];
   await store.connect();
