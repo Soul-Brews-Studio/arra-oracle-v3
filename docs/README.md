@@ -17,6 +17,7 @@ is linked here; keep new docs in the right section when adding files.
 | --- | --- | --- |
 | [INSTALL.md](./INSTALL.md) | Install from Bun, plugins, Docker, or Docker MCP Toolkit | `bun add -g`, `arra plugin install`, GHCR |
 | [CLI-GUIDE.md](./CLI-GUIDE.md) | Full CLI, MCP, HTTP, scripts, deploy, and env usage guide | `arra`, `arra-oracle-v3`, Claude MCP |
+| [getting-started.md](./getting-started.md) | The README quick start step by step: stop/restart, MCP clients, hub and passkeys, what ships, architecture, source dev | Docker, `arra mine`, `/simple`, hub, passkeys |
 | [QUICKSTART-10MIN.md](./QUICKSTART-10MIN.md) | Docker-first non-dev path: mine notes, then ask | Docker, `arra mine`, `/api/v1/ask` |
 | [QUICKSTART.md](./QUICKSTART.md) | Complete a five-minute first run | `arra-oracle-v3 serve`, `arra health`, MCP config |
 | [SIMPLE-MODE-SPEC.md](./SIMPLE-MODE-SPEC.md) | Explain the non-dev `/simple` screen and never-silent health states | Simple Mode, health hero, recovery copy |
