@@ -31,7 +31,7 @@ function writeSqliteDb() {
       id TEXT PRIMARY KEY, type TEXT, source_file TEXT,
       concepts TEXT, project TEXT, created_at INTEGER,
       usage_count INTEGER NOT NULL DEFAULT 0,
-      last_accessed_at INTEGER
+      last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER
     );
     CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);

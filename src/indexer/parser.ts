@@ -6,7 +6,7 @@ import path from 'path';
 import type { OracleDocument } from '../types.ts';
 import { extractConcepts, mergeConceptsWithTags } from './concepts.ts';
 import { inferProjectFromPath } from './discovery.ts';
-import { parseFrontmatterTags, parseFrontmatterProject, parseFrontmatterString, parseFrontmatterList, parseFrontmatterTime, parseFrontmatterDocType, stripFrontmatter } from './frontmatter.ts';
+import { parseFrontmatterTags, parseFrontmatterProject, parseFrontmatterString, parseFrontmatterList, parseFrontmatterTime, parseFrontmatterDocType, stripFrontmatter, withTierHint } from './frontmatter.ts';
 
 /**
  * Parse resonance markdown into granular documents
@@ -52,7 +52,7 @@ export function parseResonanceFile(filename: string, content: string, sourceFile
     }
   });
 
-  return documents;
+  return withTierHint(documents, content);
 }
 
 /**
@@ -105,7 +105,7 @@ export function parseLearningFile(filename: string, content: string, sourceFileO
     });
   }
 
-  return documents;
+  return withTierHint(documents, content);
 }
 
 /**
@@ -151,7 +151,7 @@ export function parseDistillationFile(filename: string, content: string, sourceF
     });
   }
 
-  return documents;
+  return withTierHint(documents, content);
 }
 
 /**
@@ -185,7 +185,7 @@ export function parseRetroFile(relativePath: string, content: string): OracleDoc
     });
   });
 
-  return documents;
+  return withTierHint(documents, content);
 }
 
 /**

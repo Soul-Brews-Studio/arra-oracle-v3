@@ -47,6 +47,8 @@ function cleanQueryValue(value: unknown): string | undefined {
     return trimmed || undefined;
   }
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  // a list of keys (oracle_search tier: ["bible", "retro"]) travels as a comma list
+  if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string' && v.trim())) return value.map((v) => v.trim()).join(',');
   return undefined;
 }
 
@@ -151,7 +153,8 @@ function toToolResponse(payload: unknown, isError = false): ToolResponse {
 }
 
 function proxyHeaders(hasBody: boolean, tenantId?: string): Record<string, string> | undefined {
-  const headers: Record<string, string> = { ...mcpTenantHeaders(tenantId ?? currentTenantId()) };
+  // x-arra-client: the call is an agent's (an agents-only memory tier accepts new notes from it, src/routes/learn/tier.ts)
+  const headers: Record<string, string> = { ...mcpTenantHeaders(tenantId ?? currentTenantId()), 'x-arra-client': 'mcp' };
   if (hasBody) headers['content-type'] = 'application/json';
   const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim();
   if (token) headers.authorization = `Bearer ${token}`;

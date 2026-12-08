@@ -170,24 +170,30 @@ describe('search route edge cases', () => {
     expect(body.error).toContain('Invalid retrieval mode');
   });
 
-  test('GET /api/search surfaces supersede status inline with results', async () => {
+  test('GET /api/search folds a superseded hit into its live successor as a chain (memory tiers: Superseded is searched as a trace)', async () => {
     const res = await request(`/api/search?q=${supersedeTerm}&mode=fts`);
     const body = await res.json() as { results: Array<Record<string, unknown>>; total: number; warnings?: string[] };
 
     expect(res.status).toBe(200);
     expect(body.total).toBe(1);
     expect(body.results[0]).toMatchObject({
+      id: successorDocId,
+      superseded: null,
+      chain: [{ id: supersededDocId, superseded_at: new Date(supersededAt).toISOString(), reason: 'newer source of truth' }],
+    });
+    expect(body.warnings?.some((warning) => warning.includes('superseded by'))).toBeFalsy(); // the answer is the live note
+
+    // tier=superseded asks for the old note itself, with its inline status and its chain
+    const old = await (await request(`/api/search?q=${supersedeTerm}&mode=fts&tier=superseded`)).json() as { results: Array<Record<string, unknown>>; warnings?: string[] };
+    expect(old.results[0]).toMatchObject({
       id: supersededDocId,
       superseded_by: successorDocId,
       superseded_at: new Date(supersededAt).toISOString(),
       superseded_reason: 'newer source of truth',
-      superseded: {
-        by: successorDocId,
-        at: new Date(supersededAt).toISOString(),
-        reason: 'newer source of truth',
-      },
+      superseded: { by: successorDocId, at: new Date(supersededAt).toISOString(), reason: 'newer source of truth' },
+      chain: [{ id: supersededDocId }, { id: successorDocId, superseded_at: null }], // the superseded view's chain ends at the current note
     });
-    expect(body.warnings).toContain(`result[1] superseded by ${successorDocId}: newer source of truth`);
+    expect(old.warnings).toContain(`result[1] superseded by ${successorDocId}: newer source of truth`);
   });
 
   test('GET /api/search marks non-superseded results with null status', async () => {

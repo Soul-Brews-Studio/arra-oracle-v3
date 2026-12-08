@@ -18,6 +18,7 @@ import { replaceDocumentPointersBatch } from '../search/pointer-batch.ts';
 import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { OracleDocument } from '../types.ts';
 import { ftsContent } from '../search/fts-write.ts';
+import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
   id: text('id').notNull(),
@@ -35,12 +36,13 @@ export async function storeDocuments(
   vectorClient: VectorStoreAdapter | null,
   project: string | null,
   documents: OracleDocument[],
-  opts: { createdBy?: string; tenantId?: string } = {}
+  opts: { createdBy?: string; tenantId?: string; /** The vault's tier-overrides.json (src/tiers/store.ts). */ tierOverrides?: Record<string, string> } = {}
 ): Promise<void> {
   const now = Date.now();
   const tenantId = opts.tenantId ?? tenantIdForWrite();
   await primeThaiSegments(sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
   const storedDocuments = chunkDocumentsForIndexing(documents);
+  const tierOf = documentTierResolver(sqliteSettingReader(sqlite), opts.tierOverrides);
 
   // Prepare for vector store
   const ids: string[] = [];
@@ -60,6 +62,7 @@ export async function storeDocuments(
   const writeDoc = (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
       // SQLite metadata - use doc.project if available, fall back to repo project
       const docProject = (doc.project || project)?.toLowerCase();
+      const tier = tierOf(doc);
 
       // Drizzle upsert with createdBy: 'indexer'
       tx.insert(oracleDocuments)
@@ -74,6 +77,7 @@ export async function storeDocuments(
           indexedAt: now,
           project: docProject,
           createdBy: opts.createdBy || 'indexer',
+          tier,
         })
         .onConflictDoUpdate({
           target: oracleDocuments.id,
@@ -85,6 +89,7 @@ export async function storeDocuments(
             updatedAt: doc.updated_at,
             indexedAt: now,
             project: docProject,
+            tier,
             supersededBy: null,
             supersededAt: null,
             supersededReason: null,

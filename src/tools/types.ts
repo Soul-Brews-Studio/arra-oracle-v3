@@ -47,6 +47,10 @@ export interface OracleSearchInput {
   cwd?: string;
   model?: 'nomic' | 'qwen3' | 'bge-m3';
   asOf?: string;
+  /** Memory tier key(s), comma separated, or "all": reaches `ask` and `hidden` tiers (src/tiers/search.ts). */
+  tier?: string | string[];
+  /** relevance (default; tier boost applied) | tier (ladder order, then score) | newest. */
+  sort?: 'relevance' | 'tier' | 'newest';
 }
 
 export interface OracleReflectInput {}
@@ -56,6 +60,8 @@ export interface OracleLearnInput {
   source?: string;
   concepts?: string[];
   project?: string;
+  /** Memory tier key; written as `tier:` frontmatter. Unknown keys are rejected. */
+  tier?: string;
 }
 
 export interface OracleListInput {

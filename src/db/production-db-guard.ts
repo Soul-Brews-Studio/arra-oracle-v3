@@ -18,7 +18,9 @@
  * Temp paths stay allowed — many tests legitimately point `ORACLE_DB_PATH` at a `mkdtemp`
  * directory and need it honoured. Only the production data directory is refused.
  */
+import os from 'node:os';
 import path from 'node:path';
+import { ORACLE_DATA_DIR_NAME } from '../const.ts';
 
 /** True when `candidate` resolves to `dir` itself or anything beneath it. */
 function isInside(dir: string, candidate: string): boolean {
@@ -45,4 +47,14 @@ export function assertNotProductionDb(envPath: string, productionDir: string): s
       `setting leaked this way in June 2026 survived 40 days because the test restored the ` +
       `value it had itself written. Point ORACLE_DB_PATH at a temp directory, or unset it.`,
   );
+}
+
+/**
+ * The user's real data directory, from the passwd entry and not from $HOME: a test that sets HOME to a temp
+ * dir (the CLI tests do) must not move the thing this guard protects. 2026-12-08: a settings test re-opened the live
+ * database in `afterAll` through `resetDefaultDatabaseForTests(path)`, which never went through the check above, and
+ * migrated it. The storage backend now asks this guard for every file it opens, so no door is left to forget.
+ */
+export function realProductionDataDir(): string {
+  return path.join(os.userInfo().homedir, ORACLE_DATA_DIR_NAME);
 }

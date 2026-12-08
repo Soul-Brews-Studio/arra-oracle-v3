@@ -35,7 +35,10 @@ beforeAll(() => {
       project TEXT,
       created_by TEXT,
       usage_count INTEGER NOT NULL DEFAULT 0,
-      last_accessed_at INTEGER
+      last_accessed_at INTEGER,
+      tier TEXT NOT NULL DEFAULT 'learning',
+      previous_tier TEXT,
+      archived_at INTEGER
     );
 
     CREATE INDEX idx_type ON oracle_documents(type);

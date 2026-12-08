@@ -163,7 +163,7 @@ function indexerDb() {
       id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, type TEXT NOT NULL,
       source_file TEXT NOT NULL, concepts TEXT NOT NULL, project TEXT,
       created_at INTEGER NOT NULL, usage_count INTEGER NOT NULL DEFAULT 0,
-      last_accessed_at INTEGER
+      last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER
     );
     CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE indexing_status (

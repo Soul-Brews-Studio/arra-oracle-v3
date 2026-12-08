@@ -13,6 +13,8 @@ export interface LearningMarkdownOptions {
   project?: string | null;
   footer?: string;
   type?: string;
+  /** Memory tier key, written as `tier:` (src/tiers/). The caller has checked it names a tier. */
+  tier?: string;
 }
 
 export function learningContentHash(pattern: string): string {
@@ -72,6 +74,7 @@ export function buildLearningMarkdown(opts: LearningMarkdownOptions): string {
   const concepts = inlineList(opts.concepts);
   const hash = learningContentHash(pattern);
   const project = optionalScalar(opts.project);
+  const tier = optionalScalar(opts.tier);
 
   return [
     '---',
@@ -86,6 +89,7 @@ export function buildLearningMarkdown(opts: LearningMarkdownOptions): string {
     `hash: ${hash}`,
     `source: ${source}`,
     ...(project ? [`project: ${project}`] : []),
+    ...(tier ? [`tier: ${tier}`] : []),
     `arra_id: ${id}`,
     `arra_type: ${type}`,
     `arra_concepts: ${concepts}`,

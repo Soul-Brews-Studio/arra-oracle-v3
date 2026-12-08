@@ -56,6 +56,16 @@ export const searchToolDef = {
         type: 'string',
         description: 'Valid-time timestamp for historical search, e.g. 2026-06-17T00:00:00Z',
       },
+      tier: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Memory tier key(s): "bible", "bible,experience" or ["bible","experience"]; "all"; "superseded" for superseded notes with their chains. Default searches every enabled tier except hidden ones and those marked ask (dream); naming a tier reaches it (archive too). Boost tiers rank x1.25. Superseded hits fold into their newest live successor as a chain.',
+      },
+      sort: {
+        type: 'string',
+        enum: ['relevance', 'tier', 'newest'],
+        description: 'relevance (default, tier boost applied) | tier (ladder order, then score within a tier) | newest',
+        default: 'relevance',
+      },
     },
     required: ['query'],
   },

@@ -9,6 +9,10 @@ import type { StorageBackend } from '@/storage/types.ts';
 const FIRST_TENANT_MEMORY_MIGRATION = 1781628166154;
 const INDEXING_JOBS_MIGRATION = 1780185600000;
 const FTS5_BOOTSTRAP_MIGRATION = 1746547200000;
+// 0042 rewrites triggers, which the repair cannot adopt, so drizzle itself runs 0042 and everything after it. A scenario
+// that deletes those records too re-runs ADD COLUMN migrations against a schema that already has the column, which
+// SQLite cannot skip. These two scenarios therefore stop short of it; tests/db/tier-backfill.test.ts covers 0050 drift.
+const TRIGGER_REWRITE_MIGRATION = 1795977000000;
 let tempDir = '';
 let backend: StorageBackend | undefined;
 
@@ -27,8 +31,8 @@ test('sqlite backend repairs additive migrations already present in schema', () 
   backend = undefined;
 
   const raw = new Database(dbPath);
-  raw.query('delete from __drizzle_migrations where created_at >= ?')
-    .run(FIRST_TENANT_MEMORY_MIGRATION);
+  raw.query('delete from __drizzle_migrations where created_at >= ? and created_at < ?')
+    .run(FIRST_TENANT_MEMORY_MIGRATION, TRIGGER_REWRITE_MIGRATION);
   raw.close();
 
   backend = createStorageBackend({ dbPath });
@@ -51,8 +55,8 @@ test('sqlite backend repairs migrations with if-not-exists DDL', () => {
   backend = undefined;
 
   const raw = new Database(dbPath);
-  raw.query('delete from __drizzle_migrations where created_at >= ?')
-    .run(INDEXING_JOBS_MIGRATION);
+  raw.query('delete from __drizzle_migrations where created_at >= ? and created_at < ?')
+    .run(INDEXING_JOBS_MIGRATION, TRIGGER_REWRITE_MIGRATION);
   raw.close();
 
   backend = createStorageBackend({ dbPath });

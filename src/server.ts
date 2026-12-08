@@ -48,6 +48,7 @@ import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/routes.gen.ts';
 import auditRoutes from './routes/audit/routes.gen.ts';
+import tiersRoutes from './routes/tiers/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
 import { cachedFtsCounts } from './db/fts-counts.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
@@ -61,7 +62,6 @@ type ServerSpec = { port: number; websocket: typeof pingSocket; fetch(request: R
 type ElysiaApp = Elysia<any, any, any, any, any, any, any>;
 type RouteModule = Parameters<ElysiaApp['use']>[0];
 export interface StartServerOptions { writePidFile?: boolean }
-
 export interface CreateAppOptions {
   unifiedPlugins: UnifiedRuntime;
   runtimeRef?: UnifiedRuntimeRef<UnifiedRuntime>;
@@ -130,7 +130,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
 
 export function createServerRouteModules(unifiedPlugins: UnifiedRuntime, runtimeRef: UnifiedRuntimeRef<UnifiedRuntime>): RouteModule[] {
   const healthRoutes = createHealthRoutes({ pluginCount: unifiedPlugins.pluginCount, pluginMcpToolCount: unifiedPlugins.mcpTools.length, pluginStatuses: unifiedPlugins.pluginStatuses, isDraining });
-  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, auditRoutes, arraRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
+  const apiModules = [authRoutes, settingsRoutes, healthRoutes, profileRoutes, searchRoutes, filesRoutes, createPluginsRouter({ registry: () => runtimeRef.current.pluginRegistry(), runtimeRef }), metricsRoutes, tenantsRoutes, auditRoutes, tiersRoutes, arraRoutes, instructionsRoutes, ...(extensions().routes(EXTENSION_ROUTES) as RouteModule[])];
   return [...apiModules, createMcpRoutes({ runtimeRef }), createMenuRoutes({ pluginItems: () => menuItemsFromUnifiedPlugins(runtimeRef.current.menu) })];
 }
 

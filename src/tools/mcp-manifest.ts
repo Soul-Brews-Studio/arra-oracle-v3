@@ -35,6 +35,7 @@ import {
 } from './plugins.ts';
 import { handlePluginIndex, pluginIndexToolDef } from './plugin-index.ts';
 import { handleTools, toolsToolDef } from './tool-switch.ts';
+import { handleTierDocs, handleTierMove, handleTierResolve, handleTierSet, handleTiers, tierDocsToolDef, tierMoveToolDef, tierResolveToolDef, tierSetToolDef, tiersToolDef } from './tiers.ts';
 type Runtime = { version: string; getToolCtx: () => Promise<ToolContext> };
 export type RuntimeMcpHandler = (input: unknown, runtime: Runtime) => Promise<ToolResponse> | ToolResponse;
 export interface RuntimeMcpToolManifest extends Omit<UnifiedMcpToolManifest, 'handler'> {
@@ -88,6 +89,11 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(pluginUninstallToolDef, 'knowledge', false, 'handlePluginUninstall', handlePluginUninstall),
   noCtxTool(pluginIndexToolDef, 'knowledge', false, 'handlePluginIndex', handlePluginIndex),
   noCtxTool(toolsToolDef, 'knowledge', false, 'handleTools', handleTools),
+  noCtxTool(tiersToolDef, 'knowledge', true, 'handleTiers', handleTiers),
+  noCtxTool(tierDocsToolDef, 'knowledge', true, 'handleTierDocs', handleTierDocs),
+  noCtxTool(tierSetToolDef, 'knowledge', false, 'handleTierSet', handleTierSet),
+  noCtxTool(tierMoveToolDef, 'knowledge', false, 'handleTierMove', handleTierMove),
+  noCtxTool(tierResolveToolDef, 'knowledge', false, 'handleTierResolve', handleTierResolve),
   ctxTool(handoffToolDef, 'session', false, 'handleHandoff', handleHandoff),
   ctxTool(inboxToolDef, 'session', true, 'handleInbox', handleInbox),
   noCtxTool(oracleProfileToolDef, 'oracle', true, 'handleOracleProfile', handleOracleProfile),
