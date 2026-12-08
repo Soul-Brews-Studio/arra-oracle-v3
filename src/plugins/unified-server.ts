@@ -1,5 +1,9 @@
 import { Elysia } from 'elysia';
 import type { UnifiedServerManifest } from './unified-manifest.ts';
+import { pluginServersEnabled, serverCommand } from './server-guard.ts';
+import { health, waitForHealth, type HealthResult } from './server-health.ts';
+
+export { sweepLeftoverPluginServers } from './server-sweep.ts';
 
 type Spawned = ReturnType<typeof Bun.spawn>;
 
@@ -15,13 +19,7 @@ interface RunningServer {
   baseUrl: string;
   port: number;
   startedAt: string;
-}
-
-interface HealthResult {
-  healthy: boolean;
-  healthPath: string;
-  status?: number;
-  error?: string;
+  guarded: boolean;
 }
 
 interface ServerFailure {
@@ -42,13 +40,15 @@ export interface UnifiedServerRuntime {
   stop: () => Promise<void>;
 }
 
-const startTimeoutMs = () => Number(process.env.ARRA_PLUGIN_START_TIMEOUT_MS ?? 4000);
-const healthTimeoutMs = () => Number(process.env.ARRA_PLUGIN_HEALTH_TIMEOUT_MS ?? 500);
 const running = new Map<string, RunningServer>();
+const starting = new Map<string, Promise<ServerSuccess | ServerFailure>>(); // one spawn per plugin, however many requests arrive at once
+let locked = false; // set when this process is shutting down: nothing starts a server any more
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const healthPathFor = (server: UnifiedPluginServer) => server.healthPath ?? '/health';
 const shouldAutostart = (server: UnifiedPluginServer) => server.autostart !== false;
+
+const sameConfig = (a: UnifiedPluginServer, b: UnifiedPluginServer) =>
+  JSON.stringify([a.dir, a.command, a.args, a.env, a.healthPath]) === JSON.stringify([b.dir, b.command, b.args, b.env, b.healthPath]);
 
 function failure(plugin: string, status: number, error: string): ServerFailure {
   return { ok: false, plugin, status, error };
@@ -68,6 +68,7 @@ function childEnv(server: UnifiedPluginServer, port: number) {
     ...(server.env ?? {}),
     ARRA_PLUGIN_NAME: server.plugin,
     ARRA_PLUGIN_PORT: String(port),
+    ARRA_PARENT_PID: String(process.pid), // plugins that start their own workers can watch this pid too
     PORT: String(port),
   };
 }
@@ -84,40 +85,13 @@ async function allocatePort(): Promise<number> {
   return port;
 }
 
-async function health(r: RunningServer): Promise<HealthResult> {
-  const healthPath = healthPathFor(r.config);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), healthTimeoutMs());
-  try {
-    const res = await fetch(new URL(healthPath, r.baseUrl), { signal: controller.signal });
-    return { healthy: res.ok, status: res.status, healthPath };
-  } catch (error) {
-    return {
-      healthy: false,
-      healthPath,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function waitForHealth(r: RunningServer): Promise<HealthResult> {
-  const deadline = Date.now() + startTimeoutMs();
-  let last: HealthResult = { healthy: false, healthPath: healthPathFor(r.config) };
-  while (Date.now() < deadline) {
-    last = await health(r);
-    if (last.healthy) return last;
-    await sleep(100);
-  }
-  return last;
-}
-
 async function spawnServer(config: UnifiedPluginServer): Promise<RunningServer> {
   const port = await allocatePort();
-  const process = Bun.spawn([config.command, ...(config.args ?? [])], {
+  const { cmd, env, guarded } = serverCommand(config);
+  const process = Bun.spawn(cmd, {
     cwd: config.dir,
-    env: childEnv(config, port),
+    env: { ...childEnv(config, port), ...env },
+    stdin: guarded ? 'pipe' : 'ignore', // the guard ends the plugin when this pipe closes, which the kernel does when we die (server-guard.ts)
     stdout: 'ignore',
     stderr: 'ignore',
   });
@@ -125,6 +99,7 @@ async function spawnServer(config: UnifiedPluginServer): Promise<RunningServer> 
     config,
     process,
     port,
+    guarded,
     baseUrl: `http://127.0.0.1:${port}`,
     startedAt: new Date().toISOString(),
   };
@@ -134,33 +109,60 @@ async function spawnServer(config: UnifiedPluginServer): Promise<RunningServer> 
   return r;
 }
 
-async function ensureServer(config: UnifiedPluginServer): Promise<ServerSuccess | ServerFailure> {
-  const existing = running.get(config.plugin);
-  if (existing) return { ok: true, running: existing, health: await health(existing) };
-
+async function startServer(config: UnifiedPluginServer): Promise<ServerSuccess | ServerFailure> {
   try {
     const r = await spawnServer(config);
     running.set(config.plugin, r);
     const result = await waitForHealth(r);
     if (result.healthy) return { ok: true, running: r, health: result };
     r.process.kill();
-    running.delete(config.plugin);
+    if (running.get(config.plugin) === r) running.delete(config.plugin);
     return failure(config.plugin, 502, result.error ?? 'plugin server health check failed');
   } catch (error) {
     return failure(config.plugin, 500, error instanceof Error ? error.message : String(error));
   }
 }
 
+async function ensureServer(config: UnifiedPluginServer): Promise<ServerSuccess | ServerFailure> {
+  if (!pluginServersEnabled()) return failure(config.plugin, 503, 'plugin servers are switched off (ARRA_PLUGIN_SERVERS=off)');
+  if (locked) return failure(config.plugin, 503, 'server is shutting down');
+  const existing = running.get(config.plugin);
+  if (existing && sameConfig(existing.config, config)) return { ok: true, running: existing, health: await health(existing) };
+  if (existing) await stopServer(config.plugin); // a late request of a replaced runtime started it with the old manifest: do not reuse that
+  // Two requests at once used to spawn two processes and keep only the second in `running`: the first was never stopped (#3155).
+  const pending = starting.get(config.plugin);
+  if (pending) return pending;
+  const start = startServer(config).finally(() => { starting.delete(config.plugin); });
+  starting.set(config.plugin, start);
+  return start;
+}
+
 async function stopServer(plugin: string): Promise<void> {
+  await starting.get(plugin)?.catch(() => undefined); // a spawn in flight finishes first, so it is in `running` and gets stopped
   const r = running.get(plugin);
   if (!r) return;
   running.delete(plugin);
   try {
     r.process.kill();
-    await Promise.race([r.process.exited.catch(() => undefined), sleep(500)]);
+    // the guard gives the plugin 2 s to leave on SIGTERM before it kills the group (server-guard.ts)
+    await Promise.race([r.process.exited.catch(() => undefined), sleep(r.guarded ? 2500 : 500)]);
   } catch {
     // best effort shutdown
   }
+}
+
+/** Last resort: when this process exits without having stopped its servers (a test that forgot, process.exit), stop them now. */
+process.on('exit', () => {
+  for (const r of running.values()) {
+    try { r.process.kill(); } catch { /* already gone */ }
+  }
+});
+
+/** The process is going down: nothing starts a server any more (a request still in flight must not start one behind the shutdown),
+ *  and every server still running goes, whether or not the current plugin set lists it (a reload may have dropped its plugin). */
+export function closePluginServers(): Promise<void> {
+  locked = true;
+  return stopUnifiedPluginServers();
 }
 
 function sendFailure(set: { status?: number | string }, result: ServerFailure) {
@@ -173,6 +175,7 @@ export async function startUnifiedPluginServers(
   warn: (message: string) => void = console.warn,
 ): Promise<UnifiedServerRuntime> {
   let started = 0;
+  if (!pluginServersEnabled()) return { started, stop: () => stopUnifiedPluginServers(servers) };
   for (const server of servers.filter(shouldAutostart)) {
     const result = await ensureServer(server);
     if (result.ok) started += 1;
