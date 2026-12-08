@@ -1,5 +1,11 @@
 # Cloudflare Workers vector backend
 
+> **Moved (#3143).** The `cloudflare-vectorize` engine and its Workers-binding adapters left core for the plugin
+> `arra-vector-cloudflare` (Soul-Brews-Studio/arra-vector-cloudflare). `createVectorStore` in core no longer builds
+> them, and the `cfAi` / `cfD1` / `cfVectorize` options are gone from `VectorStoreConfig`: use the plugin's adapters
+> from code that imports its repo. The Workers AI embedder (`ORACLE_EMBEDDER=cloudflare-ai`) stayed in core
+> (`src/vector/cloudflare-ai-embeddings.ts`). The text below describes the engine as it was; it is kept for the D1 table contract.
+
 Issue #2167 needs a Workers-compatible vector path because local SQLite and
 `sqlite-vec` are not an edge runtime storage strategy. The vector factory can
 now build the existing `cloudflare-vectorize` adapter from Workers bindings:

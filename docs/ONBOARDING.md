@@ -172,7 +172,7 @@ curl -X PATCH http://localhost:47778/api/vector/config \
   -d '{"engine":"lancedb"}'
 ```
 
-Supported local engines are exposed by the response and currently include `lancedb`, `sqlite-vec`, and `qdrant`. Embedding model collections live in `vector-server.json` under `ORACLE_DATA_DIR` once you save config.
+Supported local engines are exposed by the response and currently include `lancedb` and `sqlite-vec`. Qdrant, Chroma, Cloudflare Vectorize and TurboVec are engine plugins (`arra-vector-qdrant`, `arra-vector-chroma`, `arra-vector-cloudflare`, `arra-vector-turbovec`): install one, then set a collection's `adapter` to its name. Embedding model collections live in `vector-server.json` under `ORACLE_DATA_DIR` once you save config.
 
 Build vectors from the FTS-indexed rows:
 

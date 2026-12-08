@@ -12,6 +12,9 @@ const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
 const { configPath } = await import('@/vector/config.ts');
 const { getEmbeddingModels, getVectorStoreConfigByModel } = await import('@/vector/factory.ts');
 
+const { registerVectorEngine, unregisterVectorEngine } = await import('@/vector/engine-registry.ts');
+registerVectorEngine({ name: 'qdrant', plugin: 'arra-vector-qdrant', create: () => ({ name: 'qdrant', connect: async () => { throw new Error('no qdrant in this test'); }, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} }) as never }); // as the plugin's `vectorEngines` does once it is installed (#3143)
+
 const app = new Elysia().use(vectorRoutes);
 
 describe('/api/vector/config', () => {
@@ -91,6 +94,7 @@ describe('/api/vector/config', () => {
 });
 
 afterAll(() => {
+  unregisterVectorEngine('qdrant');
   fs.rmSync(tmpRoot, { recursive: true, force: true });
   if (originalDataDir !== undefined) process.env.ORACLE_DATA_DIR = originalDataDir;
   else delete process.env.ORACLE_DATA_DIR;

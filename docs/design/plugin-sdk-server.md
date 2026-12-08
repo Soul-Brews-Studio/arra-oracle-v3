@@ -102,6 +102,12 @@ One engine serves many collections (#3143, 0.2.3). Every request core sends carr
   `pythonVersion`, `qdrantUrl` (user, password and query removed) and `cfAccountId`, only those set. **Never a key or token**
   (`qdrantApiKey`, `cfApiToken`): they stay in the plugin's own env or `config`, so no request log can leak one.
 
+Moved engines (#3143): `qdrant`, `chroma`, `cloudflare-vectorize` and `turbovec` are no longer built by core; their plugins are
+`arra-vector-qdrant`, `arra-vector-chroma`, `arra-vector-cloudflare` and `arra-vector-turbovec`. A collection that still names one
+with its plugin not installed fails with "moved to plugin X (repo), which is not installed. Install it: ..."
+(`src/vector/engine-moved.ts`). The Qdrant API key and the Cloudflare token reach the plugin's server only from its own env
+(`QDRANT_API_KEY`, `CF_API_TOKEN`) or plugin `config`; the header carries the Qdrant URL and the Cloudflare account id, never a key.
+
 A built-in `proxy` engine sends neither: it is the one-collection protocol as before. A registered engine is guarded like a
 built-in (`guardVectorStore`, `embedder-identity.ts`): a collection written with model A is not queried with model B.
 `proxyEndpoint` of the collection, then (for an engine named `turbovec`) `ORACLE_TURBOVEC_URL` then `TURBOVEC_URL`, then the

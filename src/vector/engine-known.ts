@@ -6,6 +6,7 @@
  */
 import { BUILTIN_VECTOR_ENGINES, VECTOR_ENGINE_NAME_RE } from './engine-names.ts';
 import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
+import { MOVED_VECTOR_ENGINES, unknownVectorEngineMessage } from './engine-moved.ts';
 
 export function isKnownVectorEngine(name: unknown): boolean {
   if (typeof name !== 'string' || !name) return false;
@@ -20,7 +21,10 @@ export function knownVectorEngineNames(): string[] {
 
 /** `undefined` when `adapter` is fine; otherwise the sentence an API answers 400 with. */
 export function unknownVectorEngineProblem(adapter: unknown): string | undefined {
-  return isKnownVectorEngine(adapter) ? undefined : `unknown adapter ${JSON.stringify(adapter)}; use one of: ${knownVectorEngineNames().join(', ')}`;
+  if (isKnownVectorEngine(adapter)) return undefined;
+  const lower = typeof adapter === 'string' ? adapter.toLowerCase() : '';
+  if (lower && Object.hasOwn(MOVED_VECTOR_ENGINES, lower)) return unknownVectorEngineMessage(lower, knownVectorEngineNames()); // qdrant, chroma, ...: the plugin to install
+  return `unknown adapter ${JSON.stringify(adapter)}; use one of: ${knownVectorEngineNames().join(', ')}`;
 }
 
 /**

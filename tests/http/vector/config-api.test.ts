@@ -11,6 +11,8 @@ process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = '1500';
 
 const vectorConfig = await import('@/vector/config.ts');
+const { registerVectorEngine, unregisterVectorEngine } = await import('@/vector/engine-registry.ts');
+registerVectorEngine({ name: 'qdrant', plugin: 'arra-vector-qdrant', create: () => ({ name: 'qdrant', connect: async () => { throw new Error('no qdrant in this test'); }, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} }) as never }); // what the plugin's `vectorEngines` does once installed (#3143)
 const { vectorConfigRoutes } = await import('./_clusters.ts');
 const vectorConfigApiRoutes = vectorConfigRoutes();
 
@@ -39,6 +41,7 @@ async function call(path: string, init: RequestInit = {}) {
 }
 
 afterAll(() => {
+  unregisterVectorEngine('qdrant');
   if (savedDataDir === undefined) delete process.env.ORACLE_DATA_DIR;
   else process.env.ORACLE_DATA_DIR = savedDataDir;
   if (savedHealthTimeout === undefined) delete process.env.ORACLE_VECTOR_HEALTH_TIMEOUT;

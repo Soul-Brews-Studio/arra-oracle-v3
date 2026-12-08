@@ -99,12 +99,12 @@ test('arra vector-config set <collection> adapter e-live: accepted while registe
   expect(adapterOf()).toBe('lancedb');
 });
 
-test('the indexer config route lists registered engines beside the five it always listed', async () => {
+test('the indexer config route lists registered engines beside the two built-ins it always lists (qdrant, chroma, cloudflare-vectorize and turbovec come with their plugins)', async () => {
   const route = (await import('@/routes/indexer/config.ts')).default;
   const { Elysia } = await import('elysia');
   const app = new Elysia().use(route);
   const adapters = async () => ((await (await app.handle(new Request('http://local/api/indexer/config'))).json()) as { adapters: string[] }).adapters;
-  expect(await adapters()).toEqual(['lancedb', 'sqlite-vec', 'chroma', 'qdrant', 'cloudflare-vectorize']);
+  expect(await adapters()).toEqual(['lancedb', 'sqlite-vec']);
   live();
-  expect(await adapters()).toEqual(['lancedb', 'sqlite-vec', 'chroma', 'qdrant', 'cloudflare-vectorize', 'e-live']);
+  expect(await adapters()).toEqual(['lancedb', 'sqlite-vec', 'e-live']);
 });

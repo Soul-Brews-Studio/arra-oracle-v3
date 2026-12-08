@@ -37,6 +37,6 @@ describe('ORACLE_VECTOR_DB at startup', () => {
   test('a plugin engine name passes before plugins load; a malformed name is refused with the built-ins listed', () => {
     expect(env('my-engine')).not.toThrow();
     expect(env('turbovec')).not.toThrow();
-    expect(env('Bad Name!')).toThrow(/ORACLE_VECTOR_DB must be one of .*turbovec, chroma, or the name of a plugin's vector engine/);
+    expect(env('Bad Name!')).toThrow(/ORACLE_VECTOR_DB must be one of sqlite-vec, lancedb, proxy, or the name of a plugin's vector engine/);
   });
 });

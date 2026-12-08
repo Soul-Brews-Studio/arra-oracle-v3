@@ -209,8 +209,8 @@ Set `TUNNEL_URL` and `FEDERATION_TOKEN` for federation. See
 | `ARRA_API_TOKEN` | HTTP/Workers | Bearer token for protected API calls. |
 | `ORACLE_TENANT_TOKENS` | HTTP | Tenant token map for shared deployments. |
 | `VECTOR_URL` | HTTP | Remote vector server/proxy base URL. |
-| `ORACLE_VECTOR_DB` | vector | Select vector adapter such as `lancedb`, `qdrant`, `proxy`. |
-| `QDRANT_URL` / `QDRANT_API_KEY` | vector | Qdrant backend config. |
+| `ORACLE_VECTOR_DB` | vector | Select vector adapter: `lancedb`, `sqlite-vec`, `proxy`, or the name of an installed engine plugin (`qdrant`, `chroma`, `cloudflare-vectorize`, `turbovec`). |
+| `QDRANT_URL` / `QDRANT_API_KEY` | vector | Read by the `arra-vector-qdrant` plugin's own server (its env or plugin `config`), never sent by core. |
 | `ORACLE_EMBEDDER` | embeddings | `none`, `ollama`, `openai`, `gemini`, `cloudflare-ai`, etc. |
 | `ORACLE_EMBEDDING_MODEL` | embeddings | Active embedding model, default commonly `bge-m3`. |
 | `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_BASE_URL` | embeddings | Provider credentials/endpoints. |

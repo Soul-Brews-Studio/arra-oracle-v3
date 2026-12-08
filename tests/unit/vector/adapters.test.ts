@@ -3,16 +3,14 @@
  *
  * Tests all available adapters against the VectorStoreAdapter interface.
  * Requires: Ollama running with nomic-embed-text for sqlite-vec tests.
- * ChromaDB adapter tested if chroma-mcp available.
+ * (qdrant, chroma, cloudflare-vectorize and turbovec moved to plugins: #3143.)
  */
 
 import { describe, test, expect, afterAll } from 'bun:test';
 import { createVectorStore, createVectorStoreForModel } from '@/vector/factory.ts';
 import { createEmbeddingProvider, OllamaEmbeddings } from '@/vector/embeddings.ts';
 import { SqliteVecAdapter } from '@/vector/adapters/sqlite-vec.ts';
-import { ChromaMcpAdapter } from '@/vector/adapters/chroma-mcp.ts';
 import { LanceDBAdapter } from '@/vector/adapters/lancedb.ts';
-import { QdrantAdapter, qdrantPointId } from '@/vector/adapters/qdrant.ts';
 import type { VectorStoreAdapter, VectorDocument } from '@/vector/types.ts';
 import { Database } from 'bun:sqlite';
 import path from 'path';
@@ -163,50 +161,14 @@ describe('createVectorStore factory', () => {
 
   test('creates model store from per-collection adapter config', () => {
     const store = createVectorStoreForModel({
-      collection: 'oracle_test_qdrant',
+      collection: 'oracle_test_sqlite_vec',
       model: 'bge-m3',
-      adapter: 'qdrant',
+      adapter: 'sqlite-vec',
+      dataPath: path.join(os.tmpdir(), `oracle-test-model-store-${Date.now()}.db`),
     });
 
-    expect(store.name).toBe('qdrant');
-    expect(store).toBeInstanceOf(QdrantAdapter);
-  });
-});
-
-describe('QdrantAdapter parity helpers', () => {
-  test('qdrantPointId is a stable UUID, not a 32-bit integer hash', () => {
-    const id = qdrantPointId('learning_2026-06-06_qdrant-parity');
-
-    expect(id).toBe(qdrantPointId('learning_2026-06-06_qdrant-parity'));
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-    expect(Number.isInteger(Number(id))).toBe(false);
-  });
-
-  test('addDocuments honors doc.vector and embeds only missing vectors', async () => {
-    const embedCalls: string[][] = [];
-    const embedder = {
-      name: 'fake',
-      dimensions: 3,
-      embed: async (texts: string[]) => {
-        embedCalls.push(texts);
-        return texts.map((_, i) => [9 + i, 8 + i, 7 + i]);
-      },
-    };
-    const upserts: any[] = [];
-    const adapter = new QdrantAdapter('oracle_test_qdrant_parity', embedder);
-    (adapter as any).client = {
-      upsert: async (_collection: string, payload: any) => upserts.push(payload),
-    };
-
-    await adapter.addDocuments([
-      { id: 'with-vector', document: 'already embedded', metadata: { type: 'learning' }, vector: [1, 2, 3] },
-      { id: 'without-vector', document: 'needs embedding', metadata: { type: 'learning' } },
-    ]);
-
-    expect(embedCalls).toEqual([['needs embedding']]);
-    expect(upserts[0].points[0].vector).toEqual([1, 2, 3]);
-    expect(upserts[0].points[1].vector).toEqual([9, 8, 7]);
-    expect(upserts[0].points[0].id).toBe(qdrantPointId('with-vector'));
+    expect(store.name).toBe('sqlite-vec');
+    expect(store).toBeInstanceOf(SqliteVecAdapter);
   });
 });
 
@@ -343,70 +305,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
 });
 
 // ============================================================================
-// ChromaMcpAdapter
-// ============================================================================
-// Spawns a `uvx chroma-mcp` stdio subprocess. The subprocess cold-start
-// (uv fetching/resolving the Python env) can take several seconds under
-// full-suite concurrency, so each test here needs a timeout well above
-// bun's 5s default. Tests auto-skip if uvx/chroma-mcp is unavailable.
-const CHROMA_TEST_TIMEOUT_MS = 30_000;
-
-describe('ChromaMcpAdapter', () => {
-  let store: VectorStoreAdapter;
-  let chromaAvailable = false;
-
-  const setup = async () => {
-    store = createVectorStore({
-      type: 'chroma',
-      collectionName: 'oracle_test_adapter',
-    });
-
-    try {
-      await store.connect();
-      chromaAvailable = true;
-    } catch {
-      chromaAvailable = false;
-    }
-  };
-
-  afterAll(async () => {
-    if (store && chromaAvailable) {
-      try { await store.deleteCollection(); } catch {}
-      await store.close();
-    }
-  });
-
-  test('connect + ensureCollection', async () => {
-    await setup();
-    if (!chromaAvailable) { console.log('  [SKIP] ChromaDB not available'); return; }
-
-    await store.ensureCollection();
-    const info = await store.getCollectionInfo();
-    expect(info.name).toBe('oracle_test_adapter');
-  }, CHROMA_TEST_TIMEOUT_MS);
-
-  test('addDocuments + query', async () => {
-    if (!chromaAvailable) { console.log('  [SKIP] ChromaDB not available'); return; }
-
-    await store.addDocuments(TEST_DOCS);
-    const stats = await store.getStats();
-    expect(stats.count).toBe(5);
-
-    const result = await store.query('git history', 3);
-    expect(result.ids.length).toBeGreaterThan(0);
-    expect(result.documents.length).toBe(result.ids.length);
-  }, CHROMA_TEST_TIMEOUT_MS);
-
-  test.skip('queryById (pre-existing safeJsonParse single-quote bug)', async () => {
-    if (!chromaAvailable) { console.log('  [SKIP] ChromaDB not available'); return; }
-
-    const result = await store.queryById('test_1', 2);
-    expect(result.ids.length).toBeGreaterThan(0);
-    expect(result.ids).not.toContain('test_1');
-  }, CHROMA_TEST_TIMEOUT_MS);
-});
-
-// ============================================================================
 // Adapter Interface Compliance: LanceDB + Ollama
 // ============================================================================
 
@@ -503,109 +401,6 @@ describe('LanceDBAdapter + Ollama', () => {
 
   test('deleteCollection + getStats returns 0', async () => {
     if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
-    await store.deleteCollection();
-    await store.ensureCollection();
-    const stats = await store.getStats();
-    expect(stats.count).toBe(0);
-  });
-});
-
-// ============================================================================
-// Adapter Interface Compliance: Qdrant + Ollama
-// ============================================================================
-
-async function isQdrantAvailable(): Promise<boolean> {
-  try {
-    const res = await fetch('http://localhost:6333/collections');
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-describe('QdrantAdapter + Ollama', () => {
-  let store: VectorStoreAdapter;
-  let available = false;
-
-  const setup = async () => {
-    const [ollama, qdrant] = await Promise.all([isOllamaAvailable(), isQdrantAvailable()]);
-    available = ollama && qdrant;
-    if (!available) return;
-
-    store = createVectorStore({
-      type: 'qdrant',
-      collectionName: 'oracle_test_qdrant',
-      embeddingProvider: 'ollama',
-    });
-  };
-
-  afterAll(async () => {
-    if (store && available) {
-      try { await store.deleteCollection(); } catch {}
-      await store.close();
-    }
-  });
-
-  test('connect + ensureCollection', async () => {
-    await setup();
-    if (!available) { console.log('  [SKIP] Ollama or Qdrant not available'); return; }
-
-    await store.connect();
-    await store.ensureCollection();
-
-    const info = await store.getCollectionInfo();
-    expect(info.name).toBe('oracle_test_qdrant');
-  });
-
-  test('addDocuments', async () => {
-    if (!available) { console.log('  [SKIP] Ollama or Qdrant not available'); return; }
-
-    await store.addDocuments(TEST_DOCS);
-
-    // Qdrant is eventually consistent — wait briefly
-    await new Promise(r => setTimeout(r, 500));
-
-    const stats = await store.getStats();
-    expect(stats.count).toBe(5);
-  });
-
-  test('query: semantic search', async () => {
-    if (!available) { console.log('  [SKIP] Ollama or Qdrant not available'); return; }
-
-    const result = await store.query('git history preservation', 3);
-
-    expect(result.ids.length).toBeGreaterThan(0);
-    expect(result.ids.length).toBeLessThanOrEqual(3);
-    expect(result.documents.length).toBe(result.ids.length);
-    expect(result.distances.length).toBe(result.ids.length);
-
-    console.log('  Top result for "git history preservation":', result.ids[0]);
-    expect(result.ids).toContain('test_1');
-  });
-
-  test('query: with where filter', async () => {
-    if (!available) { console.log('  [SKIP] Ollama or Qdrant not available'); return; }
-
-    const result = await store.query('search technology', 5, { type: 'learning' });
-
-    for (const meta of result.metadatas) {
-      expect(meta.type).toBe('learning');
-    }
-  });
-
-  test('queryById: nearest neighbors', async () => {
-    if (!available) { console.log('  [SKIP] Ollama or Qdrant not available'); return; }
-
-    const result = await store.queryById('test_1', 3);
-
-    expect(result.ids.length).toBeGreaterThan(0);
-    expect(result.ids.length).toBeLessThanOrEqual(3);
-    expect(result.ids).not.toContain('test_1');
-  });
-
-  test('deleteCollection + recreate', async () => {
-    if (!available) { console.log('  [SKIP] Ollama or Qdrant not available'); return; }
 
     await store.deleteCollection();
     await store.ensureCollection();
