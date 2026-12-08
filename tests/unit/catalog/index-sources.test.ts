@@ -19,14 +19,14 @@ const write = (content: string) => writeFileSync(join(dir, 'plugin-indexes.json'
 test('a file that is not JSON is ignored with a warning; the default answers', () => {
   write('{ nope');
   const { sources, warnings } = pluginIndexSources();
-  expect(sources).toEqual([{ name: 'default', url: DEFAULT_PLUGIN_INDEX }]);
+  expect(sources).toEqual([{ name: 'default', url: DEFAULT_PLUGIN_INDEX, origin: 'default' }]);
   expect(warnings[0]).toContain('plugin-indexes.json ignored');
 });
 
 test('an entry with no url is skipped with a warning; the others stay', () => {
   write(JSON.stringify({ indexes: [{ name: 'x' }, { name: 'ok', url: 'https://a.example/i.json' }], includeDefault: false }));
   const { sources, warnings } = pluginIndexSources();
-  expect(sources).toEqual([{ name: 'ok', url: 'https://a.example/i.json' }]);
+  expect(sources).toEqual([{ name: 'ok', url: 'https://a.example/i.json', origin: 'file' }]);
   expect(warnings).toEqual(['plugin-indexes.json: entry 1 has no url; skipped']);
 });
 

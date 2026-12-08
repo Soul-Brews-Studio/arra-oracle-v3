@@ -11,6 +11,10 @@ import { forgetIndexMemo, indexCachePath } from '@/catalog/available.ts';
 import { setDefaultIndexUrl } from '@/catalog/index-sources.ts';
 import { configureInstalledPlugins } from '@/catalog/installed.ts';
 import availableList from '@/routes/plugins/available-list.ts';
+import indexesAdd from '@/routes/plugins/indexes-add.ts';
+import indexesDefault from '@/routes/plugins/indexes-default.ts';
+import indexesList from '@/routes/plugins/indexes-list.ts';
+import indexesRemove from '@/routes/plugins/indexes-remove.ts';
 
 export const plug = (name: string, repo = `acme/${name}`) => ({ name, repo, provides: ['mcp'], description: `${name} plugin` });
 export const indexOf = (...plugins: Array<ReturnType<typeof plug>>) => ({ version: 1, plugins });
@@ -30,7 +34,7 @@ export function multiIndexEnv() {
   configureInstalledPlugins([]);
   forgetIndexMemo();
   const stops: Array<() => void> = [];
-  const app = new Elysia().use(availableList);
+  const app = new Elysia().use(availableList).use(indexesList).use(indexesAdd).use(indexesRemove).use(indexesDefault);
   return {
     dataDir,
     serve(initial: unknown, handler?: (req: Request) => Response | Promise<Response>): FakeServer {
@@ -55,10 +59,14 @@ export function multiIndexEnv() {
     writeIndexes(config: unknown) { writeFileSync(join(dataDir, 'plugin-indexes.json'), JSON.stringify(config)); },
     /** Between tests: no disk copy, no failure memo. */
     fresh() { forgetIndexMemo(); if (existsSync(indexCachePath())) rmSync(indexCachePath()); },
-    async get(path = '/api/plugins/available') {
-      const res = await app.handle(new Request(`http://arra.local${path}`));
+    async call(method: string, path: string, body?: unknown) {
+      const res = await app.handle(new Request(`http://arra.local${path}`, {
+        method,
+        ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      }));
       return { status: res.status, json: await res.json() as any };
     },
+    get(path = '/api/plugins/available') { return this.call('GET', path); },
     restore() {
       stops.forEach((stop) => stop());
       setDefaultIndexUrl(null);

@@ -20,8 +20,11 @@ export const DEFAULT_PLUGIN_INDEX = 'https://raw.githubusercontent.com/Soul-Brew
 export const DEFAULT_INDEX_NAME = 'default';
 export const INDEXES_FILE = 'plugin-indexes.json';
 
-export interface IndexSource { name: string; url: string; tokenEnv?: string }
-const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+/** `origin`: where the source came from (the env list, plugin-indexes.json, or the built-in default). */
+export interface IndexSource { name: string; url: string; origin: 'env' | 'file' | 'default'; tokenEnv?: string }
+export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+/** The env list wins over the file: true when ORACLE_PLUGIN_INDEX names at least one URL. */
+export const envListSet = (): boolean => (process.env.ORACLE_PLUGIN_INDEX ?? '').split(/[\s,]+/).some(Boolean);
 
 let defaultOverride: string | null = null;
 /** Tests only: point the public default index at a stand-in server. `null` puts the real one back. */
@@ -66,29 +69,29 @@ export function pluginIndexSources(): { sources: IndexSource[]; warnings: string
   const sources: IndexSource[] = [];
   const names = new Set<string>();
   const urls = new Set<string>();
-  const add = (url: string, name?: string, tokenEnv?: string): void => {
+  const add = (origin: IndexSource['origin'], url: string, name?: string, tokenEnv?: string): void => {
     if (urls.has(url)) return;
     urls.add(url);
     const base = name || hostOf(url);
     let unique = base;
     for (let n = 2; names.has(unique); n++) unique = `${base}-${n}`;
     names.add(unique);
-    sources.push({ name: unique, url, ...(tokenEnv ? { tokenEnv } : {}) });
+    sources.push({ name: unique, url, origin, ...(tokenEnv ? { tokenEnv } : {}) });
   };
 
   const fromEnv = (process.env.ORACLE_PLUGIN_INDEX ?? '').split(/[\s,]+/).filter(Boolean);
-  if (fromEnv.length) { fromEnv.forEach((url) => add(url)); return { sources, warnings }; }
+  if (fromEnv.length) { fromEnv.forEach((url) => add('env', url)); return { sources, warnings }; }
 
   const file = readIndexesFile(warnings);
-  if (!file) { add(defaultIndexUrl(), DEFAULT_INDEX_NAME); return { sources, warnings }; }
+  if (!file) { add('default', defaultIndexUrl(), DEFAULT_INDEX_NAME); return { sources, warnings }; }
   file.indexes.forEach((item, i) => {
     const url = isRecord(item) ? text(item.url, 2000) : '';
     if (!url) { warnings.push(`${INDEXES_FILE}: entry ${i + 1} has no url; skipped`); return; }
     const tokenEnv = isRecord(item) ? text(item.tokenEnv, 200) : '';
     // A bad tokenEnv is dropped without being echoed: someone may have pasted the token itself there.
     if (tokenEnv && !ENV_NAME.test(tokenEnv)) warnings.push(`${INDEXES_FILE}: entry ${i + 1} has a tokenEnv that is not a variable name; fetched without a token`);
-    add(url, isRecord(item) ? text(item.name, 64) : undefined, ENV_NAME.test(tokenEnv) ? tokenEnv : undefined);
+    add('file', url, isRecord(item) ? text(item.name, 64) : undefined, ENV_NAME.test(tokenEnv) ? tokenEnv : undefined);
   });
-  if (file.includeDefault) add(defaultIndexUrl(), DEFAULT_INDEX_NAME);
+  if (file.includeDefault) add('default', defaultIndexUrl(), DEFAULT_INDEX_NAME);
   return { sources, warnings };
 }

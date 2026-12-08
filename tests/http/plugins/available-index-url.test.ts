@@ -10,7 +10,7 @@ test('the default names the arra-plugins repo; the env var wins', () => {
   expect(DEFAULT_PLUGIN_INDEX).toStartWith('https://raw.githubusercontent.com/Soul-Brews-Studio/arra-plugins/');
   expect(pluginIndexSources().sources.map((s) => s.url)).toEqual([index.url]);
   delete process.env.ORACLE_PLUGIN_INDEX;
-  expect(pluginIndexSources().sources).toEqual([{ name: 'default', url: DEFAULT_PLUGIN_INDEX }]);
+  expect(pluginIndexSources().sources).toEqual([{ name: 'default', url: DEFAULT_PLUGIN_INDEX, origin: 'default' }]);
   process.env.ORACLE_PLUGIN_INDEX = index.url;
 });
 

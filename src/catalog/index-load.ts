@@ -9,6 +9,7 @@ const RETRY_AFTER_FAIL_MS = 60 * 1000;
 
 export interface IndexResult {
   name: string;
+  origin: IndexSource['origin'];
   /** The source has a tokenEnv: it is a private index. */
   private: boolean;
   entries: IndexEntry[];
@@ -31,18 +32,18 @@ async function load(source: IndexSource, token: string | undefined, now: number)
   const cached = readCache(url);
   const when = (at: number) => new Date(at).toISOString();
   if (cached && now - cached.fetchedAt >= 0 && now - cached.fetchedAt < INDEX_TTL_MS) {
-    return { name, private: isPrivate, entries: cached.entries, warnings: [], url: shown, from: 'cache', fetchedAt: when(cached.fetchedAt) };
+    return { name, origin: source.origin, private: isPrivate, entries: cached.entries, warnings: [], url: shown, from: 'cache', fetchedAt: when(cached.fetchedAt) };
   }
   const fallback = (why: string): IndexResult => cached
-    ? { name, private: isPrivate, entries: cached.entries, warnings: [`plugin index not refreshed (${why}); showing the copy from ${when(cached.fetchedAt)}`], url: shown, from: 'stale', fetchedAt: when(cached.fetchedAt) }
-    : { name, private: isPrivate, entries: [], warnings: [`plugin index unavailable (${why}): ${shown}`], url: shown, from: 'none' };
+    ? { name, origin: source.origin, private: isPrivate, entries: cached.entries, warnings: [`plugin index not refreshed (${why}); showing the copy from ${when(cached.fetchedAt)}`], url: shown, from: 'stale', fetchedAt: when(cached.fetchedAt) }
+    : { name, origin: source.origin, private: isPrivate, entries: [], warnings: [`plugin index unavailable (${why}): ${shown}`], url: shown, from: 'none' };
   const lastFail = failedAt.get(url);
   if (lastFail !== undefined && now - lastFail < RETRY_AFTER_FAIL_MS) return fallback('the last fetch just failed');
   try {
     const { entries, skipped } = await fetchIndex(url, token);
     failedAt.delete(url);
     writeCache(url, { fetchedAt: now, entries });
-    return { name, private: isPrivate, entries, warnings: skipped ? [`plugin index: ${skipped} invalid entr${skipped === 1 ? 'y' : 'ies'} skipped`] : [], url: shown, from: 'network', fetchedAt: when(now) };
+    return { name, origin: source.origin, private: isPrivate, entries, warnings: skipped ? [`plugin index: ${skipped} invalid entr${skipped === 1 ? 'y' : 'ies'} skipped`] : [], url: shown, from: 'network', fetchedAt: when(now) };
   } catch (error) {
     failedAt.set(url, now);
     return fallback(mask(mask(error instanceof Error ? error.message : String(error), token).split(url).join(shown), token));
@@ -64,7 +65,7 @@ export async function loadIndex(source: IndexSource, options: { now?: number } =
   const running = inflight.get(source.url);
   if (running) return running.then(withWarning);
   const job = load(source, token, now)
-    .catch((error): IndexResult => ({ name: source.name, private: !!source.tokenEnv, entries: [], warnings: [mask(`plugin index failed: ${String(error)}`, token)], url: redactUrl(source.url), from: 'none' }))
+    .catch((error): IndexResult => ({ name: source.name, origin: source.origin, private: !!source.tokenEnv, entries: [], warnings: [mask(`plugin index failed: ${String(error)}`, token)], url: redactUrl(source.url), from: 'none' }))
     .finally(() => { inflight.delete(source.url); });
   inflight.set(source.url, job);
   return job.then(withWarning);
