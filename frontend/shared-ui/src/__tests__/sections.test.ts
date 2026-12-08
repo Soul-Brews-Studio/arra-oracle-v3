@@ -20,7 +20,7 @@ describe('seven-section navigation', () => {
       '/ask': 'search', '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory',
       '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
-      '/forum': 'workspace', '/forum/thread/1': 'workspace', '/fleet-log': 'workspace',
+      '/forum': 'workspace', '/forum/thread/1': 'workspace',
       '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',

@@ -46,7 +46,6 @@ export const DEFAULT_SECTIONS: Section[] = [
   ] },
   { key: 'workspace', label: 'Workspace', tabs: [
     { label: 'Forum', path: '/forum' },
-    { label: 'Fleet log', path: '/fleet-log' },
   ] },
   { key: 'history', label: 'History', tabs: [
     { label: 'Traces', path: '/traces' },

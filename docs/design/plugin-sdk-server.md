@@ -20,7 +20,8 @@ that imports core directly still can.
 | `host.log` | `info/warn/error(msg, fields)` to stderr, tagged `[plugin:<name>] [<X-Request-Id>]` | `middleware/correlation.ts` |
 | `host.db` | `all`, `get`, `run`, `transaction(fn)` on core's connection. Read-only unless `write: ["db"]`: reads run with `PRAGMA query_only`, so SQLite refuses a smuggled write. `transaction` is synchronous | `db/index.ts` |
 | `host.tenant` | `id()` (`default` when there is none, for writes), `current()` (`undefined` when there is none: reads are then not narrowed), `where(alias)` = `{ clause, params }`, `dataPath(p)`; over MCP it is the caller's tenant (the server strips the `tenant` argument and runs the tool inside that tenant) | `middleware/tenant.ts` |
-| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws | `tools/*` |
+| `host.auth` | `isAuthenticated(request)`: core's own session check (`routes/auth/session.ts`): true when auth is off, the caller is local with the local bypass on, or the request carries a valid `oracle_session` cookie of the active tenant. For a plugin route core used to guard with the session (feed, settings, vault) | `routes/auth/session.ts` |
+| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws. `index(file, { repoRoot? })` (#3145) is not a tool: it stores the documents of one ψ/learn Markdown file and queues their vector jobs (core's tables, which `host.db` will not let a plugin write); answers `{ ids, jobs, errors }`, refuses a file outside ψ/learn | `tools/*` |
 | `host.documents.bumpUsage` | `bumpUsage(ids)`: one use each (`usage_count`, `last_accessed_at`) as a search that returned them adds, for the active tenant's existing documents; returns how many | `server/logging.ts` `bumpDocumentUsage` |
 | `host.vector` | `models()` (collection, model, adapter: never an endpoint or key), `search(query, { model?, limit?, where? })`, `embed(texts, { model?, type? })`, `connect(model?)` = a store with `query`, and `addDocuments`/`deleteDocuments` only with `write: ["vector"]`. An unknown `model` is an error, omitted means `bge-m3` else the first | `vector/factory.ts` |
 | `host.entities` | `signals(ids, query, { tenant? })` = `Map` id to `{ score, matches }` over `oracle_entity_links` with the query's acronyms expanded (the fanout's call); `boost(hits, query)` = the `GET /api/vector/search` boost. The table stays core's | `search/entity-ranking.ts`, `routes/vector/entity-boost.ts` |
@@ -39,9 +40,9 @@ that imports core directly still can.
 ```
 
 `sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
-`settings`, `menu`, `plugins`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` (all of them) or one of
-`documents.search|get|list|learn|supersede|bumpUsage`. `write` may name `db`, `menu` and `vector`: the members that read and
-write say so twice; a member that only writes (`audit`, `indexing`, `documents.learn|supersede|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
+`settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` (all seven) or one of
+`documents.search|get|list|learn|supersede|index|bumpUsage`. `write` may name `db`, `menu` and `vector`: the members that read and
+write say so twice; a member that only writes (`audit`, `indexing`, `documents.learn|supersede|index|bumpUsage`) is its own `needs`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
 (`plugin "x" needs host.teleport, which SDK 0.3.0 does not have`) and none of its surfaces mount. Capability names are
 public surface: renaming one is a minor bump.
 

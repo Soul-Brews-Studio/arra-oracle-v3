@@ -14,7 +14,7 @@ import { createHostEvents } from './events.ts';
 import { createHostIndexing } from './indexing.ts';
 import { createHostLlm } from './llm.ts';
 import { createHostVector } from './vector.ts';
-import { createHostConfig, createHostLog, createHostMenu, createHostPlugin, createHostSettings, createHostTenant, type LogSink } from './members.ts';
+import { createHostAuth, createHostConfig, createHostLog, createHostMenu, createHostPlugin, createHostSettings, createHostTenant, type LogSink } from './members.ts';
 import { SDK_FEATURES, SDK_VERSION } from './version.ts';
 import type { PluginHost, PluginHostManifest } from './types.ts';
 
@@ -42,6 +42,7 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
   };
   if (wants('db')) host.db = createHostDb(plugin.name, writes.has('db'));
   if (wants('tenant')) host.tenant = createHostTenant();
+  if (wants('auth')) host.auth = createHostAuth();
   if (wants('vector')) host.vector = createHostVector(plugin.name, writes.has('vector'));
   if (wants('entities')) host.entities = createHostEntities();
   if (wants('audit')) host.audit = createHostAudit(plugin.name);
@@ -52,7 +53,7 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
   if (wants('menu')) host.menu = createHostMenu(plugin.name, writes.has('menu'));
   const all = wants('documents');
   const doc = (call: string) => all || wants(`documents.${call}`);
-  const allowed = { search: doc('search'), get: doc('get'), list: doc('list'), learn: doc('learn'), supersede: doc('supersede'), bumpUsage: doc('bumpUsage') };
+  const allowed = { search: doc('search'), get: doc('get'), list: doc('list'), learn: doc('learn'), supersede: doc('supersede'), index: doc('index'), bumpUsage: doc('bumpUsage') };
   if (Object.values(allowed).some(Boolean)) host.documents = createHostDocuments(allowed);
   if (wants('plugins')) {
     const depends = new Set(plugin.depends ?? []);

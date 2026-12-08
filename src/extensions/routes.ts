@@ -8,7 +8,6 @@ import conceptsRoutes from './concepts/routes.ts';
 import dashboardRoutes from './dashboard/routes.ts';
 import exportRoutes from './export/routes.ts';
 import feedRoutes from './feed/routes.ts';
-import fleetLogRoutes from './fleet-log/routes.ts';
 import forumRoutes from './forum/routes.ts';
 import indexerRoutes from './indexer/routes.ts';
 import knowledgeRoutes from './knowledge/routes.ts';
@@ -22,7 +21,6 @@ import tracesRoutes from './traces/routes.ts';
 import vaultRoutes from './vault/routes.ts';
 import vectorRoutes from './vector/routes.ts';
 import verifyRoutes from './verify/routes.ts';
-import watcherRoutes from './watcher/routes.ts';
 
 export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'ask': askRoutes,
@@ -30,7 +28,6 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'dashboard': dashboardRoutes,
   'export': exportRoutes,
   'feed': feedRoutes,
-  'fleet-log': fleetLogRoutes,
   'forum': forumRoutes,
   'indexer': indexerRoutes,
   'knowledge': knowledgeRoutes,
@@ -44,5 +41,4 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'vault': vaultRoutes,
   'vector': vectorRoutes,
   'verify': verifyRoutes,
-  'watcher': watcherRoutes,
 };

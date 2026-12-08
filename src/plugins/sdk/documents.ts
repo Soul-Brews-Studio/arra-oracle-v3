@@ -12,7 +12,7 @@ import { announceCoreEvent } from './events.ts';
 import type { HostDocuments } from './types.ts';
 import type { ToolContext, ToolResponse } from '@/tools/types.ts';
 
-export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean; bumpUsage?: boolean };
+export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean; index: boolean; bumpUsage?: boolean };
 
 let contextOverride: (() => Promise<ToolContext>) | null = null;
 /** Tests: hand the tools a context of their own (a store of their own). */
@@ -66,6 +66,7 @@ export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
       unwrapTool(await (await import('@/tools/supersede.ts')).handleSupersede(await toolContext(), { oldId: id, newId: by, reason }));
   }
   if (allowed.bumpUsage) documents.bumpUsage = bumpUsage;
+  if (allowed.index) documents.index = async (file, opts) => (await import('./documents-index.ts')).indexLearnFile(file, opts);
   return documents;
 }
 

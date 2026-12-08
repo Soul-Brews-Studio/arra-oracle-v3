@@ -3,15 +3,15 @@
 // Copy this file into a plugin repo; never import `@/...`.
 
 export declare const SDK_VERSION: '0.3.0';
-export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.bumpUsage';
+export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage';
 export type HostWrite = 'db' | 'menu' | 'vector';
-export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.bumpUsage' | 'timeoutMs' | 'abortSignal' | 'vectorEngines'>;
+export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage' | 'timeoutMs' | 'abortSignal' | 'vectorEngines'>;
 
 export type HostJson = null | boolean | number | string | HostJson[] | { [key: string]: HostJson };
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|bumpUsage`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set), `vector` (addDocuments, deleteDocuments). */
   write?: string[];
@@ -41,7 +41,16 @@ export interface HostTenant {
   dataPath(path: string): string;
 }
 
-/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede. */
+/** What `documents.index` did: the stored document ids, the vector jobs queued, and what failed without stopping it. */
+export interface HostIndexResult { ids: string[]; jobs: number; errors: string[] }
+
+/** Who may use the server: the same session check core's settings and vault routes make. */
+export interface HostAuth {
+  /** true when auth is off, the caller is on a local network with the local bypass on, or the request carries a valid `oracle_session` cookie */
+  isAuthenticated(request: Request): boolean;
+}
+
+/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer. */
 export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
@@ -50,6 +59,8 @@ export interface HostDocuments {
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
   /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
   bumpUsage?(ids: string[]): Promise<number>;
+  /** Store the documents of one ψ/learn Markdown file (under `repoRoot`, default core's) and queue their vector jobs; a file outside ψ/learn is refused. */
+  index?(file: string, opts?: { repoRoot?: string }): Promise<HostIndexResult>;
 }
 
 export interface HostVectorModel { collection: string; model: string; adapter?: string }
@@ -118,6 +129,7 @@ export interface PluginHost {
   log: HostLog;
   db?: HostDb;
   tenant?: HostTenant;
+  auth?: HostAuth;
   documents?: HostDocuments;
   vector?: HostVector;
   entities?: HostEntities;

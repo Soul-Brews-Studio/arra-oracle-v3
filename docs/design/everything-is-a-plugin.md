@@ -37,8 +37,8 @@ database, auth, tenants, the plugin loader, the menu builder, settings and the M
 | Tier (existing enum) | Meaning | Examples |
 | --- | --- | --- |
 | `core` | ships with arra, cannot be removed, some can be turned off | viz-data, map, planets, map3d, graph3d, search, knowledge, dashboard, admin |
-| `standard` | ships with arra, on by default, can be turned off | forum, fleet-log, sessions, pulse, hub, canvas, feed, schedule, ask, memory-tiers, oracle-dig |
-| `extra` | installed with `maw plugin install owner/repo` | arra, solar, proxmox, relic, herdr, atlas, and the other CLI plugins |
+| `standard` | ships with arra, on by default, can be turned off | forum, sessions, pulse, hub, canvas, feed, schedule, ask, memory-tiers, oracle-dig |
+| `extra` | installed with `maw plugin install owner/repo` | fleet-log (moved out of core, #3147), arra, solar, proxmox, relic, herdr, atlas, and the other CLI plugins |
 
 ### Manifest additions
 

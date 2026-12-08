@@ -51,7 +51,6 @@ const cases: ClusterCase[] = [
   { cluster: 'export', happy: { path: api('/export/collections'), keys: ['collections', 'formats'] }, error: { path: api('/export/progress'), status: 400 }, errorMessage: /jobId/ },
   { cluster: 'memory', happy: { path: api('/memory/recall'), keys: ['query', 'items'] }, error: { path: api('/memory/search'), status: 400 }, errorMessage: /Missing query/ },
   { cluster: 'tenants', happy: { path: api('/tenants'), keys: ['tenants', 'count'] }, error: { path: api('/tenants'), init: jsonInit('POST', { id: 'bad space' }), status: 400 }, errorMessage: /Invalid tenant id/ },
-  { cluster: 'watcher', happy: { path: api('/watcher/status'), keys: ['running', 'watchedDirs'] }, error: { path: api('/watcher/nope'), status: 404 } },
   { cluster: 'indexer', happy: { path: api('/indexer/config'), keys: ['adapters', 'models'] }, error: { path: api('/indexer/missing'), status: 404 } },
   { cluster: 'mcp', happy: { path: api('/mcp/tools'), keys: ['tools', 'total'] }, error: { path: api('/mcp/missing'), status: 404 } },
   { cluster: 'menu', happy: { path: api('/menu'), keys: ['items'] }, error: { path: api('/menu/items/not-number'), init: jsonInit('PATCH', {}), status: 400 }, errorMessage: /invalid id/ },

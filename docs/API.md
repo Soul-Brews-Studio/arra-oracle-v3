@@ -42,7 +42,7 @@ Base `createApp()` with no dynamic plugins/gateway config exposes the route inve
 | Menu/plugins | `GET/POST/PUT/PATCH/DELETE /api/menu*`; `GET/PATCH/POST /api/plugins*`; (`/api/canvas/*` and `/api/plugins/canvas*` are the `canvas` plugin's, [arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) |
 | Files/vault | `GET /api/context`, `/api/file`, `/api/graph`, `/api/logs`, `/api/doc/:id`; `POST /api/doc`, `/api/vault/sync`; `PATCH /api/doc/:id` |
 | Collaboration | `GET/POST /api/feed/`; `GET /api/threads`, `/api/thread/:id`; `POST /api/thread`; `PATCH /api/thread/:id/status`; `GET/POST/DELETE /api/traces*`; `GET/POST/PATCH /api/schedule*`; `GET/POST /api/supersede*` |
-| Admin/ops | `GET/POST /api/tenants*`; `GET/POST /api/watcher/*`; `GET /api/mcp/tools` |
+| Admin/ops | `GET/POST /api/tenants*`; `GET/POST /api/watcher/*` (plugin `arra-watcher`, #3145); `GET /api/mcp/tools` |
 
 ## Request/response examples
 
