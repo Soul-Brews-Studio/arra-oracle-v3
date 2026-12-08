@@ -41,7 +41,8 @@ test('both tools are listed, in the knowledge group, and map to /api/plugins/cat
 
 test('oracle_plugins lists the catalog, one tier, or one plugin with its settings', async () => {
   const all = body(await handlePlugins({}));
-  expect(all.plugins.length).toBeGreaterThan(10);
+  // Features keep moving out of core (#3128), so no count is pinned: the fixture and a kernel built-in are both there.
+  expect(all.plugins.map((p: { name: string }) => p.name)).toEqual(expect.arrayContaining(['dial', 'knowledge']));
   expect(all.outline).toContain('dial [extra] on: a plugin with settings');
   const core = body(await handlePlugins({ tier: 'core' }));
   expect(core.plugins.every((p: { tier: string }) => p.tier === 'core')).toBe(true);
