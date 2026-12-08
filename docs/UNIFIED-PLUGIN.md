@@ -27,6 +27,7 @@ type UnifiedPluginManifest = {
   server?: ServerContribution;
   menu?: MenuContribution[];
   cliSubcommands?: CliSubcommandContribution[];
+  db?: { migrations: string; tables: string[]; adopts?: string[] }; // own tables + migrations, see docs/design/plugin-db.md
 
   // Back-compat aliases consumed by current loaders during migration.
   api?: { path: string; methods?: HttpMethod[] };
