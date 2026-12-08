@@ -54,22 +54,22 @@ describe('buildMenuItems with extras', () => {
   });
 
   test('disable also filters frontend-declared items', () => {
-    const items = buildMenuItems([], { disable: ['/feed'] });
-    expect(items.find((i) => i.path === '/feed')).toBeUndefined();
+    const items = buildMenuItems([], { disable: ['/schedule'] });
+    expect(items.find((i) => i.path === '/schedule')).toBeUndefined();
   });
 
   test('deduplicates gist item against existing frontend entry', () => {
     const dupe: MenuItem = {
-      path: '/feed',
-      label: 'Feed Override',
+      path: '/schedule',
+      label: 'Schedule Override',
       group: 'tools',
       order: 1,
       source: 'page',
     };
     const items = buildMenuItems([], { items: [dupe] });
-    const feeds = items.filter((i) => i.path === '/feed');
-    expect(feeds).toHaveLength(1);
-    expect(feeds[0].label).toBe('Feed');
+    const schedules = items.filter((i) => i.path === '/schedule');
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].label).toBe('Schedule');
   });
 });
 
