@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Elysia } from 'elysia';
 
+import { enablePluginServers } from '@tests/helpers/plugin-servers.ts';
 import { loadUnifiedPlugins, type UnifiedRuntime } from '@/plugins/unified-loader.ts';
 import {
   startUnifiedPluginServers,
@@ -32,6 +33,7 @@ interface FixtureOptions {
 export async function createPluginServerFixture(
   options: FixtureOptions = {},
 ): Promise<PluginServerFixture> {
+  const restoreSwitch = enablePluginServers(); // the test preload switches plugin servers off (#3155); this fixture is about them
   const root = mkdtempSync(join(tmpdir(), 'arra-plugin-server-'));
   const pluginName = `self-server-${randomUUID().slice(0, 8)}`;
   writeServerPlugin(root, pluginName, options);
@@ -48,6 +50,7 @@ export async function createPluginServerFixture(
       await http.stop(true);
       await servers.stop();
       rmSync(root, { recursive: true, force: true });
+      restoreSwitch();
     },
   };
 }

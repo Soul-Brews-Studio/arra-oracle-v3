@@ -66,7 +66,20 @@ loads normalized manifests at boot, then registers whichever surfaces are presen
 - `proxy[]` become best-effort Elysia proxy routes using `targetEnv`.
 - `server` entries are autostarted unless `autostart: false`, get `PORT` /
   `ARRA_PLUGIN_PORT`, must pass `healthPath` (default `/health`), and are proxied
-  behind `/api/plugins/<name>/server/*`.
+  behind `/api/plugins/<name>/server/*`. **`autostart: false` is lazy, not off:** the
+  server stays down at boot and the first request to `/api/plugins/<name>/server/*`
+  (or its `/health`) starts it. A plugin that must never run unasked should not declare `server`.
+  - **The server never outlives arra.** The loader runs every server command behind a small
+    guard process (`src/plugins/server-guard.ts`): when arra ends in any way, `kill -9` included,
+    the guard ends the plugin's whole process group within about a second. Existing plugins need no
+    change. It also gets `ARRA_PARENT_PID` (the arra pid) for plugins that start workers of their own.
+    `ARRA_PLUGIN_GUARD=off` runs the command unwrapped (debugging only).
+  - **`ARRA_PLUGIN_SERVERS=off`** starts no plugin server in that process, at boot or on a first
+    request (the request answers 503). Unset or `on` is the default. The repo's test setup
+    (`tests/preload-plugin-servers.ts`) sets `off`; a test that needs a server calls
+    `enablePluginServers()` from `tests/helpers/plugin-servers.ts`.
+  - At boot arra reports, and does not kill, leftover servers of a previous run: processes with
+    parent pid 1 whose command and working directory are a plugin's server.
 - `menu[]` entries are seeded into `menu_items` as plugin-owned rows, and draw
   Studio header tabs through the plugin catalog (below).
 - `mcpTools[]` are advertised by `/api/mcp/tools`, appended to MCP stdio
