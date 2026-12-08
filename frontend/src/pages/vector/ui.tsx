@@ -37,7 +37,7 @@ const TONES: Record<Tone, string> = {
 };
 
 export function Pill({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-0.5 text-[11px] font-medium ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex max-w-full shrink-0 items-center gap-1 [overflow-wrap:anywhere] rounded-xl border px-2.5 py-0.5 text-[11px] font-medium ${TONES[tone]}`}>{children}</span>;
 }
 
 export function Notice({ tone = 'muted', title, children }: { tone?: Tone; title?: ReactNode; children?: ReactNode }) {

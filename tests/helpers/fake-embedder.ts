@@ -6,6 +6,8 @@ export interface FakeEmbedderOptions {
   /** Models /info lists. null = no /info route at all (plain Ollama). Default: one model `model` at `dimensions`. */
   models?: Array<{ name: string; dimensions: number }> | null;
   healthy?: boolean;
+  /** Wait this long before answering GET /health (a slow service). */
+  healthDelayMs?: number;
   /** Answer /embed with this status instead of vectors. */
   embedStatus?: number;
   /** Serve under this path prefix (a plugin server behind /api/plugins/<name>/server): other paths 404. */
@@ -24,7 +26,10 @@ export function fakeEmbedder(options: FakeEmbedderOptions = {}) {
       const path = full.slice(prefix.length);
       const body = req.method === 'POST' ? await req.json().catch(() => undefined) : undefined;
       requests.push({ method: req.method, path, body });
-      if (req.method === 'GET' && path === '/health') return options.healthy === false ? new Response('down', { status: 500 }) : Response.json({ status: 'ok' });
+      if (req.method === 'GET' && path === '/health') {
+        if (options.healthDelayMs) await Bun.sleep(options.healthDelayMs);
+        return options.healthy === false ? new Response('down', { status: 500 }) : Response.json({ status: 'ok' });
+      }
       if (req.method === 'GET' && path === '/info') {
         if (options.models === null) return new Response('not found', { status: 404 });
         return Response.json({ contract: 1, models: options.models ?? [{ name: 'model', dimensions }] });

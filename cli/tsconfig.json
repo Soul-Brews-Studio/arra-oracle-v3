@@ -1,13 +1,5 @@
 {
-  "compilerOptions": {
-    "strict": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "target": "esnext",
-    "lib": ["esnext", "dom"],
-    "types": ["bun-types"],
-    "skipLibCheck": true
-  },
-  "include": ["src/**/*"]
+  "extends": "../tsconfig.json",
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
 }

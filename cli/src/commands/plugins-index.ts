@@ -16,7 +16,7 @@ async function request(method: string, path: string, body?: unknown): Promise<{ 
       method,
       ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     });
-    const json = await res.json().catch(() => null);
+    const json = (await res.json().catch(() => null)) as { error?: string } | null;
     return { ok: res.ok, json: res.ok ? json : { error: `${path} answered ${res.status}${json?.error ? `: ${json.error}` : ""}` } };
   } catch (err) {
     return { ok: false, json: { error: err instanceof Error ? err.message : String(err) } };

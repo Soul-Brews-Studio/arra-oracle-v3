@@ -9,6 +9,8 @@ export interface VectorCollectionCard {
   collection: string;
   adapter: string;
   model: string;
+  /** The embedding service the collection chose (health engine row); undefined = built-in backend. */
+  service?: string;
   count?: number;
   healthy: boolean;
   healthLabel: string;
@@ -38,6 +40,7 @@ export function buildVectorCollectionCards(
         collection: model.collection,
         adapter: model.adapter || 'lancedb',
         model: model.model,
+        service: engine?.embedderService,
         count: model.count,
         healthy,
         healthLabel: healthLabel(healthy, detail),

@@ -37,6 +37,7 @@ function createFetch() {
         { type: 'openai', available: false, detail: 'missing OPENAI_API_KEY' },
       ] }),
       serviceRegistry: registry,
+      embedders: () => [],
       vectorHealth: async () => ({
         status: 'ok',
         checked_at: '2026-06-16T00:00:00.000Z',

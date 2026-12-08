@@ -1,6 +1,16 @@
 import type { InvokeContext, InvokeResult } from '../../plugin/types.ts';
 
-export default async function handler(ctx: InvokeContext): Promise<InvokeResult> {
+// The unified runtime (src/plugins/unified-*.ts) hands a plugin more than the CLI's InvokeContext/InvokeResult describe.
+type UnifiedContext = Omit<InvokeContext, 'source'> & {
+  source: InvokeContext['source'] | 'lifecycle';
+  request?: { method?: string };
+  body?: unknown;
+  server?: { logger?: { info(message: string): void } };
+  lifecycle?: string;
+};
+type UnifiedResult = InvokeResult & { body?: unknown };
+
+export default async function handler(ctx: UnifiedContext): Promise<UnifiedResult> {
   if (ctx.source === 'api') {
     return {
       ok: true,
