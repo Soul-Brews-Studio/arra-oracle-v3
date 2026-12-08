@@ -18,6 +18,8 @@ export interface Tier {
   from: string[];
   /** New notes of this tier come from agents (MCP oracle_learn): the Studio's create route answers 403. Edit, Move and Archive stay open. */
   agents_only: boolean;
+  /** Paired oracles may search this tier (arra.search/1). Off unless saved `true`: sharing is chosen per tier (Nat 2026-12-08). */
+  shared?: boolean;
   /** Locked tiers cannot be removed or renamed (archive). */
   locked?: boolean;
 }

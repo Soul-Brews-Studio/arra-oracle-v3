@@ -27,8 +27,10 @@ Measured on m5, 2026-12-08:
 writes private unless shared, one search with a source column, hub down = local answers. It follows the
 Tailscale-only rule and nothing leaves the tailnet.
 
-**Tier scope decides what can leave a device** — shared tiers (Principle, Bible, Religion) may go to a hub or a
-peer; personal tiers (Resonance, Learning, Retro, Dream) never do. Sharing a personal note goes through the
+**Tier scope decides what can leave a device** — a peer searches only the tiers marked **Shared** in Edit tiers
+(`shared: true`; Nat 2026-12-08: "can we selective share?"). Nothing is shared by default: make a tier (e.g. Shared),
+switch it on, and move a note there to share it. Archive is never shared. A peer whose owner shares no tier gets no
+hits (its search is pinned to a key no tier has, never to "every tier"). Sharing a personal note goes through the
 review gate (memory tiers phase 2). Laris-internal notes are refused before any upload.
 
 **P2P pairing is the `arra-signal` plugin: signaling + a Cloudflare quick tunnel, open only while pairing**

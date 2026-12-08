@@ -7,8 +7,17 @@ import { createHash } from 'node:crypto';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
 import { INTERFACES } from '../federation/interfaces.ts';
 
-/** Tiers a peer may read. Personal tiers (resonance, learning, retro, dream) never answer a peer. */
-export const SHARED_TIERS = ['principle', 'bible', 'religion'] as const;
+/**
+ * Tiers a peer may read: the enabled tiers marked `shared` (default: the Shared tier only). A note is shared by moving
+ * it there. No shared tier = a key no tier has, so a peer's search finds nothing instead of everything.
+ */
+export const NOTHING_SHARED = '-nothing-shared-';
+export async function sharedTierKeys(): Promise<string[]> {
+  try {
+    const [{ getSetting }, { loadTiers }] = await Promise.all([import('../db/index.ts'), import('../tiers/store.ts')]);
+    return loadTiers(getSetting).filter((t) => t.enabled && t.shared).map((t) => t.key);
+  } catch { return []; }
+}
 
 type Extra = { authInfo?: { clientId?: string } } | undefined;
 
@@ -28,11 +37,11 @@ export function peerRefusal(extra: Extra, tool: RuntimeMcpToolManifest): string 
 }
 
 /** Narrow a peer's arguments (search -> shared tiers) and write the audit row. Others pass through untouched. */
-export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>): Record<string, unknown> {
+export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>, shared: readonly string[] = []): Record<string, unknown> {
   const peer = peerOf(extra);
   if (!peer) return args;
   args = interfaceArgs(tool, args);
-  const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: [...SHARED_TIERS] }
+  const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: shared.length ? [...shared] : [NOTHING_SHARED] }
     : tool.implements?.includes('arra.chat/1') ? { ...args, from: peer } // who sent it is arra's word, never the caller's
     : args;
   void auditPeerCall(peer, tool, args);

@@ -23,7 +23,7 @@ import { pluginMcpToolsFrom } from './plugin-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
 import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
-import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerRefusal, peerSees } from './peer-policy.ts';
+import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts';
 import { movedTool, movedToolMessage } from '@/catalog/moved.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
@@ -210,7 +210,8 @@ export class OracleMCPServer {
       try {
         // Tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
         const tenantId = tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers));
-        const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs)); // a paired oracle: shared tiers only, audited
+        const shared = peerOf(extra) ? await sharedTierKeys() : [];
+        const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
         const proxied = await proxyToolCall(this.oracleApiBase, toolName, args, tenantId);
         if (proxied) return proxied;

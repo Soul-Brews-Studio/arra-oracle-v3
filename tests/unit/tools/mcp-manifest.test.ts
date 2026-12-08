@@ -19,6 +19,7 @@ describe('runtime MCP manifest', () => {
       name: 'oracle_search',
       description: tool!.description,
       inputSchema: tool!.inputSchema,
+      _meta: { 'arra/implements': ['arra.search/1'] }, // the interface a paired oracle discovers it by
     });
   });
 

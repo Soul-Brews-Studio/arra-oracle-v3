@@ -5,7 +5,7 @@ import { FADE_LABELS, SEARCH_LABELS, fromText, parseFrom, type Row } from './edi
 import { FADE_OPTIONS, SEARCH_OPTIONS } from './tiersModel';
 
 /** The grid both the column heads and every row use. */
-export const COLS = 'grid-cols-[20px_20px_minmax(120px,1.4fr)_minmax(110px,1.1fr)_96px_96px_minmax(140px,2fr)_88px_72px_28px]';
+export const COLS = 'grid-cols-[20px_20px_minmax(120px,1.4fr)_minmax(110px,1.1fr)_96px_96px_minmax(140px,2fr)_88px_72px_72px_28px]';
 
 export interface RowHandlers {
   onLabel: (label: string) => void;
@@ -15,6 +15,7 @@ export interface RowHandlers {
   onFade: (fade: TierFade) => void;
   onFrom: (from: string[]) => void;
   onAgentsOnly: (agentsOnly: boolean) => void;
+  onShared: (shared: boolean) => void;
   onEnabled: (enabled: boolean) => void;
   onDelete: () => void;
   onNudge: (by: -1 | 1) => void;
@@ -22,7 +23,7 @@ export interface RowHandlers {
   invalid: 'label' | 'key' | 'dup' | null;
 }
 
-/** One tier of the editor (Paper T3): handle, colour, name, key, search, fade, auto-fill, ON switch. Off rows are dimmed. */
+/** One tier of the editor (Paper T3): handle, colour, name, key, search, fade, auto-fill, agents only, shared with paired oracles, ON switch. Off rows are dimmed. */
 export function TierEditorRow({ row, handlers: h }: { row: Row; handlers: RowHandlers }) {
   const t = useT();
   const { tier } = row;
@@ -63,6 +64,11 @@ export function TierEditorRow({ row, handlers: h }: { row: Row; handlers: RowHan
       <span className="flex justify-center">
         <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer ${dim}`} checked={tier.agents_only === true} aria-label={t('tiers.editor.agentsOnly', { tier: tier.label || tier.key })}
           onChange={(event) => h.onAgentsOnly(event.currentTarget.checked)} />
+      </span>
+      <span className="flex justify-center">
+        <input type="checkbox" role="switch" className={`${UI.toggle} ${tier.locked ? 'cursor-not-allowed opacity-30' : 'cursor-pointer'} ${dim}`} checked={tier.shared === true} disabled={tier.locked}
+          aria-label={t('tiers.editor.shared', { tier: tier.label || tier.key })} title={t('tiers.editor.sharedHint')}
+          onChange={(event) => h.onShared(event.currentTarget.checked)} />
       </span>
       <span className="flex items-center justify-end gap-2.5">
         {!row.saved && <span className="font-mono text-[10px] text-accent">{t('tiers.editor.new')}</span>}

@@ -2,7 +2,7 @@
 // a search narrowed to shared tiers, every call audited; unknown, expired and revoked tokens are refused.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { registerPeerToken, resetPeerTokens, revokePeer, peerForToken } from '@/mcp/peer-tokens.ts';
-import { peerArgs, peerOf, SHARED_TIERS } from '@/mcp/peer-policy.ts';
+import { NOTHING_SHARED, peerArgs, peerOf } from '@/mcp/peer-policy.ts';
 import { mcpToolByName } from '@/tools/mcp-manifest.ts';
 import { mcpApp, openSession, listNames, callTool, proxyEnv, initStatus } from '@tests/mcp/support/mcp-http.ts';
 
@@ -46,7 +46,9 @@ test('a peer\'s search is narrowed to shared tiers; the server\'s own call is no
   const search = mcpToolByName.get('oracle_search')!;
   const peer = { authInfo: { clientId: 'peer:neo' } };
   expect(peerOf(peer)).toBe('neo');
-  expect(peerArgs(peer, search, { query: 'pkill', tier: 'learning' })).toEqual({ query: 'pkill', tier: [...SHARED_TIERS] });
+  expect(peerArgs(peer, search, { query: 'pkill', tier: 'learning' }, ['shared'])).toEqual({ query: 'pkill', tier: ['shared'] });
+  // nothing marked shared: a key no tier has, so the search finds nothing (an empty tier list would mean every tier)
+  expect(peerArgs(peer, search, { query: 'pkill' }, [])).toEqual({ query: 'pkill', tier: [NOTHING_SHARED] });
   expect(peerArgs({ authInfo: { clientId: 'arra-oracle-mcp-http' } }, search, { query: 'pkill' })).toEqual({ query: 'pkill' });
 });
 

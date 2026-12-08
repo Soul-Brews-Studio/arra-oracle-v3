@@ -14,7 +14,7 @@ export default route('PATCH /api/tiers/:key', (app, path) => app.patch(path, ({ 
 }, {
   body: t.Object({
     label: t.Optional(t.String()), color: t.Optional(t.String()), search: t.Optional(t.String()), fade: t.Optional(t.String()),
-    from: t.Optional(t.Array(t.String())), enabled: t.Optional(t.Boolean()), agents_only: t.Optional(t.Boolean()), order: t.Optional(t.Number()), remove: t.Optional(t.Boolean()),
+    from: t.Optional(t.Array(t.String())), enabled: t.Optional(t.Boolean()), agents_only: t.Optional(t.Boolean()), shared: t.Optional(t.Boolean()), order: t.Optional(t.Number()), remove: t.Optional(t.Boolean()),
   }),
   detail: { tags: ['memory'], summary: 'Change one tier (label, color, search, fade, from, enabled, order), create it (new key + label), or remove it; `superseded` takes enabled only' },
 }));

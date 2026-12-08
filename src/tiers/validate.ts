@@ -34,6 +34,7 @@ export function validateTiers(input: unknown): TiersCheck {
     if (!FADE_MODES.includes(raw.fade as never)) errors.push(`${at}.fade must be one of ${FADE_MODES.join(', ')}`);
     if (raw.order !== undefined && !Number.isFinite(raw.order)) errors.push(`${at}.order must be a number`);
     if (raw.agents_only !== undefined && typeof raw.agents_only !== 'boolean') errors.push(`${at}.agents_only must be a boolean`);
+    if (raw.shared !== undefined && typeof raw.shared !== 'boolean') errors.push(`${at}.shared must be a boolean`);
     const from = raw.from ?? [];
     if (!Array.isArray(from) || from.some((g) => typeof g !== 'string' || !g.trim() || g.length > 200)) errors.push(`${at}.from must be an array of glob strings`);
     tiers.push({
@@ -41,6 +42,7 @@ export function validateTiers(input: unknown): TiersCheck {
       enabled: raw.enabled === true, search: raw.search as Tier['search'], fade: raw.fade as Tier['fade'],
       from: Array.isArray(from) ? from.map((g) => String(g).trim()) : [],
       agents_only: typeof raw.agents_only === 'boolean' ? raw.agents_only : AGENTS_ONLY.includes(key), // lists saved before the field existed
+      ...(raw.shared === true ? { shared: true } : {}),
       ...(raw.locked === true ? { locked: true } : {}),
     });
   });
@@ -50,6 +52,7 @@ export function validateTiers(input: unknown): TiersCheck {
     if (!given) errors.push(`tier "${locked.key}" is locked and cannot be removed or renamed`);
     else if (given.label !== locked.label) errors.push(`tier "${locked.key}" is locked and cannot be renamed`);
     else if (given.search !== locked.search) errors.push(`tier "${locked.key}" is locked: its search stays "${locked.search}"`);
+    else if (given.shared) errors.push(`tier "${locked.key}" is locked: it is never shared`);
     else given.locked = true;
   }
   if (errors.length) return { ok: false, errors };

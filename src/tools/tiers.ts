@@ -46,6 +46,7 @@ const tierFields = {
   from: { type: 'array', items: { type: 'string' }, description: 'auto-fill folder globs, e.g. ["ψ/inbox/**"]; the most specific glob wins; applied when notes are resolved (oracle_tier_resolve)' },
   enabled: { type: 'boolean', description: 'false = no tab, not searched, never auto-filled; the notes stay' },
   agents_only: { type: 'boolean', description: 'true = new notes of this tier come from agents (oracle_learn); the Studio create route answers 403. Edit, move and archive stay open to people' },
+  shared: { type: 'boolean', description: 'true = paired oracles (arra-signal) may search this tier; move a note here to share it. Archive is never shared' },
   order: { type: 'number', description: 'position in the ladder, 0 = first; the others move over and are renumbered with no gaps' },
 };
 
