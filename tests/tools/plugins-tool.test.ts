@@ -50,7 +50,7 @@ test('oracle_plugins lists the catalog, one tier, or one plugin with its setting
   expect(one.plugin.config.spread).toMatchObject({ type: 'number', value: 8, minimum: 1, maximum: 40 });
   const missing = await handlePlugins({ name: 'nope' });
   expect(missing.isError).toBe(true);
-  expect(body(missing).names).toContain('memory-tiers');
+  expect(body(missing).names).toContain('pulse');
 });
 
 test('oracle_plugin_set changes a setting that oracle_plugins then reads back', async () => {
@@ -60,11 +60,11 @@ test('oracle_plugin_set changes a setting that oracle_plugins then reads back', 
 });
 
 test('oracle_plugin_set turns a plugin off: its tab leaves the header; reset brings it back', async () => {
-  const off = body(await handlePluginSet({ name: 'memory-tiers', enabled: false }));
-  expect(off.plugin).toMatchObject({ name: 'memory-tiers', enabled: false });
-  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).not.toContain('/memory');
-  expect(body(await handlePluginSet({ name: 'memory-tiers', reset: true })).plugin.enabled).toBe(true);
-  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).toContain('/memory');
+  const off = body(await handlePluginSet({ name: 'pulse', enabled: false }));
+  expect(off.plugin).toMatchObject({ name: 'pulse', enabled: false });
+  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).not.toContain('/pulse');
+  expect(body(await handlePluginSet({ name: 'pulse', reset: true })).plugin.enabled).toBe(true);
+  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).toContain('/pulse');
 });
 
 test('mistakes come back as errors and change nothing', async () => {
@@ -86,6 +86,6 @@ test('install and uninstall are listed too, map to their routes, and refuse what
   expect(mcpRestMapByName.get('oracle_plugin_uninstall')).toMatchObject({ method: 'POST', path: '/api/plugins/uninstall', body: 'args' });
   const notGithub = await handlePluginInstall({ source: 'https://evil.example/x/y' });
   expect(notGithub.isError).toBe(true);
-  const builtin = await handlePluginUninstall({ name: 'memory-tiers' });
+  const builtin = await handlePluginUninstall({ name: 'pulse' });
   expect(body(builtin).error).toContain('turn it off instead');
 });

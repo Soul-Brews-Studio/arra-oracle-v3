@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
 import { Pulse } from '../pages/Pulse';
 import { Hub } from '../pages/Hub';
-import { MemoryDashboard } from '../pages/memory/MemoryDashboard';
-import { MemoryConsolidation } from '../pages/memory/MemoryConsolidation';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';
 import { PluginGate } from './PluginGate';
 
@@ -17,8 +15,6 @@ import { PluginGate } from './PluginGate';
 export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactNode }> = [
   { plugin: 'pulse', path: 'pulse', element: <Pulse /> },
   { plugin: 'hub', path: 'hub', element: <Hub /> },
-  { plugin: 'memory-tiers', path: 'memory', element: <MemoryDashboard /> },
-  { plugin: 'memory-tiers', path: 'memory/consolidation', element: <MemoryConsolidation /> },
   { plugin: 'oracle-dig', path: 'oracle-dig', element: <OracleDigPage /> },
   { plugin: 'oracle-dig', path: 'dig', element: <OracleDigPage /> },
 ];

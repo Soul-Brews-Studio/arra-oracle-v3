@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 afterAll(() => { setSetting(PLUGIN_STATE_SETTING, null); configureInstalledPlugins([]); rmSync(tmp, { recursive: true }); });
 
-test('off takes the plugin\'s tab out of the header at once; on brings it back (pulse: a page-only built-in, no server parts; memory-tiers left this list when it got its extensions)', async () => {
+test('off takes the plugin\'s tab out of the header at once; on brings it back (pulse: a page-only built-in, no server parts)', async () => {
   expect(drawn()).toContain('/pulse');
   const off = await post('pulse', { enabled: false });
   expect(off.status).toBe(200);
