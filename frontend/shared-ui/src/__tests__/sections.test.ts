@@ -18,7 +18,7 @@ describe('six-section navigation', () => {
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
-      '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
+      '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/traces': 'history', '/traces/abc': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',

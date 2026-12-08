@@ -19,10 +19,10 @@ test('the required plugins are the five the Studio cannot run without', () => {
 
 test('every built-in is on by default; saving a required one off changes nothing, any other goes off', () => {
   expect(resolveCatalog({ builtin: BUILTIN_PLUGINS }).filter((p) => !p.enabled)).toEqual([]);
-  const all = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { search: { enabled: false }, 'memory-tiers': { enabled: false } } }));
+  const all = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { search: { enabled: false }, pulse: { enabled: false } } }));
   expect(all.get('search')).toMatchObject({ enabled: true, required: true, why: 'required: cannot be turned off' });
-  expect(all.get('memory-tiers')).toMatchObject({ enabled: false, why: 'turned off' });
-  expect([...all.values()].filter((p) => !p.enabled).map((p) => p.name)).toEqual(['memory-tiers']);
+  expect(all.get('pulse')).toMatchObject({ enabled: false, why: 'turned off' });
+  expect([...all.values()].filter((p) => !p.enabled).map((p) => p.name)).toEqual(['pulse']);
 });
 
 test('an off plugin takes the plugins that need it along, and each one says which', () => {
@@ -61,7 +61,7 @@ test('a setting shows the saved value, else its default, with the limits the for
   const list = byName(resolveCatalog({ builtin: [...BUILTIN_PLUGINS, dial], saved: { dial: { config: { spread: 12 } } } }));
   expect(list.get('dial')?.config.spread).toMatchObject({ type: 'number', default: 8, value: 12, minimum: 1, maximum: 40 });
   expect(list.get('dial')?.config.limit.value).toBe(5000);
-  expect(list.get('memory-tiers')?.config).toEqual({});
+  expect(list.get('pulse')?.config).toEqual({});
 });
 
 test('an installed plugin.json that says enabled: false is off until someone turns it on', () => {

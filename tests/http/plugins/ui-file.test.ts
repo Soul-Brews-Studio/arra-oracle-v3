@@ -86,6 +86,6 @@ test('nothing is served while the plugin is off, and built-in plugins serve no f
   expect(off.status).toBe(404);
   expect((await off.json() as { error: string }).error).toBe('plugin heat is off');
   expect(readCatalog().find((p) => p.name === 'scene-base')?.pageChains[0].modules).toHaveLength(1);
-  const builtin = await get('/api/plugins/memory-tiers/ui/memory.mjs');
+  const builtin = await get('/api/plugins/pulse/ui/pulse.mjs');
   expect(builtin.status).toBe(404);
 });
