@@ -127,11 +127,6 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | GET | `/api/plugins` | `kind=canvas?` | Plugin registry entries or CanvasPlugin metadata. |
 | GET | `/api/plugins/:name` | `name` path. | Plugin details or file plugin details. |
 | PATCH | `/api/plugins/:name/state` | `{ enabled }` | Enable/disable state. |
-| GET | `/api/plugins/canvas` | `kind?` | Canvas registry entries with standalone metadata. |
-| GET | `/api/plugins/canvas/:id` | `id` path. | Canvas registry detail with standalone metadata. |
-| GET | `/api/canvas/plugins` | `kind?` | Canvas registry entries. |
-| GET | `/api/canvas/plugins/:id` | `id` path. | Canvas registry detail. |
-| GET | `/api/canvas/registry` | `kind?` | Standalone canvas registry manifest. |
 | GET | `/api/mcp/tools` | None. | Core + plugin MCP tools. |
 | GET | `/api/graph` | None. | Knowledge graph data. |
 | GET | `/api/context` | Query context selector. | Context file/metadata. |
@@ -141,6 +136,8 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
 | POST | `/api/doc` | Document body. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |
+
+`/api/canvas/plugins`, `/api/canvas/plugins/:id`, `/api/canvas/registry`, `/api/plugins/canvas` and `/api/plugins/canvas/:id` are not core routes: the installed plugin `canvas` ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) answers them, and `GET /api/plugins?kind=canvas` stays core's.
 
 ## Collaboration, social, traces, schedule
 
@@ -174,15 +171,17 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 
 ## Federation mesh and daemon-local routes
 
-Federation routes are mounted only when `ORACLE_ENABLED_PLUGINS=federation` is
-set.
+The four `/api/federation` mesh routes are served by the plugin `arra-federation` (install it with
+`maw plugin install Soul-Brews-Studio/arra-federation`); core answers 404 for them without it. The hub door under the
+same prefix is core's. Every plugin route needs `Authorization: Bearer <value>` when `ARRA_API_TOKEN` or `ARRA_API_KEY`
+is set.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET | `/api/federation/status` | None. | Provider status and active capabilities. |
-| GET | `/api/federation/capabilities` | None. | Capability list and mesh node count. |
-| GET | `/api/federation/mesh/nodes` | None. | Registered mesh nodes. |
-| POST | `/api/federation/mesh/nodes/register` | Mesh node body. | Registered mesh node or 400 error. |
+| GET | `/api/federation/status` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Provider status and active capabilities. |
+| GET | `/api/federation/capabilities` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Capability list and mesh node count. |
+| GET | `/api/federation/mesh/nodes` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh nodes. |
+| POST | `/api/federation/mesh/nodes/register` | Mesh node body; bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh node or 400 error. |
 | GET | `/health` | Daemon-local only. | Indexer daemon health/queue depth. |
 | POST | `/index` | `{ doc_id, model_key? }` | Enqueued daemon jobs. |
 | GET | `/jobs` | `status?, model?, limit?` | Recent daemon jobs. |

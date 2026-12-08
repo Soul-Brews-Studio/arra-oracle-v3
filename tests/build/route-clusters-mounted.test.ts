@@ -54,7 +54,7 @@ function runtime(): UnifiedRuntime {
  * commit that does it should say so. Retired: `feed` (2026-12-08, now the plugin `feed`, #3139; docs/RETIRED.md).
  */
 const REQUIRED_SEGMENTS = [
-  'ask', 'auth', 'canvas', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
+  'ask', 'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
   'docs', 'export', 'file', 'fleet-log', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'memory', 'menu',
   'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research', 'schedule',

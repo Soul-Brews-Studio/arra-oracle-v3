@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { pluginNameParams, resolveWasmPath, sanitizePluginName } from './model.ts';
 import { route } from '../route.ts';
+import { movedFor } from '@/catalog/moved.ts';
 
 export default route('GET /api/plugins/:name', (app, path) => app.get(path,
   ({ params, set }) => {
@@ -12,6 +13,9 @@ export default route('GET /api/plugins/:name', (app, path) => app.get(path,
     const wasmPath = resolveWasmPath(name);
     if (!wasmPath) {
       set.status = 404;
+      // A plugin whose feature left core (src/catalog/moved.ts) lives under /api/plugins/<name>: say where it went.
+      const moved = movedFor(`/api/plugins/${name}`);
+      if (moved) return moved;
       return { error: 'plugin not found', name };
     }
     const bytes = readFileSync(wasmPath);

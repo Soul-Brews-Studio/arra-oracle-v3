@@ -8,7 +8,6 @@ const METHODS = ['get', 'put', 'post', 'delete', 'head', 'patch', 'trace'] as co
 const TAGS: Record<string, string> = {
   ask: 'Cited oracle question answering.',
   auth: 'Login, logout, and session status.',
-  canvas: 'Canvas plugin registry endpoints.',
   dashboard: 'Dashboard summaries and trends.',
   export: 'Data export, import, and export jobs.',
   files: 'Repository file and graph inspection.',

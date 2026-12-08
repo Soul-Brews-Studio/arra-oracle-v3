@@ -50,10 +50,10 @@ describe('studioHref', () => {
   });
 
   test('returns raw path when studio absent', () => {
-    expect(studioHref({ path: '/canvas', studio: undefined }, 'http://localhost:47778'))
-      .toBe('/canvas');
-    expect(studioHref({ path: '/canvas', studio: null }, 'http://localhost:47778'))
-      .toBe('/canvas');
+    expect(studioHref({ path: '/feed', studio: undefined }, 'http://localhost:47778'))
+      .toBe('/feed');
+    expect(studioHref({ path: '/feed', studio: null }, 'http://localhost:47778'))
+      .toBe('/feed');
   });
 
   test('encodes hosts with special characters', () => {
