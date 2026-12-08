@@ -3,6 +3,7 @@
  */
 
 import { COLLECTION_NAME } from '@/const.ts';
+import { createVectorStoreForModel, getEmbeddingModels } from '@/vector/factory.ts';
 import type { VectorCollectionConfig, VectorServerConfig } from '@/vector/config.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
 import { activeConfig, resolveCollection as resolveConfigCollection } from './config-api-utils.ts';
@@ -61,6 +62,18 @@ export function progressStream(getStore: GetStore, collection: string): Readable
 export async function closeStore(store?: Pick<VectorStoreAdapter, 'close'>): Promise<void> {
   await store?.close?.().catch(() => {});
 }
+
+/**
+ * The store one export reads: its own, because the export closes it when it is done. `getVectorStoreByModel` is the shared cached
+ * store, and closing that left every later caller (`host.vector.connect`, so the export plugin's import) with "not connected"
+ * until a restart (#3146). Same collection, same model rule as the cache (`bge-m3`, else the first).
+ */
+export const ownStore: GetStore = (model) => {
+  const models = getEmbeddingModels();
+  const preset = (model && models[model]) || models['bge-m3'] || Object.values(models)[0];
+  if (!preset) throw new Error('No embedding models configured');
+  return createVectorStoreForModel(preset);
+};
 
 function modelCollectionName(model: unknown): string | null {
   return typeof model === 'object'

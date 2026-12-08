@@ -52,12 +52,13 @@ function runtime(): UnifiedRuntime {
  *
  * Removing an entry is a deliberate act — it means a cluster was intentionally retired, and the
  * commit that does it should say so. `fleet-log` was removed on 2026-12-08 (#3147): the feature is the
- * `fleet-log` plugin now, docs/RETIRED.md has the row and src/catalog/moved.ts the hint. `feed` likewise (#3139), `memory` (#3149: /api/memory/* is the memory-tiers plugin's, src/catalog/moved.ts has the hint, docs/RETIRED.md the row), and `thread` and `threads` (the forum, #3148: the arra-forum plugin's own golden test proves the URLs are served again).
+ * `fleet-log` plugin now, docs/RETIRED.md has the row and src/catalog/moved.ts the hint. `export` went the same way on 2026-12-08
+ * (#3146): `/api/export/*` is the `export` plugin (`arra-export`); without it the path answers the moved hint. `feed` likewise (#3139), `memory` (#3149: /api/memory/* is the memory-tiers plugin's), and `thread` and `threads` (the forum, #3148: the arra-forum plugin's own golden test proves the URLs are served again).
  */
 // `watcher` left this list on purpose (#3145): /api/watcher/* is served by the arra-watcher plugin, see tests/plugins/watcher-moved.test.ts.
 const REQUIRED_SEGMENTS = [
   'auth', 'capture', 'compare', 'concepts', 'context', 'dashboard', 'doc',
-  'docs', 'export', 'file', 'gateway', 'graph', 'handoff', 'health',
+  'docs', 'file', 'gateway', 'graph', 'handoff', 'health',
   'inbox', 'indexer', 'learn', 'list', 'logs', 'map', 'map3d', 'mcp', 'menu',
   'metrics', 'openapi.json', 'oracles', 'plugins', 'read', 'reflect', 'research',
   'search', 'send', 'session', 'sessions', 'settings', 'similar', 'stats', 'supersede',

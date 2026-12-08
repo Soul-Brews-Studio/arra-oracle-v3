@@ -3,13 +3,12 @@
  */
 
 import { t } from 'elysia';
-import { getVectorStoreByModel } from '@/vector/factory.ts';
 import { availableExportFormats, exportFormatInfo, getExportFormat } from '@/vector/export-formats.ts';
 import { route } from '../route.ts';
-import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
+import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, ownStore, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
 
 export default route('GET /api/vector/export', (app, path, deps: VectorExportDeps = {}) => {
-  const getStore = deps.getStore ?? getVectorStoreByModel;
+  const getStore = deps.getStore ?? ownStore;
   return app.get(path, async ({ query, set }) => {
     const format = query.format || 'json';
     const formatter = getExportFormat(format);
