@@ -11,3 +11,5 @@ export { Segmented } from './components/Segmented';
 export { PillRow, pillClass } from './components/Pills';
 export { AppLink, useBase, useNavTo } from './base-path';
 export { UI } from './ui-classes';
+// Translation (#3161): `useT('<plugin>')` is `t` for a plugin (its own keys first, then core's); `t` and the formatters read the active language.
+export { formatD, formatN, t, useLocale, useT } from './i18n';

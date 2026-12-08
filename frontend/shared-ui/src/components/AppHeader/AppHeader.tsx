@@ -17,6 +17,7 @@ import { keepInApp, leavesSelfServedApp } from './external';
 import { SectionLinks, SectionSubnav } from '../SectionNav';
 import { SpaceSwitcher } from './SpaceSwitcher';
 import { PAGE_COLUMN } from '../../tokens';
+import { useT } from '../../i18n';
 
 const DEFAULT_NAV: NavSet = {
   main: [
@@ -37,15 +38,8 @@ const DEFAULT_NAV: NavSet = {
       label: 'Canvas',
       studio: 'canvas.buildwithoracle.com',
       children: [
-        { path: '/', label: 'Map', studio: 'canvas.buildwithoracle.com', query: { plugin: 'map' } },
-        { path: '/', label: 'Planets', studio: 'canvas.buildwithoracle.com', query: { plugin: 'planets' } },
-        { path: '/', label: 'Wave', studio: 'canvas.buildwithoracle.com', query: { plugin: 'wave' } },
-        { path: '/', label: 'Cube', studio: 'canvas.buildwithoracle.com', query: { plugin: 'cube' } },
-        { path: '/', label: 'Torus', studio: 'canvas.buildwithoracle.com', query: { plugin: 'torus' } },
-        { path: '/', label: 'Galaxy', studio: 'canvas.buildwithoracle.com', query: { plugin: 'galaxy' } },
-        { path: '/', label: 'Solar', studio: 'canvas.buildwithoracle.com', query: { plugin: 'solar' } },
-        { path: '/', label: 'Graph 3D', studio: 'canvas.buildwithoracle.com', query: { plugin: 'graph3d' } },
-        { path: '/', label: 'Map 3D', studio: 'canvas.buildwithoracle.com', query: { plugin: 'map3d' } },
+        ...([['Map','map'],['Planets','planets'],['Wave','wave'],['Cube','cube'],['Torus','torus'],['Galaxy','galaxy'],['Solar','solar'],['Graph 3D','graph3d'],['Map 3D','map3d']] as const)
+          .map(([label, plugin]) => ({ path: '/', label, studio: 'canvas.buildwithoracle.com', query: { plugin } })),
       ],
     },
     { path: '/', label: 'Feed', studio: 'feed.buildwithoracle.com' },
@@ -176,6 +170,7 @@ export function AppHeader({
   inAppHref,
   sections = false,
 }: AppHeaderProps) {
+  const t = useT();
   const { nav, loaded } = useMenu(fallbackNav, { skipFetch: BAKED_NAV !== null });
   const reorderedNav = useMemo(() => {
     const r = reorderNavSet(nav, menuConfig);
@@ -228,7 +223,7 @@ export function AppHeader({
             onClick={() => setMenuOpen((o) => !o)}
             className={`${UI.btn} font-sans`}
           >
-            {menuOpen ? 'Close' : 'Menu'}
+            {menuOpen ? t('common.close') : t('header.menu')}
           </button>
         </div>
       </div>

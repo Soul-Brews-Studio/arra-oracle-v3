@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '@ui-oracle/shared-ui';
 import { installAvailable, providesValues, useAvailable, withProvides, type AvailablePlugin } from '../../plugins/available';
 import { emptyMessage } from '../../plugins/available';
 import { IndexStatus } from './IndexStatus';
@@ -14,6 +15,7 @@ import { ProvidesFilter } from './ProvidesFilter';
 const CHIP = 'rounded border border-border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap text-text-secondary';
 
 function Row({ plugin, busy, onInstall }: { plugin: AvailablePlugin; busy: boolean; onInstall: () => void }) {
+  const t = useT();
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
       <div className="min-w-0 flex-1">
@@ -21,7 +23,7 @@ function Row({ plugin, busy, onInstall }: { plugin: AvailablePlugin; busy: boole
           <span className="font-mono text-sm font-semibold text-text-primary">{plugin.name}</span>
           {plugin.provides.map((value) => <span key={value} className={CHIP}>{value}</span>)}
           {plugin.minArra && <span className={CHIP}>arra {plugin.minArra}+</span>}
-          {plugin.index && <span className={`${CHIP} border-accent/40`} title="the index that lists it">{plugin.index}</span>}
+          {plugin.index && <span className={`${CHIP} border-accent/40`} title={t('plugins.available.indexTitle')}>{plugin.index}</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.description || '-'}</p>
         <p className="mt-0.5 font-mono text-[11px] text-text-muted">{plugin.source}</p>
@@ -32,7 +34,7 @@ function Row({ plugin, busy, onInstall }: { plugin: AvailablePlugin; busy: boole
         onClick={onInstall}
         className="shrink-0 rounded-lg border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-medium text-text-primary hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
       >
-        {busy ? 'Installing…' : 'Install'}
+        {busy ? t('plugins.available.installing') : t('plugins.available.install')}
       </button>
     </li>
   );
@@ -44,9 +46,10 @@ export function AvailablePlugins({ provides, onPick, onNote, onError }: {
   onNote: (note: string | null) => void;
   onError: (error: string | null) => void;
 }) {
+  const t = useT();
   const { answer, reload } = useAvailable(true);
   const [busy, setBusy] = useState<string | null>(null);
-  if (!answer) return <p className="text-sm text-text-muted">Loading the plugin index…</p>;
+  if (!answer) return <p className="text-sm text-text-muted">{t('plugins.available.loading')}</p>;
   const shown = withProvides(answer.plugins, provides);
   const counts = Object.fromEntries(providesValues(answer.plugins).map((value) => [value, withProvides(answer.plugins, value).length]));
 
@@ -56,7 +59,7 @@ export function AvailablePlugins({ provides, onPick, onNote, onError }: {
     onNote(null);
     try {
       const result = await installAvailable(plugin.source);
-      onNote(`${result.name} is installed${result.enabled ? '' : ' and off: turn it on in the Installed tab'}`);
+      onNote(t(result.enabled ? 'plugins.available.installed' : 'plugins.available.installedOff', { name: result.name }));
       await reload();
     } catch (e) {
       onError(e instanceof Error ? e.message : String(e));

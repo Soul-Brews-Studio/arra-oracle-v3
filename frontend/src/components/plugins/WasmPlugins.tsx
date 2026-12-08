@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { UI } from '@ui-oracle/shared-ui';
+import { UI, useT } from '@ui-oracle/shared-ui';
 import { getPlugins, loadPlugin } from '../../api/oracle';
 import type { PluginInfo } from '../../api/oracle';
 
 /** WASM modules in ~/.oracle/plugins: load one and call its exports (the Plugins page's last section). */
 export function WasmPlugins() {
+  const t = useT();
   const [plugins, setPlugins] = useState<PluginInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<{ name: string; instance: WebAssembly.Instance; exports: string[] } | null>(null);
@@ -68,11 +69,11 @@ export function WasmPlugins() {
 
   return (
     <section aria-labelledby="wasm-title" className="mt-10">
-        <h2 id="wasm-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">WASM modules <span className="font-normal normal-case text-text-muted">{plugins.length}</span></h2>
+        <h2 id="wasm-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('wasm.title')} <span className="font-normal normal-case text-text-muted">{plugins.length}</span></h2>
 
         {/* Plugin cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-          {loading && <div className="text-white/30 font-mono text-sm col-span-2">Loading...</div>}
+          {loading && <div className="text-white/30 font-mono text-sm col-span-2">{t('common.loading')}</div>}
           {plugins.map(p => (
             <button
               key={p.name}
@@ -98,13 +99,13 @@ export function WasmPlugins() {
           ))}
           {!loading && plugins.length === 0 && (
             <div className="col-span-2 text-white/40 font-mono text-sm space-y-3">
-              <div>No plugins installed yet.</div>
-              <div>Install the sample plugin:</div>
+              <div>{t('wasm.none')}</div>
+              <div>{t('wasm.installSample')}</div>
               <pre className="px-4 py-3 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-white/60 overflow-x-auto whitespace-pre">
 {`bunx --bun arra-cli@github:Soul-Brews-Studio/arra-oracle-v3 \\
   plugin install github.com/Soul-Brews-Studio/arra-wasm-hello`}
               </pre>
-              <div>Or drop a .wasm file into ~/.oracle/plugins/</div>
+              <div>{t('wasm.orDrop')}</div>
             </div>
           )}
         </div>
@@ -117,7 +118,7 @@ export function WasmPlugins() {
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
               <span className="font-mono font-bold text-white">{active.name}.wasm</span>
               <span className="text-xs font-mono text-white/30">
-                {active.exports.filter(e => e !== 'memory').length} functions
+                {t('wasm.functions', { count: active.exports.filter(e => e !== 'memory').length })}
               </span>
             </div>
 
@@ -129,14 +130,14 @@ export function WasmPlugins() {
                   onClick={() => name === 'memory' ? readMemory() : callExport(name)}
                   className={`${UI.btnXs} font-mono`}
                 >
-                  {name === 'memory' ? '🧠 read memory' : `${name}()`}
+                  {name === 'memory' ? t('wasm.readMemory') : `${name}()`}
                 </button>
               ))}
             </div>
 
             {/* Args input */}
             <div className="flex items-center gap-2 px-5 py-2.5 border-b border-white/[0.06]">
-              <span className="text-xs font-mono text-white/40">args:</span>
+              <span className="text-xs font-mono text-white/40">{t('wasm.args')}</span>
               <input
                 type="text"
                 value={args}
@@ -161,7 +162,7 @@ export function WasmPlugins() {
                 </div>
               ))}
               {output.length === 0 && (
-                <span className="text-white/20">Click a function to call it</span>
+                <span className="text-white/20">{t('wasm.hint')}</span>
               )}
             </div>
           </div>

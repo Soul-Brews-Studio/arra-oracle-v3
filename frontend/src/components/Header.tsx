@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { AppHeader, AppLink as Link, UI } from '@ui-oracle/shared-ui';
+import { AppHeader, AppLink as Link, UI, useT } from '@ui-oracle/shared-ui';
 import { useAuth } from '../contexts/AuthContext';
 import { liveSocket, ping } from '../api/oracle';
 import menuConfig from '../../menu.json';
 
 /** Studio-specific extras: session duration, search/learning counters, settings link, logout. */
 function StudioExtras() {
+  const t = useT();
   const { isAuthenticated, authEnabled, logout } = useAuth();
   const [stats, setStats] = useState({ searches: 0, learnings: 0 });
   const [sessionStart] = useState(() => {
@@ -39,7 +40,7 @@ function StudioExtras() {
       <Link
         to="/settings"
         className="p-1.5 rounded-md text-text-muted hover:text-accent hover:bg-bg-card transition-all duration-150"
-        title="Settings"
+        title={t('header.settings')}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="3" />
@@ -50,7 +51,7 @@ function StudioExtras() {
         <button
           onClick={logout}
           className={`${UI.btnGhost} btn-square hover:bg-red-500/10 hover:text-red-500`}
-          title="Sign out"
+          title={t('header.signOut')}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

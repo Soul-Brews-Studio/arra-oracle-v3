@@ -21,16 +21,19 @@
  * 0.2.5 `host.health.contribute(fn)` (needs `health`, #3159): a plugin adds a small status to `GET /api/health` under `plugins.<name>`, time-boxed
  * (250 ms), cached (5 s), errors reported as `{ status: 'unknown', error }`, dropped when its runtime stops. A plugin that uses it pins `^0.2.5`.
  *
+ * 0.2.6 `host.i18n.t(key, vars?, locale?)` (needs `i18n`, #3161): the plugin's own catalogs (plugin.json `i18n`) in the user's language, falling back to
+ * `en` and then the key. In the browser `host.t`, `host.locale()` and `host.onLocale(fn)`. A plugin that uses either pins `^0.2.6`.
+ *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.5';
+export const SDK_VERSION = '0.2.6';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
 
 /** What a `host.needs` entry may name. A `documents` entry means all eight documents.* calls. */
 export const NEEDS = [
-  'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing', 'health',
+  'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing', 'health', 'i18n',
   'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve',
 ] as const;
 

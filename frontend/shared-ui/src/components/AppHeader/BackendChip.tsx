@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CHIP_COLORS } from '../../tokens';
+import { useT } from '../../i18n';
 
 export type BackendStatus = 'checking' | 'live' | 'demo';
 
@@ -15,6 +16,7 @@ interface BackendChipProps {
  * Caller supplies the `ping` function so this component stays app-agnostic.
  */
 export function BackendChip({ ping, intervalMs = 15000 }: BackendChipProps) {
+  const t = useT();
   const [status, setStatus] = useState<BackendStatus>('checking');
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export function BackendChip({ ping, intervalMs = 15000 }: BackendChipProps) {
     };
   }, [ping, intervalMs]);
 
-  const label = status === 'checking' ? 'checking…' : status === 'live' ? 'live' : 'offline'; // ping failed: the backend is unreachable (was "demo mode", which showed no demo data)
+  const label = status === 'checking' ? t('backend.checking') : status === 'live' ? t('backend.live') : t('backend.offline'); // ping failed: the backend is unreachable (was "demo mode", which showed no demo data)
   const c: { bg: string; border: string; dot: string } = CHIP_COLORS[status];
 
   return (

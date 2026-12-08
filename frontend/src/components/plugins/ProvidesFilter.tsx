@@ -1,3 +1,5 @@
+import { useT } from '@ui-oracle/shared-ui';
+
 /** A row of chips to filter a plugin list by what it provides (embedder, page, mcp, ...). One picked at a time; "all" clears. */
 const CHIP = 'rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
@@ -8,6 +10,7 @@ export function ProvidesFilter({ values, counts, total, picked, onPick }: {
   picked: string | null;
   onPick: (value: string | null) => void;
 }) {
+  const t = useT();
   if (!values.length) return null;
   const chip = (value: string | null, label: string, count: number) => {
     const on = picked === value;
@@ -24,9 +27,9 @@ export function ProvidesFilter({ values, counts, total, picked, onPick }: {
     );
   };
   return (
-    <div role="group" aria-label="Filter by what a plugin provides" className="mb-4 flex flex-wrap items-center gap-2">
-      <span className="text-xs text-text-muted">Provides</span>
-      {chip(null, 'all', total)}
+    <div role="group" aria-label={t('plugins.filter.label')} className="mb-4 flex flex-wrap items-center gap-2">
+      <span className="text-xs text-text-muted">{t('plugins.filter.provides')}</span>
+      {chip(null, t('plugins.filter.all'), total)}
       {values.map((value) => chip(value, value, counts[value] ?? 0))}
     </div>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '../api/oracle';
-import { UI } from '@ui-oracle/shared-ui';
+import { UI, useT } from '@ui-oracle/shared-ui';
 import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
 
 /**
@@ -88,44 +88,45 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
 
 /** The server accepted the connection but did not answer health within 5s: busy, not gone. */
 function BusyBanner({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
   return (
     <div role="status" data-backend-busy className="sticky top-0 z-50 flex items-center justify-center gap-3 border-b border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.12)] px-4 py-2 text-[13px] text-[#fbbf24]">
       <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#f59e0b]" />
-      <span>{hostLabel()} is busy (no answer in 5s). Pages fill in when it answers; checking again every 5s.</span>
+      <span>{t('gate.busy', { host: hostLabel() })}</span>
       <button type="button" onClick={onRetry} className={`${UI.btnXs} border-[rgba(245,158,11,0.5)] text-[#fbbf24] hover:bg-[rgba(245,158,11,0.15)]`}>
-        Check now
+        {t('gate.checkNow')}
       </button>
     </div>
   );
 }
 
 function DisconnectedLanding({ onConnect }: { onConnect: () => void }) {
+  const t = useT();
   // An in-app dialog, not the browser's prompt() (Nat 2026-11-30: "no alert").
   const handleChangeHost = () => { void askHost(); };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
       <div className="bg-bg-card border border-border rounded-2xl p-10 max-w-[560px] w-full text-center">
-        <h1 className="text-2xl font-semibold text-text-primary mb-3">Disconnected</h1>
+        <h1 className="text-2xl font-semibold text-text-primary mb-3">{t('gate.disconnected')}</h1>
         <p className="text-text-secondary mb-6">
-          You disconnected from the Oracle backend. Nothing will load until you
-          reconnect — this app will not probe any host in the meantime.
+          {t('gate.disconnectedBody')}
         </p>
         <p className="text-text-secondary text-xs mb-6">
-          Will reconnect to: <code className="text-accent">{hostLabel()}</code>
+          {t('gate.willReconnect')} <code className="text-accent">{hostLabel()}</code>
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <button
             onClick={onConnect}
             className={UI.btnPrimary}
           >
-            Connect
+            {t('host.connect')}
           </button>
           <button
             onClick={handleChangeHost}
             className={UI.btn}
           >
-            Change host
+            {t('gate.changeHost')}
           </button>
         </div>
       </div>

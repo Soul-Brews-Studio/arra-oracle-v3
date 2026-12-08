@@ -1,3 +1,5 @@
+import { useT } from '../../i18n';
+
 interface VersionChipProps {
   /** Backend version string, if known. When present, renders as " · <version>". */
   backendVersion?: string | null;
@@ -14,18 +16,19 @@ export function calverOf(build: string): string {
  * the chip shows one version; the `api` half appears only when the backend runs a different one.
  */
 export function VersionChip({ backendVersion }: VersionChipProps) {
+  const t = useT();
   const same = backendVersion != null && calverOf(backendVersion) === calverOf(__APP_VERSION__);
   if (same) backendVersion = null;
   const title = backendVersion
-    ? `frontend build ${__APP_VERSION__} · backend ${backendVersion}`
-    : `frontend build ${__APP_VERSION__}`;
+    ? t('version.both', { frontend: __APP_VERSION__, backend: backendVersion })
+    : t('version.frontend', { frontend: __APP_VERSION__ });
   return (
     <span
       className="text-[10px] font-medium text-text-muted bg-bg-card px-1.5 py-0.5 rounded"
       title={title}
     >
       {__APP_VERSION__}
-      {backendVersion && <span> · api </span>}
+      {backendVersion && <span> · {t('version.api')} </span>}
       {backendVersion && <span className="text-accent/80">{backendVersion}</span>}
     </span>
   );
