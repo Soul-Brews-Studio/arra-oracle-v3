@@ -16,7 +16,9 @@ test('a registered peer token opens /mcp and lists only tools that implement an 
   const app = mcpApp();
   const session = await openSession(app, NEO);
   const names = await listNames(app, session, NEO);
-  expect(names.sort()).toEqual(['oracle_search', 'oracle_tiers']);
+  // Core offers exactly these two; an installed plugin may add its own interface tools (signal: oracle_chat_receive).
+  expect(names).toEqual(expect.arrayContaining(['oracle_search', 'oracle_tiers']));
+  for (const hidden of ['oracle_stats', 'oracle_learn', 'oracle_read']) expect(names).not.toContain(hidden);
   const refused = await callTool(app, session, 'oracle_stats', {}, NEO);
   expect(refused.isError).toBe(true);
   expect(refused.text).toContain('not offered to paired oracles');

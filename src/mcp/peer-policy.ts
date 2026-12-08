@@ -5,6 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
+import { INTERFACES } from '../federation/interfaces.ts';
 
 /** Tiers a peer may read. Personal tiers (resonance, learning, retro, dream) never answer a peer. */
 export const SHARED_TIERS = ['principle', 'bible', 'religion'] as const;
@@ -30,11 +31,31 @@ export function peerRefusal(extra: Extra, tool: RuntimeMcpToolManifest): string 
 export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>): Record<string, unknown> {
   const peer = peerOf(extra);
   if (!peer) return args;
+  args = interfaceArgs(tool, args);
   const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: [...SHARED_TIERS] }
     : tool.implements?.includes('arra.chat/1') ? { ...args, from: peer } // who sent it is arra's word, never the caller's
     : args;
   void auditPeerCall(peer, tool, args);
   return narrowed;
+}
+
+/**
+ * A peer sends the interface's names (`arra.search/1` {q}); the tool may name the field otherwise (oracle_search
+ * {query}). Each alias the tool's schema declares gets the value, unless the caller already sent it (white -> m5
+ * answered "Query cannot be empty", 2026-12-08).
+ */
+export function interfaceArgs(tool: Pick<RuntimeMcpToolManifest, 'implements' | 'inputSchema'>, args: Record<string, unknown>): Record<string, unknown> {
+  const props = (tool.inputSchema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {};
+  const out = { ...args };
+  for (const iface of INTERFACES) {
+    if (!tool.implements?.includes(iface.id)) continue;
+    for (const [field, names] of Object.entries(iface.aliases ?? {})) {
+      if (!(field in args) || field in props) continue;
+      const name = names.find((n) => n in props);
+      if (name && !(name in out)) { out[name] = args[field]; delete out[field]; }
+    }
+  }
+  return out;
 }
 
 async function auditPeerCall(peer: string, tool: RuntimeMcpToolManifest, args: Record<string, unknown>) {
