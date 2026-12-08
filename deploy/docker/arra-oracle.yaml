@@ -22,7 +22,7 @@ registry:
     description: |
       Personal MCP memory server with semantic search over your Oracle vault.
       SQLite FTS5 + LanceDB hybrid (degrades to FTS5-only if no Ollama backend).
-      20+ oracle_* tools across search / knowledge / session / forum / trace groups.
+      20+ oracle_* tools across search / knowledge / session / trace groups (the forum threads come with the arra-forum plugin).
       Backward-compatible alias: arra_* also resolves to oracle_*.
 
     # Ephemeral is safe: /data persists SQLite, LanceDB, and the vault between calls.
@@ -85,14 +85,6 @@ registry:
         description: "Compact session-start wake-up context: identity plus top memories"
       - name: oracle_profile
         description: "List or read code-backed Oracle profiles"
-      - name: oracle_thread
-        description: "Start a forum thread"
-      - name: oracle_threads
-        description: "List forum threads"
-      - name: oracle_thread_read
-        description: "Read a forum thread"
-      - name: oracle_thread_update
-        description: "Update a forum thread"
       - name: oracle_trace
         description: "Log a trace event (query + findings + friction score)"
       - name: oracle_trace_list

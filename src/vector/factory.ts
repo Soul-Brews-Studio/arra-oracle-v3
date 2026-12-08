@@ -44,7 +44,10 @@ export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAd
   const type = (clean(config.type) || clean(process.env.ORACLE_VECTOR_DB) || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase() as VectorDBType;
   const collectionName = clean(config.collectionName) || COLLECTION_NAME;
   const registered = getVectorEngine(type); // a plugin's `vectorEngines` entry (engine-registry.ts); the built-ins stay in the switch
-  if (registered) return registered.create({ name: type, collectionName, config: { ...config, type } });
+  if (registered) { // guarded like a built-in: a collection written with model A is not queried with model B (#3143)
+    const embedder = createConfiguredEmbedder(config);
+    return guardVectorStore(registered.create({ name: type, collectionName, config: { ...config, type } }), type, collectionName, embedder, clean(config.proxyEndpoint), config.embeddingModel);
+  }
   switch (type) {
     case 'sqlite-vec': {
       const dbPath = tenantDataPath(clean(config.dataPath) || clean(process.env.ORACLE_VECTOR_DB_PATH) || VECTORS_DB_PATH);

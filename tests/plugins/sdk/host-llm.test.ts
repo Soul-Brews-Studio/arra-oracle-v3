@@ -1,7 +1,7 @@
 /** host.llm (#3153): the ask client of POST /api/ask, honouring a signal. */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createHostLlm, setHostLlmClient } from '@/plugins/sdk/llm.ts';
-import { envAskClient } from '@/routes/ask/synthesis.ts';
+import { envAskClient } from '@/search/llm-client.ts';
 
 afterEach(() => setHostLlmClient(null));
 

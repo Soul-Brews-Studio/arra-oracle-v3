@@ -182,7 +182,7 @@ Real brain (10,322 files, 15,304 links): identical in bun and Chrome 158; Chrome
 - Its hub page (`web/hub.html`) is replaced by the title row and the controls slot (app picker as a select).
 - `?app=` selection becomes a plugin setting (`configSchema`), so the Plugins page and `oracle_plugin_set` switch it.
 
-## The server half: `ctx.host` (SDK 0.2.2)
+## The server half: `ctx.host` (SDK 0.2.3)
 
 Everything above is the browser half. Handlers on the server get one `ctx.host` object (db, documents, vector, entities, audit, llm,
 indexing, events, settings, tenant, menu, other plugins), numbered by the same SDK version: see [plugin-sdk-server.md](plugin-sdk-server.md).
@@ -197,4 +197,4 @@ trusted would need an iframe and postMessage in front of the same `host` calls; 
 
 - Server push: topics on the live socket (`{ "sub": "brain" }` → events), so a scene updates without polling.
 - An `oracle_view` MCP tool that drives an open scene (search, time travel) through the same socket.
-- Map as an external plugin on this contract (it is a built-in page today).
+- Lend `three` and `three/examples/jsm/postprocessing/*` (`EffectComposer`, `RenderPass`, `UnrealBloomPass`) to bundles in `host-modules.ts`. The `views` plugin (Map, Planets) ships its own copy, one shared 530 kB chunk (136 kB gzip) loaded the first time a React view opens; a lent `three` would remove it. That is an SDK change.

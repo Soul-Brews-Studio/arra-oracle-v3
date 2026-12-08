@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-arra-oracle-v3 exposes 30 MCP tools across configurable groups, Oracle profiles, bridge tools, and standalone tools.
+arra-oracle-v3 exposes 25 MCP tools across configurable groups, Oracle profiles, bridge tools, and standalone tools.
 
 ## Tool Groups
 
@@ -36,7 +36,6 @@ subtractive, and the block list wins where both name the same tool.
     "search": true,
     "knowledge": true,
     "session": true,
-    "forum": true,
     "oracle": true,
     "trace": true,
     "standalone": true
@@ -44,16 +43,17 @@ subtractive, and the block list wins where both name the same tool.
 }
 ```
 
-## Search (6 tools)
+## Search (5 tools)
 
 | Tool | Description |
 |------|-------------|
-| `oracle_ask` | Grounded ask over Oracle memory/search. Returns `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `sources`, and optional `asOf`. |
 | `oracle_search` | Hybrid search (FTS5 keywords + vector similarity). Supports `asOf` valid-time lookup. |
 | `oracle_search_chain` | Multi-hop search that follows citations across documents. |
 | `oracle_read` | Read full content of a document by file path or document ID. |
 | `oracle_list` | Browse all documents without searching. Supports type/date/asOf filters and pagination. |
 | `oracle_concepts` | List all concept tags with document counts. Discover topic coverage. |
+
+`oracle_ask` (grounded ask over memory/search: `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `sources`, optional `asOf`) is the `ask` plugin's tool, group `search` ([arra-ask](https://github.com/Soul-Brews-Studio/arra-ask)); it is listed when the plugin is installed and not served over Streamable HTTP.
 
 ## Knowledge (4 tools)
 
@@ -71,14 +71,13 @@ subtractive, and the block list wins where both name the same tool.
 | `oracle_handoff` | Write session context to `ψ/inbox/` for future sessions. |
 | `oracle_inbox` | List pending handoff files, sorted newest-first with previews. |
 
-## Forum (4 tools)
+## Forum (plugin: 4 tools, not built in)
 
-| Tool | Description |
-|------|-------------|
-| `oracle_thread` | Send message to a discussion thread. Creates new or continues existing. Oracle auto-responds. |
-| `oracle_threads` | List threads. Filter by status (pending/active/closed). |
-| `oracle_thread_read` | Read full message history from a thread. |
-| `oracle_thread_update` | Update thread status (close, reopen, mark answered). |
+`oracle_thread`, `oracle_threads`, `oracle_thread_read` and `oracle_thread_update` come from the `forum` plugin
+([arra-forum](https://github.com/Soul-Brews-Studio/arra-forum)); they are listed when it is installed and are not in the
+count above. They have no group switch: turn one off by name in `disabled_tools` (`ORACLE_DISABLED_TOOLS` ignores a name
+core does not know). Over Streamable HTTP (`/mcp`) plugin tools are not served, so remote MCP does not list them. Without
+the plugin a call answers `Tool "oracle_thread" moved to plugin "forum" ... which is not installed`.
 
 ## Oracle (2 tools)
 
@@ -132,7 +131,7 @@ background or anonymous auto-approval is not allowed.
 ## Read-Only Mode
 
 When `ORACLE_READ_ONLY=true` or `--read-only`, write tools are disabled:
-- `oracle_learn`, `oracle_research_note`, `oracle_thread`, `oracle_thread_update`, `oracle_trace`, `oracle_trace_distill`, `oracle_supersede`, `oracle_handoff`, `oracle_mcp_call`
+- `oracle_learn`, `oracle_research_note`, `oracle_trace`, `oracle_trace_distill`, `oracle_supersede`, `oracle_handoff`, `oracle_mcp_call`
 
 ## Installation
 

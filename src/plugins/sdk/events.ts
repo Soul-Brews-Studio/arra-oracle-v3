@@ -11,11 +11,14 @@
 import { pluginEventBus } from '../event-bus.ts';
 
 type Listener = (payload: unknown) => void | Promise<void>;
-interface Subscription { plugin: string | null; fn: Listener }
+/** Who emitted: the plugin's name, or `core`. Only core's own listeners (`onPluginEvent`) are told; a plugin's listener gets the payload alone. */
+export interface EventMeta { topic: string; emitter: string }
+type MetaListener = (payload: unknown, meta: EventMeta) => void | Promise<void>;
+interface Subscription { plugin: string | null; fn: MetaListener }
 
 const topics = new Map<string, Subscription[]>();
 
-function subscribe(topic: string, plugin: string | null, fn: Listener): () => void {
+function subscribe(topic: string, plugin: string | null, fn: MetaListener): () => void {
   const entry: Subscription = { plugin, fn };
   topics.set(topic, [...(topics.get(topic) ?? []), entry]);
   return () => {
@@ -24,10 +27,10 @@ function subscribe(topic: string, plugin: string | null, fn: Listener): () => vo
   };
 }
 
-async function dispatch(topic: string, payload: unknown): Promise<number> {
+async function dispatch(topic: string, payload: unknown, emitter = 'core'): Promise<number> {
   const listeners = [...(topics.get(topic) ?? [])];
   for (const { fn } of listeners) {
-    try { await fn(payload); } catch (error) { console.error(`[plugin-events] listener for ${topic} failed:`, error instanceof Error ? error.message : String(error)); }
+    try { await fn(payload, { topic, emitter }); } catch (error) { console.error(`[plugin-events] listener for ${topic} failed:`, error instanceof Error ? error.message : String(error)); }
   }
   return listeners.length;
 }
@@ -39,6 +42,13 @@ export function dropPluginSubscriptions(plugin: string): void {
     if (rest.length) topics.set(topic, rest); else topics.delete(topic);
   }
 }
+
+/**
+ * Core listens to a plugin's event (src/plugins/core-listeners.ts is the way to use this). The callback also gets who emitted it:
+ * `host.events.emit` puts the emitting plugin's own name in front of the topic, so `hub:vault-changed` can only come from the plugin
+ * named `hub`, and `emitter` says so. Not part of the plugin SDK. Core subscriptions are not dropped when a plugin reloads.
+ */
+export function onPluginEvent(topic: string, fn: MetaListener): () => void { return subscribe(topic, null, fn); }
 
 /** What core calls. `topic` starts with `core:`. */
 export function emitCoreEvent(topic: `core:${string}`, payload: unknown): Promise<number> { return dispatch(topic, payload); }
@@ -68,7 +78,7 @@ export function createHostEvents(plugin: string): HostEventsApi {
     on: (topic, fn) => subscribe(topic.includes(':') ? topic : `${plugin}:${topic}`, plugin, fn),
     emit: (topic, payload) => {
       if (topic.startsWith('core:')) throw new Error(`plugin ${plugin} cannot emit core:* events`);
-      return dispatch(topic.startsWith(`${plugin}:`) ? topic : `${plugin}:${topic}`, payload);
+      return dispatch(topic.startsWith(`${plugin}:`) ? topic : `${plugin}:${topic}`, payload, plugin);
     },
   };
 }

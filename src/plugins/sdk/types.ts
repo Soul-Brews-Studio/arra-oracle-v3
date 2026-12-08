@@ -8,7 +8,7 @@ export type HostJson = null | boolean | number | string | HostJson[] | { [key: s
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set), `vector` (addDocuments, deleteDocuments). */
   write?: string[];
@@ -38,6 +38,14 @@ export interface HostTenant {
   dataPath(path: string): string;
 }
 
+/** What `documents.retrieve` takes: the question already cleaned, the limit already between 1 and 20. */
+export interface HostRetrieveInput { q: string; limit: number; type?: string; project?: string; cwd?: string; model?: string; asOf?: string }
+
+/** The evidence behind a cited answer: search results with supersede flags, or the 400 the caller should answer with. */
+export type HostRetrieveResult =
+  | { ok: true; results: Array<Record<string, unknown>>; total: number; warning?: string; vectorAvailable?: boolean; /** `{ asOf, asOfSupportedEndpoints }` when the caller asked as of a time, else `{}` */ asOf: Record<string, unknown> }
+  | { ok: false; status: 400; error: string };
+
 /** What `documents.index` did: the stored document ids, the vector jobs queued, and what failed without stopping it. */
 export interface HostIndexResult { ids: string[]; jobs: number; errors: string[] }
 
@@ -47,13 +55,21 @@ export interface HostAuth {
   isAuthenticated(request: Request): boolean;
 }
 
-/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer. */
+/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer; `retrieve` is the evidence step of POST /api/ask. */
 export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
-  learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
+  /**
+   * `id`, `sourceFile` and `createdBy` are optional: with none, a learning gets core's `learning_<date>_<slug>` id under
+   * ψ/memory/learnings and `created_by: 'oracle_learn'`; with them it gets the identity core's own write paths set (a session
+   * summary). `sourceFile` is relative to the repo root; an id or file already taken throws `File already exists: <name>`.
+   * The row is written under the active tenant (the one `host.tenant` reports; `default` when none).
+   */
+  learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string; id?: string; sourceFile?: string; createdBy?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
+  /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */
+  retrieve?(input: HostRetrieveInput): Promise<HostRetrieveResult>;
   /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
   bumpUsage?(ids: string[]): Promise<number>;
   /** Store the documents of one ψ/learn Markdown file (under `repoRoot`, default core's) and queue their vector jobs; a file outside ψ/learn is refused. */
@@ -66,6 +82,12 @@ export interface HostVectorHits { ids: string[]; documents: string[]; metadatas:
 /** One embedding collection, connected. Writing needs `host.write: ["vector"]`. */
 export interface HostVectorStore {
   query(query: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
+  /**
+   * The nearest neighbours of a document already in this collection, found from its stored vector (no re-embedding): the adapter's
+   * own `queryById`, so the document itself is left out and an id that is not there throws. Read-only (no write grant), and on the
+   * same store `query` uses, so the same tenant. `where` keeps only hits whose metadata equals it, after the `limit` is applied.
+   */
+  queryById(id: string, limit?: number, opts?: { where?: Record<string, string | number> }): Promise<HostVectorHits>;
   addDocuments(documents: HostVectorDocument[]): Promise<void>;
   deleteDocuments(ids: string[]): Promise<void>;
 }
@@ -148,6 +170,8 @@ export interface PluginHandlerContext {
   params?: Record<string, unknown>;
   query?: Record<string, unknown>;
   body?: unknown;
+  /** The request's bytes, untouched, on an `apiRoutes[]` entry with `"rawBody": true` (then `body` is undefined and `request` is still unread). */
+  rawBody?: Uint8Array;
   config: Record<string, unknown>;
   host: PluginHost;
   signal: AbortSignal;

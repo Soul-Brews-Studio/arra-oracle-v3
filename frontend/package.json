@@ -23,7 +23,6 @@
     "@simplewebauthn/browser": "^13",
     "@types/three": "^0.182.0",
     "@ui-oracle/shared-ui": "workspace:*",
-    "knowledge-map-3d": "github:Bombbaza/Multi-Planet-System-Knowledge-Map-3D",
     "ml5": "1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

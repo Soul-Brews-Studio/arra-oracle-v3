@@ -54,9 +54,9 @@ describe('framework claims', () => {
     expect(existsSync(join(ROOT, 'src/routes-elysia'))).toBe(false);
   });
 
-  test('src/routes/forum/ exists, since CLAUDE.md points newcomers at it', () => {
-    expect(CLAUDE_MD).toContain('src/routes/forum/');
-    expect(existsSync(join(ROOT, 'src/routes/forum'))).toBe(true);
+  test('src/routes/concepts/ exists, since CLAUDE.md points newcomers at it', () => {
+    expect(CLAUDE_MD).toContain('src/routes/concepts/');
+    expect(existsSync(join(ROOT, 'src/routes/concepts'))).toBe(true);
   });
 });
 

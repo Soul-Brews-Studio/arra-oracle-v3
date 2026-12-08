@@ -19,7 +19,7 @@ afterEach(() => {
 describe('menu directory loader edge handling', () => {
   test('falls back to bundled defaults when directory is missing', async () => {
     const items = await loadMenuItemsFromDir(join(tmpdir(), `missing-${Date.now()}`));
-    expect(items.map((item) => item.path)).toContain('/schedule');
+    expect(items.map((item) => item.path)).toContain('/status');
   });
 
   test('skips malformed entries and normalizes duplicate menu paths', async () => {

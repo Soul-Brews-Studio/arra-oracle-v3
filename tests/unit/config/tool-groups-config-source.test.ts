@@ -24,7 +24,6 @@ describe('tool-groups config source', () => {
     expect(config.search).toBe(true);
     expect(config.knowledge).toBe(true);
     expect(config.session).toBe(true);
-    expect(config.forum).toBe(true);
     expect(config.oracle).toBe(true);
     expect(config.trace).toBe(true);
     expect(config.mcp).toBe(true);
@@ -32,9 +31,9 @@ describe('tool-groups config source', () => {
 
   it('reads the injected data dir, never the developer machine config', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-isolation-'));
-    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ tools: { forum: false } }));
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ tools: { standalone: false } }));
     const config = loadToolGroupConfig('/nonexistent/path', dir);
-    expect(config.forum).toBe(false);
+    expect(config.standalone).toBe(false);
     expect(config.search).toBe(true);
   });
 

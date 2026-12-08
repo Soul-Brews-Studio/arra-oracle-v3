@@ -19,10 +19,10 @@ test('the required plugins are the five the Studio cannot run without', () => {
 
 test('every built-in is on by default; saving a required one off changes nothing, any other goes off', () => {
   expect(resolveCatalog({ builtin: BUILTIN_PLUGINS }).filter((p) => !p.enabled)).toEqual([]);
-  const all = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { search: { enabled: false }, planets: { enabled: false } } }));
+  const all = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { search: { enabled: false }, 'memory-tiers': { enabled: false } } }));
   expect(all.get('search')).toMatchObject({ enabled: true, required: true, why: 'required: cannot be turned off' });
-  expect(all.get('planets')).toMatchObject({ enabled: false, why: 'turned off' });
-  expect([...all.values()].filter((p) => !p.enabled).map((p) => p.name)).toEqual(['planets']);
+  expect(all.get('memory-tiers')).toMatchObject({ enabled: false, why: 'turned off' });
+  expect([...all.values()].filter((p) => !p.enabled).map((p) => p.name)).toEqual(['memory-tiers']);
 });
 
 test('an off plugin takes the plugins that need it along, and each one says which', () => {
@@ -54,10 +54,14 @@ test('an extension off by env turns its plugin off; a required plugin stays on a
 });
 
 test('a setting shows the saved value, else its default, with the limits the form needs', () => {
-  const list = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, saved: { map3d: { config: { spread: 12 } } } }));
-  expect(list.get('map3d')?.config.spread).toMatchObject({ type: 'number', default: 8, value: 12, minimum: 1, maximum: 40 });
-  expect(list.get('map3d')?.config.limit.value).toBe(5000);
-  expect(list.get('planets')?.config).toEqual({});
+  const dial = def('dial', { config: {
+    spread: { type: 'number', default: 8, minimum: 1, maximum: 40, description: 'how far apart the points sit' },
+    limit: { type: 'number', default: 5000, minimum: 100, maximum: 20000 },
+  } });
+  const list = byName(resolveCatalog({ builtin: [...BUILTIN_PLUGINS, dial], saved: { dial: { config: { spread: 12 } } } }));
+  expect(list.get('dial')?.config.spread).toMatchObject({ type: 'number', default: 8, value: 12, minimum: 1, maximum: 40 });
+  expect(list.get('dial')?.config.limit.value).toBe(5000);
+  expect(list.get('memory-tiers')?.config).toEqual({});
 });
 
 test('an installed plugin.json that says enabled: false is off until someone turns it on', () => {
@@ -81,4 +85,12 @@ test('a manifest menu entry that names a section moves the built-in tab', () => 
   const installed = [{ def: def('oracle-dig', { menu: [{ section: 'hub', label: 'Dig', path: '/oracle-dig' }] }), manifestEnabled: true, surfaces: [] }];
   const merged = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, installed })).get('oracle-dig')!;
   expect(merged.menu).toEqual([{ section: 'hub', label: 'Dig', path: '/oracle-dig' }]);
+});
+
+test('a plugin whose only page is a bundle serves its UI files (/api/plugins/:name/ui/:file), like one with a .mjs page (#3136)', () => {
+  const installed = (pages: PluginDef['pages']) => [{ def: def('bundled', { pages }), manifestEnabled: true, surfaces: ['page'] }];
+  const get = (pages: PluginDef['pages']) => byName(resolveCatalog({ builtin: [], installed: installed(pages) })).get('bundled')!;
+  expect(get([{ path: '/b', bundle: 'b.page.mjs', css: 'b.page.css' }]).uiFiles).toBe(true);
+  expect(get([{ path: '/b', mjs: 'b.mjs' }]).uiFiles).toBe(true);
+  expect(get([{ path: '/b', react: 'B' }]).uiFiles).toBe(false); // a built-in React page has no file of its own
 });

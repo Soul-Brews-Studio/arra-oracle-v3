@@ -42,7 +42,11 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
     private readonly collectionName: string,
     private readonly endpoint: string,
     private readonly requestTimeoutMs = 15_000,
+    /** Sent on every request, under the tenant header (a plugin engine gets `x-arra-collection` here, src/vector/engine-headers.ts). */
+    private readonly extraHeaders: Record<string, string> = {},
   ) {}
+
+  private headers(json = false): Record<string, string> { return { ...this.extraHeaders, ...tenantHeaders(json) }; }
 
   async connect(): Promise<void> {
     const health = await this.health();
@@ -118,7 +122,7 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
   private async post(path: string, body: Record<string, any>): Promise<void> {
     const res = await fetch(buildVectorProxyUrl(this.endpoint, path), {
       method: 'POST',
-      headers: tenantHeaders(true),
+      headers: this.headers(true),
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(this.requestTimeoutMs),
     });
@@ -128,7 +132,7 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
   private async postJson<T>(path: string, body: Record<string, any>): Promise<T> {
     const res = await fetch(buildVectorProxyUrl(this.endpoint, path), {
       method: 'POST',
-      headers: tenantHeaders(true),
+      headers: this.headers(true),
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(this.requestTimeoutMs),
     });
@@ -139,7 +143,7 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
   private async del(path: string): Promise<void> {
     const res = await fetch(buildVectorProxyUrl(this.endpoint, path), {
       method: 'DELETE',
-      headers: tenantHeaders(),
+      headers: this.headers(),
       signal: AbortSignal.timeout(this.requestTimeoutMs),
     });
     await this.assertResponse(res);
@@ -148,7 +152,7 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
   private async fetchJson<T>(path: string, timeoutMs = this.requestTimeoutMs): Promise<T> {
     const res = await fetch(buildVectorProxyUrl(this.endpoint, path), {
       method: 'GET',
-      headers: tenantHeaders(),
+      headers: this.headers(),
       signal: AbortSignal.timeout(timeoutMs),
     });
     await this.assertResponse(res);

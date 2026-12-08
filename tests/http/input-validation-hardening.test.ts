@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createErrorMiddleware } from '@/middleware/errors.ts';
-import forumApi from '@/routes/forum/routes.gen.ts';
 import { knowledgeRoutes } from '@/routes/knowledge/index.ts';
-import scheduleApi from '@/routes/schedule/routes.gen.ts';
 import supersedeRoutes from '@/routes/supersede/routes.gen.ts';
 import tracesApi from '@/routes/traces/routes.gen.ts';
 import { vectorConfigRoutes } from './vector/_clusters.ts';
@@ -13,8 +11,6 @@ const jsonHeaders = { 'content-type': 'application/json' };
 function app() {
   return new Elysia()
     .use(createErrorMiddleware(() => undefined))
-    .use(forumApi)
-    .use(scheduleApi)
     .use(knowledgeRoutes)
     .use(supersedeRoutes)
     .use(tracesApi)
@@ -37,22 +33,6 @@ function patch(path: string, body: unknown) {
 
 
 describe('input validation hardening', () => {
-  test('rejects malformed forum bodies before handlers run', async () => {
-    expect((await post('/api/thread', { message: 42 })).res.status).toBe(422);
-    expect((await patch('/api/thread/1/status', { status: 42 })).res.status).toBe(422);
-  });
-
-  test('keeps forum handler-level missing field errors as 400', async () => {
-    const { res, body } = await post('/api/thread', {});
-    expect([400, 422]).toContain(res.status);
-    if (res.status === 400) expect(body.error).toBe('Missing required field: message');
-  });
-
-  test('rejects malformed schedule create and update bodies', async () => {
-    expect((await post('/api/schedule', { date: 42, event: 'standup' })).res.status).toBe(422);
-    expect((await patch('/api/schedule/1', { status: 'bogus' })).res.status).toBe(422);
-  });
-
   test('rejects malformed knowledge and supersede bodies', async () => {
     expect((await post('/api/handoff', { content: 123 })).res.status).toBe(422);
     expect((await post('/api/supersede', { old_path: 123 })).res.status).toBe(422);
