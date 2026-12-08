@@ -34,20 +34,19 @@ const summaryInput = (session: string, tenantId?: string) => ({
 });
 
 describe('host.documents.learn with an identity', () => {
-  test('the document row equals the one core\'s session summary writes (id, file, created_by, tenant, concepts), default and tenant', async () => {
-    const { persistSessionSummary } = await import('@/routes/sessions/store.ts');
+  test('the document row is the one core\'s session summary wrote (id, file, created_by, tenant, concepts), default and tenant', async () => {
+    // core's persistSessionSummary (src/routes/sessions/store.ts, removed with the sessions plugin split, #3142) wrote exactly this row
     for (const tenantId of [undefined, 'acme']) {
-      const viaCore = runWithTenant(tenantId, () => persistSessionSummary('core-1', 'Shipped the host gaps.\nSecond line.', 'rex'));
       const viaHost = await runWithTenant(tenantId, () => docs.learn!(summaryInput('host-1', tenantId))) as { success: boolean; id: string; file: string };
       expect(viaHost.success).toBe(true);
       expect(viaHost.id).toBe(summaryInput('host-1', tenantId).id);
-      const core = row(viaCore.learning_id)!;
-      const host = row(viaHost.id)!;
-      const same = (r: Record<string, unknown>, session: string) => JSON.parse(JSON.stringify(r).replaceAll(session, 'S'));
-      expect(same(host, 'host-1')).toEqual(same(core, 'core-1'));
-      expect(host).toMatchObject({ tenant_id: tenantId ?? 'default', created_by: 'session_summary', type: 'learning' });
-      expect(host.source_file).toBe(summaryInput('host-1', tenantId).sourceFile);
-      expect(viaHost.file).toBe(path.join(env.repoRoot, summaryInput('host-1', tenantId).sourceFile)); // core writes under the same root
+      const { id, ...rest } = row(viaHost.id) as Record<string, unknown>;
+      expect(id).toBe(summaryInput('host-1', tenantId).id);
+      expect(rest).toMatchObject({
+        tenant_id: tenantId ?? 'default', type: 'learning', created_by: 'session_summary', origin: null, project: null,
+        source_file: summaryInput('host-1', tenantId).sourceFile, concepts: '["session-summary","session-host-1","oracle-rex"]',
+      });
+      expect(viaHost.file).toBe(path.join(env.repoRoot, summaryInput('host-1', tenantId).sourceFile)); // core wrote under the same root
       expect(fs.readFileSync(viaHost.file, 'utf-8')).toContain('id: ' + viaHost.id);
       expect(env.dbMod.sqlite.prepare('SELECT concepts FROM oracle_fts WHERE id = ?').get(viaHost.id)).toEqual({ concepts: 'session-summary session-host-1 oracle-rex' });
     }

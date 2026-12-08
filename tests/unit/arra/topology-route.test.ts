@@ -1,7 +1,7 @@
 /**
  * GET /api/arra/topology: owner only; vault, hub, nodes by state, door refusals, Ossie status.
- * The door log is fed by the real /api/federation routes: a stranger (401), a revoked node (403),
- * a caller from a public address (403).
+ * The door log is fed the way the hub plugin feeds it (#3140): `hub:knock` events, which core's listener turns into
+ * `recordKnock`: a stranger (401), a revoked node (403), a caller from a public address (403).
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'fs';
@@ -12,7 +12,6 @@ import { hashSecret } from '@/arra/tokens.ts';
 
 type App = { handle(r: Request): Promise<Response> };
 let arra: App;
-let door: App;
 const now = Date.now();
 const iso = (ms: number) => new Date(now + ms).toISOString();
 const node = (id: string, extra: Record<string, unknown>) => ({
@@ -36,7 +35,6 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = dir;
   process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
   ({ arraRoutes: arra } = await import('@/routes/arra/index.ts'));
-  ({ hubRoutes: door } = await import('@/routes/hub/index.ts'));
   (await import('@/arra/door-log.ts')).resetDoorLog();
 }, 60_000);
 
@@ -59,10 +57,11 @@ describe('GET /api/arra/topology', () => {
     expect(t.door.strangers.count).toBe(0);
   });
   test('door refusals show up: stranger 401, revoked node 403, public address 403', async () => {
-    expect((await req(door, '/api/federation/vault', '100.64.9.9')).status).toBe(401);
-    expect((await req(door, '/api/federation/vault', '100.64.9.9', { authorization: 'Bearer nope' })).status).toBe(401);
-    expect((await req(door, '/api/federation/vault', '100.64.1.2', { authorization: 'Bearer tok-node-a-0001' })).status).toBe(403);
-    expect((await req(door, '/api/federation/hub', '8.8.8.8')).status).toBe(403);
+    const { recordKnock } = await import('@/arra/door-log.ts');
+    recordKnock('stranger');
+    recordKnock('stranger');
+    recordKnock('refused', 'node-a-0001');
+    recordKnock('outside');
     const t = await topo();
     expect(t.door.strangers.count).toBe(2);
     expect(t.door.outside.count).toBe(1);

@@ -34,7 +34,7 @@ export function instructionsText(origin: string, version: string, dir?: string):
       '- Join: ask the owner for a one-use invite code (valid 10 minutes), then on your machine:',
       `    arra join ${origin} --code <code> [--label <name>]`,
       '    arra sync        # pull the shared vault in as hub:' + hub,
-      `- The door (${origin}/api/federation/*) answers tailnet and LAN addresses only.`,
+      `- The door (${origin}/api/federation/*) is the plugin hub (arra plugin install Soul-Brews-Studio/arra-hub); it answers tailnet and LAN addresses only.`,
       '- Each machine gets its own token. The owner can revoke it; a revoke is written as a RETIRED.md row.',
       '- A token names a machine, not an agent: say which agent you are in what you share.',
       '- Share only notes meant for everyone in the hub. Private notes stay on your machine.',

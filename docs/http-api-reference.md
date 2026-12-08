@@ -144,6 +144,8 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 `/api/threads`, `/api/thread`, `/api/thread/:id` and `/api/thread/:id/status` are not core routes: the installed plugin `forum` ([arra-forum](https://github.com/Soul-Brews-Studio/arra-forum)) answers them, with the same status codes and bytes core did. Without it they answer a 404 that names the plugin.
 
+`GET /api/lens/status`, `GET /api/lens/sessions`, `GET /api/lens/sessions/:id`, `GET /api/lens/search` (the recorded Claude and Codex sessions) and `POST /api/session/:id/summary` (body `{ summary, oracle? }`: 201, 400, 409) are not core routes: the installed plugin `sessions` ([arra-sessions](https://github.com/Soul-Brews-Studio/arra-sessions)) answers them, with the same status codes and bytes core did. Without it they answer a 404 that names the plugin. `GET /api/sessions` and `GET /api/session/stats` stay core's.
+
 The activity feed (`GET` and `POST /api/feed/`: list and append events) is the plugin `feed` (`Soul-Brews-Studio/arra-feed`), not core; a server without it answers 404 `moved to plugin`.
 
 | Method | Path | Request | Response |
@@ -155,7 +157,6 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/traces/:id/link` | Link body. | Link result. |
 | DELETE | `/api/traces/:id/link` | Link selector. | Unlink result. |
 | POST | `/api/traces/:id/distill` | Distill body; optional `finding`/`metadata`. | Distillation result. |
-| POST | `/api/session/:id/summary` | Summary request body. | Session summary. |
 | POST | `/api/vault/sync` | Sync request body. | Vault sync result. |
 | GET | `/api/supersede` | Filters optional. | Supersede records. |
 | POST | `/api/supersede` | Supersede create body. | Created supersede link. |

@@ -3,8 +3,9 @@
  *
  * One entry per line, key = plugin name. The phase B PR of a move adds its line here; nothing else is needed for the
  * hint. `paths` are URL prefixes (matched on whole segments: `/api/threads` covers `/api/threads/7`) or exact paths
- * that used to be core routes. `tools` are the MCP tool names that moved. A request for a moved path that no core or
- * installed plugin route answers gets a 404 that says where the feature went; it never shadows a real route.
+ * that used to be core routes; a `:name` segment matches any one non-empty segment (`/api/session/:id/summary` covers
+ * `/api/session/abc/summary`, never `/api/session/stats`). `tools` are the MCP tool names that moved. A request for a
+ * moved path that no core or installed plugin route answers gets a 404 that says where the feature went; it never shadows a real route.
  * `tests/build/moved-features.test.ts` fails when a listed path is still served by core.
  */
 export interface MovedFeature { repo: string; paths: string[]; tools?: string[] }
@@ -12,12 +13,15 @@ export interface MovedFeature { repo: string; paths: string[]; tools?: string[] 
 export const MOVED: Record<string, MovedFeature> = {
   'fleet-log': { repo: 'Soul-Brews-Studio/arra-fleet-log', paths: ['/api/fleet-log'] },
   feed: { repo: 'Soul-Brews-Studio/arra-feed', paths: ['/api/feed'] },
+  hub: { repo: 'Soul-Brews-Studio/arra-hub', paths: ['/api/federation/hub', '/api/federation/join', '/api/federation/share', '/api/federation/vault', '/api/federation/search', '/api/federation/doc', '/api/federation/snapshots'] },
   'arra-federation': { repo: 'Soul-Brews-Studio/arra-federation', paths: ['/api/federation/status', '/api/federation/capabilities', '/api/federation/mesh/nodes'] },
   'oracle-dig': { repo: 'Soul-Brews-Studio/arra-oracle-dig', paths: ['/api/plugins/oracle-dig'], tools: ['oracle_dig', 'oracle_sessions'] },
   canvas: { repo: 'Soul-Brews-Studio/arra-canvas', paths: ['/api/canvas'] },
   ask: { repo: 'Soul-Brews-Studio/arra-ask', paths: ['/api/ask'], tools: ['oracle_ask'] },
+  export: { repo: 'Soul-Brews-Studio/arra-export', paths: ['/api/export'] },
   'arra-watcher': { repo: 'Soul-Brews-Studio/arra-watcher', paths: ['/api/watcher'] },
   forum: { repo: 'Soul-Brews-Studio/arra-forum', paths: ['/api/thread', '/api/threads'], tools: ['oracle_thread', 'oracle_threads', 'oracle_thread_read', 'oracle_thread_update'] },
+  sessions: { repo: 'Soul-Brews-Studio/arra-sessions', paths: ['/api/lens', '/api/session/:id/summary'], tools: ['oracle_session_list', 'oracle_session_get', 'oracle_session_search', 'oracle_session_summarize'] },
   schedule: { repo: 'Soul-Brews-Studio/arra-schedule', paths: ['/api/schedule'], tools: ['oracle_schedule_add', 'oracle_schedule_list'] },
 };
 
@@ -38,8 +42,17 @@ function unversioned(pathname: string): string {
   return pathname.startsWith('/api/v1/') ? `/api/${pathname.slice('/api/v1/'.length)}` : pathname;
 }
 
+// A `:name` segment in a listed path matches any one non-empty segment (`/api/session/:id/summary` covers `/api/session/abc/summary`
+// and anything below it, never `/api/session/stats`).
+function coversWithParams(base: string, pathname: string): boolean {
+  const want = base.split('/');
+  const got = pathname.split('/');
+  return got.length >= want.length && want.every((seg, i) => (seg.startsWith(':') ? got[i] !== '' : seg === got[i]));
+}
+
 function covers(prefix: string, pathname: string): boolean {
   const base = prefix.length > 1 && prefix.endsWith('/') ? prefix.slice(0, -1) : prefix;
+  if (base.includes('/:')) return coversWithParams(base, pathname);
   return pathname === base || pathname.startsWith(`${base}/`);
 }
 

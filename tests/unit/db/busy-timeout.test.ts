@@ -22,7 +22,7 @@ describe('withBusyTimeout', () => {
   test('every hand-opened connection to the main database goes through it', () => {
     const openers = [
       'src/indexer/arra-indexer.ts', 'src/db/count-worker.ts', 'src/routes/indexer/progress.ts',
-      'src/vector/health.ts', 'src/routes/vector/indexer-source.ts', 'src/sessions/lens.ts',
+      'src/vector/health.ts', 'src/routes/vector/indexer-source.ts',
     ];
     for (const file of openers) {
       const opens = readFileSync(file, 'utf8').split('\n').filter((line) => /new Database\((DB_PATH|path|dbPath)\b/.test(line));
