@@ -1,4 +1,17 @@
-import type { MemoryRecord } from './store.ts';
+/**
+ * What `memoryConfidence` reads of a record: a memory of the memory store (`MemoryRecord` is a structural superset) or a
+ * document hit that `GET /api/vector/search` and the sleep workers dress as one. This file is core's, not the memory
+ * cluster's: vector search and the health report use it, and a plugin (memory-tiers) keeps its own copy for its routes.
+ */
+export type ConfidenceInput = {
+  source?: string;
+  tags?: string[];
+  title?: string;
+  createdAt: string;
+  updatedAt: string;
+  usageCount?: number;
+  lastAccessedAt?: string;
+};
 
 export type MemoryConfidence = {
   score: number;
@@ -43,7 +56,7 @@ export type MemoryUsageConfidenceConfig = {
 };
 
 export function memoryConfidence(
-  memory: MemoryRecord,
+  memory: ConfidenceInput,
   options: MemoryConfidenceOptions = {},
 ): MemoryConfidence {
   const now = options.now ?? new Date();

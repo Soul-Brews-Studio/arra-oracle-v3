@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 import memoryFanoutRoute, { fuseRankedResults } from '@/routes/memory/fanout.ts';
-import { memoryConfidenceRerankConfig } from '@/routes/memory/rerank-config.ts';
+import { memoryConfidenceRerankConfig } from '@/search/memory-rerank-config.ts';
 import type { EmbeddingModelConfig } from '@/vector/factory.ts';
 import type { VectorQueryResult } from '@/vector/types.ts';
 
