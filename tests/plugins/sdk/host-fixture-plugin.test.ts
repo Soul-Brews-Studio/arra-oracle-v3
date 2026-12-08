@@ -28,8 +28,8 @@ describe('ctx.host in a fixture plugin', () => {
 
   test('holds exactly the members the manifest named, plus the always-on ones', async () => {
     const body = await probe();
-    expect(body.members).toEqual(['config', 'db', 'documents', 'events', 'log', 'plugin', 'sdk', 'settings', 'tenant']);
-    expect(body.sdk).toBe('0.2.0');
+    expect(body.members).toEqual(['audit', 'config', 'db', 'documents', 'entities', 'events', 'indexing', 'llm', 'log', 'plugin', 'sdk', 'settings', 'tenant', 'vector']);
+    expect(body.sdk).toBe('0.2.2');
     expect(body.hasLog).toBe(true);
     expect(body.hasNothing).toBe(false);
     expect(body.plugin).toEqual({ name: 'host-probe', version: '1.0.0' });
@@ -74,6 +74,37 @@ describe('ctx.host in a fixture plugin', () => {
     expect(body.ctxConfig).toEqual({ greeting: 'hello', limit: 3 });
     expect(body.hostConfig).toEqual({ greeting: 'hello', limit: 3 });
     expect(body.signalAborted).toBe(false);
+  });
+
+  test('vector, entities, bumpUsage, audit, indexing and llm work from inside the plugin (#3153)', async () => {
+    const { setHostVectorBackend } = await import('@/plugins/sdk/vector.ts');
+    const { setHostLlmClient } = await import('@/plugins/sdk/llm.ts');
+    const { entityKey } = await import('@/search/entity-ranking.ts');
+    const now = Date.now();
+    env.dbMod.sqlite.prepare('INSERT INTO oracle_entity_links (id, tenant_id, document_id, entity, entity_key, weight, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run('l1', 'default', 'doc-widget', 'Widget', entityKey('Widget'), 1, now, now);
+    const hits = { ids: ['doc-widget'], documents: ['Widget handbook'], metadatas: [{}], distances: [0.2] };
+    setHostVectorBackend({ models: () => ({ 'probe-model': { collection: 'probe_col', model: 'm' } }), store: async () => ({ query: async () => hits, addDocuments: async () => { throw new Error('must not be reached'); } }), embedder: () => ({ embed: async () => [] }) } as never);
+    setHostLlmClient(() => async (prompt) => `echo:${prompt.question}`);
+    try {
+      const result = await runtime.callMcpTool('host_probe_ports') as { ok: boolean; body: any; error?: unknown };
+      expect(result.error).toBeUndefined();
+      const body = result.body;
+      expect(body.models).toEqual({ 'probe-model': { collection: 'probe_col', model: 'm' } });
+      expect(body.hits).toEqual(hits);
+      expect(body.writeRefused).toContain('cannot write vectors');
+      expect(body.signals).toEqual([['doc-widget', { score: 1, matches: ['Widget'] }]]);
+      expect(body.bumped).toBe(1);
+      expect(env.dbMod.sqlite.prepare("SELECT usage_count AS n FROM oracle_documents WHERE id = 'doc-widget'").get()).toEqual({ n: 1 });
+      expect(env.dbMod.sqlite.prepare('SELECT who, what FROM audit_log').all()).toEqual([{ who: 'plugin:host-probe', what: '{"type":"probe","who":"someone"}' }]);
+      expect(body.audit.id).toBeGreaterThan(0);
+      expect(body.queued.errors).toEqual([]);
+      expect(body.queued.jobs.map((j: { docId: string; modelKey: string }) => `${j.docId}/${j.modelKey}`)).toEqual(['doc-widget/probe-model']);
+      expect(env.dbMod.sqlite.prepare('SELECT doc_id AS doc, status FROM indexing_jobs').all()).toEqual([{ doc: 'doc-widget', status: 'pending' }]);
+      expect(body.answer).toBe('echo:hi?');
+      expect(body.llmAvailable).toBe(true);
+      expect(body.tenantNow).toBeNull();
+    } finally { setHostVectorBackend(null); setHostLlmClient(null); }
   });
 
   test('host.db refuses a write when the manifest did not ask for it', async () => {

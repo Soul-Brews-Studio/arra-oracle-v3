@@ -1,0 +1,78 @@
+/**
+ * `host.vector` (#3153): core's configured embedder and vector store (`src/vector/factory.ts`), so a plugin never builds
+ * its own connection or reads `vector-server.json`. `models()` lists the collections without their endpoints or keys;
+ * `search` and `connect(model).query` are the store's `query` (what `GET /api/memory/fanout` calls per collection);
+ * `embed` is the collection's own embedder. Writing (`addDocuments`, `deleteDocuments`) needs `host.write: ["vector"]`:
+ * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
+ * leaves them behind when it is removed.
+ */
+import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
+
+type Preset = HostVectorModel & Record<string, unknown>;
+/** What the factory gives: replaced in tests (`setHostVectorBackend`) so no embedder or store of the machine is touched. */
+export interface HostVectorBackend {
+  models(): Record<string, Preset>;
+  store(model: string, models: Record<string, Preset>): Promise<StoreLike>;
+  embedder(model: string, models: Record<string, Preset>): { embed(texts: string[], type?: 'query' | 'passage'): Promise<number[][]> };
+}
+type StoreLike = {
+  query(text: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
+  addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number> }>): Promise<void>;
+  deleteDocuments?(ids: string[]): Promise<void>;
+};
+
+let override: HostVectorBackend | null = null;
+export function setHostVectorBackend(backend: HostVectorBackend | null): void { override = backend; }
+
+async function backend(): Promise<HostVectorBackend> {
+  if (override) return override;
+  const factory = await import('@/vector/factory.ts');
+  return {
+    models: () => factory.getEmbeddingModels() as unknown as Record<string, Preset>,
+    store: (model, models) => factory.ensureVectorStoreConnected(model, models as never) as unknown as Promise<StoreLike>,
+    embedder: (model, models) => factory.createEmbedderForModel(models[model] as never),
+  };
+}
+
+/** Core's own rule (`resolveModelKey`), except a name that is not configured is an error here, not the default. */
+function resolveKey(model: string | undefined, models: Record<string, Preset>): string {
+  if (model !== undefined) {
+    if (!models[model]) throw new Error(`host.vector: no embedding model "${model}" (configured: ${Object.keys(models).join(', ') || 'none'})`);
+    return model;
+  }
+  const key = models['bge-m3'] ? 'bge-m3' : Object.keys(models)[0];
+  if (!key) throw new Error('host.vector: no embedding models configured');
+  return key;
+}
+
+/** The configured collections as core's indexer queue takes them (`host.indexing`). */
+export async function configuredVectorModels(): Promise<Record<string, { collection: string }>> { return (await backend()).models(); }
+
+const publicModels = (models: Record<string, Preset>): Record<string, HostVectorModel> =>
+  Object.fromEntries(Object.entries(models).map(([key, m]) => [key, { collection: m.collection, model: m.model, ...(m.adapter ? { adapter: m.adapter } : {}) }]));
+
+export function createHostVector(plugin: string, canWrite: boolean): HostVector {
+  const open = async (model?: string): Promise<{ store: StoreLike; key: string }> => {
+    const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
+    return { store: await b.store(key, models), key };
+  };
+  const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
+  const connected = (store: StoreLike): HostVectorStore => ({
+    query: (query, limit, where) => store.query(query, limit, where),
+    addDocuments: async (documents) => { if (!canWrite) throw refuse(); await store.addDocuments(documents); },
+    deleteDocuments: async (ids) => {
+      if (!canWrite) throw refuse();
+      if (!store.deleteDocuments) throw new Error('host.vector: this vector store cannot delete single documents');
+      await store.deleteDocuments(ids);
+    },
+  });
+  return {
+    models: async () => publicModels((await backend()).models()),
+    search: async (query, opts) => (await open(opts?.model)).store.query(query, opts?.limit, opts?.where),
+    embed: async (texts, opts) => {
+      const b = await backend(); const models = b.models();
+      return b.embedder(resolveKey(opts?.model, models), models).embed(texts, opts?.type);
+    },
+    connect: async (model) => connected((await open(model)).store),
+  };
+}
