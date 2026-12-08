@@ -27,14 +27,16 @@ Tailscale-only rule and nothing leaves the tailnet.
 peer; personal tiers (Resonance, Learning, Retro, Dream) never do. Sharing a personal note goes through the
 review gate (memory tiers phase 2). Laris-internal notes are refused before any upload.
 
-**P2P is an optional plugin, off by default, for devices outside the tailnet** — a tiny signalling Worker
-(`arra-signal`) relays offer/answer only; memory travels on the WebRTC data channel. It is a deliberate exception
-to the Tailscale-only rule and passes device IPs through Cloudflare: **needs Nat's go**.
-
-**Cost guard for the Worker** — its own Cloudflare account on the Free plan (requests past the daily cap fail
-instead of billing ⚠️ verify current limits with /cf-billing), a WAF rate-limit rule in front, signed pairing
-codes rejected on the first line, 4 KB messages, 2 peers per room, 10-minute rooms, no TURN relay (fall back to
-the hub). Consequence: a flood can stop pairing for a day; it cannot cost money.
+**P2P pairing is the `arra-signal` plugin: signaling + a Cloudflare quick tunnel, open only while pairing**
+(Nat, 2026-12-08: "cf workers is too much … signaling plugin and cf tunnel open, if all paired we just close").
+`oracle_pair {}` starts a signal server on 127.0.0.1:47870 (only `/join/<code>`: 2 peers per room, 4 KB messages,
+10-minute rooms) and `cloudflared tunnel --url` to it (cloudflared 2026.3.0 is on m5); the code carries the
+`<random>.trycloudflare.com` host. When no code is left waiting, cloudflared is stopped by PID and the server stops.
+No Worker, no Cloudflare account, nothing billed; a flood only reaches the signal stub, for at most 10 minutes.
+arra's API and /mcp are never behind the tunnel. Tailnet peers pair over Tailscale with no tunnel; the plugin is off
+by default. Cloudflare sees the handshake (device IPs) during the window — still an exception to the Tailscale-only
+rule, **needs Nat's go before the first real tunnel**. Consequence: quick tunnels have no uptime promise, so a
+pairing that fails is simply retried. Paper F8.
 
 **Federation is MCP-first, and joining is pairing** (Nat, 2026-12-08: "share should be just an MCP method … the MCP
 is dynamic, we can register the method, edit / remove and logging audit"; then "no need oracle_share, it should be
