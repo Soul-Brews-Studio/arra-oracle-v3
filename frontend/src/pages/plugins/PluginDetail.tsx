@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader, PageShell, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField } from '../../plugins/catalog';
 
@@ -58,8 +58,13 @@ function Facts({ plugin }: { plugin: CatalogPlugin }) {
   );
 }
 
+/** Old links (and published plugins' docs) say /plugins/available: that is the Available tab, not a plugin. */
 export function PluginDetail() {
   const { name = '' } = useParams();
+  return name === 'available' ? <Navigate to="/plugins?tab=available" replace /> : <PluginSettings name={name} />;
+}
+
+function PluginSettings({ name }: { name: string }) {
   const catalog = useCatalog();
   const plugin = catalog?.get(name);
   const [draft, setDraft] = useState<Record<string, unknown>>({});

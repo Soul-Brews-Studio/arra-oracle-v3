@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeader, PageShell } from '@ui-oracle/shared-ui';
 import { changePlugin, TIER_CHIP, TIER_LABEL, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
 import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
@@ -64,7 +64,9 @@ export function Plugins() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'installed' | 'available'>('installed');
+  const [params] = useSearchParams();
+  // `/plugins?tab=available` opens the Available tab: the moved-to-plugin hints and the "no view" cards link here.
+  const [tab, setTab] = useState<'installed' | 'available'>(params.get('tab') === 'available' ? 'available' : 'installed');
   const [provides, setProvides] = useState<string | null>(null);
   const everyPlugin = catalog ? [...catalog.values()] : [];
   const all = withProvides(everyPlugin, provides);

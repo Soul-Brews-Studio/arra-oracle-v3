@@ -64,7 +64,7 @@ function NoView({ id }: { id: string | null }) {
       <EmptyState title={id ? `No plugin brings the "${id}" view` : 'No view installed'}>
         <p>The Memory views (Map, Planets, Map 3D, Graph 3D, Time, Brain) are plugins.</p>
         <p className="mt-3">
-          <Link to="/plugins/available" className="text-accent underline-offset-2 hover:underline">Find a view in the available plugins</Link>
+          <Link to="/plugins?tab=available" className="text-accent underline-offset-2 hover:underline">Find a view in the available plugins</Link>
         </p>
       </EmptyState>
     </div>

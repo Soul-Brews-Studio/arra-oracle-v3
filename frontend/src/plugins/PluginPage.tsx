@@ -24,7 +24,7 @@ export function PluginPage() {
         <EmptyState title="No page here">
           <p>No installed plugin has a page at <code>{found.pathname}</code>.</p>
           <p className="mt-3">
-            <Link to="/plugins/available" className="text-accent underline-offset-2 hover:underline">Find a plugin that does</Link>
+            <Link to="/plugins?tab=available" className="text-accent underline-offset-2 hover:underline">Find a plugin that does</Link>
           </p>
         </EmptyState>
       </PageShell>
