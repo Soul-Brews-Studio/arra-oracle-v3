@@ -12,6 +12,7 @@ import { isContainedPluginPath, resolveContainedPluginEntry } from './path-conta
 import { registerPluginExportFormats } from './export-format-init.ts';
 import type { PluginEmbedder } from './embedder-registration.ts';
 import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
+import { checkPluginDb, migratePluginDb, pluginDbBlock, type PluginDbContext } from './plugin-db.ts';
 import { isPluginInvokeFailure, pluginFailureMessage, responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
@@ -30,6 +31,8 @@ export interface UnifiedLoaderOptions {
   timeoutMs?: number;
   /** Called with the embedder plugins each time the runtime is initialised (boot, reload): the server registers them (embedder-registration.ts). */
   onEmbedders?: (embedders: PluginEmbedder[]) => void;
+  /** Where plugin-owned tables live (plugin-db.ts). Only src/server.ts passes `migrate: true`; without it nothing is migrated or guarded. */
+  db?: PluginDbContext;
 }
 
 export type UnifiedPluginStatus = { name: string; status: 'ok' | 'degraded'; error?: string };
@@ -59,7 +62,6 @@ interface InvokeContext {
   query?: JsonRecord;
   body?: unknown;
 }
-
 
 function warn(options: UnifiedLoaderOptions, message: string): void {
   options.warn?.(`[unified-plugin] ${message}`);
@@ -112,6 +114,7 @@ export async function discoverUnifiedPluginManifests(
 
 async function invoke(plugin: LoadedUnifiedPlugin, handler: string | undefined, ctx: InvokeContext, timeoutMs: number) {
   if (!handler) return { ok: true, plugin: plugin.manifest.name, source: ctx.source };
+  const dbBlock = pluginDbBlock(plugin, ctx.source); if (dbBlock) return dbBlock;
   const result = await runPluginWithErrorContainment({
     plugin: plugin.manifest.name,
     phase: ctx.source === 'init' || ctx.source === 'destroy' ? ctx.source : 'runtime',
@@ -180,6 +183,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   };
   const init = async () => {
     for (const plugin of plugins) {
+      if (await migratePluginDb(plugin, options, pluginStatus)) continue;
       if (plugin.manifest.exportFormats.length) {
         const error = await registerPluginExportFormats(plugin, timeoutMs);
         if (error) { pluginStatus.set(plugin.manifest.name, { name: plugin.manifest.name, status: 'degraded', error }); continue; }
@@ -187,8 +191,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       if (!plugin.manifest.lifecycle?.init || initialized.has(plugin.manifest.name)) continue;
       await invokeLifecycle('init', plugin);
     }
-    initRan = true;
-    options.onEmbedders?.([...embedders]);
+    initRan = true; options.onEmbedders?.([...embedders]);
   };
   const stop = async () => {
     for (const plugin of [...plugins].reverse()) {
@@ -206,7 +209,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear();
     replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []);
     for (const plugin of plugins) {
-      pluginStatus.set(plugin.manifest.name, { name: plugin.manifest.name, status: 'ok' });
+      pluginStatus.set(plugin.manifest.name, checkPluginDb(plugin, options.db));
       for (const tool of plugin.manifest.mcpTools) {
         if (tool.enabled === false) continue;
         mcpTools.push({ ...tool, plugin: plugin.manifest.name }); mcpInvokers.set(tool.name, { plugin, tool });
@@ -243,7 +246,5 @@ export async function loadUnifiedPlugins(options: UnifiedLoaderOptions = {}): Pr
 }
 
 export type UnifiedPluginMenuSeedItem = UnifiedMenuManifest & { plugin: string };
-export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> {
-  return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items);
-}
+export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> { return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items); }
 export { defaultUnifiedPluginDirs } from './plugin-dirs.ts';

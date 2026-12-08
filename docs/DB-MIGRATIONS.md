@@ -62,3 +62,33 @@ metadata was committed. Migration `0018_volatile_jimmy_woo.sql` is therefore a
 no-op alignment migration: its snapshot records the current schema so future
 `bun db:generate` runs diff from the right baseline, while `SELECT 1;` keeps the
 CLI migrator happy on fresh replay.
+
+## Plugin-owned tables (#3132)
+
+A plugin with its own tables brings its own migrations; they do not go in `src/db/migrations/`.
+Design and rules: `docs/design/plugin-db.md`.
+
+1. Add a `db` block to `plugin.json`:
+
+   ```json
+   "db": { "migrations": "./migrations", "tables": ["notes_box_items"] }
+   ```
+
+   A new table is named `<plugin>_*` (hyphens become `_`). To take over a table core already has, list it in
+   `tables` and in `adopts` (only the tables in `ADOPTABLE_TABLES`, `src/plugins/plugin-db.ts`).
+2. Write the folder in drizzle's layout: `NNNN_name.sql` files and `meta/_journal.json` (hand-written, or
+   `drizzle-kit generate` with the plugin's own config and `ORACLE_DB_PATH` pointing at a temp file).
+3. Only the HTTP server migrates, at boot and on hot reload, before the plugin's `lifecycle.init`. The stdio MCP
+   process only checks the ledger.
+4. A migration may create, alter and index the plugin's own tables. `DROP TABLE`, `DROP COLUMN`, `RENAME TO`
+   and any statement on a table outside `db.tables` are refused, and the plugin is `degraded` (its routes answer
+   503). Dropping is a human act: write a `docs/RETIRED.md` row with a restore command.
+5. Adoption: write `0000_adopt.sql` with the exact core DDL as `CREATE TABLE IF NOT EXISTS` and
+   `CREATE INDEX IF NOT EXISTS`. On a live DB it changes nothing and records itself; rows stay where they are.
+   Core's old migrations are never edited.
+6. Core's journal (`__drizzle_migrations`) is never touched by a plugin. Ledger: `__plugin_<name>_migrations`.
+   Owner of each table: `plugin_tables` (core migration 0049).
+
+`bun db:generate` note: `meta/` holds snapshots only up to 0030, so a plain `bun db:generate` today emits a
+124-line diff that recreates the schema (checked 2026-12-08, #3132). Do not treat "empty diff" as a gate until a
+fresh snapshot baseline is committed.

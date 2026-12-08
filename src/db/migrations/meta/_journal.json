@@ -344,6 +344,13 @@
       "when": 1796726400000,
       "tag": "0048_indexing_jobs_follow_document",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1796733600000,
+      "tag": "0049_plugin_tables",
+      "breakpoints": true
     }
   ]
 }
