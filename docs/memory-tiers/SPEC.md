@@ -34,6 +34,11 @@ search boost, never fades), `learning` (default: read once or lived many times),
 only when asked), `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`),
 which is not a tier: a superseded note keeps its tier. Users add their own tiers in the editor.
 
+**Three more tiers ship switched off** (Nat, 2026-12-08): `bible` (texts quoted word for word, boost, never fades),
+`experience` (lived, happened 3+ times, boost, slow), `religion` (shared philosophy of the oracle family, boost, never
+fades). Listed under "Off — ready, switch on to use"; no tab, not searched, and auto-fill rules skip them. An explicit
+`tier: bible` in a file still lands there and waits, hidden, until the tier is switched on.
+
 **Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"). Off = tab hidden, excluded
 from search, notes kept. **Superseded and Archive stay and switch too** (Nat: "superseded should have too, archive
 too"), but for them the switch only shows or hides the tab: their notes are out of default search either way and
