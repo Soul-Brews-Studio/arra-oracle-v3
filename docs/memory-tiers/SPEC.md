@@ -1,0 +1,71 @@
+# Memory tiers — spec
+
+Every document in `oracle_documents` lives on one **tier**: a user-editable list of shelves, ordered as a trust
+ladder. The list is the setting `memory.tiers`; the tier of a note is written in its own file (`tier:` frontmatter),
+so a reindex can never undo a move. Design: Paper file "arra Studio — Plugins", page "Memory tiers · design 2026-12-08"
+(T1 ladder, T2 Memory page, T3 tier editor).
+
+## Why it exists
+
+Measured on m5, live DB `~/.arra-oracle-v2/oracle.db`, 2026-12-08:
+
+| `oracle_documents.type` | rows |
+|---|---|
+| learning | 483,223 |
+| retro | 33,005 |
+| principle | 7,938 |
+| pattern | 25 |
+| superseded (`superseded_by` not null) | 0 |
+| `oracle_memories` (plugin hot/warm/cold) | 0 |
+
+**Users cannot add or arrange kinds.** `src/indexer/frontmatter.ts:7-9` allowlists six types; a note that says
+`type: bible` or `type: dream` silently becomes `learning`. The Memory page has one tab (Learn) for 524k notes, and
+Superseded sits in History behind a third tab row. That is why the tier is a first-class column, not a UI filter.
+
+## Non-goals
+
+- **Not the memory-tiers plugin.** Its hot/warm/cold is now called *heat*: a sort inside a tier. No change to it.
+- **Not a rewrite of `type`.** `type` keeps its six values; code that filters on it is untouched. `tier` is new.
+
+## Decisions
+
+**Default tiers, in ladder order** — `bible` (Bible: principles + resonance, search boost, never fades), `guide`
+(Guide: proven how-to written as steps, boost, slow), `learning`, `retro`, `handoff` (fast fade), `dream` (search
+only when asked), `inbox` (mined / unsorted), `archive` (locked, search hidden). Plus the view **Superseded**
+(`superseded_by IS NOT NULL`), which is not a tier: a superseded note keeps its tier.
+
+**Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"). Off = tab hidden, excluded from
+search, notes kept. `archive` cannot be renamed or deleted; Superseded cannot be turned off.
+
+**Pattern is renamed Guide** (Nat, 2026-12-08). Old type `pattern` maps to tier `guide`.
+
+**Where a note's tier comes from, first match wins** — `tier:` frontmatter (if the key is in the list) → folder rule
+of a tier (`from` globs) → old type map (`principle`→bible, `pattern`→guide, `retro`→retro, rest→learning) →
+`learning`. An unknown `tier:` key lands in `inbox` and logs one warning. Consequence: renaming a tier's key orphans
+notes into inbox — the editor therefore makes the key read-only once created.
+
+**A move writes the file** — `tier: <key>` in the note's frontmatter, then reindexes that one file. A file outside
+the oracle's own vault (mined repos, `ψ/learn`) is never edited: its move goes to `ψ/memory/tier-overrides.json`
+(`{ source_file: tier }`), read by the indexer as step 0.
+
+**Search** — default excludes tiers that are off or `search: hidden`, and `dream` (`search: ask`) unless the query
+names the tier. `boost` tiers multiply the score by 1.25.
+
+## API contract (shared by the backend and the Studio)
+
+- `GET /api/tiers` → `{ tiers: Tier[] }` with `Tier = { key, label, color, order, enabled, search: 'boost'|'normal'|'ask'|'hidden', fade: 'never'|'slow'|'normal'|'fast'|'none', from: string[], locked?: boolean }`
+- `PUT /api/tiers` body `{ tiers: Tier[] }` → validated, saved to setting `memory.tiers`
+- `GET /api/tiers/counts` → `{ counts: Record<key, number>, superseded: number }`
+- `GET /api/tiers/:key/docs?limit&offset&q` → one row per `source_file` (chunks collapsed): `{ docs: [{ id, source_file, title, preview, chunks, created_at, tier }], total }`; `:key = superseded` gives the view
+- `POST /api/tiers/move` body `{ source_file, tier }` → `{ ok, wrote: 'frontmatter'|'override', reindexed: number }`
+- MCP: `oracle_search` and `oracle_learn` gain an optional `tier` argument.
+
+## Constraints
+
+- Schema: `tier` text column + index `(tier)` on `oracle_documents`, through `src/db/schema.ts` and a Drizzle
+  migration; backfill with one `UPDATE … CASE type` (524k rows). Never raw ALTER.
+- `/api/memory/*` belongs to the memory-tiers plugin (`src/catalog/moved.ts:26`); tiers use `/api/tiers`.
+- Tests never write the live DB; ≤250 lines per file; `bun test --isolate`.
+
+---
+Lenses: /oracle-prism --preset design (User, Maintainer, Breaker, Simplifier, Integrator) · single context · 2026-12-08
