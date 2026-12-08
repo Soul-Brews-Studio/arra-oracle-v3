@@ -3,22 +3,14 @@ import { test, expect } from '@playwright/test';
 const BASE_URL = process.env.TEST_URL || 'http://localhost:47778';
 
 test.describe('Graph Page', () => {
-  test('loads and displays nodes', async ({ page }) => {
+  // /graph and /graph3d are redirects to /map (App.tsx GraphRedirect); the standalone Graph pages were retired.
+  test('/graph redirects to the Memory page', async ({ page }) => {
     await page.goto(`${BASE_URL}/graph`);
     await page.waitForLoadState('networkidle');
-
-    const heading = page.locator('h1, h2, [class*="title"]').first();
-    await expect(heading).toBeVisible({ timeout: 10000 });
-
-    const graphContainer = page.locator('canvas, [class*="graph"], [class*="Graph"]').first();
-    await expect(graphContainer).toBeVisible({ timeout: 10000 });
-
-    const statsText = await page.textContent('body');
-    expect(statsText).toMatch(/\d+\s*nodes/i);
-    expect(statsText).toMatch(/\d+\s*links/i);
+    await expect(page).toHaveURL(/\/map(\?|$)/);
   });
 
-  test('3D graph canvas renders without errors', async ({ page }) => {
+  test('the /graph redirect lands without errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (msg) => {
