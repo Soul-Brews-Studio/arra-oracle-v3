@@ -197,4 +197,4 @@ trusted would need an iframe and postMessage in front of the same `host` calls; 
 
 - Server push: topics on the live socket (`{ "sub": "brain" }` → events), so a scene updates without polling.
 - An `oracle_view` MCP tool that drives an open scene (search, time travel) through the same socket.
-- Map as an external plugin on this contract (it is a built-in page today).
+- Lend `three` and `three/examples/jsm/postprocessing/*` (`EffectComposer`, `RenderPass`, `UnrealBloomPass`) to bundles in `host-modules.ts`. The `views` plugin (Map, Planets) ships its own copy, one shared 530 kB chunk (136 kB gzip) loaded the first time a React view opens; a lent `three` would remove it. That is an SDK change.

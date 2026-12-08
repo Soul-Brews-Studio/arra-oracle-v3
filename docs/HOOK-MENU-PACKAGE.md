@@ -18,7 +18,7 @@ The reusable parts of the Oracle navigation system — TypeBox schemas, `buildMe
 
 ## What did not move
 
-- The hardcoded frontend items list (`/canvas`, `/planets`, `/map`, …) stays arra-specific. The package exposes a parametrized `defineFrontendMenu` that accepts an items array.
+- The hardcoded frontend items list (`/hub`, `/schedule`, `/map`, …) stays arra-specific. The package exposes a parametrized `defineFrontendMenu` that accepts an items array.
 - React hooks / components — explicitly out of scope for v0.1 (backend only).
 
 ## Install pattern

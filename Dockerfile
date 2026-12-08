@@ -13,7 +13,6 @@
 FROM oven/bun:1 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY patches ./patches
 COPY frontend/package.json ./frontend/package.json
 COPY frontend/shared-ui/package.json ./frontend/shared-ui/package.json
 COPY workers/mcp/package.json ./workers/mcp/package.json
@@ -37,7 +36,6 @@ ENV HOME=/tmp \
     ORACLE_LOG_TARGET=stderr \
     PATH=/app/node_modules/.bin:$PATH
 COPY package.json bun.lock ./
-COPY patches ./patches
 COPY frontend/package.json ./frontend/package.json
 COPY frontend/shared-ui/package.json ./frontend/shared-ui/package.json
 COPY workers/mcp/package.json ./workers/mcp/package.json
@@ -61,7 +59,6 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-cli ./dist-cli
 COPY --from=builder /app/src/db/migrations ./db/migrations
 COPY package.json bun.lock ./
-COPY patches ./patches
 RUN mkdir -p /data \
  && chown -R bun:bun /data
 USER bun

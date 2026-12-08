@@ -152,8 +152,5 @@
     "semantic-search"
   ],
   "author": "Nat's Agents",
-  "license": "MIT",
-  "patchedDependencies": {
-    "knowledge-map-3d@github:Bombbaza/Multi-Planet-System-Knowledge-Map-3D#4dfd12d": "patches/knowledge-map-3d@github+Bombbaza+Multi-Planet-System-Knowledge-Map-3D+4dfd12d.patch"
-  }
+  "license": "MIT"
 }

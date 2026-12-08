@@ -88,7 +88,7 @@ Updated 2026-04-19. These override anything below that conflicts.
   New code uses the alias; a moved file then changes one line, not every `../` above it. Runtime `new URL(..., import.meta.url)`
   paths cannot use aliases.
 - Root layout (2026-12-08): deploy configs in `deploy/docker` and `deploy/pm2`, Python services in `services/`, the maw
-  plugins and export app in `tools/`, specs in `docs/specs`. `vercel.json`, `wrangler.jsonc`, `Dockerfile`, `patches/`
+  plugins and export app in `tools/`, specs in `docs/specs`. `vercel.json`, `wrangler.jsonc` and `Dockerfile`
   stay at the root because their tools read it.
 
 ### Runtime

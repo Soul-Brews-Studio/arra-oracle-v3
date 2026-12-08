@@ -63,14 +63,13 @@ test('?tier= keeps one tier; an unknown name is a 404 that lists the names', asy
   const missing = await get('/api/plugins/catalog?name=nope');
   expect(missing.status).toBe(404);
   expect(missing.json.error).toBe('no plugin named "nope"');
-  expect(missing.json.names).toContain('map3d');
+  expect(missing.json.names).toContain('viz-data');
   expect((await get('/api/plugins/catalog?tier=gold')).status).toBe(422);
 });
 
-test('the built-in visualization plugins: one data plugin, four views that need it', async () => {
+test('the built-in visualization plugin is the data only; the four views are the installed plugin `views`', async () => {
   const { json } = await get('/api/plugins/catalog?tier=core');
   const byName = new Map(json.plugins.map((p: { name: string }) => [p.name, p]));
   expect(byName.get('viz-data')).toMatchObject({ required: true, api: ['/api/map', '/api/map3d', '/api/graph'] });
-  for (const view of ['map', 'planets', 'map3d', 'graph3d']) expect(byName.get(view)).toMatchObject({ depends: ['viz-data'], enabled: true });
-  expect(byName.get('map3d')).toMatchObject({ hooks: ['nodeColor'], pageChains: [{ path: '/map?view=map3d', modules: [{ plugin: 'map3d', url: '/plugins/map3d.mjs' }] }] });
+  for (const view of ['map', 'planets', 'map3d', 'graph3d']) expect(byName.has(view)).toBe(false);
 });

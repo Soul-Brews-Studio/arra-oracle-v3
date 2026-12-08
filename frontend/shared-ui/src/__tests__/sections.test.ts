@@ -18,7 +18,6 @@ describe('six-section navigation', () => {
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
-      '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory',
       '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
@@ -33,14 +32,21 @@ describe('six-section navigation', () => {
     }
   });
   test('exactly one tab is active: the most specific match', () => {
-    expect(tab('/map')).toBe('Map');
-    expect(tab('/map?view=planets')).toBe('Planets');
-    expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
-    expect(tab('/planets')).toBe('Planets');
     expect(tab('/vector')).toBe('Vector');
     expect(tab('/vector/compare')).toBe('Compare models');
     expect(tab('/doc/abc')).toBe('Search');
     expect(tab('/')).toBe('Summary');
+  });
+  test('the map views are the `views` plugin\'s tabs: the baked default has none, a menu that carries them matches them', () => {
+    expect(section('/map')).toBeNull();
+    expect(section('/map?view=planets')).toBeNull();
+    setSections([{ key: 'memory', label: 'Memory', tabs: [
+      { label: 'Map', path: '/map' }, { label: 'Planets', path: '/map?view=planets', also: ['/planets'] },
+      { label: 'Map 3D', path: '/map?view=map3d' }, { label: 'Graph 3D', path: '/map?view=graph3d' }] }]);
+    expect(tab('/map')).toBe('Map');
+    expect(tab('/map?view=planets')).toBe('Planets');
+    expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
+    expect(tab('/planets')).toBe('Planets');
   });
   test('unknown paths belong to no section', () => {
     expect(section('/nope')).toBeNull();

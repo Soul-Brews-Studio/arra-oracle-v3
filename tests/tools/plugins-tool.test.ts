@@ -4,6 +4,10 @@
  * in-process; in HTTP-proxy mode mcp-rest-map forwards them there.
  */
 import { afterAll, beforeEach, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { configureInstalledPlugins } from '@/catalog/installed.ts';
 import { PLUGIN_STATE_SETTING } from '@/catalog/state.ts';
 import { TOOL_GROUPS } from '@/config/tool-groups-core.ts';
 import { setSetting } from '@/db/index.ts';
@@ -12,11 +16,19 @@ import { mcpToolByName } from '@/tools/mcp-manifest.ts';
 import { mcpRestMapByName } from '@/tools/mcp-rest-map.ts';
 import { handlePluginSet, handlePlugins } from '@/tools/plugins.ts';
 import type { ToolResponse } from '@/tools/types.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const body = (response: ToolResponse) => JSON.parse(response.content[0].text);
 const reset = () => { setSetting(PLUGIN_STATE_SETTING, null); setSetting(NAV_SETTING, null); };
-beforeEach(reset);
-afterAll(reset);
+// An installed plugin with settings (no built-in has any since the map views became the plugin `views`).
+const tmp = mkdtempSync(join(tmpdir(), 'arra-plugins-tool-'));
+pluginDir(tmp, 'dial', {
+  description: 'a plugin with settings', tier: 'extra',
+  menu: [{ label: 'Dial', path: '/dial', section: 'workspace' }],
+  configSchema: { type: 'object', properties: { spread: { type: 'number', default: 8, minimum: 1, maximum: 40, description: 'how far apart' } } },
+});
+beforeEach(() => { reset(); configureInstalledPlugins([tmp]); });
+afterAll(() => { reset(); configureInstalledPlugins([]); rmSync(tmp, { recursive: true }); });
 
 test('both tools are listed, in the knowledge group, and map to /api/plugins/catalog for HTTP-proxy mode', () => {
   expect(mcpToolByName.get('oracle_plugins')?.readOnly).toBe(true);
@@ -30,28 +42,28 @@ test('both tools are listed, in the knowledge group, and map to /api/plugins/cat
 test('oracle_plugins lists the catalog, one tier, or one plugin with its settings', async () => {
   const all = body(await handlePlugins({}));
   expect(all.plugins.length).toBeGreaterThan(10);
-  expect(all.outline).toContain('map3d [core] on: Every document as a point in 3D');
+  expect(all.outline).toContain('dial [extra] on: a plugin with settings');
   const core = body(await handlePlugins({ tier: 'core' }));
   expect(core.plugins.every((p: { tier: string }) => p.tier === 'core')).toBe(true);
-  const one = body(await handlePlugins({ name: 'map3d' }));
+  const one = body(await handlePlugins({ name: 'dial' }));
   expect(one.plugin.config.spread).toMatchObject({ type: 'number', value: 8, minimum: 1, maximum: 40 });
   const missing = await handlePlugins({ name: 'nope' });
   expect(missing.isError).toBe(true);
-  expect(body(missing).names).toContain('planets');
+  expect(body(missing).names).toContain('memory-tiers');
 });
 
 test('oracle_plugin_set changes a setting that oracle_plugins then reads back', async () => {
-  const set = await handlePluginSet({ name: 'map3d', config: { spread: 12 } });
+  const set = await handlePluginSet({ name: 'dial', config: { spread: 12 } });
   expect(set.isError).toBeUndefined();
-  expect(body(await handlePlugins({ name: 'map3d' })).plugin.config.spread.value).toBe(12);
+  expect(body(await handlePlugins({ name: 'dial' })).plugin.config.spread.value).toBe(12);
 });
 
 test('oracle_plugin_set turns a plugin off: its tab leaves the header; reset brings it back', async () => {
-  const off = body(await handlePluginSet({ name: 'planets', enabled: false }));
-  expect(off.plugin).toMatchObject({ name: 'planets', enabled: false });
-  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).not.toContain('/map?view=planets');
-  expect(body(await handlePluginSet({ name: 'planets', reset: true })).plugin.enabled).toBe(true);
-  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).toContain('/map?view=planets');
+  const off = body(await handlePluginSet({ name: 'memory-tiers', enabled: false }));
+  expect(off.plugin).toMatchObject({ name: 'memory-tiers', enabled: false });
+  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).not.toContain('/memory');
+  expect(body(await handlePluginSet({ name: 'memory-tiers', reset: true })).plugin.enabled).toBe(true);
+  expect(readNav().sections.flatMap((s) => s.tabs.map((t) => t.path))).toContain('/memory');
 });
 
 test('mistakes come back as errors and change nothing', async () => {
@@ -61,9 +73,9 @@ test('mistakes come back as errors and change nothing', async () => {
   const required = await handlePluginSet({ name: 'search', enabled: false });
   expect(required.isError).toBe(true);
   expect(body(required).error).toBe('search is required and cannot be turned off');
-  const bad = await handlePluginSet({ name: 'map3d', config: { spread: 'wide' } });
+  const bad = await handlePluginSet({ name: 'dial', config: { spread: 'wide' } });
   expect(bad.isError).toBe(true);
-  expect(body(await handlePlugins({ name: 'map3d' })).plugin.config.spread.value).toBe(8);
+  expect(body(await handlePlugins({ name: 'dial' })).plugin.config.spread.value).toBe(8);
 });
 
 test('install and uninstall are listed too, map to their routes, and refuse what they must', async () => {
@@ -73,6 +85,6 @@ test('install and uninstall are listed too, map to their routes, and refuse what
   expect(mcpRestMapByName.get('oracle_plugin_uninstall')).toMatchObject({ method: 'POST', path: '/api/plugins/uninstall', body: 'args' });
   const notGithub = await handlePluginInstall({ source: 'https://evil.example/x/y' });
   expect(notGithub.isError).toBe(true);
-  const builtin = await handlePluginUninstall({ name: 'planets' });
+  const builtin = await handlePluginUninstall({ name: 'memory-tiers' });
   expect(body(builtin).error).toContain('turn it off instead');
 });

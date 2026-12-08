@@ -1,5 +1,5 @@
 /**
- * "Extend", the server half (docs/design/everything-is-a-plugin.md, step 4): a child plugin names `"extends": "map3d"`
+ * "Extend", the server half (docs/design/everything-is-a-plugin.md, step 4): a child plugin names `"extends": "views"`
  * and alters its base's manifest. Each child that is on runs in dependency order, base first, so a grandchild sees
  * what the child already changed. A child writes only what differs:
  * - a menu entry on a path the base already has: a new label, section or order for that tab (no second tab);
@@ -10,6 +10,15 @@
  * This is the 12-03 design's `alter` idea applied to manifests: a value threaded through each plugin in order.
  */
 import type { MenuEntry, PageChain, PluginDef } from './types.ts';
+
+/**
+ * Built-in plugins that became pages of `views` (2026-12): a child that still says `"extends": "map3d"` or
+ * `"graph3d"` extends `views`, and wraps the page path it names (`/map?view=map3d`), so it keeps wrapping that one view.
+ * A setting the child renames is its own: `spread` and `limit` are `map3dSpread` and `map3dLimit` in `views`.
+ */
+export const EXTENDS_ALIAS: Record<string, string> = { map3d: 'views', graph3d: 'views' };
+
+export const extendsTarget = (name: string): string => EXTENDS_ALIAS[name] ?? name;
 
 export interface AlterTarget {
   def: PluginDef;

@@ -4,11 +4,10 @@
  *
  * Required (cannot be turned off, open question 3 of docs/design/everything-is-a-plugin.md): search, knowledge,
  * dashboard and admin, whose pages every other page links to, and viz-data, which has no page and only feeds the
- * four map views. The views themselves (map, planets, map3d, graph3d) are core but can be off.
+ * four map views. The views themselves (Map, Planets, Map 3D, Graph 3D) are the installed plugin `views`
+ * (Soul-Brews-Studio/arra-views); core keeps their data and the /map?view= shell.
  */
 import type { PluginDef } from './types.ts';
-
-const VIEW_HOOKS = ['nodeColor'];
 
 /** The Hub page's tabs, in order: label and `?tab=` value (frontend/src/hub/format.ts TABS; Status is plain /hub). */
 const HUB_TABS: Array<[string, string]> = [['Status', ''], ['Topology', 'topology'], ['Nodes', 'nodes'], ['History', 'history'],
@@ -34,29 +33,8 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'search', label: 'Compare methods', path: '/playground', order: 40 },
       { section: 'search', label: 'Compare models', path: '/compare', also: ['/vector/compare'], order: 50 },
     ] },
-  { name: 'viz-data', what: 'Map and graph data for the four map views, no page of its own', tier: 'core', required: true,
+  { name: 'viz-data', what: 'Map and graph data for the map views, no page of its own', tier: 'core', required: true,
     api: ['/api/map', '/api/map3d', '/api/graph'] },
-  { name: 'map', what: 'Globes per project: the default knowledge map', tier: 'core', depends: ['viz-data'],
-    pages: [{ path: '/map', react: 'Map' }],
-    menu: [{ section: 'memory', label: 'Map', path: '/map', order: 10 }] },
-  { name: 'planets', what: 'Orbital view: documents orbit their project star', tier: 'core', depends: ['viz-data'],
-    pages: [{ path: '/map?view=planets', react: 'Planets' }, { path: '/planets', react: 'Planets' }],
-    menu: [{ section: 'memory', label: 'Planets', path: '/map?view=planets', also: ['/planets'], order: 20 }] },
-  { name: 'map3d', what: 'Every document as a point in 3D', tier: 'core', depends: ['viz-data'], hooks: VIEW_HOOKS,
-    pages: [{ path: '/map?view=map3d', mjs: 'map3d.mjs' }],
-    menu: [{ section: 'memory', label: 'Map 3D', path: '/map?view=map3d', order: 30 }],
-    config: {
-      spread: { type: 'number', default: 8, minimum: 1, maximum: 40, description: 'how far apart the points sit' },
-      limit: { type: 'number', default: 5000, minimum: 100, maximum: 20000, description: 'documents to draw' },
-      spin: { type: 'number', default: 0.0008, minimum: 0, maximum: 0.02, description: 'turn per frame, 0 stops it' },
-    } },
-  { name: 'graph3d', what: 'Documents grouped around their first concept, in 3D', tier: 'core', depends: ['viz-data'], hooks: VIEW_HOOKS,
-    pages: [{ path: '/map?view=graph3d', mjs: 'graph3d.mjs' }],
-    menu: [{ section: 'memory', label: 'Graph 3D', path: '/map?view=graph3d', order: 40 }],
-    config: {
-      radius: { type: 'number', default: 5, minimum: 1, maximum: 30, description: 'size of the concept sphere' },
-      spin: { type: 'number', default: 0.0015, minimum: 0, maximum: 0.02, description: 'turn per frame, 0 stops it' },
-    } },
   { name: 'memory-tiers', what: 'Memory tiers and consolidation review', tier: 'standard',
     pages: [{ path: '/memory', react: 'MemoryDashboard' }, { path: '/memory/consolidation', react: 'MemoryConsolidation' }],
     menu: [{ section: 'memory', label: 'Tiers', path: '/memory', order: 60 }] },
