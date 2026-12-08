@@ -19,3 +19,12 @@ export const pluginMetadata = sqliteTable('plugin_metadata', {
     .on(table.tenantId, table.surface, table.pluginId),
   index('idx_plugin_metadata_tenant_surface').on(table.tenantId, table.surface),
 ]);
+
+/** Who owns a table. One owner per table: a plugin that names a table another plugin owns is refused (src/plugins/plugin-db.ts, #3132). */
+export const pluginTables = sqliteTable('plugin_tables', {
+  tableName: text('table_name').primaryKey(),
+  plugin: text('plugin').notNull(),
+  adoptedAt: integer('adopted_at').notNull(),
+}, (table) => [
+  index('idx_plugin_tables_plugin').on(table.plugin),
+]);
