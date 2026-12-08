@@ -4,7 +4,7 @@ import { createCanvasStandaloneApp, parseCanvasServeOptions } from '@/canvas/sta
 import { discoverPlugins } from '../../cli/src/plugin/loader.ts';
 import { pluginCliCommands } from '../../cli/src/plugin/registry.ts';
 
-describe('canvas phase 2 standalone surfaces (the /api/canvas/* routes are the arra-canvas plugin's now)', () => {
+describe('canvas phase 2 standalone surfaces (the /api/canvas/* routes belong to the arra-canvas plugin now)', () => {
   test('standalone app serves canvas HTML and registry API together', async () => {
     const app = createCanvasStandaloneApp({ ORACLE_API_BASE: 'https://oracle.example.test' });
     const html = await app.handle(new Request('http://canvas.local/?plugin=wave'));

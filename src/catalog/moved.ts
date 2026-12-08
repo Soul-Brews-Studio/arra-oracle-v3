@@ -10,6 +10,7 @@
 export interface MovedFeature { repo: string; paths: string[]; tools?: string[] }
 
 export const MOVED: Record<string, MovedFeature> = {
+  canvas: { repo: 'Soul-Brews-Studio/arra-canvas', paths: ['/api/canvas'] },
 };
 
 export const MOVED_INSTALL = 'POST /api/plugins/install {"source":"<repo>","enable":true}, or the Studio Plugins page, Available tab';

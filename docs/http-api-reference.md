@@ -127,7 +127,6 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | GET | `/api/plugins` | `kind=canvas?` | Plugin registry entries or CanvasPlugin metadata. |
 | GET | `/api/plugins/:name` | `name` path. | Plugin details or file plugin details. |
 | PATCH | `/api/plugins/:name/state` | `{ enabled }` | Enable/disable state. |
-| GET | `/api/canvas/plugins`, `/api/canvas/plugins/:id`, `/api/canvas/registry`, `/api/plugins/canvas`, `/api/plugins/canvas/:id` | see the plugin | Moved to the installed plugin `canvas` ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)); not core routes. |
 | GET | `/api/mcp/tools` | None. | Core + plugin MCP tools. |
 | GET | `/api/graph` | None. | Knowledge graph data. |
 | GET | `/api/context` | Query context selector. | Context file/metadata. |
@@ -137,6 +136,8 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
 | POST | `/api/doc` | Document body. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |
+
+`/api/canvas/plugins`, `/api/canvas/plugins/:id`, `/api/canvas/registry`, `/api/plugins/canvas` and `/api/plugins/canvas/:id` are not core routes: the installed plugin `canvas` ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) answers them, and `GET /api/plugins?kind=canvas` stays core's.
 
 ## Collaboration, social, traces, schedule
 
