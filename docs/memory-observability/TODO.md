@@ -5,6 +5,16 @@ Tracking: TODO.md only.
 
 ## Done — verified
 
+- [x] A · Folder rules skip `ψ/learn/**` (`src/tiers/resolve.ts` isMinedCopy, 692ea216).
+      Verified: preview on the fresh copy → total 7,963: bible→resonance 7,938, pattern→learning 25 (was 8,163).
+- [x] B · Tenant searches are logged; search_log keeps up to 50 ids (fff3c150).
+      Verified: on the copy, `GET /api/search` with X-Oracle-Tenant: search_log 58 → 59 (was 58 → 58, only access rows grew).
+      Surprise: the gap was one branch — the tenant path (every MCP search) never called logSearch.
+- [x] C · Reads write document_access 'read' (`src/tools/read-log.ts`, fff3c150).
+      Verified: `GET /api/v1/read?id=…` → 200 and read rows 0 → 1. tests/http/search/observability-log.test.ts red without the fix.
+- [x] D · `GET /api/tiers/usage` + `oracle_tier_usage` (19642a75).
+      Verified: search then read one hit → learning returned 158, used 1, noise 157 (used_ratio 0.006). 171 tier+tool tests pass.
+
 - [x] Re-sort preview on a fresh copy of the live DB.
       Verified: `curl -sL -X POST :47861/api/tiers/resolve -d '{"dry_run":true}'` → total 8,163: bible→resonance 7,938,
       learning→dream 179, pattern→learning 25, learning→resonance 21. Boot applied 0052 cleanly.
@@ -12,21 +22,11 @@ Tracking: TODO.md only.
 
 ## Now — in flight
 
-- [ ] **Folder rules skip `ψ/learn/**`** (`src/tiers/resolve.ts`), unit test with a mirrored resonance path.
-      สมมติฐาน: the 200 extra moves are all ψ/learn mirrors → คาดหวัง: preview = bible→resonance 7,938 + pattern→learning 25 only.
-      ตรวจสอบ: `curl -sL -X POST :47861/api/tiers/resolve -d '{"dry_run":true}'` on the proof copy.
-- [ ] **Find why searches are not logged** — trace each door (MCP oracle_search, HTTP /api/search, Studio, search chain).
-      สมมติฐาน: at least one door never calls `logSearch` → คาดหวัง: one search per door adds one row each.
-      ตรวจสอบ: `sqlite3 <copy> 'select count(*) from search_log'` before/after one call per door on :47861.
-- [ ] **Log reads** — `oracle_read` and Studio note opens write `document_access` with `access_type='read'`; search logs all ids.
-      สมมติฐาน: read logging is one call in two places → คาดหวัง: a read after a search shows as `read` for that id.
-      ตรวจสอบ: `select access_type,count(*) from document_access group by 1` on the copy after search+read.
+- [ ] Live re-sort — **Nat's go only**: `oracle_tier_resolve {dry_run:false}` moves 7,963 rows.
 
 ## Next — not started
 
-- [ ] Used-vs-noise report per tier (`GET /api/tiers/usage` + `oracle_tier_usage`): returned, read, ratio, 30/90 days.
 - [ ] relic5 quote check: nightly, did a returned note's text appear in the session after it. Unknown: cost per night.
-- [ ] Live re-sort with `oracle_tier_resolve {dry_run:false}` — **Nat's go only**, after the ψ/learn fix.
 
 ## Deferred — decided, not scheduled
 
