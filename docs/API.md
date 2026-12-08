@@ -41,7 +41,7 @@ Base `createApp()` with no dynamic plugins/gateway config exposes the route inve
 | Export/import | `GET /api/export*`; `POST /api/export`, `/api/export/run`, `/api/export/app/run`, `/api/export/batch`, `/api/export/import`, `/api/export/test-connection` |
 | Menu/plugins/canvas | `GET/POST/PUT/PATCH/DELETE /api/menu*`; `GET/PATCH/POST /api/plugins*`; `GET /api/canvas/plugins*`, `/api/canvas/registry` |
 | Files/vault | `GET /api/context`, `/api/file`, `/api/graph`, `/api/logs`, `/api/doc/:id`; `POST /api/doc`, `/api/vault/sync`; `PATCH /api/doc/:id` |
-| Collaboration | `GET/POST /api/feed/`; `GET /api/threads`, `/api/thread/:id`; `POST /api/thread`; `PATCH /api/thread/:id/status`; `GET/POST/DELETE /api/traces*`; `GET/POST/PATCH /api/schedule*`; `GET/POST /api/supersede*` |
+| Collaboration | `GET/POST /api/feed/` (plugin `feed`); `GET /api/threads`, `/api/thread/:id`; `POST /api/thread`; `PATCH /api/thread/:id/status`; `GET/POST/DELETE /api/traces*`; `GET/POST/PATCH /api/schedule*`; `GET/POST /api/supersede*` |
 | Admin/ops | `GET/POST /api/tenants*`; `GET/POST /api/watcher/*`; `GET /api/mcp/tools` |
 
 ## Request/response examples

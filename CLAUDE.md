@@ -78,7 +78,7 @@ Updated 2026-04-19. These override anything below that conflicts.
   full path. Run `bun scripts/gen-routes.ts` to rewrite the folder's `routes.gen.ts` (its route table, `default`
   app, `createRoutes(options)`); never list routes by hand. `--table` prints every route. A stale list, two routes
   in one file, or one route declared twice fails `tests/build/routes-generated.test.ts`. A folder-wide hook stays
-  in a small `index.ts` around `routes.gen.ts`, with no route list (arra, hub, settings, feed, vault). New folder:
+  in a small `index.ts` around `routes.gen.ts`, with no route list (arra, hub, settings, vault). New folder:
   mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/forum/` is the
   simplest reference.
 
