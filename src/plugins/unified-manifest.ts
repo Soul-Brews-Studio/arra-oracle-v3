@@ -2,9 +2,13 @@ import type { ServerPluginTier } from '../server/plugin/types.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
 import { validateExportFormatManifests, type UnifiedExportFormatManifest } from './export-format-manifest.ts';
 import { validateEmbedderManifest, type UnifiedEmbedderManifest } from './embedder-manifest.ts';
+import { validateVectorEngineManifests, type UnifiedVectorEngineManifest } from './vector-engine-manifest.ts';
+import { validateHostManifest, validateTimeoutMs } from './sdk/manifest.ts';
+import type { PluginHostManifest } from './sdk/types.ts';
+import { asArray, assertAbsolutePath, assertMethods, assertOptionalBoolean, assertOptionalHandler, assertStringArray, assertStringRecord, isNonBlankString, isRecord } from './manifest-assert.ts';
 import { validateDbManifest, type UnifiedDbManifest } from './db-manifest.ts';
 
-export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats';
+export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats' | 'vectorEngines';
 
 export type UnifiedHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD' | 'ALL';
 
@@ -18,12 +22,15 @@ export interface UnifiedMcpToolManifest {
   readOnly?: boolean;
   enabled?: boolean;
   enabledByDefault?: boolean;
+  /** How long the handler may run, ms (default 5000, ARRA_PLUGIN_TIMEOUT_MS): LLM calls and uploads need more. */
+  timeoutMs?: number;
 }
 
 export interface UnifiedApiRouteManifest {
   path: string;
   methods?: UnifiedHttpMethod[];
   handler?: string;
+  timeoutMs?: number; // as on mcpTools
 }
 
 export interface UnifiedProxyManifest {
@@ -75,6 +82,8 @@ export interface UnifiedPluginManifest {
   apiRoutes?: UnifiedApiRouteManifest[];
   proxy?: UnifiedProxyManifest[];
   server?: UnifiedServerManifest;
+  host?: PluginHostManifest; // what `ctx.host` holds for this plugin (src/plugins/sdk/host.ts)
+  vectorEngines?: UnifiedVectorEngineManifest[]; // engines the factory can build, in front of its switch (src/vector/engine-registry.ts)
   embedder?: UnifiedEmbedderManifest; // with `server`: registered as the embedding service embed:<name> (embedder-registration.ts)
   menu?: UnifiedMenuManifest[];
   cliSubcommands?: UnifiedCliSubcommandManifest[];
@@ -95,54 +104,12 @@ export interface NormalizedUnifiedPluginManifest extends Omit<UnifiedPluginManif
   menu: UnifiedMenuManifest[];
   cliSubcommands: UnifiedCliSubcommandManifest[];
   exportFormats: UnifiedExportFormatManifest[];
+  vectorEngines: UnifiedVectorEngineManifest[];
 }
 
 const NAME_RE = /^[a-z0-9-]+$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+/;
 const TOOL_RE = /^[a-z][a-z0-9_]*$/;
-const HTTP_METHODS = new Set<UnifiedHttpMethod>(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'ALL']);
-
-function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value); }
-
-function asArray<T>(value: T[] | undefined): T[] { return Array.isArray(value) ? value : []; }
-
-function assertAbsolutePath(path: string, field: string): void {
-  if (typeof path !== 'string' || !path.startsWith('/')) throw new Error(`${field} must be an absolute path`);
-}
-
-function assertMethods(methods: unknown, field: string): void {
-  if (methods === undefined) return;
-  if (!Array.isArray(methods)) throw new Error(`${field} must be an array`);
-  for (const method of methods) {
-    if (typeof method !== 'string' || !HTTP_METHODS.has(method.toUpperCase() as UnifiedHttpMethod)) {
-      throw new Error(`${field} contains invalid method: ${JSON.stringify(method)}`);
-    }
-  }
-}
-
-function assertStringArray(value: unknown, field: string): void {
-  if (value === undefined) return;
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-    throw new Error(`${field} must be an array of strings`);
-  }
-}
-
-function assertStringRecord(value: unknown, field: string): void {
-  if (value === undefined) return;
-  if (!isRecord(value) || Object.values(value).some((item) => typeof item !== 'string')) {
-    throw new Error(`${field} must be a string map`);
-  }
-}
-
-function isNonBlankString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function assertOptionalHandler(value: unknown, field: string): void {
-  if (value !== undefined && !isNonBlankString(value)) throw new Error(`${field} must be a string`);
-}
-
-function assertOptionalBoolean(value: unknown, field: string): void { if (value !== undefined && typeof value !== 'boolean') throw new Error(`${field} must be a boolean`); }
 
 export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedPluginManifest {
   if (!isRecord(raw)) throw new Error('manifest must be a JSON object');
@@ -176,11 +143,13 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertOptionalBoolean(tool.readOnly, `mcpTools.${tool.name}.readOnly`);
     assertOptionalBoolean(tool.enabled, `mcpTools.${tool.name}.enabled`);
     assertOptionalBoolean(tool.enabledByDefault, `mcpTools.${tool.name}.enabledByDefault`);
+    validateTimeoutMs(tool.timeoutMs, `mcpTools.${tool.name}.timeoutMs`);
   }
   for (const route of apiRoutes) {
     assertAbsolutePath(route.path, 'apiRoutes.path');
     assertMethods(route.methods, 'apiRoutes.methods');
     assertOptionalHandler(route.handler, 'apiRoutes.handler');
+    validateTimeoutMs(route.timeoutMs, `apiRoutes.${route.path}.timeoutMs`);
   }
   for (const item of proxy) {
     assertAbsolutePath(item.path, 'proxy.path');
@@ -195,6 +164,9 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertOptionalBoolean(manifest.server.autostart, 'server.autostart');
   }
   validateEmbedderManifest(manifest.embedder); validateDbManifest(manifest.db, manifest.name);
+  validateHostManifest(manifest.host);
+  const vectorEngines = asArray(manifest.vectorEngines);
+  validateVectorEngineManifests(vectorEngines);
   for (const item of menu) {
     assertAbsolutePath(item.path, 'menu.path');
     if (!isNonBlankString(item.label)) throw new Error('menu.label must be a string');
@@ -226,6 +198,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     menu,
     cliSubcommands,
     exportFormats,
+    vectorEngines,
   };
 }
 
@@ -238,6 +211,7 @@ export function manifestSurfaces(manifest: NormalizedUnifiedPluginManifest): Uni
   if (manifest.menu.length) surfaces.push('menu');
   if (manifest.cliSubcommands.length) surfaces.push('cliSubcommands');
   if (manifest.exportFormats.length) surfaces.push('exportFormats');
+  if (manifest.vectorEngines.length) surfaces.push('vectorEngines');
   return surfaces;
 }
 

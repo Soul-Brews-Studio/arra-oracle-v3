@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '@/server.ts';
 import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
-import { pluginDir } from '../../plugins/_fixtures.ts';
+import { pluginDir } from '@tests/plugins/_fixtures.ts';
 
 const ENV = ['ARRA_API_TOKEN', 'ARRA_API_KEY', 'ARRA_HSTS'] as const;
 const saved: Record<string, string | undefined> = {};

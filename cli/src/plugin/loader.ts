@@ -56,7 +56,7 @@ export async function discoverPlugins(options: DiscoverOptions = {}): Promise<Di
 
   const unifiedPlugins = options.unifiedPlugins ?? await discoverUnifiedPluginManifests();
   for (const plugin of unifiedPlugins) {
-    if (seen.has(plugin.manifest.name)) continue;
+    if (plugin.refused || seen.has(plugin.manifest.name)) continue; // refused: asks for an SDK this server lacks (src/plugins/sdk)
     seen.add(plugin.manifest.name);
     plugins.push(fromUnifiedPlugin(plugin));
     user++;

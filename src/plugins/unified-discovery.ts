@@ -1,0 +1,67 @@
+/** Finding plugin folders (split out of unified-loader.ts, which re-exports all of it). */
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { normalizeUnifiedPluginManifest, type NormalizedUnifiedPluginManifest } from './unified-manifest.ts';
+import { isContainedPluginPath, resolveContainedPluginEntry } from './path-containment.ts';
+import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
+import { hostRefusal } from './sdk/manifest.ts';
+
+export interface LoadedUnifiedPlugin {
+  manifest: NormalizedUnifiedPluginManifest;
+  dir: string;
+  entryPath: string;
+  /** Why the plugin does not run (an `sdk` range this server does not satisfy, a `host.needs` it does not have): shown as its `degraded` status. */
+  refused?: string;
+}
+
+export interface DiscoveryOptions { dirs?: string[]; warn?: (message: string) => void }
+
+export function warnUnified(options: Pick<DiscoveryOptions, 'warn'>, message: string): void {
+  options.warn?.(`[unified-plugin] ${message}`);
+}
+
+let pluginSwitch: ((name: string, manifestEnabled: boolean) => boolean) | null = null;
+/** Set at server start (src/catalog/boot.ts): the plugin catalog's switch decides; plugin.json `enabled` is its default. */
+export function setUnifiedPluginSwitch(next: typeof pluginSwitch): void { pluginSwitch = next; }
+
+async function readPluginDir(dir: string, options: DiscoveryOptions): Promise<LoadedUnifiedPlugin | null> {
+  const path = join(dir, 'plugin.json');
+  if (!existsSync(path)) return null;
+  try {
+    const raw = await Bun.file(path).json();
+    const manifest = normalizeUnifiedPluginManifest(raw);
+    if (!(pluginSwitch ? pluginSwitch(manifest.name, manifest.enabled !== false) : manifest.enabled !== false)) return null;
+    const declaredSdk = typeof (raw as { sdk?: unknown }).sdk === 'string' ? (raw as { sdk: string }).sdk : undefined;
+    const refused = hostRefusal(manifest.name, manifest.host, declaredSdk);
+    if (refused) warnUnified(options, `${dir}: ${refused}; it will not run`);
+    return { manifest, dir, entryPath: resolveContainedPluginEntry(dir, manifest.entry), ...(refused && { refused }) };
+  } catch (error) {
+    warnUnified(options, `skipped ${dir}: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+}
+
+export async function discoverUnifiedPluginManifests(options: DiscoveryOptions = {}): Promise<LoadedUnifiedPlugin[]> {
+  const found: LoadedUnifiedPlugin[] = [];
+  const seen = new Set<string>();
+  for (const baseDir of options.dirs ?? defaultUnifiedPluginDirs()) {
+    if (!existsSync(baseDir)) continue;
+    let entries: Array<{ name: string; isDirectory(): boolean; isSymbolicLink(): boolean }>;
+    try {
+      entries = readdirSync(baseDir, { withFileTypes: true });
+    } catch (error) {
+      warnUnified(options, `skipped ${baseDir}: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    for (const entry of entries) {
+      if ((!entry.isDirectory() && !entry.isSymbolicLink()) || entry.name.startsWith('.')) continue;
+      const pluginDir = join(baseDir, entry.name);
+      if (!isContainedPluginPath(baseDir, pluginDir)) { warnUnified(options, `skipped ${pluginDir}: plugin directory symlink escapes plugin root`); continue; }
+      const loaded = await readPluginDir(pluginDir, options);
+      if (!loaded || seen.has(loaded.manifest.name)) continue;
+      seen.add(loaded.manifest.name);
+      found.push(loaded);
+    }
+  }
+  return found;
+}
