@@ -21,7 +21,7 @@ describe('Studio page paths vs server-reserved prefixes', () => {
   });
 
   test('the plugin page list is read too (its regex still matches)', () => {
-    expect(pluginPaths).toContain('fleet-log');
+    expect(pluginPaths).toContain('forum');
     expect(pluginPaths.length).toBeGreaterThan(10);
   });
 

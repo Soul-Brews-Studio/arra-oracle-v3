@@ -82,9 +82,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'forum', what: 'Threads between people and oracles', tier: 'standard', extensions: ['forum'],
     pages: [{ path: '/forum', react: 'ForumPage' }],
     menu: [{ section: 'workspace', label: 'Forum', path: '/forum', order: 10 }] },
-  { name: 'fleet-log', what: 'The fleet log: one timeline of every channel', tier: 'standard', extensions: ['fleet-log'],
-    pages: [{ path: '/fleet-log', react: 'FleetLogPage' }],
-    menu: [{ section: 'workspace', label: 'Fleet log', path: '/fleet-log', order: 20 }] },
   // Feed and Schedule left the bar on 2026-12-05; their pages still work, so they wait in the Menu editor, unticked.
   { name: 'feed', what: 'The activity feed', tier: 'standard', extensions: ['feed'],
     pages: [{ path: '/feed', react: 'Feed' }],
