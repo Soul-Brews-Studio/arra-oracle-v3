@@ -58,10 +58,12 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     warning = `Vector search degraded: ${ctx.vectorReason ?? 'embedder unavailable'}. Using FTS5 only.`;
   }
 
+  const tierPlan = planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value);
+  const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;
   let ftsRawResults: ReturnType<typeof searchFts> = [];
   if (effectiveMode !== 'vector' && safeQuery) {
     try {
-      ftsRawResults = searchFts(ctx, safeQuery, type, retrieveDepth, resolvedProject);
+      ftsRawResults = searchFts(ctx, safeQuery, type, retrieveDepth, resolvedProject, ftsTiers);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       warning = `FTS5 keyword search unavailable: ${errorMessage}`;
@@ -126,7 +128,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     asOf.value,
   ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   // Memory tiers: tiers that are off, `hidden` or `ask` stay out unless named; boosted tiers x1.25 (src/tiers/search.ts).
-  const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value));
+  const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, tierPlan);
   const totalMatches = temporalResults.length;
   let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);
