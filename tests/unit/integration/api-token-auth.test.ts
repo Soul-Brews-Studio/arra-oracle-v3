@@ -86,7 +86,7 @@ describe('ARRA_API_TOKEN HTTP auth', () => {
     expect(res.ok).toBe(true);
   });
 
-  test('set token gates /api/learn while health stays open and federation stays absent', async () => {
+  test('set token gates /api/learn while health stays open', async () => {
     const base = await startServer('secret');
     expect((await fetch(`${base}/api/health`)).status).toBe(200);
     expect((await fetch(`${base}/api/health/deep`)).status).toBe(200);

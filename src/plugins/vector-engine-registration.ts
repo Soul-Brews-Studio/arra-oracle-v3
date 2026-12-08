@@ -6,20 +6,25 @@
  *
  * The adapter is the `vector-proxy-v1` HTTP client (src/vector/adapters/proxy.ts) pointed at the entry's `endpoint`,
  * or at the plugin's own server (`routePrefix`, through this server's plugin proxy) when there is none.
- * `proxyEndpoint` in the collection's config (vector-server.json, PATCH /api/vector/config) overrides it.
+ * `proxyEndpoint` in the collection's config (vector-server.json, PUT /api/vector/config/:collection) overrides it, then an env
+ * fallback core's own engine of that name had (`ORACLE_TURBOVEC_URL`, `TURBOVEC_URL`), then the entry's. Every request carries
+ * `x-arra-collection` and `x-arra-engine-config` (src/vector/engine-headers.ts): one engine process serves many collections.
  * Failures warn and never throw: a broken engine must not stop the server booting.
  */
 import { ProxyVectorAdapter } from '../vector/adapters/proxy.ts';
 import { registerVectorEngine, listVectorEngines, unregisterVectorEngine } from '../vector/engine-registry.ts';
 import { requireVectorProxyContract } from '../vector/proxy-contract.ts';
+import { engineRequestHeaders } from '../vector/engine-headers.ts';
+import { engineEndpointFromEnv } from '../vector/engine-env.ts';
 import { selfBaseUrl, type SyncOptions, type SyncResult } from './embedder-registration.ts';
 import type { UnifiedVectorEngineManifest } from './vector-engine-manifest.ts';
 
 /** A loaded plugin that declares engines (UnifiedRuntime.vectorEngines): one entry per engine. */
 export interface PluginVectorEngine { plugin: string; routePrefix?: string; engine: UnifiedVectorEngineManifest }
 
+/** Says which collection each request is about, and its settings, in headers (src/vector/engine-headers.ts, #3143). */
 class PluginEngineAdapter extends ProxyVectorAdapter {
-  constructor(readonly name: string, collection: string, endpoint: string, timeoutMs: number) { super(collection, endpoint, timeoutMs); }
+  constructor(readonly name: string, collection: string, endpoint: string, timeoutMs: number, headers: Record<string, string>) { super(collection, endpoint, timeoutMs, headers); }
 }
 
 export function syncPluginVectorEngines(items: PluginVectorEngine[], options: SyncOptions = {}): SyncResult {
@@ -30,14 +35,15 @@ export function syncPluginVectorEngines(items: PluginVectorEngine[], options: Sy
   try {
     for (const { plugin, routePrefix, engine } of items) {
       const endpoint = engine.endpoint ?? (routePrefix ? `${base}${routePrefix}` : undefined);
-      if (!endpoint) { result.skipped.push(engine.name); warn(`vector engine "${engine.name}" of plugin ${plugin} has no endpoint and the plugin has no server block: not registered`); continue; }
+      if (!endpoint && !engineEndpointFromEnv(engine.name)) { result.skipped.push(engine.name); warn(`vector engine "${engine.name}" of plugin ${plugin} has no endpoint and the plugin has no server block: not registered`); continue; }
       try {
         registerVectorEngine({
           name: engine.name,
           plugin,
           create: ({ name, collectionName, config }) => {
-            const contract = requireVectorProxyContract({ endpoint: config.proxyEndpoint || endpoint, collectionName });
-            return new PluginEngineAdapter(name, collectionName, contract.baseUrl, contract.timeoutMs);
+            // the collection's own `proxyEndpoint`, then the env a core engine of this name always read (TurboVec), then the manifest's
+            const contract = requireVectorProxyContract({ endpoint: config.proxyEndpoint || engineEndpointFromEnv(name) || endpoint, collectionName });
+            return new PluginEngineAdapter(name, collectionName, contract.baseUrl, contract.timeoutMs, engineRequestHeaders(collectionName, config));
           },
         });
         wanted.add(engine.name);

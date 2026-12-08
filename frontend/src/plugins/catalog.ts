@@ -26,7 +26,7 @@ export interface CatalogPlugin {
   api?: string[];
   hooks?: string[];
   pages?: Array<{ path: string; react?: string; mjs?: string; bundle?: string; css?: string; kind?: 'dom' }>;
-  menu?: Array<{ section?: string; label: string; path: string; hidden?: boolean }>;
+  menu?: Array<{ section?: string; label: string; path: string; order?: number; hidden?: boolean }>;
   pageChains: PageChain[];
   config: Record<string, ConfigField>;
   source: 'builtin' | 'installed' | 'builtin+installed';

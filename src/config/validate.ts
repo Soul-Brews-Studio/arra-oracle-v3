@@ -11,12 +11,12 @@ import {
   OPTIONAL_DEFAULTS,
   PORT_ENV_KEYS,
   URL_ENV_KEYS,
-  VECTOR_DB_VALUES,
   VECTOR_FALLBACK_VALUES,
   type RuntimeEnv,
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
+import { vectorDbEnvProblem } from '../vector/engine-known.ts';
 
 export class ConfigValidationError extends Error {
   constructor(readonly issues: string[]) {
@@ -129,7 +129,7 @@ function validateUrls(env: RuntimeEnv, issues: string[]): void {
 function validateEnums(env: RuntimeEnv, issues: string[]): void {
   checkEnum(env, issues, ['ARRA_ENV'], ARRA_ENV_VALUES);
   checkEnum(env, issues, ['ORACLE_EMBEDDER', 'ORACLE_EMBEDDER_BACKEND', 'ORACLE_EMBEDDING_PROVIDER', 'EMBEDDER_TYPE'], EMBEDDER_VALUES);
-  checkEnum(env, issues, ['ORACLE_VECTOR_DB'], VECTOR_DB_VALUES);
+  issues.push(...[vectorDbEnvProblem(env.ORACLE_VECTOR_DB)].filter((issue): issue is string => !!issue));
   checkEnum(env, issues, ['VECTOR_FALLBACK'], VECTOR_FALLBACK_VALUES);
   checkEnum(env, issues, ['LOG_FORMAT'], ['nginx', 'json', 'short'] as const);
 }

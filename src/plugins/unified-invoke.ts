@@ -9,6 +9,7 @@ import type { LoadedUnifiedPlugin } from './unified-discovery.ts';
 import { runPluginWithErrorContainment } from './error-containment.ts';
 import { responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
 import { pluginDbBlock } from './plugin-db.ts';
+import { readRawBody } from './raw-body.ts';
 import { createHost } from './sdk/host.ts';
 import { mergedConfig } from './sdk/members.ts';
 
@@ -24,6 +25,8 @@ export interface InvokeContext {
   params?: JsonRecord;
   query?: JsonRecord;
   body?: unknown;
+  /** The request's bytes, untouched: only on a route with `rawBody: true` (src/plugins/raw-body.ts). */
+  rawBody?: Uint8Array;
 }
 
 /** How a handler reaches another plugin (`host.plugins.call`): the runtime's own invoke, for a plugin it has loaded. */
@@ -61,6 +64,7 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
     const { name, version, config, depends, host: hostBlock } = plugin.manifest;
     const host = createHost({ name, version, dir: plugin.dir, config, depends, host: hostBlock }, {
       request: ctx.request,
+      signal: abort.signal,
       callPlugin: callPlugin && ((target, name, args) => callPlugin(plugin, target, name, args)),
     });
     try {
@@ -73,19 +77,27 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
 export function apiRoute(plugin: LoadedUnifiedPlugin, route: UnifiedApiRouteManifest, defaultTimeoutMs: number, callPlugin?: PluginCaller): ElysiaApp {
   const timeoutMs = route.timeoutMs ?? defaultTimeoutMs; // the route's own `timeoutMs` in plugin.json wins
   const app = new Elysia({ name: `unified:${plugin.manifest.name}:api:${route.path}` });
+  const handle = async ({ request, params, query, body }: any) => {
+    let rawBody: Uint8Array | undefined;
+    if (route.rawBody) { // nothing has read the body (parse: 'none'): core reads the bytes, counted against the body limit
+      const read = await readRawBody(request);
+      if (read instanceof Response) return read;
+      rawBody = read;
+    }
+    const result = await invoke(plugin, route.handler, {
+      source: 'api',
+      plugin: plugin.manifest.name,
+      args: (body ?? query) as JsonRecord,
+      request,
+      params,
+      query,
+      body,
+      ...(rawBody && { rawBody }),
+    }, timeoutMs, callPlugin);
+    return responseFromPluginResult(result);
+  };
   for (const method of route.methods?.length ? route.methods : ['GET']) {
-    (app as any).route(method.toUpperCase(), route.path, async ({ request, params, query, body }: any) => {
-      const result = await invoke(plugin, route.handler, {
-        source: 'api',
-        plugin: plugin.manifest.name,
-        args: (body ?? query) as JsonRecord,
-        request,
-        params,
-        query,
-        body,
-      }, timeoutMs, callPlugin);
-      return responseFromPluginResult(result);
-    });
+    (app as any).route(method.toUpperCase(), route.path, handle, route.rawBody ? { parse: 'none' } : undefined);
   }
   return app;
 }

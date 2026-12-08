@@ -42,8 +42,6 @@ const runtimeClaims: RuntimeClaim[] = [
   { label: 'README vector status', path: '/api/v1/vector/status', keys: ['status'], statuses: [200, 503] },
   { label: 'README plugins list', path: '/api/v1/plugins', keys: ['plugins', 'count'] },
   { label: 'README menu list', path: '/api/v1/menu', keys: ['items'] },
-  { label: 'README canvas plugin registry', path: '/api/v1/canvas/plugins', keys: ['plugins', 'count'] },
-  { label: 'CLI guide ask example', method: 'POST', path: '/api/v1/ask', body: { q: 'What does the Oracle know?', llm: false, limit: 1 }, keys: ['query', 'answer', 'sources'] },
   { label: 'API guide MCP tools', path: '/api/v1/mcp/tools', keys: ['tools', 'total'] },
 ];
 

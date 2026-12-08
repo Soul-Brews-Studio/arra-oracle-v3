@@ -99,7 +99,6 @@
     "pointers:backfill": "bun src/workers/pointer-backfill-cli.ts",
     "vault:migrate": "bun src/vault/cli.ts migrate",
     "vault:rsync": "./scripts/vault-rsync.sh",
-    "fleet:ingest:vault": "bun scripts/ingest-fleet-vault.ts",
     "huginn:capture": "bun scripts/huginn-capture-hook.ts",
     "test:huginn": "bun test tests/unit/huginn/capture.test.ts tests/unit/huginn/sweep.test.ts",
     "huginn:sweep": "bun scripts/huginn-sweep.ts",
@@ -153,8 +152,5 @@
     "semantic-search"
   ],
   "author": "Nat's Agents",
-  "license": "MIT",
-  "patchedDependencies": {
-    "knowledge-map-3d@github:Bombbaza/Multi-Planet-System-Knowledge-Map-3D#4dfd12d": "patches/knowledge-map-3d@github+Bombbaza+Multi-Planet-System-Knowledge-Map-3D+4dfd12d.patch"
-  }
+  "license": "MIT"
 }

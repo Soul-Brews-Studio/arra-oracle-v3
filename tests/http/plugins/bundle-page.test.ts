@@ -64,3 +64,14 @@ test('a manifest that names a css or a bundle with a folder or a wrong type gets
   writeFileSync(join(dir, 'plugin.json'), JSON.stringify(manifest));
   expect(readInstalled(dir)?.def.pages).toEqual([{ path: '/c', bundle: 'c.mjs' }, { path: '/d', mjs: 'd.mjs', kind: 'dom' }]);
 });
+
+test('a plugin whose ONLY page is a bundle serves its files (the Forum, #3148): uiFiles was true only for an .mjs page', async () => {
+  const dir = join(tmp, 'fixture-page');
+  const manifest = JSON.parse(await Bun.file(join(dir, 'plugin.json')).text());
+  manifest.pages = [{ path: '/fixture', bundle: 'fixture.page.mjs', css: 'fixture.page.css' }];
+  manifest.menu = [{ section: 'workspace', label: 'Fixture', path: '/fixture' }];
+  writeFileSync(join(dir, 'plugin.json'), JSON.stringify(manifest));
+  expect(fixture().uiFiles).toBe(true);
+  expect((await get('/api/plugins/fixture-page/ui/fixture.page.mjs')).status).toBe(200);
+  expect((await get('/api/plugins/fixture-page/ui/fixture.page.css')).status).toBe(200);
+});

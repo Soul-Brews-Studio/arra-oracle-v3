@@ -19,7 +19,6 @@ const allToolGroups: ToolGroupConfig = {
   search: true,
   knowledge: true,
   session: true,
-  forum: true,
   oracle: true,
   trace: true,
   standalone: true,

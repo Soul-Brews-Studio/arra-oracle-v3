@@ -62,7 +62,7 @@ export interface PluginDef {
   pages?: PluginPage[];
   menu?: MenuEntry[];
   config?: Record<string, ConfigField>;
-  /** Points a child plugin may fill (map3d: nodeColor, layers, onPick). */
+  /** Points a child plugin may fill (views: nodeColor; time-travel and brain-view add their own). */
   hooks?: string[];
   /** The base plugin this one changes: it inherits the base's pages, menu and config and writes only what differs. */
   extends?: string;

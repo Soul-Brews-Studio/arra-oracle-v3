@@ -90,12 +90,6 @@ function bodyFromMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown
     case 'args': return args;
     case 'args-except-path': return Object.fromEntries(Object.entries(args).filter(([k]) => !entry.pathParams?.includes(k)));
     case 'embedder-register': return { name: args.embedderName, endpoint: args.embedderEndpoint, model: args.embedderModel, enabled: args.embedderEnabled };
-    case 'thread-message': {
-      const body: Record<string, unknown> = { message: args.message, thread_id: args.threadId, title: args.title, role: args.role ?? 'claude', model: args.model };
-      if (args.reopen !== undefined) body.reopen = args.reopen;
-      return body;
-    }
-    case 'thread-status': return { status: args.status };
     case 'tools-toggle': {
       const key = args.action === 'enable' || args.action === 'disable' || args.action === 'set' ? args.action : null;
       return key ? { [key]: args.tools } : {};

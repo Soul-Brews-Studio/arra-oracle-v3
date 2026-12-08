@@ -26,7 +26,7 @@ import type { MenuItem } from 'arra-oracle-v3/src/routes/menu/model.ts';
 
 const items: MenuItem[] = [
   { path: '/canvas', label: 'Canvas', group: 'tools', order: 80, source: 'page' },
-  { path: '/planets', label: 'Planets', group: 'tools', order: 81, source: 'page' },
+  { path: '/hub', label: 'Hub', group: 'main', order: 45, source: 'page' },
 ];
 
 export default items;

@@ -8,7 +8,7 @@ import { updateSchema, collectionParams } from './config-model.ts';
 export default route('PUT /api/vector/config/:collection', (app, path) => app.put(path, async ({ params, body, set }) => {
   const { embedderService, ...fields } = body;
   const update = normalizedUpdate(fields);
-  if ('error' in update && embedderService === undefined) {
+  if ('error' in update && (embedderService === undefined || fields.adapter !== undefined)) { // a wrong adapter is never dropped silently beside embedderService
     set.status = 400;
     return { error: update.error };
   }

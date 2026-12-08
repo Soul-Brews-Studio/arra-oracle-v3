@@ -58,7 +58,11 @@ The implemented TypeScript schema/normalizer lives in
 `src/plugins/unified-loader.ts` is the alpha runtime bridge. The HTTP server
 loads normalized manifests at boot, then registers whichever surfaces are present:
 
-- `apiRoutes[]` become Elysia routes that call the named handler from `entry`.
+- `apiRoutes[]` become Elysia routes that call the named handler from `entry`. `timeoutMs` overrides the handler's time limit.
+  `"rawBody": true` (a route with a `POST`, `PUT`, `PATCH` or `DELETE` method) hands the handler the request's bytes untouched as
+  `ctx.rawBody` (a `Uint8Array`) for any content type, with `ctx.body` undefined and `ctx.request` unread: core's JSON, text and form
+  parsing is off for that route, the token guard and the body limit (`ARRA_MAX_BODY_KB`) still run first. See
+  `docs/design/plugin-sdk-server.md`.
 - `proxy[]` become best-effort Elysia proxy routes using `targetEnv`.
 - `server` entries are autostarted unless `autostart: false`, get `PORT` /
   `ARRA_PLUGIN_PORT`, must pass `healthPath` (default `/health`), and are proxied
@@ -82,7 +86,7 @@ Every Studio page, header tab and built-in server feature now belongs to a plugi
 {
   "name": "heat",
   "tier": "extra",
-  "extends": "map3d",
+  "extends": "views",
   "menu": [
     { "section": "memory", "label": "Heat", "path": "/heat", "order": 90 },
     { "label": "Heat map", "path": "/map?view=map3d" }
@@ -91,8 +95,8 @@ Every Studio page, header tab and built-in server feature now belongs to a plugi
     { "path": "/heat", "mjs": "heat-page.mjs" },
     { "path": "/map?view=map3d", "mjs": "heat.mjs" }
   ],
-  "configSchema": { "type": "object", "properties": { "radius": { "type": "number", "minimum": 1, "maximum": 30 } } },
-  "config": { "radius": 6 }
+  "configSchema": { "type": "object", "properties": { "heatRadius": { "type": "number", "minimum": 1, "maximum": 30 } } },
+  "config": { "heatRadius": 6 }
 }
 ```
 

@@ -1,4 +1,4 @@
-import { memoryConfidence, type MemoryConfidence } from './confidence.ts';
+import { memoryConfidence, type MemoryConfidence } from '@/search/memory-confidence.ts';
 import type { MemoryRecord } from './store.ts';
 
 export type RankedMemory<T extends MemoryRecord = MemoryRecord> = T & {

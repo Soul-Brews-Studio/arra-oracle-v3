@@ -15,13 +15,15 @@ const savedEnv = {
 
 type Db = typeof import('@/db/index.ts');
 type SearchBody = { results: Array<Record<string, any>> };
-type AskBody = { citations: Array<{ id: string; index: number }>; sources: Array<Record<string, any>> };
+// /api/ask is the arra-ask plugin now (#3136); its evidence step stays here as host.documents.retrieve (src/search/ask-evidence.ts).
+type AskBody = { citations: Array<{ id: string }>; sources: Array<{ entityMatches?: string[] }> };
 type FanoutBody = { results: Array<Record<string, any>>; warnings?: string[] };
 type CaseKey = 'exact' | 'alias' | 'bigram' | 'tenant' | 'stale' | 'entityOnly';
 
 let db: Db;
 let searchRoutes: { handle: (request: Request) => Response | Promise<Response> };
-let askRoute: { handle: (request: Request) => Response | Promise<Response> };
+let retrieveAskEvidence: typeof import('@/search/ask-evidence.ts').retrieveAskEvidence;
+let runWithTenant: typeof import('@/middleware/tenant.ts').runWithTenant;
 let tenantHeader: string;
 let createTenantFetch: typeof import('@/middleware/tenant.ts').createTenantFetch;
 let fanoutFetch: (request: Request) => Promise<Response>;
@@ -50,8 +52,8 @@ beforeAll(async () => {
   createTenantFetch = tenant.createTenantFetch;
   tenantHeader = tenant.TENANT_HEADER;
   ({ default: searchRoutes } = await import('@/routes/search/routes.gen.ts'));
-  const ask = await import('@/routes/ask/ask.ts');
-  askRoute = ask.default.with({ now: () => new Date('2026-07-05T00:00:00.000Z') });
+  ({ retrieveAskEvidence } = await import('@/search/ask-evidence.ts'));
+  runWithTenant = tenant.runWithTenant;
   ({ entityKey } = await import('@/search/entity-ranking.ts'));
   const { createApiVersionedFetch } = await import('@/middleware/api-version.ts');
   const { default: memoryFanoutRoute } = await import('@/routes/memory/fanout.ts');
@@ -70,19 +72,19 @@ afterAll(() => {
 });
 
 describe('Phase 1 entity golden eval baseline', () => {
-  test('current /api/search, /api/ask, and fanout capture exact and bigram entity boosts', async () => {
+  test('current /api/search, the ask evidence, and fanout capture exact and bigram entity boosts', async () => {
     for (const key of ['exact', 'bigram'] as CaseKey[]) {
       const item = cases[key] as ReturnType<typeof pair>;
       const q = `${item.queryEntity} ${item.anchor}`;
       expect(ids(await search(q))).toEqual([item.linked, item.plain]);
       const ask = await askJson(q);
-      expect(ask.citations[0]).toMatchObject({ id: item.linked, index: 1 });
+      expect(ask.citations[0]).toMatchObject({ id: item.linked });
       expect(ask.sources[0].entityMatches).toContain(item.entity);
       expect(ids(await fanout(q))).toEqual([item.linked, item.plain]);
     }
   });
 
-  test('acronym alias is boosted in /api/search, /api/ask, and fanout', async () => {
+  test('acronym alias is boosted in /api/search, the ask evidence, and fanout', async () => {
     const item = cases.alias;
     const q = `${item.queryEntity} ${item.anchor}`;
     expect(ids(await search(q))).toEqual([item.linked, item.plain]);
@@ -156,14 +158,16 @@ async function search(q: string, suffix = ''): Promise<SearchBody> {
   return res.json();
 }
 
+/** What the ask plugin's answer is built from: the retrieval step, run in tenant A, shaped like the answer's citations and sources. */
 async function askJson(q: string, extra: Record<string, unknown> = {}): Promise<AskBody> {
-  const res = await createTenantFetch((req) => askRoute.handle(req))(new Request('http://local/api/ask', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', [tenantHeader]: tenantA },
-    body: JSON.stringify({ q, llm: false, limit: 5, ...extra }),
-  }));
-  expect(res.status).toBe(200);
-  return res.json();
+  const evidence = await runWithTenant(tenantA, () => retrieveAskEvidence({ q, limit: 5, ...extra }));
+  expect(evidence.ok).toBe(true);
+  if (!evidence.ok) throw new Error(evidence.error);
+  const results = evidence.results as unknown as Array<Record<string, any>>;
+  return {
+    citations: results.map((hit) => ({ id: hit.id })),
+    sources: results.map((hit) => ({ entityMatches: hit.entity_matches ?? hit.entityLinkMatches })),
+  };
 }
 
 async function fanout(q: string, suffix = ''): Promise<FanoutBody> {

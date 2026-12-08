@@ -1,4 +1,4 @@
-// Route clusters as extensions (design phase 6): forum, feed and schedule are mounted by the registry.
+// Route clusters as extensions (design phase 6): the registry mounts them (the forum, feed and schedule left for plugins).
 // Switched off, their paths answer 404 like any unknown path; the rest of the API is untouched.
 import { afterEach, expect, test } from 'bun:test';
 import { BUILTIN_EXTENSIONS, setExtensionsForTests } from '@/extensions/index.ts';
@@ -16,32 +16,19 @@ const paths = (env: Record<string, string>) => {
   return new Set(createApp({ unifiedPlugins: runtime() }).routes.map((r: any) => `${r.method} ${r.path}`));
 };
 
-test('on: the three clusters are mounted', () => {
+test('on: the clusters are mounted, and the forum, feed and schedule are not core routes any more (they are plugins)', () => {
   const on = paths({});
-  for (const p of ['GET /api/threads', 'GET /api/feed/', 'GET /api/schedule', 'GET /api/health']) expect(on.has(p)).toBe(true);
-});
-
-test('forum off: its routes are gone, feed, schedule and the core stay', async () => {
-  const off = paths({ ORACLE_DISABLE_EXTENSION: 'forum' });
-  expect(off.has('GET /api/threads')).toBe(false);
-  expect(off.has('GET /api/thread/:id')).toBe(false);
-  expect(off.has('GET /api/feed/')).toBe(true);
-  expect(off.has('GET /api/schedule')).toBe(true);
-  expect(off.has('GET /api/health')).toBe(true);
-});
-
-test('forum off: GET /api/threads answers 404', async () => {
-  setExtensionsForTests(createExtensionRegistry(BUILTIN_EXTENSIONS, { ORACLE_DISABLE_EXTENSION: 'forum' }, { warn: () => {} }));
-  const res = await createApp({ unifiedPlugins: runtime() }).handle(new Request('http://127.0.0.1/api/threads'));
-  expect(res.status).toBe(404);
+  expect(on.has('GET /api/health')).toBe(true);
+  expect(on.has('GET /api/schedule')).toBe(false);
+  expect(on.has('GET /api/feed/')).toBe(false);
+  expect([...on].filter((p) => /\/api\/threads?(\/|$)/.test(p))).toEqual([]); // arra-forum (#3148)
 });
 
 test('every route extension, switched off alone, takes away only its own routes', () => {
-  // federation is opt-in, so the baseline opts it in; then every extension is switched off the same way.
-  const all = paths({ ORACLE_ENABLED_PLUGINS: 'federation' });
+  const all = paths({});
   const owned = new Map<string, string[]>();
   for (const e of BUILTIN_EXTENSIONS.filter((x) => EXTENSION_ROUTES[x.name])) {
-    const off = paths({ ORACLE_ENABLED_PLUGINS: 'federation', ORACLE_DISABLE_EXTENSION: e.name });
+    const off = paths({ ORACLE_DISABLE_EXTENSION: e.name });
     const gone = [...all].filter((p) => !off.has(p));
     expect([e.name, gone.length > 0]).toEqual([e.name, true]);
     expect([...off].every((p) => all.has(p))).toBe(true);
@@ -49,12 +36,16 @@ test('every route extension, switched off alone, takes away only its own routes'
   }
 });
 
-test('federation is opt-in: off by default, mounted with ORACLE_ENABLED_PLUGINS=federation', async () => {
-  expect(paths({}).has('GET /api/federation/status')).toBe(false);
-  setExtensionsForTests(createExtensionRegistry(BUILTIN_EXTENSIONS, { ORACLE_ENABLED_PLUGINS: 'federation' }, { warn: () => {} }));
+test('federation moved to the plugin arra-federation (#3138): the old switch does nothing, the hub door under the same prefix stays', async () => {
+  for (const env of [{}, { ORACLE_ENABLED_PLUGINS: 'federation' }]) {
+    const mounted = paths(env);
+    expect(mounted.has('GET /api/federation/status')).toBe(false);
+    expect(mounted.has('POST /api/federation/mesh/nodes/register')).toBe(false);
+    expect(mounted.has('GET /api/federation/hub')).toBe(true);
+    expect(BUILTIN_EXTENSIONS.some((e) => e.name === 'federation')).toBe(false);
+  }
   const res = await createApp({ unifiedPlugins: runtime() }).handle(new Request('http://127.0.0.1/api/federation/status'));
-  expect(res.status).toBe(200);
-  expect(await res.json()).toMatchObject({ ok: true, provider: 'arra-oracle-federation' });
+  expect(res.status).toBe(404);
 });
 
 test('route factories come only from the server-side map, and name real extensions', () => {

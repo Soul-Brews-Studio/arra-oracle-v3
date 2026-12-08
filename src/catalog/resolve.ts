@@ -5,7 +5,7 @@
  *
  * Same name, built-in and installed: one plugin. The build keeps its menu and pages unless the manifest brings pages
  * of its own (replace: same name wins) or a menu entry that names a section; the manifest adds its server half
- * (MCP tools, API). That is oracle-dig today: its Studio page is in the build, its tools in src/plugins/oracle-dig.
+ * (MCP tools, API). That is oracle-dig today: its Studio page is in the build, its tools and route in the plugin repo Soul-Brews-Studio/arra-oracle-dig.
  */
 import { providesOf } from '../plugins/provides.ts';
 import { alterBase, ownMenu, ownPages, type AlterTarget } from './extends.ts';
@@ -154,7 +154,8 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
       children: w.children,
       pageChains: w.chains,
       restartToApply: (w.def.extensions?.length ?? 0) > 0,
-      uiFiles: w.ownFiles && (w.def.pages ?? []).some((page) => page.mjs),
+      // a bundle-only plugin (no mjs page) serves its bundle and css too: the fixture had both kinds, which hid it
+      uiFiles: w.ownFiles && (w.def.pages ?? []).some((page) => page.mjs || page.bundle),
     };
   });
 }

@@ -7,9 +7,9 @@ const tab = (url: string) => { const { p, q } = at(url); return activeTab(p, q)?
 
 afterEach(() => setSections(DEFAULT_SECTIONS));
 
-describe('seven-section navigation', () => {
-  test('seven sections, no Tools', () => {
-    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Workspace', 'History', 'Hub', 'Settings']);
+describe('six-section navigation', () => {
+  test('six sections, no Tools (Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'History', 'Hub', 'Settings']);
     expect(getSections()).toBe(DEFAULT_SECTIONS);
   });
   test('every page lands in exactly one section', () => {
@@ -17,10 +17,8 @@ describe('seven-section navigation', () => {
       '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
       '/status': 'overview', '/tools/metrics': 'overview',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
-      '/ask': 'search', '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
-      '/map': 'memory', '/map?view=graph3d': 'memory', '/planets': 'memory', '/canvas': 'memory',
+      '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/memory': 'memory', '/memory/consolidation': 'memory', '/learn': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
-      '/forum': 'workspace', '/forum/thread/1': 'workspace', '/fleet-log': 'workspace',
       '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
@@ -34,14 +32,21 @@ describe('seven-section navigation', () => {
     }
   });
   test('exactly one tab is active: the most specific match', () => {
-    expect(tab('/map')).toBe('Map');
-    expect(tab('/map?view=planets')).toBe('Planets');
-    expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
-    expect(tab('/planets')).toBe('Planets');
     expect(tab('/vector')).toBe('Vector');
     expect(tab('/vector/compare')).toBe('Compare models');
     expect(tab('/doc/abc')).toBe('Search');
     expect(tab('/')).toBe('Summary');
+  });
+  test('the map views are the `views` plugin\'s tabs: the baked default has none, a menu that carries them matches them', () => {
+    expect(section('/map')).toBeNull();
+    expect(section('/map?view=planets')).toBeNull();
+    setSections([{ key: 'memory', label: 'Memory', tabs: [
+      { label: 'Map', path: '/map' }, { label: 'Planets', path: '/map?view=planets', also: ['/planets'] },
+      { label: 'Map 3D', path: '/map?view=map3d' }, { label: 'Graph 3D', path: '/map?view=graph3d' }] }]);
+    expect(tab('/map')).toBe('Map');
+    expect(tab('/map?view=planets')).toBe('Planets');
+    expect(tab('/map?view=map3d&q=x')).toBe('Map 3D');
+    expect(tab('/planets')).toBe('Planets');
   });
   test('unknown paths belong to no section', () => {
     expect(section('/nope')).toBeNull();

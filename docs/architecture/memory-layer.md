@@ -31,11 +31,12 @@ suggest-only or explicit supersede, never hard delete.**
    (`src/server/handlers.ts:252-287`). Hybrid score is per-leg normalized score
    plus reciprocal-rank weight, with overlap boost capped at 1
    (`src/server/handlers.ts:306-340`).
-3. `/api/ask` reuses the search path, applies asOf, entity rerank, supersede
-   attachment, then ranks sources and synthesizes cited output
-   (`src/routes/ask/answer.ts`). Setting `llm:false` bypasses the optional
-   LLM client because the client is only chosen when `body.llm !== false`
-   (`src/routes/ask/answer.ts`).
+3. `/api/ask` (the `ask` plugin, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), since #3136) reuses the search
+   path through `host.documents.retrieve`, which applies asOf, entity rerank
+   and supersede attachment (`src/search/ask-evidence.ts`); the plugin then
+   ranks sources and synthesizes cited output (`ask-answer.ts`,
+   `ask-synthesis.ts`). Setting `llm:false` bypasses the optional LLM client
+   because the client is only chosen when `body.llm !== false`.
 
 ### Memory fan-out
 
@@ -107,7 +108,7 @@ Core search still logs and bumps synchronously after slicing
 | HTTP supersede | `/api/supersede/document` delegates to `runSupersede()`. | `src/routes/supersede/document-supersede.ts` |
 | Result surfacing | `attachSupersedeStatus()` normalizes existing fields, reads doc supersede fields, and mutates result records; `supersedeWarnings()` emits user-visible warnings. | `src/search/supersede-status.ts:40-62`, `src/search/supersede-status.ts:65-100` |
 | Bi-temporal asOf | `parseAsOf()` accepts ms or parseable dates; asOf filtering includes docs whose valid start is <= asOf and whose successor valid time/superseded_at is null or > asOf; it annotates `valid_time`/`valid_until`. | `src/search/bitemporal.ts:16-29`, `src/search/bitemporal.ts:53-63`, `src/search/bitemporal.ts:65-113` |
-| Ask citations | Ask returns `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `mode`, `generatedAt`, `asOf`, `search`, and `sources`; sources carry id/type/title/file/score/confidence/excerpt/stale/entity/chunk. | `src/routes/ask/answer.ts`; `src/routes/ask/synthesis.ts:21-60` |
+| Ask citations | Ask returns `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `mode`, `generatedAt`, `asOf`, `search`, and `sources`; sources carry id/type/title/file/score/confidence/excerpt/stale/entity/chunk. | `arra-ask` `ask-answer.ts`, `ask-synthesis.ts` |
 | MCP search provenance | Search evidence adds confidence signals and provenance scores for FTS/vector/pointer/entity matches. | `src/tools/search/helpers.ts:129-175`; metadata at `src/tools/search/handler.ts:121-151` |
 
 ## 5. Consolidation and curation
@@ -134,7 +135,7 @@ Current alpha already has the low-cost entity sidecar:
 - `/api/indexer/start` builds and refreshes the entity vector store
   (`src/routes/indexer/start.ts:103-169`);
 - `/api/search` and `/api/ask` apply SQL candidate boosts
-  (`src/routes/search/search.ts:66-78`; `src/routes/ask/answer.ts`);
+  (`src/routes/search/search.ts:66-78`; `src/search/ask-evidence.ts`);
 - candidate boost is capped at `min(0.24, matches*0.08)` and never adds
   entity-only hits (`src/search/entity-ranking.ts:8-10`,
   `src/search/entity-ranking.ts:84-105`);
@@ -172,8 +173,8 @@ PR provenance was checked with `git log -S <ENV_KEY>`.
 | `ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT` | `0.1`, `0..0.1` | Usage/last-accessed term inside confidence. | `src/routes/memory/confidence.ts:32-43`, `src/routes/memory/confidence.ts:90-108` | #2698 |
 | `ORACLE_RETRIEVE_DEPTH` | `100`, max `500` | Candidate pool depth for search/memory semantic search. | `src/search/retrieve-depth.ts:1-15`; call `src/routes/memory/search.ts:20-21` | #2476 |
 | `ORACLE_SEARCH_RETRIEVE_DEPTH` | legacy fallback | Same as retrieve depth if primary missing. | `src/search/retrieve-depth.ts:4-6` | #2476 |
-| `ORACLE_ASK_LLM` | off | Enables ask synthesis client; `llm:false` bypasses it. | `src/routes/ask/synthesis.ts:74-82`; `src/routes/ask/answer.ts` | #2303 |
-| `ORACLE_ASK_LLM_URL` | none | HTTP endpoint for ask/sleep LLM client. | `src/routes/ask/synthesis.ts:74-82`; sleep use `src/workers/sleep-consolidation-llm.ts:48-51` | #2303 |
+| `ORACLE_ASK_LLM` | off | Enables ask synthesis client; `llm:false` bypasses it. | `src/search/llm-client.ts` (sleep worker); `arra-ask` `ask-llm.ts` | #2303 |
+| `ORACLE_ASK_LLM_URL` | none | HTTP endpoint for ask/sleep LLM client. | `src/search/llm-client.ts`, `arra-ask` `ask-llm.ts`; sleep use `src/workers/sleep-consolidation-llm.ts:48-51` | #2303 |
 | `ORACLE_CONSOLIDATION_WORKER` | off | Enables sleep vector suggestion worker when `1`. | `src/workers/sleep-consolidation.ts:69-76` | #2704 |
 | `ORACLE_CONSOLIDATION_WORKER_INTERVAL_MS` | `900000`, clamp `60000..86400000` | Sleep worker interval. | `src/workers/sleep-consolidation.ts:60-76`, `src/workers/sleep-consolidation.ts:240-246` | #2704 |
 | `ORACLE_CONSOLIDATION_SIMILARITY_THRESHOLD` | `0.95`, `0..1` | Vector duplicate threshold; also LLM dedup threshold input. | `src/workers/sleep-consolidation.ts:60-76`, `src/workers/sleep-consolidation.ts:99-110` | #2704; reused #2713 |
@@ -201,7 +202,7 @@ plus entity coverage/backfill under `entities` (`src/routes/health/health.ts:158
   invalidation history without a graph DB.
 - **No LLM on synchronous read.** Fanout calls vector stores and confidence only
   (`src/routes/memory/fanout.ts:161-190`); ask LLM is optional and can be
-  disabled per request (`src/routes/ask/answer.ts`). Zep's landscape lesson
+  disabled per request (`arra-ask` `ask-answer.ts`). Zep's landscape lesson
   in #2251 was zero-LLM retrieval for latency.
 - **No LLM on sync write.** Consolidation LLMs are worker/sleep paths and emit
   supersede suggestions/calls only (`src/workers/sleep-consolidation-llm.ts:123-153`;

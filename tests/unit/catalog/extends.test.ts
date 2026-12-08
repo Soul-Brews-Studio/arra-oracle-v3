@@ -71,3 +71,29 @@ test('a grandchild sees what the child already changed: base first, then each ch
   expect(list.get('heat')?.children).toEqual(['glow']);
   expect(list.get('heat')?.pageChains[0].modules.map((m) => m.plugin)).toEqual(['heat', 'glow']);
 });
+
+test('a child that extends the old built-in map3d or graph3d extends `views` now, and wraps the page path it names', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { readInstalled } = await import('@/catalog/installed.ts');
+  const root = mkdtempSync(join(tmpdir(), 'extends-alias-'));
+  try {
+    const read = (name: string, extendsName: string) => {
+      const dir = join(root, name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name, version: '1.0.0', entry: './index.ts', extends: extendsName, pages: [{ path: '/map?view=map3d', mjs: 'heat.mjs' }] }));
+      return readInstalled(dir)!;
+    };
+    expect(read('heat', 'map3d').def.extends).toBe('views');
+    expect(read('halo', 'graph3d').def.extends).toBe('views');
+    expect(read('other', 'canvas').def.extends).toBe('canvas');
+    const views: PluginDef = { name: 'views', what: 'four views', tier: 'standard', hooks: ['nodeColor'],
+      menu: [{ section: 'memory', label: 'Map 3D', path: '/map?view=map3d' }, { section: 'memory', label: 'Graph 3D', path: '/map?view=graph3d' }],
+      pages: [{ path: '/map?view=map3d', mjs: 'map3d.mjs' }, { path: '/map?view=graph3d', mjs: 'graph3d.mjs' }] };
+    const list = byName(resolveCatalog({ builtin: [], installed: [{ def: views, manifestEnabled: true, surfaces: [] }, read('heat', 'map3d')] }));
+    const chains = Object.fromEntries(list.get('views')!.pageChains.map((c) => [c.path, c.modules.map((m) => m.plugin)]));
+    expect(chains).toEqual({ '/map?view=map3d': ['views', 'heat'], '/map?view=graph3d': ['views'] });
+    expect(list.get('heat')!.enabled).toBe(true);
+  } finally { rmSync(root, { recursive: true }); }
+});

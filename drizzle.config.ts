@@ -27,20 +27,15 @@ export default defineConfig({
     'consult_log',
     'learn_log',
     'document_access',
-    'forum_threads',
-    'forum_messages',
     'decisions',
     'trace_log',      // Issue #17
     'supersede_log',  // Issue #18
     'activity_log',   // User activity tracking
     'settings',       // Auth & app settings
-    'schedule',       // Appointments & events
     'menu_items',     // Studio navigation (seeded from route detail.menu)
     'audit_log',      // Query write audit trail
     'export_jobs',    // Export run history
     'plugin_metadata', // Server-side plugin registrations
     'plugin_tables',   // Table ownership per plugin (#3132)
-    'fleet_messages',   // Unified fleet communication log
-    'fleet_ingest_cursor', // Fleet ingestion progress cursors
   ],
 });

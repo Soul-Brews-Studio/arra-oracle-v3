@@ -31,6 +31,8 @@ export interface UnifiedApiRouteManifest {
   methods?: UnifiedHttpMethod[];
   handler?: string;
   timeoutMs?: number; // as on mcpTools
+  /** The handler gets the body's bytes untouched (`ctx.rawBody`), whatever the content type; core parses nothing. See src/plugins/raw-body.ts. */
+  rawBody?: boolean;
 }
 
 export interface UnifiedProxyManifest {
@@ -150,6 +152,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertMethods(route.methods, 'apiRoutes.methods');
     assertOptionalHandler(route.handler, 'apiRoutes.handler');
     validateTimeoutMs(route.timeoutMs, `apiRoutes.${route.path}.timeoutMs`);
+    validateRawBody(route);
   }
   for (const item of proxy) {
     assertAbsolutePath(item.path, 'proxy.path');
@@ -222,4 +225,13 @@ export function mcpToolNamesForToggle(manifest: NormalizedUnifiedPluginManifest)
 export function publicUnifiedServerManifest(server?: UnifiedServerManifest): PublicUnifiedServerManifest | undefined {
   if (!server) return undefined;
   return { command: server.command, args: server.args, healthPath: server.healthPath, autostart: server.autostart };
+}
+
+/** `rawBody` is a boolean, and only a route that can carry a body may ask for one. */
+function validateRawBody(route: UnifiedApiRouteManifest): void {
+  if (route.rawBody === undefined) return;
+  if (typeof route.rawBody !== 'boolean') throw new Error(`apiRoutes.${route.path}.rawBody must be a boolean`);
+  if (route.rawBody && !(route.methods ?? []).some((method) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase()))) {
+    throw new Error(`apiRoutes.${route.path}.rawBody needs a POST, PUT, PATCH or DELETE in methods (a GET has no body)`);
+  }
 }

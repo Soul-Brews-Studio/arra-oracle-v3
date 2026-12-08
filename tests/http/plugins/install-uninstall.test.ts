@@ -22,7 +22,7 @@ const fixtures = join(tmp, 'fixtures');
 const bin = join(tmp, 'bin');
 mkdirSync(root); mkdirSync(bin);
 pluginDir(fixtures, 'solar', { description: 'solar panels', menu: [{ label: 'Solar', path: '/solar', section: 'workspace' }] });
-pluginDir(fixtures, 'map3d', { description: 'pretends to be built in' });
+pluginDir(fixtures, 'memory-tiers', { description: 'pretends to be built in' });
 // git clone --depth 1 [--branch R] -- https://github.com/owner/<repo>.git <dest>: copy fixtures/<repo>, or fail.
 writeFileSync(join(bin, 'git'), `#!/bin/sh\nfor a; do dest="$a"; done\nurl=""; for a; do case "$a" in https://*) url="$a";; esac; done\nrepo=$(basename "$url" .git)\n[ -d "${fixtures}/$repo" ] || { echo "fatal: repository not found" >&2; exit 128; }\ncp -R "${fixtures}/$repo" "$dest"\n`);
 chmodSync(join(bin, 'git'), 0o755);
@@ -72,9 +72,9 @@ test('bad sources, missing repos and built-in names are refused; nothing is left
   const missing = await post('/api/plugins/install', { source: 'laris-co/nothing-here' });
   expect(missing.status).toBe(502);
   expect(missing.json.error).toContain('repository not found');
-  const builtin = await post('/api/plugins/install', { source: 'someone/map3d' });
+  const builtin = await post('/api/plugins/install', { source: 'someone/memory-tiers' });
   expect(builtin.status).toBe(409);
-  expect(builtin.json.error).toBe('map3d is a built-in plugin');
+  expect(builtin.json.error).toBe('memory-tiers is a built-in plugin');
   expect(readdirSync(root).filter((d) => d.startsWith('.installing'))).toEqual([]);
 });
 
@@ -86,6 +86,6 @@ test('uninstall moves the folder to .removed and forgets the switch; built-ins a
   expect(existsSync(join(res.json.movedTo, 'plugin.json'))).toBe(true);
   expect(existsSync(join(root, 'solar'))).toBe(false);
   expect(readPluginState().solar).toBeUndefined();
-  expect((await post('/api/plugins/uninstall', { name: 'map3d' })).json.error).toContain('turn it off instead');
+  expect((await post('/api/plugins/uninstall', { name: 'memory-tiers' })).json.error).toContain('turn it off instead');
   expect((await post('/api/plugins/uninstall', { name: 'solar' })).status).toBe(404);
 });

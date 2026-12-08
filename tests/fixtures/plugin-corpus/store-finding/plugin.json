@@ -1,0 +1,23 @@
+{
+  "name": "corpus-store-finding",
+  "version": "0.0.1",
+  "description": "Fixture for tests/plugins/manifest-corpus-readonly-honesty.test.ts: a plugin whose one tool writes and says so. It stands in for oracle_dig (now the arra-oracle-dig repo), so the honesty check always has one honest readOnly:false tool to look at.",
+  "entry": "./index.ts",
+  "tier": "extra",
+  "mcpTools": [
+    {
+      "name": "corpus_store_finding",
+      "description": "Store a finding with typed provenance evidence.",
+      "inputSchema": { "type": "object", "properties": { "subject": { "type": "string" } }, "required": ["subject"] },
+      "handler": "storeFinding",
+      "readOnly": false
+    },
+    {
+      "name": "corpus_list_findings",
+      "description": "List the findings that were stored, newest first.",
+      "inputSchema": { "type": "object", "properties": { "limit": { "type": "number" } } },
+      "handler": "listFindings",
+      "readOnly": true
+    }
+  ]
+}

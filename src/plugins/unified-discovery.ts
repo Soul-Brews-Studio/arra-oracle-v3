@@ -24,6 +24,14 @@ let pluginSwitch: ((name: string, manifestEnabled: boolean) => boolean) | null =
 /** Set at server start (src/catalog/boot.ts): the plugin catalog's switch decides; plugin.json `enabled` is its default. */
 export function setUnifiedPluginSwitch(next: typeof pluginSwitch): void { pluginSwitch = next; }
 
+let rescanned: (() => void) | null = null;
+/**
+ * Set at server start (src/catalog/boot.ts): called each time the plugin folders are read again (boot, the watcher's
+ * reload, runtime.reload()), so what the catalog kept from the last read (page files, tabs, page chains) goes with it
+ * and follows the same signal as the routes and MCP tools (#3154).
+ */
+export function setUnifiedRescanListener(next: (() => void) | null): void { rescanned = next; }
+
 async function readPluginDir(dir: string, options: DiscoveryOptions): Promise<LoadedUnifiedPlugin | null> {
   const path = join(dir, 'plugin.json');
   if (!existsSync(path)) return null;
@@ -42,6 +50,7 @@ async function readPluginDir(dir: string, options: DiscoveryOptions): Promise<Lo
 }
 
 export async function discoverUnifiedPluginManifests(options: DiscoveryOptions = {}): Promise<LoadedUnifiedPlugin[]> {
+  rescanned?.();
   const found: LoadedUnifiedPlugin[] = [];
   const seen = new Set<string>();
   for (const baseDir of options.dirs ?? defaultUnifiedPluginDirs()) {
