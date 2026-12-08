@@ -114,6 +114,24 @@ function decide(w: Working, input: ResolveInput, state: Map<string, State>, know
   return extOff ? { enabled: false, why: extOff } : { enabled: true };
 }
 
+/**
+ * One page path, one plugin. Core knowledge took /memory on 2026-12-08 while the installed memory-tiers plugin still
+ * declared it: Studio's own route shadowed the plugin's page, the header got two "Tiers" tabs, and a menu save bound
+ * the tab to the wrong one (Memory vanished). A plugin that is on and declares a page an earlier one already serves is
+ * refused, built-ins first, with the reason. A plugin that extends another wraps that page on purpose: not a clash.
+ */
+function refusePageClashes(list: Working[], state: Map<string, State>) {
+  const owner = new Map<string, string>();
+  const rank = (w: Working) => (w.source === 'installed' ? 1 : 0);
+  for (const w of [...list].sort((a, b) => rank(a) - rank(b))) {
+    if (!state.get(w.def.name)?.enabled) continue;
+    const paths = (w.def.pages ?? []).map((page) => page.path);
+    const taken = paths.find((path) => owner.has(path) && owner.get(path) !== w.def.extends);
+    if (taken) { state.set(w.def.name, { enabled: false, why: `page ${taken} is already served by ${owner.get(taken)}` }); continue; }
+    for (const path of paths) if (!owner.has(path)) owner.set(path, w.def.name);
+  }
+}
+
 export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
   const list = working(input);
   const byName = new Map(list.map((w) => [w.def.name, w]));
@@ -139,6 +157,7 @@ export function resolveCatalog(input: ResolveInput): CatalogPlugin[] {
     const base = baseOf(w);
     if (decided.enabled && base) alterBase(base, w.def, moduleUrl);
   }
+  refusePageClashes(list, state);
   return list.map((w) => {
     const base = baseOf(w)?.def;
     const s = state.get(w.def.name) ?? { enabled: false, why: 'dependency cycle' };
