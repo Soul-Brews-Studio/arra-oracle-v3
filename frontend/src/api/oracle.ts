@@ -295,6 +295,11 @@ export interface FeedResponse {
   active_oracles: string[];
 }
 
+/** The feed is the plugin `feed` (Soul-Brews-Studio/arra-feed): a server without it answers 404, and getFeed says so. */
+export class FeedNotInstalledError extends Error {
+  constructor() { super('feed plugin not installed'); this.name = 'FeedNotInstalledError'; }
+}
+
 export async function getFeed(opts?: { limit?: number; oracle?: string; event?: string; since?: string }): Promise<FeedResponse> {
   const params = new URLSearchParams();
   if (opts?.limit) params.set('limit', String(opts.limit));
@@ -302,6 +307,8 @@ export async function getFeed(opts?: { limit?: number; oracle?: string; event?: 
   if (opts?.event) params.set('event', opts.event);
   if (opts?.since) params.set('since', opts.since);
   const res = await fetch(`${API_BASE}/feed?${params}`);
+  if (res.status === 404) throw new FeedNotInstalledError();
+  if (!res.ok) throw new Error(`feed answered ${res.status}`);
   return res.json();
 }
 

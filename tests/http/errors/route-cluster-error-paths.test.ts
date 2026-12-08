@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import authRoutes from '@/routes/auth/routes.gen.ts';
 import updateSettingsRoute from '@/routes/settings/update.ts';
-import feedCreateRoute from '@/routes/feed/feed-create.ts';
 import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.ts';
 import dashboardRoutes from '@/routes/dashboard/routes.gen.ts';
 import searchRoutes from '@/routes/search/routes.gen.ts';
@@ -58,7 +57,6 @@ function expectErrorBody(body: Record<string, unknown>, expected?: string) {
 const basicCases: Case[] = [
   { cluster: 'auth', app: () => withErrors(authRoutes), path: '/api/auth/login', init: jsonPost({}), status: 400, error: 'Password required' },
   { cluster: 'settings', app: () => withErrors(updateSettingsRoute), path: '/api/settings', init: jsonPost({ authEnabled: true }), status: 400, error: 'Cannot enable auth without password' },
-  { cluster: 'feed', app: () => withErrors(feedCreateRoute), path: '/api/feed', init: jsonPost({}), status: 400, error: 'Missing required fields: oracle, event' },
   { cluster: 'health', app: () => withErrors(createHealthRoutes()), path: '/api/health/missing', status: 404, error: 'Not Found' },
   { cluster: 'dashboard', app: () => withErrors(dashboardRoutes), path: '/api/dashboard/missing', status: 404, error: 'Not Found' },
   { cluster: 'search', app: () => withErrors(searchRoutes), path: '/api/search', status: 400, error: 'Missing query parameter: q' },

@@ -2,7 +2,6 @@
 // loader for now (src/plugins/unified-loader.ts); joining the two is a later phase of
 // docs/design/core-middleware-extensions.md.
 import entityBackfill from './entity-backfill/extension.ts';
-import feed from './feed/extension.ts';
 import forum from './forum/extension.ts';
 import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
@@ -24,7 +23,7 @@ import vaultExtension from './vault/extension.ts';
 import indexerExtension from './indexer/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
-export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, feed, forum,
+export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, forum,
   traces, research, verify, supersede, exportExtension,   concepts, knowledge, sessions, dashboard, ask, oldStudioCompat,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension];
 

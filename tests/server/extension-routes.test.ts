@@ -1,4 +1,4 @@
-// Route clusters as extensions (design phase 6): forum and feed are mounted by the registry (schedule left for a plugin, #3151).
+// Route clusters as extensions (design phase 6): forum is mounted by the registry (feed and schedule left for plugins).
 // Switched off, their paths answer 404 like any unknown path; the rest of the API is untouched.
 import { afterEach, expect, test } from 'bun:test';
 import { BUILTIN_EXTENSIONS, setExtensionsForTests } from '@/extensions/index.ts';
@@ -16,17 +16,17 @@ const paths = (env: Record<string, string>) => {
   return new Set(createApp({ unifiedPlugins: runtime() }).routes.map((r: any) => `${r.method} ${r.path}`));
 };
 
-test('on: the clusters are mounted, and schedule is not a core route any more (it is a plugin, #3151)', () => {
+test('on: the clusters are mounted, and feed and schedule are not core routes any more (they are plugins)', () => {
   const on = paths({});
-  for (const p of ['GET /api/threads', 'GET /api/feed/', 'GET /api/health']) expect(on.has(p)).toBe(true);
+  for (const p of ['GET /api/threads', 'GET /api/health']) expect(on.has(p)).toBe(true);
   expect(on.has('GET /api/schedule')).toBe(false);
+  expect(on.has('GET /api/feed/')).toBe(false);
 });
 
-test('forum off: its routes are gone, feed and the core stay', async () => {
+test('forum off: its routes are gone and the core stays', async () => {
   const off = paths({ ORACLE_DISABLE_EXTENSION: 'forum' });
   expect(off.has('GET /api/threads')).toBe(false);
   expect(off.has('GET /api/thread/:id')).toBe(false);
-  expect(off.has('GET /api/feed/')).toBe(true);
   expect(off.has('GET /api/health')).toBe(true);
 });
 

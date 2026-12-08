@@ -29,7 +29,6 @@ const cases: ClusterCase[] = [
   { cluster: 'gateway', happy: { path: '/api/gateway/status', keys: ['enabled'] }, error: { path: '/api/gateway/missing', status: 404 } },
   { cluster: 'auth', happy: { path: api('/auth/status'), keys: ['authenticated', 'authEnabled'] }, error: { path: api('/auth/login'), init: jsonInit('POST', {}), status: 400 }, errorMessage: /Password required/ },
   { cluster: 'settings', happy: { path: api('/settings'), keys: ['authEnabled', 'hasPassword'] }, error: { path: api('/settings'), init: jsonInit('POST', { authEnabled: true }), status: 400 }, errorMessage: /password/i },
-  { cluster: 'feed', happy: { path: api('/feed'), keys: ['events', 'total'] }, error: { path: api('/feed'), init: jsonInit('POST', {}), status: 400 }, errorMessage: /oracle, event/ },
   { cluster: 'health', happy: { path: api('/health'), keys: ['status', 'server'] }, error: { path: api('/health/missing'), status: 404 } },
   { cluster: 'dashboard', happy: { path: api('/dashboard'), keys: ['documents', 'concepts'] }, error: { path: api('/dashboard/bogus'), status: 404 } },
   { cluster: 'search', happy: { path: api('/search?q=oracle'), keys: ['results', 'total'] }, error: { path: api('/search'), status: 400 }, errorMessage: /Missing query/ },

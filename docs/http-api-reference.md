@@ -141,9 +141,10 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 ## Collaboration, social, traces, schedule
 
+The activity feed (`GET` and `POST /api/feed/`: list and append events) is the plugin `feed` (`Soul-Brews-Studio/arra-feed`), not core; a server without it answers 404 `moved to plugin`.
+
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET/POST | `/api/feed` | GET list; POST feed item body. | Feed list or created item. |
 | GET | `/api/threads` | Query filters optional. | Forum threads. |
 | POST | `/api/thread` | Thread body. | Created thread. |
 | GET | `/api/thread/:id` | `id` path. | Thread detail. |

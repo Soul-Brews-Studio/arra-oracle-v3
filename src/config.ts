@@ -72,7 +72,6 @@ export const REPO_ROOT = envText('ORACLE_REPO_ROOT') ||
    fs.existsSync(path.join(PROJECT_ROOT, '\u03c8')) ? PROJECT_ROOT : ORACLE_DATA_DIR);
 
 // Derived paths — import these, don't compute inline
-export const FEED_LOG = path.join(ORACLE_DATA_DIR, C.FEED_LOG_FILE);
 export const PLUGINS_DIR = path.join(ORACLE_DATA_DIR, C.PLUGINS_DIR_NAME);
 export const VECTORS_DB_PATH = path.join(ORACLE_DATA_DIR, C.VECTORS_DB_FILE);
 export const LANCEDB_DIR = path.join(ORACLE_DATA_DIR, C.LANCEDB_DIR_NAME);

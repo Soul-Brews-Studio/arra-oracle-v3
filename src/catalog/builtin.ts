@@ -82,10 +82,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'forum', what: 'Threads between people and oracles', tier: 'standard', extensions: ['forum'],
     pages: [{ path: '/forum', react: 'ForumPage' }],
     menu: [{ section: 'workspace', label: 'Forum', path: '/forum', order: 10 }] },
-  // Feed left the bar on 2026-12-05; its page still works, so it waits in the Menu editor, unticked.
-  { name: 'feed', what: 'The activity feed', tier: 'standard', extensions: ['feed'],
-    pages: [{ path: '/feed', react: 'Feed' }],
-    menu: [{ section: 'workspace', label: 'Feed', path: '/feed', order: 30, hidden: true }] },
   { name: 'sessions', what: 'Claude and Codex sessions on this machine', tier: 'standard', extensions: ['sessions'],
     pages: [{ path: '/sessions', react: 'Sessions' }],
     menu: [{ section: 'history', label: 'Sessions', path: '/sessions', order: 20 }] },
