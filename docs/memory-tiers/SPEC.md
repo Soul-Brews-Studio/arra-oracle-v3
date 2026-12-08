@@ -112,13 +112,26 @@ to Search › Traces. Old URLs redirect. The Memory page keeps everything Learn 
 Archive in place of Soft-delete, with Restore on the Archive tab. Paper: S1 New note, S2 Superseded, S3 Archive,
 S4 empty / off / loading, T5 the History map.
 
-## Phase 2 — who can write, and a review gate (Nat, 2026-12-08)
+## Phase 2 — who can write, revisions, and the chain to the truth (Nat, 2026-12-08)
 
-**Two switches on every tier, both shipped OFF**: `agents_only` (only MCP may write; the Studio hides New note
-there — e.g. Dream) and `review` (agent notes wait for a human). Reused from `laris-co/send-queue` (Nexus, 2026-09):
-draft → human approve / ask to revise / reject → agent revises (rev+1) → approved. Invariants kept from it:
-no approve tool on MCP (approve only from the Studio); approval binds to the exact revision, and a new revision
-goes back to pending; every step is a ledger row read like a trace. A pending note is not searched. MCP:
-`oracle_learn` returns `{status:"pending", id, rev}` on a review tier; `oracle_review {id}` (status + comments);
-`oracle_review_revise {id, content, note}`. Studio: a Review tab (with a count) appears only when some tier has
-`review` on; Reject moves the note to Archive. Paper: S5, and the "Who can write" block on T3.
+**Live by default** (Nat: "it should approve by default but human can ask to revise"). An agent note is searchable
+the moment it is written. A human can **Ask to revise** any note: the request shows in a Revise tab (with a count),
+the agent reads it with `oracle_review {id}` and writes rev+1 with `oracle_review_revise {id, content, note}`.
+Old revisions are never deleted.
+
+**The chain** (Nat: "learning or dreaming chain to find the truth"). Every note carries its chain: each revision,
+each ask-to-revise with its words, each tier move. It is searched and shown like the Superseded trace, so
+Dream → Learning → Resonance reads as the path from a guess to a truth.
+
+**Two optional switches per tier, both OFF by default**: `agents_only` (only MCP may write there; the Studio hides
+New note) and `review` (the send-queue gate from `laris-co/send-queue`: agent notes wait unsearched until a human
+approves; approval binds to the exact revision; MCP has no approve tool). Paper: S5, and "Who can write" on T3.
+
+## Phase 2 — MCP tools grouped by feature (Nat, 2026-12-08: "mcp should group … list of features")
+
+`TOOL_GROUPS` in `src/config/tool-groups-core.ts` has a junk drawer: `knowledge` holds 18 unrelated tools. Regroup
+by feature, matching the Studio: Search, Memory (learn, supersede, research_note, the tier tools), Traces, Sessions,
+Vector, Oracle (profile, recap, reflect, verify), Studio admin (menu, plugins, tools, hub, vault, status, stats),
+plus one group per plugin from its plugin.json. The old `knowledge` key keeps switching Memory + Vector + Studio
+admin so existing configs still work. `oracle_tools` returns the groups with their tools and on/off state; the
+Studio MCP page shows the same groups with a switch each (Paper M1). Admin calls stay gated on /mcp (#3157).
