@@ -1,0 +1,39 @@
+import type { Database } from 'bun:sqlite';
+
+/**
+ * Was what search returned actually used? Per tier, over the last `days`:
+ * returned = distinct notes a search returned (search_log.results ids), used = of those, notes read
+ * (document_access 'read') within `windowMs` after a search returned them. noise = returned - used.
+ * Reads without a search before them count in `read` but not in `used` (opened by path, not found by search).
+ * docs/memory-observability/SPEC.md.
+ */
+export interface TierUsage { tier: string; returned: number; used: number; noise: number; read: number; used_ratio: number | null }
+export interface UsageReport { days: number; window_minutes: number; searches: number; tiers: TierUsage[] }
+
+export function tierUsage(sqlite: Database, days = 30, windowMs = 30 * 60_000): UsageReport {
+  const since = Date.now() - days * 86_400_000;
+  const searches = (sqlite.query('SELECT COUNT(*) AS n FROM search_log WHERE created_at >= ?').get(since) as { n: number }).n;
+  const rows = sqlite.query(`
+    WITH ret AS (
+      SELECT s.created_at AS t, json_extract(j.value, '$.id') AS id
+      FROM search_log s, json_each(CASE WHEN json_valid(s.results) THEN s.results ELSE '[]' END) j
+      WHERE s.created_at >= ?1
+    ),
+    rd AS (SELECT document_id AS id, created_at AS t FROM document_access WHERE access_type = 'read' AND created_at >= ?1),
+    per_doc AS (
+      SELECT ret.id AS id,
+        MAX(EXISTS (SELECT 1 FROM rd WHERE rd.id = ret.id AND rd.t BETWEEN ret.t AND ret.t + ?2)) AS used
+      FROM ret GROUP BY ret.id
+    )
+    SELECT d.tier AS tier, COUNT(*) AS returned, SUM(p.used) AS used,
+      (SELECT COUNT(DISTINCT rd.id) FROM rd JOIN oracle_documents d2 ON d2.id = rd.id WHERE d2.tier = d.tier) AS read
+    FROM per_doc p JOIN oracle_documents d ON d.id = p.id
+    GROUP BY d.tier ORDER BY returned DESC`).all(since, windowMs) as Array<{ tier: string; returned: number; used: number; read: number }>;
+  return {
+    days, window_minutes: Math.round(windowMs / 60_000), searches,
+    tiers: rows.map((r) => ({
+      tier: r.tier, returned: r.returned, used: r.used ?? 0, noise: r.returned - (r.used ?? 0), read: r.read,
+      used_ratio: r.returned ? Math.round(((r.used ?? 0) / r.returned) * 1000) / 1000 : null,
+    })),
+  };
+}

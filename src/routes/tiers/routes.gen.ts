@@ -8,6 +8,7 @@
 //   GET    /api/tiers/counts      counts.ts
 //   POST   /api/tiers/move        move.ts
 //   POST   /api/tiers/resolve     resolve.ts
+//   GET    /api/tiers/usage       usage.ts
 import { Elysia } from 'elysia';
 import type { RouteOptions } from '../route.ts';
 import r0 from './counts.ts';
@@ -17,6 +18,7 @@ import r3 from './move.ts';
 import r4 from './patch.ts';
 import r5 from './resolve.ts';
 import r6 from './save.ts';
+import r7 from './usage.ts';
 
 export const ROUTES = [
   { spec: 'GET /api/tiers/counts', file: 'counts.ts' },
@@ -26,10 +28,11 @@ export const ROUTES = [
   { spec: 'PATCH /api/tiers/:key', file: 'patch.ts' },
   { spec: 'POST /api/tiers/resolve', file: 'resolve.ts' },
   { spec: 'PUT /api/tiers', file: 'save.ts' },
+  { spec: 'GET /api/tiers/usage', file: 'usage.ts' },
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -40,7 +43,8 @@ export function createRoutes(options = {} as Options) {
     .use(r3.with(options))
     .use(r4.with(options))
     .use(r5.with(options))
-    .use(r6.with(options));
+    .use(r6.with(options))
+    .use(r7.with(options));
 }
 
 export default new Elysia()
@@ -50,4 +54,5 @@ export default new Elysia()
   .use(r3)
   .use(r4)
   .use(r5)
-  .use(r6);
+  .use(r6)
+  .use(r7);

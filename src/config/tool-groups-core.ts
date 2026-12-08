@@ -4,7 +4,7 @@ import { resolveToolName } from '../mcp/aliases.ts';
 
 export const TOOL_GROUPS = {
   search: ['oracle_search', 'oracle_search_chain', 'oracle_read', 'oracle_list', 'oracle_concepts'],
-  knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note', 'oracle_status', 'oracle_vault', 'oracle_hub', 'oracle_menu', 'oracle_menu_set', 'oracle_vector_config', 'oracle_vector_set', 'oracle_vector_test', 'oracle_plugins', 'oracle_plugin_set', 'oracle_plugin_install', 'oracle_plugin_uninstall', 'oracle_plugin_index', 'oracle_tools', 'oracle_tiers', 'oracle_tier_docs', 'oracle_tier_set', 'oracle_tier_move', 'oracle_tier_resolve'],
+  knowledge: ['oracle_learn', 'oracle_stats', 'oracle_supersede', 'oracle_research_note', 'oracle_status', 'oracle_vault', 'oracle_hub', 'oracle_menu', 'oracle_menu_set', 'oracle_vector_config', 'oracle_vector_set', 'oracle_vector_test', 'oracle_plugins', 'oracle_plugin_set', 'oracle_plugin_install', 'oracle_plugin_uninstall', 'oracle_plugin_index', 'oracle_tools', 'oracle_tiers', 'oracle_tier_docs', 'oracle_tier_set', 'oracle_tier_move', 'oracle_tier_resolve', 'oracle_tier_usage'],
   // oracle_session_* are tools of the `sessions` plugin (#3142), not of mcp-manifest.ts: their names stay in this group so an operator's
   // enabled_tools / disabled_tools naming them still applies (the plugin declares group `session`). Every BUILT-IN must be
   // disableable by config (tests/mcp/tool-registry-invariant.test.ts), and a tool an operator cannot turn off is one they cannot govern.

@@ -114,3 +114,13 @@ export const tierResolveToolDef = {
   inputSchema: { type: 'object', properties: { dry_run: { type: 'boolean', description: 'default true: count the moves without making them' } } },
 };
 export const handleTierResolve = (input: unknown): Promise<ToolResponse> => call('POST', '/api/tiers/resolve', asArgs(input));
+
+export const tierUsageToolDef = {
+  name: 'oracle_tier_usage',
+  description: 'Was the memory search returned actually used? Per tier over the last `days` (default 30): returned (notes a search returned), used (of those, read within window_minutes, default 30, after the search), noise (returned - used), read, used_ratio; plus the number of searches. Feeds the tier fade rule. Same as GET /api/tiers/usage.',
+  inputSchema: { type: 'object', properties: { days: { type: 'number', description: '1-365, default 30' }, window_minutes: { type: 'number', description: 'a read counts as use within this many minutes after the search; default 30' } } },
+};
+export function handleTierUsage(input: unknown): Promise<ToolResponse> {
+  const { days, window_minutes } = asArgs(input);
+  return call('GET', `/api/tiers/usage${qs({ days, window_minutes })}`);
+}

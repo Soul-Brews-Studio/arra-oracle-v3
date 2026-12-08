@@ -8,7 +8,7 @@ import { mcpTools } from '@/tools/mcp-manifest.ts';
 import { mcpRestMap, type McpRestMapEntry } from '@/tools/mcp-rest-map.ts';
 import { proxyRequestForTool } from '@/mcp/http-proxy.ts';
 
-const TIER_TOOLS = ['oracle_tiers', 'oracle_tier_docs', 'oracle_tier_set', 'oracle_tier_move', 'oracle_tier_resolve'];
+const TIER_TOOLS = ['oracle_tiers', 'oracle_tier_docs', 'oracle_tier_set', 'oracle_tier_move', 'oracle_tier_resolve', 'oracle_tier_usage'];
 const norm = (method: string, path: string) => `${method} ${path.replace(/:[A-Za-z]+/g, ':_').replace(/\/+$/, '')}`;
 
 /** Every METHOD path a tool can reach: its main route, its path variants (same method) and its variants. */
@@ -44,9 +44,9 @@ test('every route a tier tool calls exists in src/routes/tiers/', () => {
   expect(missing).toEqual([]);
 });
 
-test('the route list is what the checks above read: the seven routes of the SPEC', () => {
+test('the route list is what the checks above read: the eight routes of the SPEC (usage added for observability)', () => {
   expect([...routeSet].sort()).toEqual([
-    'GET /api/tiers', 'GET /api/tiers/:_/docs', 'GET /api/tiers/counts', 'PATCH /api/tiers/:_',
+    'GET /api/tiers', 'GET /api/tiers/:_/docs', 'GET /api/tiers/counts', 'GET /api/tiers/usage', 'PATCH /api/tiers/:_',
     'POST /api/tiers/move', 'POST /api/tiers/resolve', 'PUT /api/tiers',
   ].sort());
 });
