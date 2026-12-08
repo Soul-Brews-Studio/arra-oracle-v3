@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { apiRequestPath } from './api-version.ts';
 import { apiErrorResponse } from './errors.ts';
+import { movedFor } from '@/catalog/moved.ts';
 
 export type NotFoundResponse = {
   error: 'Not Found';
@@ -104,6 +105,7 @@ export function createNotFoundMiddleware(routes: RouteSource = []) {
     }
 
     set.status = 404;
-    return notFoundResponse(request);
+    // Last resort only: every core and plugin route was tried first, so a hint never hides a real answer (#3135).
+    return movedFor(new URL(request.url).pathname) ?? notFoundResponse(request);
   });
 }
