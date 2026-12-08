@@ -1,5 +1,5 @@
 export type McpRestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-export type McpRestBodyMode = 'args' | 'args-except-path' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill';
+export type McpRestBodyMode = 'args' | 'args-except-path' | 'embedder-register' | 'thread-message' | 'thread-status' | 'trace-link' | 'trace-distill';
 
 export type McpRestQueryBinding = Readonly<{
   arg: string;
@@ -9,6 +9,15 @@ export type McpRestQueryBinding = Readonly<{
 export type McpRestStaticQuery = Readonly<{
   param: string;
   value: string;
+}>;
+
+/** Another route the same tool calls when `whenArg` is set (truthy): oracle_vector_set / _test also drive the embedder registry. */
+export type McpRestVariant = Readonly<{
+  whenArg: string;
+  method: McpRestMethod;
+  path: string;
+  pathParams?: readonly string[];
+  body?: McpRestBodyMode;
 }>;
 
 type BaseMcpRestEntry = Readonly<{
@@ -26,6 +35,7 @@ export type RemoteableMcpRestEntry = BaseMcpRestEntry & Readonly<{
   query?: readonly McpRestQueryBinding[];
   staticQuery?: readonly McpRestStaticQuery[];
   body?: McpRestBodyMode;
+  variants?: readonly McpRestVariant[];
 }>;
 
 export type LocalOnlyMcpRestEntry = BaseMcpRestEntry & Readonly<{
@@ -102,8 +112,13 @@ const mcpRestMapEntries = [
   { name: 'oracle_menu', remoteable: true, method: 'GET', path: '/api/menu/nav' },
   { name: 'oracle_menu_set', remoteable: true, method: 'POST', path: '/api/menu/nav', body: 'args' },
   { name: 'oracle_vector_config', remoteable: true, method: 'GET', path: '/api/vector/config' },
-  { name: 'oracle_vector_set', remoteable: true, method: 'PUT', path: '/api/vector/config/:collection', pathParams: ['collection'], body: 'args-except-path' },
-  { name: 'oracle_vector_test', remoteable: true, method: 'POST', path: '/api/vector/config/:collection/test', pathParams: ['collection'] },
+  { name: 'oracle_vector_set', remoteable: true, method: 'PUT', path: '/api/vector/config/:collection', pathParams: ['collection'], body: 'args-except-path', variants: [
+    { whenArg: 'embedderRemove', method: 'DELETE', path: '/api/vector/embedders/:embedderName', pathParams: ['embedderName'] },
+    { whenArg: 'embedderName', method: 'POST', path: '/api/vector/embedders/register', body: 'embedder-register' },
+  ] },
+  { name: 'oracle_vector_test', remoteable: true, method: 'POST', path: '/api/vector/config/:collection/test', pathParams: ['collection'], variants: [
+    { whenArg: 'embedderName', method: 'POST', path: '/api/vector/embedders/:embedderName/test', pathParams: ['embedderName'] },
+  ] },
   { name: 'oracle_plugins', remoteable: true, method: 'GET', path: '/api/plugins/catalog', query: [{ arg: 'name', param: 'name' }, { arg: 'tier', param: 'tier' }, { arg: 'provides', param: 'provides' }] },
   { name: 'oracle_plugin_set', remoteable: true, method: 'POST', path: '/api/plugins/catalog/:name', pathParams: ['name'], body: 'args' },
   { name: 'oracle_plugin_install', remoteable: true, method: 'POST', path: '/api/plugins/install', body: 'args' },

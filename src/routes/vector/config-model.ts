@@ -23,6 +23,8 @@ export const updateSchema = t.Object({
   enabled: t.Optional(t.Boolean()),
   primary: t.Optional(t.Boolean()),
   embedder: t.Optional(t.Any()),
+  /** Name of a registered embedding service for this collection ('' clears it); checked before saving. */
+  embedderService: t.Optional(t.String()),
 });
 
 export const createSchema = t.Object({
@@ -82,6 +84,7 @@ export function configResponse(
     },
     resolution: resolveVectorBackend(config, source),
     config,
+    embedders: Object.entries(config.embedders ?? {}).map(([name, entry]) => ({ name, ...entry })),
     collections,
     doc_counts: Object.fromEntries(collections.map((col) => [col.key, col.count])),
     health: Object.fromEntries(collections.map((col) => [col.key, {

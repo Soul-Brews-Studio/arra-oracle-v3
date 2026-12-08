@@ -89,6 +89,7 @@ function bodyFromMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown
     case undefined: return undefined;
     case 'args': return args;
     case 'args-except-path': return Object.fromEntries(Object.entries(args).filter(([k]) => !entry.pathParams?.includes(k)));
+    case 'embedder-register': return { name: args.embedderName, endpoint: args.embedderEndpoint, model: args.embedderModel, enabled: args.embedderEnabled };
     case 'thread-message': {
       const body: Record<string, unknown> = { message: args.message, thread_id: args.threadId, title: args.title, role: args.role ?? 'claude', model: args.model };
       if (args.reopen !== undefined) body.reopen = args.reopen;
@@ -122,8 +123,10 @@ function pathForMap(entry: RemoteableMcpRestEntry, args: Record<string, unknown>
 }
 
 export function proxyRequestForTool(toolName: string, args: Record<string, unknown>): ProxyRequest | null {
-  const entry = mcpRestMapByName.get(toolName);
-  if (!entry?.remoteable) return null;
+  const base = mcpRestMapByName.get(toolName);
+  if (!base?.remoteable) return null;
+  const variant = base.variants?.find((v) => args[v.whenArg] !== undefined && args[v.whenArg] !== false && args[v.whenArg] !== '');
+  const entry: RemoteableMcpRestEntry = variant ? { ...base, ...variant, body: variant.body, pathParams: variant.pathParams } : base;
   const path = pathForMap(entry, args);
   return path ? { method: entry.method, path, query: queryFromMap(args, entry), body: bodyFromMap(entry, args) } : null;
 }
