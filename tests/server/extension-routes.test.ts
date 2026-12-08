@@ -36,12 +36,12 @@ test('every route extension, switched off alone, takes away only its own routes'
   }
 });
 
-test('federation moved to the plugin arra-federation (#3138): the old switch does nothing, the hub door under the same prefix stays', async () => {
+test('federation moved to the plugin arra-federation (#3138): the old switch does nothing, and the hub door under the same prefix left for the plugin hub (#3140)', async () => {
   for (const env of [{}, { ORACLE_ENABLED_PLUGINS: 'federation' }]) {
     const mounted = paths(env);
     expect(mounted.has('GET /api/federation/status')).toBe(false);
     expect(mounted.has('POST /api/federation/mesh/nodes/register')).toBe(false);
-    expect(mounted.has('GET /api/federation/hub')).toBe(true);
+    expect(mounted.has('GET /api/federation/hub')).toBe(false);
     expect(BUILTIN_EXTENSIONS.some((e) => e.name === 'federation')).toBe(false);
   }
   const res = await createApp({ unifiedPlugins: runtime() }).handle(new Request('http://127.0.0.1/api/federation/status'));

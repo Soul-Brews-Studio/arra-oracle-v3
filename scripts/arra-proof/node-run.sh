@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Node side of the #3110 three-machine proof. Everything lives under /tmp; nothing else is touched.
+# The hub these scripts call must have the door installed: arra plugin install Soul-Brews-Studio/arra-hub (#3140). Without it
+# /api/federation/* answers 404 and join, share and sync fail.
 #
 #   ROLE=a HUB_URL=http://<hub>.<tailnet>.ts.net:47944 CODE=XXXX-XXXX-XXXX bash node-run.sh
 #   ROLE=b HUB_URL=... CODE=... GUEST_CODE=... bash node-run.sh
