@@ -1,15 +1,9 @@
 import type { SearchResult } from '@/server/types.ts';
+import { envAskClient, type AskClient, type AskPrompt, type AskSource } from '@/search/llm-client.ts';
 
-export type AskSource = {
-  index: number; id: string; type: string; title: string; sourceFile: string; score: number; confidence: number;
-  excerpt: string; stale: boolean; supersededBy?: string; supersededAt?: string | null; supersededReason?: string | null;
-  entityMatches?: string[]; chunk?: { index?: number; lineStart?: number; lineEnd?: number };
-  /** Found by a keyword match (fts or hybrid). A MATCH is evidence whatever its bm25 size, which is ~0 in a tiny corpus. */
-  keyword?: boolean;
-};
+export { envAskClient, type AskClient, type AskPrompt, type AskSource };
+
 export type AskCitation = Pick<AskSource, 'index' | 'id' | 'title' | 'sourceFile' | 'excerpt' | 'score' | 'confidence' | 'stale' | 'chunk'>;
-export type AskPrompt = { instruction: string; question: string; sources: AskSource[] };
-export type AskClient = (prompt: AskPrompt) => Promise<unknown>;
 export type AskSynthesis = { answer: string; citations: number[]; noEvidence: boolean; mode: 'llm' | 'extractive' };
 
 type RankedResult = SearchResult & Record<string, unknown>;
@@ -72,17 +66,6 @@ export async function synthesize(question: string, sources: AskSource[], client?
     if (parsed) return { answer: parsed.answer, citations: validCitations(parsed.citations, sources), noEvidence: Boolean(parsed.noEvidence), mode: 'llm' };
   } catch {}
   return extractiveAnswer(sources, false);
-}
-
-export function envAskClient(env: Record<string, string | undefined> = process.env): AskClient | undefined {
-  const enabled = ['1', 'true', 'yes'].includes(String(env.ORACLE_ASK_LLM ?? '').toLowerCase());
-  const url = env.ORACLE_ASK_LLM_URL?.trim();
-  if (!enabled || !url) return undefined;
-  return async (prompt) => {
-    const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(prompt) });
-    if (!response.ok) throw new Error(`ask LLM endpoint failed (${response.status})`);
-    return response.text();
-  };
 }
 
 function askRank(result: RankedResult): number {

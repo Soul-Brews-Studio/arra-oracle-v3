@@ -10,10 +10,10 @@ export const SDK_VERSION = '0.2.0';
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
 
-/** What a `host.needs` entry may name. A `documents` entry means all five documents.* calls. */
+/** What a `host.needs` entry may name. A `documents` entry means all six documents.* calls. */
 export const NEEDS = [
   'db', 'tenant', 'events', 'settings', 'menu', 'plugins',
-  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede',
+  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.retrieve',
 ] as const;
 
 /** What `host.write` may name: the members that change something shared. */

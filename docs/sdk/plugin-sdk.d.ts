@@ -3,15 +3,15 @@
 // Copy this file into a plugin repo; never import `@/...`.
 
 export declare const SDK_VERSION: '0.2.0';
-export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede';
+export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.retrieve';
 export type HostWrite = 'db' | 'menu';
-export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'timeoutMs' | 'abortSignal' | 'vectorEngines'>;
+export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.retrieve' | 'timeoutMs' | 'abortSignal' | 'vectorEngines'>;
 
 export type HostJson = null | boolean | number | string | HostJson[] | { [key: string]: HostJson };
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `documents` or one of `documents.search|get|list|learn|supersede`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `documents` or one of `documents.search|get|list|learn|supersede|retrieve`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set). */
   write?: string[];
@@ -38,13 +38,23 @@ export interface HostTenant {
   dataPath(path: string): string;
 }
 
-/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede. */
+/** What `documents.retrieve` takes: the question already cleaned, the limit already between 1 and 20. */
+export interface HostRetrieveInput { q: string; limit: number; type?: string; project?: string; cwd?: string; model?: string; asOf?: string }
+
+/** The evidence behind a cited answer: search results with supersede flags, or the 400 the caller should answer with. */
+export type HostRetrieveResult =
+  | { ok: true; results: Array<Record<string, unknown>>; total: number; warning?: string; vectorAvailable?: boolean; /** `{ asOf, asOfSupportedEndpoints }` when the caller asked as of a time, else `{}` */ asOf: Record<string, unknown> }
+  | { ok: false; status: 400; error: string };
+
+/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `retrieve` is the evidence step of POST /api/ask. */
 export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
+  /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */
+  retrieve?(input: HostRetrieveInput): Promise<HostRetrieveResult>;
 }
 
 export interface HostEvents {

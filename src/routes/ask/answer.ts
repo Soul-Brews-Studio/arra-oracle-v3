@@ -1,13 +1,4 @@
-import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
-import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
-import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
-import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
-import { attachSupersedeStatus } from '@/search/supersede-status.ts';
-import { handleSearch } from '@/server/handlers.ts';
-import { asOfResponse } from '../search/asof.ts';
-import { parseOptionalSearchModel } from '../search/model-key.ts';
-import { handleTenantSearch } from '../search/tenant-search.ts';
+import { retrieveAskEvidence } from '@/search/ask-evidence.ts';
 import {
   citationsFrom,
   envAskClient,
@@ -46,25 +37,9 @@ export async function answerOracleAsk(body: AskInput, deps: AskDeps = {}): Promi
   if (!q) return { status: 400, body: { error: 'Invalid query: empty after sanitization' } };
 
   const limit = limitOf(body.limit);
-  const parsedModel = parseOptionalSearchModel(body.model);
-  if (!parsedModel.ok) return { status: 400, body: { error: parsedModel.error } };
-  const asOf = parseAsOf(body.asOf);
-  if (!asOf.ok) return { status: 400, body: { error: asOf.error } };
-  const augmentedQ = augmentQueryWithAcronyms(q);
-  const tenantResult = handleTenantSearch(augmentedQ, body.type ?? 'all', limit, 0, asOf.value);
-  const result = tenantResult
-    ?? await handleSearch(augmentedQ, body.type ?? 'all', limit, 0, 'hybrid', body.project, body.cwd, parsedModel.value);
-  if (asOf.value && !tenantResult) {
-    result.results = filterResultsAsOf(
-      sqlite,
-      result.results as unknown as Array<Record<string, unknown>>,
-      asOf.value,
-    ) as unknown as typeof result.results;
-    result.total = result.results.length;
-  }
-  result.results = rerankByEntityLinks(sqlite, result.results, augmentedQ, currentTenantId()) as typeof result.results;
-  attachSupersedeStatus(sqlite, result.results as unknown as Array<Record<string, unknown>>);
-  const sources = sourcesFrom(rankAskResults(result.results), limit);
+  const evidence = await retrieveAskEvidence({ q, limit, type: body.type, project: body.project, cwd: body.cwd, model: body.model, asOf: body.asOf });
+  if (!evidence.ok) return { status: evidence.status, body: { error: evidence.error } };
+  const sources = sourcesFrom(rankAskResults(evidence.results), limit);
   const client = body.llm === false ? undefined : deps.client ?? envAskClient();
   const synthesis = await synthesize(q, sources, client);
   return {
@@ -74,12 +49,12 @@ export async function answerOracleAsk(body: AskInput, deps: AskDeps = {}): Promi
       answer: synthesis.answer,
       citations: citationsFrom(synthesis.citations, sources),
       citationIndexes: synthesis.citations,
-      warnings: warningsFrom(sources, result.warning, synthesis.noEvidence),
+      warnings: warningsFrom(sources, evidence.warning, synthesis.noEvidence),
       noEvidence: synthesis.noEvidence,
       mode: synthesis.mode,
       generatedAt: deps.now?.().toISOString() ?? new Date().toISOString(),
-      ...asOfResponse(asOf.value),
-      search: { total: result.total, limit, vectorAvailable: result.vectorAvailable, warning: result.warning },
+      ...evidence.asOf,
+      search: { total: evidence.total, limit, vectorAvailable: evidence.vectorAvailable, warning: evidence.warning },
       sources,
     },
   };

@@ -12,7 +12,7 @@ import { announceCoreEvent } from './events.ts';
 import type { HostDocuments } from './types.ts';
 import type { ToolContext, ToolResponse } from '@/tools/types.ts';
 
-export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean };
+export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean; retrieve?: boolean };
 
 let contextOverride: (() => Promise<ToolContext>) | null = null;
 /** Tests: hand the tools a context of their own (a store of their own). */
@@ -64,6 +64,11 @@ export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
   if (allowed.supersede) {
     documents.supersede = async (id, by, reason) => // runSupersede announces core:document-superseded
       unwrapTool(await (await import('@/tools/supersede.ts')).handleSupersede(await toolContext(), { oldId: id, newId: by, reason }));
+  }
+  if (allowed.retrieve) {
+    // Not a tool: the evidence step of POST /api/ask (src/search/ask-evidence.ts), which the ask plugin cannot rebuild from
+    // oracle_search (the HTTP search route's tenant rules, as-of filter, entity re-rank and supersede flags).
+    documents.retrieve = async (input) => (await import('@/search/ask-evidence.ts')).retrieveAskEvidence(input) as never;
   }
   return documents;
 }

@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { envAskClient, type AskClient, type AskSource } from '../routes/ask/synthesis.ts';
+import { envAskClient, type AskClient, type AskSource } from '../search/llm-client.ts';
 import { memoryConfidence } from '../routes/memory/confidence.ts';
 import type { MemoryRecord } from '../routes/memory/store.ts';
 import { ensureVectorStoreConnected, getEmbeddingModels, type EmbeddingModelConfig } from '../vector/factory.ts';
