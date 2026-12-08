@@ -18,6 +18,7 @@ import { withEmbedderIdentityGuard } from './embedder-identity.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
 import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
 import { BUILTIN_VECTOR_ENGINES } from './engine-names.ts';
+import { unknownVectorEngineMessage } from './engine-moved.ts';
 
 export type { VectorStoreAdapter } from './adapter.ts';
 export interface VectorStoreConfig extends EmbeddingChoice {
@@ -83,7 +84,7 @@ export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAd
       return new ChromaMcpAdapter(collectionName, dataPath, pythonVersion);
     }
     default:
-      throw new Error(`unknown vector engine "${type}" (ORACLE_VECTOR_DB or vector-server.json adapter); use one of: ${[...BUILTIN_VECTOR_ENGINES, ...registeredVectorEngineNames()].join(', ')}`);
+      throw new Error(unknownVectorEngineMessage(type, [...BUILTIN_VECTOR_ENGINES, ...registeredVectorEngineNames()]));
   }
 }
 function guardVectorStore<T extends VectorStoreAdapter>(
