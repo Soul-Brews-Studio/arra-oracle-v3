@@ -34,9 +34,11 @@ search boost, never fades), `learning` (default: read once or lived many times),
 only when asked), `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`),
 which is not a tier: a superseded note keeps its tier. Users add their own tiers in the editor.
 
-**Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"); Nat then cut Handoff and
-Inbox from the defaults ("too much"). Off = tab hidden, excluded from
-search, notes kept. `archive` cannot be renamed or deleted; Superseded cannot be turned off.
+**Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"). Off = tab hidden, excluded
+from search, notes kept. **Superseded and Archive stay and switch too** (Nat: "superseded should have too, archive
+too"), but for them the switch only shows or hides the tab: their notes are out of default search either way and
+come back only with `tier=superseded` / `tier=archive`. Superseded cannot be renamed, reordered or deleted; Archive
+cannot be renamed, deleted, or made searchable. API: `views: { superseded: { enabled } }` beside `tiers`.
 
 **Learning and Experience are one tier** (Nat, 2026-12-08, after Guide / Recipe / Believe / Experience were tried
 for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
