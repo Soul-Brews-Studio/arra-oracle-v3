@@ -10,6 +10,7 @@
 export interface MovedFeature { repo: string; paths: string[]; tools?: string[] }
 
 export const MOVED: Record<string, MovedFeature> = {
+  schedule: { repo: 'Soul-Brews-Studio/arra-schedule', paths: ['/api/schedule'], tools: ['oracle_schedule_add', 'oracle_schedule_list'] },
 };
 
 export const MOVED_INSTALL = 'POST /api/plugins/install {"source":"<repo>","enable":true}, or the Studio Plugins page, Available tab';

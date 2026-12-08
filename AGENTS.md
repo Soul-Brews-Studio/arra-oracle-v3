@@ -121,9 +121,9 @@ lead. **Coders never self-merge.**
 - `src/routes/` — Elysia route clusters (`.use()`-composed in `src/server.ts`)
 - HTTP backend on `:47778`; frontend (Vite) on `:3000` proxying `/api/*`
 
-**Route clusters (21, all under `src/routes/<cluster>/`):** auth, dashboard,
+**Route clusters (20, all under `src/routes/<cluster>/`):** auth, dashboard,
 feed, files, forum, health, indexer, indexer-daemon, knowledge, menu, oraclenet,
-peer, plugins, schedule, search, sessions, settings, supersede, traces, vault,
+peer, plugins, search, sessions, settings, supersede, traces, vault,
 vector. Auth-guarded `/api/*` except open `/health`, `/peer/*`, `/identity`
 (federation). To regenerate this list: `ls src/routes/`. `src/routes/health/` is
 the reference module for a new cluster.

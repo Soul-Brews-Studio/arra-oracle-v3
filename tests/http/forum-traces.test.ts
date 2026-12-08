@@ -1,4 +1,4 @@
-// HTTP contract tests — forum and schedule routes.
+// HTTP contract tests — forum routes (the schedule routes are the arra-schedule plugin now, #3151).
 //
 // Spawns a dedicated server with an isolated ORACLE_DATA_DIR so this file is
 // not affected by env mutations from other test files (e.g. files-plugins)
@@ -130,73 +130,5 @@ describe("Forum routes", () => {
     expect(res.ok).toBe(true);
     const data = await res.json();
     expect(data.threads.some((t: any) => t.id === createdThreadId)).toBe(true);
-  });
-});
-
-
-describe("Schedule routes", () => {
-  let createdEventId: number | null = null;
-
-  test("POST /api/schedule adds event", async () => {
-    const res = await fetch(`${BASE_URL}/api/schedule`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        date: "2099-01-01",
-        event: "contract-test event",
-        time: "10:00",
-      }),
-    });
-    expect(res.ok).toBe(true);
-    const data = await res.json();
-    expect(data.success).toBe(true);
-    expect(typeof data.id).toBe("number");
-    createdEventId = data.id;
-  });
-
-  test("POST /api/schedule rejects missing event", async () => {
-    const res = await fetch(`${BASE_URL}/api/schedule`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ date: "2099-01-01" }),
-    });
-    expect(res.status).toBe(422);
-  });
-
-  test("GET /api/schedule lists events", async () => {
-    const res = await fetch(`${BASE_URL}/api/schedule?status=all&limit=50`);
-    expect(res.ok).toBe(true);
-    const data = await res.json();
-    expect(typeof data).toBe("object");
-  });
-
-  test("PATCH /api/schedule/:id rejects invalid status", async () => {
-    expect(createdEventId).not.toBeNull();
-    const res = await fetch(`${BASE_URL}/api/schedule/${createdEventId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status: "sideways" }),
-    });
-    expect(res.status).toBe(422);
-  });
-
-  test("PATCH /api/schedule/:id updates status", async () => {
-    expect(createdEventId).not.toBeNull();
-    const res = await fetch(`${BASE_URL}/api/schedule/${createdEventId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status: "done" }),
-    });
-    expect(res.ok).toBe(true);
-    const data = await res.json();
-    expect(data.success).toBe(true);
-    expect(data.id).toBe(createdEventId);
-  });
-
-  test("GET /api/schedule/md returns markdown text", async () => {
-    const res = await fetch(`${BASE_URL}/api/schedule/md`);
-    expect([200, 404]).toContain(res.status);
-    const text = await res.text();
-    expect(typeof text).toBe("string");
   });
 });

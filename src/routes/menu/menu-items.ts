@@ -14,7 +14,6 @@ export const API_TO_STUDIO: ReadonlyArray<readonly [string, string]> = [
   ['/api/threads', '/'],
   ['/api/learn', '/learn'],
   ['/api/traces', '/traces'],
-  ['/api/schedule', '/schedule'],
   ['/api/plugins', '/plugins'],
   ['/api/graph', '/map'],
   ['/api/map3d', '/map'],

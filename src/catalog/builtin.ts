@@ -86,13 +86,10 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'fleet-log', what: 'The fleet log: one timeline of every channel', tier: 'standard', extensions: ['fleet-log'],
     pages: [{ path: '/fleet-log', react: 'FleetLogPage' }],
     menu: [{ section: 'workspace', label: 'Fleet log', path: '/fleet-log', order: 20 }] },
-  // Feed and Schedule left the bar on 2026-12-05; their pages still work, so they wait in the Menu editor, unticked.
+  // Feed left the bar on 2026-12-05; its page still works, so it waits in the Menu editor, unticked.
   { name: 'feed', what: 'The activity feed', tier: 'standard', extensions: ['feed'],
     pages: [{ path: '/feed', react: 'Feed' }],
     menu: [{ section: 'workspace', label: 'Feed', path: '/feed', order: 30, hidden: true }] },
-  { name: 'schedule', what: 'Scheduled items and reminders', tier: 'standard', extensions: ['schedule'],
-    pages: [{ path: '/schedule', react: 'Schedule' }],
-    menu: [{ section: 'workspace', label: 'Schedule', path: '/schedule', order: 40, hidden: true }] },
   { name: 'sessions', what: 'Claude and Codex sessions on this machine', tier: 'standard', extensions: ['sessions'],
     pages: [{ path: '/sessions', react: 'Sessions' }],
     menu: [{ section: 'history', label: 'Sessions', path: '/sessions', order: 20 }] },

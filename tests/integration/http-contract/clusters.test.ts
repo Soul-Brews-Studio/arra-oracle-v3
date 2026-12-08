@@ -42,7 +42,6 @@ const cases: ClusterCase[] = [
   { cluster: 'supersede', happy: { path: api('/supersede'), keys: ['supersessions', 'total'] }, error: { path: api('/supersede'), init: jsonInit('POST', {}), status: 400 }, errorMessage: /old_path/ },
   { cluster: 'forum', happy: { path: api('/threads'), keys: ['threads', 'total'] }, error: { path: api('/thread/not-a-number'), status: 400 }, errorMessage: /Invalid thread/ },
   { cluster: 'traces', happy: { path: api('/traces'), keys: ['traces', 'total'] }, error: { path: api('/traces/missing'), status: 404 }, errorMessage: /Trace not found/ },
-  { cluster: 'schedule', happy: { path: api('/schedule'), keys: ['events', 'total'] }, error: { path: api('/schedule/bad'), init: jsonInit('PATCH', { event: 'bad id' }), status: 400 }, errorMessage: /Invalid schedule id/ },
   { cluster: 'files', happy: { path: api('/graph'), keys: ['nodes', 'links'] }, error: { path: api('/file'), status: 400 }, errorMessage: /Missing path/ },
   { cluster: 'plugins', happy: { path: api('/plugins'), keys: ['plugins', 'count'] }, error: { path: api('/plugins/missing-nope'), status: 404 }, errorMessage: /plugin not found/i },
   { cluster: 'sessions', happy: { path: api(`/session/session-${runId}/summary`), init: jsonInit('POST', { summary: 'contract summary', oracle: 'test' }), status: 201, keys: ['learning_id', 'source_file'] }, error: { path: api(`/session/bad-${runId}/summary`), init: jsonInit('POST', { summary: '' }), status: 400 }, errorMessage: /summary/ },
