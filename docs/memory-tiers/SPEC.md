@@ -29,20 +29,20 @@ Superseded sits in History behind a third tab row. That is why the tier is a fir
 
 ## Decisions
 
-**Default tiers, in ladder order** — `resonance` (Resonance: who the oracle is, folder `ψ/memory/resonance/**`, boost, never fades), `experience`
-(Experience: lived, not just read, happened 3+ times, boost, slow), `learning` (default), `retro`, `dream` (search only when asked),
-`archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`), which is not a tier:
-a superseded note keeps its tier. Users add their own (e.g. a handoff or inbox tier) in the editor.
+**Default tiers, in ladder order** — `resonance` (Resonance: who the oracle is, folder `ψ/memory/resonance/**`,
+search boost, never fades), `learning` (default: read once or lived many times), `retro`, `dream` (guesses, search
+only when asked), `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`),
+which is not a tier: a superseded note keeps its tier. Users add their own tiers in the editor.
 
 **Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"); Nat then cut Handoff and
 Inbox from the defaults ("too much"). Off = tab hidden, excluded from
 search, notes kept. `archive` cannot be renamed or deleted; Superseded cannot be turned off.
 
-**Pattern is renamed Experience** (Nat, 2026-12-08; Guide "not cool", Recipe "too much", Believe too close to
-Bible). Experience = observed, matching "Patterns Over Intentions". Old type `pattern` maps to `experience`.
+**Learning and Experience are one tier** (Nat, 2026-12-08, after Guide / Recipe / Believe / Experience were tried
+for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
 
 **Where a note's tier comes from, first match wins** — `tier:` frontmatter (if the key is in the list) → folder rule
-of a tier (`from` globs) → old type map (`principle`→resonance, `pattern`→experience, `retro`→retro, rest→learning) →
+of a tier (`from` globs) → old type map (`principle`→resonance, `pattern`→learning, `retro`→retro, rest→learning) →
 `learning`. An unknown `tier:` key lands in `learning` and logs one warning. Consequence: renaming a tier's key sends its
 notes back to learning — the editor therefore makes the key read-only once created.
 
