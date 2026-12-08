@@ -8,7 +8,7 @@ export type HostJson = null | boolean | number | string | HostJson[] | { [key: s
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `documents` or one of `documents.search|get|list|learn|supersede`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `documents` or one of `documents.search|get|list|learn|supersede`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set). */
   write?: string[];
@@ -33,6 +33,12 @@ export interface HostTenant {
   /** `AND <alias>.tenant_id = ?` for the active tenant, or nothing when there is none */
   where(alias?: string): { clause: string; params: string[] };
   dataPath(path: string): string;
+}
+
+/** Who may use the server: the same session check core's own settings and vault routes make. */
+export interface HostAuth {
+  /** true when auth is off, the caller is on a local network with the local bypass on, or the request carries a valid `oracle_session` cookie */
+  isAuthenticated(request: Request): boolean;
 }
 
 /** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede. */
@@ -62,6 +68,7 @@ export interface PluginHost {
   log: HostLog;
   db?: HostDb;
   tenant?: HostTenant;
+  auth?: HostAuth;
   documents?: HostDocuments;
   events?: HostEvents;
   settings?: HostSettings;

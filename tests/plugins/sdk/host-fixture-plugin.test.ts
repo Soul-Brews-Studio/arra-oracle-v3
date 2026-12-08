@@ -29,7 +29,7 @@ describe('ctx.host in a fixture plugin', () => {
   test('holds exactly the members the manifest named, plus the always-on ones', async () => {
     const body = await probe();
     expect(body.members).toEqual(['config', 'db', 'documents', 'events', 'log', 'plugin', 'sdk', 'settings', 'tenant']);
-    expect(body.sdk).toBe('0.2.0');
+    expect(body.sdk).toBe('0.2.1');
     expect(body.hasLog).toBe(true);
     expect(body.hasNothing).toBe(false);
     expect(body.plugin).toEqual({ name: 'host-probe', version: '1.0.0' });

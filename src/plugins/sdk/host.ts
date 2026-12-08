@@ -8,7 +8,7 @@
 import { createHostDb } from './db.ts';
 import { createHostDocuments } from './documents.ts';
 import { createHostEvents } from './events.ts';
-import { createHostConfig, createHostLog, createHostMenu, createHostPlugin, createHostSettings, createHostTenant, type LogSink } from './members.ts';
+import { createHostAuth, createHostConfig, createHostLog, createHostMenu, createHostPlugin, createHostSettings, createHostTenant, type LogSink } from './members.ts';
 import { SDK_FEATURES, SDK_VERSION } from './version.ts';
 import type { PluginHost, PluginHostManifest } from './types.ts';
 
@@ -34,6 +34,7 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
   };
   if (wants('db')) host.db = createHostDb(plugin.name, writes.has('db'));
   if (wants('tenant')) host.tenant = createHostTenant();
+  if (wants('auth')) host.auth = createHostAuth();
   if (wants('events')) host.events = createHostEvents(plugin.name);
   if (wants('settings')) host.settings = createHostSettings(plugin.name);
   if (wants('menu')) host.menu = createHostMenu(plugin.name, writes.has('menu'));
