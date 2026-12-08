@@ -3,15 +3,15 @@
 // Copy this file into a plugin repo; never import `@/...`.
 
 export declare const SDK_VERSION: '0.2.2';
-export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage';
+export type HostNeed = 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage' | 'documents.retrieve';
 export type HostWrite = 'db' | 'menu' | 'vector';
-export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage' | 'timeoutMs' | 'abortSignal' | 'vectorEngines'>;
+export declare const SDK_FEATURES: ReadonlyArray<'sdk' | 'plugin' | 'config' | 'log' | 'db' | 'tenant' | 'events' | 'settings' | 'menu' | 'plugins' | 'auth' | 'vector' | 'entities' | 'audit' | 'llm' | 'indexing' | 'documents' | 'documents.search' | 'documents.get' | 'documents.list' | 'documents.learn' | 'documents.supersede' | 'documents.index' | 'documents.bumpUsage' | 'documents.retrieve' | 'timeoutMs' | 'abortSignal' | 'vectorEngines'>;
 
 export type HostJson = null | boolean | number | string | HostJson[] | { [key: string]: HostJson };
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set), `vector` (addDocuments, deleteDocuments). */
   write?: string[];
@@ -41,6 +41,14 @@ export interface HostTenant {
   dataPath(path: string): string;
 }
 
+/** What `documents.retrieve` takes: the question already cleaned, the limit already between 1 and 20. */
+export interface HostRetrieveInput { q: string; limit: number; type?: string; project?: string; cwd?: string; model?: string; asOf?: string }
+
+/** The evidence behind a cited answer: search results with supersede flags, or the 400 the caller should answer with. */
+export type HostRetrieveResult =
+  | { ok: true; results: Array<Record<string, unknown>>; total: number; warning?: string; vectorAvailable?: boolean; /** `{ asOf, asOfSupportedEndpoints }` when the caller asked as of a time, else `{}` */ asOf: Record<string, unknown> }
+  | { ok: false; status: 400; error: string };
+
 /** What `documents.index` did: the stored document ids, the vector jobs queued, and what failed without stopping it. */
 export interface HostIndexResult { ids: string[]; jobs: number; errors: string[] }
 
@@ -50,13 +58,15 @@ export interface HostAuth {
   isAuthenticated(request: Request): boolean;
 }
 
-/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer. */
+/** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer; `retrieve` is the evidence step of POST /api/ask. */
 export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
+  /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */
+  retrieve?(input: HostRetrieveInput): Promise<HostRetrieveResult>;
   /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
   bumpUsage?(ids: string[]): Promise<number>;
   /** Store the documents of one ψ/learn Markdown file (under `repoRoot`, default core's) and queue their vector jobs; a file outside ψ/learn is refused. */

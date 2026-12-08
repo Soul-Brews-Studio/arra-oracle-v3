@@ -1,6 +1,6 @@
 # MCP Tools Reference
 
-arra-oracle-v3 exposes 30 MCP tools across configurable groups, Oracle profiles, bridge tools, and standalone tools.
+arra-oracle-v3 exposes 29 MCP tools across configurable groups, Oracle profiles, bridge tools, and standalone tools.
 
 ## Tool Groups
 
@@ -44,16 +44,17 @@ subtractive, and the block list wins where both name the same tool.
 }
 ```
 
-## Search (6 tools)
+## Search (5 tools)
 
 | Tool | Description |
 |------|-------------|
-| `oracle_ask` | Grounded ask over Oracle memory/search. Returns `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `sources`, and optional `asOf`. |
 | `oracle_search` | Hybrid search (FTS5 keywords + vector similarity). Supports `asOf` valid-time lookup. |
 | `oracle_search_chain` | Multi-hop search that follows citations across documents. |
 | `oracle_read` | Read full content of a document by file path or document ID. |
 | `oracle_list` | Browse all documents without searching. Supports type/date/asOf filters and pagination. |
 | `oracle_concepts` | List all concept tags with document counts. Discover topic coverage. |
+
+`oracle_ask` (grounded ask over memory/search: `answer`, `citations`, `citationIndexes`, `warnings`, `noEvidence`, `sources`, optional `asOf`) is the `ask` plugin's tool, group `search` ([arra-ask](https://github.com/Soul-Brews-Studio/arra-ask)); it is listed when the plugin is installed and not served over Streamable HTTP.
 
 ## Knowledge (4 tools)
 

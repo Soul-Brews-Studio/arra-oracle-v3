@@ -3,7 +3,6 @@
 // and carrying route code there made an import cycle. In the bundled server (dist/, the Docker image) that cycle
 // ran tsyringe before reflect-metadata and the server died at start (2026-12-04); the lazy require() tried
 // first also broke `bun build` (a required module may not have top-level await).
-import askRoutes from './ask/routes.ts';
 import conceptsRoutes from './concepts/routes.ts';
 import dashboardRoutes from './dashboard/routes.ts';
 import exportRoutes from './export/routes.ts';
@@ -13,7 +12,6 @@ import knowledgeRoutes from './knowledge/routes.ts';
 import memoryRoutes from './memory/routes.ts';
 import oldStudioCompatRoutes from './old-studio-compat/routes.ts';
 import researchRoutes from './research/routes.ts';
-import scheduleRoutes from './schedule/routes.ts';
 import sessionsRoutes from './sessions/routes.ts';
 import supersedeRoutes from './supersede/routes.ts';
 import tracesRoutes from './traces/routes.ts';
@@ -22,7 +20,6 @@ import vectorRoutes from './vector/routes.ts';
 import verifyRoutes from './verify/routes.ts';
 
 export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
-  'ask': askRoutes,
   'concepts': conceptsRoutes,
   'dashboard': dashboardRoutes,
   'export': exportRoutes,
@@ -32,7 +29,6 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'memory': memoryRoutes,
   'old-studio-compat': oldStudioCompatRoutes,
   'research': researchRoutes,
-  'schedule': scheduleRoutes,
   'sessions': sessionsRoutes,
   'supersede': supersedeRoutes,
   'traces': tracesRoutes,

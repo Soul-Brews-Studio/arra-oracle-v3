@@ -32,7 +32,6 @@ const GRANDFATHERED: Record<string, number> = {
   'src/chroma-mcp.ts': 494,
   'cli/src/commands/plugins-install.ts': 395,
   'src/tools/trace.ts': 360,
-  'src/tools/schedule.ts': 345,
   'src/tools/forum.ts': 332,
   'src/vector/adapters/cloudflare-vectorize.ts': 324,
   'src/tools/learn.ts': 324,

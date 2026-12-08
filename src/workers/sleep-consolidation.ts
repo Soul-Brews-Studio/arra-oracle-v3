@@ -4,7 +4,7 @@ import { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '../vector/types.ts';
 import { memoryConfidence } from '../search/memory-confidence.ts';
 import type { MemoryRecord } from '../routes/memory/store.ts';
-import type { AskClient } from '../routes/ask/synthesis.ts';
+import type { AskClient } from '../search/llm-client.ts';
 import type { ConsolidationPlan } from './consolidation.ts';
 import { queueConsolidationSuggestions, queuedConsolidationCount } from './consolidation-queue.ts';
 import { llmConsolidationEnabled, llmConsolidationStatus, runLlmConsolidationPass, type LlmConsolidationPassResult } from './sleep-consolidation-llm.ts';

@@ -1,7 +1,7 @@
 /**
  * `host.llm` (#3153): the ask client of `POST /api/ask` (`ORACLE_ASK_LLM=1`, `ORACLE_ASK_LLM_URL`), so a plugin that
  * summarises or judges (the sleep and consolidation workers) uses the endpoint the operator configured and never holds a
- * key. Once #3136 moves the client out of `routes/ask/` into a core module, `askClient()` below is the one line to repoint.
+ * key. The client is src/search/llm-client.ts (moved out of `routes/ask/` by #3136).
  *
  * `signal` is the handler's `ctx.signal` unless the call passes its own: when it aborts, the HTTP request is aborted
  * and `ask` rejects, so a timed-out handler does not leave a request running.
@@ -16,7 +16,7 @@ export function setHostLlmClient(make: (() => Client | undefined) | null): void 
 
 async function askClient(): Promise<Client | undefined> {
   if (override) return override();
-  return (await import('@/routes/ask/synthesis.ts')).envAskClient() as Client | undefined;
+  return (await import('@/search/llm-client.ts')).envAskClient() as Client | undefined;
 }
 
 export function createHostLlm(defaultSignal?: AbortSignal): HostLlm {

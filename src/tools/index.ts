@@ -22,8 +22,6 @@ export type {
 // Recap
 export { recapToolDef, handleRecap } from './recap.ts';
 
-// Ask
-export { askToolDef, handleAsk } from './ask.ts';
 
 // Search (+ pure helpers)
 export {
@@ -99,10 +97,6 @@ export {
 // Standalone tools (closes #972 — handlers existed in-source but weren't wired
 // into the MCP dispatch. Same handlers ALSO power HTTP routes /api/reflect,
 // /api/verify, so they're battle-tested by HTTP consumers).
-//
-// NOTE: schedule_add / schedule_list are NOT wired as MCP tools per maintainer
-// direction — they remain HTTP-only at /api/schedule/*. Their exports stay in
-// place for the HTTP route consumers (src/routes/schedule/*.ts).
 export type {
   OracleReflectInput,
   OracleVerifyInput,

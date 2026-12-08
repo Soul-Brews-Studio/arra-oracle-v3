@@ -3,7 +3,6 @@
 // docs/design/core-middleware-extensions.md.
 import entityBackfill from './entity-backfill/extension.ts';
 import forum from './forum/extension.ts';
-import schedule from './schedule/extension.ts';
 import memoryConsolidation from './memory-consolidation/extension.ts';
 import thaiNlp from './thai-nlp/extension.ts';
 import type { Database } from 'bun:sqlite';
@@ -16,7 +15,6 @@ import concepts from './concepts/extension.ts';
 import knowledge from './knowledge/extension.ts';
 import sessions from './sessions/extension.ts';
 import dashboard from './dashboard/extension.ts';
-import ask from './ask/extension.ts';
 import oldStudioCompat from './old-studio-compat/extension.ts';
 import vectorExtension from './vector/extension.ts';
 import memoryExtension from './memory/extension.ts';
@@ -24,8 +22,8 @@ import vaultExtension from './vault/extension.ts';
 import indexerExtension from './indexer/extension.ts';
 import { createExtensionRegistry, type ExtensionRegistry } from './registry.ts';
 
-export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, forum, schedule,
-  traces, research, verify, supersede, exportExtension,   concepts, knowledge, sessions, dashboard, ask, oldStudioCompat,
+export const BUILTIN_EXTENSIONS = [memoryConsolidation, entityBackfill, thaiNlp, forum,
+  traces, research, verify, supersede, exportExtension,   concepts, knowledge, sessions, dashboard, oldStudioCompat,
   vectorExtension, memoryExtension, vaultExtension, indexerExtension];
 
 let shared: ExtensionRegistry | null = null;

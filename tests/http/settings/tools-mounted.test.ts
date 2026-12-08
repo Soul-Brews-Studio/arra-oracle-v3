@@ -71,7 +71,7 @@ test('GET /api/v1/settings/tools is mounted and returns group data', async () =>
   expect(body.groups.length).toBeGreaterThan(0);
   expect(body.groups.map((entry) => entry.group)).toContain('search');
   const named = body.groups.flatMap((entry) => entry.tools.map((tool) => tool.name));
-  expect(named).toContain('oracle_ask');
+  expect(named).toContain('oracle_search');
   expect(named).toContain('oracle_recap');
   expect(body.always_on_tools).toEqual(['oracle_mcp_list_tools', 'oracle_mcp_call', 'oracle_tools']);
   expect(body.env_override).toBe(false);

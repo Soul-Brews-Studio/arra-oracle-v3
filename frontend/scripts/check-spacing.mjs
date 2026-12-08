@@ -17,7 +17,7 @@ const WIDTHS = (process.env.WIDTHS ?? '390,768,1440').split(',').map(Number);
 const ROUTES = (process.env.ROUTES ?? [
   '/', '/activity', '/pulse', '/search', '/vector', '/vector/compare', '/feed',
   '/map', '/map?view=planets', '/map?view=map3d', '/map?view=graph3d', '/canvas',
-  '/forum', '/schedule', '/traces', '/sessions', '/evolution', '/superseded', '/handoff',
+  '/forum', '/traces', '/sessions', '/evolution', '/superseded', '/handoff',
   '/hub', '/settings', '/indexer', '/plugins', '/menu',
 ].join(',')).split(',');
 const TOL = 1;
