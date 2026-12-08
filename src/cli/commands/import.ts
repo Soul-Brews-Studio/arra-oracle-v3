@@ -103,6 +103,9 @@ function parseDocument(value: unknown): OracleDocumentInsert {
     createdBy: optionalString(row, "createdBy"),
     usageCount: optionalNumber(row, "usageCount") ?? 0,
     lastAccessedAt: optionalNumber(row, "lastAccessedAt"),
+    tier: optionalString(row, "tier") ?? "learning", // exports from before 0050 have none
+    previousTier: optionalString(row, "previousTier"),
+    archivedAt: optionalNumber(row, "archivedAt"),
   };
 }
 
@@ -132,6 +135,9 @@ function updateSet(row: OracleDocumentInsert): Omit<OracleDocumentRow, "id"> {
     createdBy: row.createdBy ?? null,
     usageCount: row.usageCount ?? 0,
     lastAccessedAt: row.lastAccessedAt ?? null,
+    tier: row.tier ?? "learning",
+    previousTier: row.previousTier ?? null,
+    archivedAt: row.archivedAt ?? null,
   };
 }
 

@@ -21,6 +21,7 @@ export interface OracleDocument {
   created_at: number;   // Unix timestamp
   updated_at: number;   // Unix timestamp
   project?: string | null; // Source project (null = universal, undefined = inherit)
+  tier_hint?: string;   // `tier:` frontmatter of the source file; the store resolves it to the row's tier (src/tiers/)
 }
 
 /**

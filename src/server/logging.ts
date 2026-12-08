@@ -22,13 +22,13 @@ export function logSearch(
   project?: string
 ) {
   try {
-    // Store top 5 results as JSON (id, type, score, snippet)
+    // Every returned id (up to 50) so "returned, then read" can be matched; a snippet only for the top 5.
     const resultsJson = results.length > 0
-      ? JSON.stringify(results.slice(0, 5).map(r => ({
+      ? JSON.stringify(results.slice(0, 50).map((r, i) => ({
           id: r.id,
           type: r.type,
           score: r.score,
-          snippet: r.content?.substring(0, 100)
+          ...(i < 5 ? { snippet: r.content?.substring(0, 100) } : {}),
         })))
       : null;
 

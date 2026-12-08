@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { peerForToken } from './peer-tokens.ts';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import type { OAuthTokenVerifier } from '@modelcontextprotocol/sdk/server/auth/provider.js';
@@ -46,6 +47,11 @@ export function configuredMcpHttpToken(env: Env = process.env): string | null {
 export function createStaticMcpBearerVerifier(env: Env = process.env): OAuthTokenVerifier {
   return {
     async verifyAccessToken(token: string): Promise<AuthInfo> {
+      // a paired oracle (src/mcp/peer-tokens.ts): its own token, its own name, its own expiry
+      const peer = peerForToken(token);
+      if (peer) {
+        return { token, clientId: `peer:${peer.peer}`, scopes: [MCP_HTTP_AUTH_SCOPE], expiresAt: Math.floor((peer.expiresAt ?? Date.now() + 315360000000) / 1000) };
+      }
       const configured = configuredMcpHttpToken(env);
       if (!configured) throw new InvalidTokenError('MCP HTTP bearer token is not configured');
       if (!constantTimeTokenEquals(token, configured)) throw new InvalidTokenError('Invalid bearer token');

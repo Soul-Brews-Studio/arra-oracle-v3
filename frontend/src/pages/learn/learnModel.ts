@@ -26,6 +26,11 @@ export function learnPayload(form: LearnFormState): LearnMutationPayload {
   return { pattern: patternFromForm(form), concepts: conceptsFromInput(form.concepts), source: 'Oracle Learn UI' };
 }
 
+/** The New note / Edit panel's body for POST /api/learn and PUT /api/learn/:id: the form, written onto `tier`. */
+export function notePayload(form: LearnFormState, tier: string): LearnMutationPayload {
+  return { ...learnPayload(form), tier };
+}
+
 export function formFromEntry(entry: LearnEntry): LearnFormState {
   return { title: entry.title, content: entry.content, concepts: entry.concepts.join(', ') };
 }

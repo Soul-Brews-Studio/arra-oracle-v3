@@ -18,6 +18,7 @@ import {
 } from './safety.ts';
 import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
+import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),
@@ -32,8 +33,9 @@ export type LearnCreateBody = {
   project?: string | null;
   id?: string;
   sourceFile?: string;
+  tier?: string;
 };
-export type LearnUpdateBody = Partial<Pick<LearnCreateBody, 'pattern' | 'concepts' | 'origin' | 'project' | 'sourceFile'>> & {
+export type LearnUpdateBody = Partial<Pick<LearnCreateBody, 'pattern' | 'concepts' | 'origin' | 'project' | 'sourceFile' | 'tier'>> & {
   supersededBy?: string | null;
   supersededReason?: string | null;
 };
@@ -46,6 +48,7 @@ export const CreateBody = t.Object({
   project: t.Optional(t.Nullable(t.String())),
   id: t.Optional(t.String()),
   sourceFile: t.Optional(t.String()),
+  tier: t.Optional(t.String()),
 });
 export const UpdateBody = t.Object({
   pattern: t.Optional(t.String()),
@@ -55,6 +58,7 @@ export const UpdateBody = t.Object({
   sourceFile: t.Optional(t.String()),
   supersededBy: t.Optional(t.Nullable(t.String())),
   supersededReason: t.Optional(t.Nullable(t.String())),
+  tier: t.Optional(t.String()),
 });
 function writeLearningFile(sourceFile: string, content: string): boolean {
   const filePath = learningSourcePath(sourceFile);
@@ -116,9 +120,11 @@ export function rowById(id: string): LearnDoc | undefined {
 export function responseRow(row: LearnDoc) {
   return { ...row, concepts: conceptsFrom(row.concepts) };
 }
-export function createLearning(body: LearnCreateBody) {
+export function createLearning(body: LearnCreateBody, agent = false) {
   const pattern = body.pattern?.trim();
   if (!pattern) return { status: 400, body: { error: 'Missing required field: pattern' } };
+  const refused = createTierRefusal(body.tier, agent);
+  if (refused) return refused;
   if (body.id !== undefined && !safeLearningId(body.id)) return { status: 400, body: { error: INVALID_LEARNING_ID } };
   const requestedSourceFile = body.sourceFile === undefined ? undefined : safeLearningSourceFile(body.sourceFile);
   if (requestedSourceFile === null) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
@@ -126,7 +132,7 @@ export function createLearning(body: LearnCreateBody) {
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
   if (rowById(identity.id)) return { status: 409, body: { error: 'Learning already exists' } };
-  const content = learningContent(pattern, concepts, body.source);
+  const content = learningContent(pattern, concepts, body.source, body.tier || undefined);
   if (!writeLearningFile(identity.sourceFile, content)) {
     return { status: 409, body: { error: 'Learning sourceFile already exists' } };
   }
@@ -143,6 +149,7 @@ export function createLearning(body: LearnCreateBody) {
     origin: body.origin ?? null,
     project: body.project?.toLowerCase() ?? null,
     createdBy: 'oracle_learn',
+    ...(body.tier ? { tier: body.tier } : {}),
   }).run();
   upsertFts(identity.id, content, concepts);
   replaceEntityLinks(sqlite, { documentId: identity.id, tenantId, content, concepts, now });
@@ -162,6 +169,8 @@ export function createLearning(body: LearnCreateBody) {
 export function updateLearning(id: string, body: LearnUpdateBody) {
   const existing = rowById(id);
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
+  const refused = updateTierRefusal(body.tier);
+  if (refused) return refused;
   const now = Date.now();
   const set: Partial<LearnDoc> = { updatedAt: now, indexedAt: now };
   if (body.sourceFile !== undefined) {
@@ -187,6 +196,11 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
     .get();
   replaceEntityLinks(sqlite, { documentId: id, tenantId: row.tenantId, content, concepts: nextConcepts, now });
   replaceDocumentPointers(sqlite, { documentId: id, tenantId: row.tenantId, content, concepts: nextConcepts, timestamp: now });
+  if (body.tier) {
+    const moved = moveLearningTo(row.sourceFile, body.tier);
+    if (!moved.ok) return { status: moved.status, body: { error: moved.error } };
+    return { status: 200, body: responseRow(rowById(id) ?? row) };
+  }
   return { status: 200, body: responseRow(row) };
 }
 export function softDeleteLearning(id: string) {

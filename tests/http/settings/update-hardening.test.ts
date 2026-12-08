@@ -7,8 +7,6 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 const root = mkdtempSync(join(tmpdir(), 'settings-update-hardening-'));
 const dbPath = join(root, 'oracle.db');
-const restoreDbPath = savedDbPath
-  ?? join(savedDataDir ?? join(process.env.HOME!, '.arra-oracle-v2'), 'oracle.db');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
@@ -40,7 +38,9 @@ afterAll(() => {
   dbMod.closeDb();
   restore('ORACLE_DATA_DIR', savedDataDir);
   restore('ORACLE_DB_PATH', savedDbPath);
-  dbMod.resetDefaultDatabaseForTests(restoreDbPath);
+  // Not the path the env pointed at before: that is the live ~/.arra-oracle-v2/oracle.db, and opening it here runs
+  // every pending migration on the real index (2026-12-08: this test migrated it to a branch's schema).
+  dbMod.resetDefaultDatabaseForTests(':memory:');
   rmSync(root, { recursive: true, force: true });
 });
 

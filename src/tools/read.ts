@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { noteRead } from './read-log.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -194,6 +195,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   // File found on disk
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot)) {
     const content = fs.readFileSync(resolvedPath, 'utf-8');
+    await noteRead(ctx, id, sourceFile, project);
     return {
       content: [{
         type: 'text',
@@ -215,6 +217,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
     ).get(id) as { content: string } | null;
 
     if (ftsRow) {
+      await noteRead(ctx, id, sourceFile, project);
       return {
         content: [{
           type: 'text',

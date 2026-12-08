@@ -20,15 +20,20 @@ export function searchFts(
   type: string,
   limit: number,
   project: string | null,
+  tiers: readonly string[] | null = null,
 ): FtsRow[] {
   // One tenant per search: without a tenant, default only (other oracles hosted here are not mixed in).
   const tenantId = currentTenantId() ?? 'default';
   const projectFilter = project ? 'AND (d.project = ? OR d.project IS NULL)' : '';
   const tenantFilter = "AND COALESCE(d.tenant_id, 'default') = ?";
   const typeFilter = type === 'all' ? '' : 'AND d.type = ?';
+  // Named tiers filter inside the query: filtering after LIMIT lets a big tier (learning) fill the pool, so a peer
+  // searching the shared tiers got 0 of 7,827 matches on m5 (2026-12-08).
+  const tierFilter = tiers?.length ? `AND d.tier IN (${tiers.map(() => '?').join(',')})` : '';
   const params = [
     safeQuery,
     ...(type === 'all' ? [] : [type]),
+    ...(tiers?.length ? tiers : []),
     ...(project ? [project] : []),
     tenantId,
     limit,
@@ -38,7 +43,7 @@ export function searchFts(
     SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, rank
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
-    WHERE oracle_fts MATCH ? ${typeFilter} ${projectFilter} ${tenantFilter}
+    WHERE oracle_fts MATCH ? ${typeFilter} ${tierFilter} ${projectFilter} ${tenantFilter}
     ORDER BY rank
     LIMIT ?
   `).all(...params) as FtsRow[];

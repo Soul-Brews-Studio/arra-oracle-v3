@@ -7,8 +7,6 @@ const savedDataDir = process.env.ORACLE_DATA_DIR;
 const savedDbPath = process.env.ORACLE_DB_PATH;
 const root = mkdtempSync(join(tmpdir(), 'auth-login-hardening-'));
 const dbPath = join(root, 'oracle.db');
-const restoreDbPath = savedDbPath
-  ?? join(savedDataDir ?? join(process.env.HOME!, '.arra-oracle-v2'), 'oracle.db');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = dbPath;
 
@@ -35,7 +33,7 @@ afterAll(() => {
   dbMod.closeDb();
   restore('ORACLE_DATA_DIR', savedDataDir);
   restore('ORACLE_DB_PATH', savedDbPath);
-  dbMod.resetDefaultDatabaseForTests(restoreDbPath);
+  dbMod.resetDefaultDatabaseForTests(':memory:'); // never re-open the real path after a test (the guard refuses it)
   rmSync(root, { recursive: true, force: true });
 });
 

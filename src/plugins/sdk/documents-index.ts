@@ -30,7 +30,7 @@ export async function indexLearnFile(file: string, opts: { repoRoot?: string } =
   if (!source.isMarkdownFile(filePath) || !source.isPsiLearnSource(source.normalizeSourceFile(repoRoot, filePath))) {
     throw new Error(`not a ψ/learn markdown file under ${repoRoot}: ${file}`);
   }
-  const ids = source.storeSqliteDocuments(sqlite, source.readPsiLearnDocuments(repoRoot, filePath));
+  const ids = source.storeSqliteDocuments(sqlite, source.readPsiLearnDocuments(repoRoot, filePath), (await import('@/tiers/store.ts')).loadOverrides(repoRoot));
   const errors: string[] = [];
   let models: Models;
   try { models = (modelsOverride ?? vector.getEmbeddingModels)(); } catch (error) {

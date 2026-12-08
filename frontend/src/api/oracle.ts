@@ -1,4 +1,5 @@
 import { getSpace } from '@ui-oracle/shared-ui';
+import type { ChainLink } from './chain';
 // Oracle API client
 //
 // Host resolution follows the maw-ui / local.drizzle.studio pattern:
@@ -70,6 +71,8 @@ export interface Document {
   distance?: number;                      // raw vector distance
   model?: string;                         // embedding model used
   created_at?: string;
+  /** Set when notes replaced each other: the supersede chain, oldest first (search shows it as a trace). */
+  chain?: ChainLink[];
 }
 
 export interface SearchResult {

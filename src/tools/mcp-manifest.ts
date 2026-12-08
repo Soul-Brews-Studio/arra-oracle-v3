@@ -1,4 +1,5 @@
 import type { UnifiedMcpToolManifest } from '../plugins/unified-manifest.ts';
+import { setReservedMcpToolNames } from '../plugins/reserved-tools.ts';
 import { ALWAYS_ON_TOOLS } from '../config/tool-groups.ts';
 import { GUIDE_TOOL_NAME, guideToolDefinition, guideToolResponse } from '../mcp/guide.ts';
 import type { ToolContext, ToolResponse } from './types.ts';
@@ -34,6 +35,7 @@ import {
 } from './plugins.ts';
 import { handlePluginIndex, pluginIndexToolDef } from './plugin-index.ts';
 import { handleTools, toolsToolDef } from './tool-switch.ts';
+import { handleTierDocs, handleTierMove, handleTierResolve, handleTierSet, handleTierUsage, handleTiers, tierDocsToolDef, tierMoveToolDef, tierResolveToolDef, tierSetToolDef, tierUsageToolDef, tiersToolDef } from './tiers.ts';
 type Runtime = { version: string; getToolCtx: () => Promise<ToolContext> };
 export type RuntimeMcpHandler = (input: unknown, runtime: Runtime) => Promise<ToolResponse> | ToolResponse;
 export interface RuntimeMcpToolManifest extends Omit<UnifiedMcpToolManifest, 'handler'> {
@@ -64,7 +66,7 @@ const traceReadOnly = [false, true, true, false, false, true];
 export const mcpTools: RuntimeMcpToolManifest[] = [
   { ...guideToolDefinition(), group: 'guide', readOnly: true, enabledByDefault: true, handlerId: 'guide', handler: (_input, runtime) => guideToolResponse(runtime.version) },
   ctxTool(recapToolDef, 'oracle', true, 'handleRecap', handleRecap),
-  ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch),
+  { ...ctxTool(searchToolDef, 'search', true, 'handleSearch', handleSearch), implements: ['arra.search/1'] },
   ctxTool(chainSearchToolDef, 'search', false, 'handleChainSearch', handleChainSearch),
   ctxTool(readToolDef, 'search', true, 'handleRead', handleRead),
   ctxTool(learnToolDef, 'knowledge', false, 'handleLearn', async (ctx, input: { pattern?: string; source?: string; project?: string }) => { const response = await handleLearn(ctx, input as never); announceLearned(response, input ?? {}); return response; }), // announces core:document-learned (#3133)
@@ -87,6 +89,12 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(pluginUninstallToolDef, 'knowledge', false, 'handlePluginUninstall', handlePluginUninstall),
   noCtxTool(pluginIndexToolDef, 'knowledge', false, 'handlePluginIndex', handlePluginIndex),
   noCtxTool(toolsToolDef, 'knowledge', false, 'handleTools', handleTools),
+  { ...noCtxTool(tiersToolDef, 'knowledge', true, 'handleTiers', handleTiers), implements: ['arra.tiers/1'] },
+  noCtxTool(tierDocsToolDef, 'knowledge', true, 'handleTierDocs', handleTierDocs),
+  noCtxTool(tierSetToolDef, 'knowledge', false, 'handleTierSet', handleTierSet),
+  noCtxTool(tierMoveToolDef, 'knowledge', false, 'handleTierMove', handleTierMove),
+  noCtxTool(tierResolveToolDef, 'knowledge', false, 'handleTierResolve', handleTierResolve),
+  noCtxTool(tierUsageToolDef, 'knowledge', true, 'handleTierUsage', handleTierUsage),
   ctxTool(handoffToolDef, 'session', false, 'handleHandoff', handleHandoff),
   ctxTool(inboxToolDef, 'session', true, 'handleInbox', handleInbox),
   noCtxTool(oracleProfileToolDef, 'oracle', true, 'handleOracleProfile', handleOracleProfile),
@@ -99,9 +107,14 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
 ];
 
 export const mcpToolByName = new Map(mcpTools.map((tool) => [tool.name, tool]));
+setReservedMcpToolNames(mcpToolByName.keys()); // the loader keeps a plugin off these names (#3157)
 
+/** tools/list entry. `implements` travels in `_meta` (MCP's extension field) so a paired oracle can discover it. */
 export function toMcpToolDefinition(tool: RuntimeMcpToolManifest) {
-  return { name: tool.name, description: tool.description, inputSchema: tool.inputSchema };
+  return {
+    name: tool.name, description: tool.description, inputSchema: tool.inputSchema,
+    ...(tool.implements?.length ? { _meta: { 'arra/implements': tool.implements } } : {}),
+  };
 }
 
 export function defaultMcpToolOrder(configOrder: string[]): string[] {

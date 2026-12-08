@@ -20,7 +20,9 @@ describe('tool-groups', () => {
     expect(TOOL_GROUPS.search).toHaveLength(5);
     expect(TOOL_GROUPS.search).not.toContain('oracle_ask');
     // 18: oracle_tools (the tool switch) joined the knowledge group beside oracle_plugin_set.
-    expect(TOOL_GROUPS.knowledge).toHaveLength(18);
+    // 23: the five memory-tier tools (oracle_tiers, _tier_docs, _tier_set, _tier_move, _tier_resolve).
+    expect(TOOL_GROUPS.knowledge).toHaveLength(23);
+    expect(TOOL_GROUPS.knowledge).toContain('oracle_tier_set');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_tools');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_vector_set');
     expect(TOOL_GROUPS.knowledge).toContain('oracle_status');

@@ -53,6 +53,10 @@ export interface HostIndexResult { ids: string[]; jobs: number; errors: string[]
 export interface HostAuth {
   /** true when auth is off, the caller is on a local network with the local bypass on, or the request carries a valid `oracle_session` cookie */
   isAuthenticated(request: Request): boolean;
+  /** SDK 0.2.7: let a paired oracle into /mcp with this token until expiresAt (ms, null = no expiry). Held hashed, in memory. */
+  registerPeerToken(peer: string, token: string, expiresAt: number | null): void;
+  /** SDK 0.2.7: drop a paired oracle's token now. true when one was live. */
+  revokePeer(peer: string): boolean;
 }
 
 /** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer; `retrieve` is the evidence step of POST /api/ask. */

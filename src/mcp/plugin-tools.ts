@@ -29,7 +29,7 @@ async function toToolResponse(result: unknown): Promise<ToolResponse> {
   return { content: [{ type: 'text', text: typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2) }] };
 }
 
-export function pluginMcpToolsFrom(runtime: UnifiedRuntime, reservedNames = new Set<string>()): RuntimeMcpToolManifest[] {
+export function pluginMcpToolsFrom(runtime: UnifiedRuntime, reservedNames = new Set<string>(), limits: { maxTimeoutMs?: number } = {}): RuntimeMcpToolManifest[] {
   return runtime.mcpTools
     .filter((tool) => tool.enabled !== false)
     .filter((tool) => !reservedNames.has(tool.name))
@@ -39,8 +39,10 @@ export function pluginMcpToolsFrom(runtime: UnifiedRuntime, reservedNames = new 
       inputSchema: tool.inputSchema,
       group: tool.group ?? `plugin:${tool.plugin}`,
       readOnly: tool.readOnly === true,
+      remote: tool.remote,
+      ...(tool.implements?.length ? { implements: tool.implements } : {}), // a plugin's federation tool (arra.chat/1): peers only see tools that declare one (#3168)
       enabledByDefault: tool.enabledByDefault !== false,
       handlerId: `${tool.plugin}:${tool.handler}`,
-      handler: async (input) => toToolResponse(await runtime.callMcpTool(tool.name, input)),
+      handler: async (input) => toToolResponse(await runtime.callMcpTool(tool.name, input, limits)),
     }));
 }

@@ -28,7 +28,7 @@ CREATE TABLE oracle_documents (
   tenant_id TEXT NOT NULL DEFAULT 'default',
   created_by TEXT,
   usage_count INTEGER NOT NULL DEFAULT 0,
-  last_accessed_at INTEGER
+  last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER
 );
 CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts, tokenize='porter unicode61');
 CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);

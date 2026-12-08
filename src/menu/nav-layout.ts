@@ -30,7 +30,12 @@ export function layoutFromInput(input: unknown, entries: NavEntry[]): { layout: 
       const asked = typeof raw.id === 'string' ? raw.id : null;
       if (asked && used.has(asked)) return { error: `sections[${i}].tabs[${j}]: ${tab.path} is in the menu twice` };
       let entry = asked ? byId.get(asked) : undefined;
-      if (!entry && !asked?.startsWith(CUSTOM)) entry = entries.find((e) => e.path === tab.path && !used.has(e.id));
+      // Two plugins may declare one path (memory-tiers, now off, and core knowledge both declare /memory): the one
+      // that is on wins, or the tab would bind to the off plugin and the on one would be hidden (Nat, 2026-12-08).
+      if (!entry && !asked?.startsWith(CUSTOM)) {
+        const free = entries.filter((e) => e.path === tab.path && !used.has(e.id));
+        entry = free.find((e) => e.on) ?? free[0];
+      }
       const id = entry ? entry.id : `${CUSTOM}${tab.path}`;
       if (used.has(id)) return { error: `sections[${i}].tabs[${j}]: ${tab.path} is in the menu twice` };
       used.add(id);

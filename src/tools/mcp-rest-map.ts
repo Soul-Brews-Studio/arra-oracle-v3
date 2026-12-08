@@ -58,6 +58,8 @@ const searchQuery = [
   { arg: 'cwd', param: 'cwd' },
   { arg: 'model', param: 'model' },
   { arg: 'asOf', param: 'asOf' },
+  { arg: 'tier', param: 'tier' },
+  { arg: 'sort', param: 'sort' },
 ] as const;
 
 const pagingQuery = [
@@ -129,6 +131,16 @@ const mcpRestMapEntries = [
   { name: 'oracle_tools', remoteable: true, method: 'POST', path: '/api/settings/tools/toggle', body: 'tools-toggle', variants: [
     { whenArg: 'action', whenValue: 'list', method: 'GET', path: '/api/settings/tools' },
   ] },
+  // Memory tiers (src/tools/tiers.ts, src/routes/tiers/): tests/tools/tiers-mcp-parity.test.ts keeps this list and the routes in step.
+  { name: 'oracle_tiers', remoteable: true, method: 'GET', path: '/api/tiers', staticQuery: [{ param: 'counts', value: 'true' }], pathVariants: ['/api/tiers/counts'] },
+  { name: 'oracle_tier_docs', remoteable: true, method: 'GET', path: '/api/tiers/:tier/docs', pathParams: ['tier'], query: [{ arg: 'q', param: 'q' }, { arg: 'sort', param: 'sort' }, { arg: 'limit', param: 'limit' }, { arg: 'offset', param: 'offset' }] },
+  { name: 'oracle_tier_set', remoteable: true, method: 'PATCH', path: '/api/tiers/:key', pathParams: ['key'], body: 'args-except-path', variants: [
+    { whenArg: 'tiers', method: 'PUT', path: '/api/tiers', body: 'args' },
+    { whenArg: 'views', method: 'PUT', path: '/api/tiers', body: 'args' },
+  ] },
+  { name: 'oracle_tier_move', remoteable: true, method: 'POST', path: '/api/tiers/move', body: 'args' },
+  { name: 'oracle_tier_resolve', remoteable: true, method: 'POST', path: '/api/tiers/resolve', body: 'args' },
+  { name: 'oracle_tier_usage', remoteable: true, method: 'GET', path: '/api/tiers/usage', query: [{ arg: 'days', param: 'days' }, { arg: 'window_minutes', param: 'window_minutes' }] },
   { name: 'oracle_handoff', remoteable: true, method: 'POST', path: '/api/handoff', body: 'args' },
   { name: 'oracle_inbox', remoteable: true, method: 'GET', path: '/api/inbox', query: pagingQuery },
   // The session corpus routes (#3020) and the summary route (#3018) are served by the `sessions` plugin (#3142), not by core. The entries

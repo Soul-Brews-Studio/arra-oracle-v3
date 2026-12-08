@@ -2,7 +2,7 @@
 // form-from-entry, load), plus the list filter this port adds.
 import { describe, expect, test } from 'bun:test';
 import type { LearnEntry } from '../../../api/learn';
-import { conceptsFromInput, filterEntries, formFromEntry, learnPayload, learnSummary, loadLearnEntries, patternFromForm } from '../learnModel';
+import { notePayload, conceptsFromInput, filterEntries, formFromEntry, learnPayload, learnSummary, loadLearnEntries, patternFromForm } from '../learnModel';
 
 const entry = (over: Partial<LearnEntry> = {}): LearnEntry => ({ id: 'id', title: 'Title', content: 'Body', concepts: ['a', 'b'], sourceFile: 'id.md', createdAt: 1, updatedAt: 2, ...over });
 
@@ -56,5 +56,11 @@ describe('filterEntries', () => {
     expect(filterEntries(rows, 'ALPHA').map((row) => row.id)).toEqual(['1']);
     expect(filterEntries(rows, 'beta').map((row) => row.id)).toEqual(['2']);
     expect(filterEntries(rows, 'gam').map((row) => row.id)).toEqual(['3']);
+  });
+});
+
+describe('notePayload (the New note / Edit panel)', () => {
+  test('is the learn payload plus the tier the note is written on', () => {
+    expect(notePayload({ title: 'T', content: 'B', concepts: 'a, b' }, 'dream')).toEqual({ pattern: 'T\n\nB', concepts: ['a', 'b'], source: 'Oracle Learn UI', tier: 'dream' });
   });
 });

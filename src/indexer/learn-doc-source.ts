@@ -14,6 +14,8 @@ import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { chunkDocumentsForIndexing } from './chunker.ts';
 import { documentPointers, type PointerInput } from '../search/pointer-index.ts';
 import { ftsContent } from '../search/fts-write.ts';
+import { documentTierResolver } from '../tiers/for-docs.ts';
+import { settings } from '../db/logistics-schema.ts';
 
 export const PSI_LEARN_REL = path.join('ψ', 'learn');
 export const MEMORY_LEARN_REL = path.join('ψ', 'memory', 'learnings');
@@ -86,9 +88,10 @@ export function readLearningDocuments(repoRoot: string, filePath: string): Oracl
 
 export const readPsiLearnDocuments = readLearningDocuments;
 
-export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocument[]): string[] {
+export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocument[], tierOverrides: Record<string, string> = {}): string[] {
   if (documents.length === 0) return [];
   const db = asOracleDb(input);
+  const tierOf = documentTierResolver((key) => { try { return db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).get()?.value ?? null; } catch { return null; } }, tierOverrides);
   const storedDocuments = chunkDocumentsForIndexing(documents);
   const now = Date.now();
   try {
@@ -112,6 +115,7 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
           indexedAt: now,
           project,
           createdBy: 'indexer',
+          tier: tierOf(doc),
         })
         .onConflictDoUpdate({
           target: oracleDocuments.id,
@@ -122,6 +126,7 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
             updatedAt: doc.updated_at,
             indexedAt: now,
             project,
+            tier: tierOf(doc),
             supersededBy: null,
             supersededAt: null,
             supersededReason: null,

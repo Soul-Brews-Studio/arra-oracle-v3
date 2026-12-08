@@ -23,10 +23,12 @@
  *
  * 0.2.6 `host.i18n.t(key, vars?, locale?)` (needs `i18n`, #3161): the plugin's own catalogs (plugin.json `i18n`) in the user's language, falling back to
  * `en` and then the key. In the browser `host.t`, `host.locale()` and `host.onLocale(fn)`. A plugin that uses either pins `^0.2.6`.
+ * 0.2.7 `host.auth.registerPeerToken(peer, token, expiresAt)` and `host.auth.revokePeer(peer)` (needs `auth`): let a paired oracle
+ * into /mcp as `peer:<name>` (shared tiers only, interface tools only, audited; src/mcp/peer-policy.ts). arra-signal pins `^0.2.7`.
  *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.6';
+export const SDK_VERSION = '0.2.7';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;

@@ -21,6 +21,9 @@ const sampleArgs: Record<string, unknown> = {
   // the vector config tools take a collection, the plugin settings tool a plugin name (mcp-rest-map.ts)
   collection: 'oracle_knowledge_bge_m3',
   name: 'brain-view',
+  // the memory tier tools take a tier (docs) and a key (set) path param (mcp-rest-map.ts)
+  tier: 'retro',
+  key: 'retro',
 };
 
 describe('HTTP proxy MCP REST map', () => {

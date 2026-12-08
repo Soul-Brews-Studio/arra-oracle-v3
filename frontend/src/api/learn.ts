@@ -24,6 +24,8 @@ export interface LearnMutationPayload {
   pattern: string;
   concepts?: string[];
   source?: string;
+  /** Memory tiers: the shelf the note is written on (frontmatter `tier:`). */
+  tier?: string;
 }
 
 export interface LearnMutationResponse {
@@ -35,9 +37,10 @@ export interface LearnMutationResponse {
 
 export interface LearnClient {
   learn(): Promise<LearnListResponse>;
+  /** One entry with its full content, for the edit panel. */
+  learnOne(id: string): Promise<LearnEntry>;
   createLearn(payload: LearnMutationPayload): Promise<LearnMutationResponse>;
   updateLearn(id: string, payload: LearnMutationPayload): Promise<LearnMutationResponse>;
-  deleteLearn(id: string): Promise<LearnMutationResponse>;
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -57,7 +60,7 @@ export const learnClient: LearnClient = {
     const items = Array.isArray(body.items) ? body.items : [];
     return { items, total: typeof body.total === 'number' ? body.total : items.length };
   },
+  learnOne: (id) => call<LearnEntry>(itemPath(id)),
   createLearn: (payload) => call('/learn', { method: 'POST', body: JSON.stringify(payload) }),
   updateLearn: (id, payload) => call(itemPath(id), { method: 'PUT', body: JSON.stringify(payload) }),
-  deleteLearn: (id) => call(itemPath(id), { method: 'DELETE' }),
 };

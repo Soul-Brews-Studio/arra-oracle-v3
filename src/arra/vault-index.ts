@@ -17,6 +17,7 @@ import { parseFrontmatterList, parseFrontmatterString, stripFrontmatter } from '
 import { enqueueIndexJob } from '../indexer/jobs.ts';
 import { FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { ftsContent } from '../search/fts-write.ts';
+import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
 
 export interface VaultFile { rel: string; content: string }
 export interface IndexReport { files: number; added: number; updated: number; unchanged: number; removed: number; queued: number }
@@ -67,13 +68,15 @@ export function indexVaultFiles(
   const current = sqlite.query(FTS_CONTENT_BY_ID);
   const existing = sqlite.query('SELECT id, superseded_by FROM oracle_documents WHERE id = ?');
   const insertDoc = sqlite.query(`INSERT INTO oracle_documents
-    (id, tenant_id, type, source_file, concepts, created_at, updated_at, indexed_at, origin, project, created_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`);
+    (id, tenant_id, type, source_file, concepts, created_at, updated_at, indexed_at, origin, project, created_by, tier)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`);
   const updateDoc = sqlite.query(`UPDATE oracle_documents SET type = ?, concepts = ?, updated_at = ?, indexed_at = ?,
-    superseded_by = NULL, superseded_at = NULL, superseded_reason = NULL, created_by = ? WHERE id = ?`);
+    superseded_by = NULL, superseded_at = NULL, superseded_reason = NULL, created_by = ?, tier = ? WHERE id = ?`);
+  const tierOf = documentTierResolver(sqliteSettingReader(sqlite));
   const delFts = sqlite.query(FTS_DELETE_BY_ID);
   const insFts = sqlite.query('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)');
   const changed: string[] = [];
+  const tierFor = (file: VaultFile) => tierOf({ tier_hint: parseFrontmatterString(file.content, ['tier']) ?? undefined, source_file: file.rel, type: docType(file.content, file.rel) });
 
   sqlite.transaction(() => {
     const seen = new Set<string>();
@@ -87,10 +90,10 @@ export function indexVaultFiles(
       const prev = current.get(id) as { content: string } | null;
       if (row && prev?.content === body && !row.superseded_by) { report.unchanged += 1; continue; }
       if (row) {
-        updateDoc.run(docType(file.content, file.rel), JSON.stringify(concepts), now, now, by, id);
+        updateDoc.run(docType(file.content, file.rel), JSON.stringify(concepts), now, now, by, tierFor(file), id);
         report.updated += 1;
       } else {
-        insertDoc.run(id, tenant, docType(file.content, file.rel), `${origin}/${file.rel}`, JSON.stringify(concepts), now, now, now, origin, by);
+        insertDoc.run(id, tenant, docType(file.content, file.rel), `${origin}/${file.rel}`, JSON.stringify(concepts), now, now, now, origin, by, tierFor(file));
         report.added += 1;
       }
       delFts.run(id);
