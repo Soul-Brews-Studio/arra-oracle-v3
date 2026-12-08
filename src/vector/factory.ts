@@ -16,6 +16,7 @@ import { observeEmbeddingProvider, resolveEmbeddingFallbackChain, resolveEmbeddi
 import { configPath, loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
 import { tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
+import { SERVICE_SELECTION, serviceEmbedderFor } from './embedder-service-choice.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
 
 export type { VectorStoreAdapter } from './adapter.ts';
@@ -29,14 +30,11 @@ export interface VectorStoreConfig {
   embeddingUrl?: string;
   embeddingDimensions?: number;
   embeddingFallbackChain?: EmbeddingProviderType[];
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
-  cfAccountId?: string;
-  cfApiToken?: string;
-  cfAi?: CloudflareAIWorkerBinding;
-  cfVectorize?: CloudflareVectorizeBinding;
-  cfD1?: CloudflareD1Database;
-  cfD1Table?: string;
+  embeddingService?: string; // a registered embedding service (embedder-service-choice.ts): provider and url above are not used
+  qdrantUrl?: string; qdrantApiKey?: string;
+  cfAccountId?: string; cfApiToken?: string;
+  cfAi?: CloudflareAIWorkerBinding; cfVectorize?: CloudflareVectorizeBinding;
+  cfD1?: CloudflareD1Database; cfD1Table?: string;
   proxyEndpoint?: string;
 }
 export interface EmbeddingModelConfig {
@@ -45,6 +43,7 @@ export interface EmbeddingModelConfig {
   cfAccountId?: string; cfApiToken?: string;
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
+  const viaService = serviceEmbedderFor(config); if (viaService) return observeEmbeddingProvider(viaService, SERVICE_SELECTION);
   const selection = resolveEmbeddingProviderSelection(config.embeddingProvider ?? (config.embeddingModel ? 'ollama' : undefined));
   const provider = selection.provider;
   const model = resolveEmbeddingModel(config.embeddingModel);
@@ -175,6 +174,7 @@ function vectorStoreConfigFromPreset(preset: EmbeddingModelConfig): VectorStoreC
     embeddingModel: preset.embedder?.model || preset.model,
     embeddingUrl: preset.embedder?.url,
     embeddingDimensions: preset.embedder?.dimensions,
+    ...(preset.embedder?.service && { embeddingService: preset.embedder.service }),
     embeddingFallbackChain: preset.embedder?.fallbackChain
       ?? (preset.embedder?.fallback ? [preset.embedder.fallback] : undefined),
     proxyEndpoint: preset.endpoint,

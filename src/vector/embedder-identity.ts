@@ -12,7 +12,7 @@ type Policy = 'error' | 'warn';
 type GuardOptions = {
   adapterName: string;
   collectionName: string;
-  embedder: Pick<EmbeddingProvider, 'name' | 'dimensions'>;
+  embedder: Pick<EmbeddingProvider, 'name' | 'dimensions' | 'resolveDimensions'>;
   modelName?: string;
   storagePath?: string;
   registryPath?: string;
@@ -65,6 +65,9 @@ export class EmbedderIdentityGuard {
   }
 
   async check(): Promise<void> {
+    // A service-backed embedder (embedder-service-choice.ts) knows its real size only after asking /info.
+    const reported = await this.options.embedder.resolveDimensions?.();
+    if (reported) this.entry.dimension = Math.trunc(reported);
     const registry = readRegistry(this.registryPath);
     const existing = registry.collections[this.key];
     if (!existing) {

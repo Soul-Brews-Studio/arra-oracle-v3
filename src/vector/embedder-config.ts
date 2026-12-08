@@ -1,18 +1,10 @@
 /** Env/config resolver for the optional embedder capability. */
 import { configuredPrimaryEmbedder } from './configured-embedder.ts';
+import { SERVICE_SELECTION, createServiceEmbedder } from './embedder-service-choice.ts';
 import { createEmbeddingProvider } from './embeddings.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
 
-const VALID = new Set<EmbeddingProviderType>([
-  'none',
-  'local',
-  'remote',
-  'chromadb-internal',
-  'ollama',
-  'openai',
-  'gemini',
-  'cloudflare-ai',
-]);
+const VALID = new Set<EmbeddingProviderType>(['none', 'local', 'remote', 'chromadb-internal', 'ollama', 'openai', 'gemini', 'cloudflare-ai']);
 
 export function resolveEmbeddingProviderType(
   configured?: EmbeddingProviderType,
@@ -93,7 +85,8 @@ export async function probeConfiguredEmbedder(
   options: ProbeOptions = {},
 ): Promise<EmbedderRuntimeStatus> {
   const embedder = preset?.embedder;
-  const selection = resolveEmbeddingProviderSelection(
+  // A collection that names a registered service is probed through that service (embedder-service-choice.ts).
+  const selection = embedder?.service ? SERVICE_SELECTION : resolveEmbeddingProviderSelection(
     (preset?.provider as EmbeddingProviderType | undefined) ?? embedder?.backend,
   );
   // An embedder named in the config file is configured: probe it (configured-embedder.ts). Env-only before.
@@ -104,11 +97,13 @@ export async function probeConfiguredEmbedder(
     if (selection.provider === 'chromadb-internal') {
       return setEmbedderRuntimeStatus({ status: 'connected', ...selection, checkedAt: new Date().toISOString() });
     }
-    const provider = createEmbeddingProvider(selection.provider, resolveEmbeddingModel(embedder?.model ?? preset?.model), {
-      url: embedder?.url ?? preset?.endpoint,
-      dimensions: embedder?.dimensions,
-      fallbackChain: resolveEmbeddingFallbackChain(embedder?.fallbackChain ?? (embedder?.fallback ? [embedder.fallback] : undefined)),
-    });
+    const provider = embedder?.service
+      ? createServiceEmbedder({ service: embedder.service, model: embedder.model ?? preset?.model, dimensions: embedder.dimensions })
+      : createEmbeddingProvider(selection.provider, resolveEmbeddingModel(embedder?.model ?? preset?.model), {
+        url: embedder?.url ?? preset?.endpoint,
+        dimensions: embedder?.dimensions,
+        fallbackChain: resolveEmbeddingFallbackChain(embedder?.fallbackChain ?? (embedder?.fallback ? [embedder.fallback] : undefined)),
+      });
     return await probeEmbeddingProvider(provider, selection, options);
   } catch (error) {
     return setEmbedderRuntimeStatus(degraded(selection, reasonOf(error)));
@@ -142,6 +137,7 @@ export function observeEmbeddingProvider(provider: EmbeddingProvider, selection:
   return {
     get name() { return provider.name; },
     get dimensions() { return provider.dimensions; },
+    resolveDimensions: provider.resolveDimensions?.bind(provider),
     async embed(texts, type) {
       try {
         const vectors = await provider.embed(texts, type);
