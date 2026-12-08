@@ -35,16 +35,23 @@ search boost, never fades), `principle` (Principle: rules we live by, written on
 only when asked), `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`),
 which is not a tier: a superseded note keeps its tier. Users add their own tiers in the editor.
 
-**Three more tiers ship switched off** (Nat, 2026-12-08): `bible` (texts quoted word for word, boost, never fades),
+**Five more tiers ship switched off** (Nat, 2026-12-08): `bible` (texts quoted word for word, boost, never fades),
 `experience` (lived, happened 3+ times, boost, slow), `religion` (shared philosophy of the oracle family, boost, never
-fades). Listed under "Off — ready, switch on to use"; no tab, not searched, and auto-fill rules skip them. An explicit
+fades), `inbox` (mined or unsorted, `ψ/inbox/**`), `handoff` (notes between sessions, `ψ/inbox/handoff/**`, fades
+fast; its glob is more specific, so it wins over inbox when both are on). Listed under "Off — ready, switch on to use"; no tab, not searched, and auto-fill rules skip them. An explicit
 `tier: bible` in a file still lands there and waits, hidden, until the tier is switched on.
 
 **Every tier can be switched off** (Nat, 2026-12-08: "handoff should toggle able"). Off = tab hidden, excluded
-from search, notes kept. **Superseded and Archive stay and switch too** (Nat: "superseded should have too, archive
-too"), but for them the switch only shows or hides the tab: their notes are out of default search either way and
-come back only with `tier=superseded` / `tier=archive`. Superseded cannot be renamed, reordered or deleted; Archive
-cannot be renamed, deleted, or made searchable. API: `views: { superseded: { enabled } }` beside `tiers`.
+from search, notes kept. **Superseded and Archive stay and switch too**, but for them the switch only shows or hides
+the tab. Superseded cannot be renamed, reordered or deleted; Archive cannot be renamed, deleted, or made searchable.
+API: `views: { superseded: { enabled } }` beside `tiers`.
+
+**Superseded is searched as a trace; Archive is out of search** (Nat, 2026-12-08). A hit on a superseded note is
+folded into its newest live successor, which carries `chain: [{id, title, source_file, superseded_at, reason}]`
+oldest to newest (from `supersede_log` / `superseded_by`). No live end: return the newest note with `live: false`.
+`tier=superseded` returns the old notes themselves, each with its chain. Archive appears only for `tier=archive`.
+Consequence: a search can show a note you never wrote today, under "replaced 2×": that is the history, not a bug.
+Design: Paper artboard T4.
 
 **Learning and Experience are one tier** (Nat, 2026-12-08, after Guide / Recipe / Believe / Experience were tried
 for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
