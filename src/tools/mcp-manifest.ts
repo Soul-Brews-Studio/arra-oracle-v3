@@ -57,6 +57,11 @@ function noCtxTool<I>(def: ToolDef, group: string, readOnly: boolean, handlerId:
   return { ...def, group, readOnly, enabledByDefault: true, handlerId, handler: (input) => fn(input as I) };
 }
 
+/** `noCtxTool` copies a def's fields once; a def with getters (the engines a plugin registers) keeps them live here. */
+function liveTool(tool: RuntimeMcpToolManifest, def: ToolDef): RuntimeMcpToolManifest {
+  return Object.defineProperties(tool, { description: { get: () => def.description, enumerable: true }, inputSchema: { get: () => def.inputSchema, enumerable: true } });
+}
+
 const forumHandlers: Array<(input: unknown) => Promise<ToolResponse>> = [handleThread, handleThreads, handleThreadRead, handleThreadUpdate] as Array<(input: unknown) => Promise<ToolResponse>>;
 const traceHandlers: Array<(input: unknown) => Promise<ToolResponse>> = [handleTrace, handleTraceList, handleTraceGet, handleTraceLink, handleTraceUnlink, handleTraceChain] as Array<(input: unknown) => Promise<ToolResponse>>;
 const traceReadOnly = [false, true, true, false, false, true];
@@ -80,7 +85,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(menuToolDef, 'knowledge', true, 'handleMenu', handleMenu),
   noCtxTool(menuSetToolDef, 'knowledge', false, 'handleMenuSet', handleMenuSet),
   noCtxTool(vectorConfigToolDef, 'knowledge', true, 'handleVectorConfig', handleVectorConfig),
-  noCtxTool(vectorSetToolDef, 'knowledge', false, 'handleVectorSet', handleVectorSet),
+  liveTool(noCtxTool(vectorSetToolDef, 'knowledge', false, 'handleVectorSet', handleVectorSet), vectorSetToolDef), // its engine list is read per tools/list
   noCtxTool(vectorTestToolDef, 'knowledge', true, 'handleVectorTest', handleVectorTest),
   noCtxTool(pluginsToolDef, 'knowledge', true, 'handlePlugins', handlePlugins),
   noCtxTool(pluginSetToolDef, 'knowledge', false, 'handlePluginSet', handlePluginSet),

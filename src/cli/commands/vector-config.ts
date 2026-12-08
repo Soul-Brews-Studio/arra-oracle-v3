@@ -1,5 +1,6 @@
 import { closeCachedVectorStores } from '@/vector/factory.ts';
 import type { VectorDBType } from '@/vector/types.ts';
+import { isKnownVectorEngine, knownVectorEngineNames } from '@/vector/engine-known.ts';
 import {
   activeConfig,
   atomicWriteVectorConfig,
@@ -10,7 +11,6 @@ import {
   withoutCollection,
 } from '@/routes/vector/config-api-utils.ts';
 
-const ADAPTERS = new Set(['lancedb', 'qdrant', 'chroma', 'sqlite-vec', 'cloudflare-vectorize', 'proxy', 'turbovec']);
 const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'endpoint', 'model', 'primary', 'provider', 'service']);
 type Field = 'adapter' | 'collection' | 'embedder' | 'enabled' | 'endpoint' | 'model' | 'primary' | 'provider' | 'service';
 type Writer = (message: string) => void;
@@ -52,7 +52,7 @@ function parseValue(field: Field, value: string): unknown {
   if (field === 'embedder') return JSON.parse(trimmed) as unknown;
   if (field === 'adapter') {
     const normalized = trimmed === 'cloudflare' ? 'cloudflare-vectorize' : trimmed;
-    if (!ADAPTERS.has(normalized)) throw new Error(`adapter must be one of ${[...ADAPTERS].join(', ')}`);
+    if (!isKnownVectorEngine(normalized)) throw new Error(`adapter must be one of ${knownVectorEngineNames().join(', ')}`);
     return normalized;
   }
   return trimmed;

@@ -7,7 +7,7 @@ import { createVectorStore } from '@/vector/factory.ts';
 import { getVectorEngine, listVectorEngines, registerVectorEngine, unregisterVectorEngine } from '@/vector/engine-registry.ts';
 import { BUILTIN_VECTOR_ENGINES } from '@/vector/engine-names.ts';
 
-const fake = (name: string) => ({ name, connect: async () => {}, close: async () => {} }) as never;
+const fake = (name: string) => ({ name, connect: async () => {}, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} }) as never; // the factory guards every engine it builds (#3143), so a fake has what the guard wraps
 afterEach(() => { for (const engine of listVectorEngines()) unregisterVectorEngine(engine.name); delete process.env.ORACLE_VECTOR_DB; });
 
 describe('vector engine registry', () => {
