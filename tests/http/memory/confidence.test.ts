@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { memoryConfidence, memoryUsageConfidenceConfig } from '@/routes/memory/confidence.ts';
+import { memoryConfidence, memoryUsageConfidenceConfig } from '@/search/memory-confidence.ts';
 import type { MemoryRecord } from '@/routes/memory/store.ts';
 
 const now = new Date('2026-06-16T00:00:00.000Z');

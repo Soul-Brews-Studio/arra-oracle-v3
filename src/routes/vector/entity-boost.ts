@@ -3,8 +3,7 @@ import { getScopedSetting } from '@/db/scoped-settings.ts';
 import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 import { entityKey } from '@/search/entity-ranking.ts';
 import { extractEntities } from '@/vector/entities.ts';
-import { memoryConfidence } from '../memory/confidence.ts';
-import type { MemoryRecord } from '../memory/store.ts';
+import { memoryConfidence, type ConfidenceInput } from '@/search/memory-confidence.ts';
 
 export const ENTITY_BOOST_CAP_SETTING = 'vector.entity_boost_cap';
 export const ENTITY_ALIASES_SETTING = 'vector.entity_aliases';
@@ -130,17 +129,13 @@ function readDocs(db: Database, ids: string[], tenantId: string): Map<string, Do
 
 function confidenceForHit(hit: BoostHit, doc?: DocRow, now?: Date) {
   const metadata = hit.metadata ?? {};
-  const memory: MemoryRecord = {
-    id: hit.id,
-    content: hit.content ?? '',
+  const memory: ConfidenceInput = {
     source: text(hit.source_file ?? metadata.source_file ?? doc?.sourceFile),
     tags: list(hit.concepts ?? metadata.concepts ?? doc?.concepts),
     createdAt: time(metadata.created_at ?? metadata.createdAt ?? doc?.createdAt) ?? new Date(0).toISOString(),
     updatedAt: time(metadata.updated_at ?? metadata.updatedAt ?? doc?.updatedAt) ?? new Date().toISOString(),
     usageCount: number(metadata.usage_count ?? metadata.usageCount ?? doc?.usageCount) ?? 0,
     lastAccessedAt: time(metadata.last_accessed_at ?? metadata.lastAccessedAt ?? doc?.lastAccessedAt),
-    tier: 'warm',
-    heatScore: 0,
   };
   return memoryConfidence(memory, { mode: 'semantic', semanticScore: finiteScore(hit.score), now });
 }
