@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createRoutes as createMcpRoutes } from '@/routes/mcp/routes.gen.ts';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 import { mcpRestMap } from '@/tools/mcp-rest-map.ts';
+import { movedTool } from '@/catalog/moved.ts';
 import { createUnifiedRuntimeRef } from '@/plugins/runtime-routes.ts';
 
 function pluginTool(name: string) {
@@ -38,7 +39,10 @@ test('GET /api/mcp/tools drives core tools from the pure MCP REST map', async ()
   const body = await res.json() as { tools: Array<Record<string, unknown>> };
   const coreTools = body.tools.filter((tool) => tool.source === 'core');
 
-  expect(coreTools.map((tool) => tool.name)).toEqual(mcpRestMap.map((entry) => entry.name));
+  // A tool that moved to a plugin keeps its REST entry (the Cloudflare MCP worker imports the map) but is listed only while that
+  // plugin is installed, so it must not decide this comparison either way (it passed only on a box with arra-sessions in ~/.arra/plugins).
+  const stays = (name: unknown) => movedTool(String(name)) === null;
+  expect(coreTools.map((tool) => tool.name).filter(stays)).toEqual(mcpRestMap.map((entry) => entry.name).filter(stays));
   expect(coreTools.find((tool) => tool.name === 'oracle_search')).toMatchObject({
     remoteable: true,
     rest: { method: 'GET', path: '/api/search' },
