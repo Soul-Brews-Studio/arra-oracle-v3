@@ -3,7 +3,8 @@
  *
  * Pings each registered embedding engine. Returns:
  *   - status: 'ok' | 'degraded' | 'down'
- *   - engines[]: per-engine ok/error
+ *   - engines[]: per-engine ok/error (and the embedding service a collection chose, if any)
+ *   - embedders[]: registered embedding services: name, plugin, enabled, cached up/down/unknown + checkedAt
  *
  * Cheaper than /api/vector/stats (no count aggregation) — safe for
  * load-balancer health checks.
@@ -13,6 +14,7 @@ import { createVectorProxy, type VectorProxy } from '@/server/vector-proxy.ts';
 import { resolveVectorUrl } from '@/config.ts';
 import { getDetectedEmbeddingProviders } from '@/vector/provider-detection.ts';
 import { vectorServiceRegistry, type VectorServiceRegistryClient } from '@/vector/service-registry.ts';
+import { embedderHealth, type EmbedderHealthRow } from '@/vector/embedder-health.ts';
 import { attachVectorDashboardHealth, buildVectorServiceHealth, readVectorBackendHealth } from '@/vector/health.ts';
 
 type VectorHealthResult = Awaited<ReturnType<typeof readVectorBackendHealth>>;
@@ -22,6 +24,8 @@ export interface VectorHealthEndpointOptions {
   detectProviders?: () => Promise<{ providers: Array<{ type: string; available: boolean; error?: string; detail?: string }> }>;
   proxy?: VectorProxy | null;
   serviceRegistry?: VectorServiceRegistryClient | null;
+  /** The registered embedding services with their cached reachability. Default: the shared cache (never blocks). */
+  embedders?: () => EmbedderHealthRow[];
 }
 
 /** The handler both /api/vector/health and /api/vector/status serve. */
@@ -43,7 +47,7 @@ export function createReadHealth(options: VectorHealthEndpointOptions = {}) {
     }
   }
 
-  async function readHealth({ set }: { set: { status?: number | string } }) {
+  async function readCore({ set }: { set: { status?: number | string } }) {
     const vectorUrl = resolveVectorUrl();
     const proxy = options.proxy === undefined ? createVectorProxy(vectorUrl) : options.proxy;
     if (proxy) {
@@ -74,6 +78,12 @@ export function createReadHealth(options: VectorHealthEndpointOptions = {}) {
       set.status = 500;
       return { error: e.message, status: 'down', engines: [], checked_at: new Date().toISOString() };
     }
+  }
+
+  /** Every answer lists the embedding services: read from the cache, so a slow service never slows this call. */
+  async function readHealth(context: { set: { status?: number | string } }) {
+    const body = await readCore(context);
+    return { ...body, embedders: (options.embedders ?? embedderHealth.read)() };
   }
 
   return readHealth;
