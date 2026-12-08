@@ -2,7 +2,7 @@
   "name": "host-probe",
   "version": "1.0.0",
   "entry": "./index.ts",
-  "sdk": "^0.2.0",
+  "sdk": "^0.3.0",
   "description": "Fixture for #3133: every handler receives ctx.host.",
   "config": {
     "greeting": "hello",
@@ -16,7 +16,13 @@
       "settings",
       "documents.search",
       "documents.get",
-      "documents.list"
+      "documents.list",
+      "documents.bumpUsage",
+      "vector",
+      "entities",
+      "audit",
+      "llm",
+      "indexing"
     ],
     "write": []
   },
@@ -78,6 +84,14 @@
         "type": "object"
       },
       "handler": "whoseTenant"
+    },
+    {
+      "name": "host_probe_ports",
+      "description": "fixture",
+      "inputSchema": {
+        "type": "object"
+      },
+      "handler": "ports"
     }
   ],
   "configSchema": {

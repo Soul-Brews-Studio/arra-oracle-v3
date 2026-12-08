@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { ORACLE_DATA_DIR } from '@/config.ts';
 import { getSetting, setSetting } from '@/db/index.ts';
 import { readPluginState } from '@/catalog/state.ts';
-import { activeTenantId, tenantDataPath, tenantSql } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId, tenantDataPath, tenantSql } from '@/middleware/tenant.ts';
 import { requestIdFor } from '@/middleware/correlation.ts';
 import type { HostConfig, HostJson, HostLog, HostMenu, HostPlugin, HostSettings, HostTenant } from './types.ts';
 
@@ -51,7 +51,7 @@ export function createHostLog(plugin: string, request?: Request, sink: LogSink =
   return { info: write('info'), warn: write('warn'), error: write('error') };
 }
 
-export const createHostTenant = (): HostTenant => ({ id: activeTenantId, where: (alias) => tenantSql(alias), dataPath: tenantDataPath });
+export const createHostTenant = (): HostTenant => ({ id: activeTenantId, current: currentTenantId, where: (alias) => tenantSql(alias), dataPath: tenantDataPath });
 
 /** `plugin:<name>:<key>` in the `settings` table, JSON in the value, so a plugin keeps numbers and objects. `null` deletes. */
 export function createHostSettings(plugin: string): HostSettings {

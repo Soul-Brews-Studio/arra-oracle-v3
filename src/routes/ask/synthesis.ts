@@ -9,7 +9,7 @@ export type AskSource = {
 };
 export type AskCitation = Pick<AskSource, 'index' | 'id' | 'title' | 'sourceFile' | 'excerpt' | 'score' | 'confidence' | 'stale' | 'chunk'>;
 export type AskPrompt = { instruction: string; question: string; sources: AskSource[] };
-export type AskClient = (prompt: AskPrompt) => Promise<unknown>;
+export type AskClient = (prompt: AskPrompt, signal?: AbortSignal) => Promise<unknown>;
 export type AskSynthesis = { answer: string; citations: number[]; noEvidence: boolean; mode: 'llm' | 'extractive' };
 
 type RankedResult = SearchResult & Record<string, unknown>;
@@ -78,8 +78,8 @@ export function envAskClient(env: Record<string, string | undefined> = process.e
   const enabled = ['1', 'true', 'yes'].includes(String(env.ORACLE_ASK_LLM ?? '').toLowerCase());
   const url = env.ORACLE_ASK_LLM_URL?.trim();
   if (!enabled || !url) return undefined;
-  return async (prompt) => {
-    const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(prompt) });
+  return async (prompt, signal) => { // `signal`: host.llm passes the plugin handler's, so a timed-out handler stops the request
+    const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(prompt), ...(signal ? { signal } : {}) });
     if (!response.ok) throw new Error(`ask LLM endpoint failed (${response.status})`);
     return response.text();
   };

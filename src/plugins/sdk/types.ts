@@ -8,9 +8,9 @@ export type HostJson = null | boolean | number | string | HostJson[] | { [key: s
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `documents` or one of `documents.search|get|list|learn|supersede`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|bumpUsage`. */
   needs?: string[];
-  /** Members allowed to change shared state: `db` (writes), `menu` (set). */
+  /** Members allowed to change shared state: `db` (writes), `menu` (set), `vector` (addDocuments, deleteDocuments). */
   write?: string[];
 }
 
@@ -29,7 +29,10 @@ export interface HostDb {
 }
 
 export interface HostTenant {
+  /** the active tenant, `default` when there is none: the one to write under */
   id(): string;
+  /** the active tenant, or `undefined` when there is none: reads are then not narrowed to a tenant */
+  current(): string | undefined;
   /** `AND <alias>.tenant_id = ?` for the active tenant, or nothing when there is none */
   where(alias?: string): { clause: string; params: string[] };
   dataPath(path: string): string;
@@ -42,6 +45,56 @@ export interface HostDocuments {
   list?(opts?: Record<string, unknown>): Promise<unknown>;
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
+  /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
+  bumpUsage?(ids: string[]): Promise<number>;
+}
+
+export interface HostVectorModel { collection: string; model: string; adapter?: string }
+export interface HostVectorDocument { id: string; document: string; metadata: Record<string, string | number> }
+export interface HostVectorHits { ids: string[]; documents: string[]; metadatas: Array<Record<string, unknown>>; distances: number[] }
+/** One embedding collection, connected. Writing needs `host.write: ["vector"]`. */
+export interface HostVectorStore {
+  query(query: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
+  addDocuments(documents: HostVectorDocument[]): Promise<void>;
+  deleteDocuments(ids: string[]): Promise<void>;
+}
+/** Core's configured embedder and vector store. `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
+export interface HostVector {
+  /** the configured collections by key; never an endpoint, key or token */
+  models(): Promise<Record<string, HostVectorModel>>;
+  search(query: string, opts?: { model?: string; limit?: number; where?: Record<string, string | number> }): Promise<HostVectorHits>;
+  embed(texts: string[], opts?: { model?: string; type?: 'query' | 'passage' }): Promise<number[][]>;
+  connect(model?: string): Promise<HostVectorStore>;
+}
+
+export interface HostEntitySignal { score: number; matches: string[] }
+/** The entity links search ranks with (`oracle_entity_links`, `routes/vector/entity-boost.ts`). The table stays core's. */
+export interface HostEntities {
+  /** Per candidate id the signal of its entity links to the query (acronyms expanded as the fanout does); ids with no link are absent. `tenant`: omitted = the active tenant (none = every tenant), a string = that tenant, `null` = none. */
+  signals(ids: string[], query: string, opts?: { tenant?: string | null }): Promise<Map<string, HostEntitySignal>>;
+  /** Core's `GET /api/vector/search` boost on hits (adds `score`, `entity_score`, `entity_matches`, `entity_boost`); the active tenant. */
+  boost<T extends { id: string; score?: number }>(hits: T[], query: string): Promise<T[]>;
+}
+
+/** One `audit_log` row. `who` is always `plugin:<name>`: a plugin names the actor inside `what`. */
+export interface HostAuditEvent { what: string | Record<string, unknown>; /** an X-Request-Id to join the row to a request */ requestId?: string | null }
+export interface HostAudit { write(event: HostAuditEvent): Promise<{ id: number }> }
+
+/** What an LLM call carries; the endpoint (`ORACLE_ASK_LLM_URL`) gets this JSON. */
+export interface HostLlmPrompt { instruction: string; question: string; sources?: Array<Record<string, unknown>> }
+/** The ask client of `POST /api/ask`: `ORACLE_ASK_LLM=1` and `ORACLE_ASK_LLM_URL`. */
+export interface HostLlm {
+  /** false when no endpoint is configured: `ask` then throws */
+  available(): boolean;
+  /** The endpoint's answer, a string or JSON as it sent it. `signal` defaults to the handler's `ctx.signal`: a timed-out handler stops waiting and the request is aborted. */
+  ask(prompt: HostLlmPrompt, opts?: { signal?: AbortSignal }): Promise<unknown>;
+}
+
+export interface HostIndexed { id: string; docId: string; modelKey: string; collection: string }
+/** Core's own queue (`indexing_jobs`): a plugin never writes the table. */
+export interface HostIndexing {
+  /** One job per document and model (`models`: keys of `host.vector.models()`; omitted = all). A missing or other-tenant document, or a failed insert, is reported in `errors` and does not stop the rest; a document that already has a pending or claimed job for a model is counted in `skipped`. Up to 1000 ids. */
+  enqueue(docIds: string[], models?: string[]): Promise<{ jobs: HostIndexed[]; skipped: number; errors: string[] }>;
 }
 
 export interface HostEvents {
@@ -63,6 +116,11 @@ export interface PluginHost {
   db?: HostDb;
   tenant?: HostTenant;
   documents?: HostDocuments;
+  vector?: HostVector;
+  entities?: HostEntities;
+  audit?: HostAudit;
+  llm?: HostLlm;
+  indexing?: HostIndexing;
   events?: HostEvents;
   settings?: HostSettings;
   menu?: HostMenu;
