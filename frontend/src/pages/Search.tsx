@@ -4,6 +4,7 @@ import { PageShell, PageHeader, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
+import { ReplacedLine } from '../components/SupersedeTrace';
 
 const RECENT_KEY = 'oracle-recent-searches';
 const RECENT_LIMIT = 8;
@@ -114,7 +115,10 @@ export function Search() {
           {results.length > 0 ? (
             <div className="flex flex-col">
               {results.map(doc => (
-                <LogCard key={doc.id} doc={doc} />
+                <div key={doc.id}>
+                  <LogCard doc={doc} />
+                  <ReplacedLine chain={doc.chain} />
+                </div>
               ))}
             </div>
           ) : (

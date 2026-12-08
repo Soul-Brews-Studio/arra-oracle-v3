@@ -6,11 +6,8 @@ import { Header } from './components/Header';
 import { Overview } from './pages/Overview';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
-import { Handoff } from './pages/Handoff';
 import { Activity } from './pages/Activity';
-import { Evolution } from './pages/Evolution';
 import { Traces } from './pages/Traces';
-import { Superseded } from './pages/Superseded';
 import { Login } from './pages/Login';
 import { Settings } from './pages/Settings';
 import { Playground } from './pages/Playground';
@@ -32,7 +29,8 @@ import { McpPage } from './pages/mcp/McpPage';
 import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
 import { StatusPage } from './pages/status/StatusPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
-import { LearnPage } from './pages/learn/LearnPage';
+import { MemoryTiers } from './pages/memory-tiers/MemoryTiers';
+import { TierEditor } from './pages/memory-tiers/TierEditor';
 import { VectorArea } from './pages/vector/VectorArea';
 import { Storage } from './pages/storage/Storage';
 import { AuditPage } from './pages/audit/AuditPage';
@@ -132,24 +130,27 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="map" element={<RequireAuth><Memory /></RequireAuth>} />
           <Route path="graph" element={<GraphRedirect />} />
           <Route path="graph3d" element={<GraphRedirect />} />
-          <Route path="handoff" element={<RequireAuth><Handoff /></RequireAuth>} />
+          {/* History dissolved (2026-12-08): its pages are tiers of Memory; the old URLs keep working. */}
+          <Route path="handoff" element={<MemoryRedirect tier="handoff" />} />
+          <Route path="evolution" element={<MemoryRedirect tier="superseded" />} />
+          <Route path="learn" element={<MemoryRedirect tier="learning" panel />} />
           <Route path="activity" element={<RequireAuth><Activity /></RequireAuth>} />
-          <Route path="evolution" element={<RequireAuth><Evolution /></RequireAuth>} />
           <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
-          <Route path="superseded" element={<RequireAuth><Superseded /></RequireAuth>} />
+          <Route path="superseded" element={<MemoryRedirect tier="superseded" />} />
+          <Route path="memory" element={<RequireAuth><MemoryTiers /></RequireAuth>} />
           <Route path="plugins" element={<RequireAuth><Plugins /></RequireAuth>} />
           <Route path="plugins/:name" element={<RequireAuth><PluginDetail /></RequireAuth>} />
           {/* Pages of plugins that can be off, each behind its plugin's gate (frontend/src/plugins/pages.tsx). */}
           {pluginRoutes((page) => <RequireAuth>{page}</RequireAuth>)}
           <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
+          <Route path="settings/tiers" element={<RequireAuth><TierEditor /></RequireAuth>} />
           <Route path="menu" element={<RequireAuth><MenuEditor /></RequireAuth>} />
           <Route path="tools/mcp" element={<RequireAuth><McpPage /></RequireAuth>} />
           <Route path="tools/mcp/:name" element={<RequireAuth><McpToolDetailPage /></RequireAuth>} />
           <Route path="status" element={<RequireAuth><StatusPage /></RequireAuth>} />
           <Route path="tools/metrics" element={<RequireAuth><MetricsPage /></RequireAuth>} />
           <Route path="tools/config" element={<RequireAuth><McpPage /></RequireAuth>} />
-          <Route path="learn" element={<RequireAuth><LearnPage /></RequireAuth>} />
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
           <Route path="audit" element={<RequireAuth><AuditPage /></RequireAuth>} />
@@ -159,6 +160,12 @@ function GatedStudio({ header }: { header: boolean }) {
       </AuthProvider>
     </BackendGate>
   );
+}
+
+// Base-aware redirect from an old page (/superseded, /evolution, /handoff, /learn) to its tier of Memory; /learn also opens the New note panel (&new=1).
+function MemoryRedirect({ tier, panel = false }: { tier: string; panel?: boolean }) {
+  const base = useBase();
+  return <Navigate to={withBase(base, `/memory?tier=${tier}${panel ? '&new=1' : ''}`)} replace />;
 }
 
 // Base-aware redirect for legacy /graph and /graph3d -> /map.

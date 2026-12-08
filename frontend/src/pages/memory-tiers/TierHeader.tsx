@@ -1,0 +1,17 @@
+import type { ReactNode } from 'react';
+
+/** The title block of a tier page: colour dot, title, one subtitle line, and the controls on the right. */
+export function TierHeader({ title, color, subtitle, children }: { title: string; color: string; subtitle?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4" data-page-title>
+      <div className="min-w-0">
+        <h1 className="flex items-center gap-3 text-[26px] font-bold leading-tight text-text-primary md:text-[32px]">
+          <span aria-hidden="true" className="inline-block size-3 rounded-full" style={{ background: color }} />
+          {title}
+        </h1>
+        {subtitle && <p className="mt-2 text-base text-text-secondary">{subtitle}</p>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
+    </header>
+  );
+}

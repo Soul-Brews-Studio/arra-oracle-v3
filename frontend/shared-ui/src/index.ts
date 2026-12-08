@@ -38,7 +38,7 @@ export { PillRow, pillClass } from './components/Pills';
 export { Segmented } from './components/Segmented';
 export type { SegmentedItem } from './components/Segmented';
 export { EmptyState } from './components/EmptyState';
-export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useSubnavSlot, SUBNAV_SLOT_ID } from './components/SectionNav';
+export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useSubnavSlot, useSubnavClaim, SUBNAV_SLOT_ID } from './components/SectionNav';
 export { DEFAULT_SECTIONS, activeTab, getSections, locate, sectionFor, setSections, tabMatches } from './sections';
 export { loadSections } from './sections-load';
 export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, installTenantFetch } from './space';
