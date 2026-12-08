@@ -12,7 +12,11 @@ function toPositiveInt(raw: string | undefined, fallback: number): number {
   return Math.max(1, value);
 }
 
-function parseSearchArgs(args: string[]) {
+type SearchArgs =
+  | { help: true }
+  | { help: false; query: string; type: string; limit: number; offset: number; project: string | undefined; json: boolean };
+
+function parseSearchArgs(args: string[]): SearchArgs {
   let query = "";
   const opts = {
     type: "all",
@@ -85,8 +89,7 @@ function renderRows(results: Array<Record<string, unknown>>): string {
 }
 
 export async function searchCommand(args: string[]): Promise<number> {
-  const parsed: { help: boolean; query?: string; type: string; limit: number; offset: number; project?: string; json: boolean } =
-    parseSearchArgs(args);
+  const parsed = parseSearchArgs(args);
 
   if (parsed.help) {
     printSearchHelp();

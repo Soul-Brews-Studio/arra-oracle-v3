@@ -9,7 +9,7 @@ type FetchFn = typeof fetch;
 const originalFetch: FetchFn = globalThis.fetch;
 
 function mockFetch(handler: (url: string) => { status?: number; body: unknown }) {
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => {
     const url = typeof input === "string" ? input : input.toString();
     const { status = 200, body } = handler(url);
     return new Response(JSON.stringify(body), {

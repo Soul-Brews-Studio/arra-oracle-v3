@@ -136,7 +136,7 @@ function emitOne(payload: VectorPayload, requested: string, args: string[]) {
 async function request(path: string, method: string, args: string[], body?: unknown): Promise<number> {
   const response = await sessionFetch(path, {
     method,
-    ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) usage(`${method} ${path} failed: HTTP ${response.status} ${await parseError(response)}`);
   emit(await response.json(), args);

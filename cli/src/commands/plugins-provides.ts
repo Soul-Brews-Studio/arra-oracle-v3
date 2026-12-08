@@ -35,7 +35,7 @@ async function getJson(path: string, params: Record<string, string | undefined>)
   const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => !!entry[1])).toString();
   try {
     const res = await sessionFetch(`${path}${query ? `?${query}` : ""}`);
-    const json = await res.json().catch(() => null);
+    const json: any = await res.json().catch(() => null);
     if (!res.ok) return { ok: false, error: `${path} answered ${res.status}${json?.error ? `: ${json.error}` : ""}` };
     return { ok: true, json };
   } catch (err) {
