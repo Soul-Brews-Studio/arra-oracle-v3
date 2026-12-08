@@ -22,7 +22,6 @@ import tracesRoutes from './traces/routes.ts';
 import vaultRoutes from './vault/routes.ts';
 import vectorRoutes from './vector/routes.ts';
 import verifyRoutes from './verify/routes.ts';
-import watcherRoutes from './watcher/routes.ts';
 
 export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'ask': askRoutes,
@@ -44,5 +43,4 @@ export const EXTENSION_ROUTES: Record<string, () => unknown[]> = {
   'vault': vaultRoutes,
   'vector': vectorRoutes,
   'verify': verifyRoutes,
-  'watcher': watcherRoutes,
 };

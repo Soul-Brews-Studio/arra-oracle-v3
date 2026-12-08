@@ -20,7 +20,7 @@ that imports core directly still can.
 | `host.log` | `info/warn/error(msg, fields)` to stderr, tagged `[plugin:<name>] [<X-Request-Id>]` | `middleware/correlation.ts` |
 | `host.db` | `all`, `get`, `run`, `transaction(fn)` on core's connection. Read-only unless `write: ["db"]`: reads run with `PRAGMA query_only`, so SQLite refuses a smuggled write. `transaction` is synchronous | `db/index.ts` |
 | `host.tenant` | `id()`, `where(alias)` = `{ clause, params }`, `dataPath(p)`; over MCP it is the caller's tenant (the server strips the `tenant` argument and runs the tool inside that tenant) | `middleware/tenant.ts` |
-| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws | `tools/*` |
+| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes. A tool error throws. `index(file, { repoRoot? })` (#3145) is not a tool: it stores the documents of one ψ/learn Markdown file and queues their vector jobs (core's tables, which `host.db` will not let a plugin write); answers `{ ids, jobs, errors }`, refuses a file outside ψ/learn | `tools/*` |
 | `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
 | `host.settings` | `get(key)`, `set(key, json)` in the `settings` table as `plugin:<name>:<key>`; `null` deletes | `db/index.ts` |
 | `host.menu` | `get()`, `set(sections)` (needs `write: ["menu"]`) = `oracle_menu`, `oracle_menu_set` | `tools/menu.ts` |
@@ -33,7 +33,7 @@ that imports core directly still can.
 ```
 
 `sdk`, `plugin`, `config` and `log` are always there. The rest only when named in `needs`: `db`, `tenant`, `events`,
-`settings`, `menu`, `plugins`, `documents` (all five) or one of `documents.search|get|list|learn|supersede`. `write` may
+`settings`, `menu`, `plugins`, `documents` (all six) or one of `documents.search|get|list|learn|supersede|index`. `write` may
 name `db` and `menu`. A `needs` or `write` name this SDK does not have makes the plugin `degraded` with a named error
 (`plugin "x" needs host.teleport, which SDK 0.2.0 does not have`) and none of its surfaces mount. Capability names are
 public surface: renaming one is a minor bump.

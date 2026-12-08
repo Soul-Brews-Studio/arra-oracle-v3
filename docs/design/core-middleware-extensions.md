@@ -135,7 +135,7 @@ export default defineExtension({
   request still answers); `startJobs` / `stopJobs`; `ORACLE_DISABLE_EXTENSION=<name>,...` (an extension
   whose dependency is off is off too, with that reason).
 - Built-ins in `src/extensions/<name>/extension.ts`: `memory-consolidation`, `entity-backfill`,
-  `thai-nlp` (jobs and hooks), and 21 route extensions (phase 6). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
+  `thai-nlp` (jobs and hooks), and 21 route extensions (phase 6; 20 since #3145 moved the watcher to a plugin). Each brings its background job and its own part of `/api/health`. `server.ts` no longer
   imports any worker, and `health.ts` no longer imports their status functions.
 - `GET /api/health -> extensions` lists them; startup prints `Extensions: 3 on (...)`.
 - A part merges into the health answer one level deep and never overwrites a key the core wrote.
@@ -183,10 +183,10 @@ export default defineExtension({
    `server.ts`: the core (auth, settings, health, search, tenants, metrics, plugins, MCP, menu, files) and the
    hub mount (arra, hub, instructions), which the hub door depends on. Batch 3: concepts, knowledge,
    sessions, dashboard, ask, old-studio-compat. Batch 4: vector, memory, vault, indexer (21 route
-   extensions, 24 in all). Route code is not in the definitions: each route extension has a `routes.ts`,
+   extensions, 24 in all; 23 since the watcher left for a plugin, #3145). Route code is not in the definitions: each route extension has a `routes.ts`,
    collected in `src/extensions/routes.ts`, which only `server.ts` imports and hands to `registry.routes()`.
    Search and the CLI import the definitions for their hooks; route code there made an import cycle
-   (watcher route -> file-watcher service). A lazy `require()` hid it in `bun test` but broke the bundle:
+   (the watcher route -> file-watcher service; the watcher is the `arra-watcher` plugin now, so the next example is the forum or the fleet-log route -> its store). A lazy `require()` hid it in `bun test` but broke the bundle:
    `bun build` refused it (top-level await below a required module), and with plain imports the bundled
    server died at start (tsyringe evaluated before reflect-metadata). Found by the Docker README test,
    which only runs when Docker is up (2026-12-04).
