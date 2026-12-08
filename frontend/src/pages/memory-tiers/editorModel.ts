@@ -90,8 +90,8 @@ export function toPayload(rows: Row[], locked: Tier[]): Tier[] {
   return [...rows.map((row) => row.tier), ...locked].map((tier, i) => ({ ...tier, label: tier.label.trim(), order: i + 1 }));
 }
 
-export const isDirty = (rows: Row[], locked: Tier[], supersededOn: boolean, saved: TiersPayload | null): boolean =>
-  !saved || supersededOn !== saved.views.superseded.enabled
+export const isDirty = (rows: Row[], locked: Tier[], supersededOn: boolean, humanMove: boolean, saved: TiersPayload | null): boolean =>
+  !saved || supersededOn !== saved.views.superseded.enabled || humanMove !== saved.humanMove
     || JSON.stringify(toPayload(rows, locked)) !== JSON.stringify(toPayload(toRows(saved.tiers.filter((t) => !t.locked)), saved.tiers.filter((t) => t.locked)));
 
 export const SEARCH_LABELS: Record<TierSearch, string> = { boost: 'boost', normal: 'normal', ask: 'on ask', hidden: 'hidden' };

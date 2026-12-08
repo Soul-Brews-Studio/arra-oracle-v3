@@ -268,7 +268,6 @@
   "trace.chain": "ถูกแทนที่โดย",
   "trace.replaced_other": "ถูกแทนที่ {count}×",
   "tiers.editNote": "แก้ไข",
-  "tiers.archive": "เก็บเข้า Archive",
   "tiers.restoreTo": "คืนไป {tier}",
   "tiers.archivedOn": "เก็บเมื่อ {day}",
   "tiers.archived": "เก็บแล้ว",
@@ -283,7 +282,7 @@
   "tiers.off": "{tier} ปิดอยู่ โน้ตยังเก็บไว้",
   "tiers.offHint": "ปิดอยู่: ซ่อนแท็บและไม่อยู่ในการค้นหา",
   "tiers.archiveHint": "เก็บเงียบๆ ไม่อยู่ในการค้นหา · ไม่มีอะไรถูกลบ · คืนกลับไปที่เดิมได้",
-  "tiers.archivedFile": "เก็บ \"{title}\" เข้า Archive แล้ว กดคืนเพื่อนำกลับ",
+  "tiers.archivedFile": "ลบ \"{title}\" แล้ว: ย้ายไป Archive และกู้คืนได้จากที่นั่น",
   "tiers.panel.new": "โน้ตใหม่",
   "tiers.panel.edit": "แก้ไขโน้ต",
   "tiers.panel.tier": "ชั้น",
@@ -310,5 +309,10 @@
   "tiers.agentsOnly": "เอเจนต์เป็นผู้เขียน",
   "tiers.allowNew": "เปิดให้โน้ตใหม่",
   "tiers.editor.colAgents": "เฉพาะเอเจนต์",
-  "tiers.editor.agentsOnly": "{tier}: เฉพาะเอเจนต์ที่เขียนที่นี่"
+  "tiers.editor.agentsOnly": "{tier}: เฉพาะเอเจนต์ที่เขียนที่นี่",
+  "tiers.delete": "ลบ",
+  "tiers.deleteTitle": "ลบโน้ตนี้ไหม?",
+  "tiers.deleteBody": "โน้ตจะย้ายไป Archive และกู้คืนได้",
+  "tiers.editor.humanMove": "ให้คนย้ายโน้ตระหว่างชั้นได้",
+  "tiers.editor.humanMoveHint": "ปิดอยู่: การ์ดมีแค่แก้ไขกับลบ เอเจนต์เป็นคนย้าย ส่วนคืนค่าในแท็บ Archive ใช้ได้เสมอ"
 }

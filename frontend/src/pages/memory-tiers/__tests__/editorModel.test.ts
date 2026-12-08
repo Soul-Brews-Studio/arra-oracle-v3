@@ -5,7 +5,7 @@ import { dropRow, isDirty, moveLines, moveRow, needsResort, newRow, nudge, parse
 
 const tier = (key: string, order: number, over: Partial<Tier> = {}): Tier => ({ key, label: key, color: '#fff', order, enabled: true, search: 'normal', fade: 'normal', from: [], ...over });
 const savedTiers = [tier('resonance', 1), tier('learning', 2), tier('bible', 3, { enabled: false }), tier('archive', 4, { locked: true, search: 'hidden' })];
-const saved: TiersPayload = { tiers: savedTiers, views: { superseded: { enabled: true } } };
+const saved: TiersPayload = { tiers: savedTiers, views: { superseded: { enabled: true } }, humanMove: false };
 const editable = () => toRows(savedTiers.filter((t) => !t.locked));
 const locked = savedTiers.filter((t) => t.locked);
 const keys = (rows: ReturnType<typeof editable>) => rows.map((r) => r.id);
@@ -66,12 +66,12 @@ describe('what a save sends', () => {
     expect(toPayload(rows, locked).map((t) => [t.key, t.order, t.enabled])).toEqual([['learning', 1, true], ['resonance', 2, true], ['bible', 3, false], ['archive', 4, true]]);
   });
   test('an untouched editor is not dirty, a reorder, a switch or a new row is', () => {
-    expect(isDirty(editable(), locked, true, saved)).toBe(false);
-    expect(isDirty(moveRow(editable(), 0, 1), locked, true, saved)).toBe(true);
-    expect(isDirty(setEnabled(editable(), 'bible', true), locked, true, saved)).toBe(true);
-    expect(isDirty(settle([...editable(), newRow(editable())]), locked, true, saved)).toBe(true);
-    expect(isDirty(editable(), [{ ...locked[0], enabled: false }], true, saved)).toBe(true);
-    expect(isDirty(editable(), locked, false, saved)).toBe(true);
+    expect(isDirty(editable(), locked, true, false, saved)).toBe(false);
+    expect(isDirty(moveRow(editable(), 0, 1), locked, true, false, saved)).toBe(true);
+    expect(isDirty(setEnabled(editable(), 'bible', true), locked, true, false, saved)).toBe(true);
+    expect(isDirty(settle([...editable(), newRow(editable())]), locked, true, false, saved)).toBe(true);
+    expect(isDirty(editable(), [{ ...locked[0], enabled: false }], true, false, saved)).toBe(true);
+    expect(isDirty(editable(), locked, false, false, saved)).toBe(true);
   });
   test('the auto-fill box is a comma list', () => {
     expect(parseFrom(' principle, ψ/memory/resonance ,, ')).toEqual(['principle', 'ψ/memory/resonance']);
@@ -117,10 +117,18 @@ describe('agents only', () => {
     expect(newRow(editable()).tier.agents_only).toBe(false);
     const flipped = patchRow(editable(), 'learning', { agents_only: true });
     expect(toPayload(flipped, locked).find((t) => t.key === 'learning')?.agents_only).toBe(true);
-    expect(isDirty(flipped, locked, true, saved)).toBe(true);
+    expect(isDirty(flipped, locked, true, false, saved)).toBe(true);
   });
   test('turning it on or off does not offer a re-sort (it changes who writes, not where a note sorts)', () => {
     const after: TiersPayload = { ...saved, tiers: savedTiers.map((x) => (x.key === 'learning' ? { ...x, agents_only: true } : x)) };
     expect(needsResort(saved, after)).toBe(false);
+  });
+});
+
+describe('humans moving notes (Nat 2026-12-08)', () => {
+  test('the top-level switch makes the editor dirty, either way', () => {
+    expect(isDirty(editable(), locked, true, false, saved)).toBe(false);
+    expect(isDirty(editable(), locked, true, true, saved)).toBe(true);
+    expect(isDirty(editable(), locked, true, false, { ...saved, humanMove: true })).toBe(true);
   });
 });

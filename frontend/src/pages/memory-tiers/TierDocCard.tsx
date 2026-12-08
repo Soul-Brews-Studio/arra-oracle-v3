@@ -10,11 +10,11 @@ import { ARCHIVE, SUPERSEDED, dayOf, restoreTarget } from './tiersModel';
 export interface CardActions {
   onMove: (tier: Tier) => void;
   onEdit: () => void;
-  onArchive: () => void;
+  onDelete: () => void;
   onRestore: (to: string) => void;
 }
 
-interface Props extends CardActions { doc: TierDoc; tiers: Tier[]; view: string; busy: boolean }
+interface Props extends CardActions { doc: TierDoc; tiers: Tier[]; view: string; busy: boolean; canMove: boolean }
 
 const btn = `${UI.btn} cursor-pointer`;
 const labelOf = (tiers: Tier[], key: string) => tiers.find((tier) => tier.key === key)?.label ?? key;
@@ -42,8 +42,8 @@ function Path({ doc }: { doc: TierDoc }) {
   );
 }
 
-/** One card per source_file. Normal: Edit, Move to tier, Archive. Archive tab: Restore. Superseded tab: the trace, no moves (Paper S1-S3). */
-export function TierDocCard({ doc, tiers, view, busy, onMove, onEdit, onArchive, onRestore }: Props) {
+/** One card per source_file. Normal: Edit, Move to tier (only when people may move), Delete (a soft delete into Archive). Archive tab: Restore. Superseded tab: the trace, no moves (Paper S1-S3). */
+export function TierDocCard({ doc, tiers, view, busy, canMove, onMove, onEdit, onDelete, onRestore }: Props) {
   const t = useT();
 
   if (view === ARCHIVE) {
@@ -84,8 +84,8 @@ export function TierDocCard({ doc, tiers, view, busy, onMove, onEdit, onArchive,
     <Frame side={(
       <>
         <button type="button" disabled={busy} className={btn} onClick={onEdit}>{t('tiers.editNote')}</button>
-        <MoveMenu tiers={tiers} here={view} busy={busy} onMove={onMove} />
-        <button type="button" disabled={busy} className={btn} onClick={onArchive}>{t('tiers.archive')}</button>
+        {canMove && <MoveMenu tiers={tiers} here={view} busy={busy} onMove={onMove} />}
+        <button type="button" disabled={busy} className={btn} onClick={onDelete}>{t('tiers.delete')}</button>
       </>
     )}>
       <Link to={`/doc/${encodeURIComponent(doc.id)}`} className="block truncate text-[17px] font-semibold leading-snug text-text-primary no-underline hover:text-accent">{doc.title || doc.source_file}</Link>

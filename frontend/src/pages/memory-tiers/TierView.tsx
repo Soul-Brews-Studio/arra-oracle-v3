@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { UI, useT } from '@ui-oracle/shared-ui';
+import { UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { learnClient, type LearnClient } from '../../api/learn';
 import { announceTiersChanged, type Tier, type TierCounts, type TierDoc, type TiersClient } from '../../api/tiers';
 import { NotePanel } from './NotePanel';
@@ -10,10 +10,10 @@ import { EmptyTier, SkeletonCards } from './TierStates';
 import { messageOf, useTierDocs } from './useTierDocs';
 import { ARCHIVE, SUPERSEDED, SUPERSEDED_COLOR, afterMove, countOf, effectiveSort, sortOptions, type DocSort } from './tiersModel';
 
-interface TierViewProps { client: TiersClient; learn?: LearnClient; tiers: Tier[]; counts: TierCounts | null; view: string }
+interface TierViewProps { client: TiersClient; learn?: LearnClient; tiers: Tier[]; counts: TierCounts | null; view: string; humanMove: boolean }
 
 /** One tier's header, search and cards. Mounted with key={view}, so another tier starts with a clean search, sort and note. */
-export function TierView({ client, learn = learnClient, tiers, counts, view }: TierViewProps) {
+export function TierView({ client, learn = learnClient, tiers, counts, view, humanMove }: TierViewProps) {
   const t = useT();
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState('');
@@ -58,6 +58,12 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
     } catch (cause) { setError(messageOf(cause)); } finally { setMoving(''); }
   }
 
+  /** Delete is a soft delete: the note moves to Archive (POST /api/tiers/move) and Restore on the Archive tab undoes it. */
+  async function remove(doc: TierDoc) {
+    const ok = await askConfirm({ title: t('tiers.deleteTitle'), body: t('tiers.deleteBody'), confirm: t('tiers.delete'), danger: true });
+    if (ok) await move(doc, ARCHIVE, 'archive');
+  }
+
   const subtitle = (
     <>
       {view === SUPERSEDED ? t('tiers.supersededHint') : view === ARCHIVE ? t('tiers.archiveHint') : tier?.from.length ? t('tiers.autoFill', { from: tier.from.join(' · ') }) : t('tiers.noRule')}
@@ -88,7 +94,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
           <ul className="grid gap-4">
             {docs.map((doc) => (
               <TierDocCard key={doc.source_file} doc={doc} tiers={tiers} view={view} busy={moving === doc.source_file}
-                onMove={(to) => void move(doc, to.key, 'move')} onArchive={() => void move(doc, ARCHIVE, 'archive')}
+                onMove={(to) => void move(doc, to.key, 'move')} onDelete={() => void remove(doc)} canMove={humanMove}
                 onRestore={(to) => void move(doc, to, 'move')} onEdit={() => setPanel({ editId: doc.id })} />
             ))}
           </ul>

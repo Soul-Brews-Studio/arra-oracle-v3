@@ -13,7 +13,7 @@ export function MemoryTiers({ client = tiersClient }: { client?: TiersClient }) 
   const t = useT();
   const [params] = useSearchParams();
   const base = useBase();
-  const { tiers, views, counts, error } = useTiers(client);
+  const { tiers, views, humanMove, counts, error } = useTiers(client);
   if (!tiers) {
     return (
       <PageShell width="wide">
@@ -35,7 +35,7 @@ export function MemoryTiers({ client = tiersClient }: { client?: TiersClient }) 
       <TierTabs tiers={tiers} counts={counts} active={view} supersededOn={views.superseded.enabled} />
       {off && tier
         ? <><TierHeader title={tier.label} color={tier.color} subtitle={t('tiers.offHint')} /><OffTier title={tier.label} tierKey={tier.key} /></>
-        : <TierView key={view} client={client} tiers={tiers} counts={counts} view={view} />}
+        : <TierView key={view} client={client} tiers={tiers} counts={counts} view={view} humanMove={humanMove} />}
     </PageShell>
   );
 }

@@ -4,6 +4,7 @@ import { DEFAULT_VIEWS, TIERS_CHANGED, tiersClient, type Tier, type TierCounts, 
 export interface TiersState {
   tiers: Tier[] | null;
   views: TierViews;
+  humanMove: boolean;
   counts: TierCounts | null;
   error: string;
   reload: () => void;
@@ -15,6 +16,7 @@ const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : 
 export function useTiers(client: TiersClient = tiersClient): TiersState {
   const [tiers, setTiers] = useState<Tier[] | null>(null);
   const [views, setViews] = useState<TierViews>(DEFAULT_VIEWS);
+  const [humanMove, setHumanMove] = useState(false);
   const [counts, setCounts] = useState<TierCounts | null>(null);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0);
@@ -28,10 +30,10 @@ export function useTiers(client: TiersClient = tiersClient): TiersState {
   useEffect(() => {
     let live = true;
     // Counts are a nicety: the tabs still draw without them (a slow count over 524k rows must not hide the tabs).
-    client.tiers().then((payload) => { if (live) { setTiers(payload.tiers); setViews(payload.views); setError(''); } }, (cause) => { if (live) setError(messageOf(cause)); });
+    client.tiers().then((payload) => { if (live) { setTiers(payload.tiers); setViews(payload.views); setHumanMove(payload.humanMove); setError(''); } }, (cause) => { if (live) setError(messageOf(cause)); });
     client.counts().then((c) => { if (live) setCounts(c); }, () => {});
     return () => { live = false; };
   }, [client, tick]);
 
-  return { tiers, views, counts, error, reload };
+  return { tiers, views, humanMove, counts, error, reload };
 }

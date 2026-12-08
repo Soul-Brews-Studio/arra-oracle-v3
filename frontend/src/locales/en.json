@@ -274,7 +274,6 @@
   "trace.replaced_one": "replaced {count}×",
   "trace.replaced_other": "replaced {count}×",
   "tiers.editNote": "Edit",
-  "tiers.archive": "Archive",
   "tiers.restoreTo": "Restore to {tier}",
   "tiers.archivedOn": "archived {day}",
   "tiers.archived": "archived",
@@ -289,7 +288,7 @@
   "tiers.off": "{tier} is switched off. Its notes are kept.",
   "tiers.offHint": "Switched off: its tab is hidden and it is left out of search.",
   "tiers.archiveHint": "Kept, quiet, out of search · nothing is deleted · Restore puts a note back where it came from",
-  "tiers.archivedFile": "Archived \"{title}\": it is on the Archive tab, and Restore puts it back.",
+  "tiers.archivedFile": "Deleted \"{title}\": it moved to Archive and can be restored from there.",
   "tiers.panel.new": "New note",
   "tiers.panel.edit": "Edit note",
   "tiers.panel.tier": "Tier",
@@ -316,5 +315,10 @@
   "tiers.agentsOnly": "Written by agents",
   "tiers.allowNew": "allow New note",
   "tiers.editor.colAgents": "Agents only",
-  "tiers.editor.agentsOnly": "{tier}: only agents write here"
+  "tiers.editor.agentsOnly": "{tier}: only agents write here",
+  "tiers.delete": "Delete",
+  "tiers.deleteTitle": "Delete this note?",
+  "tiers.deleteBody": "It moves to Archive and can be restored.",
+  "tiers.editor.humanMove": "Let people move notes between tiers",
+  "tiers.editor.humanMoveHint": "Off: cards show Edit and Delete only, and agents do the moving. Restore on the Archive tab always works."
 }

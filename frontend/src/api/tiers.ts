@@ -23,7 +23,8 @@ export interface Tier {
 /** Superseded is a view, not a tier: it has a switch (its tab only; its notes are out of default search either way). */
 export interface TierViews { superseded: { enabled: boolean } }
 export const DEFAULT_VIEWS: TierViews = { superseded: { enabled: true } };
-export interface TiersPayload { tiers: Tier[]; views: TierViews }
+/** `humanMove` is the server's `human_move`: may people move notes between tiers from the Studio (default false). */
+export interface TiersPayload { tiers: Tier[]; views: TierViews; humanMove: boolean }
 
 export interface TierCounts { counts: Record<string, number>; superseded: number }
 
@@ -54,7 +55,7 @@ export interface MoveResult { ok: boolean; wrote: 'frontmatter' | 'override'; re
 
 export interface TiersClient {
   tiers(): Promise<TiersPayload>;
-  saveTiers(tiers: Tier[], views: TierViews): Promise<void>;
+  saveTiers(tiers: Tier[], views: TierViews, humanMove: boolean): Promise<void>;
   counts(): Promise<TierCounts>;
   docs(key: string, query?: TierDocsQuery): Promise<TierDocsPage>;
   move(sourceFile: string, tier: string): Promise<MoveResult>;
@@ -80,11 +81,11 @@ export function docsPath(key: string, query: TierDocsQuery = {}): string {
 
 export const tiersClient: TiersClient = {
   async tiers() {
-    const body = await call<{ tiers?: Tier[]; views?: Partial<TierViews> }>('/tiers');
-    return { tiers: Array.isArray(body.tiers) ? body.tiers : [], views: { superseded: { enabled: body.views?.superseded?.enabled !== false } } };
+    const body = await call<{ tiers?: Tier[]; views?: Partial<TierViews>; human_move?: boolean }>('/tiers');
+    return { tiers: Array.isArray(body.tiers) ? body.tiers : [], views: { superseded: { enabled: body.views?.superseded?.enabled !== false } }, humanMove: body.human_move === true };
   },
-  async saveTiers(tiers, views) {
-    await call('/tiers', { method: 'PUT', body: JSON.stringify({ tiers, views }) });
+  async saveTiers(tiers, views, humanMove) {
+    await call('/tiers', { method: 'PUT', body: JSON.stringify({ tiers, views, human_move: humanMove }) });
   },
   async counts() {
     const body = await call<Partial<TierCounts>>('/tiers/counts');

@@ -13,6 +13,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
   const t = useT();
   const [saved, setSaved] = useState<TiersPayload | null>(null);
   const [supersededOn, setSupersededOn] = useState(true);
+  const [humanMove, setHumanMove] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [locked, setLocked] = useState<Tier[]>([]);
   const [error, setError] = useState('');
@@ -29,6 +30,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
     setRows(toRows(payload.tiers.filter((tier) => !tier.locked)));
     setLocked(payload.tiers.filter((tier) => tier.locked));
     setSupersededOn(payload.views.superseded.enabled);
+    setHumanMove(payload.humanMove);
   }
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
   }, [client]);
 
   const problem = useMemo(() => problemOf(rows, locked), [rows, locked]);
-  const dirty = isDirty(rows, locked, supersededOn, saved);
+  const dirty = isDirty(rows, locked, supersededOn, humanMove, saved);
 
   async function save() {
     setTried(true);
@@ -44,7 +46,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
     setState('saving');
     setError('');
     try {
-      await client.saveTiers(toPayload(rows, locked), { superseded: { enabled: supersededOn } });
+      await client.saveTiers(toPayload(rows, locked), { superseded: { enabled: supersededOn } }, humanMove);
       const next = await client.tiers();
       const before = saved;
       adopt(next);
@@ -105,6 +107,13 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
       {tried && problem && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{problem.why === 'label' ? t('tiers.editor.problemLabel') : problem.why === 'key' ? t('tiers.editor.problemKey') : t('tiers.editor.problemDup')}</p>}
       {state === 'loading' ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
         <>
+          <label className="mb-5 flex cursor-pointer items-center gap-4 rounded-xl border border-border bg-bg-card px-4 py-3">
+            <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer`} checked={humanMove} onChange={(event) => { setHumanMove(event.currentTarget.checked); setState('ready'); }} />
+            <span className="min-w-0">
+              <span className="block text-sm text-text-primary">{t('tiers.editor.humanMove')}</span>
+              <span className="block text-xs text-text-secondary">{t('tiers.editor.humanMoveHint')}</span>
+            </span>
+          </label>
           <div aria-hidden="true" className={`mb-2 grid ${COLS} gap-x-3 px-3.5 font-mono text-[11px] uppercase tracking-wider text-text-muted`}>
             <span /><span /><span>{t('tiers.editor.colName')}</span><span>{t('tiers.editor.colKey')}</span><span>{t('tiers.editor.colSearch')}</span><span>{t('tiers.editor.colFade')}</span><span>{t('tiers.editor.colFrom')}</span><span className="text-center">{t('tiers.editor.colAgents')}</span><span className="text-right">{t('tiers.editor.colOn')}</span><span />
           </div>

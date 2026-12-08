@@ -17,14 +17,20 @@ function mock(body: unknown, status = 200) {
 describe('/api/tiers client', () => {
   test('GET /api/tiers reads tiers and views; a missing views means Superseded is on', async () => {
     mock({ tiers: [{ key: 'a' }] });
-    expect(await tiersClient.tiers()).toEqual({ tiers: [{ key: 'a' } as never], views: { superseded: { enabled: true } } });
+    expect(await tiersClient.tiers()).toEqual({ tiers: [{ key: 'a' } as never], views: { superseded: { enabled: true } }, humanMove: false });
     mock({ tiers: [], views: { superseded: { enabled: false } } });
     expect((await tiersClient.tiers()).views.superseded.enabled).toBe(false);
   });
-  test('PUT /api/tiers sends the tiers and the views', async () => {
+  test('human_move is read as a boolean and is false unless the server says true', async () => {
+    mock({ tiers: [], human_move: true });
+    expect((await tiersClient.tiers()).humanMove).toBe(true);
+    mock({ tiers: [], human_move: 'yes' });
+    expect((await tiersClient.tiers()).humanMove).toBe(false);
+  });
+  test('PUT /api/tiers sends the tiers, the views and human_move', async () => {
     const calls = mock({ ok: true });
-    await tiersClient.saveTiers([], { superseded: { enabled: false } });
-    expect(calls[0]).toMatchObject({ method: 'PUT', body: { tiers: [], views: { superseded: { enabled: false } } } });
+    await tiersClient.saveTiers([], { superseded: { enabled: false } }, true);
+    expect(calls[0]).toMatchObject({ method: 'PUT', body: { tiers: [], views: { superseded: { enabled: false } }, human_move: true } });
     expect(calls[0].url).toEndWith('/api/tiers');
   });
   test('POST /api/tiers/move sends source_file and tier (Archive and Restore are moves)', async () => {
