@@ -58,31 +58,41 @@ function setHeaders(set: HeaderSetter, rule: RateLimitRule, bucket: Bucket, now:
   set.headers['RateLimit-Reset'] = secondsUntil(bucket.resetAt, now);
 }
 
-export function createRateLimiterMiddleware(options: RateLimitOptions = {}) {
+export type RateLimitVerdict = { rule: RateLimitRule; bucket: Bucket; at: number; limited: boolean; retryAfterSeconds: number };
+
+/** The counting the middleware does, usable where the key is only known later (remote MCP keys on the verified token, #3157). */
+export function createRateLimitCheck(options: RateLimitOptions = {}) {
   const rules = options.rules ?? DEFAULT_RATE_LIMIT_RULES;
   const now = options.now ?? Date.now;
   const keyFor = options.key ?? clientRateLimitKey;
   const buckets = new Map<string, Bucket>();
 
-  return new Elysia({ name: 'rate-limiter' }).onBeforeHandle({ as: 'global' }, function rateLimiterOnBeforeHandle({ request, set }) {
+  return function check(request: Request, key = keyFor(request)): RateLimitVerdict | undefined {
     const rule = matchingRateLimitRule(request, rules);
-    if (!rule) return;
-
+    if (!rule) return undefined;
     const at = now();
-    const key = keyFor(request);
     const current = buckets.get(key);
     const bucket = !current || current.resetAt <= at ? { count: 0, resetAt: at + rule.windowMs } : current;
     bucket.count += 1;
     buckets.set(key, bucket);
-    setHeaders(set, rule, bucket, at);
+    return { rule, bucket, at, limited: bucket.count > rule.limit, retryAfterSeconds: secondsUntil(bucket.resetAt, at) };
+  };
+}
 
-    if (bucket.count <= rule.limit) return;
+export function createRateLimiterMiddleware(options: RateLimitOptions = {}) {
+  const check = createRateLimitCheck(options);
+
+  return new Elysia({ name: 'rate-limiter' }).onBeforeHandle({ as: 'global' }, function rateLimiterOnBeforeHandle({ request, set }) {
+    const verdict = check(request);
+    if (!verdict) return;
+    setHeaders(set, verdict.rule, verdict.bucket, verdict.at);
+    if (!verdict.limited) return;
     set.status = 429;
-    set.headers['Retry-After'] = secondsUntil(bucket.resetAt, at);
+    set.headers['Retry-After'] = verdict.retryAfterSeconds;
     return apiErrorResponse('rate_limit_exceeded', 429, {
-      limit: rule.limit,
-      windowMs: rule.windowMs,
-      retryAfterSeconds: secondsUntil(bucket.resetAt, at),
+      limit: verdict.rule.limit,
+      windowMs: verdict.rule.windowMs,
+      retryAfterSeconds: verdict.retryAfterSeconds,
     });
   });
 }

@@ -171,6 +171,7 @@ type RegisteredMcpTool = {
   readOnly: boolean;
   enabled?: boolean;          // false = do not register or invoke
   enabledByDefault: boolean;
+  remote?: boolean;           // false = not on remote MCP (/mcp); stdio still lists it
   call(args, ctx): Promise<ToolResponse>;
 };
 ```
@@ -194,7 +195,10 @@ reload for MCP tool in/out and restart/remount for newly added route surfaces.
 `enabledByDefault: false` is softer than `enabled: false`: the tool remains
 registered and callable when explicitly enabled by config, but it is not listed
 by default. Use `enabled: false` to plug a tool out completely while keeping the
-manifest entry documented.
+manifest entry documented. `remote: false` keeps a tool off Streamable HTTP `/mcp`, which serves every other active
+plugin tool (hot reload included) and refuses plugin install/uninstall and `oracle_plugin_set` writes unless
+`ARRA_MCP_ALLOW_PLUGIN_ADMIN=1`; it cuts a call at 120 s and takes 300 POSTs/min per token (`ARRA_MCP_RATE_LIMIT_PER_MIN`).
+A tool named like a core tool is skipped with a warning and a `degraded` reason on its plugin. See docs/remote-mcp-plugins/SPEC.md.
 
 ### Toggle integration (#1372)
 

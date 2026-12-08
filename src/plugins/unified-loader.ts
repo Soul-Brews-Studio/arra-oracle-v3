@@ -12,6 +12,7 @@ import { apiRoute, invoke, type LifecycleSource, type PluginCaller } from './uni
 import { dropPluginHealth } from './sdk/health.ts';
 import { announcePluginDestroyed, announcePluginLoaded, dropPluginSubscriptions } from './sdk/events.ts';
 import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts';
+import { mcpToolNameClash, reservedMcpToolNames } from './reserved-tools.ts';
 import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
@@ -32,6 +33,8 @@ export interface UnifiedLoaderOptions {
   db?: PluginDbContext;
   /** Set by the stdio MCP process in ORACLE_API proxy mode (no `db`): a plugin that needs the local database answers this message and never opens it (plugin-db.ts). */
   dbUnavailable?: string;
+  /** Tool names a plugin may not take (default: core's MCP tools, src/plugins/reserved-tools.ts). */
+  reservedToolNames?: ReadonlySet<string>;
 }
 
 export type UnifiedPluginStatus = { name: string; status: 'ok' | 'degraded'; error?: string };
@@ -45,7 +48,8 @@ export interface UnifiedRuntime {
   servers: UnifiedPluginServer[];
   vectorEngines: PluginVectorEngine[]; // plugins with `vectorEngines`: registered in front of the vector factory's switch (vector-engine-registration.ts)
   embedders: PluginEmbedder[]; // plugins with `server` + `embedder`: registered as embedding services (embedder-registration.ts)
-  callMcpTool: (name: string, args?: unknown) => Promise<unknown>;
+  /** `maxTimeoutMs` caps the tool's own `timeoutMs` for this call (remote MCP passes 120 s, #3157). */
+  callMcpTool: (name: string, args?: unknown, limits?: { maxTimeoutMs?: number }) => Promise<unknown>;
   pluginStatuses: () => UnifiedPluginStatus[];
   pluginRegistry: () => LoadedPluginRegistryEntry[];
   init: () => Promise<void>;
@@ -73,10 +77,10 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   let plugins: LoadedUnifiedPlugin[] = [];
   let initRan = false;
 
-  const callMcpTool = async (name: string, args?: unknown): Promise<unknown> => {
+  const callMcpTool = async (name: string, args?: unknown, limits?: { maxTimeoutMs?: number }): Promise<unknown> => {
     const hit = mcpInvokers.get(name);
     if (!hit) return { ok: false, error: `MCP tool not found: ${name}` };
-    return invoke(hit.plugin, hit.tool.handler, { source: 'mcp', plugin: hit.plugin.manifest.name, args: [args], body: args }, hit.tool.timeoutMs ?? timeoutMs, callPlugin);
+    return invoke(hit.plugin, hit.tool.handler, { source: 'mcp', plugin: hit.plugin.manifest.name, args: [args], body: args }, Math.min(hit.tool.timeoutMs ?? timeoutMs, limits?.maxTimeoutMs ?? Infinity), callPlugin);
   };
   /** host.plugins.call: the caller's `depends` was checked in createHost; the target must be loaded and not refused. */
   const callPlugin: PluginCaller = async (_from, target, handler, args) => {
@@ -134,11 +138,15 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     initialized.clear();
     initRan = false;
   };
-  const pluginStatuses = () => plugins.map((plugin) => pluginStatus.get(plugin.manifest.name)
-    ?? { name: plugin.manifest.name, status: 'ok' as const });
+  const toolClash = new Map<string, string>(); // plugin -> why one of its tools is not served (a lifecycle result must not wash it out)
+  const pluginStatuses = () => plugins.map((plugin) => {
+    const status = pluginStatus.get(plugin.manifest.name) ?? { name: plugin.manifest.name, status: 'ok' as const };
+    const clash = toolClash.get(plugin.manifest.name);
+    return clash && status.status === 'ok' ? { name: plugin.manifest.name, status: 'degraded' as const, error: clash } : status;
+  });
   const pluginRegistry = () => pluginRegistryFromLoadedPlugins(plugins, pluginStatuses(), mcpTools);
   const rebuild = (next: LoadedUnifiedPlugin[]) => {
-    plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear();
+    plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear(); toolClash.clear();
     replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []); replaceAll(vectorEngines, []);
     for (const plugin of plugins) {
       if (!plugin.refused) plugin.refused = degradedDependencyReason(plugin, (dependency) => pluginStatus.get(dependency)); // its dependency's database is not migrated (#3162)
@@ -146,6 +154,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       if (plugin.refused) continue;
       for (const tool of plugin.manifest.mcpTools) {
         if (tool.enabled === false) continue;
+        if ((options.reservedToolNames ?? reservedMcpToolNames()).has(tool.name)) { const why = mcpToolNameClash(plugin.manifest.name, tool.name); toolClash.set(plugin.manifest.name, [toolClash.get(plugin.manifest.name), why].filter(Boolean).join('; ')); warn(options, why); continue; }
         mcpTools.push({ ...tool, plugin: plugin.manifest.name }); mcpInvokers.set(tool.name, { plugin, tool });
       }
       for (const route of plugin.manifest.apiRoutes) routes.push(apiRoute(plugin, route, timeoutMs, callPlugin));

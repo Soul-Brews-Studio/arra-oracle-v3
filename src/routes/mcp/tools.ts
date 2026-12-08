@@ -73,6 +73,7 @@ function pluginTool(tool: PluginTool): PublicTool {
     group: tool.group ?? `plugin:${tool.plugin}`,
     readOnly: tool.readOnly,
     enabledByDefault: tool.enabledByDefault,
+    remoteable: tool.remote !== false,
     source: 'plugin',
     plugin: tool.plugin,
   };
