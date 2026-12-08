@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 type Failure = { path: string; theme: string; text: string; ratio: number; color: string; background: string };
-const PAGES = ['/menu', '/plugins', '/status', '/vector', '/export', '/search', '/mcp', '/settings'];
+const PAGES = ['/menu', '/plugins', '/status', '/vector', '/vector/export', '/search', '/mcp', '/settings'];
 mkdirSync('test-results/contrast', { recursive: true });
 
 test.describe('frontend WCAG AA contrast', () => {

@@ -13,7 +13,6 @@ const pages = [
   ['/plugins', 'Unified plugin surfaces'],
   ['/status', 'Health overview'],
   ['/vector', 'Vector dashboard'],
-  ['/export', 'Export app'],
   ['/vector/export', 'Vector export'],
   ['/search?q=status', 'Search results'],
   ['/tools/mcp', 'Tool browser'],
@@ -108,9 +107,9 @@ for (const theme of ['light', 'dark'] as const) {
 
 for (const width of [1280, 1440]) {
   test(`export pages do not horizontally overflow at ${width}px`, async ({ page }) => {
-    for (const path of ['/vector/export', '/export']) {
+    for (const path of ['/vector/export']) {
       await openUi(page, path, 'light', width);
-      await expect(page.getByText(path === '/export' ? 'Export app' : 'Vector export').first()).toBeVisible();
+      await expect(page.getByText('Vector export').first()).toBeVisible();
       const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(1);
     }

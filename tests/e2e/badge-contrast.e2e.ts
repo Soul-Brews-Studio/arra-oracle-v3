@@ -52,14 +52,14 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('export surfaces stay contained at desktop widths', async ({ page }) => {
+test('the vector export surface stays contained at desktop widths', async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  for (const path of ['/export', '/vector/export']) {
+  for (const path of ['/vector/export']) {
     await page.goto(`${frontendUrl}${path}`);
     await setTheme(page, 'light');
-    await expect(page.getByRole('heading', { name: path === '/export' ? 'Export app' : 'Vector export' }).last()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vector export' }).last()).toBeVisible();
     await expectNoHorizontalOverflow(page, path);
   }
 });
