@@ -22,7 +22,7 @@ describe('six-section navigation', () => {
       '/traces': 'history', '/traces/abc': 'history', '/sessions/1': 'history', '/handoff': 'history',
       '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
-      '/storage': 'settings', '/audit': 'settings', '/export': 'settings',
+      '/storage': 'settings', '/audit': 'settings',
     };
     for (const [url, key] of Object.entries(cases)) expect([url, section(url)]).toEqual([url, key]);
     for (const url of Object.keys(cases)) {
