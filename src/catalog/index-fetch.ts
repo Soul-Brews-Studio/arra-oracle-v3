@@ -5,7 +5,7 @@ const FETCH_TIMEOUT_MS = 5000;
 const MAX_BYTES = 1_000_000;
 
 export async function fetchIndex(url: string): Promise<{ entries: IndexEntry[]; skipped: number }> {
-  if (!/^https?:\/\//i.test(url)) throw new Error('ORACLE_PLUGIN_INDEX must be an http(s) URL');
+  if (!/^https?:\/\//i.test(url)) throw new Error('a plugin index URL must be an http(s) URL');
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = await res.text();

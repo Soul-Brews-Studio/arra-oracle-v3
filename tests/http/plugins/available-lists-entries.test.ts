@@ -22,7 +22,7 @@ test('lists every entry as not installed, with the source to hand to the install
   expect(json.warnings).toEqual([]);
   expect(json.plugins[0]).toEqual({
     name: 'embed-ollama', repo: 'acme/arra-embed-ollama', provides: ['embedder'], description: 'Embeddings from a local Ollama', minArra: '26.12.0',
-    installed: false, source: 'acme/arra-embed-ollama',
+    installed: false, source: 'acme/arra-embed-ollama', index: expect.any(String),
   });
   expect(json.index).toMatchObject({ url: index.url, from: 'network' });
 });
