@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { UI, useT } from '@ui-oracle/shared-ui';
 import { learnClient, type LearnClient } from '../../api/learn';
 import { announceTiersChanged, type Tier, type TierCounts, type TierDoc, type TiersClient } from '../../api/tiers';
@@ -7,7 +8,7 @@ import { TierDocCard } from './TierDocCard';
 import { TierHeader } from './TierHeader';
 import { EmptyTier, SkeletonCards } from './TierStates';
 import { messageOf, useTierDocs } from './useTierDocs';
-import { ARCHIVE, SORTS, SUPERSEDED, SUPERSEDED_COLOR, afterMove, countOf, sortDocs, type DocSort } from './tiersModel';
+import { ARCHIVE, SUPERSEDED, SUPERSEDED_COLOR, afterMove, countOf, effectiveSort, sortOptions, type DocSort } from './tiersModel';
 
 interface TierViewProps { client: TiersClient; learn?: LearnClient; tiers: Tier[]; counts: TierCounts | null; view: string }
 
@@ -19,20 +20,29 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
   const [note, setNote] = useState('');
   const [sort, setSort] = useState<DocSort>('newest');
   const [moving, setMoving] = useState('');
-  const [panel, setPanel] = useState<{ editId: string | null } | null>(null);
-  const { docs, setDocs, total, setTotal, loading, more, error, setError, loadMore, reload } = useTierDocs(client, view, q);
+  const plain = view !== SUPERSEDED && view !== ARCHIVE; // a shelf you write on; Archive and Superseded only hold notes
+  const [params, setParams] = useSearchParams();
+  // /learn redirects to ?tier=learning&new=1: the panel opens at once, and the flag is dropped so a reload does not reopen it.
+  const [panel, setPanel] = useState<{ editId: string | null } | null>(plain && params.get('new') === '1' ? { editId: null } : null);
+  const activeSort = effectiveSort(sort, q !== '');
+  const { docs, setDocs, total, setTotal, loading, more, error, setError, loadMore, reload } = useTierDocs(client, view, q, activeSort);
+
+  useEffect(() => {
+    if (!params.has('new')) return;
+    const next = new URLSearchParams(params);
+    next.delete('new');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
   useEffect(() => {
     const id = setTimeout(() => setQ(typed), 250);
     return () => clearTimeout(id);
   }, [typed]);
 
-  const sortLabel = (key: DocSort) => (key === 'newest' ? t('tiers.sortNewest') : key === 'oldest' ? t('tiers.sortOldest') : t('tiers.sortTitle'));
-  const shown = useMemo(() => sortDocs(docs, sort), [docs, sort]);
+  const sortLabel = (key: DocSort) => (key === 'newest' ? t('tiers.sortNewest') : key === 'oldest' ? t('tiers.sortOldest') : key === 'title' ? t('tiers.sortTitle') : t('tiers.sortRelevance'));
   const tier = tiers.find((candidate) => candidate.key === view);
   const title = view === SUPERSEDED ? t('tiers.superseded') : tier?.label ?? view;
   const count = countOf(view, counts) ?? total;
-  const plain = view !== SUPERSEDED && view !== ARCHIVE; // a shelf you write on; Archive and Superseded only hold notes
 
   async function move(doc: TierDoc, to: string, say: string) {
     setMoving(doc.source_file);
@@ -53,14 +63,14 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
       {' · '}{count === 1 ? t('tiers.note') : t('tiers.notes', { n: count.toLocaleString('en-US') })} · {t('tiers.onePerFile')}
     </>
   );
-  const emptyList = !loading && shown.length === 0 && !error;
+  const emptyList = !loading && docs.length === 0 && !error;
   return (
     <>
       <TierHeader title={title} color={tier?.color ?? SUPERSEDED_COLOR} subtitle={subtitle}>
         <input type="search" value={typed} onChange={(event) => setTyped(event.currentTarget.value)} className={`${UI.input} !w-72`}
           placeholder={t('tiers.search', { tier: title })} aria-label={t('tiers.search', { tier: title })} />
-        <select value={sort} onChange={(event) => setSort(event.currentTarget.value as DocSort)} aria-label={t('tiers.sort')} className={`${UI.select} w-40 cursor-pointer`}>
-          {SORTS.map((key) => <option key={key} value={key}>{sortLabel(key)}</option>)}
+        <select value={activeSort} onChange={(event) => setSort(event.currentTarget.value as DocSort)} aria-label={t('tiers.sort')} className={`${UI.select} w-40 cursor-pointer`}>
+          {sortOptions(q !== '').map((key) => <option key={key} value={key}>{sortLabel(key)}</option>)}
         </select>
         {plain && <button type="button" className={`${UI.btnPrimary} cursor-pointer`} onClick={() => setPanel({ editId: null })}>{t('tiers.newNote')}</button>}
       </TierHeader>
@@ -70,7 +80,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view }: T
         : emptyList ? <EmptyTier title={title} tierKey={view} searching={q !== ''} onNew={plain ? () => setPanel({ editId: null }) : undefined} />
         : (
           <ul className="grid gap-4">
-            {shown.map((doc) => (
+            {docs.map((doc) => (
               <TierDocCard key={doc.source_file} doc={doc} tiers={tiers} view={view} busy={moving === doc.source_file}
                 onMove={(to) => void move(doc, to.key, 'move')} onArchive={() => void move(doc, ARCHIVE, 'archive')}
                 onRestore={(to) => void move(doc, to, 'move')} onEdit={() => setPanel({ editId: doc.id })} />

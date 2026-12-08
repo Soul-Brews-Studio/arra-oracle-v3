@@ -305,5 +305,6 @@
   "tiers.resort.none": "ไม่มีอะไรต้องย้าย",
   "tiers.resort.applied": "เสร็จแล้ว: ย้าย {count} โน้ต",
   "tiers.resort.dismiss": "ไว้ก่อน",
-  "tiers.resort.wouldMove": "จะย้าย:"
+  "tiers.resort.wouldMove": "จะย้าย:",
+  "tiers.sortRelevance": "เรียง: ความเกี่ยวข้อง"
 }

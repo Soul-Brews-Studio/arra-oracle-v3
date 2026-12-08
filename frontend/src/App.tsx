@@ -133,7 +133,7 @@ function GatedStudio({ header }: { header: boolean }) {
           {/* History dissolved (2026-12-08): its pages are tiers of Memory; the old URLs keep working. */}
           <Route path="handoff" element={<MemoryRedirect tier="handoff" />} />
           <Route path="evolution" element={<MemoryRedirect tier="superseded" />} />
-          <Route path="learn" element={<MemoryRedirect tier="learning" />} />
+          <Route path="learn" element={<MemoryRedirect tier="learning" panel />} />
           <Route path="activity" element={<RequireAuth><Activity /></RequireAuth>} />
           <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
@@ -162,10 +162,10 @@ function GatedStudio({ header }: { header: boolean }) {
   );
 }
 
-// Base-aware redirect from an old page (/superseded, /evolution, /handoff, /learn) to its tier of Memory.
-function MemoryRedirect({ tier }: { tier: string }) {
+// Base-aware redirect from an old page (/superseded, /evolution, /handoff, /learn) to its tier of Memory; /learn also opens the New note panel (&new=1).
+function MemoryRedirect({ tier, panel = false }: { tier: string; panel?: boolean }) {
   const base = useBase();
-  return <Navigate to={withBase(base, `/memory?tier=${tier}`)} replace />;
+  return <Navigate to={withBase(base, `/memory?tier=${tier}${panel ? '&new=1' : ''}`)} replace />;
 }
 
 // Base-aware redirect for legacy /graph and /graph3d -> /map.

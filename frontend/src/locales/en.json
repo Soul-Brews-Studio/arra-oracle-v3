@@ -311,5 +311,6 @@
   "tiers.resort.none": "Nothing would move.",
   "tiers.resort.applied": "Done: {count} notes moved.",
   "tiers.resort.dismiss": "Not now",
-  "tiers.resort.wouldMove": "Would move:"
+  "tiers.resort.wouldMove": "Would move:",
+  "tiers.sortRelevance": "Sort: relevance"
 }

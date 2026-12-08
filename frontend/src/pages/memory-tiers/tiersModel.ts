@@ -1,5 +1,5 @@
 // Pure helpers of the memory tier pages: which tabs, which tier a URL means, what a card says. No React, no fetch.
-import type { Tier, TierCounts, TierDoc, TierFade, TierSearch } from '../../api/tiers';
+import type { Tier, TierCounts, TierDoc, TierFade, TierSearch, TierSort } from '../../api/tiers';
 
 export const SUPERSEDED = 'superseded';
 export const ARCHIVE = 'archive';
@@ -51,8 +51,14 @@ export function moveTargets(tiers: Tier[], here: string): Array<{ tier: Tier; he
   return inLadder(tiers).filter((tier) => tier.enabled || tier.locked).map((tier) => ({ tier, here: tier.key === here }));
 }
 
-export type DocSort = 'newest' | 'oldest' | 'title';
-export const SORTS: DocSort[] = ['newest', 'oldest', 'title'];
+export type DocSort = TierSort;
+const ALL_SORTS: DocSort[] = ['newest', 'oldest', 'title', 'relevance'];
+
+/** The sorts offered: "relevance" only while a search is typed (it ranks the matches); the server does the sorting. */
+export const sortOptions = (searching: boolean): DocSort[] => ALL_SORTS.filter((sort) => searching || sort !== 'relevance');
+
+/** The sort in force: relevance means nothing without a search, so it falls back to newest. */
+export const effectiveSort = (sort: DocSort, searching: boolean): DocSort => (sort === 'relevance' && !searching ? 'newest' : sort);
 
 /** Epoch milliseconds from epoch seconds, epoch milliseconds or an ISO string; 0 when there is none. */
 const stamp = (value: TierDoc['created_at']): number => {
@@ -60,13 +66,6 @@ const stamp = (value: TierDoc['created_at']): number => {
   const ms = value ? Date.parse(value) : NaN;
   return Number.isNaN(ms) ? 0 : ms;
 };
-
-/** The API has no sort argument: the loaded cards are ordered here. */
-export function sortDocs(docs: TierDoc[], sort: DocSort): TierDoc[] {
-  const out = [...docs];
-  if (sort === 'title') return out.sort((a, b) => a.title.localeCompare(b.title));
-  return out.sort((a, b) => (sort === 'newest' ? stamp(b.created_at) - stamp(a.created_at) : stamp(a.created_at) - stamp(b.created_at)));
-}
 
 /** `2026-12-08` from epoch seconds / milliseconds or an ISO string; empty when there is none. */
 export function dayOf(value: TierDoc['created_at']): string {

@@ -48,4 +48,11 @@ describe('/api/tiers client', () => {
     expect(docsPath('learning')).toBe('/tiers/learning/docs');
     expect(docsPath('client notes', { limit: 30, offset: 60, q: ' pkill ' })).toBe('/tiers/client%20notes/docs?limit=30&offset=60&q=pkill');
   });
+  test('the docs request sends `sort` (the server sorts), and the call carries it', async () => {
+    expect(docsPath('learning', { limit: 30, sort: 'title' })).toBe('/tiers/learning/docs?limit=30&sort=title');
+    expect(docsPath('learning', { q: 'x', sort: 'relevance' })).toBe('/tiers/learning/docs?q=x&sort=relevance');
+    const calls = mock({ docs: [], total: 0 });
+    await tiersClient.docs('learning', { limit: 30, sort: 'oldest' });
+    expect(calls[0].url).toEndWith('/api/tiers/learning/docs?limit=30&sort=oldest');
+  });
 });

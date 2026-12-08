@@ -42,7 +42,8 @@ export interface TierDoc {
 }
 
 export interface TierDocsPage { docs: TierDoc[]; total: number }
-export interface TierDocsQuery { limit?: number; offset?: number; q?: string }
+export type TierSort = 'newest' | 'oldest' | 'title' | 'relevance';
+export interface TierDocsQuery { limit?: number; offset?: number; q?: string; sort?: TierSort }
 /** One line of a re-sort preview: how many notes would leave `from` for `to` (POST /api/tiers/resolve). */
 export interface ResolveMove { from: string; to: string; count: number }
 export interface ResolveResult { moves: ResolveMove[]; applied?: number }
@@ -70,6 +71,7 @@ export function docsPath(key: string, query: TierDocsQuery = {}): string {
   if (query.limit) params.set('limit', String(query.limit));
   if (query.offset) params.set('offset', String(query.offset));
   if (query.q?.trim()) params.set('q', query.q.trim());
+  if (query.sort) params.set('sort', query.sort);
   const qs = params.toString();
   return `/tiers/${encodeURIComponent(key)}/docs${qs ? `?${qs}` : ''}`;
 }

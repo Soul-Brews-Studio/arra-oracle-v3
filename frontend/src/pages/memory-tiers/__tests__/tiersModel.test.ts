@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Tier, TierDoc } from '../../../api/tiers';
-import { afterMove, countOf, dayOf, isOff, mainTabs, mergeDocs, moveTargets, quietTabs, resolveTier, restoreTarget, sortDocs, tierHref } from '../tiersModel';
+import { afterMove, countOf, dayOf, isOff, mainTabs, mergeDocs, moveTargets, quietTabs, resolveTier, restoreTarget, effectiveSort, sortOptions, tierHref } from '../tiersModel';
 
 const tier = (key: string, order: number, over: Partial<Tier> = {}): Tier => ({ key, label: key.toUpperCase(), color: '#fff', order, enabled: true, search: 'normal', fade: 'normal', from: [], ...over });
 // The defaults (Nat 2026-12-08): five on, Archive locked, Bible / Experience / Religion shipped off.
@@ -75,16 +75,12 @@ describe('restore', () => {
 });
 
 describe('cards', () => {
-  test('sort: newest, oldest, title (dates in seconds, milliseconds or ISO)', () => {
-    const list = [doc('b.md', 1_700_000_000, 'Banana'), doc('c.md', '2026-12-08T00:00:00Z', 'Cherry'), doc('a.md', 1_600_000_000_000, 'Apple')];
-    expect(sortDocs(list, 'newest').map((d) => d.title)).toEqual(['Cherry', 'Banana', 'Apple']);
-    expect(sortDocs(list, 'oldest').map((d) => d.title)).toEqual(['Apple', 'Banana', 'Cherry']);
-    expect(sortDocs(list, 'title').map((d) => d.title)).toEqual(['Apple', 'Banana', 'Cherry']);
-  });
-  test('sorting never mutates the loaded list', () => {
-    const list = [doc('b.md', 1), doc('a.md', 2)];
-    sortDocs(list, 'newest');
-    expect(list.map((d) => d.source_file)).toEqual(['b.md', 'a.md']);
+  test('relevance is offered only while a search is typed, and means newest without one; the server sorts', () => {
+    expect(sortOptions(false)).toEqual(['newest', 'oldest', 'title']);
+    expect(sortOptions(true)).toEqual(['newest', 'oldest', 'title', 'relevance']);
+    expect(effectiveSort('relevance', false)).toBe('newest');
+    expect(effectiveSort('relevance', true)).toBe('relevance');
+    expect(effectiveSort('title', false)).toBe('title');
   });
   test('dayOf prints a UTC day, and nothing when the date is missing', () => {
     expect(dayOf('2026-12-08T10:00:00Z')).toBe('2026-12-08');
