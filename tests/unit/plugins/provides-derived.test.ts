@@ -44,7 +44,7 @@ test('provides must be an array of strings', () => {
 test('an installed plugin dir carries the list: derived, explicit, and the embedder key', () => {
   pluginDir(tmp, 'derived', { apiRoutes: [{ path: '/api/d' }], pages: [{ path: '/d', mjs: 'd.mjs' }] });
   pluginDir(tmp, 'explicit', { provides: ['embedder'], apiRoutes: [{ path: '/api/e' }] });
-  pluginDir(tmp, 'embed-key', { embedder: { model: 'nomic' } });
+  pluginDir(tmp, 'embed-key', { embedder: { contract: 1, models: [{ name: 'nomic', dimensions: 768 }] } });
   expect(readInstalled(join(tmp, 'derived'))?.def.provides).toEqual(['page', 'api']);
   expect(readInstalled(join(tmp, 'explicit'))?.def.provides).toEqual(['embedder']);
   expect(readInstalled(join(tmp, 'embed-key'))?.def.provides).toEqual(['embedder']);
