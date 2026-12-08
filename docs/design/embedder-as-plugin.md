@@ -64,8 +64,8 @@ needs exist. What is missing is a registry for embedders and two read endpoints 
    4  move openai, gemini, cloudflare-ai out; RETIRED.md row for each
    keep in core forever:  the client, the registry, the guard, the fallback
 
- (!) store adapters call embed() themselves (7 files in vector/adapters):
-     the registry must hand them a provider, or they keep building one.
+ (!) a provider is built in 3 places (factory, the health probe,
+     index-model.ts): they must share one resolver, or two paths live on.
 
 ```
 
@@ -80,4 +80,5 @@ needs exist. What is missing is a registry for embedders and two read endpoints 
 - A query needs its embedder up. True today for Ollama; the registry must keep the fallback chain and the FTS fallback.
 - Start order: a plugin server with `autostart` must be healthy before the first probe, or health reads degraded.
 - Vectors from two models must never share a collection: the identity guard stays in core and reads `/info`.
-- The store adapters build their own provider (7 files); step 2 has to pass them one.
+- A provider is built in three places (factory, health probe, index-model.ts); they have to share one resolver.
+  (Corrected 2026-12-08: an earlier line here said seven store adapters build their own. They are handed theirs.)
