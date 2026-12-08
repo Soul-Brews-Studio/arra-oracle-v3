@@ -6,7 +6,7 @@
  1 ─ FLOW                                       built = B   not built = - -
 
    pair ──► discover ──► name ──► call by interface ──► merge ──► answer
-   B          B           B            B (one peer)        B
+   B          B           B            B                   B
    token     tools/list  neo__search  oracle_fed_call     rrfMerge / keep-all
    expires   + _meta     convention   peer_call; fan-out  / per-oracle
 
@@ -40,4 +40,4 @@
      │             ├─ SEARCH_V1.merge (rank fusion, tag peer)   │
      │◄────────────┤ merged hits + audit row (peer, tool, hash) │
 
-  - - oracle_fed_call fan-out: spec only. pair + oracle_peer_call: arra-signal 6531d9b
+  all built in arra-signal: pair, oracle_peer_call, oracle_fed_call (fan-out)

@@ -5,7 +5,7 @@ optional P2P plugin for devices that cannot be on the tailnet.
 
 Built 2026-12-08: core peer access (`src/mcp/peer-tokens.ts`, `src/mcp/peer-policy.ts`, SDK 0.2.7 `host.auth`,
 `tests/http/mcp/peer-access.test.ts`) and the arra-signal plugin (pairing, `oracle_peer_tools`, `oracle_peer_call`,
-42 tests, client proven against this /mcp). Not built: `oracle_fed_call` fan-out by interface, chat.
+42 tests, client proven against this /mcp). `oracle_fed_call` (fan-out by interface, search fused and tagged) built the same day. Not built: chat.
 
 ## Why it exists
 
