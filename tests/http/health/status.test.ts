@@ -47,12 +47,7 @@ test('GET /api/health reports uptime, DB, vector, MCP, and plugin status', async
     expect(body.memory.fanoutReranking.enabled).toBe(body.memory.fanoutReranking.confidenceWeight > 0);
     expect(body.memory.fanoutReranking.confidenceWeight).toBeGreaterThanOrEqual(0);
     expect(body.memory.fanoutReranking.confidenceWeight).toBeLessThanOrEqual(1);
-    expect(body.memory.consolidationWorker).toMatchObject({
-      enabled: false,
-      running: false,
-      similarityThreshold: 0.95,
-    });
-    expect(body.memory.consolidationWorker.disabledReason).toContain('ORACLE_CONSOLIDATION_WORKER=1');
+    expect(body.memory.consolidationWorker).toBeUndefined(); // moved to the memory-tiers plugin: GET /api/memory/worker
     expect(body.mcpToolCount).toBe(mcpTools.length + 2);
     expect(body.mcp.toolCount).toBe(mcpTools.length + 2);
     expect(body.pluginCount).toBe(5);

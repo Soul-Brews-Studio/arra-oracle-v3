@@ -44,7 +44,6 @@ const cases: ClusterCase[] = [
   { cluster: 'vault', happy: { path: api('/vault/sync'), init: jsonInit('POST', { dryRun: true }), keys: ['ok', 'migrate'] }, error: { path: api('/vault/sync'), init: jsonInit('POST', { dryRun: 'yes' }), status: 422 }, errorMessage: /Unprocessable/ },
   { cluster: 'metrics', happy: { path: api('/metrics'), keys: ['uptime', 'requestCount'] }, error: { path: api('/metrics/missing'), status: 404 } },
   { cluster: 'export', happy: { path: api('/export/collections'), keys: ['collections', 'formats'] }, error: { path: api('/export/progress'), status: 400 }, errorMessage: /jobId/ },
-  { cluster: 'memory', happy: { path: api('/memory/recall'), keys: ['query', 'items'] }, error: { path: api('/memory/search'), status: 400 }, errorMessage: /Missing query/ },
   { cluster: 'tenants', happy: { path: api('/tenants'), keys: ['tenants', 'count'] }, error: { path: api('/tenants'), init: jsonInit('POST', { id: 'bad space' }), status: 400 }, errorMessage: /Invalid tenant id/ },
   { cluster: 'indexer', happy: { path: api('/indexer/config'), keys: ['adapters', 'models'] }, error: { path: api('/indexer/missing'), status: 404 } },
   { cluster: 'mcp', happy: { path: api('/mcp/tools'), keys: ['tools', 'total'] }, error: { path: api('/mcp/missing'), status: 404 } },
