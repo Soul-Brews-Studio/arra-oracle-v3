@@ -12,6 +12,8 @@
 //   POST   /api/menu/items            item-create.ts
 //   DELETE /api/menu/items/:id        item-delete.ts
 //   PATCH  /api/menu/items/:id        item-update.ts
+//   GET    /api/menu/layout           layout-get.ts
+//   POST   /api/menu/layout           layout-set.ts
 //   GET    /api/menu/nav              nav-get.ts
 //   POST   /api/menu/nav              nav-set.ts
 //   POST   /api/menu/reload           reload.ts
@@ -33,22 +35,24 @@ import r3 from './item-create.ts';
 import r4 from './item-delete.ts';
 import r5 from './item-update.ts';
 import r6 from './items-list.ts';
-import r7 from './menu-create.ts';
-import r8 from './menu-delete.ts';
-import r9 from './menu-list.ts';
-import r10 from './menu-update.ts';
-import r11 from './nav-get.ts';
-import r12 from './nav-set.ts';
-import r13 from './reload.ts';
-import r14 from './reorder.ts';
-import r15 from './reset-all.ts';
-import r16 from './reset.ts';
-import r17 from './search.ts';
-import r18 from './source-clear.ts';
-import r19 from './source-get.ts';
-import r20 from './source-official.ts';
-import r21 from './source-set.ts';
-import r22 from './tree.ts';
+import r7 from './layout-get.ts';
+import r8 from './layout-set.ts';
+import r9 from './menu-create.ts';
+import r10 from './menu-delete.ts';
+import r11 from './menu-list.ts';
+import r12 from './menu-update.ts';
+import r13 from './nav-get.ts';
+import r14 from './nav-set.ts';
+import r15 from './reload.ts';
+import r16 from './reorder.ts';
+import r17 from './reset-all.ts';
+import r18 from './reset.ts';
+import r19 from './search.ts';
+import r20 from './source-clear.ts';
+import r21 from './source-get.ts';
+import r22 from './source-official.ts';
+import r23 from './source-set.ts';
+import r24 from './tree.ts';
 
 export const ROUTES = [
   { spec: 'POST /api/menu/custom', file: 'custom-create.ts' },
@@ -58,6 +62,8 @@ export const ROUTES = [
   { spec: 'DELETE /api/menu/items/:id', file: 'item-delete.ts' },
   { spec: 'PATCH /api/menu/items/:id', file: 'item-update.ts' },
   { spec: 'GET /api/menu/items', file: 'items-list.ts' },
+  { spec: 'GET /api/menu/layout', file: 'layout-get.ts' },
+  { spec: 'POST /api/menu/layout', file: 'layout-set.ts' },
   { spec: 'POST /api/menu', file: 'menu-create.ts' },
   { spec: 'DELETE /api/menu/:id', file: 'menu-delete.ts' },
   { spec: 'GET /api/menu', file: 'menu-list.ts' },
@@ -77,7 +83,7 @@ export const ROUTES = [
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17> & RouteOptions<typeof r18> & RouteOptions<typeof r19> & RouteOptions<typeof r20> & RouteOptions<typeof r21> & RouteOptions<typeof r22>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17> & RouteOptions<typeof r18> & RouteOptions<typeof r19> & RouteOptions<typeof r20> & RouteOptions<typeof r21> & RouteOptions<typeof r22> & RouteOptions<typeof r23> & RouteOptions<typeof r24>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -104,7 +110,9 @@ export function createRoutes(options = {} as Options) {
     .use(r19.with(options))
     .use(r20.with(options))
     .use(r21.with(options))
-    .use(r22.with(options));
+    .use(r22.with(options))
+    .use(r23.with(options))
+    .use(r24.with(options));
 }
 
 export default new Elysia()
@@ -130,4 +138,6 @@ export default new Elysia()
   .use(r19)
   .use(r20)
   .use(r21)
-  .use(r22);
+  .use(r22)
+  .use(r23)
+  .use(r24);

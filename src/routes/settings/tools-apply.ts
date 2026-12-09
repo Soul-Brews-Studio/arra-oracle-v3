@@ -92,8 +92,10 @@ export function changeTools(req: ToolChangeRequest): ToolChangeSuccess | ToolCha
   let kept: string[] = [];
   if (full?.ok) {
     next = new Set(full.names);
-    const missing = ALWAYS_ON_TOOLS.filter((name) => !next.has(name));
-    if (missing.length) return failure(400, `set must keep ${missing.join(', ')} on: they can never be disabled here (an agent must not lock itself out)`, { locked: missing });
+    // The always-on tools stay on even when the list leaves them out (an agent must not lock itself out). This refused
+    // the whole set until 2026-12-09, so "keep only these" needed the caller to know and name them; now it says so.
+    kept = ALWAYS_ON_TOOLS.filter((name) => !next.has(name));
+    for (const name of kept) next.add(name);
   } else {
     if (envToolList('ORACLE_ENABLED_TOOLS') || envToolList('ORACLE_DISABLED_TOOLS')) {
       return failure(409, 'ORACLE_ENABLED_TOOLS / ORACLE_DISABLED_TOOLS is set and beats the config file: unset it, or change it, to switch tools');
@@ -119,7 +121,7 @@ export function changeTools(req: ToolChangeRequest): ToolChangeSuccess | ToolCha
     body: {
       success: true,
       changed: { enabled: enabledNow, disabled: disabledNow },
-      ...(kept.length ? { kept_on: kept, kept_on_note: 'part of a group you switched off, but always on' } : {}),
+      ...(kept.length ? { kept_on: kept, kept_on_note: full ? 'not in your list, but always on' : 'part of a group you switched off, but always on' } : {}),
       hot_reload: hotReload,
       restart_needed: !hotReload,
       note: hotReload

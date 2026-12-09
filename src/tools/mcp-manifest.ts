@@ -34,6 +34,7 @@ import {
   handlePluginInstall, handlePlugins, handlePluginSet, handlePluginUninstall, pluginInstallToolDef, pluginSetToolDef, pluginsToolDef, pluginUninstallToolDef,
 } from './plugins.ts';
 import { handlePluginIndex, pluginIndexToolDef } from './plugin-index.ts';
+import { handlePluginSwitch, pluginSwitchToolDef } from './plugin-switch.ts';
 import { handleTools, toolsToolDef } from './tool-switch.ts';
 import { handleTierDocs, handleTierMove, handleTierResolve, handleTierSet, handleTierUsage, handleTiers, tierDocsToolDef, tierMoveToolDef, tierResolveToolDef, tierSetToolDef, tierUsageToolDef, tiersToolDef } from './tiers.ts';
 type Runtime = { version: string; getToolCtx: () => Promise<ToolContext> };
@@ -85,6 +86,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(vectorTestToolDef, 'knowledge', true, 'handleVectorTest', handleVectorTest),
   noCtxTool(pluginsToolDef, 'knowledge', true, 'handlePlugins', handlePlugins),
   noCtxTool(pluginSetToolDef, 'knowledge', false, 'handlePluginSet', handlePluginSet),
+  noCtxTool(pluginSwitchToolDef, 'knowledge', false, 'handlePluginSwitch', handlePluginSwitch),
   noCtxTool(pluginInstallToolDef, 'knowledge', false, 'handlePluginInstall', handlePluginInstall),
   noCtxTool(pluginUninstallToolDef, 'knowledge', false, 'handlePluginUninstall', handlePluginUninstall),
   noCtxTool(pluginIndexToolDef, 'knowledge', false, 'handlePluginIndex', handlePluginIndex),

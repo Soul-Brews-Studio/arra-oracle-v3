@@ -159,7 +159,7 @@
   "scene.showTabs": "Show the page tabs",
 
   "settings.chrome.header": "Header",
-  "settings.chrome.hint": "Header keeps the menu across the top. Sidebar moves the same menu to the left edge, folds to an icon rail, and is a drawer on phones. Kept in this browser.",
+  "settings.chrome.hint": "Header keeps the menu across the top. Sidebar moves the same menu to the left edge, folds to an icon rail, and is a drawer on phones. Kept in this browser; an agent can also set it for every browser (oracle_menu_set layout), and the newest choice wins.",
   "settings.chrome.label": "Where the menu sits",
   "settings.chrome.sidebar": "Sidebar",
   "settings.chrome.title": "Menu layout",

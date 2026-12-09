@@ -29,7 +29,7 @@ export type {
 // Chrome: the menu as a header (above) or a sidebar, chosen by AppShell; useChromeLayout reads and writes the choice
 export { AppSidebar, SidebarPanel, SidebarGroup, SidebarList, SidebarItem, useSidebarState, setSidebarMode, setSidebarExpandAll, getSidebarState, sidebarReducer, isCollapsed, sectionsToNodes, activeNode, nodePaths } from './components/AppSidebar';
 export type { AppSidebarProps, SidebarState, SidebarAction, SidebarNode } from './components/AppSidebar';
-export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, CHROME_KEY } from './components/AppShell';
+export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, CHROME_KEY, CHROME_AT_KEY } from './components/AppShell';
 export type { AppShellProps, ChromeLayout } from './components/AppShell';
 
 // Layout primitives

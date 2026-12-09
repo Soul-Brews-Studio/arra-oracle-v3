@@ -1,15 +1,32 @@
-import type { ReactNode } from 'react';
-import { AppShell, BackendChip, HostPicker, ThemeToggle, useChromeLayout } from '@ui-oracle/shared-ui';
-import { ping } from '../api/oracle';
+import { useEffect, type ReactNode } from 'react';
+import { AppShell, BackendChip, HostPicker, ThemeToggle, adoptServerLayout, useChromeLayout } from '@ui-oracle/shared-ui';
+import { API_BASE, ping } from '../api/oracle';
 import { Header, StudioExtras } from './Header';
 
+/** Takes the server's menu layout (GET /api/menu/layout, set by agents with oracle_menu_set { layout }) when it is newer than this browser's pick. */
+function useServerLayout(): void {
+  useEffect(() => {
+    let live = true;
+    const sync = () => {
+      fetch(`${API_BASE}/menu/layout`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((state) => { if (live && state) adoptServerLayout(state.layout, state.updatedAt); })
+        .catch(() => { /* server away: keep this browser's layout */ });
+    };
+    sync();
+    window.addEventListener('focus', sync);
+    return () => { live = false; window.removeEventListener('focus', sync); };
+  }, []);
+}
+
 /**
- * Studio's chrome: the header (default) or the sidebar, chosen in Settings (useChromeLayout, localStorage
- * `arra:chrome-layout`). Both draw the same menu; the sidebar carries what the header's top row carries
- * (host picker, backend chip, session stats, settings, sign out) in its footer.
+ * Studio's chrome: the sidebar (default) or the header, chosen in Settings (useChromeLayout, localStorage
+ * `arra:chrome-layout`) or by the server (useServerLayout; newest choice wins). Both draw the same menu; the sidebar
+ * carries what the header's top row carries (host picker, backend chip, session stats, settings, sign out) in its footer.
  */
 export function StudioShell({ bare = false, children }: { bare?: boolean; children: ReactNode }) {
   const [layout] = useChromeLayout();
+  useServerLayout();
   const footer = <><HostPicker /><BackendChip ping={ping} /><StudioExtras theme={false} /></>;
   // sidebar layout has no top bar on desktop: the light/dark toggle sits alone in the top-right corner of the page
   const page = layout === 'sidebar' && !bare

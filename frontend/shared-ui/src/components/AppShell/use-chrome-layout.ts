@@ -4,6 +4,15 @@ import { useSyncExternalStore } from 'react';
 export type ChromeLayout = 'header' | 'sidebar';
 
 export const CHROME_KEY = 'arra:chrome-layout';
+/** When this browser's choice was made (ms). A server choice newer than this wins (adoptServerLayout). */
+export const CHROME_AT_KEY = 'arra:chrome-layout-at';
+
+const store = (layout: ChromeLayout, at: number): void => {
+  try {
+    globalThis.localStorage?.setItem(CHROME_KEY, layout);
+    globalThis.localStorage?.setItem(CHROME_AT_KEY, String(at));
+  } catch { /* storage off: the choice lasts for this page load */ }
+};
 
 const read = (): ChromeLayout => {
   // default sidebar (Nat 2026-12-09: "default should sidebar"); a saved "header" choice is still honoured
@@ -21,12 +30,32 @@ apply(current);
 
 export const getChromeLayout = (): ChromeLayout => current;
 
-export function setChromeLayout(layout: ChromeLayout): void {
+function show(layout: ChromeLayout): void {
   if (layout === current) return;
   current = layout;
-  try { globalThis.localStorage?.setItem(CHROME_KEY, layout); } catch { /* storage off: the choice lasts for this page load */ }
   apply(layout);
   for (const listener of listeners) listener();
+}
+
+/** A pick made here (Settings): saved with the time, so it holds until the server is set again. */
+export function setChromeLayout(layout: ChromeLayout): void {
+  store(layout, Date.now());
+  show(layout);
+}
+
+/**
+ * The server's choice (GET /api/menu/layout; agents set it with oracle_menu_set { layout }). Newest wins: it is taken
+ * when it was set after this browser's own pick, or when this browser never picked. `updatedAt` null = nothing set
+ * on the server, so the browser's pick stands. Returns whether the server's choice was taken.
+ */
+export function adoptServerLayout(layout: unknown, updatedAt: unknown): boolean {
+  if ((layout !== 'header' && layout !== 'sidebar') || typeof updatedAt !== 'number') return false;
+  let pickedAt = 0;
+  try { pickedAt = Number(globalThis.localStorage?.getItem(CHROME_AT_KEY)) || 0; } catch { /* no storage: never picked */ }
+  if (updatedAt <= pickedAt) return false;
+  store(layout, updatedAt);
+  show(layout);
+  return true;
 }
 
 /** Re-read the saved choice (tests, and another tab's change). */
