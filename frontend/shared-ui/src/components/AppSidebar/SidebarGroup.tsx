@@ -10,10 +10,12 @@ interface ListProps {
   activeRow: string | null;
   depth: number;
   onNavigate?: () => void;
+  /** Every nested group open too (the Menu editor page). */
+  expandAll?: boolean;
 }
 
 /** Rows and nested groups. A nested group keeps its own open/closed state (one open at a time, like the top level). */
-export function SidebarList({ nodes, activeRow, depth, onNavigate }: ListProps) {
+export function SidebarList({ nodes, activeRow, depth, onNavigate, expandAll }: ListProps) {
   const [inner, dispatch] = useReducer(sidebarReducer, null, () => ({ collapsed: false, forced: null, open: nodes.find((n) => containsRow(n, activeRow))?.key ?? null }));
   return (
     <ul className="menu">
@@ -24,7 +26,8 @@ export function SidebarList({ nodes, activeRow, depth, onNavigate }: ListProps) 
             node={node}
             activeRow={activeRow}
             depth={depth}
-            open={inner.open === node.key}
+            open={expandAll || inner.open === node.key}
+            expandAll={expandAll}
             onToggle={() => dispatch({ type: 'toggle-group', key: node.key })}
             onNavigate={onNavigate}
           />
@@ -45,12 +48,13 @@ interface GroupProps {
   /** Top level only: a drawn icon for the rail. */
   sectionKey?: string;
   onNavigate?: () => void;
+  expandAll?: boolean;
 }
 
 const RAIL = '(min-width: 1024px)';
 
 /** A group head (button) and its submenu, which slides open and lands on the group's first page; a second click closes it. */
-export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, sectionKey, onNavigate }: GroupProps) {
+export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, sectionKey, onNavigate, expandAll }: GroupProps) {
   const go = useNavigate();
   const here = containsRow(node, activeRow);
   const click = () => {
@@ -79,7 +83,7 @@ export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, s
       </button>
       <div id={`sb-sub-${node.key}`} className="sb-sub" data-open={open || undefined} inert={!open}>
         <div className="sb-sub-inner">
-          <SidebarList nodes={node.children ?? []} activeRow={activeRow} depth={depth + 1} onNavigate={onNavigate} />
+          <SidebarList nodes={node.children ?? []} activeRow={activeRow} depth={depth + 1} onNavigate={onNavigate} expandAll={expandAll} />
         </div>
       </div>
     </li>
