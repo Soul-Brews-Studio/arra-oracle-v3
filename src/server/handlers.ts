@@ -88,7 +88,8 @@ async function handleSearchUntraced(
   mode: 'hybrid' | 'fts' | 'vector' = 'hybrid',
   project?: string,  // If set: project + universal. If null/undefined: universal only
   cwd?: string,      // Auto-detect project from cwd if project not specified
-  model?: string     // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
+  model?: string,    // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
+  tiers: readonly string[] | null = null, // named tiers: filtered inside the FTS query, not after its LIMIT
 ): Promise<SearchResponse & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
   // Auto-detect project from cwd if not explicitly specified
   const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
@@ -136,8 +137,10 @@ async function handleSearchUntraced(
 
   // Project filter: if project specified, include project + universal (NULL)
   // If no project, return ALL documents (no filter)
-  const projectFilter = `${resolvedProject ? '(d.project = ? OR d.project IS NULL)' : '1=1'} AND COALESCE(d.tenant_id, 'default') = 'default'`; // tenants use handleTenantSearch
-  const projectParams = resolvedProject ? [resolvedProject] : [];
+  // A named tier filters here too: after LIMIT, a big tier (learning, 483k rows) fills the pool and a small one gets 0 hits.
+  const tierFilter = tiers?.length ? ` AND d.tier IN (${tiers.map(() => '?').join(',')})` : '';
+  const projectFilter = `${resolvedProject ? '(d.project = ? OR d.project IS NULL)' : '1=1'} AND COALESCE(d.tenant_id, 'default') = 'default'${tierFilter}`; // tenants use handleTenantSearch
+  const projectParams = [...(resolvedProject ? [resolvedProject] : []), ...(tiers ?? [])];
 
   // FTS5 search must use raw SQL (Drizzle doesn't support virtual tables)
   if (effectiveMode !== 'vector') {

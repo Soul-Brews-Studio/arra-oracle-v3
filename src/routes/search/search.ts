@@ -73,6 +73,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
       return { error: 'Invalid sort. Expected one of: relevance, tier, newest' };
     }
     const tierPlan = planTierSearch(loadTiers(getSetting), query.tier, sort, !asOf.value);
+    const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;
     // The tier layer (fold superseded hits, drop hidden tiers, boost, sort) and a space filter run on a wider page, then cut back:
     // rows from other spaces or hidden tiers never fill the page.
     const fetchLimit = Math.min(limit * 4 + offset, 200);
@@ -88,7 +89,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
         logSearch(sanitizedQ, type, 'fts', tenantResult.total, Date.now() - started,
           tenantResult.results as unknown as Parameters<typeof logSearch>[5], project ?? undefined);
       }
-      const result = tenantResult ?? await handleSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, project, cwd, model);
+      const result = tenantResult ?? await handleSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, project, cwd, model, ftsTiers);
       const pool = result.results as unknown as Array<{ id?: string; score?: number }>;
       const inSpace = space ? filterBySpace(sqlite, pool, space) : pool;
       const inTier = applyTierSearch(sqlite, inSpace, tierPlan);
