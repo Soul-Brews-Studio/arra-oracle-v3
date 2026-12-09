@@ -6,7 +6,7 @@
  * colours are Studio's own tokens. Imported once, from frontend/src/index.css.
  */
 
-.sb-shell { --app-header-h: 0px; --sb-w: 17.5rem; --sb-rail: 4rem; }
+.sb-shell { --app-header-h: 56px; --sb-w: 17.5rem; --sb-rail: 4rem; }
 .sb-content { min-width: 0; }
 
 /* phone bar: the Menu button that opens the drawer; gone from lg up */
@@ -98,3 +98,17 @@
   .sb-aside[data-collapsed="true"] .sb-head { justify-content: center; padding-inline: 0; }
   .sb-aside[data-collapsed="true"] .sb-fold { justify-content: center; }
 }
+
+/* the top bar (lg and up): where you are on the left, the app's actions on the right; the same on every page */
+.sb-topbar {
+  position: sticky; top: 0; z-index: 5; display: none; align-items: center; justify-content: space-between; gap: 1rem;
+  height: 56px; padding: 0 1.5rem; background: color-mix(in oklab, var(--color-bg-primary, #0a0a0f) 85%, transparent);
+  backdrop-filter: blur(12px); border-bottom: 1px solid color-mix(in oklab, var(--color-text-primary, #e0e0e0) 6%, transparent);
+}
+@media (min-width: 1024px) { .sb-topbar { display: flex; } }
+.sb-crumbs { display: flex; align-items: center; min-width: 0; font-size: 14px; color: var(--color-text-secondary, #a8a8a8); }
+.sb-crumb { display: inline-flex; align-items: center; white-space: nowrap; }
+.sb-crumb[data-current] { color: var(--color-text-primary, #e0e0e0); }
+.sb-crumb-sep { padding: 0 0.5rem; color: var(--color-text-muted, #8c8c8c); }
+.sb-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.sb-phone-actions { margin-left: auto; }
