@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { labelOf, useT } from '../../i18n';
 import { useSections } from '../SectionNav';
 import { SpaceSwitcher } from '../AppHeader/SpaceSwitcher';
+import { useBackendVersion } from '../AppHeader/use-menu';
+import { groupNodes } from './groups';
 import { FoldIcon } from './icons';
 import { activeNode, sectionsToNodes } from './nodes';
 import { SidebarGroup } from './SidebarGroup';
@@ -28,19 +30,26 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
   // The page you are on opens its own group (the header lights the same section).
   useEffect(() => { if (group) dispatch({ type: 'open-group', key: group }); }, [group, dispatch]);
   const fold = collapsed ? t('sidebar.expand') : t('sidebar.collapse');
+  // the real CalVer the backend reports (the header's version chip reads the same), never a typed number
+  const version = useBackendVersion();
 
   return (
     <aside className="sb-aside" data-sb data-collapsed={collapsed} aria-label={t('sidebar.label')}>
       <div className="sb-top">
         <Link to="/" className="sb-brand" onClick={onNavigate}>
           <span aria-hidden="true" className="sb-mark">🔮</span>
-          <span className="sb-label">{brandLabel}</span>
+          <span className="sb-label sb-brand-text">
+            <span>{brandLabel}</span>
+            {version && <span className="sb-ver" data-sb-version>v{version.replace(/^v/, '')}</span>}
+          </span>
         </Link>
       </div>
       <div className="sb-space sb-hide-rail"><SpaceSwitcher /></div>
       <nav className="sb-nav" aria-label={t('sidebar.label')}>
         <ul className="menu">
-          {nodes.map((node) => (
+          {groupNodes(nodes).flatMap(({ group: g, nodes: list }) => [
+            <li key={`title-${g}`} className="sb-title sb-hide-rail" data-sb-title={g}>{g === 'main' ? t('sidebar.groupMain') : t('sidebar.groupSystem')}</li>,
+            ...list.map((node) => (
             <SidebarGroup
               key={node.key}
               node={node}
@@ -52,7 +61,8 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
               onToggle={() => dispatch({ type: 'toggle-group', key: node.key })}
               onNavigate={onNavigate}
             />
-          ))}
+            )),
+          ])}
         </ul>
       </nav>
       {footer && <div className="sb-foot sb-hide-rail">{footer}</div>}
