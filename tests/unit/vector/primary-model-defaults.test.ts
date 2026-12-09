@@ -15,7 +15,7 @@ import { clearEmbedderRuntimeStatusForTests } from '@/vector/embedder-config.ts'
 import vectorSearchRoute from '@/routes/vector/search.ts';
 import { vectorSearch } from '@/tools/search/vector.ts';
 import { createHostVector, setHostVectorBackend } from '@/plugins/sdk/vector.ts';
-import { allToolGroups } from '../../mcp/support/server.ts';
+import { allToolGroups } from '@tests/mcp/support/server.ts';
 
 let dir = '';
 const saved = { dir: process.env.ORACLE_DATA_DIR, http: process.env.ORACLE_HTTP_URL };
