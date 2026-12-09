@@ -55,7 +55,8 @@ export interface DocsPage { docs: TierDoc[]; total: number }
 export function tierDocs(sqlite: Database, key: string, opts: { limit: number; offset: number; q?: string; sort?: DocSort }): DocsPage {
   const { clause, params } = tenantSql('d');
   const isView = key === 'superseded';
-  const from = `oracle_documents d INDEXED BY ${isView ? 'idx_superseded' : 'idx_documents_tier'}`;
+  // tier tabs read the covering index (migration 0054): COUNT DISTINCT and GROUP BY source_file never touch the table
+  const from = `oracle_documents d INDEXED BY ${isView ? 'idx_superseded' : 'idx_documents_tier_source'}`;
   const scope = `${isView ? 'd.superseded_by IS NOT NULL' : 'd.tier = ?'} ${clause}`;
   const scopeParams = isView ? params : [key, ...params];
   const q = opts.q?.trim() ?? '';

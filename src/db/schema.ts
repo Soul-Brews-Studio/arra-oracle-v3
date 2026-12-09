@@ -47,6 +47,8 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   // Live documents per source and per space read this index alone (migration 0047, src/db/document-inventory.ts).
   index('idx_documents_live_tenant_origin_type').on(table.supersededBy, table.tenantId, table.origin, table.type),
   index('idx_documents_tier').on(table.tier),
+  // The tier list (src/tiers/queries.ts tierDocs) groups and sorts files from this index alone (migration 0054).
+  index('idx_documents_tier_source').on(table.tier, table.sourceFile, table.createdAt, table.id),
 ]);
 export const oracleFts = sqliteTable('oracle_fts', { id: text('id'), content: text('content'), concepts: text('concepts') });
 /** Original text of FTS rows whose Thai was word-segmented for indexing (src/search/fts-write.ts). */

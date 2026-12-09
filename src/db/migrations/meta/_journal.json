@@ -379,6 +379,13 @@
       "when": 1796907600000,
       "tag": "0053_indexing_jobs_claim_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1796994000000,
+      "tag": "0054_documents_tier_source_index",
+      "breakpoints": true
     }
   ]
 }
