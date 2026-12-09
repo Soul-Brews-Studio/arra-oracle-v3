@@ -54,7 +54,7 @@ export function RuntimeStrip() {
       {error && !snap ? (
         <span className="min-w-0 flex-1 text-sm text-text-muted">Runtime metrics unavailable: {error}</span>
       ) : (
-        <div className="flex min-w-0 flex-1 flex-wrap gap-x-7 gap-y-3">
+        <div className="flex min-w-0 basis-full flex-wrap gap-x-7 gap-y-3 md:flex-1 md:basis-auto">
           {stat(snap ? snap.requestCount.toLocaleString() : '…', perMin === null ? 'requests' : `requests · ${perMin}/min`, 'w-[104px]')}
           {stat(snap?.lastResponseMs !== undefined ? `${snap.lastResponseMs} ms` : '…', 'last response', 'w-[104px]')}
           {stat(snap ? String(snap.activeConnections) : '…', 'in flight', 'w-[88px]')}
@@ -62,12 +62,12 @@ export function RuntimeStrip() {
           {stat(snap ? formatBytes(snap.memoryUsage.rss) : '…', 'memory (rss)', 'w-[104px]')}
         </div>
       )}
-      <div className="flex w-[240px] shrink-0 flex-col gap-1.5">
+      <div className="flex basis-full flex-col gap-1.5 md:w-[240px] md:shrink-0 md:basis-auto">
         <div className="flex justify-between text-xs">
           <span className="text-text-muted">requests / min · 5 min</span>
           <Link to="/tools/metrics" className="text-accent hover:underline">Metrics →</Link>
         </div>
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Requests per minute, last five minutes" className="overflow-visible">
+        <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Requests per minute, last five minutes" className="overflow-visible">
           {spark ? (
             <>
               <path d={spark.area} fill="rgba(100,181,246,0.12)" />
