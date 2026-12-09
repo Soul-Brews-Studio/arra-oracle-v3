@@ -65,10 +65,32 @@ export interface TiersClient {
   resolve(dryRun: boolean): Promise<ResolveResult>;
 }
 
+/** A read that hangs (the server restarting) gives up after this long, so the page can show an error and a retry. */
+export const READ_TIMEOUT_MS = 20_000;
+
+/** Thrown when a read does not answer in time; the page shows it with a retry button. */
+export class TierTimeoutError extends Error {
+  readonly path: string;
+  readonly seconds: number;
+  constructor(path: string, seconds: number) {
+    super(`/api${path} did not answer in ${seconds} s`);
+    this.path = path;
+    this.seconds = seconds;
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (init?.body) headers['Content-Type'] = 'application/json';
-  return readApiJson<T>(await fetch(`${API_BASE}${path}`, { ...init, headers }), `/api${path}`);
+  // Only reads time out: a write that is slow may still land, and must not be reported as failed.
+  const read = !init?.method || init.method === 'GET';
+  try {
+    const signal = read ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined;
+    return readApiJson<T>(await fetch(`${API_BASE}${path}`, { ...init, headers, ...(signal ? { signal } : {}) }), `/api${path}`);
+  } catch (cause) {
+    if (read && cause instanceof DOMException && cause.name === 'TimeoutError') throw new TierTimeoutError(path, READ_TIMEOUT_MS / 1000);
+    throw cause;
+  }
 }
 
 export function docsPath(key: string, query: TierDocsQuery = {}): string {

@@ -252,6 +252,8 @@
   "tiers.empty": "No notes on {tier} yet",
   "tiers.hereNow": "here now",
   "tiers.more": "Show more ({shown} of {total})",
+  "tiers.retry": "Try again",
+  "tiers.timeout": "The server did not answer in {seconds} s.",
   "tiers.moveTo": "Move to tier",
   "tiers.movedFile": "Moved \"{title}\" to {tier}: tier written into the file.",
   "tiers.movedOverride": "Moved \"{title}\" to {tier}: kept in the tier overrides, the file is outside this vault and was not edited.",

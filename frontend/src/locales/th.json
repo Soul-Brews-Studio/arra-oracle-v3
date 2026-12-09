@@ -247,6 +247,8 @@
   "tiers.empty": "ยังไม่มีโน้ตใน {tier}",
   "tiers.hereNow": "อยู่ที่นี่",
   "tiers.more": "ดูเพิ่ม ({shown} จาก {total})",
+  "tiers.retry": "ลองใหม่",
+  "tiers.timeout": "เซิร์ฟเวอร์ไม่ตอบภายใน {seconds} วินาที",
   "tiers.moveTo": "ย้ายไปชั้น",
   "tiers.movedFile": "ย้าย \"{title}\" ไป {tier} แล้ว: เขียน tier ลงในไฟล์แล้ว",
   "tiers.movedOverride": "ย้าย \"{title}\" ไป {tier} แล้ว: จดไว้ใน tier overrides เพราะไฟล์อยู่นอก vault นี้ จึงไม่ได้แก้ไฟล์",

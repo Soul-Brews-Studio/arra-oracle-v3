@@ -27,7 +27,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
   // /learn redirects to ?tier=learning&new=1: the panel opens at once, and the flag is dropped so a reload does not reopen it.
   const [panel, setPanel] = useState<{ editId: string | null } | null>(plain && params.get('new') === '1' ? { editId: null } : null);
   const activeSort = effectiveSort(sort, q !== '');
-  const { docs, setDocs, total, setTotal, loading, more, error, setError, loadMore, reload } = useTierDocs(client, view, q, activeSort);
+  const { docs, setDocs, total, setTotal, loading, more, error, setError, loadMore, reload, retry } = useTierDocs(client, view, q, activeSort);
 
   useEffect(() => {
     if (!params.has('new')) return;
@@ -87,7 +87,12 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
         )}
       </TierHeader>
       <p aria-live="polite" className={note ? 'mb-4 rounded-lg border border-border bg-bg-card px-4 py-2.5 font-mono text-xs text-text-secondary' : 'sr-only'}>{note}</p>
-      {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+      {error && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+          <span>{error}</span>
+          <button type="button" onClick={retry} className={`${UI.btn} cursor-pointer`}>{t('tiers.retry')}</button>
+        </div>
+      )}
       {loading ? <SkeletonCards />
         : emptyList ? <EmptyTier title={title} tierKey={view} searching={q !== ''} onNew={plain ? () => setPanel({ editId: null }) : undefined} />
         : (
