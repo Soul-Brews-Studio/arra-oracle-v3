@@ -330,5 +330,8 @@
   "tiers.deleteTitle": "Delete this note?",
   "tiers.deleteBody": "It moves to Archive and can be restored.",
   "tiers.editor.humanMove": "Let people move notes between tiers",
-  "tiers.editor.humanMoveHint": "Off: cards show Edit and Delete only, and agents do the moving. Restore on the Archive tab always works."
+  "tiers.editor.humanMoveHint": "Off: cards show Edit and Delete only, and agents do the moving. Restore on the Archive tab always works.",
+
+  "tiers.shareLabel": "Share of {total} notes by tier",
+  "tiers.shareTotal": "{total} notes"
 }

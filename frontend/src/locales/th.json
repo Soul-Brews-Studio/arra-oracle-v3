@@ -324,5 +324,8 @@
   "tiers.deleteTitle": "ลบโน้ตนี้ไหม?",
   "tiers.deleteBody": "โน้ตจะย้ายไป Archive และกู้คืนได้",
   "tiers.editor.humanMove": "ให้คนย้ายโน้ตระหว่างชั้นได้",
-  "tiers.editor.humanMoveHint": "ปิดอยู่: การ์ดมีแค่แก้ไขกับลบ เอเจนต์เป็นคนย้าย ส่วนคืนค่าในแท็บ Archive ใช้ได้เสมอ"
+  "tiers.editor.humanMoveHint": "ปิดอยู่: การ์ดมีแค่แก้ไขกับลบ เอเจนต์เป็นคนย้าย ส่วนคืนค่าในแท็บ Archive ใช้ได้เสมอ",
+
+  "tiers.shareLabel": "สัดส่วนของ {total} โน้ต แยกตาม tier",
+  "tiers.shareTotal": "{total} โน้ต"
 }
