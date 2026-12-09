@@ -106,6 +106,7 @@ export function combineResults(
       existing.source = 'hybrid';
       existing.distance = result.distance;
       existing.model = result.model;
+      if (result.models) { existing.models = result.models; existing.ranks = result.ranks; }
       continue;
     }
     resultMap.set(result.id, {
@@ -117,6 +118,7 @@ export function combineResults(
       vectorScore: result.score,
       distance: result.distance,
       model: result.model,
+      ...(result.models ? { models: result.models, ranks: result.ranks } : {}),
       source: 'vector',
     });
   }

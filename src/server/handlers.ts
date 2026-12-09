@@ -15,7 +15,8 @@ import { REPO_ROOT, VECTOR_URL } from '../config.ts';
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 import { logSearch, logDocumentAccess, logLearning } from './logging.ts';
 import type { SearchResult, SearchResponse } from './types.ts';
-import { ensureVectorStoreConnected, EMBEDDING_MODELS, getVectorStoreConfigByModel } from '../vector/factory.ts';
+import { ensureVectorStoreConnected, EMBEDDING_MODELS, getEmbeddingModels, getVectorStoreConfigByModel } from '../vector/factory.ts';
+import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
 import { localVectorOperations } from './vector-operations.ts';
 import { detectProject } from './project-detect.ts';
 import { coerceConcepts } from '../tools/learn.ts';
@@ -108,14 +109,16 @@ async function handleSearchUntraced(
   let vectorIndexMissingReason: string | undefined;
   let vectorSectionDisabled = false;
   if (mode !== 'fts' && !vectorProxy) {
-    const modelsToCheck = model === 'multi' ? ['bge-m3', 'nomic'] : [model];
-    for (const modelKey of modelsToCheck) {
+    // multi asks every enabled collection (#3176): FTS-only only when none of them can answer; one that cannot is skipped by the search.
+    const modelsToCheck = model === 'multi' ? selectVectorSearchModelKeys('multi', getEmbeddingModels()) : [model];
+    const reasons = modelsToCheck.map((modelKey) => {
       const cfg = getVectorStoreConfigByModel(modelKey);
-      vectorDisabledReason = localNativeVectorDisabledReason(cfg.type);
-      if (vectorDisabledReason) break;
-      vectorIndexMissingReason = localVectorIndexMissingReason(cfg);
-      if (vectorIndexMissingReason) break;
-    }
+      const disabled = localNativeVectorDisabledReason(cfg.type);
+      return { disabled, missing: disabled ? undefined : localVectorIndexMissingReason(cfg) };
+    });
+    const blocked = model === 'multi' && !reasons.every((r) => r.disabled || r.missing) ? undefined : reasons.find((r) => r.disabled || r.missing);
+    vectorDisabledReason = blocked?.disabled;
+    vectorIndexMissingReason = blocked?.missing;
     if (vectorDisabledReason) {
       effectiveMode = 'fts';
       warning = `${vectorDisabledReason}; falling back to FTS5-only results`;
@@ -192,6 +195,7 @@ async function handleSearchUntraced(
   // Vector search (skip if fts-only mode)
   let vectorResults: SearchResult[] = [];
   let remoteVectorTotal: number | undefined;
+  let multiModels: Awaited<ReturnType<typeof localVectorOperations.search>>['models']; // model=multi: what each collection did
   // Tracks whether the vector leg succeeded. Stays `true` when mode === 'fts'
   // (vector wasn't asked for), flips to `false` if the proxy is enabled and
   // the remote call failed — clients use this to render a "vector down" hint
@@ -229,6 +233,7 @@ async function handleSearchUntraced(
         model,
       });
       vectorResults = vector.results;
+      multiModels = vector.models;
       if (vectorResults.length > 0) {
         console.log(`[Vector] ${vectorResults.length} results, top scores: ${vectorResults.slice(0, 3).map(r => r.score?.toFixed(3))}`);
       }
@@ -271,7 +276,7 @@ async function handleSearchUntraced(
     offset,
     limit,
     mode: requestedMode,
-    ...(model === 'multi' ? { model: 'multi' } : model && EMBEDDING_MODELS[model] ? { model } : {}),
+    ...(model === 'multi' ? { model: 'multi', ...(multiModels ? { models: multiModels } : {}) } : model && EMBEDDING_MODELS[model] ? { model } : {}),
     ...(requestedMode !== 'fts' ? { vectorAvailable } : {}),
     ...(warning && { warning })
   };
@@ -317,6 +322,7 @@ function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): Sear
         source: 'hybrid' as const,
         distance: r.distance,
         model: r.model,
+        ...(r.models ? { models: r.models, ranks: r.ranks } : {}),
       });
     } else {
       seen.set(r.id, {

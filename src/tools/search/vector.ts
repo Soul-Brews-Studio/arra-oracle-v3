@@ -1,7 +1,9 @@
-import { ensureVectorStoreConnected } from '@/vector/factory.ts';
+import { ensureVectorStoreConnected, getEmbeddingModels } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
+import { searchEveryModel, type ModelOutcome } from '@/vector/multi-search.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
 import type { VectorResult } from './types.ts';
@@ -23,7 +25,24 @@ function allowedVectorIds(ctx: ToolContext, ids: string[], tenantId: string | un
   return new Set(rows.map((row) => row.id));
 }
 
-/** Vector search using the configured vector store, post-filtered by tenant. */
+/**
+ * `model: "multi"`: every enabled collection (primary first), a down or empty one skipped, the rest fused by
+ * reciprocal rank like `GET /api/search?model=multi` (#3176). `outcomes` receives what each collection did.
+ */
+async function multiVectorSearch(
+  ctx: ToolContext, query: string, type: string, limit: number, project: string | null, outcomes: ModelOutcome[],
+): Promise<VectorResult[]> {
+  const keys = selectVectorSearchModelKeys('multi', getEmbeddingModels()).filter((key): key is string => key !== undefined);
+  const { results, models, failures } = await searchEveryModel(keys, {
+    searchOne: (key) => singleVectorSearch(ctx, query, type, limit, key, project, true),
+    rows: async (key) => (await (await ensureVectorStoreConnected(key)).getStats()).count,
+  });
+  outcomes.push(...models);
+  if (results.length === 0 && failures.length > 0 && failures.length === keys.length) console.error('[Vector ERROR] every collection failed:', failures[0]);
+  return results.slice(0, limit);
+}
+
+/** Vector search using the configured vector store, post-filtered by tenant. `model: "multi"` fuses every collection. */
 export async function vectorSearch(
   ctx: ToolContext,
   query: string,
@@ -31,6 +50,20 @@ export async function vectorSearch(
   limit: number,
   model?: string,
   project: string | null = null,
+  outcomes: ModelOutcome[] = [],
+): Promise<VectorResult[]> {
+  if (model === 'multi') return multiVectorSearch(ctx, query, type, limit, project, outcomes);
+  return singleVectorSearch(ctx, query, type, limit, model, project);
+}
+
+async function singleVectorSearch(
+  ctx: ToolContext,
+  query: string,
+  type: string,
+  limit: number,
+  model?: string,
+  project: string | null = null,
+  rethrow = false,
 ): Promise<VectorResult[]> {
   try {
     const whereFilter = type !== 'all' ? { type } : undefined;
@@ -71,6 +104,7 @@ export async function vectorSearch(
   } catch (error) {
     const errorMsg = error instanceof Error ? error.stack || error.message : String(error);
     console.error('[Vector ERROR]', errorMsg);
+    if (rethrow) throw error; // multi: the caller skips this collection and says why
     return [];
   }
 }
