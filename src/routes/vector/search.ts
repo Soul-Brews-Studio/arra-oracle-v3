@@ -6,6 +6,7 @@ import type { SearchResult } from '@/server/types.ts';
 import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
 import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { asOfResponse } from '../search/asof.ts';
@@ -24,7 +25,7 @@ interface VectorSearchDeps {
 }
 type SearchHit = SearchResult & { metadata: Record<string, unknown> };
 
-const DEFAULT_COLLECTION = 'bge-m3', MAX_LIMIT = 100, MAX_FETCH = 1_000;
+const MAX_LIMIT = 100, MAX_FETCH = 1_000;
 const dateKeys = ['created_at', 'createdAt', 'updated_at', 'updatedAt', 'indexed_at', 'indexedAt', 'date'];
 const sortFields = new Set<SortField>(['score', 'distance', 'date', 'id', 'type', 'source_file']);
 const stringQuery = t.Optional(t.String());
@@ -141,7 +142,7 @@ function sortHits(hits: SearchHit[], field: SortField, order: SortOrder): Search
   });
 }
 function resolveCollection(collection: string | undefined, getModels: () => Record<string, unknown>): string | null {
-  const name = (collection || DEFAULT_COLLECTION).trim(), models = getModels();
+  const models = getModels(), name = (collection || primaryModelKey(models)).trim();
   if (name in models) return name;
   const found = Object.values(models).find((m) => typeof m === 'object' && m && 'collection' in m && (m as { collection: string }).collection === name);
   return found ? name : null;

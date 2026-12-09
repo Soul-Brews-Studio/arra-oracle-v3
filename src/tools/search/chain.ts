@@ -2,6 +2,7 @@ import type { VectorQueryResult } from '@/vector/types.ts';
 import { linkTraces } from '@/trace/links.ts';
 import { createTrace } from '@/trace/store.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { FoundFile } from '@/trace/types.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
@@ -82,7 +83,7 @@ function mapQueryById(result: VectorQueryResult, model: string | undefined): Vec
       concepts: parseConceptsFromMetadata(metadata?.concepts),
       score: cosineDistanceToSimilarity(distance),
       distance,
-      model: model || 'bge-m3',
+      model: model || primaryModelKey(),
       source: 'vector',
     });
   }

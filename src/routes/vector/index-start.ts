@@ -1,6 +1,7 @@
 /** POST /api/vector/index/start: trigger a vector reindex for one or all models. */
 import { t } from 'elysia';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import { route } from '../route.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { indexer, runIndexJob, type StartBody } from './indexer-job.ts';
@@ -21,8 +22,8 @@ export default route('POST /api/vector/index/start', (app, path) => app.post(pat
   const models = getEmbeddingModels();
   const modelKeys = input.model === 'all'
     ? Object.keys(models)
-    : [input.model && models[input.model] ? input.model : 'bge-m3'];
-  const firstKey = modelKeys[0] ?? 'bge-m3';
+    : [input.model && models[input.model] ? input.model : primaryModelKey(models)];
+  const firstKey = modelKeys[0] ?? primaryModelKey(models);
   const firstStoreConfig = getVectorStoreConfigByModel(firstKey);
   const batchSize = input.batchSize ?? 50;
   const jobId = `vidx-${Date.now()}`;

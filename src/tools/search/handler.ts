@@ -18,6 +18,7 @@ import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
+import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
@@ -30,8 +31,9 @@ async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').log
 
 export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): Promise<ToolResponse> {
   const startTime = Date.now();
-  const { query, type = 'all', limit = 5, offset = 0, mode = 'hybrid', project, cwd, model } = input;
+  const { query, type = 'all', limit = 5, offset = 0, mode = 'hybrid', project, cwd } = input;
   if (!query || query.trim().length === 0) throw new Error('Query cannot be empty');
+  const model = checkSearchModel(input.model);
   const retrieval = parseSearchRetrievalMode(input.retrieval);
   if (!retrieval.ok) throw new Error(retrieval.error);
   const asOf = parseAsOf(input.asOf);

@@ -8,7 +8,8 @@ import { ProxyVectorAdapter } from './adapters/proxy.ts';
 import { requireVectorProxyContract } from './proxy-contract.ts';
 import { observeEmbeddingProvider, resolveEmbeddingModel } from './embedder-config.ts';
 import { embeddingChoiceFromPreset, embeddingSelection, resolveEmbedder, type EmbeddingChoice } from './embedder-resolver.ts';
-import { configPath, loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
+import { type loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
+import { loadActiveVectorConfig, primaryModelKey } from './primary-model.ts';
 import { tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
@@ -78,10 +79,6 @@ function guardVectorStore<T extends VectorStoreAdapter>(
     storagePath,
   });
 }
-function loadActiveVectorConfig(): ReturnType<typeof loadVectorConfig> {
-  const dataDir = process.env.ORACLE_DATA_DIR;
-  return loadVectorConfig(dataDir ? configPath(dataDir) : configPath());
-}
 export function getEmbeddingModels(
   cfg: ReturnType<typeof loadVectorConfig> = loadActiveVectorConfig(),
 ): Record<string, EmbeddingModelConfig> {
@@ -117,7 +114,7 @@ export const EMBEDDING_MODELS = new Proxy({} as Record<string, EmbeddingModelCon
 const modelStoreCache = new Map<string, VectorStoreAdapter>();
 const connectPromises = new Map<string, Promise<void>>();
 function resolveModelKey(model: string | undefined, models: Record<string, EmbeddingModelConfig>): string {
-  const key = model && models[model] ? model : (models['bge-m3'] ? 'bge-m3' : Object.keys(models)[0]);
+  const key = model && models[model] ? model : Object.keys(models).length ? primaryModelKey(models) : undefined;
   if (!key) throw new Error('No embedding models configured');
   return key;
 }

@@ -3,6 +3,7 @@ import { currentTenantId } from '@/middleware/tenant.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
 
@@ -34,7 +35,7 @@ function limitOf(value: string | undefined): number {
 function resolvePreset(name: string | undefined, models: Record<string, EmbeddingModelConfig>): EmbeddingModelConfig | undefined {
   if (name && models[name]) return models[name];
   if (name) return Object.values(models).find((preset) => preset.collection === name);
-  return models['bge-m3'] ?? Object.values(models)[0];
+  return models[primaryModelKey(models)];
 }
 
 function metadataAt(result: VectorQueryResult, index: number): Record<string, unknown> {

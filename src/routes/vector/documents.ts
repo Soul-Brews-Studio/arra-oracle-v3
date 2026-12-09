@@ -5,6 +5,7 @@
 import { t } from 'elysia';
 import { currentTenantId } from '@/middleware/tenant.ts';
 import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
 
@@ -19,7 +20,6 @@ interface VectorDocumentsDeps {
   getModels?: () => Record<string, unknown>;
 }
 
-const DEFAULT_COLLECTION = 'bge-m3';
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 500;
@@ -36,9 +36,10 @@ function parseOffset(value: string | undefined, fallback: number): number {
 }
 
 function resolveCollection(collection: string | undefined, getModels?: () => Record<string, unknown>): string | null {
-  const name = (collection || DEFAULT_COLLECTION).trim() || DEFAULT_COLLECTION;
-  if (!getModels) return name;
-  const models = getModels();
+  const models = getModels?.();
+  const fallback = primaryModelKey(models);
+  const name = (collection || fallback).trim() || fallback;
+  if (!models) return name;
   if (name in models) return name;
   const byCollectionName = Object.values(models).find(
     (m) => typeof m === 'object' && m && 'collection' in m && (m as { collection: string }).collection === name,

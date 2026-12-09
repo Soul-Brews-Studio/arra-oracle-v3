@@ -49,8 +49,7 @@ export const searchToolDef = {
       },
       model: {
         type: 'string',
-        enum: ['nomic', 'qwen3', 'bge-m3'],
-        description: 'Embedding model: bge-m3 (default, multilingual Thai↔EN, 1024-dim), nomic (fast, 768-dim), or qwen3 (cross-language, 4096-dim)',
+        description: 'Vector collection key from vector-server.json (see oracle_vector_config), or "multi" for all of them. Default: the primary collection. An unknown key is refused with the list of known ones.',
       },
       asOf: {
         type: 'string',
