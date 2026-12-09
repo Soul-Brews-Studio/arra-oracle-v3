@@ -163,6 +163,8 @@
   "sidebar.close": "ปิดเมนู",
   "sidebar.collapse": "ย่อเหลือไอคอน",
   "sidebar.expand": "ขยายเมนู",
+  "sidebar.groupMain": "หลัก",
+  "sidebar.groupSystem": "ระบบ",
   "sidebar.label": "เมนูหลัก",
   "sidebar.openMenu": "เปิดเมนู",
   "settings.language.auto": "อัตโนมัติ ({language})",
