@@ -47,6 +47,44 @@
   --warning: #fbbf24;
 }
 
+/* Light theme (2026-12-09, theme.ts): the same token names, daisyUI-light values. Text colours are darker than daisyUI's
+   fills so they pass AA on white (computed): text #18181b 17.7, secondary #52525b 7.7, muted #71717a 4.8, accent #422ad5 8.3,
+   success #047857 5.5, warning #b45309 5.0. Fills that only carry colour (badges, dots) may stay bright. */
+html[data-theme="arra-light"] {
+  color-scheme: light;
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f8f8f8;
+  --color-bg-card: #ffffff;
+  --color-border: rgba(24, 24, 27, 0.1);
+  --color-border-subtle: rgba(24, 24, 27, 0.05);
+  --color-border-hover: rgba(24, 24, 27, 0.18);
+  --color-accent: #422ad5;
+  --color-accent-hover: #3621b8;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-text-primary: #18181b;
+  --color-text-secondary: #52525b;
+  --color-text-muted: #71717a;
+  --color-type-learning: #2563eb;
+  --color-type-principle: #7c3aed;
+  --color-type-retro: #047857;
+  --color-type-trace: #0369a1;
+  --color-type-thread: #6d28d9;
+  --color-type-resonance: #be123c;
+  --color-type-handoff: #0e7490;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f8f8;
+  --bg-card: #ffffff;
+  --line: rgba(24, 24, 27, 0.1);
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent: #422ad5;
+  --accent-hover: #3621b8;
+  --success: #047857;
+  --warning: #b45309;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg-primary);
