@@ -83,6 +83,13 @@ html[data-theme="arra-light"] {
   --accent-hover: #3621b8;
   --success: #047857;
   --warning: #b45309;
+  /* Overview "Oracle wisdom" card (WisdomCard reads these, dark gradient is its fallback) */
+  --wisdom-frame: linear-gradient(145deg, #f5f3ff, #ede9fe);
+  --wisdom-inner: linear-gradient(180deg, #ffffff, #faf7ff);
+  --wisdom-ink: #18181b;
+  --wisdom-shadow: none;
+  --wisdom-tag: #6d28d9;
+  --wisdom-chip: #52525b;
 }
 
 body {
