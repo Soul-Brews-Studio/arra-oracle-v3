@@ -327,5 +327,7 @@
   "tiers.editor.humanMoveHint": "ปิดอยู่: การ์ดมีแค่แก้ไขกับลบ เอเจนต์เป็นคนย้าย ส่วนคืนค่าในแท็บ Archive ใช้ได้เสมอ",
 
   "theme.toLight": "เปลี่ยนเป็นโหมดสว่าง",
-  "theme.toDark": "เปลี่ยนเป็นโหมดมืด"
+  "theme.toDark": "เปลี่ยนเป็นโหมดมืด",
+  "tiers.shareLabel": "สัดส่วนของ {total} โน้ต แยกตาม tier",
+  "tiers.shareTotal": "{total} โน้ต"
 }

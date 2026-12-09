@@ -333,5 +333,7 @@
   "tiers.editor.humanMoveHint": "Off: cards show Edit and Delete only, and agents do the moving. Restore on the Archive tab always works.",
 
   "theme.toLight": "Switch to light mode",
-  "theme.toDark": "Switch to dark mode"
+  "theme.toDark": "Switch to dark mode",
+  "tiers.shareLabel": "Share of {total} notes by tier",
+  "tiers.shareTotal": "{total} notes"
 }
