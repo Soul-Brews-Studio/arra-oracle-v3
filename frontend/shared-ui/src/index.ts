@@ -87,3 +87,8 @@ export type { CacheEntry, CachePolicy, InvalidationEvent, CacheStore } from './c
 
 export { askHost } from './components/AppHeader/HostPicker';
 export { UI } from './ui-classes';
+
+// Light / dark (2026-12-09): html[data-theme] = arra | arra-light, saved as arra:theme
+export { ThemeToggle } from './components/ThemeToggle';
+export { useTheme, getTheme, setTheme, toggleTheme, resetTheme, THEME_KEY, DAISY_THEME } from './theme';
+export type { Theme } from './theme';
