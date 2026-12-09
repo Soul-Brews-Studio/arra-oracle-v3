@@ -1,4 +1,5 @@
 import { ensureVectorStoreConnected } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { ToolContext } from '../types.ts';
@@ -43,7 +44,7 @@ export async function vectorSearch(
 
     const tenantId = currentTenantId();
     const allowedIds = tenantId || project ? allowedVectorIds(ctx, results.ids, tenantId, project) : null;
-    const resolvedModelName = model || 'bge-m3';
+    const resolvedModelName = model || primaryModelKey();
     const mappedResults: VectorResult[] = [];
 
     for (let i = 0; i < results.ids.length; i++) {

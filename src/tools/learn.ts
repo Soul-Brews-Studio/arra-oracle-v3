@@ -9,6 +9,7 @@ import fs from 'fs';
 import { oracleDocuments } from '../db/schema.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factory.ts';
+import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
@@ -281,7 +282,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     }
   } else {
     try {
-      const model = process.env.ORACLE_EMBEDDING_MODEL || 'bge-m3';
+      const model = process.env.ORACLE_EMBEDDING_MODEL || primaryModelKey(getEmbeddingModels());
       // Awaited: getVectorStoreByModel returns before its fire-and-forget connect()
       // resolves, so addDocuments could throw on a null db and silently degrade (#2931).
       const vectorStore = await ensureVectorStoreConnected(model);

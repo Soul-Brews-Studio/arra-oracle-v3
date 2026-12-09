@@ -6,6 +6,7 @@ import {
   type EmbeddingModelConfig,
 } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import type { ToolContext } from '../types.ts';
 import type { CombinedSearchResult } from './types.ts';
@@ -97,7 +98,7 @@ function resolvePreset(
 ): EmbeddingModelConfig | undefined {
   if (model && models[model]) return models[model];
   if (model) return Object.values(models).find((preset) => preset.collection === model);
-  return models['bge-m3'] ?? Object.values(models)[0];
+  return models[primaryModelKey(models)];
 }
 
 function hitsFromQuery(result: VectorQueryResult): EntityLinkHit[] {

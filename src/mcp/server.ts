@@ -15,6 +15,7 @@ import { defaultMcpToolOrder, mcpToolByName, mcpTools, toMcpToolDefinition, type
 import type { UnifiedRuntime } from '../plugins/unified-loader.ts';
 import type { EmbeddedDeps, OracleMCPServerOptions } from './server-options.ts';
 import { probeVectorStore } from './vector-health.ts';
+import { primaryModelKey } from '../vector/primary-model.ts';
 import { formatEmbedderDegradedWarning, probeConfiguredEmbedder, readEmbedderRuntimeStatus, setEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '../vector/embedder-config.ts';
 import { resolveInboundToolName, retiredAliasNotice } from './aliases.ts';
 import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
@@ -111,7 +112,7 @@ export class OracleMCPServer {
     if (this.sqlite && this.db && this.vectorStore) return;
     const { createVectorStoreForModel, getEmbeddingModels, createDatabase, probeEmbedder = probeConfiguredEmbedder } = await this.loadEmbeddedDeps();
     const models = getEmbeddingModels();
-    const preset = models['bge-m3'] ?? Object.values(models)[0];
+    const preset = models[primaryModelKey(models)];
     const embedderStatus = await probeEmbedder(preset);
     this.applyEmbedderStatus(embedderStatus);
     try { this.vectorStore = createVectorStoreForModel(preset); } catch (error) {
@@ -119,8 +120,7 @@ export class OracleMCPServer {
       this.vectorStore = createFtsOnlyVectorStore(embedderStatus.reason ?? 'embedder unavailable');
     }
     const { sqlite, db } = createDatabase(DB_PATH);
-    this.sqlite = sqlite;
-    this.db = db;
+    this.sqlite = sqlite; this.db = db;
     await this.verifyVectorHealth();
   }
 

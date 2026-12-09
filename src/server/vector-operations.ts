@@ -9,6 +9,7 @@ import {
 } from '../vector/factory.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '../vector/cpu-capabilities.ts';
 import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
+import { primaryModelKey } from '../vector/primary-model.ts';
 import { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { SearchResult } from './types.ts';
@@ -20,7 +21,7 @@ function modelKeys(model?: string): Array<string | undefined> {
 }
 
 async function searchOneModel(input: VectorSearchInput, model: string | undefined): Promise<SearchResult[]> {
-  const modelName = model || 'bge-m3';
+  const modelName = model || primaryModelKey(getEmbeddingModels());
   const client = await ensureVectorStoreConnected(model);
   const limit = input.limit ?? 10;
   const isMulti = input.model === 'multi';
@@ -108,7 +109,7 @@ export const localVectorOperations: VectorOperations = {
       }
     }));
 
-    const primary = engines.find(e => e.key === 'bge-m3') || engines[0];
+    const primary = engines.find(e => e.key === primaryModelKey(models)) || engines[0];
     return {
       vector: {
         enabled: primary?.enabled ?? false,

@@ -7,6 +7,7 @@
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
  */
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -38,13 +39,13 @@ async function backend(): Promise<HostVectorBackend> {
   };
 }
 
-/** Core's own rule (`resolveModelKey`), except a name that is not configured is an error here, not the default. */
+/** Core's own rule (`resolveModelKey`: the primary collection), except a name that is not configured is an error here, not the default. */
 function resolveKey(model: string | undefined, models: Record<string, Preset>): string {
   if (model !== undefined) {
     if (!models[model]) throw new Error(`host.vector: no embedding model "${model}" (configured: ${Object.keys(models).join(', ') || 'none'})`);
     return model;
   }
-  const key = models['bge-m3'] ? 'bge-m3' : Object.keys(models)[0];
+  const key = Object.keys(models).length ? primaryModelKey(models) : undefined;
   if (!key) throw new Error('host.vector: no embedding models configured');
   return key;
 }
