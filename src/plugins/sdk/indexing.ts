@@ -14,7 +14,7 @@
  */
 import { currentTenantId } from '@/middleware/tenant.ts';
 import { configuredVectorModels } from './vector.ts';
-import type { HostIndexed, HostIndexing, HostIndexingJob } from './types.ts';
+import type { HostIndexed, HostIndexing } from './types.ts';
 
 export const MAX_ENQUEUE_IDS = 1000;
 export const MAX_CLAIM = 100;
@@ -45,13 +45,7 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false): HostInd
       const ms = wholeMs(leaseMs, 'claim', 'the lease');
       if (ms !== undefined && (ms < 1 || ms > MAX_LEASE_MS)) throw new Error(`host.indexing.claim: the lease is 1 to ${MAX_LEASE_MS} ms, got ${ms}`);
       const { sqlite, jobs } = await core();
-      const claimed: HostIndexingJob[] = [];
-      for (let i = 0; i < limit; i++) { // one atomic claim per job, so another worker never gets the same row
-        const job = jobs.claimNextJob(sqlite, modelKey, Date.now(), ms);
-        if (!job) break;
-        claimed.push(job);
-      }
-      return claimed;
+      return jobs.claimJobs(sqlite, modelKey, limit, Date.now(), ms); // one atomic UPDATE for all `limit` rows, so another worker never gets the same one
     },
     complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); return jobs.markJobDone(sqlite, jobId, claimedAt); },
     fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },

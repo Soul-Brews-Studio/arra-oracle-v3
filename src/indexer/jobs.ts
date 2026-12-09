@@ -8,14 +8,14 @@
  * Plug-and-play invariants:
  *   - One row per (doc_id, model_key) — adding a model adds queue entries,
  *     never touches oracle_documents or other models' collections
- *   - claimNextJob() is atomic via UPDATE...RETURNING with WHERE status filter
+ *   - claimJobs() is atomic: one UPDATE...RETURNING over a SELECT...LIMIT n (see jobs-claim.ts)
  *   - markJobError() preserves the row (no destruction); attempts increments
  *
  * Design rationale: ψ/lab/indexer-cli/DESIGN.md in arra-mcp-installation-guide-oracle
  */
 
 import type Database from 'bun:sqlite';
-import { and, asc, count, eq, gte, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, lt } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { indexingJobs } from '../db/schema.ts';
@@ -86,90 +86,9 @@ export function enqueueIndexJob(conn: JobsDb, opts: EnqueueOptions): EnqueuedJob
   return out;
 }
 
-/** Lease length: a `claimed` job older than this is assumed orphaned (worker died). */
-export const LEASE_MS = 10 * 60_000;
-/** Retry delay after the Nth failed attempt = BACKOFF_BASE_MS * 2^(N-1), capped. */
-export const BACKOFF_BASE_MS = 30_000;
-export const BACKOFF_MAX_MS = 60 * 60_000;
-/** After this many attempts an `error` row is final (dead) and never re-claimed. */
-export const MAX_ATTEMPTS = 5;
-/** Error string written by the CLI cancel path (arra-indexer.ts); such rows are never retried. */
-const CANCELLED = 'cancelled by CLI';
-
-export interface ClaimedJob extends EnqueuedJob {
-  /** Lease token — pass back to markJobDone/markJobError so a stale worker can't overwrite. */
-  claimedAt: number;
-  attempts: number;
-}
-
-/**
- * Atomically claim the next runnable job for a worker. Runnable =
- *   - `pending`, or
- *   - `claimed` whose lease expired (worker crashed) and attempts < MAX, or
- *   - `error` whose backoff elapsed and attempts < MAX (not CLI-cancelled).
- * Uses UPDATE…RETURNING so SQLite gives us exactly one row even under
- * concurrent claimers (only one wins per row).
- * ponytail: no schema change — lease = claimed_at, backoff clock = finished_at.
- * Ceiling: an expired claim already at MAX stays `claimed`; add a dead-sweep if it shows up.
- *
- * `leaseMs` (default LEASE_MS) is how long a claim lasts before another worker may take the job over.
- * Returns null when nothing is runnable for that model.
- */
-export function claimNextJob(
-  conn: JobsDb,
-  modelKey: string,
-  now: number = Date.now(),
-  leaseMs: number = LEASE_MS,
-): ClaimedJob | null {
-  const db = asDrizzle(conn);
-  // Dead-sweep: a claim whose lease ran out on its last attempt can never be re-claimed; close it as an error
-  // so it shows up as dead instead of sitting in `claimed` forever (the ceiling #3097 named).
-  db.update(indexingJobs)
-    .set({ status: 'error', error: 'lease expired on the last attempt', finishedAt: now })
-    .where(and(eq(indexingJobs.modelKey, modelKey), eq(indexingJobs.status, 'claimed'),
-      lte(indexingJobs.claimedAt, now - leaseMs), gte(indexingJobs.attempts, MAX_ATTEMPTS)))
-    .run();
-  const runnable = or(
-    eq(indexingJobs.status, 'pending'),
-    and(
-      eq(indexingJobs.status, 'claimed'),
-      lte(indexingJobs.claimedAt, now - leaseMs),
-      lt(indexingJobs.attempts, MAX_ATTEMPTS),
-    ),
-    and(
-      eq(indexingJobs.status, 'error'),
-      gte(indexingJobs.attempts, 1),
-      lt(indexingJobs.attempts, MAX_ATTEMPTS),
-      ne(sql`coalesce(${indexingJobs.error}, '')`, CANCELLED),
-      sql`${indexingJobs.finishedAt} + min(${BACKOFF_BASE_MS} * (1 << (${indexingJobs.attempts} - 1)), ${BACKOFF_MAX_MS}) <= ${now}`,
-    ),
-  );
-  const next = db.select({ id: indexingJobs.id })
-    .from(indexingJobs)
-    .where(and(eq(indexingJobs.modelKey, modelKey), runnable))
-    .orderBy(asc(indexingJobs.createdAt))
-    .limit(1);
-
-  const row = db.update(indexingJobs)
-    .set({
-      status: 'claimed',
-      claimedAt: now,
-      attempts: sql`${indexingJobs.attempts} + 1`,
-    })
-    .where(inArray(indexingJobs.id, next))
-    .returning({
-      id: indexingJobs.id,
-      docId: indexingJobs.docId,
-      modelKey: indexingJobs.modelKey,
-      collection: indexingJobs.collection,
-      claimedAt: indexingJobs.claimedAt,
-      attempts: indexingJobs.attempts,
-    })
-    .get();
-
-  if (!row || row.claimedAt === null) return null;
-  return { ...row, claimedAt: row.claimedAt };
-}
+// Claiming (lease, backoff, dead-sweep, batch claim) lives in jobs-claim.ts; every caller keeps importing it from here.
+export { LEASE_MS, BACKOFF_BASE_MS, BACKOFF_MAX_MS, MAX_ATTEMPTS, claimJobs, claimNextJob } from './jobs-claim.ts';
+export type { ClaimedJob } from './jobs-claim.ts';
 
 /** Returns false when the lease was lost (another worker re-claimed) — the write is skipped. */
 export function markJobDone(conn: JobsDb, id: string, claimedAt?: number): boolean {
