@@ -4,6 +4,7 @@ import { getSettings, updateSettings, type Settings as SettingsType } from '../a
 import { useAuth } from '../contexts/AuthContext';
 import { PasskeysCard } from '../components/PasskeysCard';
 import { LanguageCard } from '../components/LanguageCard';
+import { ChromeLayoutCard } from '../components/ChromeLayoutCard';
 
 export function Settings() {
   const [settings, setSettings] = useState<SettingsType | null>(null);
@@ -17,11 +18,8 @@ export function Settings() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [authEnabled, setAuthEnabled] = useState(false);
   const [localBypass, setLocalBypass] = useState(true);
-
   const { checkAuth, isLocal } = useAuth();
-
   useEffect(() => { loadSettings(); }, []);
-
   async function loadSettings() {
     try {
       const data = await getSettings();
@@ -165,6 +163,7 @@ export function Settings() {
       )}
 
       <LanguageCard />
+      <ChromeLayoutCard />
       <PasskeysCard />
 
       <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">

@@ -158,6 +158,18 @@
   "scene.hideTabs": "Hide the page tabs",
   "scene.showTabs": "Show the page tabs",
 
+  "settings.chrome.header": "Header",
+  "settings.chrome.hint": "Header keeps the menu across the top. Sidebar moves the same menu to the left edge, folds to an icon rail, and is a drawer on phones. Kept in this browser.",
+  "settings.chrome.label": "Where the menu sits",
+  "settings.chrome.sidebar": "Sidebar",
+  "settings.chrome.title": "Menu layout",
+  "sidebar.close": "Close menu",
+  "sidebar.collapse": "Fold to icons",
+  "sidebar.expand": "Expand the menu",
+  "sidebar.groupMain": "Main",
+  "sidebar.groupSystem": "System",
+  "sidebar.label": "Main menu",
+  "sidebar.openMenu": "Open the menu",
   "settings.language.auto": "Automatic ({language})",
   "settings.language.hint": "Applies at once and is saved with the Studio settings, so other browsers of this arra open in it too.",
   "settings.language.label": "Studio language",
@@ -320,5 +332,10 @@
   "tiers.deleteTitle": "Delete this note?",
   "tiers.deleteBody": "It moves to Archive and can be restored.",
   "tiers.editor.humanMove": "Let people move notes between tiers",
-  "tiers.editor.humanMoveHint": "Off: cards show Edit and Delete only, and agents do the moving. Restore on the Archive tab always works."
+  "tiers.editor.humanMoveHint": "Off: cards show Edit and Delete only, and agents do the moving. Restore on the Archive tab always works.",
+
+  "theme.toLight": "Switch to light mode",
+  "theme.toDark": "Switch to dark mode",
+  "tiers.shareLabel": "Share of {total} notes by tier",
+  "tiers.shareTotal": "{total} notes"
 }

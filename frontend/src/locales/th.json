@@ -155,6 +155,18 @@
   "scene.hideTabs": "ซ่อนแท็บของหน้า",
   "scene.showTabs": "แสดงแท็บของหน้า",
 
+  "settings.chrome.header": "แถบบน",
+  "settings.chrome.hint": "แถบบนวางเมนูไว้ด้านบน แถบข้างย้ายเมนูเดิมไปไว้ซ้าย ย่อเหลือแต่ไอคอนได้ และเป็นลิ้นชักบนมือถือ จำไว้ในเบราว์เซอร์นี้",
+  "settings.chrome.label": "ตำแหน่งเมนู",
+  "settings.chrome.sidebar": "แถบข้าง",
+  "settings.chrome.title": "รูปแบบเมนู",
+  "sidebar.close": "ปิดเมนู",
+  "sidebar.collapse": "ย่อเหลือไอคอน",
+  "sidebar.expand": "ขยายเมนู",
+  "sidebar.groupMain": "หลัก",
+  "sidebar.groupSystem": "ระบบ",
+  "sidebar.label": "เมนูหลัก",
+  "sidebar.openMenu": "เปิดเมนู",
   "settings.language.auto": "อัตโนมัติ ({language})",
   "settings.language.hint": "มีผลทันที และบันทึกไว้กับการตั้งค่าของ Studio เบราว์เซอร์อื่นที่ใช้ arra นี้จึงเปิดเป็นภาษานี้ด้วย",
   "settings.language.label": "ภาษาของ Studio",
@@ -314,5 +326,10 @@
   "tiers.deleteTitle": "ลบโน้ตนี้ไหม?",
   "tiers.deleteBody": "โน้ตจะย้ายไป Archive และกู้คืนได้",
   "tiers.editor.humanMove": "ให้คนย้ายโน้ตระหว่างชั้นได้",
-  "tiers.editor.humanMoveHint": "ปิดอยู่: การ์ดมีแค่แก้ไขกับลบ เอเจนต์เป็นคนย้าย ส่วนคืนค่าในแท็บ Archive ใช้ได้เสมอ"
+  "tiers.editor.humanMoveHint": "ปิดอยู่: การ์ดมีแค่แก้ไขกับลบ เอเจนต์เป็นคนย้าย ส่วนคืนค่าในแท็บ Archive ใช้ได้เสมอ",
+
+  "theme.toLight": "เปลี่ยนเป็นโหมดสว่าง",
+  "theme.toDark": "เปลี่ยนเป็นโหมดมืด",
+  "tiers.shareLabel": "สัดส่วนของ {total} โน้ต แยกตาม tier",
+  "tiers.shareTotal": "{total} โน้ต"
 }

@@ -26,6 +26,12 @@ export type {
   MenuConfig,
 } from './components/AppHeader';
 
+// Chrome: the menu as a header (above) or a sidebar, chosen by AppShell; useChromeLayout reads and writes the choice
+export { AppSidebar, SidebarPanel, SidebarGroup, SidebarList, SidebarItem, useSidebarState, setSidebarMode, getSidebarState, sidebarReducer, isCollapsed, sectionsToNodes, activeNode, nodePaths } from './components/AppSidebar';
+export type { AppSidebarProps, SidebarState, SidebarAction, SidebarNode } from './components/AppSidebar';
+export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, CHROME_KEY } from './components/AppShell';
+export type { AppShellProps, ChromeLayout } from './components/AppShell';
+
 // Layout primitives
 export { SubNav } from './components/SubNav';
 export type { SubNavItem } from './components/SubNav';
@@ -56,6 +62,9 @@ export { BasePathProvider, useBase, withBase, AppLink, useNavTo } from './base-p
 export { LAYOUT, CHIP_COLORS } from './tokens';
 export type { PageWidth } from './tokens';
 
+// Zebra rows (daisyUI table-zebra): every even row takes the next surface tone, in either theme
+export { ZEBRA_ROW, ZEBRA_ROW_HOVER, ZEBRA_CARD_ROW } from './ui-classes';
+
 // Host resolution
 export {
   activeHost,
@@ -81,3 +90,8 @@ export type { CacheEntry, CachePolicy, InvalidationEvent, CacheStore } from './c
 
 export { askHost } from './components/AppHeader/HostPicker';
 export { UI } from './ui-classes';
+
+// Light / dark (2026-12-09): html[data-theme] = arra | arra-light, saved as arra:theme
+export { ThemeToggle } from './components/ThemeToggle';
+export { useTheme, getTheme, setTheme, toggleTheme, resetTheme, THEME_KEY, DAISY_THEME } from './theme';
+export type { Theme } from './theme';

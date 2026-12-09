@@ -25,7 +25,7 @@ export function SubNav({ items, enabled = true }: Props) {
     <div
       className="sticky top-[92px] z-40 backdrop-blur-xl"
       style={{
-        background: 'rgba(10, 10, 15, 0.55)',
+        background: 'color-mix(in oklab, var(--color-bg-primary, #0a0a0f) 55%, transparent)',
         borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
       }}
     >

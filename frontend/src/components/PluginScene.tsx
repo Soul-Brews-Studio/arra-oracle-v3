@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useT } from '@ui-oracle/shared-ui';
+import { setSidebarMode, useT } from '@ui-oracle/shared-ui';
 import { apiUrl } from '../api/oracle';
 import { createHost, setSubnav, type PluginHost, type SceneTitle } from '../plugins/host';
 import { SceneBar } from '../plugins/SceneBar';
@@ -158,6 +158,7 @@ export function PluginScene({ plugin, modules, options, bar }: Props) {
       renderer.dispose();
       controlsRef.current?.replaceChildren();   // the plugin's controls leave with it
       setSubnav('shown');                       // a scene that folded the tray gives it back
+      setSidebarMode('shown');                  // ... and the sidebar, if it folded that to the rail
       delete (window as unknown as { arraHost?: PluginHost }).arraHost;
     };
   }, [plugin, urls, optionsKey]);

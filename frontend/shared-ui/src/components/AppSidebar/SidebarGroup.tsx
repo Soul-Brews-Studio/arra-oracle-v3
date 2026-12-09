@@ -1,0 +1,84 @@
+import { useReducer, type CSSProperties } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Chevron, SectionIcon } from './icons';
+import { containsRow, nodePaths, type SidebarNode } from './nodes';
+import { SidebarItem } from './SidebarItem';
+import { sidebarReducer } from './sidebar-store';
+
+interface ListProps {
+  nodes: SidebarNode[];
+  activeRow: string | null;
+  depth: number;
+  onNavigate?: () => void;
+}
+
+/** Rows and nested groups. A nested group keeps its own open/closed state (one open at a time, like the top level). */
+export function SidebarList({ nodes, activeRow, depth, onNavigate }: ListProps) {
+  const [inner, dispatch] = useReducer(sidebarReducer, null, () => ({ collapsed: false, forced: null, open: nodes.find((n) => containsRow(n, activeRow))?.key ?? null }));
+  return (
+    <ul className="menu">
+      {nodes.map((node) => node.children?.length
+        ? (
+          <SidebarGroup
+            key={node.key}
+            node={node}
+            activeRow={activeRow}
+            depth={depth}
+            open={inner.open === node.key}
+            onToggle={() => dispatch({ type: 'toggle-group', key: node.key })}
+            onNavigate={onNavigate}
+          />
+        )
+        : <SidebarItem key={node.key} node={node} active={node.key === activeRow} depth={depth} onNavigate={onNavigate} />)}
+    </ul>
+  );
+}
+
+interface GroupProps {
+  node: SidebarNode;
+  activeRow: string | null;
+  depth: number;
+  open: boolean;
+  onToggle: () => void;
+  /** Top level only: the rail has no room for the submenu, so a click goes to the group's first page instead. */
+  railGo?: boolean;
+  /** Top level only: a drawn icon for the rail. */
+  sectionKey?: string;
+  onNavigate?: () => void;
+}
+
+const RAIL = '(min-width: 1024px)';
+
+/** A group head (button) and its submenu, which slides open; a second click on the open group closes it. */
+export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, sectionKey, onNavigate }: GroupProps) {
+  const go = useNavigate();
+  const here = containsRow(node, activeRow);
+  const click = () => {
+    const first = nodePaths([node])[0];
+    // collapsed to the rail on a wide screen: no submenu is visible, so the icon goes to the group's first page
+    if (railGo && first && typeof matchMedia === 'function' && matchMedia(RAIL).matches) { go(first); return; }
+    onToggle();
+  };
+  return (
+    <li className="sb-group" data-open={open || undefined} data-here={here || undefined}>
+      <button
+        type="button"
+        className="sb-head tooltip tooltip-right"
+        data-tip={node.label}
+        aria-expanded={open}
+        aria-controls={`sb-sub-${node.key}`}
+        onClick={click}
+        style={{ '--sb-depth': depth } as CSSProperties}
+      >
+        {sectionKey !== undefined && <span className="sb-icon"><SectionIcon sectionKey={sectionKey} label={node.label} /></span>}
+        <span className="sb-label">{node.label}</span>
+        <span className="sb-caret"><Chevron /></span>
+      </button>
+      <div id={`sb-sub-${node.key}`} className="sb-sub" data-open={open || undefined} inert={!open}>
+        <div className="sb-sub-inner">
+          <SidebarList nodes={node.children ?? []} activeRow={activeRow} depth={depth + 1} onNavigate={onNavigate} />
+        </div>
+      </div>
+    </li>
+  );
+}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useNavTo, EmptyState, PageHeader, UI } from '@ui-oracle/shared-ui';
+import { useNavTo, EmptyState, PageHeader, UI, ZEBRA_ROW } from '@ui-oracle/shared-ui';
 import { SidebarLayout, TOOLS_NAV } from '../components/SidebarLayout';
 import { getDocDisplayInfo } from '../utils/docDisplay';
 import { Spinner } from '../components/ui/Spinner';
@@ -817,10 +817,11 @@ export function Traces() {
                   <h2 className="text-sm font-semibold text-accent uppercase tracking-wide">{date}</h2>
                   <div className="flex flex-col gap-4">
                     {tree.map(({ root, children }) => (
-                      <div key={root.traceId} className="flex flex-col">
+                      // the list row is a trace with its children; on a zebra row the parent's fill steps aside for the row's tone
+                      <div key={root.traceId} className={`group flex flex-col rounded-xl ${ZEBRA_ROW}`}>
                         {/* Parent trace */}
                         <div
-                          className="bg-bg-card border border-border rounded-xl py-5 px-6 cursor-pointer transition-all duration-200 hover:border-accent hover:bg-[rgba(167,139,250,0.05)]"
+                          className="bg-bg-card group-even:bg-transparent border border-border rounded-xl py-5 px-6 cursor-pointer transition-all duration-200 hover:border-accent hover:bg-[rgba(167,139,250,0.05)]"
                           onClick={() => navigate(`/traces/${root.traceId}`)}
                         >
                           <div className="flex items-center justify-between gap-4 mb-3">

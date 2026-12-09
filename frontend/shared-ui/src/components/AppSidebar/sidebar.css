@@ -1,0 +1,100 @@
+/*
+ * Sidebar mode (Nat 2026-12-09). Every selector here is a unique `sb-*` class or a `[data-sb]` attribute: no bare
+ * utility (`.flex`, `.hidden`) is used for structure, so a plugin sheet that defines one cannot break the shell
+ * (docs/design/plugin-sdk.md, Styles). tests/frontend/... sidebar-no-bare-utility.test.ts keeps it that way.
+ * Layout comes from daisyUI's `drawer` (lg:drawer-open puts the sidebar beside the page; below lg it is the drawer);
+ * colours are Studio's own tokens. Imported once, from frontend/src/index.css.
+ */
+
+.sb-shell { --app-header-h: 0px; --sb-w: 17.5rem; --sb-rail: 4rem; }
+.sb-content { min-width: 0; }
+
+/* phone bar: the Menu button that opens the drawer; gone from lg up */
+.sb-phonebar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0.75rem;
+  height: 48px; padding: 0 0.75rem; background: color-mix(in oklab, var(--color-bg-primary, #0a0a0f) 85%, transparent); backdrop-filter: blur(12px);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-text-primary, #e0e0e0) 6%, transparent);
+}
+@media (max-width: 1023px) { .sb-shell { --app-header-h: 48px; } }
+@media (min-width: 1024px) { .sb-phonebar { display: none; } }
+
+/* from lg up the sidebar is beside the page (its height is the viewport, so nothing inside the drawer scrolls) */
+@media (min-width: 1024px) { .sb-side { overflow: visible; } }
+
+.sb-aside {
+  display: flex; flex-direction: column; height: 100dvh; width: min(var(--sb-w), 85vw);
+  background: var(--color-bg-card, #0f0f14); color: var(--color-text-secondary, #a8a8a8);
+  border-right: 1px solid color-mix(in oklab, var(--color-text-primary, #e0e0e0) 8%, transparent); font-size: 14px; line-height: 1.4;
+  transition: width 0.2s ease-out;
+}
+@media (min-width: 1024px) { .sb-aside[data-collapsed="true"] { width: var(--sb-rail); } }
+/* beside the page the build footer sits under both columns, and a full-screen scene is 100dvh minus that footer: so is the sidebar, and the page never scrolls */
+@media (min-width: 1024px) { .sb-aside { height: calc(100dvh - var(--app-footer-h, 0px)); } }
+
+.sb-top { display: flex; align-items: center; height: 56px; padding: 0 1rem; flex-shrink: 0; }
+.sb-brand { display: flex; align-items: center; gap: 0.625rem; min-width: 0; font-weight: 700; font-size: 16px; color: var(--color-accent, #64b5f6); white-space: nowrap; }
+.sb-mark { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; }
+.sb-space { padding: 0 1rem 0.75rem; flex-shrink: 0; }
+/* brand: name, and under it the real CalVer in small mono (Paper S1/D1) */
+.sb-brand-text { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+.sb-ver { font: 400 11px/14px ui-monospace, Menlo, monospace; color: var(--color-text-muted, #8c8c8c); }
+/* group titles: 12px / 600 at 70% ink (daisyUI's 40% is 2.51:1, fails AA) */
+.sb-title { list-style: none; padding: 0.75rem 0.75rem 0.25rem; font-size: 12px; font-weight: 600; color: color-mix(in oklab, var(--color-text-primary, #e0e0e0) 70%, transparent); }
+.sb-aside .menu .sb-title:first-child { padding-top: 0.25rem; }
+
+.sb-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.25rem 0.5rem; scrollbar-width: thin; }
+.sb-aside .menu { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; padding: 0; margin: 0; width: 100%; }
+.sb-aside .menu li { list-style: none; width: 100%; }
+
+/* group head and page row: one size; active = tint + accent text, never a stripe */
+/* daisyUI menu sizes (menu.css 5.8.3): row 6/12 padding, 14px, 8px icon gap, radius-field 4px = 32px rows */
+.sb-head, .sb-row {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2rem;
+  padding: 0.375rem 0.75rem; border: 1px solid transparent; border-radius: 0.25rem; background: transparent;
+  color: var(--color-text-secondary, #a8a8a8); font: inherit; text-align: start; cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.sb-head:hover, .sb-row:hover { background: color-mix(in oklab, var(--color-text-primary, #e0e0e0) 5%, transparent); color: var(--color-text-primary, #e0e0e0); }
+.sb-head:focus-visible, .sb-row:focus-visible, .sb-brand:focus-visible { outline: 2px solid var(--color-accent, #64b5f6); outline-offset: 2px; }
+.sb-row[data-active] { background: color-mix(in oklab, var(--color-accent, #64b5f6) 14%, transparent); color: var(--color-accent, #64b5f6); font-weight: 600; }
+.sb-group[data-here] > .sb-head { color: var(--color-text-primary, #e0e0e0); }
+.sb-group[data-here] > .sb-head .sb-icon { color: var(--color-accent, #64b5f6); }
+.sb-row, .sb-sub .sb-head { padding-inline-start: calc(2rem + var(--sb-depth, 1) * 0.5rem); min-height: 2rem; padding-block: 0.375rem; }
+.sb-icon { display: inline-flex; width: 1.25rem; height: 1.25rem; align-items: center; justify-content: center; flex-shrink: 0; }
+.sb-mono { font-weight: 700; font-size: 13px; }
+.sb-label { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-caret { display: inline-flex; flex-shrink: 0; transition: transform 0.2s; }
+.sb-group[data-open] > .sb-head > .sb-caret { transform: rotate(90deg); }
+
+/* the submenu slides open (grid row 0fr to 1fr); a closed one is inert, so Tab skips it */
+/* daisyUI's `menu` styles every direct child of an li (padding, column flow) and draws a guide line on nested lists: reset both */
+.sb-sub, .sb-aside .menu li > .sb-sub:hover { background: transparent; box-shadow: none; }
+.sb-sub { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; align-items: stretch; padding: 0; gap: 0; transition: grid-template-rows 0.2s ease-out; }
+.sb-aside .menu ul { margin: 0; padding: 0; }
+.sb-aside .menu ul::before { display: none; }
+.sb-sub[data-open] { grid-template-rows: 1fr; }
+.sb-sub-inner { min-height: 0; overflow: hidden; }
+.sb-sub-inner .menu { padding-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .sb-sub, .sb-caret, .sb-aside { transition: none; } }
+
+.sb-foot { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid color-mix(in oklab, var(--color-text-primary, #e0e0e0) 6%, transparent); font-size: 12px; color: var(--color-text-secondary, #a8a8a8); }
+/* the footer's parts (host picker, backend chip, extras) wrap inside the sidebar width: Disconnect ran 46px past the edge */
+.sb-foot > * { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.sb-fold { display: flex; justify-content: flex-end; padding: 0.5rem; flex-shrink: 0; }
+@media (max-width: 1023px) { .sb-fold { display: none; } }
+
+/* tooltips name a rail icon; on the expanded sidebar the label is already there */
+.sb-aside:not([data-collapsed="true"]) .tooltip::before, .sb-aside:not([data-collapsed="true"]) .tooltip::after { display: none; }
+@media (max-width: 1023px) { .sb-aside .tooltip::before, .sb-aside .tooltip::after { display: none; } }
+
+/* the icon rail (lg and up): icons only, tooltips on hover, pages open through the group's first page */
+@media (min-width: 1024px) {
+  .sb-aside[data-collapsed="true"] .sb-label,
+  .sb-aside[data-collapsed="true"] .sb-caret,
+  .sb-aside[data-collapsed="true"] .sb-sub,
+  .sb-aside[data-collapsed="true"] .sb-hide-rail { display: none; }
+  .sb-aside[data-collapsed="true"] .sb-top { justify-content: center; padding: 0; }
+  .sb-aside[data-collapsed="true"] .sb-nav { overflow: visible; padding: 0.25rem; }
+  .sb-aside[data-collapsed="true"] .sb-head { justify-content: center; padding-inline: 0; }
+  .sb-aside[data-collapsed="true"] .sb-fold { justify-content: center; }
+}

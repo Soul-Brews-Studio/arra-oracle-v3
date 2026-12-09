@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnected, PageSkeleton } from '@ui-oracle/shared-ui';
-import { Header } from './components/Header';
+import { StudioShell } from './components/StudioShell';
 
 import { Overview } from './pages/Overview';
 import { DocDetail } from './pages/DocDetail';
@@ -70,13 +70,13 @@ function CommandPaletteHotkey() {
   return <CommandPalette onClose={() => setShowCmdK(false)} />;
 }
 
-// Standalone-only header: hidden on /login (relative to the active base).
-function StandaloneHeader() {
+// Standalone chrome (the header, or the sidebar when the user chose it): none on /login (relative to the active base),
+// and none when the host app draws its own (apps/all passes header=false).
+function StandaloneChrome({ header, children }: { header: boolean; children: React.ReactNode }) {
   const location = useLocation();
   const base = useBase();
   const isLoginPage = location.pathname === withBase(base, '/login');
-  if (isLoginPage) return null;
-  return <Header />;
+  return <StudioShell bare={!header || isLoginPage}>{children}</StudioShell>;
 }
 
 /**
@@ -116,7 +116,7 @@ function GatedStudio({ header }: { header: boolean }) {
   return (
     <BackendGate>
       <AuthProvider>
-        {header && <StandaloneHeader />}
+        <StandaloneChrome header={header}>
         <CommandPaletteHotkey />
         <Routes>
           <Route path="login" element={<Login />} />
@@ -157,6 +157,7 @@ function GatedStudio({ header }: { header: boolean }) {
           {/* A page an installed plugin declares at a path of its own (plugin.json pages[].path), found in the catalog. */}
           <Route path="*" element={<RequireAuth><PluginPage /></RequireAuth>} />
         </Routes>
+        </StandaloneChrome>
       </AuthProvider>
     </BackendGate>
   );
