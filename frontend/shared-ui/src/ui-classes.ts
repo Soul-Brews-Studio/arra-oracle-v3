@@ -10,7 +10,8 @@ export const UI = {
   /** The one main action of a form or page. */
   btnPrimary: 'btn btn-sm btn-primary font-medium',
   /** Destructive. */
-  btnDanger: 'btn btn-sm border-red-400/30 bg-red-400/10 font-normal text-red-300 hover:border-red-400/60 hover:bg-red-400/20',
+  // text from --color-danger-ink (index.css): red-300 on dark as before, #b91c1c on light (red-300 on white was 1.9:1)
+  btnDanger: 'btn btn-sm border-red-400/30 bg-red-400/10 font-normal text-danger-ink hover:border-red-400/60 hover:bg-red-400/20',
   /** Text-only, for icon buttons and inline actions. */
   btnGhost: 'btn btn-sm btn-ghost font-normal text-text-secondary hover:text-text-primary',
   /** Compact (24 px), for buttons inside rows and cards. */
