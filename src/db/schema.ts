@@ -124,7 +124,15 @@ export const indexingJobs = sqliteTable('indexing_jobs', {
   claimedAt: integer('claimed_at'),
   finishedAt: integer('finished_at'),
   error: text('error'),
-});
+}, (table) => [
+  // Claiming reads one status at a time, oldest first (src/indexer/jobs-claim.ts). A status = 'x' term matches the
+  // partial index WHERE literally; a status IN (...) term makes SQLite seek twice and sort (#3181).
+  index('idx_indexing_jobs_pending').on(table.status, table.modelKey, table.createdAt).where(sql`status IN ('pending','claimed')`),
+  index('idx_indexing_jobs_doc').on(table.docId),
+  index('idx_indexing_jobs_next').on(table.modelKey, table.createdAt).where(sql`status = 'pending'`),
+  index('idx_indexing_jobs_claimed').on(table.modelKey, table.claimedAt).where(sql`status = 'claimed'`),
+  index('idx_indexing_jobs_error').on(table.modelKey, table.createdAt).where(sql`status = 'error'`),
+]);
 export const vectorIndexManifest = sqliteTable('vector_index_manifest', {
   id: text('id').primaryKey(), chunkId: text('chunk_id').notNull(),
   sourceFile: text('source_file').notNull(), modelKey: text('model_key').notNull(),
