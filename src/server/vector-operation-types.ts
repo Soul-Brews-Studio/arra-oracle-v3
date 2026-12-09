@@ -5,6 +5,8 @@ import type {
   VectorDocument,
   VectorStoreAdapter,
 } from '../vector/types.ts';
+import type { ModelOutcome } from '../vector/multi-search.ts';
+import type { CollectionStat } from './vector-stats.ts';
 import type { SearchResult } from './types.ts';
 
 export interface VectorSearchInput {
@@ -18,10 +20,13 @@ export interface VectorSearchInput {
 export interface VectorSearchOutput {
   results: SearchResult[];
   total?: number;
+  /** `model=multi`: what each collection did; `skipped` says why one gave nothing (#3176). */
+  models?: ModelOutcome[];
 }
 
 export interface VectorStatsOutput {
-  vector: { enabled: boolean; count: number; collection: string };
+  /** `count` and `collection` are the primary's; `collections` lists every configured one (#3177). */
+  vector: { enabled: boolean; count: number; collection: string; collections?: CollectionStat[] };
   vectors?: Array<{ key: string; model: string; collection: string; count: number; enabled: boolean }>;
 }
 

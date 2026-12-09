@@ -2,6 +2,7 @@ import type { EmbeddingProvider, EmbeddingProviderType, EmbedType } from './type
 import { NoneEmbeddings, RemoteHttpEmbeddings } from './embedding-backends.ts';
 import { EmbeddingFallbackChain } from './fallback-chain.ts';
 import { GeminiEmbeddings } from './providers/gemini.ts';
+import { KNOWN_DIMS } from './known-dims.ts';
 export { GeminiEmbeddings } from './providers/gemini.ts';
 export type FallbackEvent = { from: string; to?: string; error: string };
 export type EmbeddingProviderOptions = { url?: string; dimensions?: number; fallbackChain?: EmbeddingProviderType[]; fallback?: EmbeddingProviderType };
@@ -33,27 +34,6 @@ export class OllamaEmbeddings implements EmbeddingProvider {
     this.retryDelayMs = positiveInt(process.env.ORACLE_EMBED_RETRY_DELAY_MS, 150);
     this.batchSize = positiveInt(process.env.ORACLE_EMBED_BATCH_SIZE, 50);
     this.timeoutMs = positiveInt(process.env.ORACLE_EMBED_TIMEOUT_MS, 30_000);
-    const KNOWN_DIMS: Record<string, number> = {
-      'nomic-embed-text': 768,
-      'qwen3-embedding': 1024,
-      'qwen3-embedding:0.6b': 1024,
-      'qwen3-embedding:4b': 2560,
-      'qwen3-embedding:8b': 4096,
-      'bge-m3': 1024,
-      'mxbai-embed-large': 1024,
-      'all-minilm': 384,
-      'qllama/multilingual-e5-large-instruct': 1024,
-      'qllama/multilingual-e5-large-instruct:latest': 1024,
-      'multilingual-e5-large': 1024,
-      'multilingual-e5-large-instruct': 1024,
-      'snowflake-arctic-embed2': 1024,
-      'embeddinggemma': 768,
-      'embeddinggemma:ane-w8a16': 768,
-      'embeddinggemma2:ane-w16': 768,
-      'nemotron-embed:ane-w16': 2048,
-      'multilingual-e5-small:ane': 384,
-      'multilingual-e5-large-instruct:ane': 1024,
-    };
     this.dimensions = KNOWN_DIMS[this.model] || 768;
   }
   async embed(texts: string[], type?: EmbedType): Promise<number[][]> {

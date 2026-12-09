@@ -12,6 +12,7 @@ export interface SearchResult {
   score?: number;
   distance?: number;
   model?: string;
+  models?: string[]; ranks?: Record<string, number>; // model=multi: the collections that found it (best first) and its 1-based rank in each (#3176)
   pointerScore?: number;
   pointerMatches?: string[];
   entity_score?: number;

@@ -18,6 +18,7 @@ import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
+import type { ModelOutcome } from '@/vector/multi-search.ts';
 import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
@@ -84,9 +85,10 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   });
 
   let vecResults: Awaited<ReturnType<typeof vectorSearch>> = [];
+  const multiModels: ModelOutcome[] = []; // model=multi: what each collection did
   if (effectiveMode !== 'fts') {
     try {
-      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model, resolvedProject);
+      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model, resolvedProject, multiModels);
     } catch (error) {
       vectorSearchError = true;
       vectorAvailable = false;
@@ -150,6 +152,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     total: totalMatches,
     ftsMatches: ftsRawResults.length,
     vectorMatches: vecResults.length,
+    ...(model === 'multi' ? { model, models: multiModels } : {}),
     sources: { fts: ftsCount, vector: vectorCount, hybrid: hybridCount },
     searchTime,
     pointerIndex: {

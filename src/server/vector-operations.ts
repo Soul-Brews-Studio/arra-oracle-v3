@@ -8,6 +8,7 @@ import {
   getVectorStoreConfigByModel,
 } from '../vector/factory.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '../vector/cpu-capabilities.ts';
+import { searchEveryModel } from '../vector/multi-search.ts';
 import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
 import { primaryModelKey } from '../vector/primary-model.ts';
 import { cosineDistanceToSimilarity } from '../vector/scoring.ts';
@@ -15,6 +16,7 @@ import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { SearchResult } from './types.ts';
 import type { VectorIndexModelInfo, VectorOperations, VectorSearchInput } from './vector-operation-types.ts';
 import { withYieldingTimeout } from '../util/yielding-timeout.ts';
+import { collectionStats } from './vector-stats.ts';
 
 function modelKeys(model?: string): Array<string | undefined> {
   return selectVectorSearchModelKeys(model, getEmbeddingModels());
@@ -24,7 +26,6 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
   const modelName = model || primaryModelKey(getEmbeddingModels());
   const client = await ensureVectorStoreConnected(model);
   const limit = input.limit ?? 10;
-  const isMulti = input.model === 'multi';
   const whereFilter = input.type && input.type !== 'all' ? { type: input.type } : undefined;
   const vectorRows = await client.query(input.query, limit, whereFilter);
 
@@ -61,23 +62,34 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
     .filter(r => (!tenantId || projectMap.has(r.id)) && (!resolvedProject || r.project === resolvedProject || r.project === null));
 }
 
-function dedupeMultiModel(results: SearchResult[]): SearchResult[] {
-  const bestByDoc = new Map<string, SearchResult>();
-  for (const result of results) {
-    const existing = bestByDoc.get(result.id);
-    if (!existing || (result.score || 0) > (existing.score || 0)) {
-      bestByDoc.set(result.id, {
-        ...result,
-        score: Math.min(1, (result.score || 0) + (existing ? 0.05 : 0)),
-        source: existing ? 'hybrid' as const : result.source,
-      });
-    }
-  }
-  return Array.from(bestByDoc.values());
+/** Why a collection cannot answer a multi search (no native engine, no index yet), or undefined when it can. */
+function unavailableReason(key: string): string | undefined {
+  const cfg = getVectorStoreConfigByModel(key);
+  return localNativeVectorDisabledReason(cfg.type) || localVectorIndexMissingReason(cfg);
+}
+
+async function rowsOf(key: string): Promise<number> {
+  return (await (await ensureVectorStoreConnected(key)).getStats()).count;
+}
+
+/** `model=multi`: every enabled collection, primary first; one that is down or empty is skipped, the rest fused by rank (#3176). */
+async function searchMulti(input: VectorSearchInput) {
+  const keys = modelKeys('multi').filter((key): key is string => key !== undefined);
+  const { results, models, failures } = await searchEveryModel(keys, {
+    searchOne: async (key) => {
+      const reason = unavailableReason(key);
+      if (reason) throw new Error(reason);
+      return searchOneModel(input, key);
+    },
+    rows: rowsOf,
+  });
+  if (results.length === 0 && failures.length === keys.length && failures.length > 0) throw failures[0];
+  return { results, models };
 }
 
 export const localVectorOperations: VectorOperations = {
   async search(input) {
+    if (input.model === 'multi') return searchMulti(input);
     const settled = await Promise.allSettled(modelKeys(input.model).map(model => searchOneModel(input, model)));
     const results: SearchResult[] = [];
     const failures: unknown[] = [];
@@ -86,28 +98,16 @@ export const localVectorOperations: VectorOperations = {
       else failures.push(result.reason);
     }
     if (results.length === 0 && failures.length > 0) throw failures[0];
-    return { results: input.model === 'multi' ? dedupeMultiModel(results) : results };
+    return { results };
   },
 
   async stats(timeoutMs = parseInt(process.env.ORACLE_CHROMA_TIMEOUT || '5000', 10)) {
     const models = getEmbeddingModels();
-    const engines: Array<{ key: string; model: string; collection: string; count: number; enabled: boolean }> = [];
-
-    await Promise.all(Object.entries(models).map(async ([key, preset]) => {
-      try {
-        const cfg = getVectorStoreConfigByModel(key);
-        const unavailable = localNativeVectorDisabledReason(cfg.type) || localVectorIndexMissingReason(cfg);
-        if (unavailable) {
-          engines.push({ key, model: preset.model, collection: preset.collection, count: 0, enabled: false });
-          return;
-        }
-        const store = await ensureVectorStoreConnected(key);
-        const stats = await withYieldingTimeout(store.getStats(), timeoutMs);
-        engines.push({ key, model: preset.model, collection: preset.collection, count: stats.count, enabled: true });
-      } catch {
-        engines.push({ key, model: preset.model, collection: preset.collection, count: 0, enabled: false });
-      }
-    }));
+    const collections = await collectionStats(timeoutMs);
+    const engines = Object.entries(models).map(([key, preset]) => {
+      const rows = collections.find(c => c.key === key)?.rows ?? null;
+      return { key, model: preset.model, collection: preset.collection, count: rows ?? 0, enabled: rows !== null };
+    });
 
     const primary = engines.find(e => e.key === primaryModelKey(models)) || engines[0];
     return {
@@ -115,6 +115,7 @@ export const localVectorOperations: VectorOperations = {
         enabled: primary?.enabled ?? false,
         count: primary?.count ?? 0,
         collection: primary?.collection ?? 'oracle_knowledge_bge_m3',
+        collections,
       },
       vectors: engines,
     };

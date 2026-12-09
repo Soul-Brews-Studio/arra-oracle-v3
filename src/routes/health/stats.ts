@@ -28,7 +28,13 @@ function statsResponseSchema() {
     by_type_files: t.Optional(t.Record(t.String(), t.Number())),
     is_indexing: t.Optional(t.Boolean()),
     indexing: t.Optional(t.Boolean()),
-    vector: t.Optional(t.Object({ enabled: t.Boolean(), count: t.Number(), collection: t.String() })),
+    vector: t.Optional(t.Object({
+      enabled: t.Boolean(), count: t.Number(), collection: t.String(),
+      collections: t.Optional(t.Array(t.Object({
+        key: t.String(), model: t.String(), dims: t.Nullable(t.Number()), rows: t.Nullable(t.Number()),
+        primary: t.Boolean(), enabled: t.Boolean(), pending_jobs: t.Number(), error: t.Optional(t.String()),
+      }))),
+    })),
     vector_status: t.Optional(t.Union([t.Literal('ok'), t.Literal('degraded'), t.Literal('down')])),
     vector_error: t.Optional(t.String()),
     vector_reason: t.Optional(t.String()),
