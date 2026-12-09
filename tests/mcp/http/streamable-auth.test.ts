@@ -56,7 +56,8 @@ describe('Streamable HTTP MCP bearer auth', () => {
   });
 
   test('accepts ORACLE_MCP_HTTP_TOKEN and exposes only remoteable tools', async () => {
-    const app = mcpApp({ ORACLE_MCP_HTTP_TOKEN: 'mcp-secret' });
+    // Pin the tool config: without it the test read this machine's own (2026-12-09: a trimmed one made it red).
+    const app = mcpApp({ ORACLE_MCP_HTTP_TOKEN: 'mcp-secret' }, { toolGroups: allToolGroups });
     const sessionId = await initialize(app, 'mcp-secret');
     await notifyInitialized(app, sessionId, 'mcp-secret');
 
@@ -69,7 +70,7 @@ describe('Streamable HTTP MCP bearer auth', () => {
   });
 
   test('applies read-only filtering to remote HTTP sessions', async () => {
-    const app = mcpApp({ ORACLE_MCP_HTTP_TOKEN: 'mcp-secret', ORACLE_READ_ONLY: 'true' });
+    const app = mcpApp({ ORACLE_MCP_HTTP_TOKEN: 'mcp-secret', ORACLE_READ_ONLY: 'true' }, { toolGroups: allToolGroups });
     const sessionId = await initialize(app, 'mcp-secret');
     await notifyInitialized(app, sessionId, 'mcp-secret');
 

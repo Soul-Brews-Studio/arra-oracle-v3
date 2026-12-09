@@ -2,7 +2,8 @@
  * What the Streamable HTTP endpoint (/mcp) serves of the tools a server has (#3157).
  * - core tools: only the remoteable ones (src/tools/mcp-rest-map.ts); the allowlist never sees a plugin tool.
  * - plugin tools: every one the live plugin runtime lists, unless the plugin wrote `remote: false` on it.
- * - the plugin installer (`oracle_plugin_install`, `oracle_plugin_uninstall`, and the write side of `oracle_plugin_set`)
+ * - the plugin installer (`oracle_plugin_install`, `oracle_plugin_uninstall`, the write side of `oracle_plugin_set`, and
+ *   `oracle_plugin_switch`, which only writes)
  *   runs code from the plugin index: refused here unless ARRA_MCP_ALLOW_PLUGIN_ADMIN=1. stdio is not remote and is unchanged.
  * - a plugin tool call is cut at `pluginTimeoutCapMs`, whatever its own `timeoutMs` says.
  */
@@ -10,7 +11,7 @@ import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
 
 export const REMOTE_PLUGIN_TIMEOUT_CAP_MS = 120_000;
 export const PLUGIN_ADMIN_ENV = 'ARRA_MCP_ALLOW_PLUGIN_ADMIN';
-const ADMIN_ONLY = new Set(['oracle_plugin_install', 'oracle_plugin_uninstall']);
+const ADMIN_ONLY = new Set(['oracle_plugin_install', 'oracle_plugin_uninstall', 'oracle_plugin_switch']);
 const SET_WRITES = ['enabled', 'config', 'reset'];
 
 export interface RemoteMcpPolicy {

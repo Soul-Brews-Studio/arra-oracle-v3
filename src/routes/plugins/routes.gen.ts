@@ -9,6 +9,7 @@
 //   GET    /api/plugins/:name/ui/:file      ui-file.ts
 //   GET    /api/plugins/available           available-list.ts
 //   GET    /api/plugins/catalog             catalog-list.ts
+//   POST   /api/plugins/catalog-switch      catalog-switch.ts
 //   POST   /api/plugins/catalog/:name       catalog-set.ts
 //   GET    /api/plugins/indexes             indexes-list.ts
 //   POST   /api/plugins/indexes             indexes-add.ts
@@ -23,25 +24,27 @@ import type { RouteOptions } from '../route.ts';
 import r0 from './available-list.ts';
 import r1 from './catalog-list.ts';
 import r2 from './catalog-set.ts';
-import r3 from './get-by-name.ts';
-import r4 from './i18n-file.ts';
-import r5 from './indexes-action.ts';
-import r6 from './indexes-add.ts';
-import r7 from './indexes-default.ts';
-import r8 from './indexes-list.ts';
-import r9 from './indexes-remove.ts';
-import r10 from './install.ts';
-import r11 from './registry.ts';
-import r12 from './sdk.ts';
-import r13 from './state.ts';
-import r14 from './toggle.ts';
-import r15 from './ui-file.ts';
-import r16 from './uninstall.ts';
+import r3 from './catalog-switch.ts';
+import r4 from './get-by-name.ts';
+import r5 from './i18n-file.ts';
+import r6 from './indexes-action.ts';
+import r7 from './indexes-add.ts';
+import r8 from './indexes-default.ts';
+import r9 from './indexes-list.ts';
+import r10 from './indexes-remove.ts';
+import r11 from './install.ts';
+import r12 from './registry.ts';
+import r13 from './sdk.ts';
+import r14 from './state.ts';
+import r15 from './toggle.ts';
+import r16 from './ui-file.ts';
+import r17 from './uninstall.ts';
 
 export const ROUTES = [
   { spec: 'GET /api/plugins/available', file: 'available-list.ts' },
   { spec: 'GET /api/plugins/catalog', file: 'catalog-list.ts' },
   { spec: 'POST /api/plugins/catalog/:name', file: 'catalog-set.ts' },
+  { spec: 'POST /api/plugins/catalog-switch', file: 'catalog-switch.ts' },
   { spec: 'GET /api/plugins/:name', file: 'get-by-name.ts' },
   { spec: 'GET /api/plugins/:name/i18n/:locale', file: 'i18n-file.ts' },
   { spec: 'POST /api/plugins/indexes/action', file: 'indexes-action.ts' },
@@ -59,7 +62,7 @@ export const ROUTES = [
 ] as const;
 
 /** What the routes here take, together (each route reads its own part). */
-export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16>;
+export type Options = RouteOptions<typeof r0> & RouteOptions<typeof r1> & RouteOptions<typeof r2> & RouteOptions<typeof r3> & RouteOptions<typeof r4> & RouteOptions<typeof r5> & RouteOptions<typeof r6> & RouteOptions<typeof r7> & RouteOptions<typeof r8> & RouteOptions<typeof r9> & RouteOptions<typeof r10> & RouteOptions<typeof r11> & RouteOptions<typeof r12> & RouteOptions<typeof r13> & RouteOptions<typeof r14> & RouteOptions<typeof r15> & RouteOptions<typeof r16> & RouteOptions<typeof r17>;
 
 /** The routes again, built with these options (tests, server state). */
 export function createRoutes(options = {} as Options) {
@@ -80,7 +83,8 @@ export function createRoutes(options = {} as Options) {
     .use(r13.with(options))
     .use(r14.with(options))
     .use(r15.with(options))
-    .use(r16.with(options));
+    .use(r16.with(options))
+    .use(r17.with(options));
 }
 
 export default new Elysia()
@@ -100,4 +104,5 @@ export default new Elysia()
   .use(r13)
   .use(r14)
   .use(r15)
-  .use(r16);
+  .use(r16)
+  .use(r17);

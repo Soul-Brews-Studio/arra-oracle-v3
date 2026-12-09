@@ -124,6 +124,7 @@ const mcpRestMapEntries = [
   ] },
   { name: 'oracle_plugins', remoteable: true, method: 'GET', path: '/api/plugins/catalog', query: [{ arg: 'name', param: 'name' }, { arg: 'tier', param: 'tier' }, { arg: 'provides', param: 'provides' }] },
   { name: 'oracle_plugin_set', remoteable: true, method: 'POST', path: '/api/plugins/catalog/:name', pathParams: ['name'], body: 'args' },
+  { name: 'oracle_plugin_switch', remoteable: true, method: 'POST', path: '/api/plugins/catalog-switch', body: 'args' },
   { name: 'oracle_plugin_install', remoteable: true, method: 'POST', path: '/api/plugins/install', body: 'args' },
   { name: 'oracle_plugin_uninstall', remoteable: true, method: 'POST', path: '/api/plugins/uninstall', body: 'args' },
   { name: 'oracle_plugin_index', remoteable: true, method: 'POST', path: '/api/plugins/indexes/action', body: 'args' },

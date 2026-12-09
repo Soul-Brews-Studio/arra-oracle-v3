@@ -28,7 +28,7 @@ Tracking: TODO.md + issue #3157.
       Verified: `bun test --isolate tests/http/mcp/remote-moved-hint.test.ts`: 2 pass (absent: names the plugin and repo; installed: runs the tool, no hint);
       mutation (remove the hint branch in server.ts): 1 fail. Hypothesis held: the stdio hint code needed no change.
       Open finding: the hint also says "not installed" for a plugin that is installed but switched off (seen on the temp server with forum off); both transports. Listed under Next.
-- [x] **Plugin admin gated remotely** (`oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_plugin_set` writes).
+- [x] **Plugin admin gated remotely** (`oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_plugin_switch`, `oracle_plugin_set` writes).
       Verified: `bun test --isolate tests/http/mcp/remote-plugin-admin.test.ts`: 4 pass (default: install/uninstall hidden, 5 admin calls refused with the env name in the error;
       `ARRA_MCP_ALLOW_PLUGIN_ADMIN=1`: listed, calls reach the handler; plugin_set `{name}` alone is not an admin call; stdio unchanged). Mutations (always allow, empty write list): fail.
       Temp server: `call oracle_plugin_install {"source":"a/b"}` = "Tool oracle_plugin_install is not served over remote MCP ... set ARRA_MCP_ALLOW_PLUGIN_ADMIN=1".
