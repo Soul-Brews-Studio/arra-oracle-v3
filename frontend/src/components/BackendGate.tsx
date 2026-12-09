@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '../api/oracle';
 import { UI, useT } from '@ui-oracle/shared-ui';
-import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
+import { activeHost, askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
+import { BlockedLanding } from './BlockedLanding';
+import { localNetworkPermission, needsLocalNetwork, type LocalNetworkState } from './local-network';
 
 /**
  * 'disconnected' — the user clicked Disconnect. No probe has run (or will
@@ -14,11 +16,11 @@ import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } f
  *                  treating that as "not installed" sends people to reinstall
  *                  when they need to restart.
  */
-type GateState = 'probing' | 'ok' | 'down' | 'stuck' | 'disconnected';
+type GateState = 'probing' | 'ok' | 'down' | 'stuck' | 'disconnected' | 'blocked';
 
 const PROBE_TIMEOUT_MS = 5000;
 
-async function probeBackend(): Promise<Exclude<GateState, 'probing' | 'disconnected'>> {
+async function probeBackend(): Promise<Exclude<GateState, 'probing' | 'disconnected' | 'blocked'>> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -53,13 +55,21 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GateState>(
     isManuallyDisconnected() ? 'disconnected' : 'probing',
   );
+  const [permission, setPermission] = useState<LocalNetworkState>('unknown');
 
   const probe = useCallback(async () => {
     if (isManuallyDisconnected()) {
       setState('disconnected');
       return;
     }
-    setState(await probeBackend());
+    const result = await probeBackend();
+    // 'down' from an https page to a local host is usually the browser, not the backend: ask before blaming it
+    if (result === 'down' && typeof window !== 'undefined' && needsLocalNetwork(activeHost, window.location.protocol)) {
+      const p = await localNetworkPermission();
+      setPermission(p);
+      if (p === 'denied' || p === 'prompt') { setState('blocked'); return; }
+    }
+    setState(result);
   }, []);
 
   useEffect(() => {
@@ -75,6 +85,9 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
 
   if (state === 'disconnected') {
     return <DisconnectedLanding onConnect={() => { setManuallyDisconnected(false); setState('probing'); probe(); }} />;
+  }
+  if (state === 'blocked' && (permission === 'denied' || permission === 'prompt')) {
+    return <BlockedLanding permission={permission} onRetry={() => { setState('probing'); probe(); }} onChangeHost={() => { void askHost(); }} />;
   }
   if (state === 'down') return <UnreachableLanding onRetry={() => { setState('probing'); probe(); }} state={state} />;
 

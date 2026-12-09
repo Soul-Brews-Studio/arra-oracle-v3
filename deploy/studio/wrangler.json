@@ -1,0 +1,14 @@
+{
+  "name": "oracle-studio",
+  "main": "worker.ts",
+  "compatibility_date": "2025-06-01",
+  "account_id": "a5eabdc2b11aae9bd5af46bd6a88179e",
+  "workers_dev": true,
+  "routes": [],
+  "assets": {
+    "directory": "../../frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  }
+}
