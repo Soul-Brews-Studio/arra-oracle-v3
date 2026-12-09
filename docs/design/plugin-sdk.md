@@ -98,7 +98,7 @@ name, only while the plugin is on.
 - **Fold**: the chevron (or `host.chrome.subnav('collapsed')`) hides the page-tab row, leaving two menu levels above
   the scene. Leaving the scene unfolds it.
 
-**Sidebar mode.** The user can move the same menu from the header to a sidebar (Settings, Menu layout; `html[data-chrome="sidebar"]`,
+**Sidebar mode** is the default (Nat 2026-12-09); the user can move the same menu to a header instead (Settings, Menu layout; `html[data-chrome="sidebar"]`,
 `localStorage` `arra:chrome-layout`). The host draws it: sections are groups, pages are rows, and a plugin's `menu` entries
 (`plugin.json`) appear in it with no plugin code, exactly as they appear in the header. The page, title row and scene sit to
 its right, so a plugin changes nothing: it still fills `host.title` and `host.controls` and never draws a menu. Differences a

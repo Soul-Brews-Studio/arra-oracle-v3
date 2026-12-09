@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-/** Where the app's menu is drawn: the header (the default) or a sidebar. */
+/** Where the app's menu is drawn: the sidebar (the default since Nat 2026-12-09) or the header. */
 export type ChromeLayout = 'header' | 'sidebar';
 
 export const CHROME_KEY = 'arra:chrome-layout';
 
 const read = (): ChromeLayout => {
-  try { return globalThis.localStorage?.getItem(CHROME_KEY) === 'sidebar' ? 'sidebar' : 'header'; } catch { return 'header'; }
+  // default sidebar (Nat 2026-12-09: "default should sidebar"); a saved "header" choice is still honoured
+  try { return globalThis.localStorage?.getItem(CHROME_KEY) === 'header' ? 'header' : 'sidebar'; } catch { return 'sidebar'; }
 };
 
 let current: ChromeLayout = read();
@@ -40,7 +41,7 @@ export function useChromeLayout(): [ChromeLayout, (layout: ChromeLayout) => void
   const layout = useSyncExternalStore(
     (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     getChromeLayout,
-    () => 'header' as const,
+    () => 'sidebar' as const,
   );
   return [layout, setChromeLayout];
 }

@@ -1,13 +1,13 @@
 import { UI, useChromeLayout, useT, type ChromeLayout } from '@ui-oracle/shared-ui';
 
 /**
- * Settings, Menu layout (Nat 2026-12-09): where the menu sits. Header is the default; Sidebar moves the same menu to the
+ * Settings, Menu layout (Nat 2026-12-09): where the menu sits. Sidebar is the default (Nat 2026-12-09); Header puts the same menu across the top. Sidebar keeps it on the
  * left edge (icon rail, a drawer on phones). Applies at once and is kept in this browser (localStorage `arra:chrome-layout`).
  */
 export function ChromeLayoutCard() {
   const t = useT();
   const [layout, setLayout] = useChromeLayout();
-  const choices: Array<[ChromeLayout, string]> = [['header', t('settings.chrome.header')], ['sidebar', t('settings.chrome.sidebar')]];
+  const choices: Array<[ChromeLayout, string]> = [['sidebar', t('settings.chrome.sidebar')], ['header', t('settings.chrome.header')]];
   return (
     <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
       <h2 className="text-lg font-semibold text-text-primary mb-2">{t('settings.chrome.title')}</h2>
