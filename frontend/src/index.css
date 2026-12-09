@@ -16,6 +16,7 @@
   --color-accent-hover: #42a5f5;
   --color-success: #4ade80;
   --color-warning: #fbbf24;
+  --color-danger-ink: #fca5a5;   /* UI.btnDanger text; red-300, unchanged in dark */
   --color-text-primary: #e0e0e0;
   /* Contrast measured (dark, /ux-color-contrast 2026-12-06): secondary #A8A8A8 on page 8.4, on the header
      tray 7.8; muted #8C8C8C on page 5.9, on cards 5.7. Before: muted #666 was 3.6 (failed AA). There is no
@@ -62,6 +63,7 @@ html[data-theme="arra-light"] {
   --color-accent-hover: #3621b8;
   --color-success: #047857;
   --color-warning: #b45309;
+  --color-danger-ink: #b91c1c;   /* 6.47:1 on white, 5.87:1 on the 10% red fill (computed) */
   --color-text-primary: #18181b;
   --color-text-secondary: #52525b;
   --color-text-muted: #71717a;
