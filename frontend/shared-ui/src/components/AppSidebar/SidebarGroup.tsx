@@ -1,7 +1,7 @@
 import { useReducer, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chevron, SectionIcon } from './icons';
-import { containsRow, nodePaths, type SidebarNode } from './nodes';
+import { containsRow, groupLanding, nodePaths, type SidebarNode } from './nodes';
 import { SidebarItem } from './SidebarItem';
 import { sidebarReducer } from './sidebar-store';
 
@@ -49,7 +49,7 @@ interface GroupProps {
 
 const RAIL = '(min-width: 1024px)';
 
-/** A group head (button) and its submenu, which slides open; a second click on the open group closes it. */
+/** A group head (button) and its submenu, which slides open and lands on the group's first page; a second click closes it. */
 export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, sectionKey, onNavigate }: GroupProps) {
   const go = useNavigate();
   const here = containsRow(node, activeRow);
@@ -57,7 +57,10 @@ export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, s
     const first = nodePaths([node])[0];
     // collapsed to the rail on a wide screen: no submenu is visible, so the icon goes to the group's first page
     if (railGo && first && typeof matchMedia === 'function' && matchMedia(RAIL).matches) { go(first); return; }
+    // opening a group also shows its first page (closing only closes): the row lights, the page is there
+    const land = open ? null : groupLanding(node, activeRow);
     onToggle();
+    if (land) go(land);
   };
   return (
     <li className="sb-group" data-open={open || undefined} data-here={here || undefined}>

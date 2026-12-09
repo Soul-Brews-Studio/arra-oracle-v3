@@ -37,3 +37,13 @@ export function nodePaths(nodes: SidebarNode[]): string[] {
 export function containsRow(node: SidebarNode, row: string | null): boolean {
   return !!row && (node.key === row || (node.children ?? []).some((c) => containsRow(c, row)));
 }
+
+/**
+ * Where opening a group takes you (Matcho kit rule, PR #141, 2026-12-08; Nat for Studio 2026-12-09): its first page, the
+ * first row with a path at any depth, so a nested group lands on its first child. null when you are already on a page of
+ * this group (re-opening your own section never moves you) or when nothing in it has a path.
+ */
+export function groupLanding(node: SidebarNode, activeRow: string | null): string | null {
+  if (containsRow(node, activeRow)) return null;
+  return nodePaths([node])[0] ?? null;
+}
