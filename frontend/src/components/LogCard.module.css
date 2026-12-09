@@ -160,3 +160,10 @@
   color: #4ade80;
   background: rgba(74, 222, 128, 0.15);
 }
+
+/* Light theme (html[data-theme="arra-light"], #3197): the pale badge inks above fail on white; darker inks that pass AA.
+   Dark theme unchanged. */
+:global(html[data-theme="arra-light"]) .universalBadge { color: #b45309; }
+:global(html[data-theme="arra-light"]) .source_fts { color: #1d4ed8; }
+:global(html[data-theme="arra-light"]) .source_vector { color: #6d28d9; }
+:global(html[data-theme="arra-light"]) .source_hybrid { color: #047857; }
