@@ -208,11 +208,13 @@ function UnreachableLanding({
         {state === 'down' && (
           <p className="text-text-muted text-xs mb-6 leading-relaxed">
             A browser cannot tell “nothing is running” apart from “the request was
-            blocked before it left the page”. If the backend <em>is</em> up, this is
-            usually Chrome’s private-network rules or CORS on a{' '}
-            <code className="text-accent">localhost</code> host reached from an{' '}
-            <code className="text-accent">https://</code> origin — check it directly
-            with <code className="text-accent">curl {hostLabel().replace(' (default)', '')}/api/v1/health</code>.
+            blocked before it left the page”. If the backend <em>is</em> up (check with{' '}
+            <code className="text-accent">curl {hostLabel().replace(' (default)', '')}/api/v1/health</code>), the
+            browser stopped it. Two usual causes: an ad or privacy blocker (DevTools shows{' '}
+            <code className="text-accent">ERR_BLOCKED_BY_CLIENT</code>; uBlock Origin’s “Block Outsider Intrusion
+            into LAN” list blocks this page from <code className="text-accent">127.0.0.1</code>), so turn it off for
+            this site; or Chrome’s <strong>Local network access</strong> for this site, under Site settings. Or open
+            the Studio from the backend itself: <code className="text-accent">{hostLabel().replace(' (default)', '')}</code>.
           </p>
         )}
 

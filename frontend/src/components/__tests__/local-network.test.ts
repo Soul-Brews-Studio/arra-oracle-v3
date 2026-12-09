@@ -29,3 +29,10 @@ test('a browser without the permission says unknown, so the gate keeps its old m
   expect(await localNetworkPermission(undefined)).toBe('unknown');
   expect(await localNetworkPermission({ query: async () => { throw new TypeError('x'); } })).toBe('unknown');
 });
+
+test('the unreachable page names both browser causes: an extension blocker and Local network access', async () => {
+  const src = await Bun.file(new URL('../BackendGate.tsx', import.meta.url)).text();
+  expect(src).toContain('ERR_BLOCKED_BY_CLIENT');
+  expect(src).toContain('Block Outsider Intrusion');
+  expect(src).toContain('Local network access');
+});
