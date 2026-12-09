@@ -5,14 +5,15 @@
  *
  * Slots the engine owns (Nat 2026-12-07: "we have to cut the slot and hold it there"): the title row under the
  * submenu (title(), controls) — a plugin fills them and never places its own header. Data in: api/fetchJson and
- * live.stats over the ping socket. Back out: navigate, chrome.subnav, config (the plugin's own settings, the same
+ * live.stats over the ping socket. Back out: navigate, chrome.subnav and chrome.sidebar, config (the plugin's own settings, the same
  * POST the Plugins page and oracle_plugin_set use) and menu (the header, as oracle_menu_set).
  */
-import { formatD, formatN, getLocale, scoped, subscribeI18n, type TFunction } from '@ui-oracle/shared-ui';
+import { formatD, formatN, getLocale, scoped, setSidebarMode, subscribeI18n, type TFunction } from '@ui-oracle/shared-ui';
 import { apiUrl, liveSocket } from '../api/oracle';
 
 export type SceneTitle = { title: string; meta?: string; icon?: string };
 export type SubnavMode = 'shown' | 'collapsed';
+export type SidebarMode = 'shown' | 'collapsed';
 
 /** The SDK number this host speaks: the server half reports the same one (src/plugins/sdk/version.ts, GET /api/plugins/sdk). */
 export const SDK_VERSION = '0.2.7';
@@ -33,7 +34,8 @@ export interface PluginHost {
   fetchJson<T = unknown>(path: string, init?: RequestInit): Promise<T>;
   /** Go to another Studio page (keeps ?host= and history). */
   navigate(path: string): void;
-  chrome: { subnav(mode: SubnavMode): void };
+  /** `subnav`: fold or show the page-tab row (header layout). `sidebar`: fold the sidebar to its icon rail or show it (sidebar layout); not saved, lifted when the scene unmounts. */
+  chrome: { subnav(mode: SubnavMode): void; sidebar(mode: SidebarMode): void };
   config: { get(): Promise<Record<string, unknown>>; set(values: Record<string, unknown>): Promise<unknown> };
   menu: { get(): Promise<unknown>; set(sections: unknown[]): Promise<unknown> };
   live: { stats(since: number): Promise<{ searches: number; learnings: number; since: number } | null> };
@@ -93,7 +95,7 @@ export function createHost(plugin: string, slots: { setTitle: (t: SceneTitle) =>
     api: apiUrl,
     fetchJson,
     navigate: (path) => { history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate')); },
-    chrome: { subnav: setSubnav },
+    chrome: { subnav: setSubnav, sidebar: setSidebarMode },
     config: {
       get: async () => {
         const list = await fetchJson<Array<{ name: string; config?: Record<string, { value?: unknown }> }>>('/api/plugins/catalog');

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { subTabClass, useSubnavClaim, useSubnavSlot, useT } from '@ui-oracle/shared-ui';
 import type { Tier, TierCounts } from '../../api/tiers';
 import { SUPERSEDED, SUPERSEDED_COLOR, countOf, mainTabs, quietTabs, tierHref } from './tiersModel';
+import { tcStyle } from './tierColor';
+import './tier-colors.css';
 
 const num = (n: number | null) => (n === null ? '' : n.toLocaleString('en-US'));
 
@@ -20,16 +22,18 @@ export function TierTabs({ tiers, counts, active, supersededOn }: { tiers: Tier[
   const t = useT();
   const slot = useSubnavSlot();
   useSubnavClaim();
-  if (!slot) return null;
+  // Colourful tabs (Paper D2): a dot in the tier's colour, the count in its ink, the active tab tinted with it.
   const tab = (key: string, label: string, color: string | null, count: number | null, muted: boolean) => (
     <Link key={key} to={tierHref(key)} role="tab" aria-selected={active === key} aria-current={active === key ? 'page' : undefined}
-      className={`${subTabClass(active === key)} ${muted && active !== key ? '!text-text-muted hover:!text-text-primary' : ''}`}>
+      data-active={active === key || undefined} data-empty={count === 0 || undefined}
+      style={color ? tcStyle(color) : undefined}
+      className={`${subTabClass(active === key)} ${color ? 'tt-tab rounded-md px-2.5' : ''} ${muted && active !== key ? '!text-text-muted hover:!text-text-primary' : ''}`}>
       {color && <Dot color={color} />}
       {label}
-      {count !== null && <span className="ml-2 font-mono text-xs text-text-muted">{num(count)}</span>}
+      {count !== null && <span className={`ml-2 font-mono text-xs ${color ? 'tt-count' : 'text-text-muted'}`}>{num(count)}</span>}
     </Link>
   );
-  return createPortal(
+  const row = (
     <div className="flex min-w-max flex-1 items-end gap-5">
       {mainTabs(tiers).map((tier) => tab(tier.key, tier.label, tier.color, countOf(tier.key, counts), false))}
       {supersededOn && tab(SUPERSEDED, t('tiers.superseded'), SUPERSEDED_COLOR, countOf(SUPERSEDED, counts), false)}
@@ -38,7 +42,8 @@ export function TierTabs({ tiers, counts, active, supersededOn }: { tiers: Tier[
       <Link to="/settings/tiers" className="ml-auto shrink-0 whitespace-nowrap pb-2.5 text-sm leading-[18px] text-accent no-underline hover:underline">
         {t('tiers.edit')}
       </Link>
-    </div>,
-    slot,
+    </div>
   );
+  // header layout: the row goes into the header tray. Sidebar layout has no tray, so the row is drawn in the page.
+  return slot ? createPortal(row, slot) : <div role="tablist" className="mb-4 overflow-x-auto border-b border-border pt-1" data-tier-tabs-inline>{row}</div>;
 }

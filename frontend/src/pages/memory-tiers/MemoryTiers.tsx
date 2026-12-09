@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { tiersClient, type TiersClient } from '../../api/tiers';
 import { TierHeader } from './TierHeader';
 import { TierTabs } from './TierTabs';
+import { TierShareBar } from './TierShareBar';
 import { OffTier, SkeletonCards } from './TierStates';
 import { TierView } from './TierView';
 import { useTiers } from './useTiers';
@@ -33,6 +34,7 @@ export function MemoryTiers({ client = tiersClient }: { client?: TiersClient }) 
   return (
     <PageShell width="wide">
       <TierTabs tiers={tiers} counts={counts} active={view} supersededOn={views.superseded.enabled} />
+      <TierShareBar tiers={tiers} counts={counts} />
       {off && tier
         ? <><TierHeader title={tier.label} color={tier.color} subtitle={t('tiers.offHint')} /><OffTier title={tier.label} tierKey={tier.key} /></>
         : <TierView key={view} client={client} tiers={tiers} counts={counts} view={view} humanMove={humanMove} />}

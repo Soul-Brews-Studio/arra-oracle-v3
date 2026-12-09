@@ -1,4 +1,4 @@
-import { AppLink, UI } from '@ui-oracle/shared-ui';
+import { AppLink, UI, ZEBRA_ROW, ZEBRA_ROW_HOVER } from '@ui-oracle/shared-ui';
 import { groupState, toggleGroup, toggleTool, type ToolConfig } from '../tools-config/toolsConfigModel';
 import { mcpToolPath, type McpTool } from './toolView';
 import { ToolBadges } from './ToolBadges';
@@ -13,7 +13,7 @@ const LIST = 'divide-y divide-border/60 rounded-xl border border-border bg-bg-el
 
 function ToolRow({ tool, served, busy, onToggle }: { tool: McpTool; served?: boolean; busy: boolean; onToggle?: () => void }) {
   return (
-    <div role="listitem" className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-white/[0.03]">
+    <div role="listitem" className={`flex items-center gap-4 px-4 py-3 transition-colors ${ZEBRA_ROW_HOVER} ${ZEBRA_ROW}`}>
       <AppLink to={mcpToolPath(tool.name)} aria-label={`Open schema detail for ${tool.name}`} className="min-w-0 flex-1 no-underline">
         <div className="mb-1 flex flex-wrap items-center gap-2.5">
           <span className={`break-all font-mono text-sm font-bold ${served === false ? 'text-white/40' : 'text-white'}`}>{tool.name}</span>

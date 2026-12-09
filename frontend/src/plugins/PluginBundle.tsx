@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { EmptyState, PageHeader, PageShell, PageSkeleton, useT } from '@ui-oracle/shared-ui';
+import { EmptyState, PageHeader, PageShell, PageSkeleton, setSidebarMode, useT } from '@ui-oracle/shared-ui';
 import { apiUrl } from '../api/oracle';
 import { pluginOptions, type CatalogPlugin, type PageChain } from './catalog';
 import { createHost, type PluginHost, type SceneTitle } from './host';
@@ -78,7 +78,7 @@ export function PluginBundle({ plugin, chain, params = {}, shell = true }: Props
   // window.arraHost for the page's glue code, while it is mounted (as PluginScene does for scenes).
   useEffect(() => {
     (window as unknown as { arraHost?: PluginHost }).arraHost = host;
-    return () => { delete (window as unknown as { arraHost?: PluginHost }).arraHost; };
+    return () => { delete (window as unknown as { arraHost?: PluginHost }).arraHost; setSidebarMode('shown'); };   // a page that folded the sidebar gives it back
   }, [host]);
 
   const mod = loaded?.url === url ? loaded : null;
