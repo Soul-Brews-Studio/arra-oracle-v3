@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, EmptyState, UI } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
@@ -115,7 +115,8 @@ export function Search() {
           {results.length > 0 ? (
             <div className="flex flex-col">
               {results.map(doc => (
-                <div key={doc.id}>
+                // LogCard fills itself from --bg-card, so the row hands it the zebra tone rather than painting behind it
+                <div key={doc.id} className={ZEBRA_CARD_ROW}>
                   <LogCard doc={doc} />
                   <ReplacedLine chain={doc.chain} />
                 </div>

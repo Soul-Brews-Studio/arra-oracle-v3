@@ -62,6 +62,9 @@ export { BasePathProvider, useBase, withBase, AppLink, useNavTo } from './base-p
 export { LAYOUT, CHIP_COLORS } from './tokens';
 export type { PageWidth } from './tokens';
 
+// Zebra rows (daisyUI table-zebra): every even row takes the next surface tone, in either theme
+export { ZEBRA_ROW, ZEBRA_ROW_HOVER, ZEBRA_CARD_ROW } from './ui-classes';
+
 // Host resolution
 export {
   activeHost,

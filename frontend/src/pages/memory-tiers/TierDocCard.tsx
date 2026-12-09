@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { UI, useT } from '@ui-oracle/shared-ui';
+import { UI, useT, ZEBRA_ROW } from '@ui-oracle/shared-ui';
 import { currentOf, replacedDay } from '../../api/chain';
 import type { Tier, TierDoc } from '../../api/tiers';
 import { SupersedeTrace } from '../../components/SupersedeTrace';
@@ -26,7 +26,7 @@ function Dot({ color }: { color: string }) {
 function Frame({ side, children }: { side: ReactNode; children: ReactNode }) {
   return (
     // flex-wrap + overflow-wrap: on a phone the actions drop under the text, and a long unbroken word never widens the page
-    <li className="flex min-w-0 flex-wrap items-start justify-between gap-4 rounded-xl border border-border bg-bg-card px-5 py-4 sm:flex-nowrap">
+    <li className={`flex min-w-0 flex-wrap items-start justify-between gap-4 rounded-xl border border-border bg-bg-card px-5 py-4 sm:flex-nowrap ${ZEBRA_ROW}`}>
       <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
       <div className="flex shrink-0 items-center gap-2">{side}</div>
     </li>

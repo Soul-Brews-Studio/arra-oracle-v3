@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PageHeader, PageShell, useT } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, useT, ZEBRA_ROW } from '@ui-oracle/shared-ui';
 import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
 import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
 import { ProvidesFilter } from '../components/plugins/ProvidesFilter';
@@ -19,7 +19,7 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
   const tabs = plugin.menu?.length ?? 0;
   const settings = Object.keys(plugin.config).length;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+    <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 ${ZEBRA_ROW}`}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link to={`/plugins/${plugin.name}`} className="font-mono text-sm font-semibold text-text-primary hover:text-accent">{plugin.name}</Link>
