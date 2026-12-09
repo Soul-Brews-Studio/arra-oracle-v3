@@ -25,7 +25,7 @@ export function PageShell({ children, width = 'reading', maxWidth, className = '
   const cap = maxWidth ?? LAYOUT.widths[width];
   const box = width === 'full' && !maxWidth ? 'w-full min-w-0' : PAGE_COLUMN;
   return (
-    <div className={`${box} py-6 md:py-8 ${className}`}>
+    <div data-page-column={box === PAGE_COLUMN || undefined} className={`${box} py-6 md:py-8 ${className}`}>
       <div className="min-w-0" style={cap === 'none' ? undefined : { maxWidth: cap }}>
         {children}
       </div>

@@ -11,7 +11,7 @@ export { PAGE_COLUMN };
  */
 
 export function PageColumn({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`${PAGE_COLUMN} ${className}`}>{children}</div>;
+  return <div data-page-column className={`${PAGE_COLUMN} ${className}`}>{children}</div>;
 }
 
 /** Height of SceneTabBar. Full-screen scenes subtract it: calc(100dvh - var(--app-header-h) - var(--scene-bar-h)). */
