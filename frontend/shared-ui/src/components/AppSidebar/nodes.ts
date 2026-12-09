@@ -1,0 +1,39 @@
+import { locate, type Section } from '../../sections';
+
+/**
+ * One row of the sidebar: a page (`path`) or a group (`children`). The sidebar draws the SAME menu as the header,
+ * the server's sections (sections.ts, GET /api/menu/nav): a section is a group, a tab is a row. The shape allows
+ * deeper levels (a row with `children` is an indented submenu) for menus that grow them.
+ */
+export interface SidebarNode { key: string; label: string; path?: string; children?: SidebarNode[] }
+
+/** Section label translation, injected so this file stays pure (the caller passes `labelOf('menu.section', ...)`). */
+export type NodeLabel = (kind: 'section' | 'tab', text: string) => string;
+
+export const tabKey = (sectionKey: string, index: number) => `${sectionKey}/${index}`;
+
+/** The menu as sidebar nodes: every section with its tabs, in the server's order. */
+export function sectionsToNodes(sections: Section[], label: NodeLabel): SidebarNode[] {
+  return sections.map((s) => ({
+    key: s.key,
+    label: label('section', s.label),
+    children: s.tabs.map((tab, i) => ({ key: tabKey(s.key, i), label: label('tab', tab.label), path: tab.path })),
+  }));
+}
+
+/** The section key and row key the URL belongs to (the header's own most-specific match), or nulls. */
+export function activeNode(sections: Section[], pathname: string, search: string): { group: string | null; row: string | null } {
+  const here = locate(pathname, new URLSearchParams(search), sections);
+  if (!here) return { group: null, row: null };
+  return { group: here.section.key, row: tabKey(here.section.key, here.section.tabs.indexOf(here.tab)) };
+}
+
+/** Every page path in a node list, in order (rows with a path, at any depth). */
+export function nodePaths(nodes: SidebarNode[]): string[] {
+  return nodes.flatMap((n) => [...(n.path ? [n.path] : []), ...nodePaths(n.children ?? [])]);
+}
+
+/** True when `row` is this node or inside it. */
+export function containsRow(node: SidebarNode, row: string | null): boolean {
+  return !!row && (node.key === row || (node.children ?? []).some((c) => containsRow(c, row)));
+}

@@ -2,6 +2,8 @@
 @source "../shared-ui/src/**/*.{ts,tsx}";
 
 @import "./daisy.css";
+/* Sidebar layout (AppSidebar): structure under unique sb-* classes, so no plugin sheet can break it */
+@import "../shared-ui/src/components/AppSidebar/sidebar.css";
 
 @theme {
   --color-bg-primary: #0a0a0f;
@@ -69,6 +71,8 @@ html, body { overscroll-behavior-y: none; }
 
 /* A scene can fold the header's page-tab row (plugins/host.ts setSubnav); the header's height variable follows. */
 html[data-subnav="collapsed"] header [data-subnav] { display: none !important; }
+/* In sidebar mode there is no tab tray to fold, so a scene bar's fold chevron has nothing to do */
+html[data-chrome="sidebar"] [data-subnav-toggle] { display: none; }
 
 /* Dark scrollbars */
 ::-webkit-scrollbar {
