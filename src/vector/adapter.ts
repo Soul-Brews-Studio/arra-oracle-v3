@@ -61,6 +61,8 @@ export interface VectorStoreAdapter {
   queryByVector?(vector: number[], nResults?: number): Promise<VectorQueryResult>;
   getStats(): Promise<{ count: number }>;
   getCollectionInfo(): Promise<{ count: number; name: string }>;
+  /** Ids of all rows whose id starts with any of `prefixes` (exact prefix match). */
+  listIdsByPrefix?(prefixes: string[]): Promise<string[]>;
   getAllEmbeddings?(limit?: number): Promise<{
     ids: string[];
     embeddings: number[][];

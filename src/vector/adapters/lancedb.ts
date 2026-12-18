@@ -1,6 +1,8 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
 
+const LIST_PREFIX_CHUNK = 50;
+
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
   private db: any = null;
@@ -222,6 +224,30 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async getCollectionInfo(): Promise<{ count: number; name: string }> {
     const stats = await this.getStats();
     return { count: stats.count, name: this.collectionName };
+  }
+
+  async listIdsByPrefix(prefixes: string[]): Promise<string[]> {
+    if (prefixes.length === 0) return [];
+    if (!this.table) {
+      if (!this.db) await this.connect();
+      const names: string[] = await this.db.tableNames();
+      if (!names.includes(this.collectionName)) return [];
+      this.table = await this.db.openTable(this.collectionName);
+    }
+    await this.checkoutLatest();
+    const out = new Set<string>();
+    // starts_with, not LIKE: ids contain `_` and `%`, which LIKE would treat as
+    // wildcards. Chunked so the filter string stays bounded.
+    for (let i = 0; i < prefixes.length; i += LIST_PREFIX_CHUNK) {
+      const chunk = prefixes.slice(i, i + LIST_PREFIX_CHUNK);
+      const where = chunk.map((p) => `starts_with(id, '${p.replaceAll("'", "''")}')`).join(' OR ');
+      const rows = await this.table.query().where(where).select(['id']).toArray();
+      for (const row of rows) {
+        const id = String(row.id);
+        if (chunk.some((p) => id.startsWith(p))) out.add(id);
+      }
+    }
+    return [...out];
   }
 
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {

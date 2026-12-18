@@ -13,7 +13,7 @@ import { extraDocumentEntities } from '../extensions/index.ts';
 type Env = Record<string, string | undefined>;
 type Logger = Pick<Console, 'warn' | 'error'>;
 type Store = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'addDocuments'> &
-  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings' | 'getAllMetadata'>>;
+  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings' | 'getAllMetadata' | 'listIdsByPrefix'>>;
 type IndexedDoc = {
   id: string; tenantId: string; type: string; sourceFile: string;
   concepts: string; content: string; project: string | null;
@@ -93,7 +93,7 @@ async function sidecarPlans(docs: IndexedDoc[], input: EntityBackfillOptions, sc
     const store = createStore(entityPreset);
     try {
       await store.connect(); await store.ensureCollection();
-      const existing = await existingEntityDocs(store, scanLimit, tenantId);
+      const existing = await existingEntityDocs(store, docs, scanLimit, tenantId);
       const docsToWrite: VectorDocument[] = [], deleteIds = new Set<string>();
       for (const doc of docs) {
         const expected = entityDocumentsFor(vectorDoc(doc));
@@ -152,10 +152,26 @@ function existingLinkKeys(sqlite: Database, ids: string[], tenantId?: string): M
   return out;
 }
 
-async function existingEntityDocs(store: Store, limit: number, tenantId?: string): Promise<Map<string, Set<string>>> {
+// Entity-doc ids are `${doc.id}:entity:${key}` (vector/entities.ts).
+const ENTITY_ID_INFIX = ':entity:';
+
+async function existingEntityDocs(store: Store, docs: IndexedDoc[], limit: number, tenantId?: string): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  // Look up only this batch's docs by id prefix. The capped full scan below missed
+  // every row past `limit`, so once the sidecar outgrew it the same docs were
+  // rewritten on every sweep (BL-503). Doc ids are unique across tenants, so the
+  // prefix already scopes the tenant.
+  if (store.listIdsByPrefix) {
+    const prefixes = docs.map((doc) => ({ docId: doc.id, prefix: `${doc.id}${ENTITY_ID_INFIX}` }));
+    const ids = await store.listIdsByPrefix(prefixes.map((item) => item.prefix));
+    for (const { docId, prefix } of prefixes) {
+      const own = ids.filter((id) => id.startsWith(prefix));
+      if (own.length > 0) out.set(docId, new Set(own));
+    }
+    return out;
+  }
   // Projected read (ids + metadata). getAllEmbeddings is the fallback for adapters without it (#3116).
   const snapshot = store.getAllMetadata ? await store.getAllMetadata(limit) : await store.getAllEmbeddings?.(limit);
-  const out = new Map<string, Set<string>>();
   snapshot?.ids?.forEach((id, index) => {
     const meta = (snapshot.metadatas?.[index] ?? {}) as Record<string, unknown>;
     const docId = String(meta.source_doc_id ?? '');
