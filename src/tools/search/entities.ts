@@ -1,8 +1,8 @@
 import { currentTenantId } from '@/middleware/tenant.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import {
-  createVectorStoreForModel,
   getEmbeddingModels,
+  getEntityStoreForPreset,
   type EmbeddingModelConfig,
 } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
@@ -76,20 +76,19 @@ export async function queryEntityLinks(
   const preset = resolvePreset(model, models);
   if (!preset) return [];
 
-  const store: EntityStore = createVectorStoreForModel({
+  // One cached store per entity collection (and tenant), reused across queries:
+  // opening a fresh LanceDB connection per query listed the whole _versions
+  // directory every time (BL-503). connect() is a no-op once open; query() opens
+  // the table on first use (ensureCollection per query would reopen it each time).
+  const store: EntityStore = getEntityStoreForPreset({
     ...preset,
     collection: entityCollectionName(preset.collection),
   });
-  try {
-    await store.connect();
-    await store.ensureCollection();
-    const tenantId = currentTenantId();
-    const filters = tenantId ? { tenant_id: tenantId } : undefined;
-    const result = await store.query(query, boundedLimit(limit), filters);
-    return cleanHits(hitsFromQuery(result));
-  } finally {
-    await store.close?.().catch(() => undefined);
-  }
+  await store.connect();
+  const tenantId = currentTenantId();
+  const filters = tenantId ? { tenant_id: tenantId } : undefined;
+  const result = await store.query(query, boundedLimit(limit), filters);
+  return cleanHits(hitsFromQuery(result));
 }
 
 function resolvePreset(

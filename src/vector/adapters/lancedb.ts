@@ -60,6 +60,11 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     try {
       if (this.table && typeof this.table.close === 'function') this.table.close();
     } catch {}
+    // Close the native connection too; dropping the reference alone left its
+    // handles and caches alive until GC (BL-503: 853 connects vs 424 closes).
+    try {
+      if (this.db && typeof this.db.close === 'function' && this.db.isOpen?.() !== false) this.db.close();
+    } catch {}
     this.db = null;
     this.table = null;
     console.error('[LanceDB] Closed');
