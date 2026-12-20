@@ -3,7 +3,7 @@
  * its own connection or reads `vector-server.json`. `models()` lists the collections without their endpoints or keys;
  * `search` and `connect(model).query` are the store's `query` (what `GET /api/memory/fanout` calls per collection);
  * `embed` is the collection's own embedder; `connect().queryById` is the adapter's own, the neighbours of a stored document (no
- * embedding). Writing (`addDocuments`, `deleteDocuments`) needs `host.write: ["vector"]`:
+ * embedding). Writing (`addDocuments`, `deleteDocuments`, `compact`) needs `host.write: ["vector"]`:
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
  */
@@ -23,6 +23,7 @@ type StoreLike = {
   addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number>; vector?: number[] }>): Promise<void>;
   deleteDocuments?(ids: string[]): Promise<void>;
   ensureCollection?(): Promise<void>;
+  compact?(): Promise<{ before?: number; after?: number }>;
 };
 const ensured = new WeakSet<object>();
 
@@ -86,6 +87,13 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       if (!canWrite) throw refuse();
       if (!store.deleteDocuments) throw new Error('host.vector: this vector store cannot delete single documents');
       await store.deleteDocuments(ids);
+    },
+    compact: async () => {
+      if (!canWrite) throw refuse();
+      if (!store.compact) return { ms: 0, skipped: true };
+      const started = performance.now();
+      const stats = await store.compact();
+      return { ...(stats?.before !== undefined ? { before: stats.before } : {}), ...(stats?.after !== undefined ? { after: stats.after } : {}), ms: Math.round(performance.now() - started) };
     },
   });
   return {

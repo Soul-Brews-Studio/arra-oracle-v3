@@ -51,6 +51,11 @@ export interface VectorStoreAdapter {
    * in sibling processes and can produce silent vector-store corruption (#987).
    */
   replaceDocuments?(docs: VectorDocument[]): Promise<void>;
+  /**
+   * Merge the small data fragments a stream of small writes leaves behind (#3185). Optional: a store with nothing to merge
+   * leaves it out. `before`/`after` are the fragment counts when the backend can say; the caller times the call itself.
+   */
+  compact?(): Promise<{ before?: number; after?: number }>;
   query(text: string, limit?: number, where?: Record<string, any>): Promise<VectorQueryResult>;
   queryById(id: string, nResults?: number): Promise<VectorQueryResult>;
   queryByVector?(vector: number[], nResults?: number): Promise<VectorQueryResult>;
