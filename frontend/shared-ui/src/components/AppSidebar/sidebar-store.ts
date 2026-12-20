@@ -1,3 +1,5 @@
+import { resetNavState } from './nav-store';
+
 /**
  * The sidebar's state: collapsed to the icon rail (the user's choice, kept in localStorage), the open groups (several at
  * once: opening one never closes another, Nat 2026-12-20, like the Matcho app-kit sidebar), and a
@@ -82,6 +84,7 @@ export function dispatchSidebar(action: SidebarAction): void {
 export function resetSidebarState(): void {
   current = loadSidebarState();
   mirror(current);
+  resetNavState();
   for (const listener of listeners) listener();
 }
 

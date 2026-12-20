@@ -8,3 +8,7 @@ export { setSidebarMode, setSidebarExpandAll, getSidebarState, sidebarReducer, i
 export type { SidebarState, SidebarAction } from './sidebar-store';
 export { sectionsToNodes, activeNode, nodePaths } from './nodes';
 export type { SidebarNode } from './nodes';
+export { arrange, arrangeAll, parseLayout, toArr, encode, rowId } from './nav-layout';
+export type { NavLayout } from './nav-layout';
+export { moveUp, moveDown, moveTo, hide, show, reset } from './nav-moves';
+export { setNavLayout, setNavEditing, getNavState, useNavState } from './nav-store';

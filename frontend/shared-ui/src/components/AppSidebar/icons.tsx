@@ -30,3 +30,14 @@ export const FoldIcon = ({ collapsed }: { collapsed: boolean }) => (
     {collapsed ? <path d="m13 6 6 6-6 6M5 6l6 6-6 6" /> : <path d="m11 6-6 6 6 6M19 6l-6 6 6 6" />}
   </svg>
 );
+
+const small = (d: ReactNode) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+);
+export const GripIcon = () => small(<><circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" /></>);
+export const UpIcon = () => small(<path d="m6 15 6-6 6 6" />);
+export const DownIcon = () => small(<path d="m6 9 6 6 6-6" />);
+export const EyeIcon = () => small(<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>);
+/** Arrange: three bars with a handle on the left. */
+export const ArrangeIcon = () => small(<><path d="M10 6h10M10 12h10M10 18h10" /><path d="m4 9 2-3 2 3M4 15l2 3 2-3" /></>);
+export const HideIcon = () => small(<><path d="M3 3l18 18" /><path d="M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6A17 17 0 0 0 2 12s3.5 6 10 6a10 10 0 0 0 4-.8" /></>);
