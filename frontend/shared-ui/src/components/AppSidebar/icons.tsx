@@ -41,3 +41,5 @@ export const EyeIcon = () => small(<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-1
 /** Arrange: three bars with a handle on the left. */
 export const ArrangeIcon = () => small(<><path d="M10 6h10M10 12h10M10 18h10" /><path d="m4 9 2-3 2 3M4 15l2 3 2-3" /></>);
 export const HideIcon = () => small(<><path d="M3 3l18 18" /><path d="M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6A17 17 0 0 0 2 12s3.5 6 10 6a10 10 0 0 0 4-.8" /></>);
+/** Pin: a drawing pin, for the top-bar shortcuts. */
+export const PinIcon = () => small(<><path d="M9 3h6l-1 6 3 3H7l3-3z" /><path d="M12 12v9" /></>);

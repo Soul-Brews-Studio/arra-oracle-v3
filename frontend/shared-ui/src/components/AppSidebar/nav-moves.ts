@@ -69,7 +69,7 @@ export function showArr(a: Arr, id: string): Arr {
 }
 
 // The same moves on the saved layout; `nodes` is the server menu the layout is read against.
-const via = (nodes: SidebarNode[], layout: NavLayout | null, f: (a: Arr) => Arr): NavLayout => encode(f(toArr(nodes, layout)));
+const via = (nodes: SidebarNode[], layout: NavLayout | null, f: (a: Arr) => Arr): NavLayout => encode(f(toArr(nodes, layout)), layout?.pinned);
 
 export const moveUp = (nodes: SidebarNode[], layout: NavLayout | null, id: string) => via(nodes, layout, (a) => stepArr(a, id, -1));
 export const moveDown = (nodes: SidebarNode[], layout: NavLayout | null, id: string) => via(nodes, layout, (a) => stepArr(a, id, 1));

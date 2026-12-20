@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useT } from '../../i18n';
 import { Grip, useDnd, zoneState, type DragItem } from './dnd';
-import { DownIcon, EyeIcon, HideIcon, UpIcon } from './icons';
+import { DownIcon, EyeIcon, HideIcon, PinIcon, UpIcon } from './icons';
 import { GROUPS, HIDDEN, arrangeAll, rowId, toArr, type NavLayout } from './nav-layout';
 import { hide, moveDown, moveUp, show, stepArr } from './nav-moves';
+import { knownPins, pinsOf, togglePin } from './nav-pins';
 import type { SidebarNode } from './nodes';
 
 interface Props {
@@ -48,8 +49,15 @@ export function SidebarEdit({ nodes, layout, onChange }: Props) {
       onChange(picked.before); setPicked(null); setSay(t('sidebar.cancelled', { name: nameOf(id) }));
     }
   };
-  const arrows = (id: string) => (
+  const known = knownPins(nodes);
+  const pinned = new Set(pinsOf(layout, known).map((p) => p.href));
+  const pinBtn = (id: string) => (   // the keyboard way to the top-bar shortcuts: a drag has no key
+    <button type="button" className="sb-arrow" data-pin-btn={id} aria-pressed={pinned.has(id)} onClick={() => onChange(togglePin(layout, known, id))}
+      aria-label={t(pinned.has(id) ? 'pins.unpin' : 'pins.pin', { name: nameOf(id) })} title={t(pinned.has(id) ? 'pins.unpin' : 'pins.pin', { name: nameOf(id) })}><PinIcon /></button>
+  );
+  const arrows = (id: string, isRow = false) => (
     <span className="sb-arrows">
+      {isRow && pinBtn(id)}
       <button type="button" className="sb-arrow" disabled={!canMove(id, -1)} onClick={() => onChange(layoutAfter(id, -1))} aria-label={t('sidebar.moveUp', { name: nameOf(id) })}><UpIcon /></button>
       <button type="button" className="sb-arrow" disabled={!canMove(id, 1)} onClick={() => onChange(layoutAfter(id, 1))} aria-label={t('sidebar.moveDown', { name: nameOf(id) })}><DownIcon /></button>
       <button type="button" className="sb-arrow" onClick={() => onChange(hide(nodes, layout, id))} aria-label={t('sidebar.hide', { name: nameOf(id) })} title={t('sidebar.hide', { name: nameOf(id) })}><HideIcon /></button>
@@ -61,7 +69,7 @@ export function SidebarEdit({ nodes, layout, onChange }: Props) {
       <div key={id} className="sb-erow" data-dz-item={id} data-lifted={drag?.item.id === id || undefined} data-picked={picked?.id === id || undefined}>
         <Grip item={itemOf(id)} label={t('sidebar.drag', { name: r.label })} onKeyDown={keys(id)} picked={picked?.id === id} />
         <span className="sb-label">{r.label}</span>
-        {arrows(id)}
+        {arrows(id, true)}
       </div>
     );
   };
