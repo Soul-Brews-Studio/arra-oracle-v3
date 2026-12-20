@@ -42,6 +42,9 @@ import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { learnTier } from '../tiers/learn.ts';
+import { errorDetails } from './learn-errors.ts';
+import { nodeInputProperties, prepareNode } from '../content-types/learn.ts';
+import { nodeFieldWriter } from '../content-types/node.ts';
 
 /** Coerce concepts to string[] — handles string, array, or undefined from MCP input */
 export function coerceConcepts(concepts: unknown): string[] {
@@ -73,7 +76,8 @@ export const learnToolDef = {
         type: 'string',
         description: 'Source project. Accepts: "github.com/owner/repo", "owner/repo", local path with ghq/Code prefix, or GitHub URL. Auto-normalized to "github.com/owner/repo" format.'
       },
-      tier: { type: 'string', description: 'Optional memory tier key (e.g. "pattern", "dream"); written as tier: frontmatter. Default: learning.' }
+      tier: { type: 'string', description: 'Optional memory tier key (e.g. "pattern", "dream"); written as tier: frontmatter. Default: learning.' },
+      ...nodeInputProperties,
     },
     required: ['pattern']
   }
@@ -129,25 +133,7 @@ export function extractProjectFromSource(source?: string): string | null {
   return null;
 }
 
-export function errorDetails(error: unknown): {
-  name: string;
-  message: string;
-  stack?: string;
-  cause?: unknown;
-} {
-  if (error instanceof Error) {
-    return {
-      name: error.name || 'Error',
-      message: error.message,
-      ...(error.stack && { stack: error.stack }),
-      ...('cause' in error && error.cause !== undefined && { cause: String(error.cause) }),
-    };
-  }
-  return {
-    name: 'NonError',
-    message: String(error),
-  };
-}
+export { errorDetails };
 
 // ============================================================================
 // Handler
@@ -224,10 +210,15 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   }
   const title = pattern.split('\n')[0].substring(0, 80);
   const conceptsList = coerceConcepts(concepts);
-  const tier = learnTier(ctx.sqlite, input.tier, sourceFileRel);
+  const nodeType = typeof input.type === 'string' && input.type ? input.type : 'learning';
+  const tier = learnTier(ctx.sqlite, input.tier, sourceFileRel, nodeType);
   if (!tier.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: tier.error }, null, 2) }], isError: true };
+  const node = prepareNode(input);
+  if (!node.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: node.error }, null, 2) }], isError: true };
   const frontmatter = buildLearningMarkdown({
     tier: input.tier || undefined,
+    type: node.node.type,
+    extra: [...node.node.lines, ['ingested_by', custom?.createdBy ?? 'oracle_learn']], // who wrote the note down: the plugin's name, else this tool
     id,
     pattern,
     title,
@@ -242,7 +233,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   ctx.db.insert(oracleDocuments).values({
     id,
     tenantId: tenantIdForWrite(),
-    type: 'learning',
+    type: node.node.type,
     sourceFile: sourceFileRel,
     concepts: JSON.stringify(conceptsList),
     createdAt: now.getTime(),
@@ -252,7 +243,9 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     project,
     createdBy: custom?.createdBy ?? 'oracle_learn',
     tier: tier.tier,
+    ...node.node.columns, // provenance (src/content-types/): said_by, posted_by, said_at, room, machine, source_kind
   }).run();
+  nodeFieldWriter(ctx.sqlite)(tenantIdForWrite(), id, node.node.rows, false);
 
   // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
   ctx.sqlite.prepare(FTS_DELETE_BY_ID).run(id);
@@ -290,7 +283,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
         id,
         document: body,
         metadata: {
-          type: 'learning',
+          type: node.node.type,
           source_file: sourceFileRel,
           project: project || '',
           concepts: conceptsList.join(','),

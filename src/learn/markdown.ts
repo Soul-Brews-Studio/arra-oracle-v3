@@ -15,6 +15,8 @@ export interface LearningMarkdownOptions {
   type?: string;
   /** Memory tier key, written as `tier:` (src/tiers/). The caller has checked it names a tier. */
   tier?: string;
+  /** Further frontmatter lines (provenance and a content type's own fields, src/content-types/learn.ts), already formatted. */
+  extra?: Array<[string, string]>;
 }
 
 export function learningContentHash(pattern: string): string {
@@ -90,6 +92,7 @@ export function buildLearningMarkdown(opts: LearningMarkdownOptions): string {
     `source: ${source}`,
     ...(project ? [`project: ${project}`] : []),
     ...(tier ? [`tier: ${tier}`] : []),
+    ...(opts.extra ?? []).map(([key, value]) => `${key}: ${value}`),
     `arra_id: ${id}`,
     `arra_type: ${type}`,
     `arra_concepts: ${concepts}`,
