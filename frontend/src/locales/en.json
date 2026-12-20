@@ -74,7 +74,7 @@
   "menu.tab.vector": "Vector",
 
   "plugin.all": "All plugins",
-  "plugin.default": ", default {value}",
+  "plugin.default": "default {value}",
   "plugin.extension": "extension {name}",
   "plugin.fact.extendedBy": "extended by",
   "plugin.fact.extends": "extends",
