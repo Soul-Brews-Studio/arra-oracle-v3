@@ -21,6 +21,7 @@ export interface OracleDocument {
   created_at: number;   // Unix timestamp
   updated_at: number;   // Unix timestamp
   project?: string | null; // Source project (null = universal, undefined = inherit)
+  node?: import('./content-types/node.ts').NodeHint; // provenance + own fields the source file's frontmatter carries (src/content-types/)
   tier_hint?: string;   // `tier:` frontmatter of the source file; the store resolves it to the row's tier (src/tiers/)
 }
 

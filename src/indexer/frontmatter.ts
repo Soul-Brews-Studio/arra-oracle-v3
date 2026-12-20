@@ -3,6 +3,8 @@
  */
 
 import type { OracleDocument, OracleDocumentType } from '../types.ts';
+import { knownTypeKey } from '../content-types/registry.ts';
+import { extractNodeHint } from '../content-types/node.ts';
 
 const ORACLE_DOC_TYPES = new Set([
   'principle', 'pattern', 'learning', 'retro', 'distillation', 'security-corpus',
@@ -70,6 +72,7 @@ export function parseFrontmatterDocType(content: string, keys: string[], fallbac
   const raw = parseFrontmatterString(content, keys);
   if (!raw) return fallback;                                  // no type declared — fallback is correct
   if (ORACLE_DOC_TYPES.has(raw)) return raw as OracleDocumentType;
+  if (knownTypeKey(raw)) return raw as OracleDocumentType; // a content type (decision, or one the owner defined, src/content-types/)
 
   // A type WAS declared and we do not recognise it. Silently returning the fallback is how a new
   // document type appears to work and then quietly undoes itself: storage.ts writes this value
@@ -133,9 +136,16 @@ export function parseFrontmatterProject(content: string): string | null {
   return null;
 }
 
-/** Remember a note's `tier:` frontmatter on its documents; the store resolves it against the tier list (src/tiers/resolve.ts). */
+/** Remember a note's `tier:` frontmatter (and its node hint, src/content-types/) on its documents; the store resolves it against the tier list (src/tiers/resolve.ts). */
 export function withTierHint(docs: OracleDocument[], content: string): OracleDocument[] {
   const hint = parseFrontmatterString(content, ['tier']);
   if (hint) for (const doc of docs) doc.tier_hint = hint;
+  // Provenance and own fields of the node, from the same frontmatter (one hint per type: a file's docs share one).
+  const nodes = new Map<string, ReturnType<typeof extractNodeHint>>();
+  for (const doc of docs) {
+    if (!nodes.has(doc.type)) nodes.set(doc.type, extractNodeHint(content, doc.type));
+    const node = nodes.get(doc.type);
+    if (node) doc.node = node;
+  }
   return docs;
 }

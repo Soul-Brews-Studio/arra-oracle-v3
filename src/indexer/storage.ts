@@ -19,6 +19,7 @@ import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { OracleDocument } from '../types.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
+import { drainNodeReport, machineName, nodeFieldRows, nodeFieldWriter } from '../content-types/node.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
   id: text('id').notNull(),
@@ -43,6 +44,8 @@ export async function storeDocuments(
   await primeThaiSegments(sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
   const storedDocuments = chunkDocumentsForIndexing(documents);
   const tierOf = documentTierResolver(sqliteSettingReader(sqlite), opts.tierOverrides);
+  const writeNodeFields = nodeFieldWriter(sqlite);
+  const machine = machineName();
 
   // Prepare for vector store
   const ids: string[] = [];
@@ -63,6 +66,9 @@ export async function storeDocuments(
       // SQLite metadata - use doc.project if available, fall back to repo project
       const docProject = (doc.project || project)?.toLowerCase();
       const tier = tierOf(doc);
+      // Base provenance (src/content-types/): the file is the truth, so a re-index replaces what the frontmatter says.
+      const node = doc.node;
+      const provenance = { saidBy: node?.said_by ?? null, postedBy: node?.posted_by ?? null, saidAt: node?.said_at ?? null, room: node?.room ?? null, sourceKind: 'file', machine };
 
       // Drizzle upsert with createdBy: 'indexer'
       tx.insert(oracleDocuments)
@@ -76,8 +82,9 @@ export async function storeDocuments(
           updatedAt: doc.updated_at,
           indexedAt: now,
           project: docProject,
-          createdBy: opts.createdBy || 'indexer',
+          createdBy: node?.ingested_by || opts.createdBy || 'indexer',
           tier,
+          ...provenance,
         })
         .onConflictDoUpdate({
           target: oracleDocuments.id,
@@ -90,12 +97,17 @@ export async function storeDocuments(
             indexedAt: now,
             project: docProject,
             tier,
+            ...provenance,
+            ...(node?.ingested_by ? { createdBy: node.ingested_by } : {}),
             supersededBy: null,
             supersededAt: null,
             supersededReason: null,
           }
         })
         .run();
+
+      // The type's own fields (node_field). Rows are written only for a note that carries some; a re-indexed note's old rows go.
+      writeNodeFields(tenantId, doc.id, nodeFieldRows(doc.type, node), existing.has(doc.id));
 
       const indexedContent = enrichTextWithAcronyms(doc.content);
 
@@ -143,6 +155,8 @@ export async function storeDocuments(
     });
     await yieldToEventLoop();
   }
+  const nodes = drainNodeReport();
+  if (nodes) console.log(`[content-types] own fields written: ${nodes.written}, skipped (bad value): ${nodes.skipped}, notes missing a required field: ${nodes.missingRequired}, unreadable said_at/date: ${nodes.badProvenance}`);
   // Pointer rows are read-merge-written per shared key, so they go in larger slices than the documents.
   for (let i = 0; i < pointerInputs.length; i += POINTER_SLICE) {
     const slice = pointerInputs.slice(i, i + POINTER_SLICE);

@@ -62,6 +62,15 @@ export interface OracleLearnInput {
   project?: string;
   /** Memory tier key; written as `tier:` frontmatter. Unknown keys are rejected. */
   tier?: string;
+  /** Content type key (src/content-types/): written as `type:`. Default learning. */
+  type?: string;
+  /** The type's own fields, by name. */
+  fields?: Record<string, unknown>;
+  /** Provenance, written to the note's frontmatter and the row. */
+  said_by?: string;
+  posted_by?: string;
+  room?: string;
+  said_at?: string | number;
 }
 
 export interface OracleListInput {
