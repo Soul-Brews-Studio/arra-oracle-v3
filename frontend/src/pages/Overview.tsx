@@ -55,30 +55,8 @@ export function Overview() {
         </div>
       )}
 
-      {/* Order (Nat, 2026-12-20): Oracle Wisdom top most, then quick actions, then the server live and the counts */}
+      {/* Order (Nat, 2026-12-20): Oracle Wisdom top most, then the server live and the counts, quick actions last */}
       <WisdomCard />
-
-      <div className="mb-8">
-        <h2 className="text-sm uppercase text-text-muted mb-4 tracking-wide">Quick Actions</h2>
-        <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
-          <a href="/search" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
-            <span className="text-[28px]">🔍</span>
-            <span className="text-lg font-semibold text-text-primary">Search</span>
-            <span className="text-sm text-text-secondary">Find patterns and learnings</span>
-          </a>
-          <a href="/map" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
-            <span className="text-[28px]">🗺️</span>
-            <span className="text-lg font-semibold text-text-primary">Memory</span>
-            <span className="text-sm text-text-secondary">Visualize knowledge</span>
-          </a>
-          <a href="/playground" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
-            <span className="text-[28px]">🧪</span>
-            <span className="text-lg font-semibold text-text-primary">Playground</span>
-            <span className="text-sm text-text-secondary">Compare search modes</span>
-          </a>
-        </div>
-      </div>
-
 
       {/* Live, then the counts (Nat, 2026-12-08) */}
       <RuntimeStrip />
@@ -104,6 +82,27 @@ export function Overview() {
         )}
       </div>
 
+      {/* Quick actions at the bottom again (Nat, 2026-12-20: "bring back bottom") */}
+      <div>
+        <h2 className="text-sm uppercase text-text-muted mb-4 tracking-wide">Quick Actions</h2>
+        <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
+          <a href="/search" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+            <span className="text-[28px]">🔍</span>
+            <span className="text-lg font-semibold text-text-primary">Search</span>
+            <span className="text-sm text-text-secondary">Find patterns and learnings</span>
+          </a>
+          <a href="/map" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+            <span className="text-[28px]">🗺️</span>
+            <span className="text-lg font-semibold text-text-primary">Memory</span>
+            <span className="text-sm text-text-secondary">Visualize knowledge</span>
+          </a>
+          <a href="/playground" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+            <span className="text-[28px]">🧪</span>
+            <span className="text-lg font-semibold text-text-primary">Playground</span>
+            <span className="text-sm text-text-secondary">Compare search modes</span>
+          </a>
+        </div>
+      </div>
     </PageShell>
   );
 }
