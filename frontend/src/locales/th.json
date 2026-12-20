@@ -74,7 +74,7 @@
   "menu.tab.vector": "Vector",
 
   "plugin.all": "ปลั๊กอินทั้งหมด",
-  "plugin.default": ", ค่าเริ่มต้น {value}",
+  "plugin.default": "ค่าเริ่มต้น {value}",
   "plugin.extension": "extension {name}",
   "plugin.fact.extendedBy": "ถูกต่อยอดโดย",
   "plugin.fact.extends": "ต่อยอดจาก",

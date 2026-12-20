@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
+import { settingHint } from './setting-hint';
 import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField } from '../../plugins/catalog';
 
 /**
@@ -29,7 +30,7 @@ function Field({ name, field, value, onChange }: { name: string; field: ConfigFi
             step="any" min={field.minimum} max={field.maximum}
             onChange={(e) => onChange(field.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} className={UI.input} />
         )}
-        <p className="mt-0.5 text-xs text-text-muted">{field.description ?? ''}{range}{field.default !== undefined ? t('plugin.default', { value: JSON.stringify(field.default) }) : ''}</p>
+        <p className="mt-0.5 text-xs text-text-muted">{settingHint(field.description, range, field.default !== undefined ? t('plugin.default', { value: JSON.stringify(field.default) }) : '')}</p>
       </div>
     </div>
   );
