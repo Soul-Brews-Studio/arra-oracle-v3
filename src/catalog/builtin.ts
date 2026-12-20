@@ -48,13 +48,15 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
   { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
-      { path: '/menu', react: 'MenuEditor' }, { path: '/settings/tiers', react: 'TierEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
+      { path: '/menu', react: 'MenuEditor' }, { path: '/settings/tiers', react: 'TierEditor' },
+      { path: '/settings/content-types', react: 'ContentTypes' }, { path: '/settings/content-types/:key', react: 'ContentTypeEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
       { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
       { section: 'settings', label: 'Menu editor', path: '/menu', order: 30 },
       { section: 'settings', label: 'Memory tiers', path: '/settings/tiers', order: 35 },
+      { section: 'settings', label: 'Content types', path: '/settings/content-types', order: 37 },
       // MCP tools and Tools config were one list twice (merged 2026-12-07): /tools/config now opens the same page
       { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
       { section: 'settings', label: 'Storage', path: '/storage', order: 60 },

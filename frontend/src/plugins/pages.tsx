@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
 import { Pulse } from '../pages/Pulse';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';
+import { ContentTypes } from '../pages/content-types/ContentTypes';
+import { ContentTypeEditor } from '../pages/content-types/ContentTypeEditor';
 import { PluginGate } from './PluginGate';
 
 /**
@@ -15,6 +17,8 @@ export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactN
   { plugin: 'pulse', path: 'pulse', element: <Pulse /> },
   { plugin: 'oracle-dig', path: 'oracle-dig', element: <OracleDigPage /> },
   { plugin: 'oracle-dig', path: 'dig', element: <OracleDigPage /> },
+  { plugin: 'admin', path: 'settings/content-types', element: <ContentTypes /> },
+  { plugin: 'admin', path: 'settings/content-types/:key', element: <ContentTypeEditor /> },
 ];
 
 /** The routes, each wrapped by `guard` (RequireAuth) around the plugin's gate. */
