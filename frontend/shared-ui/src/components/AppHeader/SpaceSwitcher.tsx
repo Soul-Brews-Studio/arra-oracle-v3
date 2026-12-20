@@ -3,6 +3,18 @@ import { apiUrl } from '../../host';
 import { getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
 import { labelOf, useT } from '../../i18n';
 
+/** A stable colour per organisation (from its id, not its place in the list) and its initials. */
+const HUES = [210, 340, 150, 35, 270, 190, 10, 95];
+const hueOf = (id: string) => HUES[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
+const initials = (label: string) => label.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+function OrgBadge({ id, label }: { id: string; label: string }) {
+  const h = hueOf(id);
+  return (
+    <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold"
+      style={{ background: `hsl(${h} 45% 22%)`, color: `hsl(${h} 70% 78%)`, border: `1px solid hsl(${h} 40% 34%)` }}>{initials(label)}</span>
+  );
+}
+
 interface SpaceInfo { id: string; label: string; docs: number; role: 'self' | 'owner' | 'joined' | 'oracle'; expired?: boolean }
 
 /**
@@ -86,12 +98,12 @@ export function SpaceSwitcher() {
         onClick={() => { setCursor(Math.max(0, options.indexOf(current))); setOpen((o) => !o); }}
         className={`${chip} cursor-pointer transition-colors hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}
       >
-        <span className="text-text-secondary">{t('space.label')}</span>
+        {current.role === 'oracle' ? <OrgBadge id={current.id} label={current.label} /> : <span className="text-text-secondary">{t('space.label')}</span>}
         <span className="truncate font-medium">{current.label}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 text-text-secondary transition-transform duration-150 ${open ? 'rotate-180' : ''}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
-        <ul role="listbox" aria-label={t('space.list')} className="absolute left-0 top-[calc(100%+6px)] z-[60] min-w-[260px] overflow-hidden rounded-lg border border-border bg-bg-card p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+        <ul role="listbox" aria-label={t('space.list')} className="absolute left-0 top-[calc(100%+6px)] z-[60] min-w-[300px] max-w-[360px] overflow-hidden rounded-lg border border-border bg-bg-card p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
           {options.map((o, i) => {
             const selected = o.id === current.id;
             const firstOracle = o.role === 'oracle' && options[i - 1]?.role !== 'oracle';
@@ -106,9 +118,10 @@ export function SpaceSwitcher() {
                 className={`flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-[13px] ${i === cursor ? 'bg-white/[0.05]' : ''} ${selected ? 'text-accent' : 'text-text-primary'}`}
               >
                 <span className="w-3 shrink-0 text-accent">{selected ? '✓' : ''}</span>
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {o.role && <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-text-secondary">{o.expired ? t('space.expired') : role[o.role]}</span>}
-                <span className="w-12 shrink-0 text-right font-mono text-[11px] text-text-secondary">{o.docs}</span>
+                {o.role === 'oracle' && <OrgBadge id={o.id} label={o.label} />}
+                <span className="min-w-0 flex-1 truncate" title={o.label}>{o.label}</span>
+                {(o.role === 'owner' || o.role === 'joined') && <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-text-secondary">{o.expired ? t('space.expired') : role[o.role]}</span>}
+                <span className="shrink-0 whitespace-nowrap text-right text-[11px] text-text-secondary">{o.docs === 1 ? t('space.notes_one', { n: '1' }) : t('space.notes', { n: o.docs.toLocaleString() })}</span>
               </li>
             </>);
           })}

@@ -3,14 +3,14 @@ import type { Tier } from '../../api/tiers';
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
-const SEARCH_KEY = { boost: 'boost', normal: 'normal', ask: 'ask', hidden: 'hidden' } as const;
-const FADE_KEY = { never: 'never', slow: 'slow', normal: null, fast: 'fast', none: 'none' } as const;
 
 /** "Boosted in search · never fades · from ψ/memory/resonance/". Normal fading is the default, so it is not said. */
 export function summaryParts(tier: Tier, t: T): string[] {
-  const parts = [t(`tiers.simple.search.${SEARCH_KEY[tier.search] ?? 'normal'}`)];
-  const fade = FADE_KEY[tier.fade];
-  if (fade) parts.push(t(`tiers.simple.fade.${fade}`));
+  // literal keys, so the i18n check can read every one (tests/build/i18n-keys.test.ts)
+  const search: Record<string, string> = { boost: t('tiers.simple.search.boost'), normal: t('tiers.simple.search.normal'), ask: t('tiers.simple.search.ask'), hidden: t('tiers.simple.search.hidden') };
+  const fades: Record<string, string> = { never: t('tiers.simple.fade.never'), slow: t('tiers.simple.fade.slow'), fast: t('tiers.simple.fade.fast'), none: t('tiers.simple.fade.none') };
+  const parts = [search[tier.search] ?? search.normal];
+  if (fades[tier.fade]) parts.push(fades[tier.fade]);
   if (tier.agents_only) parts.push(t('tiers.simple.agentsOnly'));
   if (tier.shared) parts.push(t('tiers.simple.shared'));
   if (tier.from.length) parts.push(t('tiers.simple.from', { from: tier.from.join(', ') }));
