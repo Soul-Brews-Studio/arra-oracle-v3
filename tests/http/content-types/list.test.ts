@@ -20,7 +20,7 @@ test('GET /api/content-types lists the built-ins with resolved fields, node coun
   expect(body.errors).toEqual([]);
   expect(body.dir).toBe(`${h.root}/content-types`);
   const decision = body.types.find((t: any) => t.key === 'decision');
-  expect(Object.keys(decision)).toEqual(['key', 'label', 'extends', 'default_tier', 'from', 'owner', 'origin', 'source', 'node_count', 'fields']);
+  expect(Object.keys(decision)).toEqual(['key', 'label', 'extends', 'default_tier', 'from', 'owner', 'enabled', 'origin', 'source', 'node_count', 'fields']);
   expect(decision).toMatchObject({ label: { en: 'Decision', th: 'การตัดสินใจ' }, extends: 'memory', default_tier: 'resonance', owner: 'core', origin: 'builtin', source: null, node_count: 2 });
   expect(body.types.find((t: any) => t.key === 'learning').node_count).toBe(1);
   expect(body.types.find((t: any) => t.key === 'retro').node_count).toBe(0);

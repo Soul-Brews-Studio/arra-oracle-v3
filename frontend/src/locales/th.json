@@ -425,5 +425,10 @@
   "palette.pages": "หน้า",
   "palette.searchFailed": "ค้นหาไม่สำเร็จ: {error}",
   "pulse.mawUnreachable": "เข้าถึง maw sessions จากหน้านี้ไม่ได้",
-  "state.feedInstall": "ติดตั้งปลั๊กอิน Feed เพื่อดูส่วนนี้"
+  "state.feedInstall": "ติดตั้งปลั๊กอิน Feed เพื่อดูส่วนนี้",
+  "ctypes.colOn": "เปิด",
+  "ctypes.off": "ปิด",
+  "ctypes.switch": "เปิดหรือปิด {type}",
+  "ctypes.baseCaption": "ทุกชนิดสืบจาก Memory (พื้นฐาน): {n} field",
+  "ctypes.noteOff": "ปิด = ปิดชนิดนี้ไว้ (เปิดกลับได้): โฟลเดอร์ไม่เติมอัตโนมัติ และ learn ไม่รับชนิดนี้ โน้ตเดิมยังเป็นชนิดนี้และอ่านได้"
 }

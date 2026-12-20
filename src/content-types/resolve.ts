@@ -15,6 +15,8 @@ export interface Registry {
 interface Entry { def: TypeDef; origin: ResolvedType['origin']; source: string | null }
 
 const REF_TARGETS = ['person', 'node'];
+export const BASE_TYPE = 'memory';
+export const BASE_LOCKED = 'memory: the base type of every type cannot be switched off';
 
 /**
  * The type list: the built-ins, plus the owner's files. A file that adds a type, or adds own fields to a built-in
@@ -39,7 +41,7 @@ export function buildRegistry(files: OwnerFile[]): Registry {
     const hasLabel = !!(file.raw as { label?: unknown }).label;
     entries.set(def.key, {
       origin: 'override', source: file.file,
-      def: { ...base, label: hasLabel ? def.label : base.label, ...(def.from ? { from: def.from } : {}), ...(def.default_tier ? { default_tier: def.default_tier } : {}), fields: { ...base.fields, ...def.fields } },
+      def: { ...base, label: hasLabel ? def.label : base.label, ...(def.from ? { from: def.from } : {}), ...(def.enabled !== undefined ? { enabled: def.enabled } : {}), ...(def.default_tier ? { default_tier: def.default_tier } : {}), fields: { ...base.fields, ...def.fields } },
     });
   }
 
@@ -62,6 +64,7 @@ export function buildRegistry(files: OwnerFile[]): Registry {
 
 function overrideProblems(base: TypeDef, def: TypeDef, builtin: Map<string, TypeDef>): string[] {
   const problems: string[] = [];
+  if (base.key === BASE_TYPE && def.enabled === false) problems.push(BASE_LOCKED);
   if (def.extends !== undefined && def.extends !== base.extends) problems.push(`${base.key} is built in: its extends cannot change`);
   const taken = new Set<string>();
   for (let key: string | undefined = base.key; key; key = builtin.get(key)?.extends) for (const name of Object.keys(builtin.get(key)?.fields ?? {})) taken.add(name);
@@ -103,6 +106,6 @@ function resolveEntry(key: string, entries: Map<string, Entry>): ResolvedType {
   const tier = [...chain].reverse().map((k) => entries.get(k)!.def.default_tier).find(Boolean);
   return {
     key, label: entry.def.label, extends: entry.def.extends ?? null, default_tier: tier ?? null, from: entry.def.from ?? [],
-    owner: entry.def.owner, origin: entry.origin, source: entry.source, fields,
+    owner: entry.def.owner, enabled: entry.def.enabled !== false, origin: entry.origin, source: entry.source, fields,
   };
 }

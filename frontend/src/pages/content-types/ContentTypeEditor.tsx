@@ -10,7 +10,7 @@ const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : 
 const head = 'font-mono text-[11px] uppercase tracking-wider text-text-muted';
 const box = 'mb-4 rounded-lg border p-3 text-sm';
 
-const blank = (): ContentType => ({ key: '', label: { en: '', th: '' }, extends: BASE_KEY, default_tier: null, from: [], owner: '', installed: true, nodes: 0, fields: {}, own: [], inherited: [], file: null });
+const blank = (): ContentType => ({ key: '', label: { en: '', th: '' }, extends: BASE_KEY, default_tier: null, from: [], owner: '', installed: true, enabled: true, nodes: 0, fields: {}, own: [], inherited: [], file: null });
 
 /** Settings › Content types › one type: its own fields editable, the ones from memory locked. Saves with PUT /api/content-types/:key. */
 export function ContentTypeEditor({ client = contentTypesClient, typeKey }: { client?: ContentTypesClient; typeKey?: string }) {

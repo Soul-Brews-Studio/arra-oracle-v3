@@ -22,12 +22,12 @@ export function kindText(field: Field): string {
   return field.kind;
 }
 
+/** The rows of the table: every type but the base, which is a caption above it. */
+export const tableTypes = (types: ContentType[]): ContentType[] => sortTypes(types).filter((type) => type.key !== BASE_KEY);
+
 /** Base first, then the others by name; the base is the type nobody extends from. */
 export const sortTypes = (types: ContentType[]): ContentType[] =>
   [...types].sort((a, b) => Number(b.key === BASE_KEY) - Number(a.key === BASE_KEY) || a.key.localeCompare(b.key));
-
-/** The "+N" of the Fields column; the base shows its total. */
-export const fieldsCount = (type: ContentType): string => (type.key === BASE_KEY ? String(Object.keys(type.fields).length) : `+${type.own.length}`);
 
 export interface FieldRow { id: string; name: string; field: Field; saved: boolean }
 

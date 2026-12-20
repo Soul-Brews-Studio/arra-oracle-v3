@@ -31,6 +31,8 @@ export interface TypeDef {
   /** Folder globs the type's notes come from (informational: the indexer resolves a note's type from its `type:`). */
   from?: string[];
   owner: TypeOwner;
+  /** false = switched off (reversible): its folders no longer auto-fill and learn refuses it. Default true; `memory` is always on. */
+  enabled?: boolean;
   fields: Record<string, FieldDef>;
 }
 
@@ -48,6 +50,7 @@ export interface ResolvedType {
   default_tier: string | null;
   from: string[];
   owner: TypeOwner;
+  enabled: boolean;
   /** `builtin` (shipped in code), `override` (built-in plus an owner file), `owner` (an owner file only). */
   origin: 'builtin' | 'override' | 'owner';
   /** Absolute path of the owner JSON file that defines or overrides the type, null for an unmodified built-in. */

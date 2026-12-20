@@ -44,7 +44,9 @@ export function loadRegistry(opts: { dir?: string; fresh?: boolean } = {}): Regi
   return registry;
 }
 
-export const knownTypeKey = (key: string | null | undefined, dir?: string): boolean => !!key && loadRegistry({ dir }).byKey.has(key);
+/** A type that exists and is switched on. A switched-off type is treated as absent for new notes (it keeps the notes it has). */
+export const knownTypeKey = (key: string | null | undefined, dir?: string): boolean => !!key && loadRegistry({ dir }).byKey.get(key)?.enabled === true;
+export const typeSwitchedOff = (key: string | null | undefined, dir?: string): boolean => !!key && loadRegistry({ dir }).byKey.get(key)?.enabled === false;
 
 /** The tier a type files its notes under when no folder rule or frontmatter says otherwise (decision: resonance). */
-export const defaultTierOfType = (type: string): string | null => loadRegistry().byKey.get(type)?.default_tier ?? null;
+export const defaultTierOfType = (type: string): string | null => { const t = loadRegistry().byKey.get(type); return t?.enabled ? t.default_tier : null; };

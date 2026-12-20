@@ -3,7 +3,7 @@
  */
 
 import type { OracleDocument, OracleDocumentType } from '../types.ts';
-import { knownTypeKey } from '../content-types/registry.ts';
+import { knownTypeKey, typeSwitchedOff } from '../content-types/registry.ts';
 import { extractNodeHint } from '../content-types/node.ts';
 
 const ORACLE_DOC_TYPES = new Set([
@@ -73,6 +73,8 @@ export function parseFrontmatterDocType(content: string, keys: string[], fallbac
   if (!raw) return fallback;                                  // no type declared — fallback is correct
   if (ORACLE_DOC_TYPES.has(raw)) return raw as OracleDocumentType;
   if (knownTypeKey(raw)) return raw as OracleDocumentType; // a content type (decision, or one the owner defined, src/content-types/)
+
+  if (typeSwitchedOff(raw)) return fallback; // a content type the owner switched off: new notes fall back, nothing to warn about
 
   // A type WAS declared and we do not recognise it. Silently returning the fallback is how a new
   // document type appears to work and then quietly undoes itself: storage.ts writes this value

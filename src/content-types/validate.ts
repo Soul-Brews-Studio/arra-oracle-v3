@@ -41,6 +41,7 @@ export function validateTypeShape(raw: unknown): { def: TypeDef | null; errors: 
   if (raw.default_tier !== undefined && (!isText(raw.default_tier, 60) || !KEY_PATTERN.test(raw.default_tier))) errors.push('default_tier: a tier key');
   if (raw.from !== undefined && (!Array.isArray(raw.from) || raw.from.some((g) => !isText(g, 200)))) errors.push('from: a list of folder globs');
   if (raw.owner !== undefined && !(typeof raw.owner === 'string' && /^(core|plugin:[a-z0-9-]+)$/.test(raw.owner))) errors.push('owner: "core" or "plugin:<name>"');
+  if (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') errors.push('enabled: must be true or false');
   const fields: Record<string, FieldDef> = {};
   if (raw.fields !== undefined && !isObject(raw.fields)) errors.push('fields: an object of field definitions');
   else for (const [name, value] of Object.entries(raw.fields ?? {})) { const def = validateField(name, value, errors); if (def) fields[name] = def; }
@@ -49,6 +50,7 @@ export function validateTypeShape(raw: unknown): { def: TypeDef | null; errors: 
     errors,
     def: {
       key: raw.key as string, label, owner: (raw.owner as TypeOwner | undefined) ?? 'core', fields,
+      ...(raw.enabled !== undefined ? { enabled: raw.enabled as boolean } : {}),
       ...(raw.extends !== undefined ? { extends: raw.extends as string } : {}),
       ...(raw.default_tier !== undefined ? { default_tier: raw.default_tier as string } : {}),
       ...(raw.from !== undefined ? { from: raw.from as string[] } : {}),
