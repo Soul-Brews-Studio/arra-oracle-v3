@@ -9,6 +9,7 @@ import { announceCoreEvent } from '@/plugins/sdk/events.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
+import { indexableBody } from '@/indexer/frontmatter.ts';
 import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
@@ -151,9 +152,12 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     createdBy: 'oracle_learn',
     ...(body.tier ? { tier: body.tier } : {}),
   }).run();
-  upsertFts(identity.id, content, concepts);
-  replaceEntityLinks(sqlite, { documentId: identity.id, tenantId, content, concepts, now });
-  replaceDocumentPointers(sqlite, { documentId: identity.id, tenantId, content, concepts, timestamp: now });
+  // the file keeps its frontmatter; the index gets the body only, as the indexer does (#3026): the REST path
+  // indexed the whole file, so search and the Overview wisdom card showed `--- title: ... ---` (2026-12-20)
+  const body_ = indexableBody(content);
+  upsertFts(identity.id, body_, concepts);
+  replaceEntityLinks(sqlite, { documentId: identity.id, tenantId, content: body_, concepts, now });
+  replaceDocumentPointers(sqlite, { documentId: identity.id, tenantId, content: body_, concepts, timestamp: now });
   db.insert(learnLog).values({
     documentId: identity.id,
     tenantId,

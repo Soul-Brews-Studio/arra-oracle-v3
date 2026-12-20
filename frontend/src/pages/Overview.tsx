@@ -55,7 +55,9 @@ export function Overview() {
         </div>
       )}
 
-      {/* Order (Nat, 2026-12-20): quick actions top most, then Oracle Wisdom, then the server live and the counts */}
+      {/* Order (Nat, 2026-12-20): Oracle Wisdom top most, then quick actions, then the server live and the counts */}
+      <WisdomCard />
+
       <div className="mb-8">
         <h2 className="text-sm uppercase text-text-muted mb-4 tracking-wide">Quick Actions</h2>
         <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
@@ -77,7 +79,6 @@ export function Overview() {
         </div>
       </div>
 
-      <WisdomCard />
 
       {/* Live, then the counts (Nat, 2026-12-08) */}
       <RuntimeStrip />
