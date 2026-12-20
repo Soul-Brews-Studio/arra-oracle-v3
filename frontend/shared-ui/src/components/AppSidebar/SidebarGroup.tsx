@@ -14,9 +14,9 @@ interface ListProps {
   expandAll?: boolean;
 }
 
-/** Rows and nested groups. A nested group keeps its own open/closed state (one open at a time, like the top level). */
+/** Rows and nested groups. A nested group keeps its own open/closed state (several may be open, like the top level). */
 export function SidebarList({ nodes, activeRow, depth, onNavigate, expandAll }: ListProps) {
-  const [inner, dispatch] = useReducer(sidebarReducer, null, () => ({ collapsed: false, forced: null, open: nodes.find((n) => containsRow(n, activeRow))?.key ?? null }));
+  const [inner, dispatch] = useReducer(sidebarReducer, null, () => ({ collapsed: false, forced: null, open: nodes.filter((n) => containsRow(n, activeRow)).map((n) => n.key) }));
   return (
     <ul className="menu">
       {nodes.map((node) => node.children?.length
@@ -26,7 +26,7 @@ export function SidebarList({ nodes, activeRow, depth, onNavigate, expandAll }: 
             node={node}
             activeRow={activeRow}
             depth={depth}
-            open={expandAll || inner.open === node.key}
+            open={expandAll || inner.open.includes(node.key)}
             expandAll={expandAll}
             onToggle={() => dispatch({ type: 'toggle-group', key: node.key })}
             onNavigate={onNavigate}

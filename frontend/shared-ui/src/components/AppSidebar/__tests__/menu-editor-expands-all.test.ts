@@ -2,14 +2,14 @@
 import { afterEach, expect, test } from 'bun:test';
 import { getSidebarState, setSidebarExpandAll, sidebarReducer } from '../sidebar-store';
 
-const base = { collapsed: false, open: 'search', forced: null };
+const base = { collapsed: false, open: ['search'], forced: null };
 
 afterEach(() => setSidebarExpandAll(false));
 
-test('expand-all on keeps the one open group as it was, so leaving the editor restores it', () => {
+test('expand-all on keeps the open groups as they were, so leaving the editor restores it', () => {
   const on = sidebarReducer(base, { type: 'expand-all', value: true });
   expect(on.expandAll).toBe(true);
-  expect(on.open).toBe('search');
+  expect(on.open).toEqual(['search']);
   expect(sidebarReducer(on, { type: 'expand-all', value: false })).toEqual({ ...base, expandAll: false });
 });
 
