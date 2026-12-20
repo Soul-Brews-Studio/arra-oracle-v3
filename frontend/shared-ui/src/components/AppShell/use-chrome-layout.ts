@@ -70,7 +70,7 @@ export function useChromeLayout(): [ChromeLayout, (layout: ChromeLayout) => void
   const layout = useSyncExternalStore(
     (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     getChromeLayout,
-    () => 'sidebar' as const,
+    getChromeLayout,
   );
   return [layout, setChromeLayout];
 }
