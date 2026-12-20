@@ -34,6 +34,7 @@ export function prepareNode(input: NodeInput, dir?: string): { ok: true; node: P
   const registry = loadRegistry({ dir });
   const type = input.type === undefined || input.type === null || input.type === '' ? 'learning' : input.type;
   const resolved = typeof type === 'string' ? registry.byKey.get(type) : undefined;
+  if (resolved && !resolved.enabled) return { ok: false, error: `content type ${type} is switched off` };
   if (!resolved || typeof type !== 'string') return { ok: false, error: `unknown type ${JSON.stringify(type)}; known types: ${[...registry.byKey.keys()].join(', ')}` };
 
   const lines: Array<[string, string]> = [];

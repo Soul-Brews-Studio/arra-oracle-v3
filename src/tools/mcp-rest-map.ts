@@ -142,9 +142,10 @@ const mcpRestMapEntries = [
   { name: 'oracle_tier_move', remoteable: true, method: 'POST', path: '/api/tiers/move', body: 'args' },
   { name: 'oracle_tier_resolve', remoteable: true, method: 'POST', path: '/api/tiers/resolve', body: 'args' },
   { name: 'oracle_tier_usage', remoteable: true, method: 'GET', path: '/api/tiers/usage', query: [{ arg: 'days', param: 'days' }, { arg: 'window_minutes', param: 'window_minutes' }] },
-  // Content types (src/tools/content-types.ts, src/routes/content-types/): read only; writing a type is PUT /api/content-types/:key.
+  // Content types (src/tools/content-types.ts, src/routes/content-types/): list/get are read only; oracle_type_set is the on/off switch (PUT /api/content-types/:key).
   { name: 'oracle_type_list', remoteable: true, method: 'GET', path: '/api/content-types' },
   { name: 'oracle_type_get', remoteable: true, method: 'GET', path: '/api/content-types/:key', pathParams: ['key'] },
+  { name: 'oracle_type_set', remoteable: true, method: 'PUT', path: '/api/content-types/:key', pathParams: ['key'], body: 'args' },
   { name: 'oracle_handoff', remoteable: true, method: 'POST', path: '/api/handoff', body: 'args' },
   { name: 'oracle_inbox', remoteable: true, method: 'GET', path: '/api/inbox', query: pagingQuery },
   // The session corpus routes (#3020) and the summary route (#3018) are served by the `sessions` plugin (#3142), not by core. The entries

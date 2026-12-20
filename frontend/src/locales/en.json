@@ -431,5 +431,10 @@
   "palette.pages": "Pages",
   "palette.searchFailed": "Search failed: {error}",
   "pulse.mawUnreachable": "maw sessions not reachable from this page",
-  "state.feedInstall": "Install the Feed plugin to see this"
+  "state.feedInstall": "Install the Feed plugin to see this",
+  "ctypes.colOn": "On",
+  "ctypes.off": "Off",
+  "ctypes.switch": "{type} on or off",
+  "ctypes.baseCaption": "Every type extends Memory (base): {n} fields",
+  "ctypes.noteOff": "Off = the type is switched off (reversible): its folders stop auto-filling and learn refuses it; its notes keep the type and stay readable."
 }

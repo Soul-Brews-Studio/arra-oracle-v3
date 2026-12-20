@@ -15,8 +15,9 @@ async function api(): Promise<Handle> {
   return routes;
 }
 
-async function get(path: string): Promise<ToolResponse> {
-  const res = await (await api()).handle(new Request(`http://arra.local${path}`, { headers: { 'x-arra-client': 'mcp' } }));
+async function get(path: string, init: { method?: string; body?: unknown } = {}): Promise<ToolResponse> {
+  const headers: Record<string, string> = { 'x-arra-client': 'mcp', ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}) };
+  const res = await (await api()).handle(new Request(`http://arra.local${path}`, { method: init.method ?? 'GET', headers, ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}) }));
   return { content: [{ type: 'text', text: await res.text() }], ...(res.ok ? {} : { isError: true }) };
 }
 
@@ -36,4 +37,15 @@ export function handleTypeGet(input: unknown): Promise<ToolResponse> | ToolRespo
   const key = input && typeof input === 'object' ? (input as { key?: unknown }).key : undefined;
   if (typeof key !== 'string' || !key) return { content: [{ type: 'text', text: JSON.stringify({ error: 'oracle_type_get needs a key' }) }], isError: true };
   return get(`/api/content-types/${encodeURIComponent(key)}`);
+}
+
+export const typeSetToolDef = {
+  name: 'oracle_type_set',
+  description: 'Switch a content type on or off (reversible; nothing is deleted). Off: its folders no longer auto-fill, new notes of that type fall back like an unknown type, and oracle_learn refuses it; its existing notes keep the type and stay readable. `memory`, the base of every type, cannot be switched off. Same as PUT /api/content-types/:key with {enabled}.',
+  inputSchema: { type: 'object', properties: { key: { type: 'string', description: 'type key, e.g. "organisation"' }, enabled: { type: 'boolean', description: 'false switches it off, true back on' } }, required: ['key', 'enabled'] },
+};
+export function handleTypeSet(input: unknown): Promise<ToolResponse> | ToolResponse {
+  const { key, enabled } = (input && typeof input === 'object' ? input : {}) as { key?: unknown; enabled?: unknown };
+  if (typeof key !== 'string' || !key || typeof enabled !== 'boolean') return { content: [{ type: 'text', text: JSON.stringify({ error: 'oracle_type_set needs a key and enabled (true or false)' }) }], isError: true };
+  return get(`/api/content-types/${encodeURIComponent(key)}`, { method: 'PUT', body: { enabled } });
 }

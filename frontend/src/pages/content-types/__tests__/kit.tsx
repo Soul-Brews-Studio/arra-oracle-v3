@@ -13,5 +13,5 @@ export const render = (node: ReactNode) => renderToStaticMarkup(createElement(Me
 
 export const type = (over: Partial<ContentType> & { key: string }): ContentType => ({
   label: { en: over.key[0].toUpperCase() + over.key.slice(1), th: over.key }, extends: 'memory', default_tier: null, from: [], owner: 'core',
-  installed: true, nodes: 0, fields: {}, own: [], inherited: [], file: null, ...over,
+  installed: true, enabled: true, nodes: 0, fields: {}, own: [], inherited: [], file: null, ...over,
 });

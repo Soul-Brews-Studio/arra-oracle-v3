@@ -21,6 +21,8 @@ export interface ContentType {
   from: string[];
   owner: string;
   installed: boolean;
+  /** false = switched off by the owner (reversible); the type stays listed. */
+  enabled: boolean;
   nodes: number;
   fields: Record<string, Field>;
   own: string[];
@@ -38,6 +40,9 @@ export interface ContentTypeSave {
   from?: string[];
   fields: Record<string, Field>;
 }
+
+/** What the on/off switch sends: only `enabled`; the server keeps the rest of the definition. */
+export interface ContentTypeSwitch { enabled: boolean }
 
 /** The facts about one document: who, where, when, source (GET /api/documents/:id/provenance). Times are ms or null. */
 export interface Provenance {
@@ -115,6 +120,7 @@ export function parseContentType(raw: unknown): ContentType {
     from: strings(r.from),
     owner: text(r.owner) ?? '',
     installed: r.installed !== false,
+    enabled: r.enabled !== false,
     nodes: num(r.nodes) ?? num(r.node_count) ?? 0,
     fields,
     own,
@@ -150,22 +156,26 @@ export interface ContentTypesClient {
   list(): Promise<ContentTypeList>;
   get(key: string): Promise<ContentType>;
   save(key: string, body: ContentTypeSave): Promise<ContentType>;
+  setEnabled(key: string, enabled: boolean): Promise<ContentType>;
 }
 
 export const contentTypesClient: ContentTypesClient = {
   async list() { return parseContentTypes(await call<unknown>('/content-types')); },
   async get(key) { return parseContentType(await call<unknown>(`/content-types/${encodeURIComponent(key)}`)); },
-  async save(key, body) {
-    const path = `/content-types/${encodeURIComponent(key)}`;
-    const response = await fetch(`${API_BASE}${path}`, { method: 'PUT', headers: { accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (response.status === 400) {
-      const failed = record(await response.json().catch(() => ({})));
-      throw new ContentTypeSaveError(text(failed.error) ?? 'invalid content type', strings(failed.errors));
-    }
-    const saved = record(unwrapEnvelope<unknown>(await readApiJson<unknown>(response, `/api${path}`)));
-    return parseContentType(saved.type ?? saved);
-  },
+  save: (key, body) => putType(key, body),
+  setEnabled: (key, enabled) => putType(key, { enabled }),
 };
+
+async function putType(key: string, body: ContentTypeSave | ContentTypeSwitch): Promise<ContentType> {
+  const path = `/content-types/${encodeURIComponent(key)}`;
+  const response = await fetch(`${API_BASE}${path}`, { method: 'PUT', headers: { accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (response.status === 400) {
+    const failed = record(await response.json().catch(() => ({})));
+    throw new ContentTypeSaveError(text(failed.error) ?? 'invalid content type', strings(failed.errors));
+  }
+  const saved = record(unwrapEnvelope<unknown>(await readApiJson<unknown>(response, `/api${path}`)));
+  return parseContentType(saved.type ?? saved);
+}
 
 export async function fetchProvenance(id: string): Promise<Provenance> {
   return parseProvenance(await call<unknown>(`/documents/${encodeURIComponent(id)}/provenance`));

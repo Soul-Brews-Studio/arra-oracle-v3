@@ -10,7 +10,7 @@ test('GET /api/content-types/:key returns one resolved type with inherited field
   const res = await app.handle(new Request('http://local/api/content-types/decision'));
   const body = await json(res);
   expect(res.status).toBe(200);
-  expect(Object.keys(body)).toEqual(['key', 'label', 'extends', 'default_tier', 'from', 'owner', 'origin', 'source', 'node_count', 'fields', 'errors']);
+  expect(Object.keys(body)).toEqual(['key', 'label', 'extends', 'default_tier', 'from', 'owner', 'enabled', 'origin', 'source', 'node_count', 'fields', 'errors']);
   expect(body.fields.filter((f: any) => !f.inherited).map((f: any) => f.name)).toEqual(['decided_by', 'status', 'replaces']);
   expect(body.fields.filter((f: any) => f.inherited && f.declared_in === 'memory')).toHaveLength(16);
   expect(body.fields.find((f: any) => f.name === 'said_by')).toMatchObject({ kind: 'ref', to: 'person', required: true, inherited: true, declared_in: 'memory' });
