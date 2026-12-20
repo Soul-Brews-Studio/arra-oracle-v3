@@ -371,7 +371,7 @@
   "ctypes.colFields": "Fields",
   "ctypes.colOwner": "Owner",
   "ctypes.colFrom": "Auto-fill from",
-  "ctypes.noteFile": "The file is the truth: a type is one markdown file; this page edits that file and the indexer re-reads it.",
+  "ctypes.noteFile": "The file is the truth: your own types are JSON files in the data folder (content-types/*.json); this page writes that file, built-in types ship with arra.",
   "ctypes.noteDimmed": "Dimmed = the plugin that owns the type is not installed; its notes keep the type, its fields are not filled.",
   "ctypes.editor.extends": "extends {type}",
   "ctypes.editor.line": "Default tier {tier} · auto-fill from {from} · file {file}",

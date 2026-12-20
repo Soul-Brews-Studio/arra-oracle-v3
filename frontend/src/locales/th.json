@@ -365,7 +365,7 @@
   "ctypes.colFields": "Field",
   "ctypes.colOwner": "เจ้าของ",
   "ctypes.colFrom": "เติมอัตโนมัติจาก",
-  "ctypes.noteFile": "ไฟล์คือความจริง: หนึ่งชนิดคือไฟล์ markdown หนึ่งไฟล์ หน้านี้แก้ไฟล์นั้น แล้ว indexer อ่านใหม่",
+  "ctypes.noteFile": "ไฟล์คือความจริง: ชนิดของเราเองเป็นไฟล์ JSON ในโฟลเดอร์ข้อมูล (content-types/*.json) หน้านี้เขียนไฟล์นั้น ส่วนชนิดพื้นฐานมากับ arra",
   "ctypes.noteDimmed": "จางลง = ปลั๊กอินเจ้าของชนิดยังไม่ได้ติดตั้ง โน้ตยังเป็นชนิดนี้อยู่ แต่ field ไม่ถูกเติม",
   "ctypes.editor.extends": "สืบจาก {type}",
   "ctypes.editor.line": "ชั้นเริ่มต้น {tier} · เติมอัตโนมัติจาก {from} · ไฟล์ {file}",
