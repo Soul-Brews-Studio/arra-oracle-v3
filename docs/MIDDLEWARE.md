@@ -51,6 +51,7 @@ Registered by `createApp()` in this order:
    - Adds `X-Request-Id`, `X-Response-Time`, and `x-correlation-id`.
 3. `createTenantMiddleware` (`src/middleware/tenant.ts`)
    - Adds `X-Oracle-Tenant` response header or returns tenant config errors.
+   - Then `createParamDecodeMiddleware` (`src/middleware/param-decode.ts`) finishes decoding route params: Elysia leaves `%2F` and the other reserved escapes encoded, so an id with a slash never matched.
 4. `createPrivateNetworkPreflightMiddleware` then `createCorsMiddleware` (`src/middleware/cors.ts`)
    - Config: `ARRA_CORS_ORIGINS`, legacy `ORACLE_CORS_ORIGIN`, `CORS_ORIGIN`.
 5. `createApiVersionHeaderMiddleware` (`src/middleware/api-version.ts`)

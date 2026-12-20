@@ -18,6 +18,7 @@ import { createDbContextFetch } from './db-context.ts';
 import { createRequestDedupFetch } from './dedup.ts';
 import { createErrorMiddleware } from './errors.ts';
 import { createEtagMiddleware } from './etag.ts';
+import { createParamDecodeMiddleware } from './param-decode.ts';
 import { createRateLimiterMiddleware } from './rate-limiter.ts';
 import { createRequestLoggingMiddleware } from './request-logger.ts';
 import { createResponseFormatMiddleware } from './response-format.ts';
@@ -35,6 +36,7 @@ export const APP_MAKERS: Record<string, () => unknown> = {
   'request-logger': () => createRequestLoggingMiddleware(),
   correlation: () => createCorrelationMiddleware(),
   tenant: () => createTenantMiddleware(),
+  'param-decode': () => createParamDecodeMiddleware(),
   'pna-preflight': () => createPrivateNetworkPreflightMiddleware(),
   cors: () => createCorsMiddleware(),
   'api-version-header': () => createApiVersionHeaderMiddleware(),
