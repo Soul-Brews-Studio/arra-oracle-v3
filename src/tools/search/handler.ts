@@ -1,3 +1,4 @@
+import { vectorScoresForBlend } from './vector-blend.ts';
 import { detectProject } from '@/server/project-detect.ts';
 import { onePerSourceFile } from '@/search/one-per-file.ts';
 import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
@@ -102,7 +103,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   }
 
   const ftsResults = mapFtsResults(ftsRawResults);
-  const normalizedVectorResults = vecResults.map((result) => ({ ...result, score: 1 - (result.score || 0) }));
+  const normalizedVectorResults = vectorScoresForBlend(vecResults);
   const combinedResults = combineResults(ftsResults, normalizedVectorResults, 0.5, 0.5, pointerResults);
   const entityRankedResults = rerankByEntityLinks(ctx.sqlite, combinedResults, augmentedQuery, currentTenantId());
   const reranked = await rerankCandidates({
