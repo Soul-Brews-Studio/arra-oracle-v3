@@ -7,9 +7,9 @@ const tab = (url: string) => { const { p, q } = at(url); return activeTab(p, q)?
 
 afterEach(() => setSections(DEFAULT_SECTIONS));
 
-describe('six-section navigation', () => {
-  test('six sections, no Tools (Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
-    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Hub', 'Settings']);
+describe('five-section navigation', () => {
+  test('five sections, no Tools, no Hub (Hub left for the arra-hub plugin; Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Settings']);
     expect(getSections()).toBe(DEFAULT_SECTIONS);
   });
   test('every page lands in exactly one section', () => {
@@ -20,7 +20,7 @@ describe('six-section navigation', () => {
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/memory': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/traces': 'search', '/traces/abc': 'search',
-      '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
+      '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/settings/tiers': 'settings', '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
       '/storage': 'settings', '/audit': 'settings',
     };

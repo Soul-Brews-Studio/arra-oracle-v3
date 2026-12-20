@@ -9,10 +9,6 @@
  */
 import type { PluginDef } from './types.ts';
 
-/** The Hub page's tabs, in order: label and `?tab=` value (frontend/src/hub/format.ts TABS; Status is plain /hub). */
-const HUB_TABS: Array<[string, string]> = [['Status', ''], ['Topology', 'topology'], ['Nodes', 'nodes'], ['History', 'history'],
-  ['Search', 'search'], ['Graph', 'graph'], ['Ontology', 'ontology'], ['Invite', 'invite']];
-
 export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'dashboard', what: 'Summary, activity, status and metrics', tier: 'core', required: true, extensions: ['dashboard'],
     pages: [{ path: '/', react: 'Overview' }, { path: '/activity', react: 'Activity' }, { path: '/status', react: 'StatusPage' }, { path: '/tools/metrics', react: 'MetricsPage' }],
@@ -50,11 +46,6 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
-  { name: 'hub', what: 'The fleet hub: status, topology and the other oracles', tier: 'standard',
-    pages: [{ path: '/hub', react: 'Hub' }],
-    // Hub's own tabs are menu tabs (2026-12-07): the page used to draw them into the header tray itself, so a second
-    // Hub tab put two rows of tabs in one tray. Now the menu alone fills the tray and the Menu editor can move them.
-    menu: HUB_TABS.map(([label, tab], i) => ({ section: 'hub', label, path: tab ? `/hub?tab=${tab}` : '/hub', order: 10 * (i + 1) })) },
   { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
       { path: '/menu', react: 'MenuEditor' }, { path: '/settings/tiers', react: 'TierEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
