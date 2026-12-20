@@ -1,18 +1,17 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { labelOf, useT } from '../../i18n';
+import { useT } from '../../i18n';
 import { useSections } from '../SectionNav';
 import { SpaceSwitcher } from '../AppHeader/SpaceSwitcher';
 import { useBackendVersion } from '../AppHeader/use-menu';
 import { groupNodes } from './groups';
-import { DndProvider } from './dnd';
 import { ArrangeIcon, FoldIcon } from './icons';
 import { arrange } from './nav-layout';
-import { moveTo } from './nav-moves';
 import { setNavEditing, setNavLayout, useNavState } from './nav-store';
-import { activeNode, containsRow, sectionsToNodes } from './nodes';
+import { activeNode, containsRow } from './nodes';
 import { SidebarEdit } from './SidebarEdit';
 import { SidebarGroup } from './SidebarGroup';
+import { useNavNodes } from './use-nav-nodes';
 import { useSidebarState } from './use-sidebar-state';
 
 interface PanelProps {
@@ -30,7 +29,7 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
   const sections = useSections();
   const { pathname, search } = useLocation();
   const [state, dispatch, collapsed] = useSidebarState();
-  const nodes = useMemo(() => sectionsToNodes(sections, (kind, text) => labelOf(kind === 'section' ? 'menu.section' : 'menu.tab', text, t)), [sections, t]);
+  const nodes = useNavNodes();
   const { layout, editing } = useNavState();
   // the person's own order (nav-layout.ts) is what the sidebar draws; the header keeps the server's
   const arranged = useMemo(() => arrange(nodes, layout), [nodes, layout]);
@@ -63,13 +62,13 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
       <div className="sb-space sb-hide-rail"><SpaceSwitcher /></div>
       <nav className="sb-nav" aria-label={t('sidebar.label')}>
         {editing ? (
-          <DndProvider onDrop={(item, zone, index) => setNavLayout(moveTo(nodes, layout, item.id, zone, index))}>
+          <>
             <SidebarEdit nodes={nodes} layout={layout} onChange={setNavLayout} />
             <div className="sb-editbar">
               <button type="button" className="btn btn-ghost btn-sm" disabled={!layout} onClick={() => setNavLayout(null)}>{t('sidebar.reset')}</button>
               <button type="button" className="btn btn-sm" onClick={() => setNavEditing(false)}>{t('sidebar.done')}</button>
             </div>
-          </DndProvider>
+          </>
         ) : (
         <ul className="menu">
           {groupNodes(arranged).flatMap(({ group: g, nodes: list }) => [

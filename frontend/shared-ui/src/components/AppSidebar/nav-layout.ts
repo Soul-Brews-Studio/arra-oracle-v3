@@ -8,7 +8,10 @@ import type { SidebarNode } from './nodes';
  *
  *   { v: 1, order: [ids in display order], place: { rowId: groupKey }, hidden: [ids] }
  */
-export interface NavLayout { v: 1; order: string[]; place: Record<string, string>; hidden: string[] }
+export interface NavLayout { v: 1; order: string[]; place: Record<string, string>; hidden: string[]; pinned?: PinEntry[] }
+
+/** A top-bar shortcut as saved: the page's href (known to the sidebar), or one that carries its own words. */
+export type PinEntry = string | { href: string; label: string; icon?: string | null };
 
 /** Where a row or group can be dropped: a group key, the list of groups, or the hidden zone. */
 export const GROUPS = '#groups';
@@ -28,6 +31,9 @@ export const emptyLayout = (): NavLayout => ({ v: 1, order: [], place: {}, hidde
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
+const isPinEntry = (p: unknown): p is PinEntry =>
+  (typeof p === 'string' && p !== '') || (!!p && typeof p === 'object' && typeof (p as { href?: unknown }).href === 'string' && typeof (p as { label?: unknown }).label === 'string');
+
 /** A stored value read back: anything that is not a v1 layout is no layout (null). */
 export function parseLayout(raw: string | null | undefined): NavLayout | null {
   if (!raw) return null;
@@ -38,7 +44,9 @@ export function parseLayout(raw: string | null | undefined): NavLayout | null {
     if (v.place && typeof v.place === 'object' && !Array.isArray(v.place)) {
       for (const [k, g] of Object.entries(v.place)) if (typeof g === 'string') place[k] = g;
     }
-    return { v: 1, order: strings(v.order), place, hidden: strings(v.hidden) };
+    const out: NavLayout = { v: 1, order: strings(v.order), place, hidden: strings(v.hidden) };
+    if (Array.isArray(v.pinned)) out.pinned = v.pinned.filter(isPinEntry);        // a layout saved before pins has none
+    return out;
   } catch { return null; }
 }
 
@@ -69,7 +77,7 @@ export function toArr(nodes: SidebarNode[], layout: NavLayout | null | undefined
 }
 
 /** Back to the saved shape. */
-export function encode(a: Arr): NavLayout {
+export function encode(a: Arr, pinned?: PinEntry[]): NavLayout {
   const place: Record<string, string> = { ...a.home };
   for (const g of a.groups) for (const id of g.items) place[id] = g.key;
   return {
@@ -77,6 +85,7 @@ export function encode(a: Arr): NavLayout {
     order: [...a.groups.map((g) => g.key), ...a.groups.flatMap((g) => g.items)],
     place,
     hidden: [...a.hidden],
+    ...(pinned ? { pinned } : {}),
   };
 }
 

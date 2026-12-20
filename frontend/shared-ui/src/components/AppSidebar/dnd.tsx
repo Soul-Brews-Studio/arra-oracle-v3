@@ -7,7 +7,7 @@ import type { KeyboardEvent as RKeyboardEvent, ReactNode, PointerEvent as RPoint
 import { createPortal } from 'react-dom';
 import { GripIcon } from './icons';
 
-export interface DragItem { kind: 'row' | 'group'; id: string; label: string }
+export interface DragItem { kind: 'row' | 'group' | 'pin'; id: string; label: string }
 export interface Over { zone: string; index: number; line: { x: number; y: number; w: number; h: number } }
 export interface DragState { item: DragItem; x: number; y: number; over: Over | null }
 
@@ -16,7 +16,7 @@ export const useDnd = () => useContext(Ctx);
 
 const accepts = (el: Element, kind: string) => (el.getAttribute('data-dz-accept') || '').split(' ').includes(kind);
 
-/** the zone under (x, y) that takes this item, and the slot in it (vertical lists only) */
+/** the zone under (x, y) that takes this item, and the slot in it (a zone with data-dz-axis="x" is a row: slots by x) */
 export function hit(x: number, y: number, item: DragItem): Over | null {
   let el: Element | null = document.elementFromPoint(x, y);
   let zone: HTMLElement | null = null;
@@ -27,15 +27,20 @@ export function hit(x: number, y: number, item: DragItem): Over | null {
     el = z.parentElement;
   }
   if (!zone) return null;
+  const horizontal = zone.getAttribute('data-dz-axis') === 'x';
   const items = [...zone.querySelectorAll<HTMLElement>('[data-dz-item]')]
     .filter((n) => n.closest('[data-dz]') === zone && n.getAttribute('data-dz-item') !== item.id);
   const zr = zone.getBoundingClientRect();
   let index = items.length;
   for (let i = 0; i < items.length; i++) {
     const r = items[i].getBoundingClientRect();
-    if (y < r.top + r.height / 2) { index = i; break; }
+    if (horizontal ? x < r.left + r.width / 2 : y < r.top + r.height / 2) { index = i; break; }
   }
   const at = items[index], before = items[index - 1];
+  if (horizontal) {   // a row of shortcuts: the line is vertical, at the slot's left edge
+    const xx = at ? at.getBoundingClientRect().left - 1 : before ? before.getBoundingClientRect().right + 1 : zr.left + 8;
+    return { zone: zone.getAttribute('data-dz')!, index, line: { x: xx - 1, y: zr.top + 4, w: 2, h: zr.height - 8 } };
+  }
   const yy = at ? at.getBoundingClientRect().top - 1 : before ? before.getBoundingClientRect().bottom + 1 : zr.top + 8;
   return { zone: zone.getAttribute('data-dz')!, index, line: { x: zr.left + 8, y: yy - 1, w: zr.width - 16, h: 2 } };
 }
