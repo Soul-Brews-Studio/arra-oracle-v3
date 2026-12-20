@@ -37,6 +37,7 @@ export type { AppShellProps, ChromeLayout } from './components/AppShell';
 export { SubNav } from './components/SubNav';
 export type { SubNavItem } from './components/SubNav';
 export { PageShell } from './components/PageShell';
+export { DetailGrid } from './components/DetailGrid';
 export { askText, askConfirm } from './components/AppDialog';
 export { PageSkeleton } from './components/PageSkeleton';
 export { PageColumn, PAGE_COLUMN, SceneTabBar, SCENE_BAR_H, SCENE_HEIGHT } from './components/PageColumn';

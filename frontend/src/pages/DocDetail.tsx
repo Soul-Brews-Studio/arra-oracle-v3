@@ -1,5 +1,5 @@
 import { useParams, useLocation } from 'react-router-dom';
-import { PageShell, EmptyState, AppLink as Link, UI, useNavTo } from '@ui-oracle/shared-ui';
+import { PageShell, DetailGrid, EmptyState, AppLink as Link, UI, useNavTo } from '@ui-oracle/shared-ui';
 import { useState, useEffect, useCallback } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -271,9 +271,9 @@ export function DocDetail() {
   const { when, what, how } = parseMetadata(doc);
 
   return (
-    <SidebarLayout activeType={doc.type}>
-    <div className="flex flex-col gap-8 min-[1400px]:flex-row min-[1400px]:items-start">
-    <article className="min-w-0 max-w-[720px] flex-1">
+    <SidebarLayout activeType={doc.type} width="wide">
+    <DetailGrid aside={provenance ? <ProvenanceView p={provenance} /> : null} main={
+    <article className="min-w-0">
       <button
         onClick={() => navigate(-1)}
         className={`${UI.btnGhost} mb-8`}
@@ -424,9 +424,7 @@ export function DocDetail() {
           </pre>
         </Modal>
       )}
-    </article>
-    {provenance && <div className="w-full min-[1400px]:sticky min-[1400px]:top-4 min-[1400px]:w-[400px] min-[1400px]:shrink-0"><ProvenanceView p={provenance} /></div>}
-    </div>
+    </article>} />
     </SidebarLayout>
   );
 }
