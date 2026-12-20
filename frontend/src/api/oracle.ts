@@ -116,7 +116,10 @@ export async function search(
   const qs = params.toString();
   return cached(hk(`search:${qs}`), TEN_MIN, async () => {
     const res = await fetch(`${API_BASE}/search?${qs}`);
-    return res.json();
+    const body = await res.json().catch(() => ({}));
+    // A refused search (a disabled model answers 400) has no results array: callers get an error, never that body.
+    if (!res.ok) throw new Error(typeof body?.error === 'string' ? body.error : `search answered ${res.status}`);
+    return body;
   }, { tag: 'search' });
 }
 

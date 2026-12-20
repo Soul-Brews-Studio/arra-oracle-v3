@@ -427,5 +427,9 @@
   "tiers.simple.agentsOnlySwitch": "Only agents write here",
   "tiers.simple.sharedSwitch": "Shared with other oracles",
   "tiers.simple.customColor": "Custom colour",
-  "tiers.simple.delete": "Delete tier"
+  "tiers.simple.delete": "Delete tier",
+  "palette.pages": "Pages",
+  "palette.searchFailed": "Search failed: {error}",
+  "pulse.mawUnreachable": "maw sessions not reachable from this page",
+  "state.feedInstall": "Install the Feed plugin to see this"
 }

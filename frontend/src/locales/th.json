@@ -421,5 +421,9 @@
   "tiers.simple.agentsOnlySwitch": "เฉพาะเอเจนต์ที่เขียนที่นี่ได้",
   "tiers.simple.sharedSwitch": "แชร์กับ oracle อื่น",
   "tiers.simple.customColor": "เลือกสีเอง",
-  "tiers.simple.delete": "ลบชั้น"
+  "tiers.simple.delete": "ลบชั้น",
+  "palette.pages": "หน้า",
+  "palette.searchFailed": "ค้นหาไม่สำเร็จ: {error}",
+  "pulse.mawUnreachable": "เข้าถึง maw sessions จากหน้านี้ไม่ได้",
+  "state.feedInstall": "ติดตั้งปลั๊กอิน Feed เพื่อดูส่วนนี้"
 }

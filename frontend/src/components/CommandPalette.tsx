@@ -1,29 +1,18 @@
-import { useState, useRef, useCallback, useEffect, memo } from 'react';
-import { useNavTo } from '@ui-oracle/shared-ui';
+import { useState, useRef, useCallback, useEffect, useMemo, memo } from 'react';
+import { useNavTo, useNavNodes, useT } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
+import { fetchPaletteCollections, type PaletteCollection } from './palette/collections';
+import { matchPages } from './palette/menuMatch';
+import { PagesGroup } from './palette/PagesGroup';
+import { ResultCard } from './palette/ResultCard';
 import styles from './CommandPalette.module.css';
 
 interface CommandPaletteProps {
   onClose: () => void;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  learning: '#60a5fa',
-  principle: '#c084fc',
-  retro: '#4ade80',
-  trace: '#38bdf8',
-  thread: '#a78bfa',
-  resonance: '#fb7185',
-  handoff: '#22d3ee',
-};
-
 const MODES = ['hybrid', 'fts', 'vector'] as const;
-const MODELS = [
-  { key: 'bge-m3', label: 'BGE-M3' },
-  { key: 'nomic', label: 'Nomic' },
-  { key: 'multi', label: 'Multi' },
-] as const;
 
 export const CommandPalette = memo(function CommandPalette({ onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -32,7 +21,13 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const [total, setTotal] = useState(0);
   const [searched, setSearched] = useState(false);
   const [mode, setMode] = useState<'hybrid' | 'fts' | 'vector'>('hybrid');
-  const [model, setModel] = useState<string>('bge-m3');
+  const [models, setModels] = useState<PaletteCollection[]>([]);
+  const [model, setModel] = useState<string>('');
+  const [error, setError] = useState('');
+  const [pageIdx, setPageIdx] = useState(-1);
+  const t = useT();
+  const nodes = useNavNodes();
+  const pages = useMemo(() => matchPages(nodes, query), [nodes, query]);
   const [selectedIdx, setSelectedIdx] = useState(-1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchTime, setSearchTime] = useState(0);
@@ -45,6 +40,12 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     inputRef.current?.focus();
     // Double-focus for mobile
     setTimeout(() => inputRef.current?.click(), 50);
+    // The model list is the server's: enabled collections only, the primary first. None enabled means no vector mode.
+    fetchPaletteCollections().then((c) => {
+      setModels(c.options);
+      setModel(c.primary ?? '');
+      if (!c.primary) setMode((m) => (m === 'vector' ? 'hybrid' : m));
+    }).catch(() => {});
   }, []);
 
   const doSearch = useCallback(async (q: string, m: typeof mode, mod: string) => {
@@ -54,19 +55,21 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     abortRef.current = ac;
     setLoading(true);
     setSearched(true);
+    setError('');
     setSelectedIdx(-1);
     setExpandedId(null);
     const start = performance.now();
     try {
-      const data = await search(q.trim(), 'all', 20, m, mod);
+      const data = await search(q.trim(), 'all', 20, m, mod || undefined);
       if (ac.signal.aborted) return;
-      setResults(data.results || []);
-      setTotal(data.total || 0);
+      setResults(Array.isArray(data?.results) ? data.results : []);
+      setTotal(data?.total || 0);
       setSearchTime(Math.round(performance.now() - start));
     } catch (e: any) {
       if (e.name !== 'AbortError') {
         setResults([]);
         setTotal(0);
+        setError(e?.message || 'search failed');
       }
     } finally {
       if (!ac.signal.aborted) setLoading(false);
@@ -77,7 +80,10 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (selectedIdx >= 0 && results[selectedIdx]) {
+      if (pageIdx >= 0 && pages[pageIdx]) {
+        navigate(pages[pageIdx].path);
+        onClose();
+      } else if (selectedIdx >= 0 && results[selectedIdx]) {
         navigate(`/doc/${encodeURIComponent(results[selectedIdx].id)}`);
         onClose();
       } else {
@@ -87,15 +93,19 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      if (selectedIdx < 0 && pageIdx < pages.length - 1) { setPageIdx(i => i + 1); return; }
+      if (selectedIdx < 0 && results.length) setPageIdx(-1);
       setSelectedIdx(i => Math.min(i + 1, results.length - 1));
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIdx(i => Math.max(i - 1, -1));
+      if (selectedIdx === 0 && pages.length) { setSelectedIdx(-1); setPageIdx(pages.length - 1); return; }
+      if (selectedIdx < 0) { setPageIdx(i => Math.max(i - 1, -1)); return; }
+      setSelectedIdx(i => i - 1);
       return;
     }
-  }, [query, mode, model, results, selectedIdx, doSearch, onClose, navigate]);
+  }, [query, mode, model, results, selectedIdx, pageIdx, pages, doSearch, onClose, navigate]);
 
   // Scroll selected into view
   useEffect(() => {
@@ -104,14 +114,6 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
       el?.scrollIntoView({ block: 'nearest' });
     }
   }, [selectedIdx]);
-
-  const scoreDisplay = (doc: Document) => {
-    const parts: string[] = [];
-    if (doc.score != null) parts.push(`${Math.round(doc.score * 100)}%`);
-    if (doc.distance != null) parts.push(`d=${Math.round(doc.distance)}`);
-    if (doc.model) parts.push(doc.model);
-    return parts.join(' · ');
-  };
 
   return (
     <div className={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -126,7 +128,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             ref={inputRef}
             type="text"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => { setQuery(e.target.value); setPageIdx(-1); }}
             onKeyDown={handleKeyDown}
             className={styles.input}
             placeholder="Search Oracle..."
@@ -140,7 +142,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
         {/* Controls bar */}
         <div className={styles.controlsBar}>
           <div className={styles.toggleGroup}>
-            {MODES.map(m => (
+            {MODES.filter(m => m !== 'vector' || models.length > 0).map(m => (
               <button
                 key={m}
                 className={`${styles.toggleBtn} ${mode === m ? styles.toggleActive : ''}`}
@@ -151,7 +153,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             ))}
           </div>
           <div className={styles.toggleGroup}>
-            {MODELS.map(m => (
+            {models.map(m => (
               <button
                 key={m.key}
                 className={`${styles.toggleBtn} ${model === m.key ? styles.toggleActive : ''}`}
@@ -173,6 +175,8 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
 
         {/* Results */}
         <div className={styles.resultList} ref={listRef}>
+          <PagesGroup title={t('palette.pages')} pages={pages} selected={pageIdx} onPick={(path) => { navigate(path); onClose(); }} />
+          {error && <div className={styles.empty} role="alert">{t('palette.searchFailed', { error })}</div>}
           {!searched && !loading && (
             <div className={styles.hints}>
               <div className={styles.hintsLabel}>Try searching</div>
@@ -190,45 +194,15 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             </div>
           )}
 
-          {searched && !loading && results.length === 0 && (
+          {searched && !loading && !error && results.length === 0 && (
             <div className={styles.empty}>No results for "{query}"</div>
           )}
 
-          {results.map((doc, i) => {
-            const isSelected = i === selectedIdx;
-            const isExpanded = expandedId === doc.id;
-            const content = doc.content || '';
-            const typeColor = TYPE_COLORS[doc.type] || '#888';
-
-            return (
-              <div
-                key={doc.id}
-                className={`${styles.resultCard} ${isSelected ? styles.resultSelected : ''}`}
-                onClick={() => setExpandedId(isExpanded ? null : doc.id)}
-                onDoubleClick={() => { navigate(`/doc/${encodeURIComponent(doc.id)}`); onClose(); }}
-              >
-                <div className={styles.resultHeader}>
-                  <span className={styles.rank}>#{i + 1}</span>
-                  <span className={styles.typeBadge} style={{ background: `${typeColor}20`, color: typeColor }}>
-                    {doc.type}
-                  </span>
-                  <span className={styles.resultMeta}>{scoreDisplay(doc)}</span>
-                  {doc.source && doc.source !== 'fts' && (
-                    <span className={styles.sourceBadge}>{doc.source}</span>
-                  )}
-                </div>
-                <div className={styles.resultContent} style={{ maxHeight: isExpanded ? 'none' : '2.8em' }}>
-                  {isExpanded ? content : content.slice(0, 150)}
-                  {!isExpanded && content.length > 150 ? '...' : ''}
-                </div>
-                {doc.source_file && (
-                  <div className={styles.resultSource}>
-                    {doc.source_file.length > 60 ? '...' + doc.source_file.slice(-57) : doc.source_file}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {results.map((doc, i) => (
+            <ResultCard key={doc.id} doc={doc} rank={i + 1} selected={i === selectedIdx} expanded={expandedId === doc.id}
+              onToggle={() => setExpandedId(expandedId === doc.id ? null : doc.id)}
+              onOpen={() => { navigate(`/doc/${encodeURIComponent(doc.id)}`); onClose(); }} />
+          ))}
         </div>
 
         {/* Footer */}

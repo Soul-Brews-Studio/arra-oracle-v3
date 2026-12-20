@@ -63,6 +63,9 @@ export function Search() {
       setTotal(data.total);
       setCapped(Boolean(data.totalCapped));
       setRecent(rememberSearch(q));
+    } catch {
+      setResults([]);   // a refused search (400) is an empty list, not an unhandled rejection
+      setTotal(0);
     } finally {
       setLoading(false);
     }

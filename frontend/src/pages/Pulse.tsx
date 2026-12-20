@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { PageShell, PageHeader } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, useT } from '@ui-oracle/shared-ui';
 import { FeedNotInstalledError, getFeed } from '../api/oracle';
 import { FeedNotInstalled } from './PulseFeedNotInstalled';
 import type { FeedEvent } from '../api/oracle';
-
-const MAW_BASE = `http://${window.location.hostname}:3456`;
+import { mawBase } from './pulseMawBase';
+const MAW_BASE = mawBase(window.location, window.localStorage);
 
 const ORACLE_COLORS: Record<string, string> = {
   neo: '#64b5f6',
@@ -383,6 +383,7 @@ export function Pulse() {
   const [total, setTotal] = useState(0);
   const [filterOracle, setFilterOracle] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const t = useT(), [mawDown, setMawDown] = useState(false);   // maw's session list is not reachable from this page: say so quietly
   const [feedMissing, setFeedMissing] = useState(false);   // the plugin `feed` is not installed: say so, stop polling
   const [paused, setPaused] = useState(false);
   const [tmuxWindows, setTmuxWindows] = useState<TmuxWindow[]>([]);
@@ -415,8 +416,8 @@ export function Pulse() {
   useEffect(() => {
     if (!feedMissing) loadFeed();
     // Load tmux windows
-    fetch(`${MAW_BASE}/api/sessions`).then(r => r.json()).then((sessions: any[]) => {
-      const windows: TmuxWindow[] = [];
+    fetch(`${MAW_BASE}/api/sessions`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((sessions: any[]) => {
+      setMawDown(false); const windows: TmuxWindow[] = [];
       for (const s of sessions) {
         for (const w of s.windows) {
           const oracle = w.name.replace(/-oracle$/, '');
@@ -424,7 +425,7 @@ export function Pulse() {
         }
       }
       setTmuxWindows(windows);
-    }).catch(() => {});
+    }).catch(() => setMawDown(true));
 
     if (!paused && !feedMissing) {
       intervalRef.current = setInterval(loadFeed, 3000);
@@ -677,6 +678,7 @@ export function Pulse() {
         </div>
 
         {feedMissing && <FeedNotInstalled />}
+        {mawDown && <div className="text-center text-white/30 py-2 font-mono text-xs">{t('pulse.mawUnreachable')}</div>}
         {events.length === 0 && !loading && !feedMissing && <div className="text-center text-white/20 py-12 font-mono text-sm">No activity yet. Oracles are sleeping.</div>}
       </div>
 
