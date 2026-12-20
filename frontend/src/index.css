@@ -200,7 +200,6 @@ html[data-chrome="sidebar"] [data-subnav-toggle] { display: none; }
   50% { opacity: 1; }
 }
 
-@import "./hub/hub-theme.css";
 
 /* Every page's actions are one control height (grid review 2026-12-07: they measured 26 to 43 px across 21
    pages): daisyUI's field unit x 8 = 32px, the btn-sm height, so a page's own button classes cannot drift. */
