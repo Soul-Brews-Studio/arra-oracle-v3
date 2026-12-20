@@ -25,10 +25,17 @@ test('collapsing writes localStorage, and a reload (re-reading it) comes back co
   expect(getSidebarState().collapsed).toBe(false);
 });
 
-test('the open group is kept too', () => {
+test('the open groups are kept too, all of them', () => {
   dispatchSidebar({ type: 'toggle-group', key: 'hub' });
+  dispatchSidebar({ type: 'toggle-group', key: 'search' });
   resetSidebarState();
-  expect(getSidebarState().open).toBe('hub');
+  expect(getSidebarState().open).toEqual(['hub', 'search']);
+});
+
+test('an open group saved by the old one-at-a-time sidebar (a plain key) still reads', () => {
+  localStorage.setItem('arra:sidebar-open', 'hub');
+  resetSidebarState();
+  expect(getSidebarState().open).toEqual(['hub']);
 });
 
 test('a plugin fold shows the rail without saving it, and lifting it restores the saved choice', () => {

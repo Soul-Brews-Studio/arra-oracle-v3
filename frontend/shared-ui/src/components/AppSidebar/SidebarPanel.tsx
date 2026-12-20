@@ -57,7 +57,7 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
               activeRow={row}
               depth={0}
               railGo={collapsed}
-              open={!!state.expandAll || state.open === node.key}
+              open={!!state.expandAll || state.open.includes(node.key)}
               expandAll={state.expandAll}
               onToggle={() => dispatch({ type: 'toggle-group', key: node.key })}
               onNavigate={onNavigate}
