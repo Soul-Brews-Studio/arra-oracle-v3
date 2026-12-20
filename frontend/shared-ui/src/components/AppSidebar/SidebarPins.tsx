@@ -11,8 +11,8 @@ import { setNavLayout, useNavState } from './nav-store';
 import { useNavNodes } from './use-nav-nodes';
 
 const MORE_W = 48;
-/** px one pin takes: icon button + gap; in arrange mode plus the grip and the × */
-const PIN_W = 40, PIN_W_EDIT = 88, LABEL_W = 96;
+/** px one pin takes: icon + page name (cut at 8rem) + gap; in arrange mode plus the grip and the × */
+const PIN_W = 132, PIN_W_EDIT = 180, LABEL_W = 96;
 
 const roomNow = () => (typeof window === 'undefined' ? 480 : Math.min(480, Math.floor(window.innerWidth * 0.4)));
 
@@ -51,6 +51,8 @@ export function SidebarPins() {
   const shown = pins.slice(0, n), rest = pins.slice(n);
   const over = !!drag && drag.item.kind !== 'pin' && drag.over?.zone === PINS;
   const icon = (p: PinRef) => <SectionIcon sectionKey={p.icon ?? ''} label={p.label} />;
+  // two pages of one section share its icon, so the name is drawn too (Nat 2026-12-20: two identical icons)
+  const face = (p: PinRef) => <>{icon(p)}<span className="sb-pinname">{p.label}</span></>;
 
   return (
     <div className="sb-pins" data-sb data-pins data-dz={PINS} data-dz-accept="row pin" data-dz-axis="x" role="list" aria-label={t('pins.label')}
@@ -61,8 +63,8 @@ export function SidebarPins() {
         <span key={p.href} role="listitem" className="sb-pin" data-dz-item={`pin:${p.href}`} data-lifted={drag?.item.id === `pin:${p.href}` || undefined}>
           {editing && <Grip item={{ kind: 'pin', id: `pin:${p.href}`, label: p.label }} label={t('pins.move', { name: p.label })} />}
           {editing
-            ? <span className="sb-pinlink" title={p.label} aria-label={p.label}>{icon(p)}</span>
-            : <Link to={p.href} className="sb-pinlink" title={p.label} aria-label={p.label} aria-current={on === p.href ? 'page' : undefined}>{icon(p)}</Link>}
+            ? <span className="sb-pinlink" title={p.label} aria-label={p.label}>{face(p)}</span>
+            : <Link to={p.href} className="sb-pinlink" title={p.label} aria-label={p.label} aria-current={on === p.href ? 'page' : undefined}>{face(p)}</Link>}
           {editing && <button type="button" className="sb-arrow" aria-label={t('pins.unpin', { name: p.label })} title={t('pins.unpin', { name: p.label })} onClick={() => save(unpin(pins, p.href))}>×</button>}
         </span>
       ))}
