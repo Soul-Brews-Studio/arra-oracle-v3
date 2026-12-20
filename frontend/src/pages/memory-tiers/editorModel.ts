@@ -39,6 +39,10 @@ export function patchRow(rows: Row[], id: string, patch: Partial<Tier>): Row[] {
   return rows.map((row) => (row.id === id ? { ...row, tier: { ...row.tier, ...patch } } : row));
 }
 
+/** The drawer's Save: the edited row replaces its old self, or joins the list when it is new. */
+export const applyDraft = (rows: Row[], draft: Row): Row[] =>
+  settle(rows.some((row) => row.id === draft.id) ? rows.map((row) => (row.id === draft.id ? draft : row)) : [...rows, draft]);
+
 /** The switch: turning a tier on puts it at the bottom of the ladder; turning it off drops it below the ladder. */
 export function setEnabled(rows: Row[], id: string, enabled: boolean): Row[] {
   const row = rows.find((item) => item.id === id);
