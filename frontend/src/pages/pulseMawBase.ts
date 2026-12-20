@@ -12,3 +12,12 @@ export function mawBase(loc: Loc, store?: Store): string {
   if (url && /^https?:\/\//i.test(url) && !(loc.protocol === 'https:' && /^http:/i.test(url))) return url;
   return `${loc.protocol === 'https:' ? 'https:' : 'http:'}//${loc.hostname}:3456`;
 }
+
+/** The sessions URL Pulse asks, or null when asking can only fail: an https page with no `arra:maw-base` override has no TLS maw on :3456. */
+export function mawSessionsUrl(loc: Loc, store?: Store): string | null {
+  let saved: string | null = null;
+  try { saved = store?.getItem(MAW_BASE_KEY) ?? null; } catch { /* storage blocked */ }
+  const overridden = mawBase(loc, store) !== mawBase(loc, null);
+  if (loc.protocol === 'https:' && !overridden && !saved?.trim()) return null;
+  return `${mawBase(loc, store)}/api/sessions`;
+}

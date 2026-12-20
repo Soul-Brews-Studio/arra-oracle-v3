@@ -148,6 +148,12 @@
   margin-bottom: 12px;
 }
 
+.pagesLabel {
+  padding: 8px 16px 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.25);
+}
+
 .hintsList {
   display: flex;
   justify-content: center;
