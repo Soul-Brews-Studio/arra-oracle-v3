@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { tierHarness } from '../tiers/_harness.ts';
 import { loadRegistry } from '@/content-types/registry.ts';
-import { ownerType } from '../../unit/content-types/_kit.ts';
+import { ownerType } from '@tests/unit/content-types/_kit.ts';
 
 let h: Awaited<ReturnType<typeof tierHarness>>;
 let handleLearn: typeof import('@/tools/learn.ts').handleLearn;
