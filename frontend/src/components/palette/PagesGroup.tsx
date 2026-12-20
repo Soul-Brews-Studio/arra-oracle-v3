@@ -6,7 +6,7 @@ export function PagesGroup({ title, pages, selected, onPick }: { title: string; 
   if (!pages.length) return null;
   return (
     <div data-testid="palette-pages">
-      <div className={styles.hintsLabel}>{title}</div>
+      <div className={styles.pagesLabel}>{title}</div>
       {pages.map((p, i) => (
         <div key={p.path} role="link" tabIndex={0} className={`${styles.resultCard} ${i === selected ? styles.resultSelected : ''}`}
           onClick={() => onPick(p.path)} onKeyDown={(e) => { if (e.key === 'Enter') onPick(p.path); }}>

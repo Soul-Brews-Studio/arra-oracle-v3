@@ -3,8 +3,9 @@ import { PageShell, PageHeader, useT } from '@ui-oracle/shared-ui';
 import { FeedNotInstalledError, getFeed } from '../api/oracle';
 import { FeedNotInstalled } from './PulseFeedNotInstalled';
 import type { FeedEvent } from '../api/oracle';
-import { mawBase } from './pulseMawBase';
-const MAW_BASE = mawBase(window.location, window.localStorage);
+import { mawBase, mawSessionsUrl } from './pulseMawBase';
+import { feedReady } from './pulseFeedGate';
+const MAW_BASE = mawBase(window.location, window.localStorage), SESSIONS_URL = mawSessionsUrl(window.location, window.localStorage);
 
 const ORACLE_COLORS: Record<string, string> = {
   neo: '#64b5f6',
@@ -396,10 +397,8 @@ export function Pulse() {
 
   async function loadFeed() {
     try {
-      const data = await getFeed({
-        limit: 200,
-        oracle: filterOracle || undefined,
-      });
+      if (!(await feedReady())) { setFeedMissing(true); setLoading(false); return; }
+      const data = await getFeed({ limit: 200, oracle: filterOracle || undefined });
       // Pair PreToolUse with PostToolUse to calculate duration, filter noise
       const paired = pairEvents(data.events);
       setEvents(paired.events);
@@ -416,7 +415,7 @@ export function Pulse() {
   useEffect(() => {
     if (!feedMissing) loadFeed();
     // Load tmux windows
-    fetch(`${MAW_BASE}/api/sessions`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((sessions: any[]) => {
+    (SESSIONS_URL ? fetch(SESSIONS_URL) : Promise.reject(new Error('no maw'))).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((sessions: any[]) => {
       setMawDown(false); const windows: TmuxWindow[] = [];
       for (const s of sessions) {
         for (const w of s.windows) {
