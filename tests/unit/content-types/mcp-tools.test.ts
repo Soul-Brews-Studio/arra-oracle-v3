@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { tierHarness } from '../../http/tiers/_harness.ts';
+import { tierHarness } from '@tests/http/tiers/_harness.ts';
 
 let h: Awaited<ReturnType<typeof tierHarness>>;
 beforeAll(async () => { h = await tierHarness('ct-mcp'); });

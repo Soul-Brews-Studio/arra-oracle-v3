@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import os from 'node:os';
-import { tierHarness } from '../../http/tiers/_harness.ts';
+import { tierHarness } from '@tests/http/tiers/_harness.ts';
 import { DECISION_NOTE } from './_kit.ts';
 import { fieldsOf, indexNote, rowOf } from './_index.ts';
 

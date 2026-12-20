@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
-import { tierHarness } from '../../http/tiers/_harness.ts';
+import { tierHarness } from '@tests/http/tiers/_harness.ts';
 import { fieldsOf, rowOf } from './_index.ts';
 
 let h: Awaited<ReturnType<typeof tierHarness>>;

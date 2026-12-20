@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { json, tierHarness } from '../tiers/_harness.ts';
-import { DECISION_NOTE } from '../../unit/content-types/_kit.ts';
-import { indexNote } from '../../unit/content-types/_index.ts';
+import { DECISION_NOTE } from '@tests/unit/content-types/_kit.ts';
+import { indexNote } from '@tests/unit/content-types/_index.ts';
 
 let h: Awaited<ReturnType<typeof tierHarness>>;
 let app: { handle(r: Request): Response | Promise<Response> };
@@ -25,7 +25,7 @@ test('GET /api/documents/:id/provenance returns the provenance columns, the type
 });
 
 test('number, date and boolean own fields come back typed', async () => {
-  const { ownerType } = await import('../../unit/content-types/_kit.ts');
+  const { ownerType } = await import('@tests/unit/content-types/_kit.ts');
   ownerType(h.root, 'review', { key: 'review', extends: 'memory', fields: { score: { kind: 'number' }, due: { kind: 'date' }, done: { kind: 'boolean' } } });
   (await import('@/content-types/registry.ts')).loadRegistry({ fresh: true }); // the indexer rechecks the folder once a second
   const [id] = await indexNote(h, 'q.md', '---\ntype: review\nscore: 4.5\ndue: 2026-12-25\ndone: yes\n---\nbody');

@@ -69,6 +69,12 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+/** A time as ms: the server sends ISO strings (provenance) or ms numbers. */
+const time = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value) { const ms = Date.parse(value); return Number.isFinite(ms) ? ms : null; }
+  return null;
+};
 
 export function parseField(raw: unknown): Field {
   const f = record(raw);
@@ -87,7 +93,20 @@ export function parseContentType(raw: unknown): ContentType {
   const label = record(r.label);
   const key = text(r.key) ?? '';
   const fields: Record<string, Field> = {};
-  for (const [name, value] of Object.entries(record(r.fields))) fields[name] = parseField(value);
+  const own: string[] = strings(r.own);
+  const inherited: string[] = strings(r.inherited);
+  if (Array.isArray(r.fields)) {
+    // the server's form: [{ name, kind, ..., declared_in, inherited }] (inherited first)
+    for (const item of r.fields) {
+      const f = record(item);
+      const name = text(f.name);
+      if (!name) continue;
+      fields[name] = parseField(f);
+      if (!r.own && !r.inherited) (f.inherited === true ? inherited : own).push(name);
+    }
+  } else {
+    for (const [name, value] of Object.entries(record(r.fields))) fields[name] = parseField(value);
+  }
   return {
     key,
     label: { en: text(label.en) ?? key, th: text(label.th) ?? text(label.en) ?? key },
@@ -96,11 +115,11 @@ export function parseContentType(raw: unknown): ContentType {
     from: strings(r.from),
     owner: text(r.owner) ?? '',
     installed: r.installed !== false,
-    nodes: num(r.nodes) ?? 0,
+    nodes: num(r.nodes) ?? num(r.node_count) ?? 0,
     fields,
-    own: strings(r.own),
-    inherited: strings(r.inherited),
-    file: text(r.file),
+    own,
+    inherited,
+    file: text(r.file) ?? text(r.source),
   };
 }
 
@@ -110,11 +129,13 @@ export function parseContentTypes(body: unknown): ContentTypeList {
 }
 
 export function parseProvenance(body: unknown): Provenance {
-  const r = record(unwrapEnvelope<unknown>(body));
+  const top = record(unwrapEnvelope<unknown>(body));
+  // the server nests the facts under `provenance` and keeps id / type / fields at the top
+  const r = { ...record(top.provenance), id: top.id, type: top.type, fields: top.fields, ...('said_by' in top ? top : {}) } as Record<string, unknown>;
   return {
     id: text(r.id) ?? '', type: text(r.type), said_by: text(r.said_by), posted_by: text(r.posted_by), ingested_by: text(r.ingested_by),
-    machine: text(r.machine), room: text(r.room), project: text(r.project), said_at: num(r.said_at), ingested_at: num(r.ingested_at),
-    source_kind: text(r.source_kind), source_ref: text(r.source_ref), veracity: text(r.veracity), valid_from: num(r.valid_from), valid_to: num(r.valid_to),
+    machine: text(r.machine), room: text(r.room), project: text(r.project), said_at: time(r.said_at), ingested_at: time(r.ingested_at),
+    source_kind: text(r.source_kind), source_ref: text(r.source_ref), veracity: text(r.veracity), valid_from: time(r.valid_from), valid_to: time(r.valid_to),
     fields: record(r.fields),
   };
 }
@@ -141,7 +162,8 @@ export const contentTypesClient: ContentTypesClient = {
       const failed = record(await response.json().catch(() => ({})));
       throw new ContentTypeSaveError(text(failed.error) ?? 'invalid content type', strings(failed.errors));
     }
-    return parseContentType(await readApiJson<unknown>(response, `/api${path}`));
+    const saved = record(unwrapEnvelope<unknown>(await readApiJson<unknown>(response, `/api${path}`)));
+    return parseContentType(saved.type ?? saved);
   },
 };
 

@@ -412,6 +412,7 @@
   "provenance.ingested": "นำเข้าเมื่อ",
   "provenance.sameDay": "วันเดียวกัน",
   "provenance.daysLater": "ผ่านไป {count} วัน",
+  "provenance.daysLater_one": "ผ่านไป {count} วัน",
   "provenance.ref": "อ้างอิง",
   "provenance.file": "ไฟล์",
   "provenance.open": "เปิด",

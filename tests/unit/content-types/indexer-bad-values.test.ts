@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test';
-import { tierHarness } from '../../http/tiers/_harness.ts';
+import { tierHarness } from '@tests/http/tiers/_harness.ts';
 import { fieldsOf, indexNote, rowOf } from './_index.ts';
 import { ownerType } from './_kit.ts';
 
