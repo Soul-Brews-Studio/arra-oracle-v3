@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SectionTabs } from './SectionNav';
 import { PAGE_COLUMN } from '../tokens';
+import { useChromeLayout } from './AppShell/use-chrome-layout';
 
 export { PAGE_COLUMN };
 
@@ -31,10 +32,11 @@ export const SCENE_HEIGHT = 'h-[calc(100dvh-var(--app-header-h,100px)-var(--scen
  * --scene-bar-h so the scene shrinks by exactly this bar.
  */
 export function SceneTabBar({ extra }: { extra?: ReactNode }) {
+  const [chrome] = useChromeLayout();   // the sidebar already lists the section's pages: no second row of them
   return (
     <div className="border-b border-border/60 bg-bg-primary" style={{ height: SCENE_BAR_H }} data-page-tabs>
       <PageColumn className="flex h-full items-center gap-3 overflow-x-auto">
-        <SectionTabs />
+        {chrome !== 'sidebar' && <SectionTabs />}
         {extra}
       </PageColumn>
     </div>

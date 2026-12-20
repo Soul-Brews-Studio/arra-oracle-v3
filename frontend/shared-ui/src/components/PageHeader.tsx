@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SectionTabs, useCurrentTab, useSubnavSlot } from './SectionNav';
 import { labelOf, useT } from '../i18n';
+import { useChromeLayout } from './AppShell/use-chrome-layout';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -35,7 +36,10 @@ export function PageHeader({ title, subtitle, actions, className = '', sectionTa
   const slot = useSubnavSlot();
   const tab = useCurrentTab();
   const shown = slot && tab ? labelOf('menu.tab', tab.label, t) : title;
-  const inlineTabs = slot ? null : tabs ?? (sectionTabs ? <SectionTabs /> : null);
+  // Sidebar chrome (Nat 2026-12-21: "three menus on one page"): the sidebar already lists the section's pages, so the
+  // inline row does not repeat them. The row itself stays (empty, min-h-10) so the spacing does not shift; a page's own tabs still draw.
+  const [chrome] = useChromeLayout();
+  const inlineTabs = slot ? null : tabs ?? (sectionTabs ? chrome === 'sidebar' ? <></> : <SectionTabs /> : null);
   // With the section header there is no tab row under the title, so actions sit on the title row, right-aligned
   // (grid review 2026-12-07: a lone Reload on its own row pushed MCP tools / Tools config content 72px down).
   const actionsBeside = !inlineTabs && !!actions;
