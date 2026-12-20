@@ -27,6 +27,7 @@ export type {
 } from './components/AppHeader';
 
 // Chrome: the menu as a header (above) or a sidebar, chosen by AppShell; useChromeLayout reads and writes the choice
+export { useNavNodes } from './components/AppSidebar/use-nav-nodes';
 export { AppSidebar, SidebarPins, SidebarPanel, SidebarGroup, SidebarList, SidebarItem, useSidebarState, setSidebarMode, setSidebarExpandAll, getSidebarState, sidebarReducer, isCollapsed, sectionsToNodes, activeNode, nodePaths } from './components/AppSidebar';
 export type { AppSidebarProps, SidebarState, SidebarAction, SidebarNode } from './components/AppSidebar';
 export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, CHROME_KEY, CHROME_AT_KEY } from './components/AppShell';
