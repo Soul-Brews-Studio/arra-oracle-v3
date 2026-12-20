@@ -95,6 +95,12 @@ export interface HostVectorStore {
   queryById(id: string, limit?: number, opts?: { where?: Record<string, string | number> }): Promise<HostVectorHits>;
   addDocuments(documents: HostVectorDocument[]): Promise<void>;
   deleteDocuments(ids: string[]): Promise<void>;
+  /**
+   * SDK 0.2.8 (#3185): merge the small fragments a long run of small writes leaves (LanceDB `optimize()`), so write speed does not decay
+   * (4,935 fragments took a fill from 50 to 13 jobs/s). Needs `host.write: ["vector"]`. Call it between writes, not during one.
+   * `before`/`after` are fragment counts when the store reports them; a store with nothing to compact answers `{ ms: 0, skipped: true }`.
+   */
+  compact(): Promise<{ before?: number; after?: number; ms: number; skipped?: boolean }>;
 }
 /** Core's configured embedder and vector store. `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
 export interface HostVector {

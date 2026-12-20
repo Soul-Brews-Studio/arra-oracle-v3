@@ -26,9 +26,12 @@
  * 0.2.7 `host.auth.registerPeerToken(peer, token, expiresAt)` and `host.auth.revokePeer(peer)` (needs `auth`): let a paired oracle
  * into /mcp as `peer:<name>` (shared tiers only, interface tools only, audited; src/mcp/peer-policy.ts). arra-signal pins `^0.2.7`.
  *
+ * 0.2.8 `host.vector.connect().compact()` (needs `host.write: ["vector"]`, #3185): merges the table's small fragments (LanceDB `optimize()`) and reports
+ * fragment counts and ms; a store without it answers `{ ms: 0, skipped: true }`. arra-indexer-daemon pins `^0.2.8`.
+ *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.7';
+export const SDK_VERSION = '0.2.8';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
@@ -47,7 +50,7 @@ export const NEEDS = [
 export const WRITES = ['db', 'menu', 'vector', 'indexing'] as const;
 
 /** Everything `host.sdk.has()` answers yes to, and what GET /api/plugins/sdk lists. */
-export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue'];
+export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue', 'vectorCompact'];
 
 export type HostNeed = typeof NEEDS[number];
 export type HostWrite = typeof WRITES[number];

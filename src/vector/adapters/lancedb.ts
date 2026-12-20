@@ -96,6 +96,18 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     console.error(`[LanceDB] Deleted ${ids.length} documents`);
   }
 
+  /** `table.optimize()`: merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, so a sibling process's open handle stays valid. */
+  async compact(): Promise<{ before?: number; after?: number }> {
+    if (!this.table) await this.ensureCollection();
+    await this.checkoutLatest();
+    const fragments = async (): Promise<number | undefined> => {
+      try { return (await this.table.stats())?.fragmentStats?.numFragments; } catch { return undefined; }
+    };
+    const before = await fragments();
+    await this.table.optimize();
+    return { before, after: await fragments() };
+  }
+
   async addDocuments(docs: VectorDocument[]): Promise<void> {
     if (docs.length === 0) return;
     if (!this.table) await this.ensureCollection();
