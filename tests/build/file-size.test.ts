@@ -38,7 +38,7 @@ const GRANDFATHERED: Record<string, number> = {
   // not written here: these may only shrink.
   'frontend/src/pages/Traces.tsx': 934,
   'frontend/src/pages/Pulse.tsx': 711,
-  'frontend/src/pages/DocDetail.tsx': 432,
+  'frontend/src/pages/DocDetail.tsx': 430,
   'frontend/src/pages/Playground.tsx': 428,
   'frontend/src/api/oracle.ts': 419,
   'frontend/src/pages/Debug.tsx': 368,
