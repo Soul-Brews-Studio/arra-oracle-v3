@@ -55,7 +55,31 @@ export function Overview() {
         </div>
       )}
 
-      {/* Live first (Nat, 2026-12-08: "อันนี้น่าจะมาเรียงไว้บนสุดเลยครับ") */}
+      {/* Order (Nat, 2026-12-20): quick actions top most, then Oracle Wisdom, then the server live and the counts */}
+      <div className="mb-8">
+        <h2 className="text-sm uppercase text-text-muted mb-4 tracking-wide">Quick Actions</h2>
+        <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
+          <a href="/search" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+            <span className="text-[28px]">🔍</span>
+            <span className="text-lg font-semibold text-text-primary">Search</span>
+            <span className="text-sm text-text-secondary">Find patterns and learnings</span>
+          </a>
+          <a href="/map" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+            <span className="text-[28px]">🗺️</span>
+            <span className="text-lg font-semibold text-text-primary">Memory</span>
+            <span className="text-sm text-text-secondary">Visualize knowledge</span>
+          </a>
+          <a href="/playground" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+            <span className="text-[28px]">🧪</span>
+            <span className="text-lg font-semibold text-text-primary">Playground</span>
+            <span className="text-sm text-text-secondary">Compare search modes</span>
+          </a>
+        </div>
+      </div>
+
+      <WisdomCard />
+
+      {/* Live, then the counts (Nat, 2026-12-08) */}
       <RuntimeStrip />
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
@@ -79,28 +103,6 @@ export function Overview() {
         )}
       </div>
 
-      <WisdomCard />
-
-      <div>
-        <h2 className="text-sm uppercase text-text-muted mb-4 tracking-wide">Quick Actions</h2>
-        <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
-          <a href="/search" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
-            <span className="text-[28px]">🔍</span>
-            <span className="text-lg font-semibold text-text-primary">Search</span>
-            <span className="text-sm text-text-secondary">Find patterns and learnings</span>
-          </a>
-          <a href="/map" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
-            <span className="text-[28px]">🗺️</span>
-            <span className="text-lg font-semibold text-text-primary">Memory</span>
-            <span className="text-sm text-text-secondary">Visualize knowledge</span>
-          </a>
-          <a href="/playground" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
-            <span className="text-[28px]">🧪</span>
-            <span className="text-lg font-semibold text-text-primary">Playground</span>
-            <span className="text-sm text-text-secondary">Compare search modes</span>
-          </a>
-        </div>
-      </div>
     </PageShell>
   );
 }

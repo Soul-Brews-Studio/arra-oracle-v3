@@ -35,8 +35,11 @@ const cap = 'text-sm font-medium text-text-primary';
 export function TierDrawer({ tier, isNew, problem, busy, onChange, onSave, onDelete, onClose }: DrawerProps) {
   const t = useT();
   const [fromDraft, setFromDraft] = useState(fromText(tier.from));
-  const search = (value: TierSearch) => t(`tiers.simple.seg.search.${value}`);
-  const fade = (value: TierFade) => t(`tiers.simple.seg.fade.${value}`);
+  // literal keys, so the i18n check can read every one (tests/build/i18n-keys.test.ts)
+  const SEARCH_WORD: Record<TierSearch, string> = { boost: t('tiers.simple.seg.search.boost'), normal: t('tiers.simple.seg.search.normal'), ask: t('tiers.simple.seg.search.ask'), hidden: t('tiers.simple.seg.search.hidden') };
+  const FADE_WORD: Record<TierFade, string> = { never: t('tiers.simple.seg.fade.never'), slow: t('tiers.simple.seg.fade.slow'), normal: t('tiers.simple.seg.fade.normal'), fast: t('tiers.simple.seg.fade.fast'), none: t('tiers.simple.seg.fade.none') };
+  const search = (value: TierSearch) => SEARCH_WORD[value];
+  const fade = (value: TierFade) => FADE_WORD[value];
   const fadeOptions: [TierFade, string][] = [...FADE, ...(tier.fade === 'none' ? [['none', t('tiers.simple.seg.fade.none')] as [TierFade, string]] : [])].map(([v]) => [v, fade(v)]);
   const bad = (name: 'label' | 'key') => (problem === name || (name === 'key' && problem === 'dup') ? '!border-red-400' : '');
   return (
