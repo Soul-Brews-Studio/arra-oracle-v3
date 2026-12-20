@@ -17,7 +17,7 @@ test('every name in the list has a maker, and every maker a name', () => {
 test('the list order: fetch layer outermost first, then the app chain', () => {
   expect(MIDDLEWARE.map((m) => m.name)).toEqual([
     'timeout', 'dedup', 'api-versioned', 'tenant-fetch', 'db-context',
-    'request-logger', 'correlation', 'tenant', 'pna-preflight', 'cors', 'api-version-header', 'security-headers',
+    'request-logger', 'correlation', 'tenant', 'param-decode', 'pna-preflight', 'cors', 'api-version-header', 'security-headers',
     'content-type', 'body-limit', 'api-key-auth', 'rate-limiter', 'spa', 'metrics', 'swagger', 'response-format',
     'compress', 'etag', 'api-token', 'cache-headers', 'error',
   ]);

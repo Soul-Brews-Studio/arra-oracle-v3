@@ -18,6 +18,7 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'request-logger', layer: 'app', what: 'one log line per request with its time' },
   { name: 'correlation', layer: 'app', what: 'X-Correlation-Id on every response' },
   { name: 'tenant', layer: 'app', what: 'reads and checks X-Oracle-Tenant', required: 'tenant isolation' },
+  { name: 'param-decode', layer: 'app', what: 'decodes %2F, %3F and the other reserved escapes Elysia leaves in route params', required: 'ids with a slash would 404' },
   { name: 'pna-preflight', layer: 'app', what: 'Private Network Access preflight for the hosted Studio' },
   { name: 'cors', layer: 'app', what: 'CORS headers and preflight' },
   { name: 'api-version-header', layer: 'app', what: 'API version response header' },
