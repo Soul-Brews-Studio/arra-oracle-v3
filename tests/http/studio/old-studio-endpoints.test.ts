@@ -163,9 +163,10 @@ function indexerDb() {
       id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, type TEXT NOT NULL,
       source_file TEXT NOT NULL, concepts TEXT NOT NULL, project TEXT,
       created_at INTEGER NOT NULL, usage_count INTEGER NOT NULL DEFAULT 0,
-      last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER
+      last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER, said_by TEXT, posted_by TEXT, machine TEXT, said_at INTEGER, room TEXT, source_kind TEXT
     );
-    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
+    CREATE TABLE node_field (tenant_id TEXT NOT NULL DEFAULT 'default', node_id TEXT NOT NULL, field TEXT NOT NULL, delta INTEGER NOT NULL DEFAULT 0, value_text TEXT, value_num REAL, PRIMARY KEY (node_id, field, delta));
+CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE indexing_status (
       id INTEGER PRIMARY KEY, is_indexing INTEGER DEFAULT 0 NOT NULL,
       progress_current INTEGER DEFAULT 0, progress_total INTEGER DEFAULT 0,

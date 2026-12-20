@@ -29,6 +29,7 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   /** Archive tab (migration 0052): the tier the note sat on when it was archived, and when. NULL when not archived. */
   previousTier: text('previous_tier'),
   archivedAt: integer('archived_at'),
+  saidBy: text('said_by'), postedBy: text('posted_by'), machine: text('machine'), saidAt: integer('said_at'), room: text('room'), sourceKind: text('source_kind'), // migration 0055
 }, (table) => [
   index('idx_source').on(table.sourceFile),
   index('idx_type').on(table.type),
@@ -49,6 +50,8 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   index('idx_documents_tier').on(table.tier),
   // The tier list (src/tiers/queries.ts tierDocs) groups and sorts files from this index alone (migration 0054).
   index('idx_documents_tier_source').on(table.tier, table.sourceFile, table.createdAt, table.id),
+  index('idx_documents_tenant_said_by').on(table.tenantId, table.saidBy), index('idx_documents_tenant_room').on(table.tenantId, table.room),
+  index('idx_documents_tenant_said_at').on(table.tenantId, table.saidAt),
 ]);
 export const oracleFts = sqliteTable('oracle_fts', { id: text('id'), content: text('content'), concepts: text('concepts') });
 /** Original text of FTS rows whose Thai was word-segmented for indexing (src/search/fts-write.ts). */

@@ -9,6 +9,7 @@ import { SidebarLayout } from '../components/SidebarLayout';
 import { getDocDisplayInfo } from '../utils/docDisplay';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { ProvenanceView, TypeFields, useProvenance } from '../components/provenance/ProvenancePanel';
 
 interface LocationState {
   doc?: Document;
@@ -28,14 +29,12 @@ export function DocDetail() {
   const [neighbors, setNeighbors] = useState<{ prev: Document | null; next: Document | null }>({ prev: null, next: null });
   const [showRawModal, setShowRawModal] = useState(false);
   const [rawContent, setRawContent] = useState<string | null>(null);
+  const provenance = useProvenance(id ? decodeURIComponent(id) : undefined);
 
-
-  // Navigate to a document
   const goToDoc = useCallback((targetDoc: Document) => {
     navigate(`/doc/${encodeURIComponent(targetDoc.id)}`, { state: { doc: targetDoc } });
   }, [navigate]);
 
-  // Keyboard navigation
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       // Don't trigger if user is typing in an input
@@ -54,7 +53,6 @@ export function DocDetail() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [neighbors, goToDoc, navigate]);
 
-  // Load full content from file
   useEffect(() => {
     async function loadFullContent() {
       if (!doc?.source_file) return;
@@ -78,7 +76,6 @@ export function DocDetail() {
     loadFullContent();
   }, [doc]);
 
-  // Load neighbors (prev/next documents)
   useEffect(() => {
     async function loadNeighbors() {
       if (!doc) return;
@@ -124,7 +121,6 @@ export function DocDetail() {
       return;
     }
 
-    // Otherwise, search for the document
     loadDoc();
   }, [id, location.state]);
 
@@ -149,7 +145,6 @@ export function DocDetail() {
     }
   }
 
-  // Show raw file in modal
   async function handleShowRawFile(e: React.MouseEvent) {
     e.preventDefault();
     if (!doc?.source_file) return;
@@ -277,7 +272,8 @@ export function DocDetail() {
 
   return (
     <SidebarLayout activeType={doc.type}>
-    <article className="max-w-[720px]">
+    <div className="flex flex-col gap-8 min-[1400px]:flex-row min-[1400px]:items-start">
+    <article className="min-w-0 max-w-[720px] flex-1">
       <button
         onClick={() => navigate(-1)}
         className={`${UI.btnGhost} mb-8`}
@@ -315,6 +311,8 @@ export function DocDetail() {
           </div>
         </div>
       )}
+
+      {provenance && <TypeFields p={provenance} />}
 
       {/* Navigation */}
       {(neighbors.prev || neighbors.next) && (
@@ -427,6 +425,8 @@ export function DocDetail() {
         </Modal>
       )}
     </article>
+    {provenance && <div className="w-full min-[1400px]:sticky min-[1400px]:top-4 min-[1400px]:w-[400px] min-[1400px]:shrink-0"><ProvenanceView p={provenance} /></div>}
+    </div>
     </SidebarLayout>
   );
 }

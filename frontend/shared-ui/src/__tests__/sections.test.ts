@@ -87,3 +87,9 @@ describe('a menu from the server', () => {
     }
   });
 });
+
+test('Content types is the Settings tab right after Memory tiers', () => {
+  const settings = DEFAULT_SECTIONS.find((s) => s.key === 'settings')!.tabs.map((t) => t.label);
+  expect(settings.indexOf('Content types')).toBe(settings.indexOf('Memory tiers') + 1);
+  expect(section('/settings/content-types/decision')).toBe('settings');
+});

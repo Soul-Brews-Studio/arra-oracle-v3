@@ -1,3 +1,4 @@
+import { defaultTierOfType } from '../content-types/registry.ts';
 import { TYPE_TIER } from './defaults.ts';
 import { matchesGlob } from './glob.ts';
 import { FALLBACK_TIER, UNKNOWN_TIER, type Tier } from './types.ts';
@@ -37,7 +38,7 @@ const specificity = (glob: string) => glob.replace(/[*?]/g, '').length;
  * 1. frontmatter `tier:` if the key is in the list (unknown key -> learning, one warning)
  * 2. a folder rule (`from` globs) of an ENABLED tier; when several match, the most specific glob wins, then ladder order.
  *    Never for a mined copy under ψ/learn/ (isMinedCopy): those folders belong to the repo that was copied.
- * 3. the old type: principle -> principle, retro -> retro (when that tier exists and is enabled)
+ * 3. the old type: principle -> principle, retro -> retro; else the type's own default_tier (decision -> resonance), when that tier exists and is enabled
  * 4. learning
  * Steps 2-4 never fill a tier that is switched off. Steps 0-1 do: a note that names a tier lands there, and stays
  * out of search and the tabs until the tier is switched on.
@@ -67,7 +68,7 @@ export function resolveTier(input: TierInput, tiers: readonly Tier[], overrides:
   }
   if (best) return best.key;
 
-  const byType = TYPE_TIER[input.type];
+  const byType = TYPE_TIER[input.type] ?? defaultTierOfType(input.type);
   if (open(byType)) return byType;
   return open(FALLBACK_TIER) ? FALLBACK_TIER : ladder[0]?.key ?? FALLBACK_TIER;
 }

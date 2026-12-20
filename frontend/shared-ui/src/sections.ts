@@ -44,6 +44,7 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Plugins', path: '/plugins' },
     { label: 'Menu editor', path: '/menu' },
     { label: 'Memory tiers', path: '/settings/tiers' },
+    { label: 'Content types', path: '/settings/content-types' },
     { label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'] },
     { label: 'Storage', path: '/storage' },
     { label: 'Audit log', path: '/audit' },

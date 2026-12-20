@@ -106,6 +106,8 @@ function parseDocument(value: unknown): OracleDocumentInsert {
     tier: optionalString(row, "tier") ?? "learning", // exports from before 0050 have none
     previousTier: optionalString(row, "previousTier"),
     archivedAt: optionalNumber(row, "archivedAt"),
+    saidBy: optionalString(row, "saidBy"), postedBy: optionalString(row, "postedBy"), machine: optionalString(row, "machine"),
+    saidAt: optionalNumber(row, "saidAt"), room: optionalString(row, "room"), sourceKind: optionalString(row, "sourceKind"), // exports from before 0055 have none
   };
 }
 
@@ -138,6 +140,8 @@ function updateSet(row: OracleDocumentInsert): Omit<OracleDocumentRow, "id"> {
     tier: row.tier ?? "learning",
     previousTier: row.previousTier ?? null,
     archivedAt: row.archivedAt ?? null,
+    saidBy: row.saidBy ?? null, postedBy: row.postedBy ?? null, machine: row.machine ?? null,
+    saidAt: row.saidAt ?? null, room: row.room ?? null, sourceKind: row.sourceKind ?? null,
   };
 }
 
