@@ -1,11 +1,12 @@
-// ⌘K also searches the menu: every sidebar page, matched on its label, its section label and its path.
+// ⌘K also searches the menu: every sidebar page, matched on its label, its section label and its path. With nothing typed it
+// lists the whole menu, so ⌘K is a way to go to any page (Nat 2026-12-21: "cmd + k should can go to menu too").
 import type { SidebarNode } from '@ui-oracle/shared-ui';
 
 export interface PageMatch { section: string; label: string; path: string }
 
-export function matchPages(nodes: SidebarNode[], query: string, limit = 6): PageMatch[] {
+export function matchPages(nodes: SidebarNode[], query: string, limit = 6, all = 60): PageMatch[] {
   const q = query.trim().toLowerCase();
-  if (!q) return [];
+  if (!q) return nodes.flatMap((section) => (section.children ?? []).filter((row) => row.path).map((row) => ({ section: section.label, label: row.label, path: row.path! }))).slice(0, all);
   const out: PageMatch[] = [];
   for (const section of nodes) {
     for (const row of section.children ?? []) {

@@ -19,10 +19,9 @@ test('"tiers" lists the Memory tiers page', () => {
   expect(got.find((m) => m.path === '/settings/tiers')).toMatchObject({ section: 'Settings', label: 'Memory tiers' });
 });
 
-test('matches section label and path too; empty query shows nothing', () => {
+test('matches section label and path too', () => {
   expect(matchPages(nodes, 'settings').map((m) => m.path)).toEqual(['/settings/tiers', '/plugins']);
   expect(matchPages(nodes, '/plug').map((m) => m.path)).toEqual(['/plugins']);
-  expect(matchPages(nodes, '  ')).toEqual([]);
 });
 
 test('picking the row calls navigate with its path', () => {

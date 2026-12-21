@@ -1,9 +1,10 @@
 import { useState, useRef, useCallback, useEffect, useMemo, memo } from 'react';
-import { useNavTo, useNavNodes, useT } from '@ui-oracle/shared-ui';
+import { useChromeLayout, useNavTo, useNavNodes, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { fetchPaletteCollections, type PaletteCollection } from './palette/collections';
 import { matchPages } from './palette/menuMatch';
+import { isAction, paletteActions } from './palette/actions';
 import { PagesGroup } from './palette/PagesGroup';
 import { ResultCard } from './palette/ResultCard';
 import styles from './CommandPalette.module.css';
@@ -27,7 +28,9 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const [pageIdx, setPageIdx] = useState(-1);
   const t = useT();
   const nodes = useNavNodes();
-  const pages = useMemo(() => matchPages(nodes, query), [nodes, query]);
+  const [studioMode, setStudioMode] = useStudioMode();
+  const [layout, setLayout] = useChromeLayout();
+  const pages = useMemo(() => [...paletteActions(query, studioMode, layout, t), ...matchPages(nodes, query)], [nodes, query, studioMode, layout, t]);
   const [selectedIdx, setSelectedIdx] = useState(-1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchTime, setSearchTime] = useState(0);
@@ -35,6 +38,12 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const navigate = useNavTo();
+  // a page row goes there; an action row (#mode, #layout) flips the setting
+  const pick = (path: string) => {
+    if (isAction(path)) { if (path === '#mode') setStudioMode(studioMode === 'advanced' ? 'oracle' : 'advanced'); else setLayout(layout === 'sidebar' ? 'header' : 'sidebar'); }
+    else navigate(path);
+    onClose();
+  };
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -81,8 +90,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (pageIdx >= 0 && pages[pageIdx]) {
-        navigate(pages[pageIdx].path);
-        onClose();
+        pick(pages[pageIdx].path);
       } else if (selectedIdx >= 0 && results[selectedIdx]) {
         navigate(`/doc/${encodeURIComponent(results[selectedIdx].id)}`);
         onClose();
@@ -105,7 +113,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
       setSelectedIdx(i => i - 1);
       return;
     }
-  }, [query, mode, model, results, selectedIdx, pageIdx, pages, doSearch, onClose, navigate]);
+  }, [query, mode, model, results, selectedIdx, pageIdx, pages, doSearch, onClose, navigate, pick]);
 
   // Scroll selected into view
   useEffect(() => {
@@ -175,7 +183,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
 
         {/* Results */}
         <div className={styles.resultList} ref={listRef}>
-          <PagesGroup title={t('palette.pages')} pages={pages} selected={pageIdx} onPick={(path) => { navigate(path); onClose(); }} />
+          <PagesGroup title={t('palette.pages')} pages={pages} selected={pageIdx} onPick={pick} />
           {error && <div className={styles.empty} role="alert">{t('palette.searchFailed', { error })}</div>}
           {!searched && !loading && (
             <div className={styles.hints}>
