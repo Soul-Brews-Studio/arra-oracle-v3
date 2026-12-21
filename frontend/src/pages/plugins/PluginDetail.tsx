@@ -1,13 +1,16 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
+import { PluginNeeds } from './PluginNeeds';
 import { settingHint } from './setting-hint';
-import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField } from '../../plugins/catalog';
+import { TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField, type PluginChange } from '../../plugins/catalog';
+import { changeOrForce } from '../../plugins/needed';
 
 /**
- * One plugin (/plugins/:name): what it is, on or off and why, what it needs and what extends it, its tabs and pages,
- * and its settings as a form (docs/design/everything-is-a-plugin.md, "Settings, no code"). The same changes go
- * through the MCP tool oracle_plugin_set.
+ * One plugin (/plugins/:name): what it is, on or off and why, what extends it, its tabs and pages, what it needs and
+ * who needs it (PluginNeeds), and its settings as a form (docs/design/everything-is-a-plugin.md, "Settings, no code").
+ * The same changes go through the MCP tool oracle_plugin_set. Turning off a plugin that others need asks first
+ * (plugins/needed.ts).
  */
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4';
 
@@ -40,7 +43,6 @@ function Facts({ plugin }: { plugin: CatalogPlugin }) {
   const t = useT();
   const rows: Array<[string, string]> = [
     [t('plugin.fact.source'), plugin.source === 'builtin' ? t('plugin.source.builtin') : plugin.source === 'installed' ? t('plugin.source.installed') + (plugin.version ? `, ${plugin.version}` : '') : t('plugin.source.both')],
-    [t('plugin.fact.needs'), plugin.depends?.join(', ') || '-'],
     [t('plugin.fact.extends'), plugin.extends ?? '-'],
     [t('plugin.fact.extendedBy'), plugin.children.join(', ') || '-'],
     [t('plugin.fact.tabs'), (plugin.menu ?? []).map((m) => `${m.label} ${m.path}${m.hidden ? t('plugin.unticked') : ''}`).join(', ') || '-'],
@@ -90,11 +92,11 @@ function PluginSettings({ name }: { name: string }) {
     );
   }
 
-  async function run(change: Parameters<typeof changePlugin>[1], done: string) {
+  async function run(change: PluginChange, done: string) {
     setBusy(true); setError(null); setNote(null);
     try {
-      const result = await changePlugin(name, change);
-      setNote([done, result.alsoOff.length ? t('plugins.alsoOff', { names: result.alsoOff.join(', ') }) : '', result.restart ?? ''].filter(Boolean).join('; '));
+      const result = await changeOrForce(name, change, t);
+      if (result) setNote([done, result.alsoOff.length ? t('plugins.alsoOff', { names: result.alsoOff.join(', ') }) : '', result.restart ?? ''].filter(Boolean).join('; '));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -124,6 +126,7 @@ function PluginSettings({ name }: { name: string }) {
       {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
       <Facts plugin={plugin} />
+      <PluginNeeds plugin={plugin} catalog={catalog} />
       <section aria-labelledby="settings-title">
         <h2 id="settings-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('plugin.settings')}</h2>
         {fields.length === 0 ? <p className="text-sm text-text-muted">{t('plugin.noSettings')}</p> : (

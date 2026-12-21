@@ -21,8 +21,12 @@ export interface CatalogPlugin {
   tier: Tier;
   required?: boolean;
   depends?: string[];
+  /** The version ranges written for some of `depends` (`{ "viz-data": ">=26.12.8" }`); a name without one takes any version. */
+  dependRanges?: Record<string, string>;
   extends?: string;
   children: string[];
+  /** Every plugin that lists this one in its `depends`, on or off (#3162). The ones that are on block a switch-off. */
+  dependents: string[];
   extensions?: string[];
   api?: string[];
   hooks?: string[];
@@ -86,16 +90,29 @@ export function pluginOptions(plugin: CatalogPlugin | undefined): Record<string,
   return Object.fromEntries(Object.entries(plugin?.config ?? {}).map(([key, field]) => [key, field.value]));
 }
 
-export interface PluginChange { enabled?: boolean; config?: Record<string, unknown | null>; reset?: boolean }
+/** `force`: turn it off although plugins that are on need it (the server refuses without it, see NeededError). */
+export interface PluginChange { enabled?: boolean; config?: Record<string, unknown | null>; reset?: boolean; force?: boolean }
+export interface PluginChanged { restart?: string; alsoOff: string[]; alsoOn: string[] }
+
+/** The server's 409 for taking away a plugin that others need: `dependents` are the plugins that are on and list it in `depends` (src/catalog/dependents.ts). */
+export class NeededError extends Error {
+  readonly dependents: string[];
+  constructor(message: string, dependents: string[]) {
+    super(message);
+    this.name = 'NeededError';
+    this.dependents = dependents;
+  }
+}
 
 /** POST /api/plugins/catalog/:name, then refresh the catalog and the header (its tabs follow the switch). */
-export async function changePlugin(name: string, change: PluginChange): Promise<{ restart?: string; alsoOff: string[]; alsoOn: string[] }> {
+export async function changePlugin(name: string, change: PluginChange): Promise<PluginChanged> {
   const res = await fetch(`${API_BASE}/plugins/catalog/${encodeURIComponent(name)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(change),
   });
   const json = await res.json().catch(() => ({}));
+  if (res.status === 409 && Array.isArray(json?.dependents) && json.dependents.length) throw new NeededError(json.error ?? `plugin ${name}: 409`, json.dependents.map(String));
   if (!res.ok) throw new Error(json?.error ?? `plugin ${name}: ${res.status}`);
   await Promise.all([loadCatalog(true), loadSections(true)]);
   return { restart: json.restart, alsoOff: json.alsoOff ?? [], alsoOn: json.alsoOn ?? [] };
