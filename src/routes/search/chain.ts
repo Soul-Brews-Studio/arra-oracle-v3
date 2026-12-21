@@ -7,6 +7,7 @@ import type { ToolContext } from '@/tools/types.ts';
 import { ensureVectorStoreConnected } from '@/vector/factory.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
 import { parseSearchFilters } from '@/search/filters.ts';
+import { tenantScopedStore } from '../vector/tenant-filter-hits.ts';
 import { route } from '../route.ts';
 
 const bodySchema = t.Object({
@@ -32,7 +33,7 @@ function repoRoot(): string {
 }
 
 async function createToolContext(model: string | undefined): Promise<ToolContext> {
-  const vectorStore = await ensureVectorStoreConnected(model);
+  const vectorStore = tenantScopedStore(await ensureVectorStoreConnected(model)); // shared cached store (#3383)
   return {
     db,
     sqlite,

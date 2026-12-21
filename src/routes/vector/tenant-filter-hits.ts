@@ -70,3 +70,16 @@ export function tenantFilterQueryResult(result: QueryResult, store: StoreKind = 
     distances: kept.map((i) => result.distances?.[i]), metadatas: kept.map((i) => result.metadatas?.[i]),
   };
 }
+
+/** A shared cached store whose query and queryById answers are narrowed with the shared-store rule (#3383). */
+export function tenantScopedStore<S extends { query: (...a: any[]) => Promise<any>; queryById?: (...a: any[]) => Promise<any> }>(store: S): S {
+  return new Proxy(store, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, target);
+      if ((prop === 'query' || prop === 'queryById') && typeof value === 'function') {
+        return async (...args: unknown[]) => tenantFilterQueryResult(await value.apply(target, args), 'shared');
+      }
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
