@@ -17,22 +17,7 @@ interface BackendChipProps {
  */
 export function BackendChip({ ping, intervalMs = 15000 }: BackendChipProps) {
   const t = useT();
-  const [status, setStatus] = useState<BackendStatus>('checking');
-
-  useEffect(() => {
-    let cancelled = false;
-    const check = () =>
-      ping().then((ok) => {
-        if (!cancelled) setStatus(ok ? 'live' : 'demo');
-      });
-    check();
-    const id = setInterval(check, intervalMs);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [ping, intervalMs]);
-
+  const status = useBackendStatus(ping, intervalMs);
   const label = status === 'checking' ? t('backend.checking') : status === 'live' ? t('backend.live') : t('backend.offline'); // ping failed: the backend is unreachable (was "demo mode", which showed no demo data)
   const c: { bg: string; border: string; dot: string } = CHIP_COLORS[status];
 
@@ -48,4 +33,26 @@ export function BackendChip({ ping, intervalMs = 15000 }: BackendChipProps) {
       {label}
     </span>
   );
+}
+
+/** Polls `ping()` every `intervalMs` and answers checking / live / demo (unreachable). Shared by BackendChip and the host chip. */
+export function useBackendStatus(ping: (() => Promise<boolean>) | undefined, intervalMs = 15000): BackendStatus {
+  const [status, setStatus] = useState<BackendStatus>('checking');
+
+  useEffect(() => {
+    if (!ping) return;
+    let cancelled = false;
+    const check = () =>
+      ping().then((ok) => {
+        if (!cancelled) setStatus(ok ? 'live' : 'demo');
+      });
+    check();
+    const id = setInterval(check, intervalMs);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [ping, intervalMs]);
+
+  return status;
 }

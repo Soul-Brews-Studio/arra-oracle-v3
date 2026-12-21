@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+import { useBackendStatus, type BackendStatus } from './BackendChip';
 import { activeHost, clearStoredHost, hostLabel, isDefault, setManuallyDisconnected, setStoredHost } from '../../host';
 import { localStore, idbStore } from '../../cache';
 import { askText } from '../AppDialog';
@@ -24,75 +26,70 @@ export async function askHost(): Promise<boolean> {
 }
 
 /**
- * Pill button showing the current Oracle host, plus a "Disconnect" button.
+ * ONE chip for the connection (Nat 2026-12-21: the host chip, a red Disconnect button and a "live" pill side by side said the
+ * same thing three times). The chip: a status dot (green live, amber checking, red unreachable) and the machine name. Click
+ * opens a small menu: the address, "Open by name", "Change host", and Disconnect.
  *
- * HostPicker only ever renders while BackendGate has let the app through
- * (Disconnect lives INSIDE the gate) — so being visible at all means we are
- * currently connected, regardless of which host. Disconnect therefore always
- * shows, not just for a non-default host: it sets the manually-disconnected
- * flag so BackendGate stops probing ANY backend (not even the default) until
- * the user explicitly hits Connect in the gate screen — "stay off until I say
- * so", not an auto-reconnect to whatever's reachable. It also resets the host
- * pointer to default and clears the shared-ui cache (host-agnostic keys would
- * otherwise serve stale data from the old backend after a future reconnect).
+ * HostPicker only renders while BackendGate has let the app through, so Disconnect always applies: it sets the
+ * manually-disconnected flag so BackendGate stops probing ANY backend until the user hits Connect in the gate screen, resets
+ * the host to default and clears the shared-ui cache (host-agnostic keys would serve stale data after a reconnect).
  */
-export function HostPicker() {
-  return <HostPickerView machine={useMachine()} pageHostname={typeof window === 'undefined' ? '' : window.location.hostname} />;
+export function HostPicker({ ping }: { ping?: () => Promise<boolean> } = {}) {
+  const status = useBackendStatus(ping);
+  return <HostPickerView machine={useMachine()} status={ping ? status : undefined} pageHostname={typeof window === 'undefined' ? '' : window.location.hostname} />;
 }
 
-/** The text on the chip: the machine name first, the address after it, quieter; today's text alone when the server names no machine. */
+/** The text on the chip: the machine name when the server gives one, else the address. */
 export function HostChipLabel({ machine, label }: { machine: Machine | null; label: string }) {
-  if (!machine) return <span className="max-w-[220px] truncate">{label}</span>;
-  return (
-    <span className="max-w-[220px] truncate">
-      <span className="font-semibold">{machine.name}</span>{' '}
-      <span className="font-normal opacity-60">{label}</span>
-    </span>
-  );
+  return <span className="max-w-[180px] truncate font-semibold">{machine ? machine.name : label}</span>;
 }
 
-/** The same chip with its inputs given: the connected machine (null = server too old to say) and the hostname the page was opened on. */
-export function HostPickerView({ machine, pageHostname }: { machine: Machine | null; pageHostname: string }) {
+const DOT: Record<BackendStatus, string> = { live: 'bg-emerald-400 shadow-[0_0_8px_#34d399]', checking: 'bg-amber-400', demo: 'bg-red-400' };
+
+/** The same chip with its inputs given: the connected machine (null = server too old to say), the backend status, and the page hostname. */
+export function HostPickerView({ machine, pageHostname, status, open: openAtStart = false }: { machine: Machine | null; pageHostname: string; status?: BackendStatus; open?: boolean }) {
   const t = useT();
-  const onClick = () => { void askHost(); };
+  const [open, setOpen] = useState(openAtStart);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
   const byName = openByNameUrl(machine, activeHost, pageHostname);
   const tailnet = tailnetUrl(machine, activeHost);
-  const title = [t('host.change', { host: hostLabel() }), tailnet && t('host.tailnetUrl', { url: tailnet })].filter(Boolean).join('\n');
-
-  const onDisconnect = async (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const state = status === 'live' ? t('backend.live') : status === 'checking' ? t('backend.checking') : status === 'demo' ? t('backend.offline') : '';
+  const onDisconnect = async () => {
     clearStoredHost();
     setManuallyDisconnected(true);
     await Promise.allSettled([localStore.clear(), idbStore.clear()]);
     window.location.reload();
   };
-
+  const dot = status ? DOT[status] : isDefault ? 'bg-text-muted' : 'bg-accent animate-pulse';
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <button
-        onClick={onClick}
-        title={title}
-        className={`${UI.btn} gap-1.5 ${
-          isDefault ? '' : 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'
-        }`}
-      >
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${isDefault ? 'bg-text-muted' : 'bg-accent animate-pulse'}`}
-        />
+    <div ref={root} className="relative" data-host-chip>
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        title={[machine?.name ?? hostLabel(), state].filter(Boolean).join(' · ')}
+        className={`${UI.btn} gap-2 ${isDefault ? '' : 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'}`}>
+        <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
         <HostChipLabel machine={machine} label={hostLabel()} />
+        {state && <span className="sr-only">{state}</span>}
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
       </button>
-      {byName && (
-        <a href={byName} title={t('host.openByNameTitle', { url: byName })} className="text-[11px] text-accent hover:underline">
-          {t('host.openByName')}
-        </a>
+      {open && (
+        <div role="menu" className="absolute right-0 top-[calc(100%+6px)] z-[60] w-[min(300px,calc(100vw-24px))] rounded-lg border border-border bg-bg-card p-2 font-sans text-[13px] shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+          <div className="flex items-center gap-2 px-2 py-1.5">
+            <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+            <span className="font-semibold text-text-primary">{machine?.name ?? hostLabel()}</span>
+            {state && <span className="ml-auto text-[11px] text-text-secondary">{state}</span>}
+          </div>
+          <div className="break-all px-2 pb-2 font-mono text-[11px] text-text-secondary">{tailnet ?? hostLabel()}</div>
+          {byName && <a role="menuitem" href={byName} title={t('host.openByNameTitle', { url: byName })} className="block rounded-md px-2 py-1.5 text-accent hover:bg-white/[0.05]">{t('host.openByName')}</a>}
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); void askHost(); }} className="block w-full rounded-md px-2 py-1.5 text-left text-text-primary hover:bg-white/[0.05]">{t('host.changeTitle')}</button>
+          <button role="menuitem" type="button" onClick={onDisconnect} title={t('host.disconnectHint')} className="mt-1 block w-full rounded-md px-2 py-1.5 text-left text-danger-ink hover:bg-red-400/10">{t('host.disconnect')}</button>
+        </div>
       )}
-      <button
-        onClick={onDisconnect}
-        title={t('host.disconnectHint')}
-        className={UI.btnDanger}
-      >
-        {t('host.disconnect')}
-      </button>
     </div>
   );
 }
