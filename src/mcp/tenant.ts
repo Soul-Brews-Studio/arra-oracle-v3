@@ -1,4 +1,5 @@
 import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
+import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '../middleware/private-spaces.ts';
 import { memberTenant } from './member-policy.ts';
 import { peerOf } from './peer-policy.ts';
 
@@ -27,7 +28,10 @@ function explicitTenantArg(args: Record<string, unknown>): string | undefined {
  */
 export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): string | undefined {
   const member = memberTenant(extra);
-  if (member) return member;
+  if (member) {
+    if (isPrivateSpace(member)) throw new Error(PRIVATE_SPACE_REFUSAL(member)); // a member token never opens a private space (#3374)
+    return member;
+  }
   const raw = extra?.requestInfo?.headers;
   const headers = toHeaders(raw);
   // The request's tenant the way the fetch layer reads it: X-Oracle-Tenant, X-Tenant-ID, X-Org-Id or a tenant API key.
@@ -38,7 +42,12 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
   // ORACLE_TENANT_ID fallback brought it there. Stdio has no request headers: its caller holds the config, and only an
   // argument naming a protected tenant is refused there.
   if (raw) validateTenantToken(headers, tenant ?? DEFAULT_TENANT_ID);
-  else if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
+  else if (isPrivateSpace(tenant)) {
+    // Stdio: a private space opens only for a process that was handed its token explicitly (ORACLE_TENANT_TOKEN), not by a config that merely holds the token map.
+    const given = process.env.ORACLE_TENANT_TOKEN?.trim();
+    if (!given) throw new Error(`private space "${tenant}" needs ORACLE_TENANT_TOKEN set explicitly for this process`);
+    validateTenantToken(new Headers({ [TENANT_TOKEN_HEADER]: given }), tenant);
+  } else if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
   return tenant;
 }
 

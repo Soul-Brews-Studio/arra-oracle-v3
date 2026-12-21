@@ -4,6 +4,7 @@ import { cleanText } from '@/connect/identity.ts';
 import { BLOCKED_MESSAGE, isBlocked } from '@/connect/blocks.ts';
 import { consumeInvite } from '@/connect/invites.ts';
 import { heldScope, mintMemberToken } from '@/connect/store.ts';
+import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { route } from '../route.ts';
 import { contextOf, fail, type ConnectOptions } from './model.ts';
 
@@ -16,6 +17,8 @@ export function spaceOpen(tenant: string, env: Record<string, string | undefined
 
 /** Thrown inside the mint transaction when an invite's space has blocked the caller's login: the rollback leaves the invite unspent. */
 class Blocked extends Error {}
+/** Thrown inside the mint transaction when an invite names a private space: the rollback leaves the invite unspent (#3374). */
+class PrivateSpace extends Error {}
 
 const slug = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-') /* \p{M}: Thai vowels and tone marks stay (เสี่ยว, not เส-ยว) */.replace(/^-+|-+$/g, '').slice(0, 40) || 'guest';
 
@@ -27,6 +30,7 @@ export default route('POST /api/connect/token', (app, path, options: ConnectOpti
   if (!ctx.identity && !code) return fail(set, 401, 'Not identified. Open this page through Tailscale, or use an invite link from an admin.');
   if (!ctx.identity && !typed) return fail(set, 400, 'Type your name to use an invite.');
   const name = ctx.identity?.name ?? typed;
+  if (!code && isPrivateSpace(ctx.tenant)) return fail(set, 403, PRIVATE_SPACE_REFUSAL(ctx.tenant));
   if (!code && !ctx.admin && !spaceOpen(ctx.tenant, ctx.env)) return fail(set, 403, `The space "${ctx.tenant}" is not open to join. Ask an admin for an invite link.`);
   if (!code && isBlocked(ctx.identity!.login, ctx.tenant)) return fail(set, 403, BLOCKED_MESSAGE);
   let minted;
@@ -34,6 +38,7 @@ export default route('POST /api/connect/token', (app, path, options: ConnectOpti
     if (code) {
       const invite = consumeInvite(code, ctx.identity?.login ?? typed, tx);
       if (!invite) return null;
+      if (isPrivateSpace(invite.tenantId)) throw new PrivateSpace();
       if (ctx.identity && isBlocked(ctx.identity.login, invite.tenantId, tx)) throw new Blocked();
       const login = ctx.identity?.login ?? `invite:${slug(typed)}-${invite.id.slice(-4)}`;
       return { login, tenant: invite.tenantId, scope: invite.scope, ...mintMemberToken({ login, displayName: name, tenantId: invite.tenantId, scope: invite.scope, createdBy: `invite:${invite.id}` }, tx) };
@@ -43,6 +48,7 @@ export default route('POST /api/connect/token', (app, path, options: ConnectOpti
     return { login, tenant: ctx.tenant, scope, ...mintMemberToken({ login, displayName: name, tenantId: ctx.tenant, scope, createdBy: login }, tx) };
   }); } catch (error) {
     if (error instanceof Blocked) return fail(set, 403, BLOCKED_MESSAGE);
+    if (error instanceof PrivateSpace) return fail(set, 403, 'This space is private: it takes no token through Connect.');
     throw error;
   }
   if (!minted) return fail(set, 401, 'This invite link is not valid: it was used already, it expired, or the code is wrong.');

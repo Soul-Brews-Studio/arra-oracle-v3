@@ -20,6 +20,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { sqlite } from '../db/index.ts';
 import { isLiveMemberToken } from '../connect/store.ts';
 import { configuredMcpHttpToken } from '../mcp/http-auth.ts';
+import { isPrivateSpace } from './private-spaces.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
 import {
   DEFAULT_TENANT_ID, LEGACY_TENANT_HEADER, ORG_HEADER, TENANT_API_KEY_HEADER, parseTenantApiKeys, parseTenantTokens, validateTenantToken,
@@ -84,7 +85,7 @@ export function everyTenantId(): string[] {
       after = row.id;
     }
   }
-  return [...ids].sort();
+  return [...ids].filter((id) => !isPrivateSpace(id)).sort(); // a private space is outside every all-spaces read, so it never asks for a token (#3374)
 }
 
 /** Fetch layer: null = mark the request all-spaces and let it on; else the 400 to send. Shape only (see the header). */

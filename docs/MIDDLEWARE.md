@@ -35,7 +35,7 @@ Order:
    - Rewrites `/api/v1/*` internally to `/api/*`; redirects unversioned API callers to `/api/v1/*` except the exact infrastructure path `/api/health`.
    - Temporary compatibility: hosted legacy Studio/Feed origins are allowed to call old unversioned API paths directly; localhost and CLI callers still receive 308 redirects.
 5. `createTenantFetch` (`src/middleware/tenant.ts`)
-   - Config: `ORACLE_TENANT_TOKENS`, `ORACLE_TENANT_API_KEYS`.
+   - Config: `ORACLE_TENANT_TOKENS`, `ORACLE_TENANT_API_KEYS`, `ORACLE_PRIVATE_SPACES` (a space only its own token opens, left out of every all-spaces read: `docs/private-spaces.md`).
    - Headers: `X-Oracle-Tenant`, `X-Oracle-Tenant-Token`; aliases `X-Tenant-ID`, `X-Org-Id`, `X-API-Key`.
    - `X-Oracle-Tenant: *` (all spaces), `src/middleware/all-spaces.ts`: here `allSpacesRefusal` checks the shape only (GET search/list, 400 otherwise) and marks the request; who may read every space (`allSpacesDenied`, 403) is decided in the two handlers, after api-key-auth and api-token.
 6. `createDbContextFetch` (`src/middleware/db-context.ts`)

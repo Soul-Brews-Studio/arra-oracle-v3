@@ -1,0 +1,34 @@
+/**
+ * Private spaces (#3374). ORACLE_PRIVATE_SPACES is a comma list of space ids. A private space is never listed, never
+ * part of an all-spaces read, takes no Connect invite or token, and is refused unless ORACLE_TENANT_TOKENS has its OWN
+ * entry (the `*` token does not count). 'default' and '*' can never be private. No import from tenant.ts: it imports this.
+ */
+const NEVER_PRIVATE = new Set(['default', '*']);
+const warned = new Set<string>();
+
+export function privateSpaces(raw: string = process.env.ORACLE_PRIVATE_SPACES ?? ''): Set<string> {
+  const ids = new Set<string>();
+  for (const part of raw.split(',')) {
+    const id = part.trim();
+    if (!id) continue;
+    if (NEVER_PRIVATE.has(id)) {
+      if (!warned.has(id)) { warned.add(id); console.warn(`ORACLE_PRIVATE_SPACES: "${id}" can never be private; ignored`); }
+      continue;
+    }
+    ids.add(id);
+  }
+  return ids;
+}
+
+export function isPrivateSpace(id: string | undefined, raw?: string): boolean {
+  return !!id && privateSpaces(raw).has(id);
+}
+
+export const PRIVATE_SPACE_REFUSAL = (id: string): string => `"${id}" is a private space: it takes no invite, token or vault ingest through this route`;
+
+/** `AND <alias>.tenant_id NOT IN (?,..)` for an all-spaces read, or no clause when no space is private. */
+export function notPrivateSql(alias: string, raw?: string): { clause: string; params: string[] } {
+  const ids = [...privateSpaces(raw)];
+  if (ids.length === 0) return { clause: '', params: [] };
+  return { clause: `AND ${alias}.tenant_id NOT IN (${ids.map(() => '?').join(',')})`, params: ids };
+}
