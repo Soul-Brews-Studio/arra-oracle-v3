@@ -8,7 +8,8 @@ import path from 'path';
 /**
  * Discover project-first psi directories in vault.
  * Scans {host}/{org}/{repo}/psi/ at repoRoot for github.com, gitlab.com, bitbucket.org.
- * Returns absolute paths to each project's psi directory.
+ * Returns absolute paths to each project's psi directory, in sorted order (a run's first-wins rule for a
+ * duplicate id must not depend on readdir order).
  */
 export function discoverProjectPsiDirs(repoRoot: string): string[] {
   const dirs: string[] = [];
@@ -18,11 +19,11 @@ export function discoverProjectPsiDirs(repoRoot: string): string[] {
     const hostDir = path.join(repoRoot, host);
     if (!fs.existsSync(hostDir)) continue;
 
-    for (const org of fs.readdirSync(hostDir)) {
+    for (const org of fs.readdirSync(hostDir).sort()) {
       const orgDir = path.join(hostDir, org);
       if (!fs.statSync(orgDir).isDirectory()) continue;
 
-      for (const repo of fs.readdirSync(orgDir)) {
+      for (const repo of fs.readdirSync(orgDir).sort()) {
         const psiDir = path.join(orgDir, repo, '\u03c8');
         if (fs.existsSync(psiDir) && fs.statSync(psiDir).isDirectory()) {
           dirs.push(psiDir);
@@ -77,7 +78,7 @@ export function discoverCrewPsiDirs(repoRoot: string): string[] {
   const crewRoot = path.join(repoRoot, 'ψ', 'crew');
   if (!fs.existsSync(crewRoot)) return dirs;
 
-  for (const member of fs.readdirSync(crewRoot)) {
+  for (const member of fs.readdirSync(crewRoot).sort()) {
     const memberDir = path.join(crewRoot, member);
     let stat: fs.Stats;
     try {

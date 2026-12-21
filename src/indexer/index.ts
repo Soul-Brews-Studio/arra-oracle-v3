@@ -123,13 +123,15 @@ export class OracleIndexer {
 
     // Store in SQLite + FTS5 first. Vector work is queued afterwards so
     // embedding failures cannot roll back the source-of-truth text index.
-    await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId, tierOverrides: loadOverrides(this.config.repoRoot) });
-    const superseded = supersedeReplacedSourceDocs(this.db, indexDocuments, tenantId);
+    const refused = await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId, tierOverrides: loadOverrides(this.config.repoRoot) });
+    // A document the takeover guard refused was not written: it must not supersede rows or queue jobs.
+    const writtenDocuments = refused.size ? indexDocuments.filter((d) => !refused.has(d.id)) : indexDocuments;
+    const superseded = supersedeReplacedSourceDocs(this.db, writtenDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
     const queue = startVectorQueue(this.db, getEmbeddingModels); // models and the table are read once per run
-    for (let i = 0; i < indexDocuments.length; i += 200) {
-      const r = queue.enqueue(indexDocuments.slice(i, i + 200), changedIds);
+    for (let i = 0; i < writtenDocuments.length; i += 200) {
+      const r = queue.enqueue(writtenDocuments.slice(i, i + 200), changedIds);
       vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
       await yieldToEventLoop();
     }

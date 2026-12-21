@@ -17,12 +17,13 @@ import { DB_PATH } from '../config.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { collectDocuments } from './collectors.ts';
 import { parseRetroFile } from './parser.ts';
+import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
 import { storeDocuments } from './storage.ts';
 
 export async function indexRetrospectives(repoRoot: string) {
   const resolvedRoot = path.resolve(repoRoot);
   const seenContentHashes = new Set<string>();
-  const documents = collectDocuments({
+  const documents = dropDuplicateIdsLogged(collectDocuments({
     config: {
       repoRoot: resolvedRoot,
       dbPath: DB_PATH,
@@ -39,7 +40,7 @@ export async function indexRetrospectives(repoRoot: string) {
     subdir: 'retrospectives',
     parseFn: parseRetroFile,
     label: 'retrospective',
-  });
+  }));
 
   const { sqlite, db } = createDatabase(DB_PATH);
   try {
@@ -67,7 +68,7 @@ export async function indexRetroFile(repoRoot: string, filePath: string) {
 
   const relPath = path.relative(resolvedRoot, resolvedFile);
   const content = fs.readFileSync(resolvedFile, 'utf-8');
-  const documents = parseRetroFile(relPath, content);
+  const documents = parseRetroFile(relPath, content, relPath, resolvedFile);
   const { sqlite, db } = createDatabase(DB_PATH);
   try {
     await storeDocuments(sqlite, db, null, detectProject(resolvedRoot), documents, {

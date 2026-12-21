@@ -120,12 +120,12 @@
   "concepts": "pattern intention fleet happens intentions observe over patterns what nothing-deleted"
  },
  {
-  "id": "retro_10.00_session_1",
+  "id": "retro_github.com/acme/golden-vault/ψ/memory/retrospectives/2026-12/01/10.00_session_1",
   "content": "What happened: We split three files and proved the rows stayed identical, row by row.",
   "concepts": "file files happened identical proved rows split stayed three retro"
  },
  {
-  "id": "retro_10.00_session_3",
+  "id": "retro_github.com/acme/golden-vault/ψ/memory/retrospectives/2026-12/01/10.00_session_3",
   "content": "Lessons: A golden test recorded before the change is the only honest proof of a move.",
   "concepts": "test before change golden honest lessons move only proof retro"
  },
