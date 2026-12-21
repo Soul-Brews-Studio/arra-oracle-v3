@@ -1,0 +1,17 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { openTraceEnv, withTokens, type TraceEnv } from '../_traces.ts';
+
+let env: TraceEnv;
+beforeAll(async () => { env = await openTraceEnv(); });
+afterAll(() => env.close());
+const CUT = Date.now() - 60_000; // writtenBefore: the default rows below are older
+const adopt = (items: Array<{ sessionId: string; query: string }>, opts: Record<string, unknown> = {}, tenant: string | null = 'relic', tokens: string | null = 'relic=t') =>
+  withTokens(tokens ?? undefined, () => env.inTenant(tenant ?? undefined, () => env.traces().adopt!(items, { writtenBefore: CUT, ...opts } as never)));
+const row = (s: string, tenant: string) => env.all<Record<string, any>>('SELECT * FROM trace_log WHERE session_id = ? AND tenant_id = ?', s, tenant)[0];
+
+test('opts.project restricts the source to that project', async () => {
+  env.seed({ sessionId: 's1', project: 'p1' }); env.seed({ sessionId: 's2', project: 'p2' });
+  const out = await adopt([{ sessionId: 's1', query: 'A' }, { sessionId: 's2', query: 'B' }], { project: 'p1' });
+  expect(Object.keys(out.moved)).toEqual(['s1']);
+  expect(out.missing).toEqual(['s2']);
+});
