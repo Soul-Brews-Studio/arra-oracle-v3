@@ -13,6 +13,7 @@ import { createVectorStoreForModel } from '@/vector/factory.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
 import type { VectorDBType } from '@/vector/types.ts';
 import { unknownVectorEngineProblem } from '@/vector/engine-known.ts';
+import { movedEmbedderWarning } from '@/vector/embedder-moved-service.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 
 export type CollectionUpdate = Partial<Pick<VectorCollectionConfig,
@@ -163,6 +164,12 @@ export function normalizedCreate(key: string, body: CollectionCreate): VectorCol
     ...(body.primary !== undefined && { primary: body.primary }),
     ...(body.embedder !== undefined && { embedder: body.embedder }),
   };
+}
+
+/** Saved anyway (the server starts degraded with this same sentence), but said now: the provider named is one that left core (#3125). */
+export function providerWarnings(provider: unknown): { warnings?: string[] } {
+  const warning = movedEmbedderWarning(provider);
+  return warning ? { warnings: [warning] } : {};
 }
 
 export function withPrimary(config: VectorServerConfig, primaryKey: string): VectorServerConfig {

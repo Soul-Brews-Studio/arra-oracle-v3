@@ -70,12 +70,12 @@ test('MCP keeps FTS5 tools available when degraded embedder prevents vector stor
   const server = new OracleMCPServer({
     toolGroups: allToolGroups,
     embeddedDeps: {
-      createVectorStoreForModel: () => { throw new Error('OpenAI API key required. Set OPENAI_API_KEY.'); },
-      getEmbeddingModels: () => ({ 'bge-m3': { collection: 'oracle_knowledge', model: 'bge-m3', provider: 'openai' } }),
+      createVectorStoreForModel: () => { throw new Error('Remote embedder selected but ORACLE_EMBEDDER_URL is unset.'); },
+      getEmbeddingModels: () => ({ 'bge-m3': { collection: 'oracle_knowledge', model: 'bge-m3', provider: 'remote' } }),
       createDatabase: () => connection,
       probeEmbedder: async () => ({
-        status: 'degraded', provider: 'openai', source: 'env', explicit: true,
-        reason: 'no embedder configured/reachable — FTS5-only (OpenAI API key required. Set OPENAI_API_KEY.)',
+        status: 'degraded', provider: 'remote', source: 'env', explicit: true,
+        reason: 'no embedder configured/reachable — FTS5-only (Remote embedder selected but ORACLE_EMBEDDER_URL is unset.)',
         checkedAt: 'now',
       }),
     },
@@ -83,11 +83,11 @@ test('MCP keeps FTS5 tools available when degraded embedder prevents vector stor
   try {
     const stats = await toolJson(server, 'oracle_stats', {});
     expect(stats.vector_status).toBe('degraded');
-    expect(stats.embedder_provider).toBe('openai');
+    expect(stats.embedder_provider).toBe('remote');
     const search = await toolJson(server, 'oracle_search', { query: 'needle', mode: 'hybrid', limit: 3 });
     expect(search.results.map((item: { id: string }) => item.id)).toContain('fts-doc');
     expect(search.metadata.vectorAvailable).toBe(false);
-    expect(warningLines.join('\n')).toContain('[Oracle] embedder openai unreachable');
+    expect(warningLines.join('\n')).toContain('[Oracle] embedder remote unreachable');
   } finally {
     console.error = originalError;
     await server.cleanup();

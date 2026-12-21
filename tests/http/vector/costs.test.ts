@@ -14,28 +14,28 @@ function fetcher(estimator: CostEstimator) {
 test('CostEstimator tracks usage and priced provider breakdowns', () => {
   const estimator = new CostEstimator({
     now: () => now,
-    rates: { openai: 0.1, gemini: 0.02 },
+    rates: { remote: 0.1, local: 0.02, ollama: 0.008 },
   });
 
   estimator.record({
-    provider: 'openai',
+    provider: 'remote',
     inputTokens: 1_000_000,
     apiCalls: 2,
     timestamp: '2026-06-16T08:00:00Z',
   });
   estimator.record({
-    provider: 'gemini',
+    provider: 'local',
     inputTokens: 500_000,
     timestamp: '2026-06-15T08:00:00Z',
   });
   estimator.record({
-    provider: 'cloudflare-ai',
+    provider: 'ollama',
     inputTokens: 250_000,
     apiCalls: 3,
     timestamp: '2026-05-25T08:00:00Z',
   });
   estimator.record({
-    provider: 'remote',
+    provider: 'ollama',
     inputTokens: 10_000,
     timestamp: '2026-05-01T08:00:00Z',
   });
@@ -46,14 +46,14 @@ test('CostEstimator tracks usage and priced provider breakdowns', () => {
     inputTokens: 1_000_000,
     apiCalls: 2,
     estimatedUsd: 0.1,
-    providers: { openai: { inputTokens: 1_000_000, apiCalls: 2, estimatedUsd: 0.1 } },
+    providers: { remote: { inputTokens: 1_000_000, apiCalls: 2, estimatedUsd: 0.1 } },
   });
   expect(breakdown.weekly).toMatchObject({
     inputTokens: 1_500_000,
     apiCalls: 3,
     estimatedUsd: 0.11,
   });
-  expect(breakdown.weekly.providers.gemini).toMatchObject({
+  expect(breakdown.weekly.providers.local).toMatchObject({
     inputTokens: 500_000,
     apiCalls: 1,
     estimatedUsd: 0.01,
@@ -63,12 +63,12 @@ test('CostEstimator tracks usage and priced provider breakdowns', () => {
     apiCalls: 6,
     estimatedUsd: 0.112,
   });
-  expect(breakdown.monthly.providers.remote).toBeUndefined();
+  expect(breakdown.monthly.providers.ollama.inputTokens).toBe(250_000); // the 10,000 tokens of 2026-05-01 are outside the window
 });
 
 test('GET /api/v1/vector/costs returns usage, rates, and time windows', async () => {
-  const estimator = new CostEstimator({ now: () => now, rates: { openai: 0.1 } });
-  estimator.record({ provider: 'openai', inputTokens: 250_000, apiCalls: 4 });
+  const estimator = new CostEstimator({ now: () => now, rates: { remote: 0.1 } });
+  estimator.record({ provider: 'remote', inputTokens: 250_000, apiCalls: 4 });
   estimator.record({
     provider: 'ollama',
     inputTokens: 50_000,
@@ -79,7 +79,7 @@ test('GET /api/v1/vector/costs returns usage, rates, and time windows', async ()
   const body = await res.json() as Record<string, any>;
 
   expect(res.status).toBe(200);
-  expect(body.rates.openai).toBe(0.1);
+  expect(body.rates.remote).toBe(0.1);
   expect(body.usage).toHaveLength(2);
   expect(body.breakdown.daily).toMatchObject({
     window: 'daily',
@@ -96,13 +96,13 @@ test('GET /api/v1/vector/costs returns usage, rates, and time windows', async ()
 });
 
 test('POST /api/v1/vector/costs/usage records live indexing usage', async () => {
-  const estimator = new CostEstimator({ now: () => now, rates: { openai: 0.1 } });
+  const estimator = new CostEstimator({ now: () => now, rates: { remote: 0.1 } });
   const fetch = fetcher(estimator);
   const res = await fetch(new Request('http://local/api/v1/vector/costs/usage', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      provider: 'openai',
+      provider: 'remote',
       inputTokens: 125_000,
       apiCalls: 3,
     }),
@@ -111,7 +111,7 @@ test('POST /api/v1/vector/costs/usage records live indexing usage', async () => 
 
   expect(res.status).toBe(201);
   expect(body.event).toMatchObject({
-    provider: 'openai',
+    provider: 'remote',
     inputTokens: 125_000,
     apiCalls: 3,
     timestamp: now.toISOString(),

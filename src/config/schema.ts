@@ -1,4 +1,5 @@
 import { Type, type Static } from '@sinclair/typebox';
+import { MOVED_EMBEDDERS } from '../vector/embedder-moved.ts';
 
 export const KNOWN_ENV_KEYS = [
   'HOME',
@@ -55,13 +56,6 @@ export const KNOWN_ENV_KEYS = [
   'EMBEDDER_TYPE',
   'OLLAMA_BASE_URL',
   'OLLAMA_HOST',
-  'OPENAI_API_KEY',
-  'GEMINI_API_KEY',
-  'GOOGLE_API_KEY',
-  'CF_ACCOUNT_ID',
-  'CF_API_TOKEN',
-  'CLOUDFLARE_ACCOUNT_ID',
-  'CLOUDFLARE_API_TOKEN',
   'QDRANT_URL',
   'QDRANT_API_KEY',
   'ORACLE_RERANKER_URL',
@@ -116,9 +110,9 @@ export const EMBEDDER_VALUES = [
   'remote',
   'chromadb-internal',
   'ollama',
-  'openai',
-  'gemini',
-  'cloudflare-ai',
+  // Left core (#3125): still a valid name, so a server whose environment says `ORACLE_EMBEDDER=openai` starts and reports
+  // the embedder degraded (src/vector/embedder-moved.ts) instead of refusing to boot.
+  ...Object.keys(MOVED_EMBEDDERS),
   'disabled',
   'off',
   'zero',

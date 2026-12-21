@@ -154,12 +154,8 @@ function validateProviderRequirements(env: RuntimeEnv, issues: string[]): void {
   if (embedder === 'remote' && !filled(env.ORACLE_EMBEDDER_URL) && !filled(env.ORACLE_REMOTE_EMBEDDING_URL)) {
     issues.push('Remote embedder requires ORACLE_EMBEDDER_URL or ORACLE_REMOTE_EMBEDDING_URL.');
   }
-  if (embedder === 'openai' && !filled(env.OPENAI_API_KEY)) issues.push('OpenAI embedder requires OPENAI_API_KEY.');
-  if (embedder === 'gemini' && !filled(env.GEMINI_API_KEY) && !filled(env.GOOGLE_API_KEY)) issues.push('Gemini embedder requires GEMINI_API_KEY or GOOGLE_API_KEY.');
-  if (embedder === 'cloudflare-ai' && ((!filled(env.CLOUDFLARE_ACCOUNT_ID) && !filled(env.CF_ACCOUNT_ID)) || (!filled(env.CLOUDFLARE_API_TOKEN) && !filled(env.CF_API_TOKEN)))) {
-    issues.push('Cloudflare vector/AI config requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.');
-  }
 }
+
 function validateRuntimePaths(env: RuntimeEnv, issues: string[]): void {
   const dataDir = firstFilled(env.ORACLE_DATA_DIR, resolve(homeDir(env) || '.', '.arra-oracle-v2'));
   const dbPath = firstFilled(env.ORACLE_DB_PATH, pathFromDatabaseUrl(env.DATABASE_URL), resolve(dataDir, 'oracle.db'));

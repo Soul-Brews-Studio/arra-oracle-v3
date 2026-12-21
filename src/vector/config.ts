@@ -15,7 +15,6 @@ import { DEFAULT_SAFE_VECTOR_ENGINE, DEFAULT_VECTOR_LOCAL_ENGINES } from '../con
 import { COLLECTION_NAME, LANCEDB_DIR_NAME, VECTORS_DB_FILE } from '../const.ts';
 import type { VectorDBType } from './types.ts';
 import type { LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorProxyManifest, VectorServerConfig, VectorStorageConfig } from './config-types.ts';
-import { zeroConfigEmbedder } from './default-embedder.ts';
 import { normalizeVectorConfig } from './config-normalize.ts';
 import { isKnownVectorEngine, knownVectorEngineNames } from './engine-known.ts';
 import { MOVED_VECTOR_ENGINES, unknownVectorEngineMessage } from './engine-moved.ts';
@@ -45,6 +44,7 @@ export function configPath(dataDir = process.env.ORACLE_DATA_DIR || ORACLE_DATA_
 /**
  * Generate the default config from the hardcoded EMBEDDING_MODELS registry.
  * This is the "factory" version — users can tweak after writing to disk.
+ * Every collection embeds with Ollama and nothing else: an API key in the environment adds no fallback (#3125).
  */
 export function generateDefaultConfig(): VectorServerConfig {
   const adapter = DEFAULT_SAFE_VECTOR_ENGINE;
@@ -61,21 +61,21 @@ export function generateDefaultConfig(): VectorServerConfig {
         provider: 'ollama',
         adapter,
         primary: true,
-        embedder: zeroConfigEmbedder('bge-m3'),
+        embedder: { backend: 'ollama', model: 'bge-m3' },
       },
       nomic: {
         collection: COLLECTION_NAME,
         model: 'nomic-embed-text',
         provider: 'ollama',
         adapter,
-        embedder: zeroConfigEmbedder('nomic-embed-text'),
+        embedder: { backend: 'ollama', model: 'nomic-embed-text' },
       },
       qwen3: {
         collection: 'oracle_knowledge_qwen3',
         model: 'qwen3-embedding',
         provider: 'ollama',
         adapter,
-        embedder: zeroConfigEmbedder('qwen3-embedding'),
+        embedder: { backend: 'ollama', model: 'qwen3-embedding' },
       },
     },
     dataPath,

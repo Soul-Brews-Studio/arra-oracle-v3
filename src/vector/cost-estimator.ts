@@ -1,7 +1,8 @@
 import type { EmbeddingProviderType } from './types.ts';
 
 export type CostWindow = 'daily' | 'weekly' | 'monthly';
-export type CostProvider = Extract<EmbeddingProviderType, 'openai' | 'gemini' | 'ollama' | 'local' | 'remote' | 'cloudflare-ai'>;
+/** The backends core builds. None has a price core knows: a `remote` service is priced by its provider (pass `rates`). */
+export type CostProvider = Extract<EmbeddingProviderType, 'ollama' | 'local' | 'remote'>;
 
 export interface UsageEvent {
   apiCalls: number;
@@ -33,12 +34,9 @@ export interface CostBreakdown {
 }
 
 const DEFAULT_RATES: Record<CostProvider, number> = {
-  openai: 0.02,
-  gemini: 0,
   ollama: 0,
   local: 0,
   remote: 0,
-  'cloudflare-ai': 0.008,
 };
 
 export class CostEstimator {

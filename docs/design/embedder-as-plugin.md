@@ -1,6 +1,8 @@
 # Embedder as a plugin (analysis, 2026-12-08)
 
-Status: analysis only, nothing built. Measured on `delta` at f17c24ea and on one machine (4 collections, all on
+Status: built (#3123 to #3125); the analysis below is kept as written. Step 4 of the order is done: `openai`, `gemini` and `cloudflare-ai` left core on 2026-12-21, one row each in docs/RETIRED.md. Only `arra-embed-ollama` and `arra-embed-openai` exist as plugins; there is no `embed-gemini` or Cloudflare plugin.
+
+When it was written: analysis only, nothing built. Measured on `delta` at f17c24ea and on one machine (4 collections, all on
 the `ollama` backend, two endpoints).
 
 Verdict: yes. Core already talks to its embedders over HTTP in practice, and three of the four pieces the move

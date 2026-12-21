@@ -5,10 +5,7 @@ import {
 } from './provider-detection.ts';
 import type { EmbeddingProviderType } from './types.ts';
 
-export type AutoDetectProvider = Extract<
-  EmbeddingProviderType,
-  'ollama' | 'openai' | 'gemini' | 'cloudflare-ai'
->;
+export type AutoDetectProvider = Extract<EmbeddingProviderType, 'ollama'>;
 
 export type AutoDetectStatus = 'available' | 'unavailable';
 
@@ -22,12 +19,7 @@ export interface DetectEmbeddingProvidersOptions extends ProviderDetectionOption
   force?: boolean;
 }
 
-const AUTO_DETECT_PROVIDERS = new Set<EmbeddingProviderType>([
-  'ollama',
-  'openai',
-  'gemini',
-  'cloudflare-ai',
-]);
+const AUTO_DETECT_PROVIDERS = new Set<EmbeddingProviderType>(['ollama']);
 
 export async function detectEmbeddingProviders(
   options: DetectEmbeddingProvidersOptions = {},

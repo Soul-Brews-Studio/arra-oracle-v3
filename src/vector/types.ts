@@ -1,4 +1,5 @@
 export type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from './adapter.ts';
+import type { EmbedderName } from './embedder-moved.ts';
 import type { BuiltinVectorEngine } from './engine-names.ts';
 
 export type EmbedType = 'query' | 'passage';
@@ -19,16 +20,17 @@ export interface EmbeddingProvider {
   resolveDimensions?(): Promise<number | undefined>;
 }
 
-export type EmbedderBackend = 'none' | 'local' | 'remote' | 'ollama' | 'openai' | 'gemini' | 'cloudflare-ai';
+export type EmbedderBackend = 'none' | 'local' | 'remote' | 'ollama';
 
+/** The provider fields hold what the file says: a backend core builds, or the name of one that left core (embedder-moved.ts). */
 export interface EmbedderConfig {
-  backend?: EmbeddingProviderType;
+  backend?: EmbedderName;
   url?: string;
   model?: string;
   dimensions?: number;
-  fallbackChain?: EmbeddingProviderType[];
-  default?: EmbeddingProviderType;
-  fallback?: EmbeddingProviderType;
+  fallbackChain?: EmbedderName[];
+  default?: EmbedderName;
+  fallback?: EmbedderName;
   fallbackModel?: string;
   /** Name of a registered embedding service (embedder-registry.ts). When set, `backend` and `url` are not used. */
   service?: string;
@@ -36,12 +38,10 @@ export interface EmbedderConfig {
 
 /** A built-in engine, or the name of one a plugin registers (engine-registry.ts, `isKnownVectorEngine`). */
 export type VectorDBType = BuiltinVectorEngine | (string & {});
+/** The embedding backends core builds. Three cloud backends left for plugins (#3125): embedder-moved.ts has their names. */
 export type EmbeddingProviderType =
   | 'none'
   | 'local'
   | 'remote'
   | 'chromadb-internal'
-  | 'ollama'
-  | 'openai'
-  | 'gemini'
-  | 'cloudflare-ai';
+  | 'ollama';

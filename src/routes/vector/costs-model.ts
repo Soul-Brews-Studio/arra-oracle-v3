@@ -8,12 +8,9 @@ export interface VectorCostsEndpointOptions {
 export const vectorCostEstimator = new CostEstimator();
 
 export const costProviderSchema = t.Union([
-  t.Literal('openai'),
-  t.Literal('gemini'),
   t.Literal('ollama'),
   t.Literal('local'),
   t.Literal('remote'),
-  t.Literal('cloudflare-ai'),
 ]);
 
 /** The cost snapshot both /api/vector/costs routes return. */

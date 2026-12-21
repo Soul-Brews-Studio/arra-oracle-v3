@@ -9,7 +9,6 @@ const savedEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
   healthTimeout: process.env.ORACLE_VECTOR_HEALTH_TIMEOUT,
   ollama: process.env.OLLAMA_BASE_URL,
-  gemini: process.env.GEMINI_API_KEY,
 };
 
 const root = mkdtempSync(join(tmpdir(), 'vector-section-v2-'));
@@ -67,14 +66,13 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = '300';
   process.env.OLLAMA_BASE_URL = String(ollama.url).replace(/\/$/, '');
-  process.env.GEMINI_API_KEY = 'gemini-closeout';
 
   const vectorConfig = await import('@/vector/config.ts');
   const config = vectorConfig.generateDefaultConfig();
   config.version = '2.0';
   config.enabled = true;
   config.dataPath = join(root, 'lancedb');
-  config.embedder = { default: 'ollama', fallback: 'gemini', model: 'bge-m3' };
+  config.embedder = { default: 'ollama', fallback: 'remote', model: 'bge-m3' };
   config.storage = {
     default: 'lancedb',
     services: {
@@ -114,8 +112,6 @@ afterAll(async () => {
   else process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = savedEnv.healthTimeout;
   if (savedEnv.ollama === undefined) delete process.env.OLLAMA_BASE_URL;
   else process.env.OLLAMA_BASE_URL = savedEnv.ollama;
-  if (savedEnv.gemini === undefined) delete process.env.GEMINI_API_KEY;
-  else process.env.GEMINI_API_KEY = savedEnv.gemini;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -123,7 +119,6 @@ test('Vector Section v2 closes out auto-detect, proxy, Studio UI, and polish pat
   const providers = await json('/api/v1/vector/providers');
   expect(providers.status).toBe(200);
   expect(providers.body.providers).toContainEqual(expect.objectContaining({ type: 'ollama', status: 'available' }));
-  expect(providers.body.providers).toContainEqual(expect.objectContaining({ type: 'gemini', available: true }));
 
   const service = await json('/api/v1/vector/services/turbovec-closeout/test', { method: 'POST' });
   expect(service.status).toBe(200);
@@ -135,7 +130,7 @@ test('Vector Section v2 closes out auto-detect, proxy, Studio UI, and polish pat
 
   const config = await json('/api/v1/vector/config');
   expect(config.status).toBe(200);
-  expect(config.body.config).toMatchObject({ version: '2.0', embedder: { default: 'ollama', fallback: 'gemini' } });
+  expect(config.body.config).toMatchObject({ version: '2.0', embedder: { default: 'ollama', fallback: 'remote' } });
   expect(config.body.collections).toContainEqual(expect.objectContaining({ key: 'proxy', ok: true }));
 
   const models = await json('/api/v1/vector/models');
@@ -151,7 +146,7 @@ test('Vector Section v2 closes out auto-detect, proxy, Studio UI, and polish pat
   expect(fanout.body).toMatchObject({ query: 'oracle', backends: ['proxy'], errors: {} });
   expect(fanout.body.results).toContainEqual(expect.objectContaining({ id: 'proxy-doc-1', model: 'proxy', source: 'vector' }));
 
-  const cost = await json('/api/v1/vector/cost-estimate?provider=gemini&tokensPerDoc=100');
+  const cost = await json('/api/v1/vector/cost-estimate?provider=remote&tokensPerDoc=100');
   expect(cost.status).toBe(200);
   expect(cost.body).toMatchObject({ docs: 2, totalTokens: 200, collection: 'all' });
   expect(String(cost.body.recommendation)).toContain('Any configured');

@@ -211,9 +211,9 @@ Set `TUNNEL_URL` and `FEDERATION_TOKEN` for federation. See
 | `VECTOR_URL` | HTTP | Remote vector server/proxy base URL. |
 | `ORACLE_VECTOR_DB` | vector | Select vector adapter: `lancedb`, `sqlite-vec`, `proxy`, or the name of an installed engine plugin (`qdrant`, `chroma`, `cloudflare-vectorize`, `turbovec`). |
 | `QDRANT_URL` / `QDRANT_API_KEY` | vector | Read by the `arra-vector-qdrant` plugin's own server (its env or plugin `config`), never sent by core. |
-| `ORACLE_EMBEDDER` | embeddings | `none`, `ollama`, `openai`, `gemini`, `cloudflare-ai`, etc. |
+| `ORACLE_EMBEDDER` | embeddings | `none`, `ollama`, `local`, `remote`, `chromadb-internal`. `openai`, `gemini` and `cloudflare-ai` left core (#3125): the server still starts with one of them, the embedder shows `degraded` and names the plugin to install (`openai` is `arra-embed-openai`; `docs/RETIRED.md`), and once that plugin is installed the name embeds through its service. |
 | `ORACLE_EMBEDDING_MODEL` | embeddings | Active embedding model, default commonly `bge-m3`. |
-| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_BASE_URL` | embeddings | Provider credentials/endpoints. |
+| `OLLAMA_BASE_URL`, `ORACLE_EMBEDDER_URL` | embeddings | Endpoints of the `ollama` and `remote` providers. A cloud key such as `OPENAI_API_KEY` is read by the embedder plugin's own server, never by core. |
 | `ORACLE_ORIGIN_URL` / `ORACLE_URL` | Workers | Backend origin for MCP and Studio Workers. |
 | `ORACLE_MCP_URL` | Studio Worker | Split remote MCP URL for Studio `/mcp/*`. |
 | `TUNNEL_URL`, `FEDERATION_TOKEN` | federation | Signed federation relay origin and HMAC secret. |
