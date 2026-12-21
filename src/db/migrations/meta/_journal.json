@@ -393,6 +393,13 @@
       "when": 1797080400000,
       "tag": "0055_content_types",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1797166800000,
+      "tag": "0056_documents_index_hash",
+      "breakpoints": true
     }
   ]
 }

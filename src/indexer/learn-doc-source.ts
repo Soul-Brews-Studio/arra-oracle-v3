@@ -16,6 +16,7 @@ import { documentPointers, type PointerInput } from '../search/pointer-index.ts'
 import { ftsContent } from '../search/fts-write.ts';
 import { documentTierResolver } from '../tiers/for-docs.ts';
 import { settings } from '../db/logistics-schema.ts';
+import { REINDEX_REASON } from './reasons.ts';
 
 export const PSI_LEARN_REL = path.join('ψ', 'learn');
 export const MEMORY_LEARN_REL = path.join('ψ', 'memory', 'learnings');
@@ -127,9 +128,11 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
             indexedAt: now,
             project,
             tier: tierOf(doc),
-            supersededBy: null,
-            supersededAt: null,
-            supersededReason: null,
+            indexHash: null, // written without stamping: legacy to the next re-read, which compares and stamps (skip-unchanged.ts)
+            // Only the indexer's own mark is undone by a re-read; a person's supersede, verify or soft delete stays.
+            supersededBy: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededBy} END`,
+            supersededAt: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededAt} END`,
+            supersededReason: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededReason} END`,
           },
         })
         .run();

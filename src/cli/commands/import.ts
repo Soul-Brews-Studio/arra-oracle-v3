@@ -142,6 +142,7 @@ function updateSet(row: OracleDocumentInsert): Omit<OracleDocumentRow, "id"> {
     archivedAt: row.archivedAt ?? null,
     saidBy: row.saidBy ?? null, postedBy: row.postedBy ?? null, machine: row.machine ?? null,
     saidAt: row.saidAt ?? null, room: row.room ?? null, sourceKind: row.sourceKind ?? null,
+    indexHash: null, // an imported row is legacy to the indexer: its next re-read compares and stamps (src/indexer/skip-unchanged.ts)
   };
 }
 
