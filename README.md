@@ -59,13 +59,63 @@ claude mcp add arra-oracle -- docker run --rm -i \
 
 The tool list is in [docs/mcp-tools.md](docs/mcp-tools.md).
 
+## Studio
+
+- Studio has two modes. **Oracle** opens on the Feed, with a search box on top. **Advanced** opens on
+  a home page with a search box, totals and Activity. One switch in the header changes mode
+  (or press the arrow keys ↑ ↑ ↓ ↓).
+- The arrow keys ← → ← → switch the sidebar and the top bar.
+- The old Summary page is now under System, at `/system/summary`.
+- Under Everything the home totals add up every space.
+
+## Spaces
+
+A space holds the notes of one oracle or one org. Send `X-Oracle-Tenant: <space>` with a request to
+read and write in that space. Without the header you are in the `default` space. Spaces do not see
+each other's documents.
+
+- **Everything** is the space `*`: `X-Oracle-Tenant: *` reads every space at once. It is read only.
+- These reads work across spaces: `GET /api/search`, `GET /api/list` and `GET /api/doc/:id`. Any other
+  route, and any write, answers `400` under `*`.
+- Search by meaning (vector and hybrid modes) works inside a named space. If the embedder is not
+  available you get keyword results and a warning.
+- A token that belongs to one space cannot read `*`. If `ORACLE_TENANT_TOKENS` is set, you need the
+  server's master token or a token that every space accepts.
+- Feed tabs in Studio come from the content types in `~/.arra-oracle-v2/content-types/*.json`. A type
+  can carry `feed: { tab, all, order, label }` to get its own tab or stay out of All.
+  `GET /api/list?type=feed` lists the types that belong in All, and `exclude_type=a,b` drops types.
+
+## What the indexer reads
+
+The indexer reads a vault's own knowledge, under its `ψ` folder. It skips two things by default:
+
+- Clones under `ψ/learn/<org>/<repo>/origin`. Set `ORACLE_INDEX_LEARN_CLONES=1` to read them.
+- Symlinks that lead out of the vault. Set `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` to follow them.
+
+On one real machine the scanner found 460 vaults with 93,211 notes of their own. The index held
+484,489 documents for them, and 382,741 (79%) came from clones. To see this on your machine, before
+you index anything:
+
+```bash
+bun src/indexer/vault-scan-cli.ts --root ~/Code [--json] [--progress]
+```
+
+It opens the database read only. The server answers the same question at `GET /api/indexer/vaults`.
+
 ## Plugins
 
-Arra is moving to a lightweight core: optional features become plugins that you install only when
-you want them (epic [#3128](https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/3128)).
+Arra has a light core. Optional features are plugins that you install when you want them
+(epic [#3128](https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/3128)).
 Plugins are listed in the index repo [Soul-Brews-Studio/arra-plugins](https://github.com/Soul-Brews-Studio/arra-plugins),
 and the **Available** tab in Studio installs from it. Start with the
 [plugin quickstart](docs/plugin-quickstart.md).
+
+- A plugin can bring pages, menu entries, API routes and MCP tools.
+- Its page in Studio lists the MCP tools and API routes it added.
+- A plugin can store its own documents with `host.documents.put` (SDK 0.2.9), with a type of its own.
+  The library plugin does this: its books are documents of type `book` in the `library` space.
+- Memory is split into the plugins `tiers`, `traces` and `knowledge-feed`. A saved `knowledge` switch
+  still applies to all three. The server half stays in `knowledge`.
 
 ## Source development
 
@@ -77,7 +127,7 @@ bun run server        # http://localhost:47778/simple
 ```
 
 Before a PR: `bunx tsc --noEmit` and `bun test --isolate tests/docs/` (always pass `--isolate`).
-Work targets `alpha`; never push or merge to `main`. See [Local development](docs/LOCAL-DEV.md).
+Work targets `alpha` (or `delta` when the maintainer says so); never push or merge to `main`. See [Local development](docs/LOCAL-DEV.md).
 
 ## More docs
 
