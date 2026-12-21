@@ -11,6 +11,7 @@
 import { t } from 'elysia';
 import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '@/vault/migrate.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { route } from '../route.ts';
 
 export interface SyncDeps {
@@ -39,6 +40,8 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
 
       try {
         const tenantId = currentTenantId();
+        // #3383: the vault is shared, so a private space may not sync into it.
+        if (isPrivateSpace(tenantId)) { set.status = 403; return { ok: false, error: PRIVATE_SPACE_REFUSAL(tenantId!) }; }
         const migrateOpts = tenantId ? { dryRun, tenantId } : { dryRun };
         const result = deps.migrate(migrateOpts);
 

@@ -8,7 +8,7 @@ import { detectProject } from '../server/project-detect.ts';
 import { belongsInVault, ensureFrontmatterProject, isProjectCategory, mapToVaultPath } from './path-mapping.ts';
 import { walkFiles } from './discovery.ts';
 import { ghqListPaths } from './ghq.ts';
-import { privateSpaces } from '../middleware/private-spaces.ts';
+import { isPrivateSpace, privateSpaces } from '../middleware/private-spaces.ts';
 
 function resolveVaultPath(repo: string): string {
   const [first] = ghqListPaths(repo);
@@ -79,6 +79,8 @@ function migrate(opts: MigrateOptions): MigrateResult {
   const repo = getSetting('vault_repo');
   if (!repo) throw new Error('Vault not initialized. Run vault:init first.');
 
+  // #3383: a private space never syncs into the shared vault (the route refuses it too).
+  if (isPrivateSpace(tenantId)) return { reposFound: 0, filesCopied: 0, repos: [], skipped: [], symlinked: [] };
   const vaultPath = resolveVaultPath(repo);
   const psiRepos = findPsiRepos();
   const result: MigrateResult = {
@@ -97,10 +99,10 @@ function migrate(opts: MigrateOptions): MigrateResult {
       continue;
     }
     if (tenantId && !projectMatchesTenant(project, tenantId)) continue;
-    // #3383: no tenant = the shared vault; a private space's repo must never be swept in.
-    if (!tenantId && [...privateSpaces()].some((id) => projectMatchesTenant(project, id))) {
+    // #3383: the vault is shared; a repo matching ANY private space (other than the caller's own exact id) is never swept in.
+    if ([...privateSpaces()].some((id) => id !== tenantId && projectMatchesTenant(project, id))) {
       result.skipped.push(`${repoPath} (private space)`);
-      result.reposFound--;
+      if (!tenantId) result.reposFound--;
       continue;
     }
     if (tenantId) result.reposFound++;

@@ -1,4 +1,4 @@
-/** #3383 guard: an explicit tenantId naming a private space still syncs that space only. */
+/** #3383: a private-space caller never syncs into the shared vault (it used to sync its own repo into it). */
 import { afterAll, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
@@ -26,8 +26,8 @@ const { migrate } = await import('@/vault/migrate.ts');
 
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-test('tenantId relic syncs relic only', () => {
+test('tenantId relic (a private space) syncs nothing into the shared vault', () => {
   const r = migrate({ dryRun: true, tenantId: 'relic' });
-  expect(r.repos.map((x) => x.project)).toEqual(['github.com/relic/r']);
-  expect(r.reposFound).toBe(1);
+  expect(r.repos).toEqual([]);
+  expect(r.reposFound).toBe(0);
 });
