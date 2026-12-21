@@ -38,7 +38,14 @@ beforeAll(() => {
       last_accessed_at INTEGER,
       tier TEXT NOT NULL DEFAULT 'learning',
       previous_tier TEXT,
-      archived_at INTEGER
+      archived_at INTEGER,
+      -- base provenance fields of the content types (migration 0055)
+      said_by TEXT,
+      posted_by TEXT,
+      machine TEXT,
+      said_at INTEGER,
+      room TEXT,
+      source_kind TEXT
     );
 
     CREATE INDEX idx_type ON oracle_documents(type);
