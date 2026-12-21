@@ -19,13 +19,18 @@ export function memberOf(extra: Extra): MemberCall | null {
 /** The company space a member is pinned to: it beats the X-Oracle-Tenant header and any tenant argument. */
 export const memberTenant = (extra: Extra): string | undefined => memberOf(extra)?.tenant;
 
-/** A read token neither sees nor runs a tool that is not read-only. */
-export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'readOnly'>): boolean {
+/** Tools that administer the SHARED store (embedders, collection config): no member token sees or runs them, whatever its scope (#3383). */
+export const STORE_ADMIN_TOOLS: ReadonlySet<string> = new Set(['oracle_vector_set', 'oracle_vector_test']);
+
+/** A read token neither sees nor runs a tool that is not read-only; no member sees a store-admin tool. */
+export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'readOnly'> & { name?: string }): boolean {
   const member = memberOf(extra);
+  if (member && tool.name && STORE_ADMIN_TOOLS.has(tool.name)) return false;
   return !member || member.scope === 'write' || tool.readOnly === true;
 }
 
 export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly'>): string | undefined {
   if (memberSees(extra, tool)) return undefined;
+  if (STORE_ADMIN_TOOLS.has(tool.name)) return `Error: Tool "${tool.name}" is admin only (master token): it changes the shared store, not your space.`;
   return `Error: Tool "${tool.name}" changes data and your token is read-only. Ask a Studio admin to switch it to write (Studio > Connect).`;
 }
