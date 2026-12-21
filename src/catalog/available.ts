@@ -27,6 +27,7 @@ import { installedPlugins } from './installed.ts';
 import { loadIndex, type IndexResult } from './index-load.ts';
 import type { IndexEntry } from './index-parse.ts';
 import { pluginIndexSources } from './index-sources.ts';
+import { searchPluginTopics, topicSearchEnabled, TOPIC_INDEX, type TopicResult } from './topic-search.ts';
 
 export { indexCachePath } from './index-cache.ts';
 export { forgetIndexMemo, INDEX_TTL_MS, loadIndex, type IndexResult } from './index-load.ts';
@@ -46,6 +47,8 @@ export interface AvailableAnswer {
   /** The first index, as before there were several. */
   index?: { url: string; from: IndexResult['from']; fetchedAt?: string };
   indexes: IndexSummary[];
+  /** Only when ORACLE_PLUGIN_TOPIC_SEARCH=1: how the GitHub topic search fared and how many repos it found. */
+  topic?: { from: TopicResult['from']; fetchedAt?: string; count: number };
 }
 
 /** Every source, loaded side by side; a failing one is empty with a warning and the rest are untouched. */
@@ -56,15 +59,21 @@ export async function loadIndexes(options: { now?: number } = {}): Promise<{ res
 
 /** Index entries that are not installed (nor built in), each with `installed: false`, the `source` to install from and its `index`. */
 export async function availablePlugins(filter: { provides?: string; q?: string; index?: string } = {}): Promise<AvailableAnswer> {
-  const { results, warnings: sourceWarnings } = await loadIndexes();
+  const [{ results, warnings: sourceWarnings }, topic] = await Promise.all([loadIndexes(), searchPluginTopics()]);
   const have = new Set<string>(BUILTIN_PLUGINS.map((plugin) => plugin.name));
-  const warnings = [...sourceWarnings, ...results.flatMap((r) => r.warnings.map((w) => (results.length > 1 ? `[${r.name}] ${w}` : w)))];
+  const warnings = [...sourceWarnings, ...results.flatMap((r) => r.warnings.map((w) => (results.length > 1 ? `[${r.name}] ${w}` : w))), ...topic.warnings];
   try { for (const plugin of installedPlugins()) have.add(plugin.def.name); } catch (error) { warnings.push(`installed plugins not read: ${String(error)}`); }
 
   const merged = new Map<string, { entry: IndexEntry; index: string }>();
   for (const result of results) for (const entry of result.entries) if (!merged.has(entry.name)) merged.set(entry.name, { entry, index: result.name });
+  const repos = new Set([...merged.values()].map(({ entry }) => entry.repo.toLowerCase()));
+  for (const entry of topic.entries) {
+    if (merged.has(entry.name) || repos.has(entry.repo.toLowerCase())) continue; // a static index already lists it: its entry wins
+    merged.set(entry.name, { entry, index: TOPIC_INDEX });
+    repos.add(entry.repo.toLowerCase());
+  }
   const wanted = filter.index?.trim();
-  if (wanted && !results.some((r) => r.name === wanted)) warnings.push(`no plugin index is named "${wanted}"`);
+  if (wanted && !results.some((r) => r.name === wanted) && !(wanted === TOPIC_INDEX && topicSearchEnabled())) warnings.push(`no plugin index is named "${wanted}"`);
   const listed = [...merged.values()].filter((item) => !wanted || item.index === wanted);
 
   const q = filter.q?.trim().toLowerCase();
@@ -76,6 +85,7 @@ export async function availablePlugins(filter: { provides?: string; q?: string; 
   const first = results[0];
   return {
     plugins, count: plugins.length, listed: listed.length, warnings, indexes,
+    ...(topicSearchEnabled() ? { topic: { from: topic.from, ...(topic.fetchedAt ? { fetchedAt: topic.fetchedAt } : {}), count: topic.entries.length } } : {}),
     ...(first ? { index: { url: first.url, from: first.from, ...(first.fetchedAt ? { fetchedAt: first.fetchedAt } : {}) } } : {}),
   };
 }
