@@ -29,5 +29,5 @@ afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 test("tenant 'RELIC' does not get the private relic repo", () => {
   const r = migrate({ dryRun: true, tenantId: 'RELIC' });
   expect(r.repos.some((x) => x.project.includes('relic'))).toBe(false);
-  expect(r.skipped.some((s) => s.endsWith('(private space)') && s.includes('relic'))).toBe(true);
+  expect(r.repos).toEqual([]); // 'RELIC' is itself the private space (case-insensitive), so it syncs nothing
 });

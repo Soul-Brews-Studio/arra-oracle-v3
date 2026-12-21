@@ -21,7 +21,9 @@ export function privateSpaces(raw: string = process.env.ORACLE_PRIVATE_SPACES ??
 }
 
 export function isPrivateSpace(id: string | undefined, raw?: string): boolean {
-  return !!id && privateSpaces(raw).has(id);
+  if (!id) return false;
+  const lower = id.trim().toLowerCase(); // tenants/RELIC and tenants/relic are one directory on macOS (#3383)
+  return [...privateSpaces(raw)].some((p) => p.toLowerCase() === lower);
 }
 
 export const PRIVATE_SPACE_REFUSAL = (id: string): string => `"${id}" is a private space: it takes no invite, token or vault ingest through this route`;
