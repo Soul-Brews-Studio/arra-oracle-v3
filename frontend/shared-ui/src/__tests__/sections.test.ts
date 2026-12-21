@@ -59,7 +59,7 @@ describe('five-section navigation', () => {
   });
   test('the Knowledge Feed (2026-12-21) is a Memory tab, before Tiers', () => {
     expect([section('/feed'), tab('/feed')]).toEqual(['memory', 'Feed']);
-    expect(DEFAULT_SECTIONS.find((s) => s.key === 'memory')?.tabs.map((t) => t.label)).toEqual(['Feed', 'Tiers', 'Dig']);
+    expect(DEFAULT_SECTIONS.find((s) => s.key === 'memory')?.tabs.map((t) => t.label)).toEqual(['Feed', 'Tiers', 'ψ Vaults', 'Dig']);
   });
   test('the tier editor is its own Settings tab, and Access is not highlighted on it', () => {
     expect(tab('/settings/tiers')).toBe('Memory tiers');

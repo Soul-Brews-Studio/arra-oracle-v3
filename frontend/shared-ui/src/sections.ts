@@ -35,6 +35,7 @@ export const DEFAULT_SECTIONS: Section[] = [
   { key: 'memory', label: 'Memory', tabs: [
     { label: 'Feed', path: '/feed' },
     { label: 'Tiers', path: '/memory' },
+    { label: 'ψ Vaults', path: '/vaults' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
   ] },
   { key: 'system', label: 'System', tabs: [
