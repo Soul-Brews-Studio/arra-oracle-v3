@@ -30,19 +30,26 @@ Core gives it only the loader surfaces it already had (mcpTools, apiRoutes, page
       Verified 2026-12-21 on a dev server: `search?q=worktree` answers `mode: "hybrid"`.
 - [x] **Symlinks out of a skill folder**: arra-skills PR #1 added an opt-in `follow_links_into` per source in
       `sources.json`; the default still refuses (403).
-- [ ] **10-query comparison script**: arra-skills PR #2 (open, not merged yet), `just compare` (plugin search vs lexical-only, top 3).
+- [x] **10-query comparison script**: arra-skills PR #2, merged 2026-12-21 as `783a7d7`, `just compare` (plugin
+      search vs lexical-only, top 3).
       Run 2026-12-21 on a 585-skill shelf: plugin hybrid in 10/10, same #1 in 8/10, top-3 overlap 22/30. Hybrid
       found a transcription skill and the screenshot-OCR skill where lexical-only did not.
 
 ## Open
 
-- [ ] **Retire the old `skills` MCP** (the e5 snapshot index), with a row in docs/RETIRED.md. The owner decides,
-      using the `just compare` output plus the same ten queries asked of the old MCP.
-- [ ] **One listed skill whose SKILL.md links outside its folder** (named in #3127), so `get` refuses it (403). Either list its target
-      under `follow_links_into` in `sources.json`, or fix the skill. Not decided here.
+- [ ] **Retire the old `skills` MCP** (the e5 snapshot index), with a row in docs/RETIRED.md.
+      **Decided 2026-12-21: do not retire yet.** The old MCP stays as a fallback and no RETIRED.md row is added.
+      Revisit after the same ten queries of `just compare` have been asked of the old MCP.
+- [ ] **One listed skill whose SKILL.md links outside its folder** (named in #3127), so `get` refuses it (403).
+      **Decided 2026-12-21: the plugin keeps refusing by default.** The skill is not edited and the default is not
+      loosened (the link target is in another org's repo). The shelf owner opts in by listing the target root under
+      `follow_links_into` for the `claude` source in `~/.arra/skills/sources.json`, as in the arra-skills README,
+      section Safety, "Opting in to links that leave a skill folder". That is machine config, not code here.
 - [ ] SEP-2640 resources. Blocked on SDK 2.x (see SPEC).
 
 ## Open questions
 
 - Should the old `skills` MCP stay as a fallback? Pro: works without arra running. Con: a second,
-  stale answer to the same question — the exact trap /trinity names. Provisional: retire after compare.
+  stale answer to the same question — the exact trap /trinity names.
+  **Decided 2026-12-21: yes, for now.** It deletes nothing and answers when arra is down. Retire it (with a
+  RETIRED.md row) only after the ten `just compare` queries have also been run against it.
