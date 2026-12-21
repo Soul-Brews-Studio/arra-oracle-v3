@@ -16,7 +16,7 @@ export type SubnavMode = 'shown' | 'collapsed';
 export type SidebarMode = 'shown' | 'collapsed';
 
 /** The SDK number this host speaks: the server half reports the same one (src/plugins/sdk/version.ts, GET /api/plugins/sdk). */
-export const SDK_VERSION = '0.2.8';
+export const SDK_VERSION = '0.2.9';
 
 export interface PluginHost {
   /** The plugin's name in the catalog. */

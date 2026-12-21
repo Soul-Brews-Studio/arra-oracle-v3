@@ -12,7 +12,7 @@ import { announceCoreEvent } from './events.ts';
 import type { HostDocuments } from './types.ts';
 import type { ToolContext, ToolResponse } from '@/tools/types.ts';
 
-export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean; index: boolean; bumpUsage?: boolean; retrieve?: boolean };
+export type DocumentsNeeds = { search: boolean; get: boolean; list: boolean; learn: boolean; supersede: boolean; index: boolean; bumpUsage?: boolean; retrieve?: boolean; put?: boolean };
 
 let contextOverride: (() => Promise<ToolContext>) | null = null;
 /** Tests: hand the tools a context of their own (a store of their own). */
@@ -48,7 +48,7 @@ export function announceLearned(response: ToolResponse, input: { pattern?: strin
   } catch { /* the answer was not JSON: nothing to announce */ }
 }
 
-export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
+export function createHostDocuments(allowed: DocumentsNeeds, plugin = 'plugin'): HostDocuments {
   const documents: HostDocuments = {};
   if (allowed.search) documents.search = async (query, opts) => unwrapTool(await (await import('@/tools/search.ts')).handleSearch(await toolContext(), { ...opts, query } as never));
   if (allowed.get) documents.get = async (id) => unwrapTool(await (await import('@/tools/read.ts')).handleRead(await toolContext(), { id }));
@@ -68,6 +68,8 @@ export function createHostDocuments(allowed: DocumentsNeeds): HostDocuments {
   }
   if (allowed.bumpUsage) documents.bumpUsage = bumpUsage;
   if (allowed.index) documents.index = async (file, opts) => (await import('./documents-index.ts')).indexLearnFile(file, opts);
+  // SDK 0.2.9: a plugin's own documents with a type of its own (documents-put.ts), ids namespaced by the plugin's name
+  if (allowed.put) documents.put = async (docs) => (await import('./documents-put.ts')).putPluginDocuments(plugin, docs);
   if (allowed.retrieve) {
     // Not a tool: the evidence step of POST /api/ask (src/search/ask-evidence.ts), which the ask plugin cannot rebuild from
     // oracle_search (the HTTP search route's tenant rules, as-of filter, entity re-rank and supersede flags).
