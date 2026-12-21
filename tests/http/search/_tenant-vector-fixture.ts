@@ -7,7 +7,7 @@ import { mock } from 'bun:test';
 import * as realFactory from '@/vector/factory.ts';
 import { setupMultiFixture } from './_multi-fixture.ts';
 
-export const control = { fail: false, asked: [] as number[] };
+export const control = { fail: false, asked: [] as number[], where: [] as unknown[] };
 setupMultiFixture();
 const { sqlite } = await import('@/db/index.ts');
 for (const id of ['library', 'other']) sqlite.prepare("INSERT OR IGNORE INTO tenants (id, name, status, created_at, updated_at) VALUES (?, ?, 'active', 1, 1)").run(id, id);
@@ -28,13 +28,14 @@ sqlite.prepare("INSERT INTO oracle_fts (id, content, concepts) VALUES ('other-wo
 
 const ranked = [...docs].sort((a, b) => a.distance - b.distance);
 const store = {
-  query: async (_q: string, k: number) => {
+  query: async (_q: string, k: number, where?: unknown) => {
     if (control.fail) throw new Error('embedder is down');
     control.asked.push(k);
+    control.where.push(where);
     const hit = ranked.slice(0, k);
     return {
       ids: hit.map((h) => h.id), distances: hit.map((h) => h.distance),
-      documents: hit.map((h) => h.text), metadatas: hit.map(() => ({ type: 'book', source_file: 'x' })),
+      documents: hit.map((h) => h.text), metadatas: hit.map(() => ({})), // as host.documents.put writes them: no type, no source_file
     };
   },
   getStats: async () => ({ count: ranked.length }),

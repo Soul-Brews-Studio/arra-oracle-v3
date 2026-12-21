@@ -57,7 +57,9 @@ async function singleVectorSearch(
 ): Promise<VectorResult[]> {
   try {
     const type = singleType(filters);
-    const whereFilter = type !== 'all' ? { type } : undefined;
+    // A named space checks every hit against oracle_documents (type included): vectors written through host.documents.put
+    // carry no type in their metadata, so a store-side type filter would drop them all.
+    const whereFilter = type !== 'all' && !currentTenantId() ? { type } : undefined;
     const store = model ? await ensureVectorStoreConnected(model) : ctx.vectorStore;
     console.error(`[VectorSearch] Query: "${query.substring(0, 50)}..." limit=${limit} model=${model || 'default'}`);
 
@@ -77,6 +79,7 @@ async function singleVectorSearch(
     const foreign = tenantId ? null : otherTenantIds(ctx.sqlite, results.ids, activeTenantId());
 
     const resolvedModelName = model || primaryModelKey();
+    const rowOf = docRows(ctx.sqlite, results.ids);
     const mappedResults: VectorResult[] = [];
 
     for (let i = 0; i < results.ids.length; i++) {
@@ -88,9 +91,9 @@ async function singleVectorSearch(
       const score = cosineDistanceToSimilarity(rawDistance);
       mappedResults.push({
         id,
-        type: (metadata?.type as string) || 'unknown',
+        type: (metadata?.type as string) || rowOf.get(id)?.type || 'unknown',
         content: (results.documents[i] || '').substring(0, 500),
-        source_file: (metadata?.source_file as string) || '',
+        source_file: (metadata?.source_file as string) || rowOf.get(id)?.source_file || '',
         concepts: parseConceptsFromMetadata(metadata?.concepts),
         score,
         distance: rawDistance,
@@ -106,4 +109,16 @@ async function singleVectorSearch(
     if (rethrow) throw error; // multi: the caller skips this collection and says why
     return [];
   }
+}
+
+/** type and source_file from oracle_documents, for vectors whose metadata lacks them (written through host.documents.put). */
+function docRows(sqlite: ToolContext['sqlite'], ids: string[]): Map<string, { type: string; source_file: string }> {
+  const out = new Map<string, { type: string; source_file: string }>();
+  for (let i = 0; i < ids.length; i += 500) {
+    const slice = ids.slice(i, i + 500);
+    const rows = sqlite.prepare(`SELECT id, type, source_file FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')})`)
+      .all(...slice) as Array<{ id: string; type: string; source_file: string }>;
+    for (const r of rows) out.set(r.id, r);
+  }
+  return out;
 }
