@@ -10,6 +10,7 @@ import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
+import { fileOwnedElsewhere, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -84,12 +85,6 @@ function extractProject(filePath: string): { project: string; remainder: string 
   const match = filePath.match(/^(github\.com\/[^/]+\/[^/]+)\/(.*)/);
   if (match) return { project: match[1], remainder: match[2] };
   return null;
-}
-
-function tenantPathOwner(filePath: string): string | null {
-  const parts = filePath.split(/[\\/]+/);
-  const index = parts.findIndex((part, i) => part === 'tenants' && parts[i - 1] === 'ψ');
-  return index >= 0 ? parts[index + 1] ?? null : null;
 }
 
 function isWithinPath(child: string, parent: string): boolean {
@@ -191,6 +186,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   }
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;
   if (tenantId && pathTenant && pathTenant !== tenantId) return notFound(id || sourceFile || 'file');
+  if (!id && sourceFile && fileOwnedElsewhere(ctx.sqlite, sourceFile, tenantId)) return notFound(sourceFile);
 
   const ghqRoot = detectGhqRoot(ctx.repoRoot);
   const resolvedPath = await resolveFilePath(sourceFile!, ctx.repoRoot, ghqRoot);
