@@ -87,10 +87,11 @@ each other's documents.
 
 ## What the indexer reads
 
-The indexer reads a vault's own knowledge, under its `ψ` folder. It skips two things by default:
+The indexer reads a vault's own knowledge, under its `ψ` folder. It skips three things by default:
 
 - Clones under `ψ/learn/<org>/<repo>/origin`. Set `ORACLE_INDEX_LEARN_CLONES=1` to read them.
 - Symlinks that lead out of the vault. Set `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` to follow them.
+- A `family/` directory (other oracles' copies) under `ψ`, `ψ/learn` or `ψ/memory`. Set `ORACLE_INDEX_FAMILY=1` to walk it.
 
 On one real machine the scanner found 460 vaults with 93,211 notes of their own. The index held
 484,489 documents for them, and 382,741 (79%) came from clones. To see this on your machine, before

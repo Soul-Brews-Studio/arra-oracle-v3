@@ -12,13 +12,14 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { indexedByProject, scanVaults, type VaultReport } from './vault-scan.ts';
+import { resolveDataDir } from '@/config/data-dir.ts';
 
 const args = process.argv.slice(2);
 const many = (name: string) => args.flatMap((a, i) => (a === `--${name}` && args[i + 1] ? [args[i + 1]] : []));
 const one = (name: string) => many(name)[0];
 
 const roots = (many('root').length ? many('root') : [process.cwd()]).map((r) => path.resolve(r.replace(/^~(?=\/)/, os.homedir())));
-const dbPath = one('db') ?? process.env.ORACLE_DB_PATH ?? path.join(os.homedir(), '.arra-oracle-v2', 'oracle.db');
+const dbPath = one('db') ?? process.env.ORACLE_DB_PATH ?? path.join(resolveDataDir({ env: process.env, home: os.homedir() }).dir, 'oracle.db');
 const top = Number(one('top') ?? 40);
 
 let indexed = new Map<string, { total: number; noise: number }>();

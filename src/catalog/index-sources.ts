@@ -13,8 +13,8 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ORACLE_DATA_DIR_NAME } from '../const.ts';
 import { isRecord, text } from './index-parse.ts';
+import { resolveDataDir } from '../config/data-dir.ts';
 
 export const DEFAULT_PLUGIN_INDEX = 'https://raw.githubusercontent.com/Soul-Brews-Studio/arra-plugins/main/index.json';
 export const DEFAULT_INDEX_NAME = 'default';
@@ -32,7 +32,7 @@ export function setDefaultIndexUrl(url: string | null): void { defaultOverride =
 export const defaultIndexUrl = (): string => defaultOverride ?? DEFAULT_PLUGIN_INDEX;
 
 export function indexDataDir(): string {
-  return process.env.ORACLE_DATA_DIR?.trim() || join(homedir(), ORACLE_DATA_DIR_NAME);
+  return resolveDataDir({ env: process.env, home: homedir() }).dir;
 }
 export const indexesFilePath = (): string => join(indexDataDir(), INDEXES_FILE);
 

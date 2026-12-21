@@ -82,6 +82,16 @@ Updated 2026-04-19. These override anything below that conflicts.
   mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/concepts/` is the
   simplest reference.
 
+### Data dir (#3353)
+- **One resolver:** `src/config/data-dir.ts` `resolveDataDir({env, home})` returns `ORACLE_DATA_DIR` (trimmed) first, else `~/.arra-oracle-v2`.
+  Pure, no fs writes, and it never looks for `~/.arra-oracle-v3`: v2 stays the default and creating v3 moves nothing.
+  `tests/build/data-dir-single-resolver.test.ts` fails if the literal name appears in `src/` or `cli/src/` outside `src/const.ts` and the resolver.
+- **Guard:** `src/db/production-db-guard.ts` refuses test paths under both real-home dirs (v2 and v3).
+- **Move a data dir** (read only on the source, never run against the live dir by an agent):
+  `bun run src/cli/index.ts data export <outDir> [--from <dir>] [--dry-run] [--no-secrets] [--include-vaults]` then
+  `bun run src/cli/index.ts data import <exportDir> --to <dir> [--dry-run]`. Import verifies every sha256, refuses a live or non-empty target,
+  copies to `<to>.partial`, checks `integrity_check` and row counts, then renames. It prints the last step as text only: set `ORACLE_DATA_DIR` in `serve.sh` and restart (needs Nat).
+
 ### Path aliases
 - `tsconfig.json` registers `@/*` -> `src/*`, `@tools/*` -> `tools/*`, `@tests/*` -> `tests/*`. Bun resolves them at
   run time from the nearest tsconfig, so tests and tools import `@/plugins/x.ts` instead of `../../../src/plugins/x.ts`.

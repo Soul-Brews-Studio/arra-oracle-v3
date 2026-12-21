@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { ORACLE_DATA_DIR_NAME } from '../const.ts';
+import { resolveDataDir } from '../config/data-dir.ts';
 import { buildRegistry, type OwnerFile, type Registry } from './resolve.ts';
 
 /** The data dir, read per call so a test (or a second tenant) that sets ORACLE_DATA_DIR after import is honoured. */
-export const dataDir = (): string => process.env.ORACLE_DATA_DIR?.trim() || path.join(process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || os.homedir(), ORACLE_DATA_DIR_NAME);
+export const dataDir = (): string => resolveDataDir({ env: process.env, home: process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || os.homedir() }).dir;
 export const contentTypesDir = (dir: string = dataDir()): string => path.join(dir, 'content-types');
 
 export function readOwnerFiles(dir: string = contentTypesDir()): OwnerFile[] {

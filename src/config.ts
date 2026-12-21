@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import * as C from './const.ts';
 import { applyProfileDefaultsToProcessEnv } from './config/profiles.ts';
 import { validateEnv } from './config/validate.ts';
+import { resolveDataDir } from './config/data-dir.ts';
 
 applyProfileDefaultsToProcessEnv();
 validateEnv({ emitOptionalWarnings: false });
@@ -53,8 +54,8 @@ export const PORT = parseInt(String(envText('ORACLE_PORT') || envText('PORT') ||
  * live user data?" must compare against this instead, or it answers yes for exactly the tests
  * that are doing the right thing.
  */
-export const DEFAULT_ORACLE_DATA_DIR = path.join(HOME_DIR, C.ORACLE_DATA_DIR_NAME);
-export const ORACLE_DATA_DIR = envText('ORACLE_DATA_DIR') || path.join(HOME_DIR, C.ORACLE_DATA_DIR_NAME);
+export const DEFAULT_ORACLE_DATA_DIR = resolveDataDir({ env: {}, home: HOME_DIR }).dir;
+export const ORACLE_DATA_DIR = envText('ORACLE_DATA_DIR') || DEFAULT_ORACLE_DATA_DIR;
 export const DB_PATH = envText('ORACLE_DB_PATH') || pathFromDatabaseUrl(envText('DATABASE_URL')) || path.join(ORACLE_DATA_DIR, C.ORACLE_DB_FILE);
 
 // REPO_ROOT: where ψ/ lives.

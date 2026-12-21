@@ -11,6 +11,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { resolveDataDir } from '@/config/data-dir.ts';
 
 export interface VaultRef {
   /** label used in sources: `hub:<name>` */
@@ -71,10 +72,9 @@ export interface HubState {
 }
 
 export function dataDir(): string {
-  const env = process.env.ORACLE_DATA_DIR?.trim();
-  if (env) return path.resolve(env);
   const home = process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || '.';
-  return path.join(home, '.arra-oracle-v2');
+  const { dir, source } = resolveDataDir({ env: process.env, home });
+  return source === 'env' ? path.resolve(dir) : dir;
 }
 
 export const statePath = (file: string, dir = dataDir()) => path.join(dir, file);

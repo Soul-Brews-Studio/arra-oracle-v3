@@ -16,6 +16,7 @@ import {
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
+import { resolveDataDir } from './data-dir.ts';
 import { vectorDbEnvProblem } from '../vector/engine-known.ts';
 
 export class ConfigValidationError extends Error {
@@ -157,7 +158,7 @@ function validateProviderRequirements(env: RuntimeEnv, issues: string[]): void {
 }
 
 function validateRuntimePaths(env: RuntimeEnv, issues: string[]): void {
-  const dataDir = firstFilled(env.ORACLE_DATA_DIR, resolve(homeDir(env) || '.', '.arra-oracle-v2'));
+  const dataDir = envDataDir(env);
   const dbPath = firstFilled(env.ORACLE_DB_PATH, pathFromDatabaseUrl(env.DATABASE_URL), resolve(dataDir, 'oracle.db'));
   validateWritablePath('ORACLE_DATA_DIR', dataDir, issues, true);
   validateWritablePath('ORACLE_DB_PATH/DATABASE_URL', dbPath, issues, false);
@@ -167,7 +168,7 @@ function validateVectorConnectionConfig(env: RuntimeEnv, issues: string[]): void
   const type = (env.ORACLE_VECTOR_DB?.trim() || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase();
   if (type === 'proxy' && !filled(env.ORACLE_PROXY_VECTOR_URL)) issues.push('Proxy vector DB requires ORACLE_PROXY_VECTOR_URL.');
   if (type === 'lancedb' || type === 'sqlite-vec') {
-    const dataDir = firstFilled(env.ORACLE_DATA_DIR, resolve(homeDir(env) || '.', '.arra-oracle-v2'));
+    const dataDir = envDataDir(env);
     const base = firstFilled(env.ORACLE_VECTOR_DB_PATH, resolve(dataDir, type === 'lancedb' ? 'lancedb' : 'vectors.db'));
     validateWritablePath('ORACLE_VECTOR_DB_PATH', base, issues, type === 'lancedb');
   }
@@ -210,6 +211,7 @@ function pathFromDatabaseUrl(value?: string): string {
 }
 
 const homeDir = (env: RuntimeEnv): string => firstFilled(env.HOME, env.USERPROFILE);
+const envDataDir = (env: RuntimeEnv): string => resolveDataDir({ env, home: resolve(homeDir(env) || '.') }).dir;
 const firstFilled = (...values: Array<string | undefined>): string => values.map((value) => value?.trim() || '').find(Boolean) || '';
 function optionalWarnings(env: RuntimeEnv): string[] {
   return OPTIONAL_DEFAULTS

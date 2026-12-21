@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { probeVectorPreflight } from './vector-preflight.ts';
+import { dataDirOf } from './data-dir.ts';
 
 export type Parsed = { pos: string[]; flags: Record<string, string | boolean> };
 export type InvokeResult = { ok: boolean; output?: string; error?: string };
@@ -59,7 +60,7 @@ function parsePort(parsed: Parsed, env: Record<string, string | undefined>): str
 
 function pidFile(env: Record<string, string | undefined>): string {
   const home = env.HOME || env.USERPROFILE || homedir();
-  return join(home, '.arra-oracle-v2', PID_FILE_NAME);
+  return join(dataDirOf(env, home), PID_FILE_NAME);
 }
 
 function validPid(pid: number): number | undefined {
