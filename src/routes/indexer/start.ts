@@ -159,6 +159,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
             setIndexingStatus(indexDb, config, false, applied.embedded, total, 'Cancelled by user');
             return;
           }
+          if (entityApplied.errors > 0) throw new Error(entityApplied.firstError ?? `${entityApplied.errors} entity vector batch(es) failed`);
         }
 
         if (plan.changedDocs.length > 0) {
@@ -178,6 +179,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
           }
         }
         writeVectorIndexManifest(indexDb, plan, applied.failedIds);
+        if (applied.errors > 0) throw new Error(applied.firstError ?? `${applied.errors} vector batch(es) failed`);
 
         if (!abortFlag) {
           setIndexingStatus(indexDb, config, false, rows.length, rows.length);
