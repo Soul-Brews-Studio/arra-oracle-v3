@@ -193,8 +193,8 @@ export default function App() {
   );
 }
 
-/** Oracle mode lands on Search (Overview is an Advanced page); Advanced keeps the Overview. */
+/** Oracle mode lands on the Feed (Nat 2026-12-22: Feed first; it has the search box); Advanced keeps the Overview. */
 function Home() {
   const [mode] = useStudioMode();
-  return mode === 'oracle' ? <Navigate to="search" replace /> : <Overview />;
+  return mode === 'oracle' ? <Navigate to="feed" replace /> : <Overview />;
 }
