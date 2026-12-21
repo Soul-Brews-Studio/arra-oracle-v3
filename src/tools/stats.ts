@@ -6,7 +6,7 @@
 
 import { sql, and, eq, ne, isNotNull } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { readTenantId } from '../middleware/tenant.ts';
 import type { ToolContext, ToolResponse, OracleStatsInput } from './types.ts';
 
 export const statsToolDef = {
@@ -20,7 +20,7 @@ export const statsToolDef = {
 };
 
 export async function handleStats(ctx: ToolContext, _input: OracleStatsInput): Promise<ToolResponse> {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const tenantWhere = tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined;
   const typeCountQuery = ctx.db.select({ type: oracleDocuments.type, count: sql<number>`count(*)` })
     .from(oracleDocuments)

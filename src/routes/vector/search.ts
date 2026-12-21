@@ -1,7 +1,8 @@
 import type { Database } from 'bun:sqlite';
 import { t } from 'elysia';
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, readTenantId } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import type { SearchResult } from '@/server/types.ts';
 import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
@@ -182,10 +183,12 @@ export default route('GET /api/vector/search', (app, path, deps: VectorSearchDep
       await store.connect();
       await store.ensureCollection();
       const raw = await store.query(q, fetchLimit, Object.keys(metadata).length > 0 ? metadata : undefined);
-      const filtered = filterAsOf(toHits(raw, collection), asOfDb, asOf.value)
+      const hits = toHits(raw, collection); // no tenant header = the default tenant's hits only (#3313)
+      const scoped = readsDefaultByOmission() ? defaultTenantHits(asOfDb, hits, (hit) => hit.id, (hit) => hit.metadata) : hits;
+      const filtered = filterAsOf(scoped, asOfDb, asOf.value)
         .filter((hit) => matchesMetadata(hit, metadata))
         .filter((hit) => withinDateRange(hit, from, to));
-      const boosted = boostResults(asOfDb, filtered, q, currentTenantId());
+      const boosted = boostResults(asOfDb, filtered, q, readTenantId());
       const sorted = sortHits(boosted, sort.field, sort.order);
       const results = sorted.slice(offset, offset + limit);
       attachSupersedeStatus(asOfDb, results as unknown as Array<Record<string, unknown>>);

@@ -111,6 +111,9 @@ export function tenantIdFromHeaders(headers: Headers): string | undefined {
   return explicitTenant ?? keyTenant;
 }
 
+/** No tenant (no header) is not checked here: such a read is served as the default tenant (#3313), so a token set for
+ *  `default` (or `*`) guards only an explicit `X-Oracle-Tenant: default`. Whether a no-header read must also show that
+ *  token is an open decision on #3313; until then the default tenant is not token-protected. */
 export function validateTenantToken(headers: Headers, tenantId: string | undefined, tokens = parseTenantTokens()): void {
   if (!tenantId) return;
   const expected = tokens[tenantId] ?? tokens['*'];

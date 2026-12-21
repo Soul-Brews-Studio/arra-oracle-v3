@@ -1,14 +1,14 @@
 import { desc, eq } from 'drizzle-orm';
 import { db, searchLog } from '@/db/index.ts';
 import { logsQuery } from './model.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/logs', (app, path) => app.get(path,
   ({ query }) => {
     try {
       const limit = parseInt(query.limit || '20');
-      const tenantId = currentTenantId();
+      const tenantId = readTenantId(); // no header = the default tenant's log rows only (#3313)
       const logs = db
         .select({
           id: searchLog.id,

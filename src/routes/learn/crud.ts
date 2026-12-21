@@ -4,7 +4,7 @@ import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import fs from 'fs';
 import path from 'path';
 import { db, learnLog, oracleDocuments, sqlite } from '@/db/index.ts';
-import { currentTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
 import { announceCoreEvent } from '@/plugins/sdk/events.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
@@ -111,12 +111,10 @@ function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile
     suffix += 1;
   }
 }
+// No tenant header = the default tenant (#3313): GET/PATCH/DELETE /api/learn/:id never reach another tenant's learning.
 export function rowById(id: string): LearnDoc | undefined {
-  const tenantId = currentTenantId();
   const base = and(eq(oracleDocuments.id, id), eq(oracleDocuments.type, 'learning'));
-  return db.select().from(oracleDocuments)
-    .where(tenantId ? and(base, eq(oracleDocuments.tenantId, tenantId)) : base)
-    .get();
+  return db.select().from(oracleDocuments).where(and(base, eq(oracleDocuments.tenantId, activeTenantId()))).get();
 }
 export function responseRow(row: LearnDoc) {
   return { ...row, concepts: conceptsFrom(row.concepts) };
@@ -133,6 +131,10 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
   if (rowById(identity.id)) return { status: 409, body: { error: 'Learning already exists' } };
+  // The id is one primary key across tenants: held by another tenant it is a generic 409, never a failed insert.
+  if (db.select({ id: oracleDocuments.id }).from(oracleDocuments).where(eq(oracleDocuments.id, identity.id)).get()) {
+    return { status: 409, body: { error: 'Learning id unavailable' } };
+  }
   const content = learningContent(pattern, concepts, body.source, body.tier || undefined);
   if (!writeLearningFile(identity.sourceFile, content)) {
     return { status: 409, body: { error: 'Learning sourceFile already exists' } };
@@ -195,7 +197,7 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
   const row = db.update(oracleDocuments)
     .set(set)
     .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.type, 'learning'),
-      ...(currentTenantId() ? [eq(oracleDocuments.tenantId, currentTenantId()!)] : [])))
+      eq(oracleDocuments.tenantId, activeTenantId())))
     .returning()
     .get();
   replaceEntityLinks(sqlite, { documentId: id, tenantId: row.tenantId, content, concepts: nextConcepts, now });
@@ -219,7 +221,7 @@ export function softDeleteLearning(id: string) {
       supersededReason: existing.supersededReason ?? 'soft-deleted via DELETE /api/learn/:id',
     })
     .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.type, 'learning'),
-      ...(currentTenantId() ? [eq(oracleDocuments.tenantId, currentTenantId()!)] : [])))
+      eq(oracleDocuments.tenantId, activeTenantId())))
     .returning()
     .get();
   db.delete(oracleFts).where(eq(oracleFts.id, id)).run();

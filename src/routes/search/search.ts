@@ -24,6 +24,8 @@ import { loadTiers } from '@/tiers/store.ts';
 import { parseSearchFilters, projectLabel, typeLabel, describeFilters, hasFilters } from '@/search/filters.ts';
 import { route } from '../route.ts';
 
+const ALL_SPACES_MAX_OFFSET = 10_000;
+
 export default route('GET /api/search', (app, path) => app.get(path,
   async ({ query, set, request }) => {
     // All spaces: the caller is authenticated by now (api-key-auth, api-token); may they read every tenant? (#3299)
@@ -83,6 +85,11 @@ export default route('GET /api/search', (app, path) => app.get(path,
     if (!sort) {
       set.status = 400;
       return { error: 'Invalid sort. Expected one of: relevance, tier, newest' };
+    }
+    // All spaces pulls offset + a page from every tenant into memory: a bounded offset keeps one call bounded.
+    if (allSpacesActive() && offset > ALL_SPACES_MAX_OFFSET) {
+      set.status = 400;
+      return { error: `offset above ${ALL_SPACES_MAX_OFFSET} is not served for an all-spaces search` };
     }
     const tierPlan = planTierSearch(loadTiers(getSetting), query.tier, sort, !asOf.value);
     const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;

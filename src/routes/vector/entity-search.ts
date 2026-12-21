@@ -1,5 +1,7 @@
 import { t } from 'elysia';
+import { sqlite } from '@/db/index.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
@@ -91,7 +93,10 @@ export default route('GET /api/vector/entities/search', (app, path, deps: Entity
         collection: entityCollection,
         model: query.model ?? query.collection ?? null,
         filters: { metadata: filters ?? {} },
-        results: toHits(result),
+        // No tenant header = the default tenant's entities only (#3313); legacy rows with no tenant_id are kept.
+        results: readsDefaultByOmission()
+          ? defaultTenantHits(sqlite, toHits(result), (hit) => hit.sourceDocId, (hit) => hit.metadata)
+          : toHits(result),
       };
     } catch (error) {
       set.status = 400;

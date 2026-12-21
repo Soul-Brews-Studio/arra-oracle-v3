@@ -8,8 +8,8 @@
 import { normalizeFtsScore } from '../tools/search/helpers.ts';
 import fs from 'fs';
 import path from 'path';
-import { and, eq, sql, or } from 'drizzle-orm';
-import { db, sqlite, oracleDocuments, indexingStatus, isDbLockError } from '../db/index.ts';
+import { and, eq, sql } from 'drizzle-orm';
+import { db, sqlite, oracleDocuments, indexingStatus } from '../db/index.ts';
 import { REPO_ROOT, VECTOR_URL } from '../config.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
@@ -25,7 +25,7 @@ import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { FTS_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
@@ -323,60 +323,6 @@ function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): Sear
   });
 
   return Array.from(seen.values()).sort((a, b) => (b.score || 0) - (a.score || 0));
-}
-
-/**
- * Get random wisdom
- */
-export function handleReflect() {
-  try {
-    // Get random document using Drizzle
-    const randomDoc = db.select({
-      id: oracleDocuments.id,
-      type: oracleDocuments.type,
-      sourceFile: oracleDocuments.sourceFile,
-      concepts: oracleDocuments.concepts
-    })
-      .from(oracleDocuments)
-      .where(or(
-        eq(oracleDocuments.type, 'principle'),
-        eq(oracleDocuments.type, 'learning')
-      ))
-      .orderBy(sql`RANDOM()`)
-      .limit(1)
-      .get();
-
-    if (!randomDoc) {
-      return { error: 'No documents found' };
-    }
-
-    // Get content from FTS (must use raw SQL)
-    const content = sqlite.prepare(FTS_CONTENT_BY_ID).get(randomDoc.id) as { content: string } | undefined;
-
-    if (!content) {
-      return { error: 'Document content not found in FTS index' };
-    }
-
-    return {
-      id: randomDoc.id,
-      type: randomDoc.type,
-      content: content.content,
-      source_file: randomDoc.sourceFile,
-      concepts: JSON.parse(randomDoc.concepts || '[]')
-    };
-  } catch (err) {
-    if (isDbLockError(err)) {
-      return {
-        id: null,
-        type: 'principle',
-        content: 'Oracle is indexing — please wait...',
-        source_file: null,
-        concepts: [],
-        indexing: true,
-      };
-    }
-    throw err;
-  }
 }
 
 /**
