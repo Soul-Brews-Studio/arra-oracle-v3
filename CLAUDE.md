@@ -207,7 +207,8 @@ A brief, high-level description of the project's purpose and goals.
     Never merge red.
 -   **Still needs Nat's word:** a PR into `alpha` or `main` (both cut a release, see Versioning above), a PR someone
     else opened, and a PR a named person is holding. `delta` and feature branches are yours to merge.
--   **Unchanged:** no force operation of any kind (`push --force`, `-f`, `checkout -f`, `clean -f`).
+-   **Unchanged:** no force operation of any kind: `push --force` / `-f` / `--force-with-lease`, `branch -D`,
+    `reset --hard`, `checkout -f`, `clean -f`, `rm -rf` / `rm -f`, `gh pr merge --admin`.
 
 ### File Operations
 -   Never use `rm -rf` - use `rm -i` for interactive confirmation.
