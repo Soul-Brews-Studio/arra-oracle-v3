@@ -160,7 +160,7 @@ and `traces` never implies it**. The tenant is never an argument: every call wor
   or another plugin (or two rows) is `refused` and left untouched. One `BEGIN IMMEDIATE` transaction; bound parameters only (the audit
   observer keeps SQL text).
 - `list(q)`: this plugin's session traces (`mine: false` adds the space's others), filters `sessionIds` (<= 500) and `project`, `limit` 1..500, `offset` 0..100000.
-- `adopt(items, { writtenBefore, project? })` moves the 271 traces `tools/relic-to-traces` wrote into `default` to the plugin's space: the
+- `adopt(items, { writtenBefore, project? })` moves the 271 session traces an older import script (since retired) wrote into `default` to the plugin's space: the
   source is hard-coded (default tenant, `query_type 'session'`, `created_by NULL`, never linked or distilled, `updated_at <= writtenBefore`),
   the target is the active **non-default** space and must have **its own token** in `ORACLE_TENANT_TOKENS` (a `*` entry does not count).
   Nothing is copied or deleted; the query becomes the title; idempotent; one `audit_log` row (who `plugin:<name>`, trace ids, no text).
