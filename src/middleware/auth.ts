@@ -2,8 +2,11 @@ import { timingSafeEqual } from 'crypto';
 import { Elysia } from 'elysia';
 import { apiErrorResponse } from './errors.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
+import { isLiveMemberToken } from '../connect/store.ts';
 
 const HEALTH_BYPASS_PATH = '/api/health';
+/** "Connect my AI": a person with no token yet must reach it to get one; each of its routes checks who is asking. */
+const CONNECT_PATH = '/api/connect';
 
 type AuthFailureReason = 'missing' | 'invalid';
 type BearerAuth = { present: boolean; token: string };
@@ -17,7 +20,7 @@ export function isApiKeyAuthEnabled(): boolean {
 }
 
 export function isApiKeyAuthBypassed(pathname: string): boolean {
-  return pathname === HEALTH_BYPASS_PATH || pathname.startsWith(`${HEALTH_BYPASS_PATH}/`);
+  return [HEALTH_BYPASS_PATH, CONNECT_PATH].some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -57,7 +60,7 @@ export function apiKeyAuthFailure(request: Request): AuthFailureReason | null {
   if (auth.token && safeEqual(auth.token, key)) return null;
   // A paired oracle carries its own token, not the API key: it may reach /mcp only, where the MCP verifier and the
   // peer policy decide (src/mcp/peer-policy.ts). Without this a server with ARRA_API_KEY refused every peer (#3167).
-  if (auth.token && new URL(request.url).pathname.replace(/\/+$/, '') === '/mcp' && peerForToken(auth.token)) return null;
+  if (auth.token && new URL(request.url).pathname.replace(/\/+$/, '') === '/mcp' && (peerForToken(auth.token) || isLiveMemberToken(auth.token))) return null;
   return auth.present ? 'invalid' : 'missing';
 }
 

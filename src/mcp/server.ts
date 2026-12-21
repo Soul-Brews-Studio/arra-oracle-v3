@@ -25,7 +25,7 @@ import { runWithTenant } from '../middleware/tenant.ts';
 import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
-import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts';
+import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees, memberTenant } from './member-policy.ts';
 import { movedToolAnswer } from './moved-tool.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
@@ -185,7 +185,7 @@ export class OracleMCPServer {
 
   private setupHandlers(): void {
     this.server.setRequestHandler(ListToolsRequestSchema, async (_request, extra) => ({
-      tools: (await this.availableTools()).filter((tool) => peerSees(extra, tool)).map(toMcpToolDefinition),
+      tools: (await this.availableTools()).filter((tool) => peerSees(extra, tool) && memberSees(extra, tool)).map(toMcpToolDefinition),
     }));
 
     this.server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<any> => {
@@ -201,15 +201,15 @@ export class OracleMCPServer {
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
       const given = request.params.arguments, rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};
-      const refused = peerRefusal(extra, tool) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
+      const refused = peerRefusal(extra, tool) ?? memberRefusal(extra, tool) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
       if (refused) return errorResponse(refused);
       if (this.isDisabled(tool)) return errorResponse(`Error: Tool "${toolName}" is disabled by tool group config. Check ${ORACLE_DATA_DIR}/config.json or arra.config.json.`);
       if (this.readOnly && tool.readOnly === false) {
         return errorResponse(`Error: Tool "${toolName}" is disabled in read-only mode. This Oracle instance is configured for read-only access.`);
       }
       try {
-        // Tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
-        const tenantId = tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers));
+        // A member's pinned space, else tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
+        const tenantId = memberTenant(extra) ?? tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers)); // a member token is pinned to its space
         const shared = peerOf(extra) ? await sharedTierKeys() : [];
         const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));

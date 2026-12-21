@@ -1,7 +1,8 @@
 import { timingSafeEqual } from 'crypto';
 import { apiErrorResponse } from '../middleware/errors.ts';
 
-const OPEN_API_ROOTS = ['/api/health', '/api/docs'];
+/** /api/connect answers for itself (src/routes/connect/): a person with no token yet must reach it to GET one; its admin routes check the master token or an admin login. */
+const OPEN_API_ROOTS = ['/api/health', '/api/docs', '/api/connect'];
 
 export function apiToken() { return process.env.ARRA_API_TOKEN?.trim() || ''; }
 export function isApiTokenEnabled() { return apiToken().length > 0; }

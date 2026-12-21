@@ -1,0 +1,35 @@
+import { t } from 'elysia';
+import { db } from '@/db/index.ts';
+import { cleanText } from '@/connect/identity.ts';
+import { consumeInvite } from '@/connect/invites.ts';
+import { heldScope, mintMemberToken } from '@/connect/store.ts';
+import { route } from '../route.ts';
+import { contextOf, fail, type ConnectOptions } from './model.ts';
+
+const slug = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'guest';
+
+export default route('POST /api/connect/token', (app, path, options: ConnectOptions = {}) => app.post(path, ({ request, body, set }) => {
+  const ctx = contextOf(request, options);
+  if (!ctx.ok) return fail(set, ctx.status, ctx.error);
+  const code = body?.invite?.trim() ?? '';
+  const typed = cleanText(body?.name, 80);
+  if (!ctx.identity && !code) return fail(set, 401, 'Not identified. Open this page through Tailscale, or use an invite link from an admin.');
+  if (!ctx.identity && !typed) return fail(set, 400, 'Type your name to use an invite.');
+  const name = ctx.identity?.name ?? typed;
+  const minted = db.transaction((tx) => {
+    if (code) {
+      const invite = consumeInvite(code, ctx.identity?.login ?? typed, tx);
+      if (!invite) return null;
+      const login = ctx.identity?.login ?? `invite:${slug(typed)}-${invite.id.slice(-4)}`;
+      return { login, tenant: invite.tenantId, scope: invite.scope, ...mintMemberToken({ login, displayName: name, tenantId: invite.tenantId, scope: invite.scope, createdBy: `invite:${invite.id}` }, tx) };
+    }
+    const login = ctx.identity!.login;
+    const scope = heldScope(login, ctx.tenant, tx);
+    return { login, tenant: ctx.tenant, scope, ...mintMemberToken({ login, displayName: name, tenantId: ctx.tenant, scope, createdBy: login }, tx) };
+  });
+  if (!minted) return fail(set, 401, 'This invite link is not valid: it was used already, it expired, or the code is wrong.');
+  return { token: minted.token, id: minted.id, login: minted.login, tenant: minted.tenant, mcpPath: '/mcp', scope: minted.scope };
+}, {
+  body: t.Optional(t.Object({ invite: t.Optional(t.String()), name: t.Optional(t.String()) })),
+  detail: { tags: ['connect'], summary: 'Mint my MCP token for the current company space (shown once; the one I had there is revoked). An invite code stands in for the Tailscale identity' },
+}));

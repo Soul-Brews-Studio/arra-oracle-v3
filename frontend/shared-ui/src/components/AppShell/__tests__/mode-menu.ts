@@ -1,4 +1,4 @@
-/** The Studio menu as an installed server serves it: the default four sections plus what plugins add (Views, Brain, Feed, Workspace, Hub). */
+/** The Studio menu as an installed server serves it: the default four sections plus what plugins add (Views, Brain, Feed, Workspace, Hub), and Connect under Settings. */
 import type { Section } from '../../../sections';
 
 export const FULL: Section[] = [
@@ -7,11 +7,11 @@ export const FULL: Section[] = [
   { key: 'memory', label: 'Memory', tabs: [{ label: 'Map', path: '/map' }, { label: 'Planets', path: '/map?view=planets' }, { label: 'Brain', path: '/map?view=brain' }, { label: 'Feed', path: '/feed' }, { label: 'Tiers', path: '/memory' }, { label: 'Dig', path: '/oracle-dig' }] },
   { key: 'workspace', label: 'Workspace', tabs: [{ label: 'Forum', path: '/forum' }, { label: 'Fleet log', path: '/fleet-log' }] },
   { key: 'hub', label: 'Hub', tabs: [{ label: 'Status', path: '/hub' }, { label: 'Nodes', path: '/hub?tab=nodes' }] },
-  { key: 'settings', label: 'Settings', tabs: [{ label: 'Access', path: '/settings' }, { label: 'Plugins', path: '/plugins' }, { label: 'Menu editor', path: '/menu' }, { label: 'Content types', path: '/settings/content-types' }, { label: 'MCP tools', path: '/tools/mcp' }, { label: 'Storage', path: '/storage' }, { label: 'Audit log', path: '/audit' }] },
+  { key: 'settings', label: 'Settings', tabs: [{ label: 'Access', path: '/settings' }, { label: 'Connect', path: '/connect' }, { label: 'Plugins', path: '/plugins' }, { label: 'Menu editor', path: '/menu' }, { label: 'Content types', path: '/settings/content-types' }, { label: 'MCP tools', path: '/tools/mcp' }, { label: 'Storage', path: '/storage' }, { label: 'Audit log', path: '/audit' }] },
 ];
 
 /** Every page of FULL, in order, once. */
 export const FULL_PATHS = FULL.flatMap((s) => s.tabs.map((t) => t.path));
 
-/** What Oracle mode may show of it: Search, Feed, Brain and Traces. */
-export const ORACLE_PATHS = ['/search', '/feed', '/map?view=brain', '/traces'];
+/** What Oracle mode may show of it: Search, Feed, Brain, Traces and Connect (my AI). */
+export const ORACLE_PATHS = ['/search', '/feed', '/map?view=brain', '/traces', '/connect'];
