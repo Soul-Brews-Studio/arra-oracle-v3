@@ -29,7 +29,7 @@ export interface PurgeModelReport { key: string; main: number; entity: number; d
 export interface PurgeReport { applied: boolean; models: PurgeModelReport[]; refused?: string }
 
 function privateIdsInDb(sqlite: Db, priv: string[]): string[] {
-  const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE tenant_id IN (${priv.map(() => '?').join(',')})`).all(...priv) as Array<{ id: string }>;
+  const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE lower(tenant_id) IN (${priv.map(() => '?').join(',')})`).all(...priv.map((p) => p.toLowerCase())) as Array<{ id: string }>;
   return rows.map((r) => r.id);
 }
 
@@ -48,8 +48,18 @@ async function privateIdsPresent(store: Store, privSet: Set<string>, mainIds: st
   return snapshot.ids.filter((id) => id.includes(':entity:') && privSet.has(baseDocId(id)));
 }
 
+const MISSING = /does not exist|was not found|not found|no such (table|collection)/i;
+
+/** Only a collection that does not exist yet holds nothing. Any other listing error is rethrown, never read as "empty". */
+async function listed<T>(fn: () => Promise<T>, empty: T): Promise<T> {
+  try { return await fn(); } catch (error) {
+    if (MISSING.test(error instanceof Error ? error.message : String(error))) return empty;
+    throw error;
+  }
+}
+
 async function guarded<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
-  try { return await fn(); } catch { return fallback; } // a collection that does not exist yet holds nothing
+  try { return await fn(); } catch { return fallback; }
 }
 
 async function deleteBatches(store: Store, ids: string[]): Promise<void> {
@@ -75,8 +85,14 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
       const entity = opts.createStore({ ...preset, collection: entityCollectionName(preset.collection) });
       opened.push(main, entity);
       await main.connect(); await entity.connect();
-      const mainIds = await guarded(() => privateIdsPresent(main, privSet, privIds, false), []);
-      const entityIds = await guarded(() => privateIdsPresent(entity, privSet, privIds, true), []);
+      let mainIds: string[] | null, entityIds: string[] | null;
+      try {
+        mainIds = await listed(() => privateIdsPresent(main, privSet, privIds, false), []);
+        entityIds = await listed(() => privateIdsPresent(entity, privSet, privIds, true), []);
+      } catch (error) {
+        report.refused = `${key}: could not list the store's ids (${error instanceof Error ? error.message : String(error)}); nothing was changed`;
+        log(report.refused); return report;
+      }
       if (mainIds === null || entityIds === null) { report.refused = `${key}: this store cannot list its ids, so private ids cannot be counted`; log(report.refused); return report; }
       plans.push({ key, main, entity, mainIds, entityIds });
       report.models.push({ key, main: mainIds.length, entity: entityIds.length });
@@ -92,7 +108,7 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
     for (const [i, p] of plans.entries()) {
       await deleteBatches(p.main, p.mainIds);
       await deleteBatches(p.entity, p.entityIds);
-      const manifest = removeManifestRows(opts.sqlite, p.key, privIds);
+      const manifest = removeManifestRows(opts.sqlite, p.key, p.mainIds);
       const jobs = cancelJobs(opts.sqlite, p.key, privIds);
       Object.assign(report.models[i], { deleted: p.mainIds.length + p.entityIds.length, manifest, jobs });
       log(`${p.key}: deleted ${p.mainIds.length + p.entityIds.length} vector id(s), ${manifest} manifest row(s), cancelled ${jobs} job(s)`);
