@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { SectionTabs } from './SectionNav';
-import { PAGE_COLUMN } from '../tokens';
+import { PAGE_COLUMN, PAGE_INSET } from '../tokens';
 import { useChromeLayout } from './AppShell/use-chrome-layout';
 
-export { PAGE_COLUMN };
+export { PAGE_COLUMN, PAGE_INSET };
 
 /**
  * A block on the page column (PAGE_COLUMN, tokens.ts). The header rows, PageShell and SceneTabBar all use

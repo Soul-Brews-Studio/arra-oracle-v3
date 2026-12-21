@@ -101,10 +101,12 @@
 
 /* Page margins beside the sidebar (Nat 2026-12-09, measured on :47790): the page column (PAGE_COLUMN, centred for the
    header layout) sat in the middle of the space right of the sidebar, so the gap grew with the screen: 24 / 119 / 239 px
-   at 1440 / 1680 / 1920. In the sidebar layout it starts right after the sidebar with one 32px gutter (scale step) on both
-   sides, keeps its max width, and extra room goes to the right. Header layout is unchanged. */
+   at 1440 / 1680 / 1920. In the sidebar layout it starts right after the sidebar, keeps its max width, and extra room goes
+   to the right. Only the column's variables are set here (tokens.ts): the gutter stays the token's one 24 px (it was
+   overridden to 32 px here until the grid review 2026-12-21), and every column, PAGE_INSET row (SceneBar) and page title
+   moves together. */
 @media (min-width: 1024px) {
-  [data-sb-shell] .sb-content [data-page-column] { margin-inline-start: 0; padding-inline: 2rem; }
+  [data-sb-shell] .sb-content { --page-align: 0px; }
 }
 
 /* Arrange mode (the person's own order): grip + up/down/hide per row and group, a hidden zone, a Reset / Done bar. Drop zones

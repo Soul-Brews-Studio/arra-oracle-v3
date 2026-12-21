@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { learnClient, type LearnClient } from '../../api/learn';
@@ -10,10 +10,10 @@ import { EmptyTier, SkeletonCards } from './TierStates';
 import { messageOf, useTierDocs } from './useTierDocs';
 import { ARCHIVE, SUPERSEDED, SUPERSEDED_COLOR, afterMove, countOf, effectiveSort, sortOptions, type DocSort } from './tiersModel';
 
-interface TierViewProps { client: TiersClient; learn?: LearnClient; tiers: Tier[]; counts: TierCounts | null; view: string; humanMove: boolean }
+interface TierViewProps { client: TiersClient; learn?: LearnClient; tiers: Tier[]; counts: TierCounts | null; view: string; humanMove: boolean; tabs?: ReactNode }
 
-/** One tier's header, search and cards. Mounted with key={view}, so another tier starts with a clean search, sort and note. */
-export function TierView({ client, learn = learnClient, tiers, counts, view, humanMove }: TierViewProps) {
+/** One tier's header, then the page's tier tabs (`tabs`), search and cards. Mounted with key={view}, so another tier starts with a clean search, sort and note. */
+export function TierView({ client, learn = learnClient, tiers, counts, view, humanMove, tabs }: TierViewProps) {
   const t = useT();
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState('');
@@ -86,6 +86,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
           </span>
         )}
       </TierHeader>
+      {tabs}
       <p aria-live="polite" className={note ? 'mb-4 rounded-lg border border-border bg-bg-card px-4 py-2.5 font-mono text-xs text-text-secondary' : 'sr-only'}>{note}</p>
       {error && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">

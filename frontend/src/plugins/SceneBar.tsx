@@ -1,5 +1,5 @@
 import { forwardRef, useState } from 'react';
-import { SCENE_BAR_H, useT } from '@ui-oracle/shared-ui';
+import { PAGE_INSET, SCENE_BAR_H, useT } from '@ui-oracle/shared-ui';
 import { setSubnav, type SceneTitle } from './host';
 
 /**
@@ -16,8 +16,9 @@ export const SceneBar = forwardRef<HTMLDivElement, { title: SceneTitle }>(functi
   const fold = () => { setSubnav(folded ? 'shown' : 'collapsed'); setFolded(!folded); };
   return (
     <div className="flex w-full min-w-0 max-w-full items-center overflow-hidden border-b border-border/60 bg-black" style={{ height: SCENE_BAR_H }} data-scene-bar>
-      {/* the page column's left edge (PAGE_COLUMN: max 1200 incl. 24 px gutters), as a padding on the full-width row */}
-      <div className="flex min-w-0 shrink items-baseline gap-2.5" style={{ paddingLeft: 'max(24px, calc((100% - 1200px) / 2 + 24px))' }} data-scene-title>
+      {/* the page column's left edge as a padding on the full-width row (PAGE_INSET, tokens.ts): it reads the same
+          --page-align / --page-gutter as PAGE_COLUMN, so the title starts where page titles start in both layouts */}
+      <div className={`flex min-w-0 shrink items-baseline gap-2.5 ${PAGE_INSET}`} data-scene-title>
         {title.icon && <span className="inline-flex h-4 w-4 shrink-0 self-center text-text-primary [&_svg]:h-4 [&_svg]:w-4" dangerouslySetInnerHTML={{ __html: title.icon }} />}
         <span className="shrink-0 text-[15px] font-semibold text-text-primary">{title.title}</span>
         {title.meta && <span className="truncate text-xs text-text-muted">{title.meta}</span>}

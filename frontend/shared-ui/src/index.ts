@@ -41,7 +41,7 @@ export { PageShell } from './components/PageShell';
 export { DetailGrid } from './components/DetailGrid';
 export { askText, askConfirm } from './components/AppDialog';
 export { PageSkeleton } from './components/PageSkeleton';
-export { PageColumn, PAGE_COLUMN, SceneTabBar, SCENE_BAR_H, SCENE_HEIGHT } from './components/PageColumn';
+export { PageColumn, PAGE_COLUMN, PAGE_INSET, SceneTabBar, SCENE_BAR_H, SCENE_HEIGHT } from './components/PageColumn';
 export { PageHeader } from './components/PageHeader';
 export { PillRow, pillClass } from './components/Pills';
 export { Segmented } from './components/Segmented';
