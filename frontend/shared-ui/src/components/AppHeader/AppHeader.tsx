@@ -18,6 +18,7 @@ import { SectionLinks, SectionSubnav } from '../SectionNav';
 import { SpaceSwitcher } from './SpaceSwitcher';
 import { PAGE_COLUMN } from '../../tokens';
 import { useT } from '../../i18n';
+import { useHeaderHeight } from './use-header-height';
 
 const DEFAULT_NAV: NavSet = {
   main: [
@@ -181,9 +182,11 @@ export function AppHeader({
   const { pathname } = useLocation();
   useEffect(() => setMenuOpen(false), [pathname]);
   const backendVersion = useBackendVersion();
+  const headerRef = useHeaderHeight<HTMLElement>();
 
   return (
     <header
+      ref={headerRef}
       className="group/hdr sticky top-0 z-50 backdrop-blur-xl"
       style={{
         background: 'color-mix(in oklab, var(--color-bg-primary, #0a0a0f) 70%, transparent)',

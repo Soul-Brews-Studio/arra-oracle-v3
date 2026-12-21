@@ -124,8 +124,8 @@ export function useSubnavSlot(): HTMLElement | null {
 
 /**
  * Third header row: the section's pages, or the page's own tabs (portaled into the slot). The tray hides
- * itself while it holds no link, so one-page sections show no empty band. It also publishes the header's
- * height as --app-header-h, which full-screen scenes subtract (it was a guessed 100px default).
+ * itself while it holds no link, so one-page sections show no empty band. The header's height (--app-header-h)
+ * is published by AppHeader itself (use-header-height.ts).
  */
 export function SectionSubnav() {
   const ref = useRef<HTMLDivElement>(null);
@@ -134,15 +134,6 @@ export function SectionSubnav() {
   const section = here?.section ?? null;
   const claimed = useClaimed();
   const tabs = !claimed && section && section.tabs.length > 1 ? section.tabs : [];
-  useEffect(() => {
-    const header = ref.current?.closest('header');
-    if (!header || typeof ResizeObserver === 'undefined') return;
-    const set = () => document.documentElement.style.setProperty('--app-header-h', `${header.offsetHeight}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(header);
-    return () => ro.disconnect();
-  }, []);
   // Phones: both rows scroll sideways, so bring the current pill and tab into view on every navigation.
   useEffect(() => {
     const header = ref.current?.closest('header');
