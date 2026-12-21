@@ -10,7 +10,7 @@ import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
-import { fileOwnedElsewhere, tenantPathOwner } from './read-owner.ts';
+import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, sameSourceFile, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -53,8 +53,6 @@ function detectGhqRoot(repoRoot: string): string {
   }
   return ghqRoot;
 }
-
-/** Extract ghq-style project prefix from a source_file path */
 
 function projectMatchesTenant(project: string, tenantId: string): boolean {
   const normalizedProject = project.trim().toLowerCase();
@@ -175,7 +173,9 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
         .get(id) as { source_file: string; project: string | null } | null;
 
     if (!row) return notFound(id);
-    sourceFile = sourceFile || row.source_file;
+    // The id's own row decides the file; file= may only repeat it (#3383).
+    if (file && !sameSourceFile(file, row.source_file, ctx.repoRoot)) return notFound(file);
+    sourceFile = row.source_file;
     project = row.project;
   }
 
@@ -193,6 +193,9 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
 
   // File found on disk
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot)) {
+    const vault = getVaultPsiRootFn?.();
+    const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
+    if (!id && resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');
     await noteRead(ctx, id, sourceFile, project);
     return {

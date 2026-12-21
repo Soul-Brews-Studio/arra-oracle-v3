@@ -14,9 +14,19 @@ import { getVaultPsiRoot } from '@/vault/handler.ts';
 import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
 import { projectAllowedForTenant } from './tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
+import { resolvedFileOwnedElsewhere } from '@/tools/read-owner.ts';
 import { route } from '../route.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
+
+/** #3383: a file only another space (or a private space) indexed is not found, whatever its spelling. */
+function ownedElsewhere(input: string, file: string, roots: string[]): boolean {
+  let real = file;
+  try { real = fs.realpathSync(file); } catch { /* not on disk */ }
+  return resolvedFileOwnedElsewhere(sqlite, input, real, roots, readTenantId());
+}
 
 export default route('GET /api/file', (app, routePath) => app.get(routePath,
   ({ query, set }) => {
@@ -82,7 +92,12 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
         return { error: 'Invalid path: outside allowed bounds' };
       }
 
+      const vaultRoot = getVaultPsiRoot();
+      const roots = [root, GHQ_ROOT, 'path' in vaultRoot ? vaultRoot.path : ''];
+      const notFound = () => new Response('File not found', { status: 404 });
+
       if (fs.existsSync(fullPath)) {
+        if (ownedElsewhere(filePath, fullPath, roots)) return notFound();
         return new Response(fs.readFileSync(fullPath, 'utf-8'));
       }
 
@@ -96,11 +111,12 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
           pathWithinRoot(realRepoRoot, realRepoFullPath) &&
           fs.existsSync(repoFullPath)
         ) {
+          if (ownedElsewhere(filePath, repoFullPath, roots)) return notFound();
           return new Response(fs.readFileSync(repoFullPath, 'utf-8'));
         }
       }
 
-      const vault = getVaultPsiRoot();
+      const vault = vaultRoot;
       if ('path' in vault) {
         const vaultFullPath = path.join(vault.path, filePath);
         const realVaultPath = path.resolve(vaultFullPath);
@@ -109,6 +125,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
           pathWithinRoot(realVaultRoot, realVaultPath) &&
           fs.existsSync(vaultFullPath)
         ) {
+          if (ownedElsewhere(filePath, vaultFullPath, roots)) return notFound();
           return new Response(fs.readFileSync(vaultFullPath, 'utf-8'));
         }
       }
