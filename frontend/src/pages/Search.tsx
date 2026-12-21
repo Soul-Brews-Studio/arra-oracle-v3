@@ -129,13 +129,14 @@ export function Search() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search for patterns, principles, learnings..."
-          className={`${UI.input} flex-1 min-w-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
+          className={`${UI.input} input-lg h-14 flex-1 min-w-0 text-lg [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
+          data-search-input
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
         <button
           type="submit"
-          className={UI.btnPrimary}
+          className={`${UI.btnPrimary} btn-lg h-14 px-8 text-base`}
         >
           Search
         </button>
