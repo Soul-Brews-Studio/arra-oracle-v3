@@ -47,3 +47,12 @@ export function groupLanding(node: SidebarNode, activeRow: string | null): strin
   if (containsRow(node, activeRow)) return null;
   return nodePaths([node])[0] ?? null;
 }
+
+/**
+ * The one page of a group that holds exactly one page (Oracle mode's Feed, Search, Connect, Settings): the sidebar draws the
+ * group as that single row, so "Feed > Feed" is one "Feed" (2026-12-21). null for a real group (two or more rows, or a nested one).
+ */
+export function onlyPage(node: SidebarNode): SidebarNode | null {
+  const [only, ...rest] = node.children ?? [];
+  return only && rest.length === 0 && only.path && !only.children?.length ? only : null;
+}

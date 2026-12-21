@@ -11,10 +11,11 @@ setSections(MENU);
 beforeEach(() => { storage.clear(); resetChromeLayout(); });
 afterAll(() => { setSections(DEFAULT_SECTIONS); storage.clear(); resetChromeLayout(); });
 
-test('sidebar chrome: no section tab links, the spacing row stays', () => {
+test('sidebar chrome: no section tab links and no empty row in their place', () => {
   setChromeLayout('sidebar');
   const out = render(createElement(PageHeader, { title: 'Summary' }));
   expect(out).not.toContain('role="tab"');
   expect(out).not.toContain('href="/activity"');
-  expect(out).toContain('data-page-tabs');
+  expect(out).not.toContain('data-page-tabs');
+  expect(out).toMatch(/<header class="mb-8 /);
 });

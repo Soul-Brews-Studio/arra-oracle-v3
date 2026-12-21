@@ -1,8 +1,8 @@
 import { useReducer, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chevron, SectionIcon } from './icons';
-import { containsRow, groupLanding, nodePaths, type SidebarNode } from './nodes';
-import { SidebarItem } from './SidebarItem';
+import { containsRow, groupLanding, nodePaths, onlyPage, type SidebarNode } from './nodes';
+import { SidebarItem, SidebarSingle } from './SidebarItem';
 import { sidebarReducer } from './sidebar-store';
 
 interface ListProps {
@@ -53,7 +53,10 @@ interface GroupProps {
 
 const RAIL = '(min-width: 1024px)';
 
-/** A group head (button) and its submenu, which slides open and lands on the group's first page; a second click closes it. */
+/**
+ * A group head (button) and its submenu, which slides open and lands on the group's first page; a second click closes it.
+ * A group of one page is that page's row instead (SidebarSingle).
+ */
 export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, sectionKey, onNavigate, expandAll }: GroupProps) {
   const go = useNavigate();
   const here = containsRow(node, activeRow);
@@ -66,8 +69,10 @@ export function SidebarGroup({ node, activeRow, depth, open, onToggle, railGo, s
     onToggle();
     if (land) go(land);
   };
+  const only = onlyPage(node);
+  if (only) return <SidebarSingle group={node} page={only} active={only.key === activeRow} depth={depth} sectionKey={sectionKey} onNavigate={onNavigate} />;
   return (
-    <li className="sb-group" data-open={open || undefined} data-here={here || undefined}>
+    <li className="sb-group" data-open={open || undefined} data-here={here || undefined} data-sb-node={node.key}>
       <button
         type="button"
         className="sb-head tooltip tooltip-right"
