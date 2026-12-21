@@ -69,7 +69,7 @@ async function singleVectorSearch(
       limit,
       (k) => store.query(query, k, whereFilter),
       check ? (ids) => allowedDocIds(ctx.sqlite, ids, tenantId, filters) : null,
-      needsPostFilter(filters),
+      !!check, // a tenant drops hits too: ask wider when too few of the nearest are its own
     );
     console.error(`[VectorSearch] Results: ${results.ids?.length || 0} documents`);
     if (!results.ids || results.ids.length === 0) return [];
