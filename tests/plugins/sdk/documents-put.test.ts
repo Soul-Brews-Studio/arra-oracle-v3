@@ -40,10 +40,17 @@ describe('host.documents.put', () => {
 
   test('a second put updates the same rows and does not queue a job that is still pending', async () => {
     const put = host('library', ['documents.put']).documents!.put!;
-    const out = await put([{ id: 'tidewater#1', type: 'book', content: 'The lighthouse keeper counted ninety-two gulls.' }]);
+    const out = await put([{ id: 'tidewater#1', type: 'book', content: 'The lighthouse keeper counted ninety-two gulls.', project: 'github.com/o/books' }]);
     expect(out.ids).toEqual(['plugin_library_tidewater#1']);
     expect(out.jobs).toBe(0);
     expect(count("SELECT COUNT(*) AS n FROM oracle_fts WHERE oracle_fts MATCH 'ninety-two'")).toBe(1);
+  });
+
+  test('a put that would move a stored row to another project is refused and reported, the row kept', async () => {
+    const out = await host('library', ['documents.put']).documents!.put!([{ id: 'tidewater#1', type: 'book', content: 'moved', project: 'github.com/x/elsewhere' }]);
+    expect(out.ids).toEqual([]);
+    expect(out.refused).toEqual(['plugin_library_tidewater#1']);
+    expect(row('plugin_library_tidewater#1')?.project).toBe('github.com/o/books');
   });
 
   test('another plugin cannot reach these ids: the same id is its own row', async () => {
