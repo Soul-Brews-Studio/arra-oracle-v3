@@ -23,10 +23,10 @@ export const PLUGIN_DB_NOT_MIGRATED = 'plugin db not migrated';
 /** What a plugin that needs the local database answers in the stdio process while it proxies through ORACLE_API. */
 export const PLUGIN_DB_PROXY_MODE = 'plugin needs the local database, which this MCP process never opens while it proxies through ORACLE_API: call the server over HTTP, or run the MCP without ORACLE_API';
 
-/** Core tables a plugin may adopt in place: the features that move out of core (forum, fleet-log, oracle-dig, schedule, traces, export, memory tiers). */
+/** Core tables a plugin may adopt in place: the features that move out of core (forum, fleet-log, oracle-dig, schedule, export, memory tiers). trace_log is NOT adoptable (#3374): host.traces owns plugin writes to it (created_by is set only there). */
 export const ADOPTABLE_TABLES: ReadonlySet<string> = new Set([
   'forum_threads', 'forum_messages', 'fleet_messages', 'fleet_ingest_cursor',
-  'oracle_findings', 'oracle_finding_evidence', 'schedule', 'trace_log', 'export_jobs', 'oracle_memories',
+  'oracle_findings', 'oracle_finding_evidence', 'schedule', 'export_jobs', 'oracle_memories',
 ]);
 
 const blocked = new WeakMap<object, string>();

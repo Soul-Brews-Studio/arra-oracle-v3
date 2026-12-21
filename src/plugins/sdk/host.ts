@@ -2,7 +2,7 @@
  * `createHost(plugin, ...)`: the `ctx.host` one plugin gets for one handler call (#3133).
  *
  * Built from the plugin's `host` block: `sdk`, `plugin`, `config` and `log` are always there; `db`, `tenant`,
- * `documents`, `vector`, `entities`, `audit`, `llm`, `indexing`, `health`, `i18n`, `events`, `settings`, `menu` and `plugins` only when
+ * `documents`, `traces`, `vector`, `entities`, `audit`, `llm`, `indexing`, `health`, `i18n`, `events`, `settings`, `menu` and `plugins` only when
  * named in `host.needs`. That is documentation, review and versioning, not isolation: a plugin runs in the server process
  * with full rights and can import core itself.
  */
@@ -15,6 +15,7 @@ import { createHostHealth } from './health.ts';
 import { createHostI18n } from './i18n.ts';
 import { createHostIndexing } from './indexing.ts';
 import { createHostLlm } from './llm.ts';
+import { createHostTraces } from './traces.ts';
 import { createHostVector } from './vector.ts';
 import { createHostAuth, createHostConfig, createHostLog, createHostMenu, createHostPlugin, createHostSettings, createHostTenant, type LogSink } from './members.ts';
 import { SDK_FEATURES, SDK_VERSION } from './version.ts';
@@ -59,6 +60,10 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
   const doc = (call: string) => all || wants(`documents.${call}`);
   const allowed = { search: doc('search'), get: doc('get'), list: doc('list'), learn: doc('learn'), supersede: doc('supersede'), index: doc('index'), bumpUsage: doc('bumpUsage'), retrieve: doc('retrieve'), put: doc('put') };
   if (Object.values(allowed).some(Boolean)) host.documents = createHostDocuments(allowed, plugin.name);
+  const allT = wants('traces');
+  const tr = (c: string) => allT || wants(`traces.${c}`);
+  const tAllowed = { put: tr('put'), list: tr('list'), adopt: wants('traces.adopt') }; // adopt by name only, never via `traces`
+  if (tAllowed.put || tAllowed.list || tAllowed.adopt) host.traces = createHostTraces(tAllowed, plugin.name);
   if (wants('plugins')) {
     const depends = new Set(plugin.depends ?? []);
     host.plugins = {

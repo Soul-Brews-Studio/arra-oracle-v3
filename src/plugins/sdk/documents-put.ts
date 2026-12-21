@@ -9,19 +9,17 @@
  *   belongs to another file).
  * - Written under the active tenant, chunked and full-text indexed like the indexer's rows (storeDocuments), and queued for
  *   one vector job per document and model, the rule `documents.index` follows (a chunk with a pending job is not queued again).
- * - Up to MAX_PUT documents a call; a bad one fails the whole call before anything is written.
+ * - Up to MAX_PUT documents a call; a bad one fails the whole call before anything is written. An all-spaces request is refused.
+ * - SDK 0.3.0: `supersedes` marks an older document of the plugin's own as superseded (documents-supersede.ts); `{ vectors: false }` queues no vector job.
  */
 import type { OracleDocument } from '@/types.ts';
+import type { HostPutDoc, HostPutResult } from './types.ts';
+import { alreadySuperseded, applySupersedes, checkSupersedeFields, preflightSupersedes } from './documents-supersede.ts';
 
 export const MAX_PUT = 500;
 export const MAX_PUT_CHARS = 200_000;
 const TYPE_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:#-]{0,159}$/;
-
-/** One document a plugin stores. `id` is the plugin's own; `title` becomes the first line (`# title`). */
-export interface HostPutDoc { id: string; type: string; content: string; title?: string; project?: string | null; concepts?: string[]; createdAt?: number }
-/** `ids`: the stored rows (one per chunk); `refused`: ids the takeover guard kept; `jobs`: vector jobs queued. */
-export interface HostPutResult { ids: string[]; refused: string[]; jobs: number; errors: string[] }
 
 const safeName = (plugin: string) => plugin.replace(/[^A-Za-z0-9-]+/g, '-');
 export const pluginDocId = (plugin: string, id: string) => `plugin_${safeName(plugin)}_${id}`;
@@ -46,11 +44,20 @@ function check(docs: unknown): asserts docs is HostPutDoc[] {
     if (doc.concepts !== undefined && (!Array.isArray(doc.concepts) || doc.concepts.some((c) => typeof c !== 'string'))) throw new Error(`${at}: concepts must be a list of text`);
     if (doc.createdAt !== undefined && !Number.isFinite(doc.createdAt)) throw new Error(`${at}: createdAt must be a number (ms)`);
   });
+  checkSupersedeFields(docs, (i) => `host.documents.put: document ${i}`);
 }
 
-export async function putPluginDocuments(plugin: string, docs: unknown): Promise<HostPutResult> {
+/** The takeover guard kept a row of this document (the id itself or one of its chunks): it must not supersede anything. */
+const wasRefused = (refused: Set<string>, plugin: string, id: string) => {
+  const base = pluginDocId(plugin, id);
+  return [...refused].some((r) => r === base || r.startsWith(`${base}__chunk_`));
+};
+
+export async function putPluginDocuments(plugin: string, docs: unknown, opts?: { vectors?: boolean }): Promise<HostPutResult> {
+  if ((await import('@/middleware/tenant.ts')).allSpacesActive()) throw new Error('host.documents.put is refused under an all-spaces request: name one space');
   check(docs);
   const now = Date.now();
+  const wanted = docs;
   const rows: OracleDocument[] = docs.map((d) => ({
     id: pluginDocId(plugin, d.id),
     type: d.type as OracleDocument['type'],
@@ -65,15 +72,21 @@ export async function putPluginDocuments(plugin: string, docs: unknown): Promise
     import('@/db/index.ts'), import('@/indexer/storage.ts'), import('@/indexer/jobs.ts'), import('@/middleware/tenant.ts'), import('./documents-index.ts'),
   ]);
   const tenant = tenantIdForWrite();
-  const refused = await storeDocuments(sqlite, db, null, null, rows, { createdBy: `plugin:${plugin}`, tenantId: tenant });
-  const files = rows.map((r) => r.source_file);
+  preflightSupersedes(sqlite, plugin, wanted, tenant);
+  const frozen = alreadySuperseded(sqlite, plugin, wanted, tenant);
+  const kept = rows.filter((r) => !frozen.has(wanted[rows.indexOf(r)].id));
+  const refused = await storeDocuments(sqlite, db, null, null, kept, { createdBy: `plugin:${plugin}`, tenantId: tenant });
+  for (const id of frozen) refused.add(pluginDocId(plugin, id));
+  const files = kept.map((r) => r.source_file);
   const ids: string[] = [];
   const byFile = sqlite.query<{ id: string }, [string, string]>('SELECT id FROM oracle_documents WHERE source_file = ? AND tenant_id = ? ORDER BY id');
   for (const file of files) for (const row of byFile.all(file, tenant)) if (!refused.has(row.id)) ids.push(row.id);
   const errors: string[] = [];
+  const superseded = applySupersedes(sqlite, plugin, wanted.filter((d) => !frozen.has(d.id) && !wasRefused(refused, plugin, d.id)), tenant, errors);
+  if (opts?.vectors === false) return { ids, refused: [...refused], superseded, jobs: 0, errors };
   let models: Record<string, { collection: string }>;
   try { models = await hostIndexModels(); } catch (error) {
-    return { ids, refused: [...refused], jobs: 0, errors: [`failed to resolve vector models: ${error instanceof Error ? error.message : String(error)}`] };
+    return { ids, refused: [...refused], superseded, jobs: 0, errors: [...errors, `failed to resolve vector models: ${error instanceof Error ? error.message : String(error)}`] };
   }
   const active = sqlite.query<{ count: number }, [string]>(`SELECT COUNT(*) AS count FROM indexing_jobs WHERE doc_id = ? AND status IN ('pending', 'claimed')`);
   let queued = 0;
@@ -83,5 +96,5 @@ export async function putPluginDocuments(plugin: string, docs: unknown): Promise
       queued += jobs.enqueueIndexJob(sqlite, { docId: id, models }).length;
     } catch (error) { errors.push(`failed to enqueue vector jobs for ${id}: ${error instanceof Error ? error.message : String(error)}`); }
   }
-  return { ids, refused: [...refused], jobs: queued, errors };
+  return { ids, refused: [...refused], superseded, jobs: queued, errors };
 }

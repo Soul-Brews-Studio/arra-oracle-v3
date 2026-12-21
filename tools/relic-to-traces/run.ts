@@ -3,7 +3,7 @@
  * relic5 -> arra traces, for OUR sessions only (Soul-Brews-Studio/arra-oracle-v3 checkouts, worktrees, agents).
  *
  *   bun tools/relic-to-traces/run.ts            # dry run: counts + sample traces, writes nothing
- *   bun tools/relic-to-traces/run.ts --apply    # write; a session already traced (same sessionId) is skipped
+ *   bun tools/relic-to-traces/run.ts --apply --legacy-write   # RETIRED (#3374): the relic plugin owns session traces (host.traces)
  *   bun tools/relic-to-traces/run.ts --lead     # also the m5 lead session (437c23d0) from transcript + git log
  *
  * Env: RELIC_URL (default http://127.0.0.1:8795), ARRA_URL (default http://127.0.0.1:47778),
@@ -19,6 +19,10 @@ import { REPO_MARK, editedFiles, isOurs, sessionToTrace, type SessionTrace } fro
 
 const args = new Set(process.argv.slice(2));
 const apply = args.has('--apply');
+if (apply && !args.has('--legacy-write')) {
+  console.error('retired by #3374: the relic plugin owns session traces (host.traces); a run now would re-create adopted sessions with first-ask text in default');
+  process.exit(1); // before any read of relic5 or write to arra
+}
 const relic = relicClient(process.env.RELIC_URL ?? 'http://127.0.0.1:8795');
 const arra = arraClient(process.env.ARRA_URL ?? 'http://127.0.0.1:47778', arraToken());
 
