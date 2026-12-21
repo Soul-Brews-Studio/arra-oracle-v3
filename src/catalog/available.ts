@@ -4,8 +4,8 @@
  *   { "version": 1, "plugins": [{ "name", "repo": "owner/repo", "provides": [...], "description", "minArra" }] }
  *
  * Where the URLs come from is index-sources.ts: `ORACLE_PLUGIN_INDEX` (one URL, or a comma/space separated list),
- * else `<oracle data dir>/plugin-indexes.json`, else the public default (a raw file in the
- * Soul-Brews-Studio/arra-plugins repo, which may not exist yet). Each source is fetched at most once an hour and kept
+ * else `<oracle data dir>/plugin-indexes.json`, else the public default (index.json in the
+ * Soul-Brews-Studio/arra-plugins repo). Each source is fetched at most once an hour and kept
  * on disk under the oracle data dir (index-fetch.ts, index-cache.ts, index-load.ts); when its fetch fails the last good
  * copy answers, and when there is none that source is empty with a warning. One source failing never hides another's
  * entries, and nothing here throws to a caller.
@@ -14,7 +14,9 @@
  * The index files can be managed over HTTP, MCP and the CLI (index-config.ts). Warnings carry `[name]` when there are several sources.
  *
  * Merge: sources in order; the first source to list a plugin name wins, and each row carries `index: <source name>`.
- * Installed and built-in plugins are hidden. The answer also says, per index, how many entries it listed (`indexes`)
+ * With ORACLE_PLUGIN_TOPIC_SEARCH=1, GitHub repos tagged `arra-plugin` / `arra-embedder` are merged after every static
+ * index (topic-search.ts); the indexes win a name clash, a topic row carries `index: "topic"`, and the answer gains a
+ * `topic` summary. Installed and built-in plugins are hidden. The answer also says, per index, how many entries it listed (`indexes`)
  * and how many distinct plugins were listed in all (`listed`), so "all installed" differs from "empty" and "down".
  *
  * An index entry is a pointer, never a manifest: only name, repo, provides, description and minArra are read, each
