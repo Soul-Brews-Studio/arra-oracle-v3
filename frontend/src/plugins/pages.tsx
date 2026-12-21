@@ -4,6 +4,7 @@ import { Pulse } from '../pages/Pulse';
 import { Feed } from '../pages/feed/Feed';
 import { Traces } from '../pages/Traces';
 import { MemoryTiers } from '../pages/memory-tiers/MemoryTiers';
+import { Vaults } from '../pages/vaults/Vaults';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';
 import { ContentTypes } from '../pages/content-types/ContentTypes';
 import { ContentTypeEditor } from '../pages/content-types/ContentTypeEditor';
@@ -24,6 +25,7 @@ export const PLUGIN_PAGES: Array<{ plugin: string; path: string; element: ReactN
   { plugin: 'traces', path: 'traces', element: <Traces /> },
   { plugin: 'traces', path: 'traces/:id', element: <Traces /> },
   { plugin: 'knowledge-feed', path: 'feed', element: <Feed /> },
+  { plugin: 'vault-scanner', path: 'vaults', element: <Vaults /> },
   { plugin: 'admin', path: 'settings/content-types', element: <ContentTypes /> },
   { plugin: 'admin', path: 'settings/content-types/:key', element: <ContentTypeEditor /> },
 ];

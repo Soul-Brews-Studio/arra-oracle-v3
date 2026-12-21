@@ -54,6 +54,11 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'knowledge-feed', what: 'Knowledge Feed page: newest notes first', tier: 'standard', depends: ['knowledge'], legacy: 'knowledge',
     pages: [{ path: '/feed', react: 'Feed' }],
     menu: [{ section: 'memory', label: 'Feed', path: '/feed', order: 65 }] },
+  // The vault scanner (#3353, phase 4): every ψ vault on this machine, what each wrote itself against what the index took from
+  // clones, and an Ingest of the picked ones. The server half is GET/POST /api/indexer/vaults*; it stays in core, only the page switches.
+  { name: 'vault-scanner', what: 'ψ Vaults: review every vault, then ingest its own notes into a space', tier: 'standard', depends: ['knowledge'],
+    pages: [{ path: '/vaults', react: 'Vaults' }],
+    menu: [{ section: 'memory', label: 'ψ Vaults', path: '/vaults', order: 80 }] },
   // Only the Studio half is built in. The tools, the route and the tables are the plugin Soul-Brews-Studio/arra-oracle-dig (same name, so
   // saved settings carry over); without it the page below says so. The page moves there once it is a bundle (#3134).
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
