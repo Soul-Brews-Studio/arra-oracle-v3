@@ -39,6 +39,7 @@ export const SearchQuery = t.Object({
 
 export const ListQuery = t.Object({
   type: t.Optional(t.String()),
+  exclude_type: t.Optional(t.String()),
   space: t.Optional(t.String()),
   limit: t.Optional(t.String()),
   offset: t.Optional(t.String()),

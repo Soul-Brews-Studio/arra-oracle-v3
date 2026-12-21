@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadFeedPage, type FeedFilter } from '../../api/feed';
+import { FEED_TYPES, loadFeedPage, loadFeedTabs, type FeedFilter, type FeedTab } from '../../api/feed';
 import type { Document } from '../../api/oracle';
 import { FeedView } from './FeedView';
 import { appendPage, nextRequest, type FeedState } from './feed-model';
@@ -9,6 +9,7 @@ export function Feed() {
   const [state, setState] = useState<FeedState>({ type: 'all', items: [], total: 0 });
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadingMore, setLoadingMore] = useState(false);
+  const [tabs, setTabs] = useState<readonly FeedTab[]>(FEED_TYPES);
   const latest = useRef(0);   // an answer for an earlier filter must not replace a later one
 
   async function run(request: { type: FeedFilter; offset: number }) {
@@ -28,8 +29,8 @@ export function Feed() {
     }
   }
 
-  useEffect(() => { void run({ type: 'all', offset: 0 }); }, []);
+  useEffect(() => { void run({ type: 'all', offset: 0 }); void loadFeedTabs().then(setTabs); }, []);
 
   const act = (action: Parameters<typeof nextRequest>[1]) => { const request = nextRequest(state, action); if (request) void run(request); };
-  return <FeedView {...state} status={status} loadingMore={loadingMore} onPick={(type) => act({ kind: 'pick', type })} onMore={() => act({ kind: 'more' })} />;
+  return <FeedView {...state} tabs={tabs} status={status} loadingMore={loadingMore} onPick={(type) => act({ kind: 'pick', type })} onMore={() => act({ kind: 'more' })} />;
 }

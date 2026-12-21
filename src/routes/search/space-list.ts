@@ -8,6 +8,7 @@
  * and the count run over the space alone (the same rule as sourceOf: an origin starting "hub:" is that hub, anything
  * else is self).
  */
+import { excludeClause } from './list-types.ts';
 import { sqlite } from '@/db/index.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
@@ -26,11 +27,13 @@ export function spaceClause(space: Space): { sql: string; params: string[] } {
   return { sql: 'd.origin = ?', params: [space] };
 }
 
-export function handleSpaceList(space: Space, type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number): SearchResponse {
+export function handleSpaceList(space: Space, type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number, exclude: string[] = []): SearchResponse {
   const tenantId = readTenantId();
   const where: string[] = [];
   const params: Array<string | number> = [];
   if (type !== 'all') { where.push('d.type = ?'); params.push(type); }
+  const out = excludeClause(exclude);
+  if (out.sql) { where.push(out.sql); params.push(...out.params); }
   if (tenantId) { where.push('d.tenant_id = ?'); params.push(tenantId); }
   const inSpace = spaceClause(space);
   where.push(inSpace.sql);

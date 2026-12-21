@@ -54,3 +54,17 @@ test('picking an organisation, then Everything again, then this machine', async 
   expect(space.getTenant()).toBe('');
   expect(await ask('/api/list')).toBeNull();
 });
+
+test('Everything also opens a card: GET /api/doc/<id> asks every space; an explicit tenant header is kept', async () => {
+  spaces.pickSpace('all', { id: 'self', label: 'x', docs: 1, role: null });
+  expect(space.getTenant()).toBe(space.ALL_SPACES);
+  expect(await ask(`/api/v1/doc/${encodeURIComponent('plugin_library_demo#12')}`)).toBe('*');
+  expect(await ask('/api/doc/a/b')).toBeNull();
+  sent.length = 0;
+  await (g.window as { fetch: typeof fetch }).fetch('/api/list', { headers: { 'X-Oracle-Tenant': 'cedar' } });
+  expect(sent[0]!.tenant).toBe('cedar');
+  space.setTenant('blue-river');
+  sent.length = 0;
+  await (g.window as { fetch: typeof fetch }).fetch('/api/stats', { headers: { 'X-Oracle-Tenant': 'cedar' } });
+  expect(sent[0]!.tenant).toBe('cedar');
+});

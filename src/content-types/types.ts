@@ -21,6 +21,10 @@ export interface FieldDef {
   auto?: boolean;
 }
 
+/** How a type shows in Studio's Feed (owner file `feed`): its own tab, and whether the All tab lists it. */
+export interface FeedDef { tab?: boolean; all?: boolean; order?: number; label?: { en: string; th: string } }
+export interface ResolvedFeed { tab: boolean; all: boolean; order: number; label: { en: string; th: string } }
+
 export type TypeOwner = 'core' | `plugin:${string}`;
 
 export interface TypeDef {
@@ -34,6 +38,8 @@ export interface TypeDef {
   /** false = switched off (reversible): its folders no longer auto-fill and learn refuses it. Default true; `memory` is always on. */
   enabled?: boolean;
   fields: Record<string, FieldDef>;
+  /** Feed placement; unset = no tab, listed in All (the three built-in notes types have a tab). */
+  feed?: FeedDef;
 }
 
 export interface ResolvedField extends FieldDef {
@@ -55,6 +61,7 @@ export interface ResolvedType {
   origin: 'builtin' | 'override' | 'owner';
   /** Absolute path of the owner JSON file that defines or overrides the type, null for an unmodified built-in. */
   source: string | null;
+  feed: ResolvedFeed;
   fields: ResolvedField[];
 }
 

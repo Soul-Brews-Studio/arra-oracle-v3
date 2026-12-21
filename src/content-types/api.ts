@@ -17,7 +17,7 @@ export function nodeCounts(sqlite: Database): Record<string, number> {
 /** The shape of one type in every response: the resolved type, its fields (inherited ones marked) and its note count. */
 export const typeView = (type: ResolvedType, counts: Record<string, number>) => ({
   key: type.key, label: type.label, extends: type.extends, default_tier: type.default_tier, from: type.from,
-  owner: type.owner, enabled: type.enabled, origin: type.origin, source: type.source,
+  owner: type.owner, feed: type.feed, enabled: type.enabled, origin: type.origin, source: type.source,
   node_count: counts[type.key] ?? 0,
   fields: type.fields.map(({ name, kind, to, vocabulary, required, many, index, auto, declared_in, inherited }) => ({
     name, kind, to: to ?? null, vocabulary: vocabulary ?? null, required: !!required, many: !!many, index: index ?? [], auto: !!auto, declared_in, inherited,

@@ -24,6 +24,7 @@ import { normalizeFtsScore } from '@/tools/search/helpers.ts';
 import type { SearchResponse } from '@/server/types.ts';
 import type { Space } from '@/arra/space.ts';
 import { spaceClause } from './space-list.ts';
+import { excludeClause } from './list-types.ts';
 
 type Row = Record<string, any> & { id: string };
 export type AllSpacesSearchResponse = SearchResponse & { mode: 'fts'; requestedMode: string; vectorAvailable: false; warning?: string; allSpaces: true };
@@ -41,10 +42,12 @@ function validity(row: Row, asOfMs?: number) {
 }
 
 /** One page of every space's notes, newest first; `total` counts every (tenant, file) or every document. */
-export function handleAllSpacesList(type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number, space?: Space | null): SearchResponse & { allSpaces: true } {
+export function handleAllSpacesList(type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number, space?: Space | null, exclude: string[] = []): SearchResponse & { allSpaces: true } {
   const where: string[] = ['1=1'];
   const params: Array<string | number> = [];
   if (type !== 'all') { where.push('d.type = ?'); params.push(type); }
+  const out = excludeClause(exclude);
+  if (out.sql) { where.push(out.sql); params.push(...out.params); }
   if (space) { const inSpace = spaceClause(space); where.push(inSpace.sql); params.push(...inSpace.params); }
   const time = temporal(asOfMs);
   if (asOfMs) { where.push(BI_TEMPORAL_WHERE); params.push(...time.params); }

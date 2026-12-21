@@ -34,11 +34,11 @@ export function spaceParam(): string {
 const TENANT_KEY = 'arra-tenant';
 /**
  * "Everything" (#3299): the tenant is the all-spaces marker. It rides only on the reads the server answers across every
- * tenant (GET /api/search, /api/list); every other page reads this machine's own space, as it always did. The server
+ * tenant (GET /api/search, /api/list, /api/doc/<id>); every other page reads this machine's own space, as it always did. The server
  * refuses the marker anywhere else, and on writes.
  */
 export const ALL_SPACES = '*';
-const ALL_SPACES_READ = /\/api\/(v1\/)?(search|list)$/;
+const ALL_SPACES_READ = /\/api\/(v1\/)?((search|list)|doc\/[^/]+)$/;
 
 export function getTenant(): string {
   try { return localStorage.getItem(TENANT_KEY) || ''; } catch { return ''; }
@@ -60,6 +60,7 @@ export function installTenantFetch(): void {
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     if (tenant === ALL_SPACES && (method !== 'GET' || !ALL_SPACES_READ.test(new URL(url, 'http://x').pathname))) return original(input, init);
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (headers.has('X-Oracle-Tenant')) return original(input, init); // a page that names its own space keeps it
     headers.set('X-Oracle-Tenant', tenant);
     return original(input, { ...init, headers });
   };

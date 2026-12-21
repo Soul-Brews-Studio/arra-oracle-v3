@@ -2,17 +2,22 @@ import { sqlite } from '@/db/index.ts';
 import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 import { docParams } from './model.ts';
 import { tenantFilter } from './doc-model.ts';
+import { allSpacesActive } from '@/middleware/tenant.ts';
+import { allSpacesDenied } from '@/middleware/all-spaces.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/doc/:id', (app, path) => app.get(
   path,
-  ({ params, set }) => {
+  ({ params, set, request }) => {
+    // All spaces (Studio's Everything): a Feed card from any space opens; same credential gate as /api/list (#3299).
+    const denied = allSpacesActive() ? allSpacesDenied(request.headers) : null;
+    if (denied) { set.status = 403; return { success: false, error: denied }; }
     try {
       const filter = tenantFilter('d');
       const row = sqlite
         .prepare(
           `
-      SELECT d.id, d.type, d.source_file, d.concepts, d.project, f.content
+      SELECT d.id, d.tenant_id, d.type, d.source_file, d.concepts, d.project, f.content
       FROM oracle_documents d
       JOIN ${FTS_BY_ID} f ON d.id = f.id
       WHERE d.id = ? ${filter.clause}
@@ -27,6 +32,7 @@ export default route('GET /api/doc/:id', (app, path) => app.get(
 
       return {
         id: row.id,
+        ...(allSpacesActive() ? { tenant: row.tenant_id } : {}),
         type: row.type,
         content: row.content,
         source_file: row.source_file,

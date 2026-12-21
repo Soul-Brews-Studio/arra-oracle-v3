@@ -22,11 +22,11 @@ test('Learnings asks /api/list for type=learning at offset 0, even after pages o
   expect(url.searchParams.get('offset')).toBe('0');
 });
 
-test('All asks type=all; the current Space rides as ?space=', async () => {
+test('All asks type=feed (the types All shows); the current Space rides as ?space=', async () => {
   server = fakeServer([{ results: [], total: 0 }]);
   setSpace('work');
   await loadFeedPage('all', 0);
-  expect(server.asked[0].searchParams.get('type')).toBe('all');
+  expect(server.asked[0].searchParams.get('type')).toBe('feed');
   expect(server.asked[0].searchParams.get('space')).toBe('work');
 });
 
