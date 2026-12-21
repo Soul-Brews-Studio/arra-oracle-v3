@@ -185,7 +185,8 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   }
 
   const sourceProject = project ?? (sourceFile ? extractProject(sourceFile)?.project ?? null : null);
-  if (namedTenant && sourceProject && !projectMatchesTenant(sourceProject, namedTenant)) {
+  // A row found by id under this tenant is its own, whatever its project (a `library` book): the check is for reads by path.
+  if (namedTenant && !(id && tenantId) && sourceProject && !projectMatchesTenant(sourceProject, namedTenant)) {
     return notFound(id || sourceFile || 'file');
   }
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;
