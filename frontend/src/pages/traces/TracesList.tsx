@@ -1,42 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { loadTraceList, type TraceListQuery } from './api';
+import { INITIAL_LIST, applyTyped, debounce, listReducer, type ListFilter } from './listState';
 import { TracesListView } from './TracesListView';
-import type { TraceSummary } from './types';
+
+export const TYPING_PAUSE_MS = 300;
 
 /** Route /traces. Every filter change asks the server again from offset 0; Load more asks for the rows after the ones drawn. */
 export function TracesList() {
-  const [filter, setFilter] = useState({ status: 'all', project: '', query: '' });
+  const [filter, setFilter] = useState<ListFilter>({ status: 'all', project: '', query: '' });
   const [text, setText] = useState('');
-  const [rows, setRows] = useState<TraceSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [failure, setFailure] = useState<{ message: string; code: number }>({ message: '', code: 0 });
-  const [loadingMore, setLoadingMore] = useState(false);
   const [projectText, setProjectText] = useState('');
+  const [list, dispatch] = useReducer(listReducer, INITIAL_LIST);
   const latest = useRef(0);   // an answer for an earlier filter must not replace a later one
 
   async function run(q: TraceListQuery) {
     const mine = ++latest.current;
     const more = q.offset > 0;
-    if (more) setLoadingMore(true); else setStatus('loading');
+    dispatch({ type: 'start', more });
     const res = await loadTraceList(q);
     if (mine !== latest.current) return;
-    setLoadingMore(false);
-    if (!res.ok) { if (!more) { setRows([]); setTotal(0); setFailure({ message: res.message, code: res.status }); setStatus('error'); } return; }
-    setRows((old) => more ? [...old, ...res.data.traces.filter((n) => !old.some((o) => o.traceId === n.traceId))] : res.data.traces);
-    setTotal(res.data.total);
-    setStatus('ready');
+    dispatch(res.ok ? { type: 'page', more, page: res.data } : { type: 'fail', more, message: res.message, code: res.status });
   }
 
   useEffect(() => { void run({ ...filter, offset: 0 }); }, [filter]);
   // the text and project filters wait for a pause in typing
-  useEffect(() => {
-    const id = setTimeout(() => setFilter((f) => f.query === text && f.project === projectText.trim() ? f : { ...f, query: text, project: projectText.trim() }), 300);
-    return () => clearTimeout(id);
-  }, [text, projectText]);
+  const typed = useMemo(() => debounce((q: string, p: string) => setFilter((f) => applyTyped(f, q, p)), TYPING_PAUSE_MS), []);
+  useEffect(() => { typed(text, projectText); return typed.cancel; }, [text, projectText, typed]);
 
-  return <TracesListView traces={rows} total={total} status={status} error={failure.message} errorCode={failure.code} loadingMore={loadingMore}
+  return <TracesListView traces={list.rows} total={list.total} status={list.status} error={list.error} errorCode={list.errorCode}
+    loadingMore={list.loadingMore} moreError={list.moreError}
     statusFilter={filter.status} project={projectText} query={text}
     onStatus={(s) => setFilter((f) => ({ ...f, status: s }))} onProject={setProjectText} onQuery={setText}
-    onMore={() => void run({ ...filter, offset: rows.length })} />;
+    onMore={() => void run({ ...filter, offset: list.rows.length })} />;
 }

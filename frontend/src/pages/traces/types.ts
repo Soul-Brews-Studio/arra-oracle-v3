@@ -53,4 +53,8 @@ export interface TraceDetail {
   updatedAt?: number;
 }
 
+/** A parent or child of a trace: its id, and its query when it could be read ('' when not). */
+export interface TraceLink { traceId: string; query: string }
+export interface TraceFamily { parent: TraceLink | null; children: TraceLink[] }
+
 export type Loaded<T> = { ok: true; data: T } | { ok: false; status: number; message: string };

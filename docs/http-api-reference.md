@@ -164,6 +164,7 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | GET | `/api/traces/:id` | `id` path. | Trace detail. |
 | GET | `/api/traces/:id/chain` | `id` path. | Trace chain. |
 | GET | `/api/traces/:id/linked-chain` | `id` path. | Linked trace chain. |
+| GET | `/api/traces/:id/doc-ids` | `id` path. | `{ ids: { <found path>: <document id> } }`: the document each found path was indexed as. |
 | POST | `/api/traces/:id/link` | Link body. | Link result. |
 | DELETE | `/api/traces/:id/link` | Link selector. | Unlink result. |
 | POST | `/api/traces/:id/distill` | Distill body; optional `finding`/`metadata`. | Distillation result. |

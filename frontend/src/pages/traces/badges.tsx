@@ -23,4 +23,9 @@ export function ProjectChip({ project }: { project: string | null }) {
   return info.projectDisplay ? <span className={`${chip} font-mono`}>{info.projectDisplay}</span> : <span className={chip}>{t('traces.universal')}</span>;
 }
 
-export const Chip = ({ children, title }: { children: React.ReactNode; title?: string }) => <span className={chip} title={title}>{children}</span>;
+export const Chip = ({ children, title, kind }: { children: React.ReactNode; title?: string; kind?: string }) => <span className={chip} title={title} data-chip={kind}>{children}</span>;
+
+/** project / cross-project / human in the reader's language; a scope the page does not know is shown as stored. */
+export function scopeLabel(t: ReturnType<typeof useT>, scope: string): string {
+  return scope === 'project' ? t('traces.scope.project') : scope === 'cross-project' ? t('traces.scope.cross') : scope === 'human' ? t('traces.scope.human') : scope;
+}

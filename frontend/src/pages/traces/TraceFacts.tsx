@@ -1,6 +1,6 @@
 import { useT } from '@ui-oracle/shared-ui';
 import type { TraceDetail } from './types';
-import { Chip, ProjectChip, StatusBadge, TenantChip } from './badges';
+import { Chip, ProjectChip, StatusBadge, TenantChip, scopeLabel } from './badges';
 
 const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString() : '');
 const seconds = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
@@ -9,9 +9,9 @@ const seconds = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `$
 export function TraceFacts({ trace: x }: { trace: TraceDetail }) {
   const t = useT();
   const rows: Array<[string, React.ReactNode]> = [];
-  if (x.scope) rows.push([t('traces.fact.scope'), x.scope]);
+  if (x.scope) rows.push([t('traces.fact.scope'), scopeLabel(t, x.scope)]);
   if (x.sessionId) rows.push([t('traces.fact.session'), <code key="s" className="break-all text-xs">{x.sessionId}</code>]);
-  if (x.agentCount) rows.push([t('traces.fact.agents'), x.agentCount]);
+  if (x.agentCount != null) rows.push([t('traces.fact.agents'), x.agentCount]);
   if (x.durationMs != null) rows.push([t('traces.fact.duration'), seconds(x.durationMs)]);
   if (x.distilledAt) rows.push([t('traces.fact.distilledAt'), when(x.distilledAt)]);
   if (x.updatedAt) rows.push([t('traces.fact.updatedAt'), when(x.updatedAt)]);

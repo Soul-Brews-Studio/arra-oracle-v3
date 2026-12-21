@@ -1,37 +1,38 @@
 import { useEffect, useState } from 'react';
-import { distillTrace, loadLinkedChain, loadTrace } from './api';
+import { loadTrace } from './api';
+import { NO_EXTRAS, distillAndReload, loadExtras, type TraceExtras } from './detail';
 import { TraceDetailView } from './TraceDetailView';
 import type { TraceDetail } from './types';
 
-/** Route /traces/:id. Distilling posts the awakening, then reads the trace again so the status, text and learning link come from the server. */
+/** Route /traces/:id. The trace first; its chain, family and document ids after, from the trace's own space. */
 export function TraceDetailPage({ id }: { id: string }) {
   const [trace, setTrace] = useState<TraceDetail | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
+  const [distillError, setDistillError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [chain, setChain] = useState<{ chain: TraceDetail[]; position: number }>({ chain: [], position: 0 });
+  const [extras, setExtras] = useState<TraceExtras>(NO_EXTRAS);
 
   useEffect(() => {
     let live = true;
-    setStatus('loading'); setError('');
-    void loadTrace(id).then((r) => {
+    setStatus('loading'); setError(''); setExtras(NO_EXTRAS);
+    void loadTrace(id).then(async (r) => {
       if (!live) return;
-      if (r.ok) { setTrace(r.data); setStatus('ready'); } else { setError(r.message); setStatus('error'); }
+      if (!r.ok) { setError(r.message); setStatus('error'); return; }
+      setTrace(r.data); setStatus('ready');
+      const more = await loadExtras(r.data);
+      if (live) setExtras(more);
     });
-    void loadLinkedChain(id).then((r) => { if (live && r.ok) setChain(r.data); });
     return () => { live = false; };
   }, [id]);
 
   async function distill(awakening: string, promote: boolean) {
-    setBusy(true); setError('');
-    const r = await distillTrace(id, awakening, promote);
-    if (r.ok) {
-      const fresh = await loadTrace(id);
-      if (fresh.ok) setTrace(fresh.data);
-      else setTrace((old) => old && { ...old, status: 'distilled', awakening, distilledToId: r.data.learningId ?? old.distilledToId, distilledAt: Date.now() });
-    } else setError(r.message);
+    if (!trace) return;
+    setBusy(true); setDistillError('');
+    const r = await distillAndReload(trace, awakening, promote);
+    if (r.ok) setTrace(r.data); else setDistillError(r.message);
     setBusy(false);
   }
 
-  return <TraceDetailView trace={trace} status={status} error={error} busy={busy} chain={chain.chain} position={chain.position} onDistill={distill} />;
+  return <TraceDetailView trace={trace} status={status} error={status === 'error' ? error : distillError} busy={busy} extras={extras} onDistill={distill} />;
 }
