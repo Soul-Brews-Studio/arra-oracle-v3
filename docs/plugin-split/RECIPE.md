@@ -13,7 +13,8 @@ What exists and what does not yet (check before you rely on it):
 | plugin-owned tables | #3132 | wave 0, not merged when this was written |
 | `ctx.host` API, `timeoutMs`, sdk check | #3133 | wave 0 |
 | plugin pages outside `/map` | #3134 | wave 0 |
-| `src/catalog/moved.ts`, the 404 hint, `just golden` | #3135 follow-up | not built: do not cite them as existing |
+| `src/catalog/moved.ts` and the 404 hint (`src/middleware/not-found.ts`), pinned by `tests/build/moved-features.test.ts` | #3135 follow-up | built |
+| `just golden` | #3135 follow-up | not built: the justfile has no `golden` recipe, do not cite it as existing |
 
 ## 1. Shape of a plugin repo
 
@@ -92,10 +93,10 @@ lines in 1,016 `.ts` files at `afadb45b`) and the test files moved.
 
 - **Old URLs**: the plugin serves them (phase A). After removal, `/api/v1/...` rewrite and envelopes still apply.
 - **Old tool names**: the plugin declares them; list them in the plugin README so an agent can find them.
-- **Plugin not installed yet** (planned, not built): `src/catalog/moved.ts`, a table `{ plugin, repo, pathPrefixes,
-  tools }` under 80 lines; the 404 handler (`src/middleware/not-found.ts`) answers a moved path with `{ error, moved:
-  true, plugin, install }`, and `oracle_mcp_list_tools` and the Plugins page show the same hint. Add the entry in the
-  phase B PR once the table exists. A database that still holds rows of an adopted table says "N rows wait for the
+- **Plugin not installed yet** (built): `src/catalog/moved.ts` is the table, one line per moved plugin (`repo`,
+  `paths`, `tools`); the 404 handler (`src/middleware/not-found.ts`) answers a moved path that no core or plugin route
+  serves with the hint, and `tests/build/moved-features.test.ts` fails when a listed path is still served by core. Add
+  the plugin's line in the phase B PR. A database that still holds rows of an adopted table says "N rows wait for the
   plugin"; nothing is dropped (#3132).
 - **Catalog def**: delete the built-in def, or reduce it to a stub with `moved` and no pages or menu while the table
   does not exist. Same plugin name keeps on/off and settings.
@@ -202,3 +203,18 @@ on a hand-copied plugin.
 - R4 plugin tools are not served over Streamable HTTP (`src/mcp/http-policy.ts`): a tool that is `remoteable` in
   `mcp-rest-map.ts` loses remote access when it moves, unless #3133 decides otherwise. State it in the feature issue.
 - R5 the contract and golden tests need a core checkout: CI clones arra at `minArra` (network and time cost unmeasured).
+
+## 9. Vector routes (#3160): what stays in core
+
+Decided in #3160 (the vector route split decision sheet); nothing moves and nothing is deleted.
+- **All 45 routes in `src/routes/vector/` stay in core.** Indexing, choosing a collection and search are core.
+- **The vector sidecar loads plugin engines** (#3291, `src/vector/sidecar-engines.ts`): once at boot, no `init()`, only
+  the manifest's `enabled` is read, and a sidecar deployment gives an engine an explicit `endpoint`. The limits are
+  written at the top of that file; tests in `tests/unit/vector/sidecar-engines-*.test.ts`.
+- **Cost trio stays** (`GET /api/vector/cost-estimate`, `GET /api/vector/costs`, `POST /api/vector/costs/usage`):
+  core Studio screens call them (`VectorIndexCost.tsx`, `VectorFirstRun.tsx`) and they belong to "index and choose a
+  collection". A move would need a new plugin repo, a release and a degraded Index card, for no caller gain.
+- **Fanout, fanout cache (GET and DELETE) and entity search stay**: they are search routes, keeping them costs nothing,
+  and a move is blocked by host SDK methods that do not exist (fanout config, supersede status, entity collection read).
+- **Documents (`GET /api/vector/documents`) stays**: the move was optional and needs an SDK patch plus the plugin page
+  work of #3134.
