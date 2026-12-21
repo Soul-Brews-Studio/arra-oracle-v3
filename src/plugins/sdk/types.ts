@@ -8,7 +8,7 @@ export type HostJson = null | boolean | number | string | HostJson[] | { [key: s
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve|put`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve|put`, `traces` or `traces.put|list|adopt` (adopt only by name). */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set), `vector` (addDocuments, deleteDocuments). */
   write?: string[];
@@ -31,10 +31,7 @@ export interface HostDb {
 export interface HostTenant {
   /** the active tenant, `default` when there is none: the one to write under */
   id(): string;
-  /**
-   * the tenant the request named, or `undefined` when it named none. `undefined` is NOT "every tenant": a request with no
-   * tenant reads the default tenant (#3313). Narrow reads with where(); only an allowed all-spaces read has no clause.
-   */
+  /** the tenant the request named, or `undefined` when it named none: NOT "every tenant" (no tenant reads the default tenant, #3313); only an allowed all-spaces read has no clause */
   current(): string | undefined;
   /** `AND <alias>.tenant_id = ?` for the tenant a read covers (`default` when the request named none); nothing only for an allowed all-spaces read */
   where(alias?: string): { clause: string; params: string[] };
@@ -62,25 +59,25 @@ export interface HostAuth {
   revokePeer(peer: string): boolean;
 }
 
+/** SDK 0.2.9: a document of the plugin's own, stored as `plugin_<name>_<id>`; `title` becomes `# title`. SDK 0.3.0: `supersedes` = an older id of this plugin's in this space, marked superseded by this one (nothing deleted). */
+export interface HostPutDoc { id: string; type: string; content: string; title?: string; project?: string | null; concepts?: string[]; createdAt?: number; supersedes?: string; supersedeReason?: string }
+/** `ids`: stored rows (one per chunk); `refused`: ids the takeover guard kept or already superseded; `superseded`: older rows marked now; `jobs`: vector jobs queued (0 with `vectors: false`). */
+export interface HostPutResult { ids: string[]; refused: string[]; superseded: string[]; jobs: number; errors: string[] }
+
 /** Same inputs and the same JSON as oracle_search, oracle_read, oracle_list, oracle_learn, oracle_supersede; `index` is core's ψ/learn file indexer; `retrieve` is the evidence step of POST /api/ask. */
 export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
-  /**
-   * `id`, `sourceFile` and `createdBy` are optional: with none, a learning gets core's `learning_<date>_<slug>` id under
-   * ψ/memory/learnings and `created_by: 'oracle_learn'`; with them it gets the identity core's own write paths set (a session
-   * summary). `sourceFile` is relative to the repo root; an id or file already taken throws `File already exists: <name>`.
-   * The row is written under the active tenant (the one `host.tenant` reports; `default` when none).
-   */
+  /** `id`, `sourceFile`, `createdBy` optional (a session summary sets them; `sourceFile` is relative to the repo root; a taken id or file throws `File already exists`); written under the active tenant. */
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string; id?: string; sourceFile?: string; createdBy?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
   /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */
   retrieve?(input: HostRetrieveInput): Promise<HostRetrieveResult>;
   /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
   bumpUsage?(ids: string[]): Promise<number>;
-  /** SDK 0.2.9: store documents of the plugin's own, with a type of its own; ids become `plugin_<name>_<id>` (documents-put.ts). */
-  put?(docs: import('./documents-put.ts').HostPutDoc[]): Promise<import('./documents-put.ts').HostPutResult>;
+  /** SDK 0.2.9: store documents of the plugin's own, with a type of its own; ids become `plugin_<name>_<id>`. SDK 0.3.0: `supersedes`, `{ vectors: false }`. Refuses an all-spaces request. */
+  put?(docs: HostPutDoc[], opts?: { vectors?: boolean }): Promise<HostPutResult>;
   /** Store the documents of one ψ/learn Markdown file (under `repoRoot`, default core's) and queue their vector jobs; a file outside ψ/learn is refused. */
   index?(file: string, opts?: { repoRoot?: string }): Promise<HostIndexResult>;
 }
@@ -92,19 +89,11 @@ export interface HostVectorHits { ids: string[]; documents: string[]; metadatas:
 /** One embedding collection, connected. Writing needs `host.write: ["vector"]`. */
 export interface HostVectorStore {
   query(query: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
-  /**
-   * The nearest neighbours of a document already in this collection, found from its stored vector (no re-embedding): the adapter's
-   * own `queryById`, so the document itself is left out and an id that is not there throws. Read-only (no write grant), and on the
-   * same store `query` uses, so the same tenant. `where` keeps only hits whose metadata equals it, after the `limit` is applied.
-   */
+  /** The nearest neighbours of a document already in this collection, from its stored vector (no re-embedding); the document itself is left out, an unknown id throws. Read-only; `where` filters after `limit`. */
   queryById(id: string, limit?: number, opts?: { where?: Record<string, string | number> }): Promise<HostVectorHits>;
   addDocuments(documents: HostVectorDocument[]): Promise<void>;
   deleteDocuments(ids: string[]): Promise<void>;
-  /**
-   * SDK 0.2.8 (#3185): merge the small fragments a long run of small writes leaves (LanceDB `optimize()`), so write speed does not decay
-   * (4,935 fragments took a fill from 50 to 13 jobs/s). Needs `host.write: ["vector"]`. Call it between writes, not during one.
-   * `before`/`after` are fragment counts when the store reports them; a store with nothing to compact answers `{ ms: 0, skipped: true }`.
-   */
+  /** SDK 0.2.8 (#3185): merge small fragments (LanceDB `optimize()`); needs `host.write: ["vector"]`; call between writes. A store with nothing to compact answers `{ ms: 0, skipped: true }`. */
   compact(): Promise<{ before?: number; after?: number; ms: number; skipped?: boolean }>;
 }
 /** Core's configured embedder and vector store. `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
@@ -177,30 +166,31 @@ export interface HostEvents {
 /** What a plugin shows in `GET /api/health` under `plugins.<name>`: a small JSON object, `status` a word of the plugin's choosing (`ok`, `degraded`, `down`; core adds `unknown`). */
 export interface HostHealthStatus { status: string; error?: string; [detail: string]: unknown }
 export interface HostHealth {
-  /**
-   * Register the plugin's health status (SDK 0.2.5, #3159; one per plugin, a second call replaces it). `fn` must be fast, side-effect free
-   * and return a JSON object of at most 4 KiB (no `status` means `ok`). Core caches the answer for 5 s, waits for a first answer at most
-   * 250 ms and reports a throw, a timeout or a bad answer as `{ status: 'unknown', error }`: it never slows or fails `/api/health`,
-   * and never changes core's own `status`. Dropped when the plugin's runtime stops (reload, uninstall, shutdown): register in `init`.
-   * Returns the unregister function.
-   */
+  /** SDK 0.2.5 (#3159): register the plugin's status (one per plugin; `fn` fast, returns a JSON object of at most 4 KiB). Cached 5 s, first answer waits 250 ms; a throw or timeout is `{ status: 'unknown', error }`. Call in `init`; returns unregister. */
   contribute(fn: () => unknown | Promise<unknown>): () => void;
 }
 
 /** A value a catalog string can show: `{name}` takes it as it is, `{n:number}` and `{when:date}` format it through `Intl`. */
 export type HostI18nVars = Record<string, string | number | Date | null | undefined>;
 export interface HostI18n {
-  /**
-   * The plugin's own text in the user's language (SDK 0.2.6, #3161; needs `i18n`). `key` as written in the plugin's catalog file
-   * (plugin.json `i18n`), no `<plugin>.` prefix. Falls back to `en`, then to `key`: it never returns blank. `vars.count`, a number,
-   * picks the plural form (`key_one`, `key_other`, ...). `locale` overrides the user's language for this call.
-   */
+  /** SDK 0.2.6 (#3161; needs `i18n`): the plugin's catalog string (plugin.json `i18n`, no `<plugin>.` prefix) in the user's language, falling back to `en`, then `key`. `vars.count` picks the plural form. */
   t(key: string, vars?: HostI18nVars, locale?: string): string;
   /** The language the user chose in Studio Settings (`en` when none). */
   locale(): string;
   /** The languages the plugin ships a catalog for. */
   locales(): string[];
 }
+
+/** SDK 0.3.0: one external session as this plugin's trace (`created_by plugin:<name>`, `query_type session`) in the active space, keyed by sessionId. */
+export interface HostTracePut { sessionId: string; query: string; createdAt?: number; project?: string | null; scope?: 'project' | 'cross-project' | 'human'; durationMs?: number | null; agentCount?: number; foundFiles?: Array<{ path: string; type: 'learning' | 'retro' | 'resonance' | 'other'; matchReason?: string; confidence?: 'high' | 'medium' | 'low' }> }
+/** ids: sessionId -> traceId; refused: sessions owned by core, a person or another plugin in this space. */
+export interface HostTracePutResult { ids: Record<string, string>; created: string[]; updated: string[]; unchanged: string[]; refused: string[] }
+export interface HostTraceListQuery { sessionIds?: string[]; project?: string; mine?: boolean; limit?: number; offset?: number }
+export interface HostTraceRow { traceId: string; sessionId: string | null; query: string; project: string | null; createdBy: string | null; fileCount: number; agentCount: number; durationMs: number | null; status: string; createdAt: number; updatedAt: number }
+/** moved: sessionId -> traceId now in the active space; already: this plugin's there; missing: no unowned session trace in default written before `writtenBefore`; refused: linked, ambiguous or taken. */
+export interface HostTraceAdoptResult { moved: Record<string, string>; already: string[]; missing: string[]; refused: Array<{ sessionId: string; reason: string }> }
+/** Every call refuses an all-spaces request. `adopt` (need `traces.adopt`, never implied by `traces`) moves unowned default session traces into the active non-default space that has its own token. */
+export interface HostTraces { put?(traces: HostTracePut[]): Promise<HostTracePutResult>; list?(q?: HostTraceListQuery): Promise<{ traces: HostTraceRow[]; total: number; hasMore: boolean }>; adopt?(items: Array<{ sessionId: string; query: string }>, opts: { writtenBefore: number; project?: string }): Promise<HostTraceAdoptResult> }
 
 export interface HostSettings { get(key: string): HostJson | null; set(key: string, value: HostJson | null): void }
 export interface HostMenu { get(): Promise<unknown>; /** needs `host.write: ["menu"]` */ set(sections: unknown[]): Promise<unknown> }
@@ -215,6 +205,7 @@ export interface PluginHost {
   tenant?: HostTenant;
   auth?: HostAuth;
   documents?: HostDocuments;
+  traces?: HostTraces;
   vector?: HostVector;
   entities?: HostEntities;
   audit?: HostAudit;

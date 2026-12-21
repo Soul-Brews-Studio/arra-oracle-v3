@@ -63,7 +63,7 @@ loads normalized manifests at boot, then registers whichever surfaces are presen
   `"rawBody": true` (a route with a `POST`, `PUT`, `PATCH` or `DELETE` method) hands the handler the request's bytes untouched as
   `ctx.rawBody` (a `Uint8Array`) for any content type, with `ctx.body` undefined and `ctx.request` unread: core's JSON, text and form
   parsing is off for that route, the token guard and the body limit (`ARRA_MAX_BODY_KB`) still run first. See
-  `docs/design/plugin-sdk-server.md`.
+  `docs/design/plugin-sdk-server.md` (host.traces, documents.put supersede/vectors: SDK 0.3.0).
 - `proxy[]` become best-effort Elysia proxy routes using `targetEnv`.
 - `server` entries are autostarted unless `autostart: false`, get `PORT` /
   `ARRA_PLUGIN_PORT`, must pass `healthPath` (default `/health`), and are proxied
