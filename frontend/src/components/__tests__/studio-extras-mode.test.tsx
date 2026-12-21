@@ -1,5 +1,5 @@
-// The footer beside the machine chip (and the top bar's extras): Oracle mode keeps the Advanced switch and drops the counters and the
-// Settings link; Advanced has all of them. Both layouts draw StudioExtras, so the switch is in both.
+// The footer beside the machine chip (and the top bar's extras): no Oracle / Advanced switch here any more (it lives on the
+// Settings page, Nat 2026-12-21). Oracle mode drops the counters and the Settings link; Advanced has them.
 import { afterAll, expect, test } from 'bun:test';
 import { draw } from './mode-kit';
 import { setStudioMode } from '@ui-oracle/shared-ui';
@@ -10,18 +10,18 @@ afterAll(() => setStudioMode('advanced'));
 
 const extras = () => draw(<AuthProvider><StudioExtras theme={false} /></AuthProvider>);
 
-test('Oracle mode: the switch is there, the Settings link and the session counters are not', () => {
+test('Oracle mode: no switch, no Settings link, no session counters', () => {
   setStudioMode('oracle');
   const markup = extras();
-  expect(markup).toContain('data-studio-mode-toggle');
+  expect(markup).not.toContain('role="switch"');
   expect(markup).not.toContain('href="/settings"');
   expect(markup).not.toMatch(/>\d+s<\/span>/);
 });
 
-test('Advanced: the switch, the counters and the Settings link', () => {
+test('Advanced: the counters and the Settings link, still no switch', () => {
   setStudioMode('advanced');
   const markup = extras();
-  expect(markup).toContain('data-studio-mode-toggle');
+  expect(markup).not.toContain('role="switch"');
   expect(markup).toContain('href="/settings"');
   expect(markup).toMatch(/>\d+s<\/span>/);
 });

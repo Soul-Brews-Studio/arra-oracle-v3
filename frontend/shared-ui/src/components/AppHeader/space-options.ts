@@ -23,30 +23,3 @@ export const hueOf = (id: string) => HUES[[...id].reduce((h, c) => (h * 31 + c.c
 /** Up to two letters: "Acme Works" → AW, "blue-river" → BR, "cedar" → C. */
 export const initials = (label: string) =>
   label.split(/[\s._:-]+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]!.toUpperCase()).join('') || '?';
-
-/** Spaces drawn as avatars before the rest go behind "+N" (Everything is drawn too and not counted). */
-export const AVATAR_LIMIT = 7;
-
-/**
- * The avatar row: Everything, then up to AVATAR_LIMIT spaces; the rest are `hidden` behind "+N". The chosen space is
- * always drawn, so the ring never hides behind "+N": it takes the last seat when it would otherwise be hidden.
- */
-export function avatarRow(options: SpaceOption[], currentId: string, limit = AVATAR_LIMIT): { shown: SpaceOption[]; hidden: SpaceOption[] } {
-  const [all, ...spaces] = options;
-  if (!all) return { shown: [], hidden: [] };
-  if (spaces.length <= limit) return { shown: options, hidden: [] };
-  let seats = spaces.slice(0, limit);
-  const chosen = spaces.find((s) => s.id === currentId);
-  if (chosen && !seats.includes(chosen)) seats = [...seats.slice(0, limit - 1), chosen];
-  return { shown: [all, ...seats], hidden: spaces.filter((s) => !seats.includes(s)) };
-}
-
-/** Where an arrow key moves focus in a row of `n` avatars (wraps round, like a radio group); null for any other key. */
-export function moveFocus(index: number, key: string, n: number): number | null {
-  if (n <= 0) return null;
-  if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % n;
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return (index - 1 + n) % n;
-  if (key === 'Home') return 0;
-  if (key === 'End') return n - 1;
-  return null;
-}

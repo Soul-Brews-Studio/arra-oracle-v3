@@ -4,5 +4,4 @@ export { useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, C
 export type { ChromeLayout } from './use-chrome-layout';
 export { useStudioMode, getStudioMode, setStudioMode, resetStudioMode, STUDIO_MODE_KEY } from './use-studio-mode';
 export type { StudioMode } from './use-studio-mode';
-export { StudioModeToggle } from '../StudioMode/StudioModeToggle';
 export { AdvancedPageNote } from '../StudioMode/AdvancedPageNote';

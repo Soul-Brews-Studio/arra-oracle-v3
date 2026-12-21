@@ -1,14 +1,13 @@
 import { labelOf, useT } from '../../i18n';
-import { SpaceAvatars } from './SpaceAvatars';
+import { SpaceDropdown } from './SpaceDropdown';
 import { buildSpaceOptions } from './space-options';
 import { pickSpace, useSpaces } from './use-spaces';
 
 /**
- * The Space picker (#3110), one component for the sidebar top and the header. Spaces are a row of avatars to pick from
- * directly (Nat 2026-12-21), with "+N" for the rest and the full list behind it. Shown whenever /api/arra/spaces answers
+ * The Space picker (#3110), one component for the sidebar top and the header: a chip naming the current space that opens
+ * the list of every space with its note count (the avatar row of 2026-12-21 was taken back the same day). Shown whenever /api/arra/spaces answers
  * (the owner's machine) or another oracle is hosted here. With one space it is a plain read-only chip, so every page
- * still says where its data comes from (Nat 2026-12-06: "แสดงตลอด"). `wrap`: the sidebar's row wraps; the header's
- * scrolls sideways inside itself.
+ * still says where its data comes from (Nat 2026-12-06: "แสดงตลอด"). `wrap`: the sidebar's list takes the sidebar width.
  */
 export function SpaceSwitcher({ wrap = false }: { wrap?: boolean }) {
   const t = useT();
@@ -26,5 +25,5 @@ export function SpaceSwitcher({ wrap = false }: { wrap?: boolean }) {
   const own = (spaces ?? []).map((s) => ({ ...s, label: labelOf('space.name', s.label, t) }));
   const options = buildSpaceOptions(own, oracles, t('space.all'));
   const current = options.find((o) => o.id === currentId) ?? options[0];
-  return <SpaceAvatars options={options} currentId={current.id} wrap={wrap} onPick={(id) => pickSpace(id, current)} />;
+  return <SpaceDropdown options={options} currentId={current.id} wrap={wrap} onPick={(id) => pickSpace(id, current)} />;
 }
