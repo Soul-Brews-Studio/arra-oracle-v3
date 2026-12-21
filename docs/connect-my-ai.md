@@ -1,0 +1,50 @@
+# Connect my AI
+
+Everyone in a company can join its knowledge and memory in one click: Studio > Connect mints **one MCP token per person** (never one token shared
+with every visitor), read-only by default, listed and revocable by an admin.
+
+## How a person joins
+
+1. Open Studio through `tailscale serve` (the server listens on `127.0.0.1`). Tailscale adds `Tailscale-User-Login` / `Tailscale-User-Name`.
+2. Studio > **Connect** shows who you are and the company space. **Connect my AI** mints `arra_m_...` (shown once, only its sha256 is kept).
+3. The page prints ready setups built on the server's own origin + `/mcp`: Claude Code, Codex, Cursor and Claude Desktop.
+
+Someone Tailscale cannot identify (a node shared in from another tailnet) opens an **invite link** (`/connect?invite=<code>`), types a name, and
+gets the same token. An invite is one use, valid 7 days by default (1 to 90).
+
+## Rules
+
+| Rule | Where |
+|---|---|
+| The Tailscale headers count only when the socket peer is loopback (the proxy), never with `ARRA_TRUST_TAILSCALE_IDENTITY=0`, never on a request that carries Cloudflare marks | `src/connect/identity.ts` |
+| One live token per login per company space: a second mint revokes the first and keeps the scope an admin granted | `src/connect/store.ts` |
+| The token is pinned to its space (`X-Oracle-Tenant`, default `default`): a header or a tenant argument cannot widen it | `src/mcp/member-policy.ts`, `src/mcp/server.ts` |
+| Scope `read` (default) reaches only tools whose registry entry says `readOnly: true`; a plugin tool that does not say so counts as a write | `src/mcp/member-policy.ts` |
+| Scope and revocation are read on every request, so an admin's change reaches a running session at once | `src/mcp/http-auth.ts` |
+| The master token (`ORACLE_MCP_HTTP_TOKEN` / `ARRA_API_TOKEN`) and paired-oracle tokens behave as before | `src/mcp/http-auth.ts` |
+
+## Admin
+
+An admin is the holder of the master token (Bearer) or a login in `ARRA_ADMIN_LOGINS` (comma list, case-insensitive).
+
+| Route | What |
+|---|---|
+| `GET /api/connect/me` | who I am, admin or not, the space, my tokens (ids and dates, never a secret) |
+| `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite) |
+| `GET /api/connect/members` | the space's tokens (admin) |
+| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own) |
+| `POST /api/connect/members/:id/scope` `{scope}` | `read` or `write` (admin) |
+| `POST /api/connect/invites` `{scope?, days?}` | a one-time link, `{code, url}` (admin) |
+
+`/api/connect/*` is open to the `ARRA_API_TOKEN` and `ARRA_API_KEY` gates on purpose: a person with no token yet must reach it, and each route checks who
+is asking. Every other `/api` path stays behind them. A member token passes the `ARRA_API_KEY` gate on `/mcp` only.
+
+## Environment
+
+| Variable | Meaning |
+|---|---|
+| `ARRA_ADMIN_LOGINS` | comma list of Tailscale logins that are admins |
+| `ARRA_TRUST_TAILSCALE_IDENTITY` | `0` switches the identity headers off (default on) |
+
+Limit: any process on the server's own machine can send those headers, as it can talk to the server at all. Tenant names are not secret: unless
+`ORACLE_TENANT_TOKENS` is set, an identified person can mint a token for any space name.
