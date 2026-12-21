@@ -4,7 +4,7 @@ import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import fs from 'fs';
 import path from 'path';
 import { db, learnLog, oracleDocuments, sqlite } from '@/db/index.ts';
-import { activeTenantId, currentTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
+import { activeTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
 import { announceCoreEvent } from '@/plugins/sdk/events.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
@@ -81,6 +81,7 @@ function upsertFts(id: string, content: string, concepts: string[]): void {
   db.delete(oracleFts).where(eq(oracleFts.id, id)).run();
   db.insert(oracleFts).values({ id, content: ftsSearchText(db, id, content), concepts: concepts.join(' ') }).run();
 }
+const MAX_ID_TRIES = 1000;
 function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile?: string) {
   if (requestedId) {
     return {
@@ -90,26 +91,18 @@ function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile
   }
   const date = new Date().toISOString().slice(0, 10);
   const slug = slugFor(pattern);
-  let suffix = 1;
-  while (true) {
+  // The id is ONE primary key across tenants, so the probe is global (as src/tools/learn.ts is): a tenant-scoped probe
+  // stopped on another tenant's id and the request then failed 409 'Learning id unavailable' (#3328). A caller's own
+  // sourceFile never changes between tries, so only the id bumps; an existing file is createLearning's 409.
+  for (let suffix = 1; suffix <= MAX_ID_TRIES; suffix += 1) {
     const tail = suffix === 1 ? slug : `${slug}-${suffix}`;
     const id = `learning_${date}_${tail}`;
     const sourceFile = requestedSourceFile ?? `ψ/memory/learnings/${date}_${tail}.md`;
-    const tenantId = currentTenantId();
-    const where = tenantId ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId)) : eq(oracleDocuments.id, id);
-    const existing = db.select({ id: oracleDocuments.id })
-      .from(oracleDocuments)
-      .where(where)
-      .get();
+    if (db.select({ id: oracleDocuments.id }).from(oracleDocuments).where(eq(oracleDocuments.id, id)).get()) continue;
     const filePath = learningSourcePath(sourceFile);
-    if (!existing && filePath && !fs.existsSync(filePath)) {
-      return {
-        id,
-        sourceFile,
-      };
-    }
-    suffix += 1;
+    if (requestedSourceFile || (filePath && !fs.existsSync(filePath))) return { id, sourceFile };
   }
+  return null;
 }
 // No tenant header = the default tenant (#3313): GET/PATCH/DELETE /api/learn/:id never reach another tenant's learning.
 export function rowById(id: string): LearnDoc | undefined {
@@ -130,6 +123,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   const now = Date.now();
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
+  if (!identity) return { status: 409, body: { error: 'Learning id unavailable' } };
   if (rowById(identity.id)) return { status: 409, body: { error: 'Learning already exists' } };
   // The id is one primary key across tenants: held by another tenant it is a generic 409, never a failed insert.
   if (db.select({ id: oracleDocuments.id }).from(oracleDocuments).where(eq(oracleDocuments.id, identity.id)).get()) {

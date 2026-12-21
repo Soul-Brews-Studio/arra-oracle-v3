@@ -51,8 +51,8 @@ export async function storeDocuments(
   // import does no per-chunk deletes. FTS5 `id` is UNINDEXED, so each delete is a full-table scan.
   const existingRows = existingRowsById(sqlite, chunked.map((d) => d.id));
   const existing = new Set(existingRows.keys());
-  // An id that already belongs to another source_file or project is not overwritten (takeover-guard.ts).
-  const takeovers = refuseTakeovers(chunked, existingRows, project);
+  // An id that already belongs to another source_file, project or tenant is not overwritten (takeover-guard.ts).
+  const takeovers = refuseTakeovers(chunked, existingRows, project, tenantId);
   logTakeovers(takeovers);
   const storedDocuments = takeovers.accepted;
   const acceptedIds = new Set(storedDocuments.map((d) => d.id));

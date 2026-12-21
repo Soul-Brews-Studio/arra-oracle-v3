@@ -18,7 +18,7 @@ import { and, count, eq, or, isNull, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { createDatabase } from '../db/index.ts';
-import { currentTenantId, tenantIdForWrite } from '../middleware/tenant.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { detectProject } from '../server/project-detect.ts';
 import type { OracleDocument, IndexerConfig } from '../types.ts';
 
@@ -67,7 +67,9 @@ export class OracleIndexer {
    */
   async index(options: IndexOptions = {}): Promise<void> {
     const append = options.append === true;
-    const tenantId = currentTenantId();
+    // No tenant (bun run index, a no-header POST /api/indexer/reindex) = the default tenant, the one the rows are written
+    // to (storage.ts). Undefined here once meant "every tenant" to smart delete and the supersede step (#3328).
+    const tenantId = tenantIdForWrite();
     const indexerOwnedWhere = tenantScopedWhere(
       or(eq(oracleDocuments.createdBy, 'indexer'), isNull(oracleDocuments.createdBy))!,
       tenantId,
@@ -110,7 +112,7 @@ export class OracleIndexer {
     // Ids come from the relative path (resonance_ψ/memory/resonance/oracle_0...), and every vault has the
     // same paths. With a global primary key, a tenant import overwrote other tenants' rows (2026-11-25:
     // default lost 420 rows to pulse/nexus). Non-default tenants get their own id namespace.
-    if (tenantId && tenantId !== 'default') {
+    if (tenantId !== 'default') {
       for (const d of documents) if (!d.id.startsWith(`${tenantId}:`)) d.id = `${tenantId}:${d.id}`;
     }
     await primeThaiSegments(this.sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
@@ -122,7 +124,7 @@ export class OracleIndexer {
     // Which chunks already are what the file says (index_hash): those are not written, queued or stamped again.
     const tierOverrides = loadOverrides(this.config.repoRoot);
     const tierOf = documentTierResolver(sqliteSettingReader(this.sqlite), tierOverrides);
-    const plan = await planRun(this.sqlite, indexDocuments, { project: this.project, tenantId: tenantId ?? tenantIdForWrite(), runStart, tierOf });
+    const plan = await planRun(this.sqlite, indexDocuments, { project: this.project, tenantId, runStart, tierOf });
     // Before smart delete and before storeDocuments overwrite anything: the stored text of the chunks to write, by id.
     const changedIds = await changedDocumentIds(this.sqlite, plan.write);
 
@@ -140,7 +142,7 @@ export class OracleIndexer {
     const currentDocuments = refused.size ? indexDocuments.filter((d) => !refused.has(d.id)) : indexDocuments;
     // First the precise step: an old-shape retro row of the same file is replaced chunk to chunk and tagged (retro-rekey.ts).
     // Run after it, the generic step below finds those rows already marked and leaves them alone.
-    const rekeyed = await markRekeyedRetros(this.sqlite, currentDocuments, tenantId ?? 'default', yieldToEventLoop);
+    const rekeyed = await markRekeyedRetros(this.sqlite, currentDocuments, tenantId, yieldToEventLoop);
     const superseded = supersedeReplacedSourceDocs(this.db, currentDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
@@ -174,6 +176,6 @@ export class OracleIndexer {
   }
 }
 
-function tenantScopedWhere(base: SQL, tenantId: string | undefined): SQL {
-  return tenantId ? and(base, eq(oracleDocuments.tenantId, tenantId))! : base;
+function tenantScopedWhere(base: SQL, tenantId: string): SQL {
+  return and(base, eq(oracleDocuments.tenantId, tenantId))!;
 }

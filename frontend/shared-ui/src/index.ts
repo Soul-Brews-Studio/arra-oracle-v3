@@ -58,7 +58,7 @@ export { EmptyState } from './components/EmptyState';
 export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useAllSections, useSubnavSlot, useSubnavClaim, SUBNAV_SLOT_ID } from './components/SectionNav';
 export { DEFAULT_SECTIONS, activeTab, getSections, locate, sectionFor, setSections, tabMatches } from './sections';
 export { loadSections } from './sections-load';
-export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, installTenantFetch, ALL_SPACES } from './space';
+export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, getTenantToken, setTenantToken, installTenantFetch, ALL_SPACES } from './space';
 export type { Section, SectionTab } from './sections';
 export { BuildFooter } from './components/BuildFooter';
 

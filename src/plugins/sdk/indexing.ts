@@ -12,7 +12,7 @@
  * again for it (`skipped` counts those), the rule `host.documents.index` (#3145) follows. That call stores a ψ/learn file
  * and queues it; this one is the lower call, for documents a plugin has already written some other way.
  */
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { configuredVectorModels } from './vector.ts';
 import type { HostIndexed, HostIndexing } from './types.ts';
 
@@ -60,8 +60,8 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false): HostInd
     docText: async (docId) => {
       text(docId, 'docText');
       const { sqlite, reads } = await core();
-      const tenant = currentTenantId();
-      if (tenant && !sqlite.query('SELECT 1 FROM oracle_documents WHERE id = ? AND tenant_id = ?').get(docId, tenant)) return null;
+      const tenant = activeTenantId(); // no tenant = the default tenant (#3313, #3328), never every tenant
+      if (!sqlite.query('SELECT 1 FROM oracle_documents WHERE id = ? AND tenant_id = ?').get(docId, tenant)) return null;
       return reads.jobDocText(sqlite, docId);
     },
     enqueue: async (docIds, models) => {
@@ -72,19 +72,19 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false): HostInd
       const unknown = (models ?? []).filter((key) => !registry[key]);
       if (unknown.length) throw new Error(`host.indexing.enqueue: no embedding model ${unknown.map((key) => `"${key}"`).join(', ')} (configured: ${Object.keys(registry).join(', ') || 'none'})`);
       const [{ sqlite }, { enqueueIndexJob }] = await Promise.all([import('@/db/index.ts'), import('@/indexer/jobs.ts')]);
-      const tenant = currentTenantId();
+      const tenant = activeTenantId();
       const found = new Set<string>();
       for (let i = 0; i < ids.length; i += CHUNK) {
         const part = ids.slice(i, i + CHUNK);
         const marks = part.map(() => '?').join(',');
-        const rows = sqlite.query(`SELECT id FROM oracle_documents WHERE id IN (${marks})${tenant ? ' AND tenant_id = ?' : ''}`).all(...part, ...(tenant ? [tenant] : [])) as Array<{ id: string }>;
+        const rows = sqlite.query(`SELECT id FROM oracle_documents WHERE id IN (${marks}) AND tenant_id = ?`).all(...part, tenant) as Array<{ id: string }>;
         for (const row of rows) found.add(row.id);
       }
       const jobs: HostIndexed[] = []; const errors: string[] = []; let skipped = 0;
       const targets = models?.length ? [...new Set(models)] : Object.keys(registry);
       const active = sqlite.query(`SELECT COUNT(*) AS n FROM indexing_jobs WHERE doc_id = ? AND model_key = ? AND status IN ('pending', 'claimed')`);
       for (const docId of ids) {
-        if (!found.has(docId)) { errors.push(`${docId}: no such document${tenant ? ` in tenant ${tenant}` : ''}`); continue; }
+        if (!found.has(docId)) { errors.push(`${docId}: no such document${currentTenantId() ? ` in tenant ${tenant}` : ''}`); continue; }
         for (const modelKey of targets) {
           try {
             if (((active.get(docId, modelKey) as { n: number } | null)?.n ?? 0) > 0) { skipped += 1; continue; }
