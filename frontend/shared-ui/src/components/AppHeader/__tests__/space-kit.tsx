@@ -1,13 +1,12 @@
 /**
  * Shared by the Space picker tests: the browser stand-ins (sidebar env) installed before shared-ui loads, the real en
- * catalog, a made-up set of spaces, and a server render of the avatar row (bun has no DOM).
+ * catalog, a made-up set of spaces, for the server renders (bun has no DOM).
  */
 import '../../AppSidebar/__tests__/env';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { registerCatalog, setLocale } from '../../../i18n';
 import en from '../../../../../src/locales/en.json';
-import { SpaceAvatars } from '../SpaceAvatars';
 import { buildSpaceOptions, type SpaceInfo } from '../space-options';
 
 registerCatalog('en', en as Record<string, string>);
@@ -27,8 +26,4 @@ export const many = (n: number): SpaceInfo[] => Array.from({ length: n }, (_, i)
 
 export const options = (orgs: SpaceInfo[] = ORGS) => buildSpaceOptions(OWN, orgs, 'Everything');
 
-export const drawRow = (currentId = 'all', orgs: SpaceInfo[] = ORGS, wrap = false) =>
-  renderToStaticMarkup(createElement(SpaceAvatars, { options: options(orgs), currentId, onPick: () => {}, wrap }));
 
-/** Each avatar radio's opening tag, in order. */
-export const radios = (markup: string) => [...markup.matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);

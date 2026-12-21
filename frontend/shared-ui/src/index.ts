@@ -30,7 +30,7 @@ export type {
 export { useNavNodes } from './components/AppSidebar/use-nav-nodes';
 export { AppSidebar, SidebarPins, SidebarPanel, SidebarGroup, SidebarList, SidebarItem, useSidebarState, setSidebarMode, setSidebarExpandAll, getSidebarState, sidebarReducer, isCollapsed, sectionsToNodes, activeNode, nodePaths } from './components/AppSidebar';
 export type { AppSidebarProps, SidebarState, SidebarAction, SidebarNode } from './components/AppSidebar';
-export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, CHROME_KEY, CHROME_AT_KEY, useStudioMode, getStudioMode, setStudioMode, resetStudioMode, STUDIO_MODE_KEY, StudioModeToggle, AdvancedPageNote } from './components/AppShell';
+export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, CHROME_KEY, CHROME_AT_KEY, useStudioMode, getStudioMode, setStudioMode, resetStudioMode, STUDIO_MODE_KEY, AdvancedPageNote } from './components/AppShell';
 export type { AppShellProps, ChromeLayout, StudioMode } from './components/AppShell';
 export { sectionsForMode } from './sections-mode';
 

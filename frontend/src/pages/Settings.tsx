@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { PasskeysCard } from '../components/PasskeysCard';
 import { LanguageCard } from '../components/LanguageCard';
 import { ChromeLayoutCard } from '../components/ChromeLayoutCard';
+import { StudioModeCard } from '../components/StudioModeCard';
 
 export function Settings() {
   const [settings, setSettings] = useState<SettingsType | null>(null);
@@ -163,6 +164,7 @@ export function Settings() {
       )}
 
       <LanguageCard />
+      <StudioModeCard />
       <ChromeLayoutCard />
       <PasskeysCard />
 
