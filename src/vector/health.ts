@@ -24,6 +24,8 @@ export type VectorBackendEngine = {
   embeddingProvider: string;
   /** The registered embedding service this collection embeds through (`embedder.service`), when it chose one. */
   embedderService?: string;
+  /** The registered service that embeds this collection's queries (`embedder.queryService`), when it chose one. */
+  queryEmbedderService?: string;
   connectionStatus: 'connected' | 'error';
   count: number;
   ok: boolean;
@@ -149,6 +151,7 @@ function vectorEngineDetails(preset: EmbeddingModelConfig) {
     adapter: preset.adapter || 'lancedb',
     embeddingProvider: preset.embedder?.backend ?? resolveEmbeddingProviderType(),
     ...(preset.embedder?.service && { embedderService: preset.embedder.service }),
+    ...(preset.embedder?.queryService && { queryEmbedderService: preset.embedder.queryService }),
   };
 }
 

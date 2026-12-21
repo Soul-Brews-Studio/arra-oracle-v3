@@ -18,6 +18,8 @@ export const updateSchema = t.Object({
   embedder: t.Optional(t.Any()),
   /** Name of a registered embedding service for this collection ('' clears it); checked before saving. */
   embedderService: t.Optional(t.String()),
+  /** Name of a registered embedding service that embeds this collection's QUERIES ('' clears); same model and dimensions only. */
+  queryEmbedderService: t.Optional(t.String()),
 });
 
 export const createSchema = t.Object({

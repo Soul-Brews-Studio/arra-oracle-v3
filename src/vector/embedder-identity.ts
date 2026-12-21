@@ -126,6 +126,18 @@ function writeRegistry(file: string, registry: Registry): void {
   fs.renameSync(tmp, file);
 }
 
+/**
+ * Two embedders that must stay interchangeable (a collection's document side and its query side,
+ * query-embedder-split.ts): undefined when they agree, else the sentence that says how they differ.
+ */
+export function identityDifference(collection: string, documents: EmbedderIdentity, queries: EmbedderIdentity): string | undefined {
+  if (sameIdentity(documents, queries)) return undefined;
+  return `Vector collection '${collection}' query embedder mismatch: `
+    + `documents embed with ${documents.model_name} (${documents.dimension} dims), `
+    + `queries would embed with ${queries.model_name} (${queries.dimension} dims). `
+    + 'A query vector must come from the same model and size as the stored vectors: pick a service that serves that model.';
+}
+
 function sameIdentity(a: EmbedderIdentity, b: EmbedderIdentity): boolean {
   return a.model_name === b.model_name && a.dimension === b.dimension;
 }

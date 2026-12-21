@@ -16,6 +16,7 @@ import { isMovedEmbedder, movedEmbedderMessage, type EmbedderName } from './embe
 import { movedEmbedderService, movedFallbackSkipped } from './embedder-moved-service.ts';
 import { SERVICE_SELECTION, serviceEmbedderFor } from './embedder-service-choice.ts';
 import { EmbeddingUnavailableError } from './embedding-backends.ts';
+import { withQueryEmbedder } from './query-embedder-split.ts';
 import { createEmbeddingProvider, FallbackEmbeddings } from './embeddings.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
 
@@ -28,6 +29,8 @@ export interface EmbeddingChoice {
   embeddingFallbackChain?: EmbedderName[];
   /** A registered embedding service (embedder-service-choice.ts): provider and url above are not used. */
   embeddingService?: string;
+  /** A registered service that embeds QUERIES only (query-embedder-split.ts); passages keep the provider above. */
+  embeddingQueryService?: string;
 }
 
 /** A collection preset as the factory and the probe see it (EmbeddingModelConfig is a superset). */
@@ -52,6 +55,7 @@ export function embeddingChoiceFromPreset(
     embeddingUrl: embedder?.url,
     embeddingDimensions: embedder?.dimensions,
     ...(embedder?.service && { embeddingService: embedder.service }),
+    ...(embedder?.queryService && { embeddingQueryService: embedder.queryService }),
     embeddingFallbackChain: embedder?.fallbackChain ?? (embedder?.fallback ? [embedder.fallback] : undefined),
   };
 }
@@ -67,6 +71,16 @@ export function embeddingSelection(choice: EmbeddingChoice): EmbeddingProviderSe
  * a caller that already holds the choice's `selection` passes it, so an unknown provider name warns once.
  */
 export function resolveEmbedder(choice: EmbeddingChoice, collection?: string, selection = embeddingSelection(choice)): EmbeddingProvider {
+  const documents = resolveDocumentEmbedder(choice, collection, selection);
+  if (!choice.embeddingQueryService) return documents;
+  return withQueryEmbedder(documents, {
+    queryService: choice.embeddingQueryService, collection,
+    model: resolveEmbeddingModel(choice.embeddingModel), dimensions: choice.embeddingDimensions,
+  });
+}
+
+/** The collection's own embedder: what embeds its documents, and its queries too unless a query service is named. */
+function resolveDocumentEmbedder(choice: EmbeddingChoice, collection: string | undefined, selection: EmbeddingProviderSelection): EmbeddingProvider {
   const viaService = serviceEmbedderFor({ ...choice, collectionName: collection });
   if (viaService) return viaService;
   const provider = selection.provider;
