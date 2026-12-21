@@ -10,6 +10,8 @@ import type { VectorResult } from './types.ts';
 import { vectorSearch } from './vector.ts';
 import { hasFilters, legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { allowedDocIds } from '@/search/filters-sql.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 
 export type ChainSearchInput = {
   seedQuery: string;
@@ -126,11 +128,13 @@ function createHopTrace(input: {
 async function neighbours(ctx: ToolContext, id: string, breadth: number, model: string | undefined, filters: SearchFilters): Promise<VectorResult[]> {
   if (!hasFilters(filters)) return mapQueryById(await ctx.vectorStore.queryById(id, breadth), model);
   const found = mapQueryById(await ctx.vectorStore.queryById(id, Math.min(breadth * 4, 200)), model);
-  const allowed = allowedDocIds(ctx.sqlite, found.map((r) => r.id), undefined, filters);
+  const allowed = allowedDocIds(ctx.sqlite, found.map((r) => r.id), currentTenantId(), filters);
   return found.filter((r) => allowed.has(r.id)).slice(0, breadth);
 }
 
-export async function chainSearch(ctx: ToolContext, input: ChainSearchInput): Promise<ChainSearchResult> {
+export async function chainSearch(rawCtx: ToolContext, input: ChainSearchInput): Promise<ChainSearchResult> {
+  // The store is the shared cached one (also when `model` swaps it): every caller, MCP or REST, reads it through the tenant rule (#3383).
+  const ctx: ToolContext = rawCtx.vectorStore ? { ...rawCtx, vectorStore: tenantScopedStore(rawCtx.vectorStore) } : rawCtx;
   const seedQuery = input.seedQuery?.trim();
   if (!seedQuery) throw new Error('seedQuery is required');
 
