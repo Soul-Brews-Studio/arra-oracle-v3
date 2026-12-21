@@ -6,6 +6,13 @@ import { heldScope, mintMemberToken } from '@/connect/store.ts';
 import { route } from '../route.ts';
 import { contextOf, fail, type ConnectOptions } from './model.ts';
 
+/** ARRA_CONNECT_SPACES (comma list): the spaces a person may join by themselves. Unset = every space (the old rule). An invite or an admin is never limited. */
+export function spaceOpen(tenant: string, env: Record<string, string | undefined>): boolean {
+  const raw = env.ARRA_CONNECT_SPACES?.trim();
+  if (!raw) return true;
+  return raw.split(',').map((s) => s.trim()).filter(Boolean).includes(tenant);
+}
+
 const slug = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'guest';
 
 export default route('POST /api/connect/token', (app, path, options: ConnectOptions = {}) => app.post(path, ({ request, body, set }) => {
@@ -16,6 +23,7 @@ export default route('POST /api/connect/token', (app, path, options: ConnectOpti
   if (!ctx.identity && !code) return fail(set, 401, 'Not identified. Open this page through Tailscale, or use an invite link from an admin.');
   if (!ctx.identity && !typed) return fail(set, 400, 'Type your name to use an invite.');
   const name = ctx.identity?.name ?? typed;
+  if (!code && !ctx.admin && !spaceOpen(ctx.tenant, ctx.env)) return fail(set, 403, `The space "${ctx.tenant}" is not open to join. Ask an admin for an invite link.`);
   const minted = db.transaction((tx) => {
     if (code) {
       const invite = consumeInvite(code, ctx.identity?.login ?? typed, tx);

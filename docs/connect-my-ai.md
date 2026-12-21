@@ -45,6 +45,7 @@ is asking. Every other `/api` path stays behind them. A member token passes the 
 | Variable | Meaning |
 |---|---|
 | `ARRA_ADMIN_LOGINS` | comma list of Tailscale logins that are admins |
+| `ARRA_CONNECT_SPACES` | comma list of spaces a person may join by themselves; unset = every space. Set it on a machine that holds spaces people must not join (admins and invite links are not limited) |
 | `ARRA_TRUST_TAILSCALE_IDENTITY` | `0` switches the identity headers off (default on) |
 
 Revoke is not a ban. A person Tailscale still identifies can press **Connect my AI** again and get a fresh read token. To remove someone for
