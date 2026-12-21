@@ -36,7 +36,6 @@ const GRANDFATHERED: Record<string, number> = {
   'tests/unit/vector/benchmark.ts': 278,
   // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
   // not written here: these may only shrink.
-  'frontend/src/pages/Traces.tsx': 934,
   'frontend/src/pages/Pulse.tsx': 711,
   'frontend/src/pages/DocDetail.tsx': 430,
   'frontend/src/pages/Playground.tsx': 428,

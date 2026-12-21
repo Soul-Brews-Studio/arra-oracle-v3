@@ -95,8 +95,8 @@ test('search results hand their card the tone', () => {
 });
 
 test('Traces: a trace and its children are the row, and the parent card lets the tone through', () => {
-  const source = page('pages/Traces.tsx');
-  expect(striped(source, '<div key={root.traceId}', 'ZEBRA_ROW')).toContain('group ');
+  const source = page('pages/traces/TraceRow.tsx');
+  expect(striped(source, 'export function TraceTreeRow', 'ZEBRA_ROW')).toContain('group ');
   expect(classAfter(source, '{/* Parent trace */}')).toContain('group-even:bg-transparent');
 });
 
