@@ -16,6 +16,7 @@ import type { OracleDocument } from '../types.ts';
 import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
 import { drainNodeReport, machineName, nodeFieldWriter } from '../content-types/node.ts';
 import { makeDocWriter } from './write-doc.ts';
+import { existingRowsById, logTakeovers, refuseTakeovers } from './takeover-guard.ts';
 
 // The table definition moved with the writer; importers of storage.ts keep their import.
 export { oracleFts } from './write-doc.ts';
@@ -35,7 +36,7 @@ export async function storeDocuments(
   const now = Date.now();
   const tenantId = opts.tenantId ?? tenantIdForWrite();
   await primeThaiSegments(sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
-  const storedDocuments = chunkDocumentsForIndexing(documents);
+  const chunked = chunkDocumentsForIndexing(documents);
   const tierOf = documentTierResolver(sqliteSettingReader(sqlite), opts.tierOverrides);
   const writeNodeFields = nodeFieldWriter(sqlite);
   const machine = machineName();
@@ -47,7 +48,12 @@ export async function storeDocuments(
 
   // Only documents that were already indexed have FTS rows / pointers to replace (#3114): a fresh
   // import does no per-chunk deletes. FTS5 `id` is UNINDEXED, so each delete is a full-table scan.
-  const existing = existingDocumentIds(sqlite, storedDocuments.map((d) => d.id));
+  const existingRows = existingRowsById(sqlite, chunked.map((d) => d.id));
+  const existing = new Set(existingRows.keys());
+  // An id that already belongs to another source_file or project is not overwritten (takeover-guard.ts).
+  const takeovers = refuseTakeovers(chunked, existingRows, project);
+  logTakeovers(takeovers);
+  const storedDocuments = takeovers.accepted;
   const pointerInputs: PointerInput[] = [];
 
   // The store used to be ONE synchronous transaction: a few thousand chunks blocked the event loop for
@@ -110,16 +116,4 @@ const POINTER_SLICE = 250;
 /** Let timers, sockets and queued requests run (setImmediate alone starves timers on Bun). */
 export function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
-}
-
-/** Ids among `ids` that already have a row in oracle_documents (looked up 500 at a time). */
-function existingDocumentIds(sqlite: Database, ids: string[]): Set<string> {
-  const found = new Set<string>();
-  for (let i = 0; i < ids.length; i += 500) {
-    const batch = ids.slice(i, i + 500);
-    if (batch.length === 0) continue;
-    const rows = sqlite.query(`SELECT id FROM oracle_documents WHERE id IN (${batch.map(() => '?').join(',')})`).all(...batch) as Array<{ id: string }>;
-    for (const row of rows) found.add(row.id);
-  }
-  return found;
 }

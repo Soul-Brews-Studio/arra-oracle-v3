@@ -40,7 +40,8 @@ export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set()):
   seen.add(real);
   let items: string[];
   try {
-    items = fs.readdirSync(dir);
+    // Sorted: readdir order is the filesystem's, and which copy of a duplicate id wins must not depend on it.
+    items = fs.readdirSync(dir).sort();
   } catch (err) {
     if (skippableFsError(err)) return files;
     throw err;
@@ -71,7 +72,7 @@ interface CollectOpts {
   config: IndexerConfig;
   seenContentHashes: Set<string>;
   subdir: string;           // e.g. 'resonance', 'learnings', 'retrospectives'
-  parseFn: (relPath: string, content: string, sourceOverride?: string) => OracleDocument[];
+  parseFn: (relPath: string, content: string, sourceOverride?: string, absolutePath?: string) => OracleDocument[];
   label: string;            // e.g. 'resonance', 'learning', 'retrospective'
 }
 
@@ -94,7 +95,7 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, 'utf-8');
       const relPath = path.relative(config.repoRoot, filePath);
-      documents.push(...parseFn(relPath, content, relPath));
+      documents.push(...parseFn(relPath, content, relPath, filePath));
     }
     totalFiles += files.length;
   }
@@ -116,7 +117,7 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
       if (seenContentHashes.has(contentHash)) { skippedDupes++; continue; }
       seenContentHashes.add(contentHash);
       const relPath = path.relative(config.repoRoot, filePath);
-      documents.push(...parseFn(relPath, content, relPath));
+      documents.push(...parseFn(relPath, content, relPath, filePath));
     }
     totalFiles += files.length;
   }
@@ -133,7 +134,7 @@ function getSecurityCorpusFiles(dir: string): string[] {
   const files: string[] = [];
   let items: fs.Dirent[];
   try {
-    items = fs.readdirSync(dir, { withFileTypes: true });
+    items = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   } catch (err) {
     if (skippableFsError(err)) return files;
     throw err;

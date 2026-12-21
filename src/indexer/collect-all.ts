@@ -8,11 +8,13 @@ import { parseResonanceFile, parseLearningFile, parseRetroFile, parseDistillatio
 import { collectDocuments, collectPsiLearn, collectSecurityCorpus } from './collectors.ts';
 import { collectPsiInbox } from './collect-inbox.ts';
 import { collectVaultExtraDocuments } from './collect-vault-extras.ts';
+import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
 
 /** Collect documents from all source types. `seenContentHashes` is shared so the first collector to claim a hash wins. */
 export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Set<string>): OracleDocument[] {
   const shared = { config, seenContentHashes };
-  return [
+  // One winner per id in a run: the first in this (sorted) order; see duplicate-ids.ts.
+  return dropDuplicateIdsLogged([
     ...collectDocuments({ ...shared, subdir: 'resonance', parseFn: parseResonanceFile, label: 'resonance' }),
     ...collectDocuments({ ...shared, subdir: 'learnings', parseFn: parseLearningFile, label: 'learning' }),
     ...collectDocuments({ ...shared, subdir: 'retrospectives', parseFn: parseRetroFile, label: 'retrospective' }),
@@ -24,5 +26,5 @@ export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Se
     // hash before this one sees it.
     ...collectVaultExtraDocuments(shared),
     ...collectSecurityCorpus(shared),
-  ];
+  ]);
 }

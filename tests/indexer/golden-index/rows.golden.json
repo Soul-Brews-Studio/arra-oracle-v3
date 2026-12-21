@@ -192,7 +192,7 @@
   "tier": "resonance"
  },
  {
-  "id": "retro_10.00_session_1",
+  "id": "retro_github.com/acme/golden-vault/ψ/memory/retrospectives/2026-12/01/10.00_session_1",
   "type": "retro",
   "source_file": "ψ/memory/retrospectives/2026-12/01/10.00_session.md",
   "project": "github.com/acme/golden-vault",
@@ -200,7 +200,7 @@
   "tier": "retro"
  },
  {
-  "id": "retro_10.00_session_3",
+  "id": "retro_github.com/acme/golden-vault/ψ/memory/retrospectives/2026-12/01/10.00_session_3",
   "type": "retro",
   "source_file": "ψ/memory/retrospectives/2026-12/01/10.00_session.md",
   "project": "github.com/acme/golden-vault",
