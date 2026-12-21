@@ -31,4 +31,5 @@ test('a page Oracle mode lists has no note (Search, and a note opened from it un
 test('Advanced never shows the note', () => {
   setStudioMode('advanced');
   expect(shell('sidebar', '/menu')).not.toContain('data-advanced-note');
+  expect(shell('header', '/a-plugin-page-the-menu-does-not-list')).not.toContain('data-advanced-note');
 });
