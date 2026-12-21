@@ -1,9 +1,17 @@
-/** #3114 item 3: the markdown walker never descends into node_modules or .git, even through a symlink. */
-import { expect, test } from 'bun:test';
+/** #3114 item 3: the markdown walker never descends into node_modules or .git, even through a symlink.
+ *  The first two tests opt back in to clones and links out (#3353 leaves them out by default: walk-own-knowledge.test.ts). */
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { getAllMarkdownFiles } from '@/indexer/collectors.ts';
+
+const saved = { clones: process.env.ORACLE_INDEX_LEARN_CLONES, links: process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT };
+beforeAll(() => { process.env.ORACLE_INDEX_LEARN_CLONES = '1'; process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT = '1'; });
+afterAll(() => {
+  if (saved.clones === undefined) delete process.env.ORACLE_INDEX_LEARN_CLONES; else process.env.ORACLE_INDEX_LEARN_CLONES = saved.clones;
+  if (saved.links === undefined) delete process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT; else process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT = saved.links;
+});
 
 test('skips node_modules and .git, keeps real notes (also via an origin symlink)', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-'));
