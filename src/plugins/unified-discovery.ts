@@ -23,6 +23,8 @@ export function warnUnified(options: Pick<DiscoveryOptions, 'warn'>, message: st
 let pluginSwitch: ((name: string, manifestEnabled: boolean) => boolean) | null = null;
 /** Set at server start (src/catalog/boot.ts): the plugin catalog's switch decides; plugin.json `enabled` is its default. */
 export function setUnifiedPluginSwitch(next: typeof pluginSwitch): void { pluginSwitch = next; }
+/** Whether this process's loader loads the plugin: the switch above when one is set, else plugin.json `enabled` (stdio never sets one). */
+export const unifiedPluginOn = (name: string, manifestEnabled: boolean): boolean => (pluginSwitch ? pluginSwitch(name, manifestEnabled) : manifestEnabled);
 
 let rescanned: (() => void) | null = null;
 /**
@@ -38,7 +40,7 @@ async function readPluginDir(dir: string, options: DiscoveryOptions): Promise<Lo
   try {
     const raw = await Bun.file(path).json();
     const manifest = normalizeUnifiedPluginManifest(raw);
-    if (!(pluginSwitch ? pluginSwitch(manifest.name, manifest.enabled !== false) : manifest.enabled !== false)) return null;
+    if (!unifiedPluginOn(manifest.name, manifest.enabled !== false)) return null;
     const declaredSdk = typeof (raw as { sdk?: unknown }).sdk === 'string' ? (raw as { sdk: string }).sdk : undefined;
     const refused = hostRefusal(manifest.name, manifest.host, declaredSdk);
     if (refused) warnUnified(options, `${dir}: ${refused}; it will not run`);

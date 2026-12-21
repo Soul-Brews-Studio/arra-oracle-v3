@@ -54,7 +54,10 @@ Tracking: TODO.md + issue #3157.
       tools stay hidden there. Unknown: whether the worker can proxy `tools/list` from the origin's `/mcp` without
       breaking its offline mode.
 - [ ] Docs: a full remote MCP section. docs/UNIFIED-PLUGIN.md (249 lines, at the limit) carries the short version; the long one needs its own file.
-- [ ] The moved-tool hint says "not installed" for a plugin that is installed but switched off (stdio and /mcp). Should say "switched off: oracle_plugin_set enabled=true".
+- [x] The moved-tool hint says "not installed" for a plugin that is installed but switched off (stdio and /mcp). Should say "switched off: oracle_plugin_set enabled=true".
+      Done: one function (`src/mcp/moved-tool.ts`), two callers (stdio and /mcp are the same `OracleMCPServer`). Says not installed (install step), installed but switched off
+      (`oracle_plugin_set` enabled=true, or Studio > Plugins), or installed and on with the tool not served (degraded: the runtime's reason; kept off /mcp by `remote: false`; not in its plugin.json; not loaded yet).
+      Tests: `tests/mcp/moved-tool-*.test.ts`, one per case.
 
 ## Deferred — decided, not scheduled
 
