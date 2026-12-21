@@ -1,6 +1,7 @@
-import { AppLink as Link } from '@ui-oracle/shared-ui';
+import { AppLink as Link, useT } from '@ui-oracle/shared-ui';
 import type { Document } from '../api/oracle';
 import { getDocDisplayInfo } from '../utils/docDisplay';
+import { hitModels } from './model-picker/hitModels';
 import styles from './LogCard.module.css';
 
 interface LogCardProps {
@@ -137,7 +138,9 @@ interface LogCardOptions {
 }
 
 export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
+  const t = useT();
   const { when, what, how } = parseMetadata(doc);
+  const models = hitModels(doc);   // the collections whose vectors found it; none for a full-text hit (#3179)
   const title = getTitle(doc.content);
   const preview = getPreview(doc.content);
   const info = getDocDisplayInfo(doc.source_file, doc.project);
@@ -176,6 +179,9 @@ export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
         <span className={styles.what}>{what}</span>
         <span className={styles.dot}>·</span>
         <span className={styles.how}>{how}</span>
+        {models.length > 0 && (
+          <span className={styles.modelBadge}>{t('search.model.hit', { model: models.join(t('common.comma')) })}</span>
+        )}
         {info.projectDisplay ? (
           <span className={styles.projectBadge}>🔗 {info.projectDisplay}</span>
         ) : (
