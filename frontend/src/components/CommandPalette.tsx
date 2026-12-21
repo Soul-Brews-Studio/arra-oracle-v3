@@ -5,6 +5,7 @@ import type { Document } from '../api/oracle';
 import { fetchPaletteCollections, type PaletteCollection } from './palette/collections';
 import { matchPages } from './palette/menuMatch';
 import { isAction, paletteActions } from './palette/actions';
+import { autoPick } from './palette/autoselect';
 import { PagesGroup } from './palette/PagesGroup';
 import { ResultCard } from './palette/ResultCard';
 import styles from './CommandPalette.module.css';
@@ -85,10 +86,14 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     }
   }, []);
 
+  // the first matching row is chosen while typing (Enter goes there); Shift+Enter searches the notes
+  useEffect(() => { setPageIdx(autoPick(query, pages.length)); }, [query, pages.length]);
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter') {
       e.preventDefault();
+      if (e.shiftKey) { doSearch(query, mode, model); return; }   // Shift+Enter: always search the notes
       if (pageIdx >= 0 && pages[pageIdx]) {
         pick(pages[pageIdx].path);
       } else if (selectedIdx >= 0 && results[selectedIdx]) {
@@ -136,7 +141,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             ref={inputRef}
             type="text"
             value={query}
-            onChange={e => { setQuery(e.target.value); setPageIdx(-1); }}
+            onChange={e => { setQuery(e.target.value); setSelectedIdx(-1); }}
             onKeyDown={handleKeyDown}
             className={styles.input}
             placeholder="Search Oracle..."
@@ -215,7 +220,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
 
         {/* Footer */}
         <div className={styles.footer}>
-          <span><kbd>Enter</kbd> search · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
+          <span><kbd>Enter</kbd> go · <kbd>Shift</kbd>+<kbd>Enter</kbd> search notes · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
           <span>arra-oracle</span>
         </div>
       </div>
