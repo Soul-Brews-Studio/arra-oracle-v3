@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { PageShell, PageHeader, UI } from '@ui-oracle/shared-ui';
 import { getStats } from '../api/oracle';
 import type { Stats } from '../api/oracle';
-import { CountCard, filesOf } from '../components/overview/CountCard';
+import { TotalsStrip } from '../components/overview/TotalsStrip';
 import { RuntimeStrip } from '../components/overview/RuntimeStrip';
 import { WisdomCard } from '../components/overview/WisdomCard';
 
@@ -61,11 +61,7 @@ export function Overview() {
       {/* Live, then the counts (Nat, 2026-12-08) */}
       <RuntimeStrip />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-        <CountCard label="Documents" chunks={stats?.total || 0} files={filesOf(stats?.by_type_files)} />
-        <CountCard label="Learnings" chunks={stats?.by_type?.learning || 0} files={filesOf(stats?.by_type_files, ['learning'])} />
-        <CountCard label="Retros" chunks={stats?.by_type?.retro || 0} files={filesOf(stats?.by_type_files, ['retro'])} />
-        <CountCard label="Principles" chunks={stats?.by_type?.principle || 0} files={filesOf(stats?.by_type_files, ['principle'])} />
+      <TotalsStrip stats={stats}>
         <div className={`${UI.card} text-center`}>
           <div className={`text-[32px] font-bold mb-1 ${stats?.is_stale ? 'text-accent' : 'text-success'}`}>
             {stats?.is_stale ? 'Stale' : 'Healthy'}
@@ -80,7 +76,7 @@ export function Overview() {
             <div className="text-xs uppercase text-text-muted tracking-wide">Embeddings</div>
           </div>
         )}
-      </div>
+      </TotalsStrip>
 
       {/* Quick actions at the bottom again (Nat, 2026-12-20: "bring back bottom") */}
       <div>

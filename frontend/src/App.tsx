@@ -4,6 +4,7 @@ import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnecte
 import { StudioShell } from './components/StudioShell';
 
 import { Overview } from './pages/Overview';
+import { Home } from './pages/Home';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
 import { Feed } from './pages/feed/Feed';
@@ -123,7 +124,8 @@ function GatedStudio({ header }: { header: boolean }) {
         <CommandPaletteHotkey />
         <Routes>
           <Route path="login" element={<Login />} />
-          <Route index element={<RequireAuth><Home /></RequireAuth>} />
+          <Route index element={<RequireAuth><HomeRoute /></RequireAuth>} />
+          <Route path="system/summary" element={<RequireAuth><Overview /></RequireAuth>} />
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
           <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
@@ -193,8 +195,8 @@ export default function App() {
   );
 }
 
-/** Oracle mode lands on the Feed (Nat 2026-12-22: Feed first; it has the search box); Advanced keeps the Overview. */
-function Home() {
+/** Oracle mode lands on the Feed (Nat 2026-12-22: Feed first; it has the search box); Advanced draws Home (search, totals, Activity); the old Summary is /system/summary. */
+function HomeRoute() {
   const [mode] = useStudioMode();
-  return mode === 'oracle' ? <Navigate to="feed" replace /> : <Overview />;
+  return mode === 'oracle' ? <Navigate to="feed" replace /> : <Home />;
 }

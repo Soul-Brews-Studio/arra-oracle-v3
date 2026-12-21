@@ -11,12 +11,14 @@ import type { PluginDef } from './types.ts';
 
 export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'dashboard', what: 'Summary, activity, status and metrics', tier: 'core', required: true, extensions: ['dashboard'],
-    pages: [{ path: '/', react: 'Overview' }, { path: '/activity', react: 'Activity' }, { path: '/status', react: 'StatusPage' }, { path: '/tools/metrics', react: 'MetricsPage' }],
+    pages: [{ path: '/', react: 'Home' }, { path: '/system/summary', react: 'Overview' }, { path: '/activity', react: 'Activity' }, { path: '/status', react: 'StatusPage' }, { path: '/tools/metrics', react: 'MetricsPage' }],
     menu: [
-      { section: 'overview', label: 'Summary', path: '/', order: 10 },
-      { section: 'overview', label: 'Activity', path: '/activity', order: 20 },
-      { section: 'overview', label: 'Status', path: '/status', order: 40 },
-      { section: 'overview', label: 'Metrics', path: '/tools/metrics', order: 50 },
+      // Activity is the home (2026-12-21): search box, totals, then Activity at '/'; /activity still opens it. The old
+      // Summary page is the first tab of System, with Status, Metrics, Storage and the Audit log.
+      { section: 'overview', label: 'Activity', path: '/', also: ['/activity'], order: 10 },
+      { section: 'system', label: 'Summary', path: '/system/summary', order: 10 },
+      { section: 'system', label: 'Status', path: '/status', order: 40 },
+      { section: 'system', label: 'Metrics', path: '/tools/metrics', order: 50 },
     ] },
   { name: 'pulse', what: 'The Pulse board: what the fleet is doing now', tier: 'standard',
     pages: [{ path: '/pulse', react: 'Pulse' }],
@@ -65,7 +67,7 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'settings', label: 'Content types', path: '/settings/content-types', order: 37 },
       // MCP tools and Tools config were one list twice (merged 2026-12-07): /tools/config now opens the same page
       { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
-      { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
-      { section: 'settings', label: 'Audit log', path: '/audit', order: 65 },
+      { section: 'system', label: 'Storage', path: '/storage', order: 60 },
+      { section: 'system', label: 'Audit log', path: '/audit', order: 65 },
     ] },
 ];
