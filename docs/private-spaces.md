@@ -22,8 +22,9 @@ Two environment variables, both set in the SERVER environment only:
 - A request naming the space (`X-Oracle-Tenant: relic`) is refused with 400 unless it carries the space's own token.
 - Connect: no invite and no token for it, self-service or invite, even for an admin (403). An invite that names it is
   not spent.
-- MCP: a member token pinned to it is refused. Over stdio the process must have `ORACLE_TENANT_TOKEN` set explicitly;
-  a config that only holds the token map is not enough.
+- MCP: a member token pinned to it is refused. Over stdio the process needs both `ORACLE_TENANT_TOKEN` set explicitly
+  and a matching `relic=<token>` entry in its own `ORACLE_TENANT_TOKENS` (with `ORACLE_PRIVATE_SPACES` set), or the
+  local check refuses it. Proxied tools are enforced again by the upstream server, which is the real gate.
 - `POST /api/indexer/vaults/ingest` never writes vault notes into it (403), and a body-named space needs its token.
 - Indexer, reindex, the Huginn sweep and the JSON/CSV export with no header cover the default space only, so they never
   read or erase a private space.

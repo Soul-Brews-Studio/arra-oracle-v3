@@ -12,5 +12,7 @@ test('search under * has no relic hit, with and without the master token', async
     expect(status).toBe(200);
     expect(body.results.some((hit: { id: string }) => hit.id === 'relic-note')).toBe(false);
     expect(body.total).toBe(18);
+    expect(body.results.length).toBeGreaterThan(0);
+    expect(body.results.some((hit: { tenant?: string }) => hit.tenant === 'cedar')).toBe(true);
   }
 });

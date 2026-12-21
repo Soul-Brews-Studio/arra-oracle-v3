@@ -104,7 +104,7 @@ export const rebuildVectorCollection = localVectorOperations.rebuildCollection.b
   onProgress?: (current: number) => void,
 ) => Promise<{ strategy: RebuildStrategy }>;
 
-export async function runIndexJob(jobId: string, input: StartBody, modelKeys: string[], batchSize: number) {
+export async function runIndexJob(jobId: string, input: StartBody, modelKeys: string[], batchSize: number, shared = true) {
   try {
     const loaded = loadVectorIndexDocuments({ source: input.source, repoRoot: input.repoRoot });
     indexer.job.source = loaded.source;
@@ -117,8 +117,9 @@ export async function runIndexJob(jobId: string, input: StartBody, modelKeys: st
       try {
         const offset = modelIndex * loaded.docs.length;
         const progress = (current: number) => { indexer.job.current = offset + current; };
-        // Another space's vectors share this collection: add this run's documents, never replace it (#3374).
-        const rebuild = loaded.othersHaveDocs
+        // The shared store also holds other spaces' vectors: add this run's documents, never replace it (#3374).
+        // A named space has its own tenants/<id>/ store, so it is replaced as before.
+        const rebuild = shared && loaded.othersHaveDocs
           ? await localVectorOperations.upsertCollection(store, loaded.docs, batchSize, progress)
           : await localVectorOperations.rebuildCollection(store, loaded.docs, batchSize, progress);
         indexer.job.strategy = rebuild.strategy;

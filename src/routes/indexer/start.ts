@@ -142,7 +142,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
 
         const docs = rows.map(vectorDoc);
         const previous = loadVectorIndexManifest(indexDb, key);
-        const plan = planVectorIndex(docs, previous, key, { pruneStale: true, keepIds: others });
+        const plan = planVectorIndex(docs, previous, key, { pruneStale: named === undefined, keepIds: others });
         const applied = await applyVectorIndexPlan(store, plan, {
           batchSize: batch,
           replaceBaseline: previous.size === 0 && docs.length > 0 && others.size === 0,

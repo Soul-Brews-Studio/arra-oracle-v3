@@ -17,13 +17,14 @@ const SCOPE_FILES = ['src/server/vector-operations.ts'];
 const ALLOWED_CURRENT: Array<{ file: string; line: string; why: string }> = [
   { file: 'src/routes/indexer/start.ts', line: 'const named = currentTenantId();', why: 'runWithTenant(named) and the store factories pick tenants/<id>/ from the request context; SQL uses activeTenantId()' },
   { file: 'src/routes/indexer/reindex.ts', line: 'const task = runWithTenant(currentTenantId(), run)', why: 'the run keeps the request context; the job key is activeTenantId()' },
+  { file: 'src/routes/vector/index-start.ts', line: 'const shared = currentTenantId() === undefined;', why: 'a named space indexes into its own store (replace); only the shared base store upserts' },
   { file: 'src/server/vector-operations.ts', line: 'const tenantId = currentTenantId();', why: 'search: a named space checks hits against the db; no header filters foreign hits (otherTenantIds)' },
 ];
 /** A conditional WHERE on a tenant id: allowed only in the read-only vault report, whose CLI passes --tenant explicitly. */
 const ALLOWED_WHERE: Array<{ file: string; why: string }> = [
   { file: 'src/indexer/vault-scan.ts', why: 'read-only report: the route passes readTenantId(), the CLI an explicit --tenant, no flag = whole db by design' },
 ];
-const MAX_ALLOWED = 3;
+const MAX_ALLOWED = 4;
 
 function files(): string[] {
   const out = [...SCOPE_FILES];
