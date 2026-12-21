@@ -6,6 +6,8 @@ describe('LanceDBAdapter.compact', () => {
   test('runs table.optimize() and reports the fragment count before and after', async () => {
     const adapter = new LanceDBAdapter('c', '/nonexistent', { embed: async () => [], name: 'x', dimensions: 1 } as never);
     let fragments = 4935; const order: string[] = [];
+    // A connected adapter has both handles; checkoutLatest() returns early without `db` (the guard is older than this test).
+    (adapter as unknown as { db: unknown }).db = {};
     (adapter as unknown as { table: unknown }).table = {
       checkoutLatest: async () => { order.push('checkout'); },
       stats: async () => { order.push('stats'); return { fragmentStats: { numFragments: fragments } }; },
