@@ -34,9 +34,9 @@ export async function askHost(): Promise<boolean> {
  * manually-disconnected flag so BackendGate stops probing ANY backend until the user hits Connect in the gate screen, resets
  * the host to default and clears the shared-ui cache (host-agnostic keys would serve stale data after a reconnect).
  */
-export function HostPicker({ ping }: { ping?: () => Promise<boolean> } = {}) {
+export function HostPicker({ ping, up = false }: { ping?: () => Promise<boolean>; up?: boolean } = {}) {
   const status = useBackendStatus(ping);
-  return <HostPickerView machine={useMachine()} status={ping ? status : undefined} pageHostname={typeof window === 'undefined' ? '' : window.location.hostname} />;
+  return <HostPickerView up={up} machine={useMachine()} status={ping ? status : undefined} pageHostname={typeof window === 'undefined' ? '' : window.location.hostname} />;
 }
 
 /** The text on the chip: the machine name when the server gives one, else the address. */
@@ -47,7 +47,8 @@ export function HostChipLabel({ machine, label }: { machine: Machine | null; lab
 const DOT: Record<BackendStatus, string> = { live: 'bg-emerald-400 shadow-[0_0_8px_#34d399]', checking: 'bg-amber-400', demo: 'bg-red-400' };
 
 /** The same chip with its inputs given: the connected machine (null = server too old to say), the backend status, and the page hostname. */
-export function HostPickerView({ machine, pageHostname, status, open: openAtStart = false }: { machine: Machine | null; pageHostname: string; status?: BackendStatus; open?: boolean }) {
+/** `up`: the menu opens upward from the chip's left edge (the sidebar footer sits at the bottom left of the screen). */
+export function HostPickerView({ machine, pageHostname, status, open: openAtStart = false, up = false }: { machine: Machine | null; pageHostname: string; status?: BackendStatus; open?: boolean; up?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(openAtStart);
   const root = useRef<HTMLDivElement>(null);
@@ -78,7 +79,7 @@ export function HostPickerView({ machine, pageHostname, status, open: openAtStar
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-[calc(100%+6px)] z-[60] w-[min(300px,calc(100vw-24px))] rounded-lg border border-border bg-bg-card p-2 font-sans text-[13px] shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+        <div role="menu" className={`absolute ${up ? 'left-0 bottom-[calc(100%+6px)]' : 'right-0 top-[calc(100%+6px)]'} z-[60] w-[min(300px,calc(100vw-24px))] rounded-lg border border-border bg-bg-card p-2 font-sans text-[13px] shadow-[0_12px_32px_rgba(0,0,0,0.45)]`}>
           <div className="flex items-center gap-2 px-2 py-1.5">
             <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
             <span className="font-semibold text-text-primary">{machine?.name ?? hostLabel()}</span>
