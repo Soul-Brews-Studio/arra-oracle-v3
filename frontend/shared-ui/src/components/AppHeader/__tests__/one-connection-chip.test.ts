@@ -31,5 +31,11 @@ test('open: the menu holds change host and Disconnect', () => {
 test('the header and the sidebar no longer draw a separate live pill beside it', () => {
   const header = readFileSync(join(import.meta.dir, '..', 'AppHeader.tsx'), 'utf8');
   expect(header).not.toMatch(/<HostPicker \/>\s*<BackendChip/);
-  expect(readFileSync(join(import.meta.dir, '..', '..', '..', '..', '..', 'src', 'components', 'StudioShell.tsx'), 'utf8')).toContain('<HostPicker ping={ping} />');
+  expect(readFileSync(join(import.meta.dir, '..', '..', '..', '..', '..', 'src', 'components', 'StudioShell.tsx'), 'utf8')).toContain('<HostPicker ping={ping} up />');
+});
+
+test('in the sidebar the menu opens upward from the left edge, in the header downward from the right', () => {
+  const up = renderToStaticMarkup(createElement(HostPickerView, { machine, pageHostname: 'x', status: 'live', open: true, up: true }));
+  expect(up).toContain('left-0 bottom-[calc(100%+6px)]');
+  expect(draw(true)).toContain('right-0 top-[calc(100%+6px)]');
 });
