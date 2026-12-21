@@ -112,3 +112,46 @@ what is left and who answers is `MOVED_EMBEDDERS` in `src/vector/embedder-moved.
   (`src/vector/embedder-moved-service.ts`). Nothing else in the environment is mapped: `OLLAMA_BASE_URL` and `ORACLE_EMBEDDER_URL`
   configure `ollama` and `remote`, which core still builds, and putting a service in their place would change a provider that is live.
 - `GET /api/vector/embedders` lists what plugins registered; that, not an API key in the environment, is how a cloud provider appears.
+
+## Query-side embedder (#3178)
+
+A collection may embed its **queries** through a second registered service: `collections.<key>.embedder.queryService`.
+Documents (passages, and an untyped embed) still go through the collection's own embedder (`embedder.service`); a
+`type: "query"` embed goes to the query service. Use it when documents are embedded on a far, slow or sometimes-down box
+and search must not wait on it. `src/vector/query-embedder-split.ts`.
+
+- Set it with `PUT /api/vector/config/:collection { "queryEmbedderService": "<name>" }`, or `oracle_vector_set` with
+  `collection` + `queryEmbedderService`. `""` clears it. One request may set `embedderService` and `queryEmbedderService`
+  together; the query side is then checked against the new document side.
+- **Guard.** The query service must answer `GET /info` listing the collection's model, at the dimensions the document side
+  has (its service's `/info`, else the recorded `embedder.dimensions`, else the model's known size). No `/info`, another
+  model or other dimensions: `400` with the reason, and nothing is written. At run time, two sides that report different
+  sizes make the store refuse to connect, as for any embedder mismatch; search answers from full text.
+- The recorded identity of the collection is the document side's, so moving queries does not re-embed anything.
+
+**Recipe: fill a collection on a remote box, search on the local one.** Example: `bge-m3`, documents on a remote GPU
+box, queries on the local machine. Service names are yours to pick.
+
+1. Register both services (`POST /api/vector/embedders/register`, or `oracle_vector_set` with `embedderName` +
+   `embedderEndpoint`):
+
+   ```bash
+   curl -s -H 'content-type: application/json' -X POST "$BASE/api/vector/embedders/register" \
+     -d '{"name":"bge-m3-remote","endpoint":"http://<remote-box>:<port>/embed","model":"bge-m3"}'
+   curl -s -H 'content-type: application/json' -X POST "$BASE/api/vector/embedders/register" \
+     -d '{"name":"bge-m3-local","endpoint":"http://127.0.0.1:<port>/embed","model":"bge-m3"}'
+   ```
+
+2. Bind the collection's documents to the remote service: `PUT /api/vector/config/bge-m3 {"embedderService":"bge-m3-remote"}`.
+   Every passage embed of that collection now runs there, including the arra-indexer-daemon plugin's: it embeds through
+   `host.vector.embed(texts, { model, type: "passage" })`, which uses the collection's embedder, and writes through
+   `host.vector`, so the daemon needs no endpoint setting of its own.
+3. Split the queries off to the local service: `PUT /api/vector/config/bge-m3 {"queryEmbedderService":"bge-m3-local"}`.
+   Search now embeds on the local machine and never waits on the remote box. Check with `oracle_vector_test`
+   (`embedderName`) on each service.
+4. Install and enable the arra-indexer-daemon plugin, then set `models` to `"bge-m3"` (only that collection gets a worker)
+   and `claim` to `true` (the Plugins page, or `oracle_plugin_set`), and reload it. It drains the pending `bge-m3` jobs
+   through the remote service. Setting `claim` back to `false` and reloading stops it; nothing in the queue or the table is deleted.
+
+When the remote box is down, passage embeds fail and the daemon's jobs back off and retry; search keeps working through
+the local query service (`tests/http/vector/search-query-embedder-split.test.ts`).

@@ -113,6 +113,10 @@ curl -s "${AUTH[@]}" -H 'content-type: application/json' \
 { "jobId": "vidx-1718582400000", "status": "started", "model": "bge-m3", "batchSize": 50, "source": "auto" }
 ```
 
+To embed a collection's documents on one registered service and its queries on another serving the same model
+(`{"embedderService":"…","queryEmbedderService":"…"}` on `PUT /api/vector/config/:collection`), see
+[Query-side embedder](design/embedder-contract.md#query-side-embedder-3178).
+
 ### Menu and plugin state
 
 ```bash
