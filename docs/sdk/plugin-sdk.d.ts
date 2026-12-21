@@ -99,7 +99,7 @@ export interface HostVectorStore {
   /** SDK 0.2.8 (#3185): merge small fragments (LanceDB `optimize()`); needs `host.write: ["vector"]`; call between writes. A store with nothing to compact answers `{ ms: 0, skipped: true }`. */
   compact(): Promise<{ before?: number; after?: number; ms: number; skipped?: boolean }>;
 }
-/** Core's configured embedder and vector store. `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
+/** Core's configured embedder and vector store. Reads drop hits another tenant or a private space owns; a vector without a document row (`memory:<id>`) stays (#3383). `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
 export interface HostVector {
   /** the configured collections by key; never an endpoint, key or token */
   models(): Promise<Record<string, HostVectorModel>>;

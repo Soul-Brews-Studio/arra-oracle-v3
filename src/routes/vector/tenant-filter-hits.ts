@@ -71,15 +71,25 @@ export function tenantFilterQueryResult(result: QueryResult, store: StoreKind = 
   };
 }
 
-/** A shared cached store whose query and queryById answers are narrowed with the shared-store rule (#3383). */
-export function tenantScopedStore<S extends { query: (...a: any[]) => Promise<any>; queryById?: (...a: any[]) => Promise<any> }>(store: S): S {
-  return new Proxy(store, {
-    get(target, prop, receiver) {
+const scoped = { shared: new WeakMap<object, object>(), own: new WeakMap<object, object>() };
+
+/**
+ * A cached store whose query and queryById answers are narrowed (#3383). `kind` is the rule: 'shared' keeps only ids the
+ * tenant owns; 'own' also keeps rowless vectors (a plugin's `memory:<id>`) but never another tenant's or a private space's.
+ * One proxy per raw store and rule, so a caller's identity-keyed state (an "ensured" set) survives a reconnect.
+ */
+export function tenantScopedStore<S extends { query: (...a: any[]) => Promise<any>; queryById?: (...a: any[]) => Promise<any> }>(store: S, kind: StoreKind = 'shared'): S {
+  const hit = scoped[kind].get(store);
+  if (hit) return hit as S;
+  const proxy = new Proxy(store, {
+    get(target, prop) {
       const value = Reflect.get(target, prop, target);
       if ((prop === 'query' || prop === 'queryById') && typeof value === 'function') {
-        return async (...args: unknown[]) => tenantFilterQueryResult(await value.apply(target, args), 'shared');
+        return async (...args: unknown[]) => tenantFilterQueryResult(await value.apply(target, args), kind);
       }
       return typeof value === 'function' ? value.bind(target) : value;
     },
   });
+  scoped[kind].set(store, proxy);
+  return proxy;
 }
