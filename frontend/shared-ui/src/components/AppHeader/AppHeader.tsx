@@ -205,7 +205,7 @@ export function AppHeader({
             <VersionChip backendVersion={backendVersion} />
           </Brand>
           {/* The space picker sits with the brand: it decides what every page shows (Nat 2026-11-25). */}
-          {sections && <span className="hidden sm:block"><SpaceSwitcher /></span>}
+          {sections && <span className="hidden min-w-0 sm:block"><SpaceSwitcher /></span>}
         </div>
 
         {/* The full group needs ~990px (brand + space picker + host picker + chip): from lg up. */}
@@ -256,7 +256,7 @@ export function AppHeader({
       </nav>
       {menuOpen && (
         <div className={`${PAGE_COLUMN} lg:hidden flex flex-wrap items-center gap-2 pb-3 text-xs font-mono`}>
-          {sections && <span className="sm:hidden"><SpaceSwitcher /></span>}
+          {sections && <span className="min-w-0 max-w-full sm:hidden"><SpaceSwitcher /></span>}
           <HostPicker />
           {topRowExtras}
         </div>

@@ -59,7 +59,7 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
           <ArrangeIcon />
         </button>
       </div>
-      <div className="sb-space sb-hide-rail"><SpaceSwitcher /></div>
+      <div className="sb-space sb-hide-rail"><SpaceSwitcher wrap /></div>
       <nav className="sb-nav" aria-label={t('sidebar.label')}>
         {editing ? (
           <>
