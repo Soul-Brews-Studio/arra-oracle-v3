@@ -128,5 +128,20 @@
   "id": "retro_10.00_session_3",
   "content": "Lessons: A golden test recorded before the change is the only honest proof of a move.",
   "concepts": "test before change golden honest lessons move only proof retro"
+ },
+ {
+  "id": "security_corpus_web_notes_291uvoa3wl2mj",
+  "content": "[web/hacktricks] notes: A plain text note in the security corpus, indexed as one document.\n",
+  "concepts": "corpus document indexed note notes plain security text web hacktricks"
+ },
+ {
+  "id": "security_corpus_web_xss_2pau5nb8azwg9_0",
+  "content": "[web/hacktricks] Reflected: Reflected cross-site scripting echoes unsanitised input back into the page response.\n\nSearch expansions: Ingestion-Time Enrichment",
+  "concepts": "reflected back cross echoes input page response scripting web hacktricks"
+ },
+ {
+  "id": "security_corpus_web_xss_2pau5nb8azwg9_1",
+  "content": "[web/hacktricks] Stored: Stored cross-site scripting persists the payload on the server and serves it to every visitor.\n\nSearch expansions: Ingestion-Time Enrichment",
+  "concepts": "stored cross every payload persists scripting server serves web hacktricks"
  }
 ]

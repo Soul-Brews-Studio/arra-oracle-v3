@@ -28,6 +28,8 @@ export const FIXTURE: Record<string, string> = {
   'ψ/learn/acme/widget/2026-12-01/notes.md': '# Widget notes\n\nA studied repository with a handful of notes about the widget.\n',
   'ψ/inbox/2026-12-01_report.md': '---\nfrom: someone\nto: oracle\n---\n\n# Report\n\nA message from the fleet that counts as knowledge.\n',
   'ψ/outbox/2026-12-01_copy.md': '---\nfrom: someone\nto: oracle\n---\n\n# Report\n\nA message from the fleet that counts as knowledge.\n',
+  'ψ/learn/security-corpus/web/hacktricks/xss.md': '# XSS\n## Reflected\nReflected cross-site scripting echoes unsanitised input back into the page response.\n## Stored\nStored cross-site scripting persists the payload on the server and serves it to every visitor.\n',
+  'ψ/learn/security-corpus/web/hacktricks/notes.txt': 'A plain text note in the security corpus, indexed as one document.\n',
   'ψ/outbox/2026-12-01_reply.md': '# Reply\n\nAn outgoing note, picked up by the catch-all collector.\n',
 };
 
@@ -41,10 +43,11 @@ export async function indexFixture(afterDelete: boolean): Promise<Snapshot> {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-golden-'));
   const root = path.join(tmp, 'github.com', 'acme', 'golden-vault');
   const dbPath = path.join(tmp, 'data', 'oracle.db');
-  const saved = { dir: process.env.ORACLE_DATA_DIR, db: process.env.ORACLE_DB_PATH, repo: process.env.ORACLE_REPO_ROOT };
+  const saved = { dir: process.env.ORACLE_DATA_DIR, db: process.env.ORACLE_DB_PATH, repo: process.env.ORACLE_REPO_ROOT, corpus: process.env.ORACLE_INDEX_SECURITY_CORPUS };
   process.env.ORACLE_DATA_DIR = path.join(tmp, 'data');
   process.env.ORACLE_DB_PATH = dbPath;
   delete process.env.ORACLE_REPO_ROOT;
+  process.env.ORACLE_INDEX_SECURITY_CORPUS = '1'; // the opt-in corpus is part of the golden
   try {
     for (const [rel, body] of Object.entries(FIXTURE)) {
       fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
@@ -74,7 +77,7 @@ export async function indexFixture(afterDelete: boolean): Promise<Snapshot> {
       resetDefaultDatabaseForTests(':memory:');
     }
   } finally {
-    for (const [k, v] of [['ORACLE_DATA_DIR', saved.dir], ['ORACLE_DB_PATH', saved.db], ['ORACLE_REPO_ROOT', saved.repo]] as const) {
+    for (const [k, v] of [['ORACLE_DATA_DIR', saved.dir], ['ORACLE_DB_PATH', saved.db], ['ORACLE_REPO_ROOT', saved.repo], ['ORACLE_INDEX_SECURITY_CORPUS', saved.corpus]] as const) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
     }
     fs.rmSync(tmp, { recursive: true, force: true });

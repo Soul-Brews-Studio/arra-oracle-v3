@@ -206,5 +206,29 @@
   "project": "github.com/acme/golden-vault",
   "concepts": "[\"test\",\"before\",\"change\",\"golden\",\"honest\",\"lessons\",\"move\",\"only\",\"proof\",\"retro\"]",
   "tier": "retro"
+ },
+ {
+  "id": "security_corpus_web_notes_291uvoa3wl2mj",
+  "type": "security-corpus",
+  "source_file": "ψ/learn/security-corpus/web/hacktricks/notes.txt",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"corpus\",\"document\",\"indexed\",\"note\",\"notes\",\"plain\",\"security\",\"text\",\"web\",\"hacktricks\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "security_corpus_web_xss_2pau5nb8azwg9_0",
+  "type": "security-corpus",
+  "source_file": "ψ/learn/security-corpus/web/hacktricks/xss.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"reflected\",\"back\",\"cross\",\"echoes\",\"input\",\"page\",\"response\",\"scripting\",\"web\",\"hacktricks\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "security_corpus_web_xss_2pau5nb8azwg9_1",
+  "type": "security-corpus",
+  "source_file": "ψ/learn/security-corpus/web/hacktricks/xss.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"stored\",\"cross\",\"every\",\"payload\",\"persists\",\"scripting\",\"server\",\"serves\",\"web\",\"hacktricks\"]",
+  "tier": "learning"
  }
 ]
