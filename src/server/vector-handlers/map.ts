@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db, oracleDocuments } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
 
 type MapDoc = {
   id: string;
@@ -32,7 +32,7 @@ function concepts(value: string | null): string[] {
 }
 
 export async function handleMap(): Promise<{ documents: MapDoc[]; total: number }> {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const cacheKey = tenantId ?? '*';
   if (mapCache?.key === cacheKey && (Date.now() - mapCache.timestamp) < MAP_CACHE_TTL) {
     return mapCache.data;

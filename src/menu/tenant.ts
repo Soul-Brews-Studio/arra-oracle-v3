@@ -3,6 +3,7 @@ import { menuItems } from '../db/index.ts';
 import {
   currentTenantId,
   DEFAULT_TENANT_ID,
+  readTenantId,
   tenantIdForWrite,
 } from '../middleware/tenant.ts';
 
@@ -31,8 +32,9 @@ export function menuSourceStateKey(): string {
   return tenantId && tenantId !== DEFAULT_TENANT_ID ? tenantId : DEFAULT_TENANT_ID;
 }
 
+/** No tenant header reads (and owns) the default tenant's items only (#3313); every tenant only under all-spaces. */
 export function menuVisibleWhere(base?: SQL): SQL | undefined {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   if (!tenantId) return base;
   return combineWhere(
     base,
@@ -41,6 +43,6 @@ export function menuVisibleWhere(base?: SQL): SQL | undefined {
 }
 
 export function menuOwnedWhere(base?: SQL): SQL | undefined {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   return combineWhere(base, tenantId ? eq(menuItems.tenantId, tenantId) : undefined);
 }

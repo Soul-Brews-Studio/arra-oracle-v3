@@ -1,4 +1,5 @@
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import {
   getEmbeddingModels,
@@ -88,7 +89,11 @@ export async function queryEntityLinks(
   const tenantId = currentTenantId();
   const filters = tenantId ? { tenant_id: tenantId } : undefined;
   const result = await store.query(query, boundedLimit(limit), filters);
-  return cleanHits(hitsFromQuery(result));
+  const hits = hitsFromQuery(result);
+  if (!readsDefaultByOmission()) return cleanHits(hits);
+  // No tenant = the default tenant (#3313): an entity of another tenant's note never boosts or answers.
+  const metadataOf = new Map(hits.map((hit, index) => [hit, metadataAt(result, index)]));
+  return cleanHits(defaultTenantHits(ctx.sqlite, hits, (hit) => hit.sourceDocId, (hit) => metadataOf.get(hit)));
 }
 
 function resolvePreset(

@@ -6,7 +6,7 @@
 
 import { eq, and, ne, isNotNull } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { readTenantId } from '../middleware/tenant.ts';
 import type { ToolContext, ToolResponse, OracleConceptsInput } from './types.ts';
 
 const DEFAULT_LIMIT = 50;
@@ -71,7 +71,7 @@ export function listConcepts(db: ToolContext['db'], input: OracleConceptsInput) 
   if (!VALID_TYPES.includes(type)) throw new Error(`Invalid type: ${type}. Must be one of: ${VALID_TYPES.join(', ')}`);
 
   const filters = [isNotNull(oracleDocuments.concepts), ne(oracleDocuments.concepts, '[]')];
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   if (tenantId) filters.push(eq(oracleDocuments.tenantId, tenantId));
   const baseCondition = and(...filters);
   const rows = type === 'all'

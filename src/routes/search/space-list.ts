@@ -9,7 +9,7 @@
  * else is self).
  */
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { withFtsContent } from '@/search/list-content.ts';
 import { parseConcepts } from '@/search/query.ts';
@@ -27,7 +27,7 @@ export function spaceClause(space: Space): { sql: string; params: string[] } {
 }
 
 export function handleSpaceList(space: Space, type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number): SearchResponse {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const where: string[] = [];
   const params: Array<string | number> = [];
   if (type !== 'all') { where.push('d.type = ?'); params.push(type); }

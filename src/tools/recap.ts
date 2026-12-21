@@ -1,4 +1,4 @@
-import { currentTenantId } from '../middleware/tenant.ts';
+import { readTenantId } from '../middleware/tenant.ts';
 import { MCP_SERVER_NAME } from '../const.ts';
 import type { ToolContext, ToolResponse, OracleRecapInput } from './types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
@@ -47,7 +47,7 @@ export const recapToolDef = {
 export async function handleRecap(ctx: ToolContext, input: OracleRecapInput = {}): Promise<ToolResponse> {
   const limit = boundedNumber(input.limit, DEFAULT_TOP_N, 1, MAX_TOP_N);
   const maxTokens = boundedNumber(input.maxTokens, DEFAULT_MAX_TOKENS, 200, MAX_TOKENS);
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const rows = fetchRows(ctx, Math.max(limit * 6, 30), tenantId);
   const ranked = rows.map((row) => rankRow(row)).sort((a, b) => b.rank - a.rank).slice(0, limit);
   const text = fitBudget(renderRecap(ctx, ranked, rows.length, maxTokens, tenantId), ranked, ctx, rows.length, maxTokens, tenantId);

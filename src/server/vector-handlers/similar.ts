@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, oracleDocuments } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
 import { EMBEDDING_MODELS, ensureVectorStoreConnected } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
@@ -23,7 +23,7 @@ export async function handleSimilar(
   model?: string,
 ): Promise<{ results: SearchResult[]; docId: string }> {
   try {
-    const tenantId = currentTenantId();
+    const tenantId = readTenantId();
     if (tenantId && !tenantDocExists(docId, tenantId)) return { results: [], docId };
     const client = await getVectorStore(model && EMBEDDING_MODELS[model] ? model : undefined);
     const chromaResults = await client.queryById(docId, limit);

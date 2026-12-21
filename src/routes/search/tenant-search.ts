@@ -1,6 +1,6 @@
 import { normalizeFtsScore } from '@/tools/search/helpers.ts';
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, readTenantId } from '@/middleware/tenant.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { isoTimestamp } from '@/search/timestamp.ts';
 import { logDocumentAccess } from '@/server/logging.ts';
@@ -81,8 +81,9 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
   };
 }
 
+// No tenant header = the default tenant (#3313); null only inside an all-spaces read, which all-spaces.ts answers.
 export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number): SearchResponse | null {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   if (!tenantId) return null;
 
   const typeClause = type === 'all' ? '' : 'AND d.type = ?';

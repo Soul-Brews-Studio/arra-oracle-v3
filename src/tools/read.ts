@@ -8,7 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
@@ -167,7 +167,9 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
 
   let sourceFile = file;
   let project: string | null = null;
-  const tenantId = currentTenantId();
+  // No tenant = the default tenant (#3313); the project check below is for a named tenant only.
+  const tenantId = readTenantId();
+  const namedTenant = currentTenantId();
 
   // ID lookup: resolve source_file from DB
   if (id) {
@@ -183,7 +185,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   }
 
   const sourceProject = project ?? (sourceFile ? extractProject(sourceFile)?.project ?? null : null);
-  if (tenantId && sourceProject && !projectMatchesTenant(sourceProject, tenantId)) {
+  if (namedTenant && sourceProject && !projectMatchesTenant(sourceProject, namedTenant)) {
     return notFound(id || sourceFile || 'file');
   }
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;

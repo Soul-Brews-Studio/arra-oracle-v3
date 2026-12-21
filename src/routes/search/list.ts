@@ -2,9 +2,7 @@
  * GET /api/list — paginated document listing with optional type/asOf filters.
  */
 
-import { sqlite } from '@/db/index.ts';
-import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
-import { handleList } from '@/server/handlers.ts';
+import { parseAsOf } from '@/search/bitemporal.ts';
 import { asOfResponse } from './asof.ts';
 import { ListQuery } from './model.ts';
 import { parseOffset, parsePositiveInt } from './query.ts';
@@ -37,17 +35,8 @@ export default route('GET /api/list', (app, path) => app.get(path,
     if (allSpacesActive()) return { ...handleAllSpacesList(type, limit, offset, group, asOf.value, space), ...asOfResponse(asOf.value) };
     // A space is a WHERE clause (space-list.ts): paging and the total run over the space's own documents.
     if (space) return { ...handleSpaceList(space, type, limit, offset, group, asOf.value), ...asOfResponse(asOf.value) };
-    const tenantResult = handleTenantList(type, limit, offset, group, asOf.value);
-    const result = tenantResult ?? handleList(type, limit, offset, group);
-    if (asOf.value && !tenantResult) {
-      result.results = filterResultsAsOf(
-        sqlite,
-        result.results as unknown as Array<Record<string, unknown>>,
-        asOf.value,
-      ) as unknown as typeof result.results;
-      result.total = result.results.length;
-    }
-    return { ...result, ...asOfResponse(asOf.value) };
+    // One tenant: the header's, else the default tenant (#3313). The unscoped handleList read every tenant's rows.
+    return { ...handleTenantList(type, limit, offset, group, asOf.value)!, ...asOfResponse(asOf.value) };
   },
   {
     query: ListQuery,

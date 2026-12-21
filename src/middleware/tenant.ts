@@ -111,6 +111,9 @@ export function tenantIdFromHeaders(headers: Headers): string | undefined {
   return explicitTenant ?? keyTenant;
 }
 
+/** No tenant (no header) is not checked here: such a read is served as the default tenant (#3313), so a token set for
+ *  `default` (or `*`) guards only an explicit `X-Oracle-Tenant: default`. Whether a no-header read must also show that
+ *  token is an open decision on #3313; until then the default tenant is not token-protected. */
 export function validateTenantToken(headers: Headers, tenantId: string | undefined, tokens = parseTenantTokens()): void {
   if (!tenantId) return;
   const expected = tokens[tenantId] ?? tokens['*'];
@@ -158,13 +161,19 @@ export function tenantIdForWrite(): string {
   return activeTenantId();
 }
 
+/** The tenant a READ is scoped to (#3313): the request's tenant, else the default tenant, never "every tenant".
+ *  undefined only inside an all-spaces read the gate (src/middleware/all-spaces.ts, #3312) let through. */
+export function readTenantId(): string | undefined {
+  return allSpacesActive() ? undefined : activeTenantId();
+}
+
 export function tenantSql(alias = 'd'): { clause: string; params: string[] } {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : { clause: '', params: [] };
 }
 
 export function withTenantWhere(where?: Record<string, any>): Record<string, any> | undefined {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   return tenantId ? { ...(where ?? {}), tenant_id: tenantId } : where;
 }
 

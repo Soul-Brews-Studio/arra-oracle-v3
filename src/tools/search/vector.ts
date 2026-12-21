@@ -1,13 +1,13 @@
 import { ensureVectorStoreConnected, getEmbeddingModels } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
 import { searchEveryModel, type ModelOutcome } from '@/vector/multi-search.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
 import { legacyFilters, needsPostFilter, singleType, type SearchFilters } from '@/search/filters.ts';
-import { allowedDocIds } from '@/search/filters-sql.ts';
+import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 import { fetchPastFilters } from '@/search/vector-filter.ts';
 import type { VectorResult } from './types.ts';
 
@@ -73,13 +73,15 @@ async function singleVectorSearch(
     );
     console.error(`[VectorSearch] Results: ${results.ids?.length || 0} documents`);
     if (!results.ids || results.ids.length === 0) return [];
+    // No tenant (stdio, or no header) = the default tenant (#3313): another tenant's note never answers.
+    const foreign = tenantId ? null : otherTenantIds(ctx.sqlite, results.ids, activeTenantId());
 
     const resolvedModelName = model || primaryModelKey();
     const mappedResults: VectorResult[] = [];
 
     for (let i = 0; i < results.ids.length; i++) {
       const id = results.ids[i];
-      if (allowedIds && !allowedIds.has(id)) continue;
+      if ((allowedIds && !allowedIds.has(id)) || foreign?.has(id)) continue;
       if (mappedResults.length >= limit) break;
       const metadata = results.metadatas[i] as Record<string, unknown> | null;
       const rawDistance = results.distances[i] || 0;

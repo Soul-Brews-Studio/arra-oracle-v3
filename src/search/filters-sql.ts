@@ -74,3 +74,16 @@ export function allowedDocIds(sqlite: Prepared, ids: string[], tenantId: string 
   }
   return allowed;
 }
+
+/** Of these ids, the ones another tenant holds (#3313): a read with no tenant header reads the default tenant only, so a
+ *  vector hit that is another tenant's note is dropped. An id with no local row is kept (a remote store may hold it). */
+export function otherTenantIds(sqlite: Prepared, ids: string[], tenantId: string): Set<string> {
+  const other = new Set<string>();
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const slice = ids.slice(i, i + CHUNK);
+    const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE id IN (${marks(slice.length)}) AND tenant_id != ?`)
+      .all(...slice, tenantId) as Array<{ id: string }>;
+    for (const row of rows) other.add(row.id);
+  }
+  return other;
+}

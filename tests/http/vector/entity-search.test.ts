@@ -5,11 +5,12 @@ import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 import entitySearchRoute from '@/routes/vector/entity-search.ts';
 import type { VectorQueryResult } from '@/vector/types.ts';
 
+// No tenant header = the default tenant (#3313): the no-header test's hit is the default tenant's.
 const result: VectorQueryResult = {
   ids: ['doc-a:entity:alpha-project'],
   documents: ['Alpha Project'],
   distances: [0.25],
-  metadatas: [{ entity: 'Alpha Project', source_doc_id: 'doc-a', tenant_id: 'tenant-a', type: 'entity' }],
+  metadatas: [{ entity: 'Alpha Project', source_doc_id: 'doc-a', tenant_id: 'default', type: 'entity' }],
 };
 
 function createFetch(queryImpl: () => Promise<VectorQueryResult> = async () => result) {
@@ -40,7 +41,7 @@ test('GET /api/v1/vector/entities/search queries entity sidecar collection', asy
   expect(store.query).toHaveBeenCalledWith('Alpha', 3, undefined);
   expect(store.close).toHaveBeenCalledTimes(1);
   expect(body).toMatchObject({ mode: 'entity-vector', collection: 'oracle_knowledge_bge_m3_entities' });
-  expect(body.results[0]).toMatchObject({ entity: 'Alpha Project', sourceDocId: 'doc-a', tenantId: 'tenant-a' });
+  expect(body.results[0]).toMatchObject({ entity: 'Alpha Project', sourceDocId: 'doc-a', tenantId: 'default' });
 });
 
 test('GET /api/v1/vector/entities/search applies tenant metadata filter', async () => {

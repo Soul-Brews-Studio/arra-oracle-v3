@@ -7,7 +7,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
 import type { ToolContext, ToolResponse, OracleListInput } from './types.ts';
-import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
+import { readTenantId, tenantSql } from '../middleware/tenant.ts';
 import { filterResultsAsOf, parseAsOf } from '../search/bitemporal.ts';
 import { asOfResponse } from '../routes/search/asof.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
@@ -86,7 +86,7 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
     throw new Error(`Invalid type: ${type}. Must be one of: ${validTypes.join(', ')}`);
   }
 
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const countWhere = type === 'all'
     ? tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined
     : tenantId ? and(eq(oracleDocuments.type, type), eq(oracleDocuments.tenantId, tenantId)) : eq(oracleDocuments.type, type);
