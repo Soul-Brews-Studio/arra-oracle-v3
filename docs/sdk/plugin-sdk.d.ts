@@ -34,9 +34,12 @@ export interface HostDb {
 export interface HostTenant {
   /** the active tenant, `default` when there is none: the one to write under */
   id(): string;
-  /** the active tenant, or `undefined` when there is none: reads are then not narrowed to a tenant */
+  /**
+   * the tenant the request named, or `undefined` when it named none. `undefined` is NOT "every tenant": a request with no
+   * tenant reads the default tenant (#3313). Narrow reads with where(); only an allowed all-spaces read has no clause.
+   */
   current(): string | undefined;
-  /** `AND <alias>.tenant_id = ?` for the active tenant, or nothing when there is none */
+  /** `AND <alias>.tenant_id = ?` for the tenant a read covers (`default` when the request named none); nothing only for an allowed all-spaces read */
   where(alias?: string): { clause: string; params: string[] };
   dataPath(path: string): string;
 }
