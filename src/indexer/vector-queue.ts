@@ -11,6 +11,7 @@ import { indexingJobs } from '../db/schema.ts';
 import { asOracleDb, type OracleDb, type OracleDbInput } from '../db/drizzle-input.ts';
 import type { OracleDocument } from '../types.ts';
 import { jobId } from './jobs.ts';
+import { privateTenantWrite } from './private-docs.ts';
 
 /** model_key to its collection. `enabled: false` means no new jobs (existing jobs are left alone). */
 export type ModelRegistry = Record<string, { collection: string; enabled?: boolean }>;
@@ -40,6 +41,7 @@ export function startVectorQueue(input: OracleDbInput, readModels: () => ModelRe
   } catch {
     models = null; // every slice then reports its chunks as failed; FTS stays current
   }
+  const privateRun = privateTenantWrite(); // one run, one tenant: a private space is keyword-only, so every chunk is skipped (#3383)
   const tableReady = models !== null && models.length > 0 && hasIndexingJobsTable(db);
 
   return {
@@ -47,6 +49,7 @@ export function startVectorQueue(input: OracleDbInput, readModels: () => ModelRe
       if (models === null) return { ...NONE, failed: documents.length };
       const docIds = [...new Set(documents.map((doc) => doc.id))];
       if (docIds.length === 0 || models.length === 0) return { ...NONE };
+      if (privateRun) return { ...NONE, skipped: docIds.length * models.length };
       if (!tableReady) return { ...NONE, failed: docIds.length * models.length };
 
       const stats: VectorQueueStats = { ...NONE };
