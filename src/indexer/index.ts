@@ -14,7 +14,7 @@ import fs from 'fs';
 import path from 'path';
 import { Database } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { and, eq, or, isNull, type SQL } from 'drizzle-orm';
+import { and, count, eq, or, isNull, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { createDatabase } from '../db/index.ts';
@@ -27,12 +27,9 @@ import { backupDatabase } from './backup.ts';
 import { getEmbeddingModels } from '../vector/factory.ts';
 import { collectAllDocuments } from './collect-all.ts';
 import { smartDeleteStaleDocs } from './smart-delete.ts';
-import {
-  changedDocumentIds,
-  enqueueVectorReindexJobs,
-  snapshotActiveIndexerDocs,
-  supersedeReplacedSourceDocs,
-} from './reindex-state.ts';
+import { supersedeReplacedSourceDocs } from './reindex-state.ts';
+import { changedDocumentIds } from './changed-docs.ts';
+import { startVectorQueue } from './vector-queue.ts';
 import { yieldToEventLoop } from './storage.ts';
 import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
@@ -79,10 +76,10 @@ export class OracleIndexer {
     // completely missing, abort before smart-delete to prevent wiping the DB
     // when the indexer is launched from the wrong working directory.
     const psiMemoryDir = path.join(this.config.repoRoot, '\u03c8', 'memory');
-    const existingIndexerDocCount = this.db.select({ id: oracleDocuments.id })
+    const existingIndexerDocCount = this.db.select({ n: count() })
       .from(oracleDocuments)
       .where(indexerOwnedWhere)
-      .all().length;
+      .get()?.n ?? 0;
 
     if (!append && !fs.existsSync(psiMemoryDir) && existingIndexerDocCount > 0) {
       throw new Error(
@@ -90,8 +87,6 @@ export class OracleIndexer {
         `Set ORACLE_REPO_ROOT or run from a directory containing ψ/memory/ to avoid data loss.`
       );
     }
-
-    const beforeDocs = snapshotActiveIndexerDocs(this.db, tenantId);
 
     // Collect documents from all source types
     const documents: OracleDocument[] = collectAllDocuments(this.config, this.seenContentHashes);
@@ -117,13 +112,14 @@ export class OracleIndexer {
       console.log(`Chunked ${documents.length} source documents into ${indexDocuments.length} index chunks`);
     }
 
+    // Before smart delete and before storeDocuments overwrite anything: the stored text is looked up by id, per slice.
+    const changedIds = await changedDocumentIds(this.sqlite, indexDocuments);
+
     if (append) {
       console.log('Append mode: skipping smart delete (preserving existing docs from other repo roots)');
     } else {
       smartDeleteStaleDocs({ db: this.db, sqlite: this.sqlite, config: this.config, project: this.project, tenantId, indexerOwnedWhere, indexDocuments });
     }
-
-    const changedIds = changedDocumentIds(beforeDocs, indexDocuments);
 
     // Store in SQLite + FTS5 first. Vector work is queued afterwards so
     // embedding failures cannot roll back the source-of-truth text index.
@@ -131,8 +127,9 @@ export class OracleIndexer {
     const superseded = supersedeReplacedSourceDocs(this.db, indexDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
+    const queue = startVectorQueue(this.db, getEmbeddingModels); // models and the table are read once per run
     for (let i = 0; i < indexDocuments.length; i += 200) {
-      const r = safeEnqueueVectorJobs(this.db, indexDocuments.slice(i, i + 200), changedIds);
+      const r = queue.enqueue(indexDocuments.slice(i, i + 200), changedIds);
       vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
       await yieldToEventLoop();
     }
@@ -153,12 +150,4 @@ export class OracleIndexer {
 
 function tenantScopedWhere(base: SQL, tenantId: string | undefined): SQL {
   return tenantId ? and(base, eq(oracleDocuments.tenantId, tenantId))! : base;
-}
-
-function safeEnqueueVectorJobs(db: BunSQLiteDatabase<typeof schema>, documents: OracleDocument[], changedIds: Set<string>) {
-  try {
-    return enqueueVectorReindexJobs(db, documents, getEmbeddingModels(), changedIds);
-  } catch {
-    return { queued: 0, skipped: 0, failed: documents.length };
-  }
 }
