@@ -78,7 +78,7 @@ export function WasmPlugins() {
             <button
               key={p.name}
               onClick={() => loadWasm(p.name)}
-              className={`text-left px-5 py-4 rounded-xl border transition-all cursor-pointer ${
+              className={`min-w-0 text-left px-5 py-4 rounded-xl border transition-all cursor-pointer ${
                 active?.name === p.name
                   ? 'border-[#64b5f6]/40 bg-[#64b5f6]/10'
                   : 'border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]'
@@ -94,7 +94,7 @@ export function WasmPlugins() {
               {p.description && (
                 <div className="text-xs font-mono text-white/50 line-clamp-2 mb-1">{p.description}</div>
               )}
-              <div className="text-xs font-mono text-white/35">{p.file}</div>
+              <div className="text-xs font-mono text-white/35 break-all">{p.file}</div>
             </button>
           ))}
           {!loading && plugins.length === 0 && (
