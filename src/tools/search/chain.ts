@@ -138,7 +138,8 @@ export async function chainSearch(ctx: ToolContext, input: ChainSearchInput): Pr
   const maxHops = clampLimit(input.maxHops, DEFAULT_MAX_HOPS);
   const scoreDecay = Number.isFinite(input.scoreDecay) ? Math.max(0, input.scoreDecay!) : DEFAULT_SCORE_DECAY;
   const minScore = Number.isFinite(input.minScore) ? Math.max(0, input.minScore!) : 0;
-  const filters = input.filters ?? legacyFilters(input.type, input.project);
+  // `project` here only scopes the traces; the search is filtered by `filters` (or the old `type`)
+  const filters = input.filters ?? legacyFilters(input.type);
   const visited = new Set<string>();
   const results: VectorResult[] = [];
   const traceIds: string[] = [];
