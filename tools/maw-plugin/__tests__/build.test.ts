@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,7 +36,14 @@ test('maw plugin build emits dist manifest, tgz, sha, and plugins.lock', async (
   expect(lock.plugins.arra.packageSha256).toBe(packageSha256);
 });
 
-test('actual maw plugin build emits verifiable artifact and install records plugins.lock', () => {
+// The external `maw` on PATH must offer `plugin build`; many installs (e.g. "maw dev") only have ls|install|update|info|check.
+const mawHasPluginBuild = (() => {
+  const probe = spawnSync('maw', ['plugin'], { encoding: 'utf8', timeout: 5000 });
+  if (probe.error) return false; // ENOENT: no maw installed
+  return /\bbuild\b/.test(`${probe.stdout}${probe.stderr}`);
+})();
+
+test.skipIf(!mawHasPluginBuild)('actual maw plugin build emits verifiable artifact and install records plugins.lock', () => {
   const result = verifyMawPluginBuild({ root: join(import.meta.dir, '..') });
 
   expect(result.artifactSha256).toStartWith('sha256:');
