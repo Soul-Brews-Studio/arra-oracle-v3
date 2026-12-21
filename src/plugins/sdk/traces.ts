@@ -36,7 +36,8 @@ export function createHostTraces(allowed: TracesNeeds, plugin: string): HostTrac
       const t = await oneSpace('adopt');
       const target = t.tenantIdForWrite();
       if (target === t.DEFAULT_TENANT_ID) throw new Error('host.traces.adopt moves sessions into a non-default space: name one with X-Oracle-Tenant');
-      if (!t.parseTenantTokens()[target]) throw new Error(`host.traces.adopt moves sessions only into a space with its own token: set ORACLE_TENANT_TOKENS for ${target}`);
+      const tokens = t.parseTenantTokens();
+      if (!Object.hasOwn(tokens, target) || typeof tokens[target] !== 'string' || !tokens[target]) throw new Error(`host.traces.adopt moves sessions only into a space with its own token: set ORACLE_TENANT_TOKENS for ${target}`);
       const [{ checkAdoptItems }, { adoptSessionTraces }] = await Promise.all([import('@/trace/session-check.ts'), import('@/trace/session-adopt.ts')]);
       checkAdoptItems(items, opts);
       return adoptSessionTraces(owner, target, items, opts);

@@ -6,7 +6,7 @@ beforeAll(async () => { env = await openTraceEnv(); });
 afterAll(() => env.close());
 const row = (s: string, tenant = 'default') => env.all<Record<string, any>>('SELECT * FROM trace_log WHERE session_id = ? AND tenant_id = ?', s, tenant)[0];
 
-test('inside a request, no audit_log row of a put holds the title or a path', async () => {
+test('no audit_log row of a put carries query text or a path (the observer sees only drizzle, so this alone cannot catch interpolation)', async () => {
   const { runWithDbRequestContext } = await import('@/middleware/db-context.ts');
   const secret = 'SECRET-TITLE-123';
   await runWithDbRequestContext('req-1', () => env.traces().put!([{ sessionId: 'w1', query: secret, foundFiles: [{ path: 'SECRET-PATH.md', type: 'other' }] }]));

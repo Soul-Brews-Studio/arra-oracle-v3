@@ -41,8 +41,9 @@ export function preflightSupersedes(sqlite: Database, plugin: string, docs: Host
   const rows = sqlite.query<OldRow, [string, string]>(ROWS);
   for (const d of docs) {
     const s = d.supersedes;
-    if (s === undefined || inCall.has(s)) continue;
+    if (s === undefined) continue;
     const old = rows.all(pluginSourceFile(plugin, s), tenant);
+    if (inCall.has(s) && old.length === 0) continue; // a new document of this very call: nothing stored to check
     if (old.length === 0) throw new Error(`supersedes ${s}: no document of plugin ${plugin} with that id in this space`);
     if (old.some((r) => r.created_by !== `plugin:${plugin}`)) throw new Error(`supersedes ${s}: not a document of plugin ${plugin}`);
     const mine = new Set([pluginDocId(plugin, d.id), `${pluginDocId(plugin, d.id)}__chunk_0`]);

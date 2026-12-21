@@ -47,6 +47,12 @@ function check(docs: unknown): asserts docs is HostPutDoc[] {
   checkSupersedeFields(docs, (i) => `host.documents.put: document ${i}`);
 }
 
+/** The takeover guard kept a row of this document (the id itself or one of its chunks): it must not supersede anything. */
+const wasRefused = (refused: Set<string>, plugin: string, id: string) => {
+  const base = pluginDocId(plugin, id);
+  return [...refused].some((r) => r === base || r.startsWith(`${base}__chunk_`));
+};
+
 export async function putPluginDocuments(plugin: string, docs: unknown, opts?: { vectors?: boolean }): Promise<HostPutResult> {
   if ((await import('@/middleware/tenant.ts')).allSpacesActive()) throw new Error('host.documents.put is refused under an all-spaces request: name one space');
   check(docs);
@@ -76,7 +82,7 @@ export async function putPluginDocuments(plugin: string, docs: unknown, opts?: {
   const byFile = sqlite.query<{ id: string }, [string, string]>('SELECT id FROM oracle_documents WHERE source_file = ? AND tenant_id = ? ORDER BY id');
   for (const file of files) for (const row of byFile.all(file, tenant)) if (!refused.has(row.id)) ids.push(row.id);
   const errors: string[] = [];
-  const superseded = applySupersedes(sqlite, plugin, wanted.filter((d) => !frozen.has(d.id)), tenant, errors);
+  const superseded = applySupersedes(sqlite, plugin, wanted.filter((d) => !frozen.has(d.id) && !wasRefused(refused, plugin, d.id)), tenant, errors);
   if (opts?.vectors === false) return { ids, refused: [...refused], superseded, jobs: 0, errors };
   let models: Record<string, { collection: string }>;
   try { models = await hostIndexModels(); } catch (error) {
