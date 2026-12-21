@@ -3,6 +3,7 @@ import { ensureVectorStoreConnected, getEmbeddingModels } from '@/vector/factory
 import { queryFanout } from '@/vector/fanout-query.ts';
 import { stableCacheKey } from '@/vector/query-cache.ts';
 import { route } from '../route.ts';
+import { cacheTenant, tenantFilterHits } from './tenant-filter-hits.ts';
 import { FanoutQuery } from './model.ts';
 import {
   activeFanoutConfig,
@@ -37,7 +38,7 @@ export default route('GET /api/vector/fanout', (app, path, options: FanoutEndpoi
       const limit = Math.min(100, Math.max(1, parseInt(query.limit ?? '20')));
       if (backends.length === 0) return { query: q, strategy, backends, results: [], errors: {} };
 
-      const cacheKey = stableCacheKey({ q, backends, limit, strategy, type: query.type ?? 'all' });
+      const cacheKey = stableCacheKey({ q, backends, limit, strategy, type: query.type ?? 'all', tenant: cacheTenant() });
       if (query.cache !== 'false') {
         const cached = endpointCache.get(cacheKey);
         if (cached) return withSupersedeStatus({ ...(cached as Record<string, unknown>), cached: true });
@@ -48,7 +49,8 @@ export default route('GET /api/vector/fanout', (app, path, options: FanoutEndpoi
         key,
         store: await (options.getStore?.(key, models) ?? ensureVectorStoreConnected(key, models)),
       })));
-      const result = { query: q, ...(await queryFanout({ text: q, limit, strategy, where, targets })) };
+      const fanned = await queryFanout({ text: q, limit, strategy, where, targets });
+      const result = { query: q, ...fanned, results: tenantFilterHits(fanned.results, (hit) => hit.id) };
       if (query.cache !== 'false') endpointCache.set(cacheKey, result);
       return withSupersedeStatus(result);
     },
