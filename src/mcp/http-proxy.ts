@@ -1,6 +1,6 @@
 import type { ToolResponse } from '../tools/types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
-import { mcpTenantHeaders, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
+import { mcpTenantHeaders, mcpTenantTokenHeaders, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest-map.ts';
 import { withProxiedSearchTrace } from './proxy-search-trace.ts';
 
@@ -155,7 +155,9 @@ function toToolResponse(payload: unknown, isError = false): ToolResponse {
 
 function proxyHeaders(hasBody: boolean, tenantId?: string): Record<string, string> | undefined {
   // x-arra-client: the call is an agent's (an agents-only memory tier accepts new notes from it, src/routes/learn/tier.ts)
-  const headers: Record<string, string> = { ...mcpTenantHeaders(tenantId ?? currentTenantId()), 'x-arra-client': 'mcp' };
+  const tenant = tenantId ?? currentTenantId();
+  // The tenant's token rides along (#3316): a token-protected tenant, or default with a default token, is refused without it.
+  const headers: Record<string, string> = { ...mcpTenantHeaders(tenant), ...mcpTenantTokenHeaders(tenant), 'x-arra-client': 'mcp' };
   if (hasBody) headers['content-type'] = 'application/json';
   const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim();
   if (token) headers.authorization = `Bearer ${token}`;

@@ -1,14 +1,21 @@
 import { randomUUID } from 'crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, traceLog } from '../db/index.ts';
 import type { CreateTraceInput, CreateTraceResult, TraceRecord } from './types.ts';
 import { processLearnings } from './learning-files.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { parseJsonArray, parseTraceRow, serializeJsonArray } from './row.ts';
 
 function normalizedQuery(input: CreateTraceInput): string {
   const query = typeof input.query === 'string' ? input.query.trim() : '';
   if (!query) throw new Error('Trace query is required');
   return query;
+}
+
+/** A past start time for imported history (relic5 sessions); anything else is the moment of the write. */
+function createdAtFor(input: CreateTraceInput, now: number): number {
+  const at = input.createdAt;
+  return typeof at === 'number' && Number.isSafeInteger(at) && at > 0 && at <= now ? at : now;
 }
 
 function arrayCount(value: unknown): number {
@@ -28,15 +35,18 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
   const commitCount = arrayCount(input.foundCommits);
   const issueCount = arrayCount(input.foundIssues);
 
+  const tenantId = tenantIdForWrite();
+  // The parent must live in the same space: a trace never attaches to another tenant's trace.
   const parent = input.parentTraceId ? db
     .select({ depth: traceLog.depth })
     .from(traceLog)
-    .where(eq(traceLog.traceId, input.parentTraceId))
+    .where(and(eq(traceLog.traceId, input.parentTraceId), eq(traceLog.tenantId, tenantId)))
     .get() : null;
   const depth = parent ? (parent.depth || 0) + 1 : 0;
 
   db.insert(traceLog).values({
     traceId,
+    tenantId,
     query,
     queryType: input.queryType || 'general',
     foundFiles: serializeJsonArray(input.foundFiles),
@@ -57,7 +67,7 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
     agentCount: input.agentCount || 1,
     durationMs: input.durationMs ?? null,
     status: 'raw',
-    createdAt: now,
+    createdAt: createdAtFor(input, now),
     updatedAt: now,
   }).run();
 
