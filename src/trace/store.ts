@@ -1,8 +1,9 @@
 import { randomUUID } from 'crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, traceLog } from '../db/index.ts';
 import type { CreateTraceInput, CreateTraceResult, TraceRecord } from './types.ts';
 import { processLearnings } from './learning-files.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { parseJsonArray, parseTraceRow, serializeJsonArray } from './row.ts';
 
 function normalizedQuery(input: CreateTraceInput): string {
@@ -34,15 +35,18 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
   const commitCount = arrayCount(input.foundCommits);
   const issueCount = arrayCount(input.foundIssues);
 
+  const tenantId = tenantIdForWrite();
+  // The parent must live in the same space: a trace never attaches to another tenant's trace.
   const parent = input.parentTraceId ? db
     .select({ depth: traceLog.depth })
     .from(traceLog)
-    .where(eq(traceLog.traceId, input.parentTraceId))
+    .where(and(eq(traceLog.traceId, input.parentTraceId), eq(traceLog.tenantId, tenantId)))
     .get() : null;
   const depth = parent ? (parent.depth || 0) + 1 : 0;
 
   db.insert(traceLog).values({
     traceId,
+    tenantId,
     query,
     queryType: input.queryType || 'general',
     foundFiles: serializeJsonArray(input.foundFiles),
@@ -61,7 +65,7 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
     project: input.project || null,
     sessionId: input.sessionId || null,
     agentCount: input.agentCount || 1,
-    durationMs: input.durationMs || null,
+    durationMs: input.durationMs ?? null,
     status: 'raw',
     createdAt: createdAtFor(input, now),
     updatedAt: now,

@@ -25,7 +25,7 @@ import { runWithTenant } from '../middleware/tenant.ts';
 import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
-import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees } from './member-policy.ts'; import { withCaller } from './caller.ts';
+import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees } from './member-policy.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
 import { movedToolAnswer } from './moved-tool.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
@@ -213,9 +213,9 @@ export class OracleMCPServer {
         const peer = peerOf(extra), shared = peer ? await sharedTierKeys(peer) : [];
         const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
-        const proxied = await proxyToolCall(this.oracleApiBase, toolName, args, tenantId);
+        const writes = mayWrite(this.readOnly, extra), proxied = await withWriteAccess(writes, () => proxyToolCall(this.oracleApiBase, toolName, args, tenantId)); // a readOnly tool may still write on request (oracle_search trace)
         if (proxied) return proxied;
-        return await runWithTenant(tenantId, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() }))); // a member signs what it writes
+        return await runWithTenant(tenantId, () => withWriteAccess(writes, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() })))); // a member signs what it writes
       } catch (error) {
         return errorResponse(`Error: ${error instanceof Error ? error.message : String(error)}`);
       }

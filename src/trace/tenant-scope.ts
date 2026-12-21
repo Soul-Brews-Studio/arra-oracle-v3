@@ -1,16 +1,28 @@
 import { and, desc, eq, like, sql, type SQL } from 'drizzle-orm';
 import { db, traceLog } from '@/db/index.ts';
-import { activeTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
-import { createTrace, getTrace } from '@/trace/handler.ts';
-import type { CreateTraceInput, CreateTraceResult, ListTracesInput, ListTracesResult, TraceChainResult, TraceRecord, TraceSummary } from '@/trace/types.ts';
+import { activeTenantId, allSpacesActive, readTenantId } from '@/middleware/tenant.ts';
+import { createTrace, getTrace } from './handler.ts';
+import type { CreateTraceInput, CreateTraceResult, ListTracesInput, ListTracesResult, TraceChainResult, TraceRecord, TraceSummary } from './types.ts';
 
+/** Writes (link, unlink) are always one tenant: the active one. */
 function tenantTraceWhere(traceId: string): SQL {
   return and(eq(traceLog.traceId, traceId), eq(traceLog.tenantId, activeTenantId())) as SQL;
 }
 
+/** Reads: the active tenant, or under X-Oracle-Tenant: * (the gate let it through) every tenant. */
+function readTraceWhere(traceId: string): SQL {
+  const tenant = readTenantId();
+  return (tenant === undefined ? eq(traceLog.traceId, traceId) : and(eq(traceLog.traceId, traceId), eq(traceLog.tenantId, tenant))) as SQL;
+}
+
 export function getTenantTrace(traceId: string): TraceRecord | null {
-  const row = db.select({ traceId: traceLog.traceId }).from(traceLog).where(tenantTraceWhere(traceId)).get();
+  const row = db.select({ traceId: traceLog.traceId }).from(traceLog).where(readTraceWhere(traceId)).get();
   return row ? getTrace(traceId) : null;
+}
+
+/** The space a trace lives in (for the `tenant` field of an all-spaces answer). */
+export function traceTenantOf(traceId: string): string | null {
+  return db.select({ tenantId: traceLog.tenantId }).from(traceLog).where(eq(traceLog.traceId, traceId)).get()?.tenantId ?? null;
 }
 
 function hasTenantForwardPath(fromTraceId: string, toTraceId: string): boolean {
@@ -26,20 +38,19 @@ function hasTenantForwardPath(fromTraceId: string, toTraceId: string): boolean {
 
 export function createTenantTrace(input: CreateTraceInput): CreateTraceResult {
   if (input.parentTraceId && !getTenantTrace(input.parentTraceId)) throw new Error(`Parent trace not found: ${input.parentTraceId}`);
-  const result = createTrace(input);
-  db.update(traceLog).set({ tenantId: tenantIdForWrite() }).where(eq(traceLog.traceId, result.traceId)).run();
-  return result;
+  return createTrace(input); // createTrace stamps the active tenant itself
 }
 
 export function listTenantTraces(input: ListTracesInput): ListTracesResult {
   const limit = Math.min(100, Math.max(1, Number.isFinite(input.limit) ? input.limit! : 20));
   const offset = Math.max(0, Number.isFinite(input.offset) ? input.offset! : 0);
-  const conditions = [eq(traceLog.tenantId, activeTenantId())];
+  const tenant = readTenantId();
+  const conditions: SQL[] = tenant === undefined ? [] : [eq(traceLog.tenantId, tenant)];
   if (input.query) conditions.push(like(traceLog.query, `%${input.query}%`));
   if (input.project) conditions.push(eq(traceLog.project, input.project));
   if (input.status) conditions.push(eq(traceLog.status, input.status));
   if (input.depth !== undefined) conditions.push(eq(traceLog.depth, input.depth));
-  const whereClause = and(...conditions);
+  const whereClause = conditions.length ? and(...conditions) : undefined;
   const countResult = db.select({ count: sql<number>`count(*)` }).from(traceLog).where(whereClause).get();
   const rows = db.select({
     traceId: traceLog.traceId,
@@ -51,12 +62,19 @@ export function listTenantTraces(input: ListTracesInput): ListTracesResult {
     scope: traceLog.scope,
     status: traceLog.status,
     awakening: traceLog.awakening,
+    parentTraceId: traceLog.parentTraceId,
+    prevTraceId: traceLog.prevTraceId,
+    nextTraceId: traceLog.nextTraceId,
+    tenantId: traceLog.tenantId,
     createdAt: traceLog.createdAt,
   }).from(traceLog).where(whereClause).orderBy(desc(traceLog.createdAt)).limit(limit).offset(offset).all();
   const total = countResult?.count || 0;
   return {
     traces: rows.map((row) => ({
       traceId: row.traceId,
+      parentTraceId: row.parentTraceId,
+      prevTraceId: row.prevTraceId,
+      nextTraceId: row.nextTraceId,
       query: row.query,
       scope: row.scope || 'project',
       depth: row.depth || 0,
@@ -65,6 +83,7 @@ export function listTenantTraces(input: ListTracesInput): ListTracesResult {
       issueCount: row.issueCount || 0,
       status: row.status || 'raw',
       hasAwakening: !!row.awakening,
+      ...(allSpacesActive() ? { tenant: row.tenantId } : {}),
       createdAt: row.createdAt,
     })),
     total,

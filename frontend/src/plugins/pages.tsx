@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
 import { Pulse } from '../pages/Pulse';
 import { Feed } from '../pages/feed/Feed';
-import { Traces } from '../pages/Traces';
+import { Traces } from '../pages/traces/Traces';
 import { MemoryTiers } from '../pages/memory-tiers/MemoryTiers';
 import { Vaults } from '../pages/vaults/Vaults';
 import { OracleDigPage } from '../pages/dig/OracleDigPage';

@@ -8,6 +8,7 @@ import { chosenModel, offeredModels } from '../components/model-picker/options';
 import { modelFromUrl, urlWithModel, urlWithQuery, withoutUnknownModel } from '../components/model-picker/urlModel';
 import { useModelChoices } from '../components/model-picker/useModelChoices';
 import { ReplacedLine } from '../components/SupersedeTrace';
+import { SaveTraceButton } from './search/SaveTraceButton';
 import { showModelPicker } from './searchControls';
 import { searchForUrl } from './searchUrl';
 
@@ -146,9 +147,13 @@ export function Search() {
 
       {!loading && searched && (
         <div className="mt-6">
-          <p className="text-text-secondary text-sm mb-6">
-            {total.toLocaleString()}{capped ? '+' : ''} results for "{searchParams.get('q')}"
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <p className="text-text-secondary text-sm">
+              {total.toLocaleString()}{capped ? '+' : ''} results for "{searchParams.get('q')}"
+            </p>
+            {/* No key needed: every search sets loading, which unmounts this, so each result set gets a fresh button. */}
+            {results.length > 0 && <SaveTraceButton query={searchParams.get('q') ?? ''} results={results} />}
+          </div>
 
           {results.length > 0 ? (
             <div className="flex flex-col">

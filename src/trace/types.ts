@@ -119,6 +119,12 @@ export interface TraceSummary {
   issueCount: number;
   status: string;
   hasAwakening: boolean;
+  /** List rows only: the links, so a page can nest children. */
+  parentTraceId?: string | null;
+  prevTraceId?: string | null;
+  nextTraceId?: string | null;
+  /** All-spaces answers only: the space the trace lives in. */
+  tenant?: string;
   createdAt: number;
 }
 
