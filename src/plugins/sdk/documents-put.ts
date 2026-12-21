@@ -13,6 +13,7 @@
  * - SDK 0.3.0: `supersedes` marks an older document of the plugin's own as superseded (documents-supersede.ts); `{ vectors: false }` queues no vector job.
  */
 import type { OracleDocument } from '@/types.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 import type { HostPutDoc, HostPutResult } from './types.ts';
 import { alreadySuperseded, applySupersedes, checkSupersedeFields, preflightSupersedes } from './documents-supersede.ts';
 
@@ -72,6 +73,7 @@ export async function putPluginDocuments(plugin: string, docs: unknown, opts?: {
     import('@/db/index.ts'), import('@/indexer/storage.ts'), import('@/indexer/jobs.ts'), import('@/middleware/tenant.ts'), import('./documents-index.ts'),
   ]);
   const tenant = tenantIdForWrite();
+  const privateTenantWrite = (): boolean => isPrivateSpace(tenant); // keyword-only space: no vector job (#3383)
   preflightSupersedes(sqlite, plugin, wanted, tenant);
   const frozen = alreadySuperseded(sqlite, plugin, wanted, tenant);
   const kept = rows.filter((r) => !frozen.has(wanted[rows.indexOf(r)].id));
@@ -83,7 +85,7 @@ export async function putPluginDocuments(plugin: string, docs: unknown, opts?: {
   for (const file of files) for (const row of byFile.all(file, tenant)) if (!refused.has(row.id)) ids.push(row.id);
   const errors: string[] = [];
   const superseded = applySupersedes(sqlite, plugin, wanted.filter((d) => !frozen.has(d.id) && !wasRefused(refused, plugin, d.id)), tenant, errors);
-  if (opts?.vectors === false) return { ids, refused: [...refused], superseded, jobs: 0, errors };
+  if (opts?.vectors === false || privateTenantWrite()) return { ids, refused: [...refused], superseded, jobs: 0, errors };
   let models: Record<string, { collection: string }>;
   try { models = await hostIndexModels(); } catch (error) {
     return { ids, refused: [...refused], superseded, jobs: 0, errors: [...errors, `failed to resolve vector models: ${error instanceof Error ? error.message : String(error)}`] };

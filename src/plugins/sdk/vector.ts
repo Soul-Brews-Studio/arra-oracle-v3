@@ -81,7 +81,10 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
     addDocuments: async (documents) => {
       if (!canWrite) throw refuse();
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
-      await store.addDocuments(documents);
+      const { sqlite } = await import('@/db/index.ts');
+      const { dropPrivate } = await import('@/indexer/private-docs.ts');
+      const kept = dropPrivate(sqlite, documents);
+      if (kept.length > 0) await store.addDocuments(kept);
     },
     deleteDocuments: async (ids) => {
       if (!canWrite) throw refuse();
