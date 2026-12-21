@@ -1,6 +1,6 @@
 export const searchToolDef = {
   name: 'oracle_search',
-  description: 'Search Oracle knowledge base using hybrid search (FTS5 keywords + LanceDB vectors). Finds relevant principles, patterns, learnings, or retrospectives. Falls back to FTS5-only if the vector index is unavailable.',
+  description: 'Search Oracle knowledge base using hybrid search (FTS5 keywords + LanceDB vectors). Finds relevant principles, patterns, learnings, retrospectives or any other content type. Narrow it with type, project (one or several), org and tag; the filters combine by AND and apply to keyword, vector and hybrid results alike. Falls back to FTS5-only if the vector index is unavailable.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -9,9 +9,8 @@ export const searchToolDef = {
         description: 'Search query (e.g., "nothing deleted", "force push safety")',
       },
       type: {
-        type: 'string',
-        enum: ['principle', 'pattern', 'learning', 'retro', 'all'],
-        description: 'Filter by document type',
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Content type key(s): "learning", "retro", "principle", an owner-defined one such as "finding" or "discord-day" (see oracle_type_list), several as ["finding","learning"] or "finding,learning", or "all" (default). An unknown type is refused with the list of known ones.',
         default: 'all',
       },
       limit: {
@@ -40,8 +39,22 @@ export const searchToolDef = {
         default: 'full',
       },
       project: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by project (e.g., "github.com/owner/repo", lowercase) or several: ["github.com/o/a","github.com/o/b"] or "github.com/o/a,github.com/o/b". Returns those projects + universal results.',
+      },
+      org: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by org: "laris-co" or "github.com/laris-co" (case-insensitive) matches every project under that org; several orgs allowed. Notes with no project are not under any org. Combines with project, type and tag by AND.',
+      },
+      tag: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by tag (concept): "oracle" or ["oracle","search"] or "oracle,search". A note matches when it carries ANY of them (see match). Case-insensitive.',
+      },
+      match: {
         type: 'string',
-        description: 'Filter by project (e.g., "github.com/owner/repo"). Returns project + universal results.',
+        enum: ['any', 'all'],
+        description: 'tag matching: any (default, a note with at least one of the tags) or all (a note with every tag)',
+        default: 'any',
       },
       cwd: {
         type: 'string',

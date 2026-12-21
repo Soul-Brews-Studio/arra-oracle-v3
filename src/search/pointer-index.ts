@@ -9,6 +9,7 @@ import { hydratePointerDocs } from './pointer-hydrate.ts';
 import { entityKey } from './entity-ranking.ts';
 import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
+import type { SearchFilters } from './filters.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
 type OracleDbInput = OracleDb | Database;
@@ -33,6 +34,8 @@ export type PointerSearchResult = {
 };
 export type PointerSearchOptions = {
   query: string; type?: string; project?: string | null; tenantId?: string; limit?: number;
+  /** The search filters: when given they replace `type` and `project`. */
+  filters?: SearchFilters;
 };
 
 const STOPWORDS = new Set(['and', 'are', 'for', 'from', 'into', 'the', 'this', 'that', 'with', 'what', 'when', 'where']);
