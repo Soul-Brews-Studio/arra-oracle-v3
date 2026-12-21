@@ -22,6 +22,8 @@ export type StoreAdminDenial = { status: 401 | 403; error: string };
 
 const SAFE_METHODS = /^(GET|HEAD|OPTIONS)$/;
 const FOREIGN_PROXY_HEADERS = ['cf-connecting-ip', 'cf-ray'];
+/** tailscale serve and Funnel relay a remote caller from loopback and add these; a direct local curl or Vite's dev proxy does not. */
+const RELAY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'forwarded'];
 const deny = (status: 401 | 403, error: string): StoreAdminDenial => ({ status, error });
 
 function configured(read: () => unknown): boolean {
@@ -38,14 +40,14 @@ export function noCredentialsConfigured(env: Env = process.env): boolean {
     && privateSpaces(env.ORACLE_PRIVATE_SPACES ?? '').size === 0;
 }
 
-/** Open local mode: nothing configured, and the caller is on this machine with no tailnet login and no Cloudflare hop. */
+/** Open local mode: nothing configured, and the caller is on this machine with no tailnet login, no Cloudflare hop and no relay (tailscale serve / Funnel). */
 function openLocal(request: Request, env: Env): boolean {
   if (!noCredentialsConfigured(env)) return false;
   const h = request.headers;
   const peer = h.get('x-arra-peer-ip')?.trim();
   if (peer && !isLoopback(peer)) return false;
   if (h.get('tailscale-user-login')?.trim()) return false;
-  return !FOREIGN_PROXY_HEADERS.some((name) => h.has(name));
+  return ![...FOREIGN_PROXY_HEADERS, ...RELAY_HEADERS].some((name) => h.has(name));
 }
 
 /** Null when this request may administer the store; else the status and message to answer with. */
@@ -60,7 +62,11 @@ export function storeAdminDenied(request: Request, env: Env = process.env): Stor
   if (pinned || headers.get(TENANT_TOKEN_HEADER)?.trim()) {
     return deny(403, `Admins only: ${pinned ?? 'a tenant token'} belongs to one space, not to the shared store. Send the master token.`);
   }
-  if (openLocal(request, env)) return null;
+  if (openLocal(request, env)) {
+    // No credential to tell the owner from a web page the owner has open: a write must not be cross-site.
+    const cross = SAFE_METHODS.test(request.method.toUpperCase()) ? null : crossOriginRefusal(request);
+    return cross ? deny(403, cross) : null;
+  }
   const who = tailscaleIdentity(headers, env);
   if (!who && !bearerOf(headers)) return deny(401, 'Admins only. Send the master token as a Bearer, or sign in through Tailscale as an admin.');
   if (who) {

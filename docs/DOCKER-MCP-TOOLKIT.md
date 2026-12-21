@@ -40,6 +40,8 @@ curl -fsS http://localhost:47778/api/health | jq .vectorMode   # proxied
 curl -fsS 'http://localhost:47778/api/search?q=oracle&mode=hybrid' | jq .vectorAvailable
 ```
 
+The sidecar binds `127.0.0.1` by default. In the compose profile it runs in its own container, so set `VECTOR_HOST=0.0.0.0` on it, and keep it on a private network (the vector API has no credential of its own): without that, core gets connection refused at `vector:47779`. The `host` field that `/api/vector/config` shows is not used for binding.
+
 FTS5 remains local to the core server. If the vector sidecar is unavailable, hybrid search returns local FTS5 results with `vectorAvailable: false`.
 
 ## Docker MCP Gateway (stdio clients)

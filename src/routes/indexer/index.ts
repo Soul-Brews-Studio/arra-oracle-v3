@@ -10,16 +10,33 @@ const ALWAYS = /^\/api\/indexer\/(start|stop)\/?$/;
 const WITH_PATH = /^\/api\/indexer\/(reindex|scan)\/?$/;
 const PATH_FIELDS = ['repoRoot', 'sourcePath'] as const;
 
-/** True when a request body names a host path. A body that is not JSON counts when it mentions a path field at all (fail closed). */
-export function bodyNamesPath(text: string): boolean {
-  if (!text.trim()) return false;
+const isPathField = (key: string) => PATH_FIELDS.some((field) => field.toLowerCase() === key.toLowerCase());
+
+function jsonNamesPath(text: string): boolean {
   try {
     const body = JSON.parse(text);
     if (body === null || typeof body !== 'object') return false;
-    return PATH_FIELDS.some((field) => Boolean((body as Record<string, unknown>)[field]));
+    return Object.entries(body as Record<string, unknown>).some(([key, value]) => isPathField(key) && Boolean(value));
   } catch {
-    return PATH_FIELDS.some((field) => text.includes(field));
+    return true; // says it is JSON and is not: Elysia may still read it another way, so fail closed
   }
+}
+
+/**
+ * True when a request body names a host path. It reads the body the way Elysia will, so a percent-encoded key (repo%52oot) in a form
+ * body is seen as repoRoot. Keys match ignoring case. Any other content type with a body counts as naming a path (fail closed).
+ */
+export async function bodyNamesPath(request: Request): Promise<boolean> {
+  const text = await request.clone().text().catch(() => null);
+  if (text === null) return true;
+  if (!text.trim()) return false;
+  const type = (request.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+  if (type === 'application/json') return jsonNamesPath(text);
+  if (type === 'application/x-www-form-urlencoded') return [...new URLSearchParams(text).keys()].some(isPathField);
+  if (type === 'multipart/form-data') {
+    try { return [...(await request.clone().formData()).keys()].some(isPathField); } catch { return true; }
+  }
+  return true;
 }
 
 export async function needsIndexerAdmin(request: Request): Promise<boolean> {
@@ -27,7 +44,7 @@ export async function needsIndexerAdmin(request: Request): Promise<boolean> {
   const { pathname } = new URL(request.url);
   if (ALWAYS.test(pathname)) return true;
   if (!WITH_PATH.test(pathname)) return false;
-  return bodyNamesPath(await request.clone().text().catch(() => ''));
+  return bodyNamesPath(request);
 }
 
 export function createIndexerApi(env?: Record<string, string | undefined>, inner: Elysia<any, any, any, any, any, any, any> = routes as never) {
