@@ -1,9 +1,9 @@
 import { inArray } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { legacyFilters, needsPostFilter, singleType } from '../search/filters.ts';
-import { allowedDocIds } from '../search/filters-sql.ts';
+import { allowedDocIds, otherTenantIds } from '../search/filters-sql.ts';
 import { fetchPastFilters } from '../search/vector-filter.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
 import {
   createVectorStore,
   ensureVectorStoreConnected,
@@ -44,6 +44,8 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
     needsPostFilter(filters),
   );
   if (!vectorRows.ids || vectorRows.ids.length === 0) return [];
+  // No tenant header = the default tenant (#3313): another tenant's note never answers.
+  const foreign = tenantId ? null : otherTenantIds(sqlite, vectorRows.ids, activeTenantId());
 
   const projectOf = new Map<string, string | null>();
   db.select({ id: oracleDocuments.id, project: oracleDocuments.project })
@@ -68,7 +70,7 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
         model: modelName,
       };
     })
-    .filter((r) => !allowed || allowed.has(r.id))
+    .filter((r) => (!allowed || allowed.has(r.id)) && !foreign?.has(r.id))
     .slice(0, limit);
 }
 

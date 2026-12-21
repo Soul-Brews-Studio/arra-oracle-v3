@@ -88,7 +88,8 @@ export default route('GET /api/search', (app, path) => app.get(path,
     const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;
     // The tier layer (fold superseded hits, drop hidden tiers, boost, sort) and a space filter run on a wider page, then cut back:
     // rows from other spaces or hidden tiers never fill the page.
-    const fetchLimit = Math.min(limit * 4 + offset, 200);
+    // All spaces is one SQL query (all-spaces.ts): its pool reaches the page, so offset 200+ is not an empty page.
+    const fetchLimit = allSpacesActive() ? offset + Math.min(limit * 4, 200) : Math.min(limit * 4 + offset, 200);
     const fetchOffset = 0;
 
     try {

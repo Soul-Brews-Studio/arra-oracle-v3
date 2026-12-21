@@ -8,7 +8,7 @@
 import { normalizeFtsScore } from '../tools/search/helpers.ts';
 import fs from 'fs';
 import path from 'path';
-import { eq, sql, or } from 'drizzle-orm';
+import { and, eq, sql, or } from 'drizzle-orm';
 import { db, sqlite, oracleDocuments, indexingStatus, isDbLockError } from '../db/index.ts';
 import { REPO_ROOT, VECTOR_URL } from '../config.ts';
 
@@ -27,7 +27,6 @@ import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
-import { withFtsContent } from '../search/list-content.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
@@ -35,7 +34,8 @@ import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
 import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
-import { allowedDocIds, filterSql } from '../search/filters-sql.ts';
+import { allowedDocIds, filterSql, otherTenantIds } from '../search/filters-sql.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
 import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
@@ -205,7 +205,8 @@ async function handleSearchUntraced(
       const remoteHits = remote.results || [];
       const remoteCovers = !filters.orgs.length && !filters.tags.length && filters.types.length <= 1 && filters.projects.length <= 1;
       const keep = !remoteCovers ? allowedDocIds(sqlite, remoteHits.map((r) => r.id), undefined, filters) : null;
-      vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).slice(0, retrieveDepth);
+      const foreign = otherTenantIds(sqlite, remoteHits.map((r) => r.id), activeTenantId()); // no header = default tenant (#3313)
+      vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).filter((r) => !foreign.has(r.id)).slice(0, retrieveDepth);
       if (typeof remote.total === 'number') remoteVectorTotal = remote.total;
     } else {
       vectorAvailable = false;
@@ -379,136 +380,6 @@ export function handleReflect() {
 }
 
 /**
- * List all documents (browse without search)
- * @param groupByFile - if true, dedupe by source_file (show one entry per file)
- *
- * Note: Uses raw SQL for FTS JOIN since Drizzle doesn't support virtual tables.
- * Count queries use Drizzle where possible.
- */
-export function handleList(type: string = 'all', limit: number = 10, offset: number = 0, groupByFile: boolean = true): SearchResponse {
-  // Validate
-  if (limit < 1 || limit > 100) limit = 10;
-  if (offset < 0) offset = 0;
-
-  if (groupByFile) {
-    // Group by source_file to avoid duplicate entries from same file
-    if (type === 'all') {
-      // Count distinct files using Drizzle
-      const countResult = db.select({ total: sql<number>`count(distinct ${oracleDocuments.sourceFile})` })
-        .from(oracleDocuments)
-        .get();
-      const total = countResult?.total || 0;
-
-      // Need raw SQL for FTS JOIN with GROUP BY
-      // The page is picked from oracle_documents alone; its text is read for these ids only (list-content.ts).
-      const stmt = sqlite.prepare(`
-        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at
-        FROM oracle_documents d
-        GROUP BY d.source_file
-        ORDER BY indexed_at DESC
-        LIMIT ? OFFSET ?
-      `);
-      const results = withFtsContent(sqlite, stmt.all(limit, offset) as Array<{ id: string }>).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content || '',
-        source_file: row.source_file,
-        concepts: row.concepts ? JSON.parse(row.concepts) : [],
-        project: row.project,
-        indexed_at: row.indexed_at
-      }));
-
-      return { results, total, offset, limit };
-    } else {
-      // Count distinct files for type using Drizzle
-      const countResult = db.select({ total: sql<number>`count(distinct ${oracleDocuments.sourceFile})` })
-        .from(oracleDocuments)
-        .where(eq(oracleDocuments.type, type))
-        .get();
-      const total = countResult?.total || 0;
-
-      // Need raw SQL for FTS JOIN with GROUP BY
-      const stmt = sqlite.prepare(`
-        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at
-        FROM oracle_documents d
-        WHERE d.type = ?
-        GROUP BY d.source_file
-        ORDER BY indexed_at DESC
-        LIMIT ? OFFSET ?
-      `);
-      const results = withFtsContent(sqlite, stmt.all(type, limit, offset) as Array<{ id: string }>).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content || '',
-        source_file: row.source_file,
-        concepts: JSON.parse(row.concepts || '[]'),
-        project: row.project,
-        indexed_at: row.indexed_at
-      }));
-
-      return { results, total, offset, limit };
-    }
-  }
-
-  // Original behavior without grouping
-  if (type === 'all') {
-    // Count using Drizzle
-    const countResult = db.select({ total: sql<number>`count(*)` })
-      .from(oracleDocuments)
-      .get();
-    const total = countResult?.total || 0;
-
-    // Need raw SQL for FTS JOIN
-    const stmt = sqlite.prepare(`
-      SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
-      FROM oracle_documents d
-      JOIN ${FTS_BY_ID} f ON d.id = f.id
-      ORDER BY d.indexed_at DESC
-      LIMIT ? OFFSET ?
-    `);
-    const results = stmt.all(limit, offset).map((row: any) => ({
-      id: row.id,
-      type: row.type,
-      content: row.content || '',
-      source_file: row.source_file,
-      concepts: row.concepts ? JSON.parse(row.concepts) : [],
-      project: row.project,
-      indexed_at: row.indexed_at
-    }));
-
-    return { results, total, offset, limit };
-  } else {
-    // Count using Drizzle
-    const countResult = db.select({ total: sql<number>`count(*)` })
-      .from(oracleDocuments)
-      .where(eq(oracleDocuments.type, type))
-      .get();
-    const total = countResult?.total || 0;
-
-    // Need raw SQL for FTS JOIN
-    const stmt = sqlite.prepare(`
-      SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
-      FROM oracle_documents d
-      JOIN ${FTS_BY_ID} f ON d.id = f.id
-      WHERE d.type = ?
-      ORDER BY d.indexed_at DESC
-      LIMIT ? OFFSET ?
-    `);
-    const results = stmt.all(type, limit, offset).map((row: any) => ({
-      id: row.id,
-      type: row.type,
-      content: row.content,
-      source_file: row.source_file,
-      concepts: JSON.parse(row.concepts || '[]'),
-      project: row.project,
-      indexed_at: row.indexed_at
-    }));
-
-    return { results, total, offset, limit };
-  }
-}
-
-/**
  * Get database statistics
  */
 function handleStatsUntraced(dbPath: string) {
@@ -611,24 +482,24 @@ export function handleGraph(limitPerType = 310) {
     project: oracleDocuments.project
   };
 
-  // Get random sample from each type
+  // Get random sample from each type, of this tenant only: no header = the default tenant (#3313)
   const principles = db.select(selectFields)
     .from(oracleDocuments)
-    .where(eq(oracleDocuments.type, 'principle'))
+    .where(and(eq(oracleDocuments.type, 'principle'), eq(oracleDocuments.tenantId, activeTenantId())))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
 
   const learnings = db.select(selectFields)
     .from(oracleDocuments)
-    .where(eq(oracleDocuments.type, 'learning'))
+    .where(and(eq(oracleDocuments.type, 'learning'), eq(oracleDocuments.tenantId, activeTenantId())))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
 
   const retros = db.select(selectFields)
     .from(oracleDocuments)
-    .where(eq(oracleDocuments.type, 'retro'))
+    .where(and(eq(oracleDocuments.type, 'retro'), eq(oracleDocuments.tenantId, activeTenantId())))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();

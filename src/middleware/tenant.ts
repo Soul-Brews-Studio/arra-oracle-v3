@@ -158,13 +158,19 @@ export function tenantIdForWrite(): string {
   return activeTenantId();
 }
 
+/** The tenant a READ is scoped to (#3313): the request's tenant, else the default tenant, never "every tenant".
+ *  undefined only inside an all-spaces read the gate (src/middleware/all-spaces.ts, #3312) let through. */
+export function readTenantId(): string | undefined {
+  return allSpacesActive() ? undefined : activeTenantId();
+}
+
 export function tenantSql(alias = 'd'): { clause: string; params: string[] } {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : { clause: '', params: [] };
 }
 
 export function withTenantWhere(where?: Record<string, any>): Record<string, any> | undefined {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   return tenantId ? { ...(where ?? {}), tenant_id: tenantId } : where;
 }
 

@@ -6,7 +6,7 @@
 
 import { and, eq, sql, inArray } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { readTenantId } from '../middleware/tenant.ts';
 import { parseConcepts } from '../search/query.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import type { ToolContext, ToolResponse, OracleReflectInput } from './types.ts';
@@ -21,7 +21,7 @@ export const reflectToolDef = {
 };
 
 export async function handleReflect(ctx: ToolContext, _input: OracleReflectInput): Promise<ToolResponse> {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const typeFilter = inArray(oracleDocuments.type, ['principle', 'learning']);
   const randomDoc = ctx.db.select({
     id: oracleDocuments.id,
