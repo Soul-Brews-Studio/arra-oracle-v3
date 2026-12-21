@@ -1,0 +1,331 @@
+{
+ "rows": [
+  {
+   "id": "distillation_ψ/memory/distillations/l1-summary_0",
+   "type": "distillation",
+   "source_file": "ψ/memory/distillations/l1-summary.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"level\",\"title\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "distillation_ψ/memory/distillations/l1-summary_1",
+   "type": "distillation",
+   "source_file": "ψ/memory/distillations/l1-summary.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"core\",\"distilled\",\"more\",\"nothing\",\"sentences\",\"vault\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "distillation_ψ/memory/distillations/l1-summary_2",
+   "type": "distillation",
+   "source_file": "ψ/memory/distillations/l1-summary.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"core\",\"edge\",\"edges\",\"less\",\"matter\",\"than\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_framed",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/2026-12-03_framed.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"learn\",\"memory\",\"carries\",\"framed\",\"headers\",\"learning\",\"section\",\"frame\",\"identity\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_psi_inbox_1n55a9cffkxux_2026-12-01_report",
+   "type": "learning",
+   "source_file": "ψ/inbox/2026-12-01_report.md",
+   "project": "inbox",
+   "concepts": "[\"report\",\"counts\",\"fleet\",\"knowledge\",\"message\",\"inbox\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_psi_learn_2y8x2bmgceljc_notes",
+   "type": "learning",
+   "source_file": "ψ/learn/acme/widget/2026-12-01/notes.md",
+   "project": "github.com/acme/widget",
+   "concepts": "[\"notes\",\"widget\",\"about\",\"handful\",\"repository\",\"studied\",\"github.com/acme/widget\",\"acme\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_vault_extra_1vi68jwt9sz2z_2026-12-01_reply",
+   "type": "learning",
+   "source_file": "ψ/outbox/2026-12-01_reply.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"reply\",\"catch\",\"collector\",\"note\",\"outgoing\",\"picked\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/2026-12-01_alpha_0",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/2026-12-01_alpha.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"file\",\"files\",\"first\",\"golden\",\"indexer\",\"part\",\"today\",\"what\",\"writes\",\"testing\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/2026-12-01_alpha_1",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/2026-12-01_alpha.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"chunks\",\"part\",\"pipeline\",\"reads\",\"second\",\"stores\",\"vault\",\"testing\",\"golden\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_0",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_1",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_2",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_3",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_4",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_5",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_6",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/long.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/thai_0",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/thai.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[]",
+   "tier": "learning"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/thai_1",
+   "type": "learning",
+   "source_file": "ψ/memory/learnings/thai.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"file\",\"english\",\"mixed\",\"text\",\"thai\"]",
+   "tier": "learning"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_0",
+   "type": "principle",
+   "source_file": "ψ/memory/resonance/oracle.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"pattern\",\"delete\",\"deleted\",\"nothing\",\"patterns\",\"tags\",\"nothing-deleted\"]",
+   "tier": "resonance"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_1",
+   "type": "principle",
+   "source_file": "ψ/memory/resonance/oracle.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"append\",\"history\",\"delete\",\"timestamp\",\"deleted\",\"instead\",\"never\",\"nothing\",\"only\",\"nothing-deleted\",\"patterns\"]",
+   "tier": "resonance"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_1_sub_0",
+   "type": "principle",
+   "source_file": "ψ/memory/resonance/oracle.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"history\",\"never\",\"rewrite\",\"nothing-deleted\",\"patterns\"]",
+   "tier": "resonance"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_1_sub_1",
+   "type": "principle",
+   "source_file": "ψ/memory/resonance/oracle.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"delete\",\"instead\",\"supersede\",\"nothing-deleted\",\"patterns\"]",
+   "tier": "resonance"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_2",
+   "type": "principle",
+   "source_file": "ψ/memory/resonance/oracle.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"pattern\",\"intention\",\"fleet\",\"happens\",\"intentions\",\"observe\",\"over\",\"patterns\",\"what\",\"nothing-deleted\"]",
+   "tier": "resonance"
+  },
+  {
+   "id": "retro_10.00_session_1",
+   "type": "retro",
+   "source_file": "ψ/memory/retrospectives/2026-12/01/10.00_session.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"file\",\"files\",\"happened\",\"identical\",\"proved\",\"rows\",\"split\",\"stayed\",\"three\",\"retro\"]",
+   "tier": "retro"
+  },
+  {
+   "id": "retro_10.00_session_3",
+   "type": "retro",
+   "source_file": "ψ/memory/retrospectives/2026-12/01/10.00_session.md",
+   "project": "github.com/acme/golden-vault",
+   "concepts": "[\"test\",\"before\",\"change\",\"golden\",\"honest\",\"lessons\",\"move\",\"only\",\"proof\",\"retro\"]",
+   "tier": "retro"
+  }
+ ],
+ "fts": [
+  {
+   "id": "distillation_ψ/memory/distillations/l1-summary_0",
+   "content": "Level one - ---: title: Level one\n---",
+   "concepts": "level title"
+  },
+  {
+   "id": "distillation_ψ/memory/distillations/l1-summary_1",
+   "content": "Level one - Core: The distilled core of the vault in two sentences. Nothing more.",
+   "concepts": "core distilled more nothing sentences vault"
+  },
+  {
+   "id": "distillation_ψ/memory/distillations/l1-summary_2",
+   "content": "Level one - Edge: Edges matter less than the core.",
+   "concepts": "core edge edges less matter than"
+  },
+  {
+   "id": "learning_framed",
+   "content": "A learning that carries its own id and has no section headers at all.",
+   "concepts": "learn memory carries framed headers learning section frame identity"
+  },
+  {
+   "id": "learning_psi_inbox_1n55a9cffkxux_2026-12-01_report",
+   "content": "# Report\n\nA message from the fleet that counts as knowledge.",
+   "concepts": "report counts fleet knowledge message inbox"
+  },
+  {
+   "id": "learning_psi_learn_2y8x2bmgceljc_notes",
+   "content": "# Widget notes\n\nA studied repository with a handful of notes about the widget.",
+   "concepts": "notes widget about handful repository studied github.com/acme/widget acme"
+  },
+  {
+   "id": "learning_vault_extra_1vi68jwt9sz2z_2026-12-01_reply",
+   "content": "# Reply\n\nAn outgoing note, picked up by the catch-all collector.",
+   "concepts": "reply catch collector note outgoing picked"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/2026-12-01_alpha_0",
+   "content": "Alpha lesson - First part: Golden files pin what the indexer writes today.\n\nSearch expansions: Ingestion-Time Enrichment",
+   "concepts": "file files first golden indexer part today what writes testing"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/2026-12-01_alpha_1",
+   "content": "Alpha lesson - Second part: The RAG pipeline reads a vault and stores chunks.",
+   "concepts": "chunks part pipeline reads second stores vault testing golden"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_0",
+   "content": "# A long file\n\nParagraph 0: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 1: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_1",
+   "content": "Paragraph 2: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 3: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_2",
+   "content": "Paragraph 4: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 5: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_3",
+   "content": "Paragraph 6: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 7: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_4",
+   "content": "Paragraph 8: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 9: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_5",
+   "content": "Paragraph 10: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 11: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/long__chunk_6",
+   "content": "Paragraph 12: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. \n\nParagraph 13: The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS. The indexer reads markdown, splits it into chunks and keeps RAG notes searchable through FTS.\n\nSearch expansions: Full Text Search",
+   "concepts": "memory file chunks indexer keeps markdown notes reads searchable splits"
+  },
+  {
+   "id": "learning_ψ/memory/learnings/thai_0",
+   "content": "บันทึก ภาษา ไทย - ภาษา ไทย: การ ทำ ดัชนี ความ จำ ของ โอ รา เคิล ต้อง ไม่ เปลี่ยน ผลลัพธ์ เมื่อ แยก ไฟล์ ออก จาก กัน ค้นหา ด้วย คำ ไทย ยัง ต้อง เจอ เหมือน เดิม",
+   "concepts": ""
+  },
+  {
+   "id": "learning_ψ/memory/learnings/thai_1",
+   "content": "บันทึก ภาษา ไทย - English: Mixed Thai and English text in one file.",
+   "concepts": "file english mixed text thai"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_0",
+   "content": "---: tags: [nothing-deleted, patterns]\n---",
+   "concepts": "pattern delete deleted nothing patterns tags nothing-deleted"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_1",
+   "content": "Nothing is Deleted: Append only, timestamps are truth.\n- Never rewrite history\n- Supersede instead of delete\n\nSearch expansions: Ingestion-Time Enrichment",
+   "concepts": "append history delete timestamp deleted instead never nothing only nothing-deleted patterns"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_1_sub_0",
+   "content": "Never rewrite history\n\nSearch expansions: Ingestion-Time Enrichment",
+   "concepts": "history never rewrite nothing-deleted patterns"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_1_sub_1",
+   "content": "Supersede instead of delete",
+   "concepts": "delete instead supersede nothing-deleted patterns"
+  },
+  {
+   "id": "resonance_ψ/memory/resonance/oracle_2",
+   "content": "Patterns Over Intentions: Observe what happens in the fleet.",
+   "concepts": "pattern intention fleet happens intentions observe over patterns what nothing-deleted"
+  },
+  {
+   "id": "retro_10.00_session_1",
+   "content": "What happened: We split three files and proved the rows stayed identical, row by row.",
+   "concepts": "file files happened identical proved rows split stayed three retro"
+  },
+  {
+   "id": "retro_10.00_session_3",
+   "content": "Lessons: A golden test recorded before the change is the only honest proof of a move.",
+   "concepts": "test before change golden honest lessons move only proof retro"
+  }
+ ]
+}
