@@ -1,5 +1,5 @@
 /**
- * One page path, one plugin (src/catalog/resolve.ts refusePageClashes). Core knowledge took /memory on 2026-12-08 while
+ * One page path, one plugin (src/catalog/resolve.ts refusePageClashes). Core knowledge (now tiers) took /memory on 2026-12-08 while
  * the installed memory-tiers plugin still declared it: Studio's own route shadowed the plugin's page and a menu save
  * hid the Memory section. Now the later plugin is refused with the reason; the built-in keeps the page.
  */
@@ -19,7 +19,7 @@ test('the built-ins share no page path today', () => {
 test('an installed plugin that declares a page core serves is refused, saying which plugin has it', () => {
   const tiers = def('memory-tiers', { pages: [{ path: '/memory', bundle: 'm.mjs' }, { path: '/memory/consolidation', bundle: 'm.mjs' }] });
   const all = byName(resolveCatalog({ builtin: BUILTIN_PLUGINS, installed: [inst(tiers)], saved: { 'memory-tiers': { enabled: true } } }));
-  expect(all.get('memory-tiers')).toMatchObject({ enabled: false, why: 'page /memory is already served by knowledge' });
+  expect(all.get('memory-tiers')).toMatchObject({ enabled: false, why: 'page /memory is already served by tiers' });
   expect(all.get('knowledge')?.enabled).toBe(true);
 });
 

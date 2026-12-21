@@ -7,10 +7,8 @@ import { Overview } from './pages/Overview';
 import { Home } from './pages/Home';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
-import { Feed } from './pages/feed/Feed';
 import { Connect } from './pages/connect/Connect';
 import { Activity } from './pages/Activity';
-import { Traces } from './pages/Traces';
 import { Login } from './pages/Login';
 import { Settings } from './pages/Settings';
 import { Playground } from './pages/Playground';
@@ -32,7 +30,6 @@ import { McpPage } from './pages/mcp/McpPage';
 import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
 import { StatusPage } from './pages/status/StatusPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
-import { MemoryTiers } from './pages/memory-tiers/MemoryTiers';
 import { TierEditor } from './pages/memory-tiers/TierEditor';
 import { VectorArea } from './pages/vector/VectorArea';
 import { Storage } from './pages/storage/Storage';
@@ -128,7 +125,6 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="system/summary" element={<RequireAuth><Overview /></RequireAuth>} />
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
-          <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
           {/* Connect my AI: NOT behind RequireAuth. Who may have a token is the server's call (the Tailscale identity, or an invite link), and a person shared in from another tailnet has no Studio login. */}
           <Route path="connect" element={<Connect />} />
           <Route path="playground" element={<RequireAuth><Playground /></RequireAuth>} />
@@ -143,10 +139,7 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="evolution" element={<MemoryRedirect tier="superseded" />} />
           <Route path="learn" element={<MemoryRedirect tier="learning" panel />} />
           <Route path="activity" element={<RequireAuth><Activity /></RequireAuth>} />
-          <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
-          <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="superseded" element={<MemoryRedirect tier="superseded" />} />
-          <Route path="memory" element={<RequireAuth><MemoryTiers /></RequireAuth>} />
           <Route path="plugins" element={<RequireAuth><Plugins /></RequireAuth>} />
           <Route path="plugins/:name" element={<RequireAuth><PluginDetail /></RequireAuth>} />
           {/* Pages of plugins that can be off, each behind its plugin's gate (frontend/src/plugins/pages.tsx). */}
