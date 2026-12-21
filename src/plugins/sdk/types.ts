@@ -8,7 +8,7 @@ export type HostJson = null | boolean | number | string | HostJson[] | { [key: s
 
 /** The `host` block of plugin.json: what the plugin asks `ctx.host` to hold. */
 export interface PluginHostManifest {
-  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve`. */
+  /** `db`, `tenant`, `events`, `settings`, `menu`, `plugins`, `auth`, `vector`, `entities`, `audit`, `llm`, `indexing`, `documents` or one of `documents.search|get|list|learn|supersede|index|bumpUsage|retrieve|put`. */
   needs?: string[];
   /** Members allowed to change shared state: `db` (writes), `menu` (set), `vector` (addDocuments, deleteDocuments). */
   write?: string[];
@@ -76,6 +76,8 @@ export interface HostDocuments {
   retrieve?(input: HostRetrieveInput): Promise<HostRetrieveResult>;
   /** Count one use of each document (`usage_count`, `last_accessed_at`), as a search that returned them does. Only the active tenant's documents; returns how many were bumped. */
   bumpUsage?(ids: string[]): Promise<number>;
+  /** SDK 0.2.9: store documents of the plugin's own, with a type of its own; ids become `plugin_<name>_<id>` (documents-put.ts). */
+  put?(docs: import('./documents-put.ts').HostPutDoc[]): Promise<import('./documents-put.ts').HostPutResult>;
   /** Store the documents of one ψ/learn Markdown file (under `repoRoot`, default core's) and queue their vector jobs; a file outside ψ/learn is refused. */
   index?(file: string, opts?: { repoRoot?: string }): Promise<HostIndexResult>;
 }
