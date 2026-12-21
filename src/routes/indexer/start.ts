@@ -17,6 +17,7 @@ import {
 import type { IndexerConfig } from '@/types.ts';
 import type { VectorDocument } from '@/vector/types.ts';
 import { FTS_BY_ID } from '@/search/fts-lookup.ts';
+import { manifestKeyFor, modelKeyHasTenantSep, TENANT_MANIFEST_SEP } from '@/vector/manifest-key.ts';
 import { route } from '../route.ts';
 
 let abortFlag = false;
@@ -82,6 +83,10 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
       set.status = 503;
       return { status: 'error', error: 'No embedding models configured' };
     }
+    if (modelKeyHasTenantSep(key)) {
+      set.status = 400;
+      return { status: 'error', error: `model key "${key}" contains "${TENANT_MANIFEST_SEP}", which is reserved for per-space manifest keys` };
+    }
     const preset = models[key];
     const batch = normalizeBatchSize(batchSize, key);
 
@@ -142,7 +147,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
 
         const docs = rows.map(vectorDoc);
         // A named space keeps its own manifest rows, so its run never reads or rewrites the default space's.
-        const manifestKey = named ? `${key}@${named}` : key;
+        const manifestKey = manifestKeyFor(key, named);
         const previous = loadVectorIndexManifest(indexDb, manifestKey);
         const plan = planVectorIndex(docs, previous, manifestKey, { pruneStale: named === undefined, keepIds: others });
         const applied = await applyVectorIndexPlan(store, plan, {
