@@ -193,7 +193,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
 
   // File found on disk
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot)) {
-    const vault = getVaultPsiRootFn?.();
+    const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs this root
     const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
     if (!id && resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');
