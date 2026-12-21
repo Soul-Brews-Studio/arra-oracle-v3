@@ -170,7 +170,7 @@
   "settings.chrome.hint": "Header keeps the menu across the top. Sidebar moves the same menu to the left edge, folds to an icon rail, and is a drawer on phones. Kept in this browser; an agent can also set it for every browser (oracle_menu_set layout), and the newest choice wins.",
   "settings.mode.title": "Studio mode",
   "settings.mode.label": "Menu",
-  "settings.mode.hint": "Oracle mode shows a short menu: Search, Feed, Memory, Connect and Settings. Advanced shows every page.",
+  "settings.mode.hint": "Oracle mode shows a short menu: Search, Feed, Memory, Connect and Settings. Advanced shows every page. Shortcut: ↑ ↑ ↓ ↓ anywhere.",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "Advanced",
   "settings.chrome.label": "Where the menu sits",
