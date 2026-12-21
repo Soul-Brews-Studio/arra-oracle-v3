@@ -29,10 +29,8 @@ describe('what core still builds', () => {
   test('the adapter files are gone', () => {
     for (const file of FILES) expect(existsSync(`${root}${file}`), file).toBe(false);
   });
-  test('the Workers AI embedder stayed (every engine can embed with it)', async () => {
-    const { CloudflareAIEmbeddings } = await import('@/vector/cloudflare-ai-embeddings.ts');
-    expect(() => new CloudflareAIEmbeddings({ accountId: 'a', apiToken: 't' })).not.toThrow();
-    expect(new CloudflareAIEmbeddings({ accountId: 'a', apiToken: 't' }).dimensions).toBe(1024);
+  test('the Workers AI embedder left too (#3125): its file is gone', () => {
+    expect(existsSync(`${root}src/vector/cloudflare-ai-embeddings.ts`)).toBe(false);
   });
 });
 

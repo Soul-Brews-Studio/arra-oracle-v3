@@ -18,12 +18,9 @@ export interface VectorCostEndpointOptions {
 }
 
 const providerSchema = t.Union([
-  t.Literal('openai'),
-  t.Literal('gemini'),
   t.Literal('ollama'),
   t.Literal('local'),
   t.Literal('remote'),
-  t.Literal('cloudflare-ai'),
 ]);
 
 async function defaultCount(_key: string, model: EmbeddingModelConfig): Promise<number> {
@@ -44,7 +41,7 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
 
 function comparisonProviders(selected: CostProvider, available: string[]): CostProvider[] {
   const providers: CostProvider[] = [];
-  for (const item of [selected, ...available, 'openai', 'gemini', 'ollama']) {
+  for (const item of [selected, ...available, 'ollama']) {
     if (isCostProvider(item) && !providers.includes(item)) providers.push(item);
   }
   return providers;
@@ -57,7 +54,7 @@ function defaultCostProvider(entries: ModelEntry[]): CostProvider {
     const provider = model.embedder?.backend ?? model.embedder?.default ?? model.provider;
     if (provider && isCostProvider(provider)) return provider;
   }
-  return 'openai';
+  return 'ollama';
 }
 
 function parseFallbackChain(selected: CostProvider, raw: string | undefined, entries: ModelEntry[]): CostProvider[] {

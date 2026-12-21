@@ -72,19 +72,19 @@ afterAll(() => {
   if (existsSync(root)) rmSync(root, { recursive: true });
 });
 
-test('runtime embedder failure degrades health and stats, then cloudflare recovery reconnects', async () => {
+test('runtime embedder failure degrades health and stats, then remote recovery reconnects', async () => {
   let online = false;
-  const selection = resolveEmbeddingProviderSelection('cloudflare-ai');
+  const selection = resolveEmbeddingProviderSelection('remote');
   const provider: EmbeddingProvider = observeEmbeddingProvider({
-    name: 'cloudflare-ai',
+    name: 'remote',
     dimensions: 3,
     async embed() {
-      if (!online) throw new Error('timed out contacting mock cloudflare');
+      if (!online) throw new Error('timed out contacting mock remote');
       return [[1, 2, 3]];
     },
   }, selection);
 
-  await expect(provider.embed(['probe'], 'query')).rejects.toThrow('mock cloudflare');
+  await expect(provider.embed(['probe'], 'query')).rejects.toThrow('mock remote');
   const degradedStats = await getJson('stats');
   const degradedHealth = await getJson('health');
   expect(degradedStats.vector_status).toBe('degraded');

@@ -1,6 +1,6 @@
 import type { getVectorStoreConfigByModel } from '../vector/factory.ts';
+import type { EmbedderName } from '../vector/embedder-moved.ts';
 import type {
-  EmbeddingProviderType,
   VectorDBType,
   VectorDocument,
   VectorStoreAdapter,
@@ -40,7 +40,7 @@ export interface VectorIndexModelInfo {
   collection: string;
   model: string;
   adapter: VectorDBType;
-  provider: EmbeddingProviderType;
+  provider: EmbedderName;
   count?: number;
 }
 

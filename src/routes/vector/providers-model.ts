@@ -9,9 +9,6 @@ export const embeddingProviderSchema = t.Union([
   t.Literal('remote'),
   t.Literal('chromadb-internal'),
   t.Literal('ollama'),
-  t.Literal('openai'),
-  t.Literal('gemini'),
-  t.Literal('cloudflare-ai'),
 ]);
 
 export function shouldForceRefresh(query: { cached?: string; force?: string }): boolean {

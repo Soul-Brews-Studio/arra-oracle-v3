@@ -34,7 +34,7 @@ function createFetch() {
       proxy: null,
       detectProviders: async () => ({ providers: [
         { type: 'ollama', available: true },
-        { type: 'openai', available: false, detail: 'missing OPENAI_API_KEY' },
+        { type: 'remote', available: false, detail: 'missing ORACLE_EMBEDDER_URL' },
       ] }),
       serviceRegistry: registry,
       embedders: () => [],
@@ -80,7 +80,7 @@ test('GET /api/v1/vector/status and /api/v1/vector/models return vector status s
     ],
     providers: [
       { type: 'ollama', available: true, status: 'green' },
-      { type: 'openai', available: false, status: 'red', detail: 'missing OPENAI_API_KEY' },
+      { type: 'remote', available: false, status: 'red', detail: 'missing ORACLE_EMBEDDER_URL' },
     ],
     freshness: { status: 'stale', totalIndexed: 15, sourceDocs: 20, docsPending: 8 },
     services: [

@@ -1,9 +1,8 @@
 import type { EmbeddingProvider, EmbeddingProviderType, EmbedType } from './types.ts';
 import { NoneEmbeddings, RemoteHttpEmbeddings } from './embedding-backends.ts';
 import { EmbeddingFallbackChain } from './fallback-chain.ts';
-import { GeminiEmbeddings } from './providers/gemini.ts';
+import { isMovedEmbedder, movedEmbedderMessage } from './embedder-moved.ts';
 import { KNOWN_DIMS } from './known-dims.ts';
-export { GeminiEmbeddings } from './providers/gemini.ts';
 export type FallbackEvent = { from: string; to?: string; error: string };
 export type EmbeddingProviderOptions = { url?: string; dimensions?: number; fallbackChain?: EmbeddingProviderType[]; fallback?: EmbeddingProviderType };
 export class ChromaDBInternalEmbeddings implements EmbeddingProvider {
@@ -124,40 +123,6 @@ function resolveOllamaBaseUrl(...values: Array<string | undefined>): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }
 function sleep(ms: number): Promise<void> { return new Promise(resolve => setTimeout(resolve, ms)); }
-export class OpenAIEmbeddings implements EmbeddingProvider {
-  readonly name = 'openai';
-  readonly dimensions: number;
-  private apiKey: string;
-  private model: string;
-  constructor(config: { apiKey?: string; model?: string } = {}) {
-    this.apiKey = config.apiKey || process.env.OPENAI_API_KEY || '';
-    this.model = config.model || 'text-embedding-3-small';
-    this.dimensions = this.model === 'text-embedding-3-large' ? 3072 : 1536;
-    if (!this.apiKey) {
-      throw new Error('OpenAI API key required. Set OPENAI_API_KEY.');
-    }
-  }
-  async embed(texts: string[], _type?: EmbedType): Promise<number[][]> {
-    const response = await fetch('https://api.openai.com/v1/embeddings', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ input: texts, model: this.model }),
-    });
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`OpenAI API error: ${error}`);
-    }
-    const data = await response.json() as {
-      data: { embedding: number[]; index: number }[];
-    };
-    return data.data
-      .sort((a, b) => a.index - b.index)
-      .map(d => d.embedding);
-  }
-}
 export class FallbackEmbeddings implements EmbeddingProvider {
   readonly name: string;
   readonly dimensions: number;
@@ -207,20 +172,10 @@ function createSingleEmbeddingProvider(
       return new OllamaEmbeddings({ model, baseUrl: options.url });
     case 'remote':
       return new RemoteHttpEmbeddings({ model, url: options.url, dimensions: options.dimensions });
-    case 'openai':
-      return new OpenAIEmbeddings({ model });
-    case 'gemini':
-      return new GeminiEmbeddings({ model });
-    case 'cloudflare-ai': {
-      const { CloudflareAIEmbeddings } = require('./cloudflare-ai-embeddings.ts');
-      return new CloudflareAIEmbeddings({
-        model,
-        accountId: process.env.CF_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID,
-        apiToken: process.env.CF_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN,
-      });
-    }
     case 'chromadb-internal':
     default:
+      // A backend that left core (#3125) is refused by name, never built as something else (embedder-moved.ts).
+      if (isMovedEmbedder(type)) throw new Error(movedEmbedderMessage(type));
       return new ChromaDBInternalEmbeddings();
   }
 }

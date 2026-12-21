@@ -103,17 +103,17 @@ test('GET /api/v1/vector/cost-estimate returns token cost and recommendation', a
   const app = new Elysia().use(costEstimateRoute.with({
     getModels: () => models,
     getCount: async (key) => key === 'local' ? 10 : 20,
-    detectProviders: async () => ({ providers: [{ type: 'gemini', available: true }] }),
+    detectProviders: async () => ({ providers: [{ type: 'remote', available: true }] }),
   }));
   const res = await createApiVersionedFetch((request) => app.handle(request))(
-    new Request('http://local/api/v1/vector/cost-estimate?provider=openai&tokensPerDoc=500'),
+    new Request('http://local/api/v1/vector/cost-estimate?provider=remote&tokensPerDoc=500'),
   );
   const body = await res.json() as Record<string, unknown>;
 
   expect(res.status).toBe(200);
   expect(body.docs).toBe(30);
   expect(body.totalTokens).toBe(15_000);
-  expect(body.estimatedUsd).toBe(0.0003);
+  expect(body.estimatedUsd).toBe(0); // core prices no backend: a remote service is priced by its own provider
   expect(String(body.formula)).toContain('30 docs');
   expect(String(body.recommendation)).toContain('Any configured');
 });
@@ -157,7 +157,7 @@ test('FallbackEmbeddings switches to the next provider after primary failure', a
     embed: mock(async () => { throw new Error('ollama down'); }),
   };
   const fallback: EmbeddingProvider = {
-    name: 'gemini',
+    name: 'remote',
     dimensions: 3,
     embed: mock(async () => [[1, 2, 3]]),
   };
@@ -166,5 +166,5 @@ test('FallbackEmbeddings switches to the next provider after primary failure', a
   await expect(provider.embed(['hello'], 'passage')).resolves.toEqual([[1, 2, 3]]);
   expect(failing.embed).toHaveBeenCalled();
   expect(fallback.embed).toHaveBeenCalled();
-  expect(events).toEqual([{ from: 'ollama', to: 'gemini', error: 'ollama down' }]);
+  expect(events).toEqual([{ from: 'ollama', to: 'remote', error: 'ollama down' }]);
 });

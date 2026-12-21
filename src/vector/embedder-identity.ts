@@ -146,9 +146,6 @@ function defaultModelName(provider: string): string | undefined {
   return ({
     ollama: 'nomic-embed-text',
     local: 'nomic-embed-text',
-    openai: 'text-embedding-3-small',
-    gemini: 'text-embedding-004',
-    'cloudflare-ai': '@cf/baai/bge-m3',
     'chromadb-internal': 'chromadb-internal',
     none: 'none',
   } as Record<string, string | undefined>)[first];

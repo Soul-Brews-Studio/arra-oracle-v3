@@ -30,11 +30,6 @@ const envKeys = new Set<string>([
   'ORACLE_EMBEDDER_CHAIN',
   'ORACLE_EMBEDDING_FALLBACK_CHAIN',
   'ORACLE_VECTOR_DB',
-  'OPENAI_API_KEY',
-  'GEMINI_API_KEY',
-  'GOOGLE_API_KEY',
-  'CLOUDFLARE_ACCOUNT_ID',
-  'CLOUDFLARE_API_TOKEN',
 ]);
 
 export function startServer(handler: (req: Request) => Response | Promise<Response>): string {

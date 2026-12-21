@@ -3,7 +3,7 @@
 export const ADAPTER_OPTIONS = ['sqlite-vec', 'lancedb', 'qdrant', 'chroma', 'cloudflare-vectorize', 'proxy', 'turbovec'] as const;
 export type VectorAdapter = (typeof ADAPTER_OPTIONS)[number];
 export const SWITCHABLE_BACKENDS: VectorAdapter[] = ['sqlite-vec', 'lancedb', 'qdrant', 'chroma'];
-export const VECTOR_PROVIDERS = ['none', 'ollama', 'gemini', 'openai', 'cloudflare-ai', 'local', 'remote'] as const;
+export const VECTOR_PROVIDERS = ['none', 'ollama', 'local', 'remote'] as const;
 export const DEFAULT_ENGINE: VectorAdapter = 'sqlite-vec';
 
 export type VectorConfigHealth = { ok: boolean; status: string; adapter?: string; endpoint?: string; error?: string };

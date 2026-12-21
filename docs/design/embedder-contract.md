@@ -97,3 +97,18 @@ A plugin announces itself with an `embedder` block in `plugin.json`, next to its
   `unknown`. `src/vector/embedder-health.ts`. Each collection row in `engines[]` names its service as `embedderService`.
 - The Vector overview picks a collection's service with `PUT /api/vector/config/:collection { embedderService }`
   (`""` = built-in backend) and shows the server's refusal text as it is written.
+
+## Names that left core (#3125)
+
+Core builds `none`, `local`, `remote`, `ollama` and `chromadb-internal`. `openai`, `gemini` and `cloudflare-ai` are no longer built; the table of
+what is left and who answers is `MOVED_EMBEDDERS` in `src/vector/embedder-moved.ts`, and each has its row in `docs/RETIRED.md`.
+
+- A `vector-server.json` or environment (`ORACLE_EMBEDDER`, `ORACLE_EMBEDDER_BACKEND`, `ORACLE_EMBEDDING_PROVIDER`, `EMBEDDER_TYPE`)
+  that still names one does not stop the server. The name is kept, the embedder is `degraded` with a reason that names the provider
+  and the plugin to install (or says that no plugin provides it), vector search is off and full-text search answers. No other provider
+  answers in its place; as a fallback behind a working provider it is left out of the chain with one warning.
+- When the plugin that replaced it is installed (`openai` is `arra-embed-openai`, service `embed:arra-embed-openai`), the old name embeds
+  through that service: `ORACLE_EMBEDDER=openai` and `ORACLE_EMBEDDING_MODEL` keep their meaning, and one `[Embedder]` line says so
+  (`src/vector/embedder-moved-service.ts`). Nothing else in the environment is mapped: `OLLAMA_BASE_URL` and `ORACLE_EMBEDDER_URL`
+  configure `ollama` and `remote`, which core still builds, and putting a service in their place would change a provider that is live.
+- `GET /api/vector/embedders` lists what plugins registered; that, not an API key in the environment, is how a cloud provider appears.

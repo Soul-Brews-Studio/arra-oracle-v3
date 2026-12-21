@@ -23,7 +23,7 @@ test('boot probe reports unset auto embedder as degraded FTS5-only without netwo
     .toBe('[Oracle] embedder ollama unreachable (no embedder configured/reachable — FTS5-only) → degraded to FTS5-only');
 });
 
-test('boot probe turns missing OpenAI credentials into degraded status', async () => {
+test('boot probe turns a provider that left core into degraded status that names it and the plugin to install (#3125)', async () => {
   clearVectorEnv();
   clearEmbedderRuntimeStatusForTests();
   process.env.ORACLE_EMBEDDER = 'openai';
@@ -32,6 +32,6 @@ test('boot probe turns missing OpenAI credentials into degraded status', async (
 
   expect(status.status).toBe('degraded');
   expect(status.provider).toBe('openai');
-  expect(status.reason).toContain('FTS5-only');
-  expect(status.reason).toContain('OPENAI_API_KEY');
+  expect(status.reason).toContain('"openai"');
+  expect(status.reason).toContain('arra-embed-openai');
 });

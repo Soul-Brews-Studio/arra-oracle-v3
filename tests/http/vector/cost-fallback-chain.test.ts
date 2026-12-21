@@ -12,14 +12,14 @@ test('GET /api/v1/vector/cost-estimate reports fallback-chain worst-case spend',
     detectProviders: async () => ({
       providers: [
         { type: 'ollama', available: true },
-        { type: 'gemini', available: true },
-        { type: 'openai', available: true },
+        { type: 'local', available: true },
+        { type: 'remote', available: true },
       ],
     }),
   }));
 
   const res = await createApiVersionedFetch((request) => app.handle(request))(
-    new Request('http://local/api/v1/vector/cost-estimate?provider=ollama&fallbackChain=gemini,openai&tokensPerDoc=500'),
+    new Request('http://local/api/v1/vector/cost-estimate?provider=ollama&fallbackChain=local,remote&tokensPerDoc=500'),
   );
   const body = await res.json() as {
     fallbackChain: string[];
@@ -29,12 +29,12 @@ test('GET /api/v1/vector/cost-estimate reports fallback-chain worst-case spend',
   };
 
   expect(res.status).toBe(200);
-  expect(body.fallbackChain).toEqual(['ollama', 'gemini', 'openai']);
+  expect(body.fallbackChain).toEqual(['ollama', 'local', 'remote']);
   expect(body.fallbackChainEstimates.ollama.estimatedUsd).toBe(0);
-  expect(body.fallbackChainEstimates.gemini.estimatedUsd).toBe(0);
-  expect(body.fallbackChainEstimates.openai.estimatedUsd).toBe(0.3482);
-  expect(body.fallbackWorstCaseUsd).toBe(0.3482);
-  expect(body.fallbackSummary).toContain('ollama → gemini → openai');
+  expect(body.fallbackChainEstimates.local.estimatedUsd).toBe(0);
+  expect(body.fallbackChainEstimates.remote.estimatedUsd).toBe(0);
+  expect(body.fallbackWorstCaseUsd).toBe(0);
+  expect(body.fallbackSummary).toContain('ollama → local → remote');
 });
 
 test('GET /api/v1/vector/cost-estimate derives fallback chain from config', async () => {
@@ -44,7 +44,7 @@ test('GET /api/v1/vector/cost-estimate derives fallback chain from config', asyn
         collection: 'oracle_docs',
         model: 'bge-m3',
         adapter: 'lancedb' as const,
-        embedder: { backend: 'ollama', fallbackChain: ['gemini', 'openai'] },
+        embedder: { backend: 'ollama', fallbackChain: ['local', 'remote'] },
       },
     }),
     getCount: async () => 100,
@@ -58,6 +58,6 @@ test('GET /api/v1/vector/cost-estimate derives fallback chain from config', asyn
 
   expect(res.status).toBe(200);
   expect(body.provider).toBe('ollama');
-  expect(body.fallbackChain).toEqual(['ollama', 'gemini', 'openai']);
-  expect(body.fallbackSummary).toContain('ollama → gemini → openai');
+  expect(body.fallbackChain).toEqual(['ollama', 'local', 'remote']);
+  expect(body.fallbackSummary).toContain('ollama → local → remote');
 });

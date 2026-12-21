@@ -1,6 +1,33 @@
-import { CloudflareAIEmbeddings } from '@/vector/cloudflare-ai-embeddings.ts';
 import { OllamaEmbeddings } from '@/vector/embeddings.ts';
 import { runBgeM3DriftBenchmark, type BenchmarkConfig } from '@/vector/drift-benchmark.ts';
+import type { EmbeddingProvider } from '@/vector/types.ts';
+
+/**
+ * Workers AI bge-m3 over REST, for this benchmark only. It was the `cloudflare-ai` embedding backend of core until #3125
+ * (docs/RETIRED.md); the benchmark is the one thing that still measures it, so the class lives here, out of the server.
+ */
+class CloudflareAIEmbeddings implements EmbeddingProvider {
+  readonly name = 'cloudflare-ai';
+  readonly dimensions = 1024;
+  constructor(private readonly config: { accountId?: string; apiToken?: string; model: string }) {}
+
+  async embed(texts: string[]): Promise<number[][]> {
+    const out: number[][] = [];
+    for (let i = 0; i < texts.length; i += 20) { // Thai text uses 2-3x tokens: keep a batch under the 60K limit
+      const batch = texts.slice(i, i + 20).map((text) => text.slice(0, 3000));
+      const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${this.config.accountId}/ai/run/${this.config.model}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${this.config.apiToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: batch }),
+      });
+      if (!response.ok) throw new Error(`Cloudflare AI error: ${await response.text()}`);
+      const data = await response.json() as { result?: { data?: number[][] }; success?: boolean };
+      if (!data.success || !data.result?.data) throw new Error('Cloudflare AI returned no embeddings');
+      out.push(...data.result.data);
+    }
+    return out;
+  }
+}
 
 const config: BenchmarkConfig = {
   dbPath: process.env.BGE_DRIFT_DB_PATH || process.env.ORACLE_DB_PATH,
