@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeader, PageShell, useT, ZEBRA_ROW } from '@ui-oracle/shared-ui';
-import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { changeOrForce } from '../plugins/needed';
 import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
 import { ProvidesFilter } from '../components/plugins/ProvidesFilter';
 import { WasmPlugins } from '../components/plugins/WasmPlugins';
@@ -11,6 +12,7 @@ import { providesValues, withProvides } from '../plugins/available';
  * Every plugin, by tier (docs/design/everything-is-a-plugin.md): each Studio page, header tab and server feature
  * belongs to one. Turn one on or off here; open it for its settings. Agents do the same with the MCP tools
  * oracle_plugins and oracle_plugin_set. The WASM console that used to be this whole page is its last section.
+ * Turning off a plugin that others need asks first (plugins/needed.ts); the note also carries what an install did.
  */
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap';
 
@@ -60,7 +62,7 @@ export function Plugins() {
   const tierNote: Record<Tier, string> = { core: t('plugins.tierNote.core'), standard: t('plugins.tierNote.standard'), extra: t('plugins.tierNote.extra') };
   const catalog = useCatalog();
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<ReactNode>(null);
   const [error, setError] = useState<string | null>(null);
   const [params] = useSearchParams();
   // `/plugins?tab=available` opens the Available tab: the moved-to-plugin hints and the "no view" cards link here.
@@ -75,7 +77,8 @@ export function Plugins() {
     setError(null);
     setNote(null);
     try {
-      const result = await changePlugin(plugin.name, { enabled: !plugin.enabled });
+      const result = await changeOrForce(plugin.name, { enabled: !plugin.enabled }, t);
+      if (!result) return;
       const parts = [t(plugin.enabled ? 'plugins.isOff' : 'plugins.isOn', { name: plugin.name })];
       if (result.alsoOff.length) parts.push(t('plugins.alsoOff', { names: result.alsoOff.join(', ') }));
       if (result.alsoOn.length) parts.push(t('plugins.alsoOn', { names: result.alsoOn.join(', ') }));
@@ -109,7 +112,7 @@ export function Plugins() {
           </button>
         ))}
       </div>
-      {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
+      {note && <div role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</div>}
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
       {tab === 'available' && <AvailablePlugins provides={provides} onPick={setProvides} onNote={setNote} onError={setError} />}
       {tab === 'installed' && (
