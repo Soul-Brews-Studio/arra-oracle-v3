@@ -19,6 +19,7 @@ import {
 } from './safety.ts';
 import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
+import { tenantDocumentError } from '@/routes/supersede/model.ts';
 import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
@@ -171,6 +172,10 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
   const refused = updateTierRefusal(body.tier);
   if (refused) return refused;
+  if (body.supersededBy) {
+    const error = tenantDocumentError({ oldId: id, newId: body.supersededBy });
+    if (error) return { status: 400, body: { error } }; // a successor in another tenant is not found here (#3383)
+  }
   const now = Date.now();
   const set: Partial<LearnDoc> = { updatedAt: now, indexedAt: now };
   if (body.sourceFile !== undefined) {
