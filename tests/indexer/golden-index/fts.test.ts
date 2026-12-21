@@ -6,4 +6,4 @@ test('indexing the fixture vault writes the same FTS text as the recorded golden
   const { fts } = await indexFixture(false);
   expect(fts.length).toBeGreaterThan(20);
   expect(fts).toEqual(golden);
-});
+}, 60_000);

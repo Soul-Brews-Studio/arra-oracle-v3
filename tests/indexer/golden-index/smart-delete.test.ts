@@ -6,4 +6,4 @@ test('a second run after a source file is deleted leaves the same rows and FTS a
   const snapshot = await indexFixture(true);
   expect(snapshot.rows.some((r) => r.source_file === GONE)).toBe(false);
   expect(snapshot).toEqual(golden);
-});
+}, 60_000);

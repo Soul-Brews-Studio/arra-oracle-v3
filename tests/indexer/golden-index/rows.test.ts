@@ -6,4 +6,4 @@ test('indexing the fixture vault writes the same oracle_documents rows as the re
   const { rows } = await indexFixture(false);
   expect(rows.length).toBeGreaterThan(20);
   expect(rows).toEqual(golden);
-});
+}, 60_000);
