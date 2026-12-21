@@ -14,6 +14,18 @@ describe('GET /api/plugins/sdk', () => {
     expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue']));
   });
 
+  test('lists the 0.3.0 features', async () => {
+    const res = await new Elysia().use(sdkRoute).handle(new Request('http://local/api/plugins/sdk'));
+    const body = await res.json() as { features: string[] };
+    expect(body.features).toEqual(expect.arrayContaining(['tracesPut', 'tracesAdopt', 'putSupersedes', 'putNoVectors', 'putRefusesAllSpaces']));
+  });
+
+  test('lists the 0.3.0 features', async () => {
+    const res = await new Elysia().use(sdkRoute).handle(new Request('http://local/api/plugins/sdk'));
+    const body = await res.json() as { features: string[] };
+    expect(body.features).toEqual(expect.arrayContaining(['tracesPut', 'tracesAdopt', 'putSupersedes', 'putNoVectors', 'putRefusesAllSpaces']));
+  });
+
   test('is served by the app, ahead of GET /api/plugins/:name', async () => {
     const { createRoutes } = await import('@/routes/plugins/routes.gen.ts');
     const res = await new Elysia().use(createRoutes()).handle(new Request('http://local/api/plugins/sdk'));

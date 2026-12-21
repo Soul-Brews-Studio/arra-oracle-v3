@@ -1,4 +1,4 @@
-# Plugin SDK, server half: `ctx.host` (SDK 0.2.6, #3133, #3153, #3156, #3159, #3161)
+# Plugin SDK, server half: `ctx.host` (SDK 0.3.0, #3133, #3153, #3156, #3159, #3161, #3374)
 
 The browser half is [plugin-sdk.md](plugin-sdk.md); both are numbered by `SDK_VERSION`.
 
@@ -50,7 +50,7 @@ public surface: renaming one is a minor bump.
 
 ## Versioning
 
-`SDK_VERSION = '0.2.6'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
+`SDK_VERSION = '0.3.0'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
 member, need or method is a patch (0.2.1 `auth`, 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage`,
 `tenant.current()`, 0.2.3 `documents.learn` identity, `rawBody`, the engine headers, `queryById`, 0.2.4 the indexing worker's half and `write: ["indexing"]`, 0.2.5 `host.health`, 0.2.6 `host.i18n` and the browser's `host.t`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
 pinned `^0.2.0` (federation, oracle-dig, canvas, watcher, fleet-log) keeps loading on every 0.2.x, and one that needs a
@@ -60,6 +60,11 @@ block**: one asking for a newer SDK (`^0.2.7` on 0.2.6, `^0.3.0`) is `degraded` 
 the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).
+
+**0.3.0 is the first minor (#3374).** A running plugin can notice: with no tenant, `host.tenant.where()` and `current()` read the default
+tenant (#3313/#3314, shipped under 0.2.9's number); `host.documents.put` throws under an all-spaces request; a plugin may no longer adopt
+`trace_log` (`db.adopts`). Compat rule: on 0.3.x a caret `^0.2.N` (N <= 9) is still accepted (`sdkRangeProblem`), so plugins pinned
+`^0.2.x` keep loading; `~0.2.0` and `>=0.2.0 <0.3.0` are not. A plugin that uses a 0.3.0 member pins `^0.3.0`.
 
 **Bumping the number is two edits, one commit:** `src/plugins/sdk/version.ts` and `frontend/src/plugins/host.ts` (`SDK_VERSION`, what
 `window.arraHost.sdk.version` reports). `tests/build/sdk-version-sync.test.ts` fails when they differ, and so does
@@ -140,6 +145,38 @@ throws is logged and contained. Today (`src/arra/door-listeners.ts`, started in 
 { vault, path, sha, rel, by }` runs `syncVault` for that vault by NAME at core's own configured path (the payload's `path` is a hint
 only) so a shared note is searchable without `arra sync`, debounced 300 ms; `hub:knock { kind, nodeId, at }` feeds Topology's
 refusal counters (`door-log.ts`). The HTTP server only: the stdio MCP server has its own bus.
+
+## Session traces: `host.traces` (0.3.0)
+
+An external session (relic's) is one trace of the plugin: `query_type 'session'`, `created_by 'plugin:<name>'`, keyed by
+(active space, `sessionId`). Needs `traces` (= `put` and `list`) or `traces.put|list`; **`adopt` is its own need, `traces.adopt`,
+and `traces` never implies it**. The tenant is never an argument: every call works in the active space and **refuses an all-spaces request**.
+
+- `put(traces)`: up to 500 a call, validated whole before any write (`src/trace/session-check.ts`): unknown keys are refused by name
+  (`createdBy`, `tenantId`, `queryType`, `status`, `traceId`), `sessionId` matches `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}` and is unique in
+  the call, `query` is one line of at most 500 characters (the **title only**: keeping first-ask text out is the plugin's job), a future
+  `createdAt` becomes now, `foundFiles` entries are exactly `{ path, type, matchReason?, confidence? }`. A new session is inserted; one
+  this plugin owns is updated in place (id, `created_at`, status, links kept) or `unchanged`; a session held by core, a person, REST, MCP
+  or another plugin (or two rows) is `refused` and left untouched. One `BEGIN IMMEDIATE` transaction; bound parameters only (the audit
+  observer keeps SQL text).
+- `list(q)`: this plugin's session traces (`mine: false` adds the space's others), filters `sessionIds` (<= 500) and `project`, `limit` 1..500, `offset` 0..100000.
+- `adopt(items, { writtenBefore, project? })` moves the 271 traces `tools/relic-to-traces` wrote into `default` to the plugin's space: the
+  source is hard-coded (default tenant, `query_type 'session'`, `created_by NULL`, never linked or distilled, `updated_at <= writtenBefore`),
+  the target is the active **non-default** space and must have **its own token** in `ORACLE_TENANT_TOKENS` (a `*` entry does not count).
+  Nothing is copied or deleted; the query becomes the title; idempotent; one `audit_log` row (who `plugin:<name>`, trace ids, no text).
+  `writtenBefore` is why a trace someone is still writing is `missing`, not taken.
+- **`created_by` has one writer**: `host.traces` (put and adopt). `createTrace` does not insert it, so no `POST /api/traces` body or MCP
+  `oracle_trace` argument reaches it, and `trace_log` left `ADOPTABLE_TABLES` so a plugin cannot write it with raw SQL either.
+  Migration `0060_trace_created_by` adds the column (NULL = core, a person, REST, MCP, everything before it) and a partial UNIQUE index
+  `(tenant_id, session_id) WHERE created_by IS NOT NULL`.
+
+## Versions that supersede: `documents.put` `supersedes` (0.3.0)
+
+`put([{ id, ..., supersedes: '<older id of this plugin>', supersedeReason? }], { vectors? })`: the older document, **every chunk**, gets
+`superseded_by` = the new one (its first chunk when chunked), a `supersede_log` row (actor `plugin:<name>`) and `core:document-superseded`
+is announced; nothing is deleted. The target must be this plugin's own document in the active space, checked (source file AND `created_by`)
+before any write; one already superseded by another throws. Two documents superseding one id, a cycle or a self-supersede throw. A document
+that is itself superseded is never rewritten (`refused`). The result adds `superseded`. `{ vectors: false }` queues no vector job.
 
 ## Known limits
 

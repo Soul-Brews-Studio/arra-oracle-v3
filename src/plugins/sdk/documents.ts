@@ -69,7 +69,7 @@ export function createHostDocuments(allowed: DocumentsNeeds, plugin = 'plugin'):
   if (allowed.bumpUsage) documents.bumpUsage = bumpUsage;
   if (allowed.index) documents.index = async (file, opts) => (await import('./documents-index.ts')).indexLearnFile(file, opts);
   // SDK 0.2.9: a plugin's own documents with a type of its own (documents-put.ts), ids namespaced by the plugin's name
-  if (allowed.put) documents.put = async (docs) => (await import('./documents-put.ts')).putPluginDocuments(plugin, docs);
+  if (allowed.put) documents.put = async (docs, opts) => (await import('./documents-put.ts')).putPluginDocuments(plugin, docs, opts);
   if (allowed.retrieve) {
     // Not a tool: the evidence step of POST /api/ask (src/search/ask-evidence.ts), which the ask plugin cannot rebuild from
     // oracle_search (the HTTP search route's tenant rules, as-of filter, entity re-rank and supersede flags).
