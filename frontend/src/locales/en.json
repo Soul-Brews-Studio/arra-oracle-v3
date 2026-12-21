@@ -458,5 +458,21 @@
   "ctypes.off": "Off",
   "ctypes.switch": "{type} on or off",
   "ctypes.baseCaption": "Every type extends Memory (base): {n} fields",
-  "ctypes.noteOff": "Off = the type is switched off (reversible): its folders stop auto-filling and learn refuses it; its notes keep the type and stay readable."
+  "ctypes.noteOff": "Off = the type is switched off (reversible): its folders stop auto-filling and learn refuses it; its notes keep the type and stay readable.",
+  "feed.title": "Knowledge Feed",
+  "feed.subtitle": "Browse Oracle's indexed knowledge — principles, learnings, and retrospectives",
+  "feed.filter": "Filter by type",
+  "feed.type.all": "All",
+  "feed.type.principles": "Principles",
+  "feed.type.learnings": "Learnings",
+  "feed.type.retros": "Retros",
+  "feed.error": "The feed could not be loaded.",
+  "feed.empty": "Nothing here yet.",
+  "feed.more": "Load more",
+  "mode.advanced": "Advanced",
+  "mode.advancedPage": "Advanced page —",
+  "mode.switchAdvanced": "switch to Advanced",
+  "menu.section.feed": "Feed",
+  "menu.tab.feed": "Feed",
+  "menu.tab.brain": "Brain"
 }

@@ -55,13 +55,17 @@ describe('five-section navigation', () => {
     expect(DEFAULT_SECTIONS.some((s) => s.key === 'history')).toBe(false);
     for (const gone of ['/superseded', '/evolution', '/handoff', '/learn']) expect([gone, section(gone)]).toEqual([gone, null]);
   });
+  test('the Knowledge Feed (2026-12-21) is a Memory tab, before Tiers', () => {
+    expect([section('/feed'), tab('/feed')]).toEqual(['memory', 'Feed']);
+    expect(DEFAULT_SECTIONS.find((s) => s.key === 'memory')?.tabs.map((t) => t.label)).toEqual(['Feed', 'Tiers', 'Dig']);
+  });
   test('the tier editor is its own Settings tab, and Access is not highlighted on it', () => {
     expect(tab('/settings/tiers')).toBe('Memory tiers');
     expect(tab('/settings')).toBe('Access');
   });
   test('unknown paths belong to no section', () => {
     expect(section('/nope')).toBeNull();
-    expect(section('/feed')).toBeNull();
+    expect(section('/feeds')).toBeNull();
     expect(section('/schedule')).toBeNull();
     expect(section('/overview-ish')).toBeNull();
   });

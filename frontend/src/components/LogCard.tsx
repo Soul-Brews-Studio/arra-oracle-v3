@@ -135,9 +135,11 @@ function getTitle(content: string): string {
 
 interface LogCardOptions {
   showScore?: boolean;
+  /** The Knowledge Feed's card (Nat 2026-12-21): a two-line preview and long words wrap, so a 390px phone never scrolls sideways. */
+  feed?: boolean;
 }
 
-export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
+export function LogCard({ doc, showScore, feed }: LogCardProps & LogCardOptions) {
   const t = useT();
   const { when, what, how } = parseMetadata(doc);
   const models = hitModels(doc);   // the collections whose vectors found it; none for a full-text hit (#3179)
@@ -155,7 +157,7 @@ export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
     : undefined;
 
   return (
-    <Link to={`/doc/${docId}`} state={{ doc }} className={styles.card} style={cardStyle}>
+    <Link to={`/doc/${docId}`} state={{ doc }} className={feed ? `${styles.card} ${styles.feedCard}` : styles.card} style={cardStyle}>
       {showScore && scorePercent != null && (
         <div className={styles.scoreRow}>
           <div className={styles.scoreBar}>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW, useStudioMode } from '@ui-oracle/shared-ui';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
 import { ModelPicker } from '../components/model-picker/ModelPicker';
@@ -8,6 +8,7 @@ import { chosenModel, offeredModels } from '../components/model-picker/options';
 import { modelFromUrl, urlWithModel, urlWithQuery, withoutUnknownModel } from '../components/model-picker/urlModel';
 import { useModelChoices } from '../components/model-picker/useModelChoices';
 import { ReplacedLine } from '../components/SupersedeTrace';
+import { showModelPicker } from './searchControls';
 import { searchForUrl } from './searchUrl';
 
 const RECENT_KEY = 'oracle-recent-searches';
@@ -51,6 +52,7 @@ export function Search() {
   // the primary is the default and leaves the URL without it.
   const choices = useModelChoices();
   const offered = offeredModels(choices.options);
+  const [mode] = useStudioMode();
   const latest = useRef(0);
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function Search() {
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
-        {offered.length > 0 && (
+        {showModelPicker(mode, offered) && (
           // under the input on a phone (the form is a column below sm), 14rem beside it from sm up
           <ModelPicker collections={choices.options} className="sm:w-56 sm:shrink-0"
             value={chosenModel(modelFromUrl(searchParams), offered, choices.primary)}

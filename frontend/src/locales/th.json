@@ -451,5 +451,21 @@
   "ctypes.off": "ปิด",
   "ctypes.switch": "เปิดหรือปิด {type}",
   "ctypes.baseCaption": "ทุกชนิดสืบจาก Memory (พื้นฐาน): {n} field",
-  "ctypes.noteOff": "ปิด = ปิดชนิดนี้ไว้ (เปิดกลับได้): โฟลเดอร์ไม่เติมอัตโนมัติ และ learn ไม่รับชนิดนี้ โน้ตเดิมยังเป็นชนิดนี้และอ่านได้"
+  "ctypes.noteOff": "ปิด = ปิดชนิดนี้ไว้ (เปิดกลับได้): โฟลเดอร์ไม่เติมอัตโนมัติ และ learn ไม่รับชนิดนี้ โน้ตเดิมยังเป็นชนิดนี้และอ่านได้",
+  "feed.title": "ฟีดความรู้",
+  "feed.subtitle": "เรียกดูความรู้ที่ Oracle จัดทำดัชนีไว้ — หลักการ บทเรียน และบันทึกสรุปงาน",
+  "feed.filter": "กรองตามชนิด",
+  "feed.type.all": "ทั้งหมด",
+  "feed.type.principles": "หลักการ",
+  "feed.type.learnings": "บทเรียน",
+  "feed.type.retros": "สรุปงาน",
+  "feed.error": "โหลดฟีดไม่ได้",
+  "feed.empty": "ยังไม่มีอะไรที่นี่",
+  "feed.more": "โหลดเพิ่ม",
+  "mode.advanced": "โหมดขั้นสูง",
+  "mode.advancedPage": "หน้าขั้นสูง —",
+  "mode.switchAdvanced": "เปลี่ยนเป็นโหมดขั้นสูง",
+  "menu.section.feed": "ฟีด",
+  "menu.tab.feed": "ฟีด",
+  "menu.tab.brain": "สมอง"
 }

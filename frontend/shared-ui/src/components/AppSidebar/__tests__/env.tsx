@@ -8,7 +8,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import type { Section } from '../../../sections';
 
-const data = new Map<string, string>();
+// Studio mode (use-studio-mode.ts): a browser that never chose draws Oracle mode, a few pages. These tests are about the menu
+// fixture below, so this browser has chosen Advanced; the mode tests clear it and say which they want.
+const data = new Map<string, string>([['arra:studio-mode', 'advanced']]);
 const g = globalThis as Record<string, unknown>;
 g.localStorage = {
   getItem: (k: string) => data.get(k) ?? null,

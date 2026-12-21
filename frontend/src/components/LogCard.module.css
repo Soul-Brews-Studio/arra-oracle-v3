@@ -121,6 +121,16 @@
   margin-left: auto;
 }
 
+/* The Knowledge Feed's card: same look, the preview cut at two lines, long words and paths wrapped instead of widening a phone. */
+.feedCard { min-width: 0; overflow-wrap: anywhere; }
+.feedCard .preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
 /* Score visualization */
 .scoreRow {
   display: flex;

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppSidebar, type AppSidebarProps } from '../AppSidebar';
+import { AdvancedPageNote } from '../StudioMode/AdvancedPageNote';
 import type { ChromeLayout } from './use-chrome-layout';
 
 export interface AppShellProps {
@@ -20,7 +21,8 @@ export interface AppShellProps {
  * useSections), so switching the layout moves the menu and changes nothing else; plugin pages are `children` in both.
  */
 export function AppShell({ layout, header, sidebar, bare = false, children }: AppShellProps) {
-  if (layout === 'sidebar' && !bare) return <AppSidebar {...sidebar}>{children}</AppSidebar>;
+  // Oracle mode: a page its menu does not list opens with a note on top (AdvancedPageNote); the same note in both layouts
+  if (layout === 'sidebar' && !bare) return <AppSidebar {...sidebar}><AdvancedPageNote />{children}</AppSidebar>;
   // same slot for the header whether it shows or not, so the page does not remount when the sign-in page comes and goes
-  return <>{bare ? null : header}{children}</>;
+  return <>{bare ? null : header}{bare ? null : <AdvancedPageNote />}{children}</>;
 }

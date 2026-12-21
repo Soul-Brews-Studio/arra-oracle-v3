@@ -33,11 +33,13 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     api: ['/api/map', '/api/map3d', '/api/graph'] },
   { name: 'knowledge', what: 'Memory tiers (learn, superseded, handoff) and traces', tier: 'core', required: true,
     extensions: ['knowledge', 'traces', 'supersede', 'concepts', 'research', 'verify'],
-    pages: [{ path: '/memory', react: 'MemoryTiers' }, { path: '/traces', react: 'Traces' }, { path: '/doc/:id', react: 'DocDetail' }],
+    pages: [{ path: '/memory', react: 'MemoryTiers' }, { path: '/feed', react: 'Feed' }, { path: '/traces', react: 'Traces' }, { path: '/doc/:id', react: 'DocDetail' }],
     menu: [
       // The tier tabs ARE the Memory page (2026-12-08): one tab here, the tiers draw their own row in the tray. History
       // dissolved: Superseded and Evolution are the Superseded tab (/memory?tier=superseded), Handoff is the Handoff tier,
       // /learn is the New note panel, and Traces sits under Search. The old URLs redirect (frontend/src/App.tsx).
+      // Feed (2026-12-21): the Knowledge Feed, newest notes first; it is also one of the few pages of Studio's Oracle mode.
+      { section: 'memory', label: 'Feed', path: '/feed', order: 65 },
       { section: 'memory', label: 'Tiers', path: '/memory', order: 70 },
       { section: 'search', label: 'Traces', path: '/traces', order: 60 },
     ] },

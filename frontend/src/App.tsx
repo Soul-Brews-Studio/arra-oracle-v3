@@ -6,6 +6,7 @@ import { StudioShell } from './components/StudioShell';
 import { Overview } from './pages/Overview';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
+import { Feed } from './pages/feed/Feed';
 import { Activity } from './pages/Activity';
 import { Traces } from './pages/Traces';
 import { Login } from './pages/Login';
@@ -123,6 +124,7 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route index element={<RequireAuth><Overview /></RequireAuth>} />
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
+          <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
           <Route path="playground" element={<RequireAuth><Playground /></RequireAuth>} />
           <Route path="compare" element={<RequireAuth><Compare /></RequireAuth>} />
           {/* Memory hosts every data-backed view of the corpus (Map / Planets /
