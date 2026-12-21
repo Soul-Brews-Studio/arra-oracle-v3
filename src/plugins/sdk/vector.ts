@@ -7,6 +7,7 @@
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
  */
+import { privateTenantWrite } from '@/indexer/private-docs.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
@@ -80,6 +81,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
     },
     addDocuments: async (documents) => {
       if (!canWrite) throw refuse();
+      if (privateTenantWrite()) throw new Error('private space is keyword-only: no vectors (#3383)');
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');

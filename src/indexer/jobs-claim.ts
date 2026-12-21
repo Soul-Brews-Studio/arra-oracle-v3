@@ -89,8 +89,12 @@ export function claimJobs(
   if (!Number.isInteger(n) || n < 1) return [];
   const db = raw(conn);
   db.query(SWEEP_SQL).run(...sweepArgs(modelKey, now, leaseMs));
-  const rows = db.query<ClaimRow, Array<string | number>>(CLAIM_SQL).all(...claimArgs(modelKey, n, now, leaseMs));
-  return dropPrivateJobs(db, rows, now)
+  const claim = (limit: number) => db.query<ClaimRow, Array<string | number>>(CLAIM_SQL).all(...claimArgs(modelKey, limit, now, leaseMs));
+  const rows = claim(n);
+  const kept = dropPrivateJobs(db, rows, now);
+  // The backstop cancelled some: claim once more so public jobs are not delayed a poll interval (#3383).
+  if (kept.length < rows.length && rows.length === n) kept.push(...dropPrivateJobs(db, claim(n - kept.length), now));
+  return kept
     .sort((a, b) => a.created_at - b.created_at)
     .map((row) => ({
       id: row.id, docId: row.doc_id, modelKey: row.model_key, collection: row.collection,

@@ -3,11 +3,14 @@ import { t } from 'elysia';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { route } from '../route.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { indexer, runIndexJob, type StartBody } from './indexer-job.ts';
 
 export default route('POST /api/vector/index/start', (app, path) => app.post(path, async ({ body, set }) => {
+  const refused = privateIndexRefusal();
+  if (refused) { set.status = 409; return refused; }
   const input = (body ?? {}) as StartBody;
   const remote = await proxyVectorIndexer('start', set, {
     method: 'POST',

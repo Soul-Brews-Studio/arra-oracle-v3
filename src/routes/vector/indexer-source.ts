@@ -9,6 +9,7 @@ import { createIndexerConfig, resolveIndexerRepoRoot } from '@/indexer/runner.ts
 import type { OracleDocument } from '@/types.ts';
 import type { VectorDocument } from '@/vector/types.ts';
 import { FTS_BY_ID } from '@/search/fts-lookup.ts';
+import { PRIVATE_NO_VECTOR_INDEX, privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { withBusyTimeout } from '@/db/busy-timeout.ts';
 
 export type VectorIndexSource = 'auto' | 'vault' | 'sqlite';
@@ -69,6 +70,7 @@ export function loadVaultVectorDocuments(repoRoot = resolveIndexerRepoRoot(), db
 }
 
 export function loadSqliteVectorDocuments(dbPath = DB_PATH): LoadedVectorIndexDocuments {
+  if (privateIndexRefusal()) throw new Error(PRIVATE_NO_VECTOR_INDEX);
   const sqlite = withBusyTimeout(new Database(dbPath, { readonly: true }));
   try {
     const tenantId = activeTenantId();

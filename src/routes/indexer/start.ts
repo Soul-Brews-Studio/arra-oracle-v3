@@ -17,6 +17,7 @@ import {
 import type { IndexerConfig } from '@/types.ts';
 import type { VectorDocument } from '@/vector/types.ts';
 import { FTS_BY_ID } from '@/search/fts-lookup.ts';
+import { privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { route } from '../route.ts';
 
 let abortFlag = false;
@@ -74,6 +75,8 @@ function vectorDoc(row: IndexedRow): VectorDocument {
 
 export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps = {}) => {
   return app.post(path, async ({ body, set }) => {
+    const refused = privateIndexRefusal();
+    if (refused) { set.status = 409; return refused; }
     const { model, sourcePath, batchSize } = body;
 
     const models = (deps.getModels ?? getEmbeddingModels)();
