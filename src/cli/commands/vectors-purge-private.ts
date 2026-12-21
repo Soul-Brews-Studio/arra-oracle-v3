@@ -5,8 +5,7 @@
  * batches of 500, drops their manifest rows and cancels their pending jobs. A store without deleteDocuments is refused.
  */
 import type { Database } from 'bun:sqlite';
-import { privateSpaces } from '@/middleware/private-spaces.ts';
-import { baseDocId } from '@/indexer/private-docs.ts';
+import { baseDocId, privateIdsLower } from '@/indexer/private-docs.ts';
 import { verifyVectorIndex } from '@/indexer/vector-index-verify.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import { CANCELLED } from '@/indexer/jobs-claim.ts';
@@ -28,8 +27,7 @@ export interface PurgeOptions {
 export interface PurgeModelReport { key: string; main: number; entity: number; deleted?: number; manifest?: number; jobs?: number }
 export interface PurgeReport { applied: boolean; models: PurgeModelReport[]; refused?: string }
 
-function privateIdsInDb(sqlite: Db, raw: string[]): string[] {
-  const priv = [...new Set(raw.map((p) => p.toLowerCase()))];
+function privateIdsInDb(sqlite: Db, priv: string[]): string[] {
   const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE lower(tenant_id) IN (${priv.map(() => '?').join(',')})`).all(...priv) as Array<{ id: string }>;
   return rows.map((r) => r.id);
 }
@@ -49,7 +47,9 @@ async function privateIdsPresent(store: Store, privSet: Set<string>, mainIds: st
   return snapshot.ids.filter((id) => id.includes(':entity:') && privSet.has(baseDocId(id)));
 }
 
-const MISSING = /does not exist|was not found|not found|no such (table|collection)/i;
+// A collection that does not exist yet (sqlite-vec: no such table; LanceDB: Table '<x>' was not found). A bare IO
+// 'Not found' inside a broken store is NOT this: it refuses.
+const MISSING = /no such (table|collection)|table '[^']*' was not found|(collection|table) .*does not exist/i;
 
 /** Only a collection that does not exist yet holds nothing. Any other listing error is rethrown, never read as "empty". */
 async function listed<T>(fn: () => Promise<T>, empty: T): Promise<T> {
@@ -69,7 +69,7 @@ async function deleteBatches(store: Store, ids: string[]): Promise<void> {
 
 export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> {
   const log = opts.log ?? (() => {});
-  const priv = [...privateSpaces()];
+  const priv = privateIdsLower();
   if (priv.length === 0) { log('No private space is set (ORACLE_PRIVATE_SPACES is empty): nothing to purge.'); return { applied: opts.apply, models: [] }; }
   const keys = Object.keys(opts.models).filter((k) => !opts.model || k === opts.model);
   if (opts.model && keys.length === 0) throw new Error(`unknown model: ${opts.model}`);
@@ -109,7 +109,8 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
     for (const [i, p] of plans.entries()) {
       await deleteBatches(p.main, p.mainIds);
       await deleteBatches(p.entity, p.entityIds);
-      const manifest = removeManifestRows(opts.sqlite, p.key, p.mainIds);
+      // the listing succeeded, so a private id absent from the store has only a stale manifest row: drop them all
+      const manifest = removeManifestRows(opts.sqlite, p.key, privIds);
       const jobs = cancelJobs(opts.sqlite, p.key, privIds);
       Object.assign(report.models[i], { deleted: p.mainIds.length + p.entityIds.length, manifest, jobs });
       log(`${p.key}: deleted ${p.mainIds.length + p.entityIds.length} vector id(s), ${manifest} manifest row(s), cancelled ${jobs} job(s)`);
