@@ -141,11 +141,13 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
         setIndexingStatus(indexDb, config, true, 0, total);
 
         const docs = rows.map(vectorDoc);
-        const previous = loadVectorIndexManifest(indexDb, key);
-        const plan = planVectorIndex(docs, previous, key, { pruneStale: named === undefined, keepIds: others });
+        // A named space keeps its own manifest rows, so its run never reads or rewrites the default space's.
+        const manifestKey = named ? `${key}@${named}` : key;
+        const previous = loadVectorIndexManifest(indexDb, manifestKey);
+        const plan = planVectorIndex(docs, previous, manifestKey, { pruneStale: named === undefined, keepIds: others });
         const applied = await applyVectorIndexPlan(store, plan, {
           batchSize: batch,
-          replaceBaseline: previous.size === 0 && docs.length > 0 && others.size === 0,
+          replaceBaseline: previous.size === 0 && docs.length > 0 && others.size === 0 && named === undefined,
           shouldAbort: () => abortFlag,
           onProgress: (indexed) => setIndexingStatus(indexDb, config, true, indexed, total),
         });
