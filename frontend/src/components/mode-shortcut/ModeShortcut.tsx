@@ -4,6 +4,7 @@ import { KEY_GAP_MS, LAYOUT_SEQUENCE, MODE_SEQUENCE, START, arrowsBusy, holdsScr
 import { playConfirm, playTick } from './sound';
 import { ModeBurst } from './ModeBurst';
 import { ShortcutHud } from './ShortcutHud';
+import { useArrowMenuNav } from './arrow-nav';
 import './mode-burst.css';
 
 type Hud = { keys: readonly string[]; at: number; target: string } | null;
@@ -17,6 +18,7 @@ export function ModeShortcut() {
   const [mode, setMode] = useStudioMode();
   const [layout, setLayout] = useChromeLayout();
   const [, sidebar, folded] = useSidebarState();
+  useArrowMenuNav();   // ← → / ↑ ↓ move through the menu once a menu link has the focus
   const [burst, setBurst] = useState<string | null>(null);
   const [hud, setHud] = useState<Hud>(null);
   const seqMode = useRef(START);

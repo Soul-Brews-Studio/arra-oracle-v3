@@ -63,6 +63,8 @@ export function arrowsBusy(el: EventTarget | null, axis: Axis): boolean {
     if (!TEXT_INPUTS.has(type) || node.hasAttribute?.('list')) return true;
     return axis === 'horizontal';
   }
-  if (inside('[role=tablist]')) return axis === 'horizontal';
+  // the menu rows move with the arrows (arrow-nav.ts): ← → in the header rows, ↑ ↓ in the sidebar list
+  if (inside('[role=tablist],[data-arrow-nav=x]')) return axis === 'horizontal';
+  if (inside('[data-arrow-nav=y]')) return axis === 'vertical';
   return false;
 }
