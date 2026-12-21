@@ -13,9 +13,9 @@ import { defaultTenantHits, tenantOfMetadata } from '@/search/default-tenant-hit
 import { NO_FILTERS } from '@/search/filters.ts';
 import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 
-/** The tenant a result cache entry belongs to. */
+/** The tenant a result cache entry belongs to, and the rule it was filtered by: no header and an explicit 'default' differ. */
 export function cacheTenant(): string {
-  return readTenantId() ?? '*';
+  return `${readTenantId() ?? '*'}|${currentTenantId() ? 'named' : 'omitted'}`;
 }
 
 function privateIds(ids: string[]): Set<string> {

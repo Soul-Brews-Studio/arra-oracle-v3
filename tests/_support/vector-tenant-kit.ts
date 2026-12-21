@@ -52,7 +52,7 @@ const app = new Elysia()
     getModels: () => ({ local: { collection: 'local_docs', model: 'bge-m3', adapter: 'lancedb' as const } }),
     getStore: async () => store,
   }))
-  .use(vectorExportRoutes({ getModels: () => ({ local: {} }), getStore: () => store as never }));
+  .use(vectorExportRoutes({ getModels: () => ({ local: {}, remote: { adapter: 'proxy' } }), getStore: () => store as never }));
 const handler = FETCH_WRAPS['tenant-fetch']((request) => app.handle(request));
 
 export const CEDAR = { 'X-Oracle-Tenant': 'cedar' };
