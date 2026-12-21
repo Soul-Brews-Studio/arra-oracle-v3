@@ -46,8 +46,6 @@ export interface CreateTraceInput {
   sessionId?: string;
   agentCount?: number;
   durationMs?: number;
-  /** Who made it (a member token's signature over /mcp); stored in trace_log.created_by. */
-  createdBy?: string;
 }
 
 export interface ListTracesInput {
@@ -105,7 +103,6 @@ export interface TraceRecord {
   awakening: string | null;
   distilledToId: string | null;
   distilledAt: number | null;
-  createdBy: string | null;
   createdAt: number;
   updatedAt: number;
 }

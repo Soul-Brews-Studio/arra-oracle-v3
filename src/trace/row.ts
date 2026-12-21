@@ -46,7 +46,6 @@ export function parseTraceRow(row: TraceRow): TraceRecord {
     awakening: row.awakening,
     distilledToId: row.distilledToId,
     distilledAt: row.distilledAt,
-    createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

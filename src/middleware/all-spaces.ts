@@ -3,7 +3,8 @@
  * this arra holds, on the read routes that know how (GET /api/search, GET /api/list, GET /api/doc/<id>, GET /api/traces and /api/traces/<id>). This file is the gate, in two steps.
  *
  * 1. Fetch layer, `allSpacesRefusal`: the SHAPE of the request only, no credential and no database. Only GET/HEAD on
- *    those two routes: a write is never all-spaces (400), and any other route refuses the marker (400) rather than
+ *    search, list, doc/<id>, traces and traces/<id>: a write is never all-spaces (400), and any other route (traces/<id>/chain,
+ *    /linked-chain, /distill, /link included) refuses the marker (400) rather than
  *    quietly reading one tenant under a label that says "every space". A request that passes is only MARKED all-spaces.
  * 2. Route layer, `allSpacesDenied`, called by those handlers: by then api-key-auth and api-token have run, so a
  *    caller who is not authenticated gets their 401 and learns nothing about the spaces here. A token pinned to one
@@ -68,16 +69,20 @@ export function pinnedCredential(headers: Headers): string | null {
   return null;
 }
 
-/** Every tenant this database holds: the tenants table plus each tenant_id on a document (one index seek per tenant). */
+/** Every tenant this database holds: the tenants table plus each tenant_id on a document or a trace (one index seek per
+ *  tenant). trace_log counts too: the all-spaces trace list answers its rows, so a trace-only space is token-checked (#3369). */
 export function everyTenantId(): string[] {
   const ids = new Set<string>([DEFAULT_TENANT_ID]);
   try { for (const row of sqlite.prepare('SELECT id FROM tenants').all() as Array<{ id: string }>) ids.add(row.id); } catch { /* no table yet */ }
-  const next = sqlite.prepare('SELECT MIN(tenant_id) AS id FROM oracle_documents WHERE tenant_id > ?');
-  for (let after = ''; ;) {
-    const row = next.get(after) as { id: string | null } | null;
-    if (!row?.id) break;
-    ids.add(row.id);
-    after = row.id;
+  for (const table of ['oracle_documents', 'trace_log']) {
+    let next;
+    try { next = sqlite.prepare(`SELECT MIN(tenant_id) AS id FROM ${table} WHERE tenant_id > ?`); } catch { continue; /* no table yet */ }
+    for (let after = ''; ;) {
+      const row = next.get(after) as { id: string | null } | null;
+      if (!row?.id) break;
+      ids.add(row.id);
+      after = row.id;
+    }
   }
   return [...ids].sort();
 }

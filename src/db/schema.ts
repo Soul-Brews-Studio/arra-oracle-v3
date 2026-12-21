@@ -233,7 +233,6 @@ export const traceLog = sqliteTable('trace_log', {
   awakening: text('awakening'),
   distilledToId: text('distilled_to_id'),
   distilledAt: integer('distilled_at'),
-  createdBy: text('created_by'),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 }, (table) => [

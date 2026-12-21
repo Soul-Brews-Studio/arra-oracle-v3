@@ -30,7 +30,6 @@ const GRANDFATHERED: Record<string, number> = {
   'tests/unit/drizzle-migration.test.ts': 673,
   'tests/unit/vector/adapters.test.ts': 615,
   'cli/src/commands/plugins-install.ts': 395,
-  'src/tools/trace.ts': 360,
   'src/tools/learn.ts': 324,
   'cli/src/cli.ts': 286,
   'tests/unit/vector/benchmark.ts': 278,

@@ -17,7 +17,7 @@ export default route('POST /api/traces', (app, path) => app.post(path, ({ body, 
 
   let result;
   try {
-    result = createTenantTrace({ ...(input as CreateTraceInput), createdBy: undefined }) // the signature is the server's to set, never the body's;
+    result = createTenantTrace(input as CreateTraceInput);
   } catch (error) {
     set.status = 404;
     return { success: false, error: error instanceof Error ? error.message : String(error) };

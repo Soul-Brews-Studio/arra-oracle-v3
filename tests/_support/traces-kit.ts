@@ -6,12 +6,15 @@ import path from 'node:path';
 const root = mkdtempSync(path.join(tmpdir(), 'arra-traces-kit-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
+process.env.ORACLE_REPO_ROOT = root; // a distill writes its learning file here, never into the checkout
 
 export const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { default: tracesApi } = await import('@/routes/traces/routes.gen.ts');
 const { FETCH_WRAPS } = await import('@/middleware/chain.ts');
 
+/** Notes in the database (a distill writes one learning). */
+export const learningCount = () => (dbMod.sqlite.query('SELECT count(*) AS n FROM oracle_documents').get() as { n: number }).n;
 export const EVERYTHING = { 'x-oracle-tenant': '*' };
 export const TENANTS = ['blue-river', 'cedar'] as const;
 const now = Date.now();
@@ -23,7 +26,8 @@ for (const [i, tenantId] of TENANTS.entries()) {
 }
 
 const handler = FETCH_WRAPS['tenant-fetch']((request) => tracesApi.handle(request));
-export async function ask(route: string, headers: Record<string, string> = {}) {
-  const res = await handler(new Request(`http://local${route}`, { headers }));
+export async function ask(route: string, headers: Record<string, string> = {}, method = 'GET', body?: unknown) {
+  const init: RequestInit = body === undefined ? { method, headers } : { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) };
+  const res = await handler(new Request(`http://local${route}`, init));
   return { status: res.status, body: await res.json() as any };
 }

@@ -34,8 +34,9 @@ export function spaceParam(): string {
 const TENANT_KEY = 'arra-tenant';
 /**
  * "Everything" (#3299): the tenant is the all-spaces marker. It rides only on the reads the server answers across every
- * tenant (GET /api/search, /api/list, /api/doc/<id>); every other page reads this machine's own space, as it always did. The server
- * refuses the marker anywhere else, and on writes.
+ * tenant (GET /api/search, /api/list, /api/doc/<id>, /api/traces, /api/traces/<id>); every other page reads this machine's own space, as it always did. The server
+ * refuses the marker anywhere else, and on writes. A trace's chain, linked-chain, distill and link stay one space: the
+ * page names the trace's own space in X-Oracle-Tenant, and that header is kept.
  */
 export const ALL_SPACES = '*';
 const ALL_SPACES_READ = /\/api\/(v1\/)?((search|list|traces)|doc\/[^/]+|traces\/[^/]+)$/;
