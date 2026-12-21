@@ -34,6 +34,9 @@ import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
+import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
+import { allowedDocIds, filterSql } from '../search/filters-sql.ts';
+import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -91,9 +94,12 @@ async function handleSearchUntraced(
   cwd?: string,      // Auto-detect project from cwd if project not specified
   model?: string,    // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
   tiers: readonly string[] | null = null, // named tiers: filtered inside the FTS query, not after its LIMIT
+  searchFilters?: SearchFilters, // type(s), project(s), org, tag (src/search/filters.ts); replaces `type` and `project` when given
 ): Promise<SearchResponse & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
-  // Auto-detect project from cwd if not explicitly specified
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
+  // Auto-detect project from cwd when neither a project nor an org is given
+  const filters = withCwdProject(searchFilters ?? legacyFilters(type, project), detectProject(cwd));
+  const resolvedProject = projectLabel(filters);
+  type = typeLabel(filters);
   const startTime = Date.now();
   // common terms ("oracle" in 407,911 docs) leave the OR clause when a rarer term is there: src/search/common-terms.ts
   const ftsQuery = buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonTerms(sqlite) });
@@ -138,58 +144,36 @@ async function handleSearchUntraced(
   let ftsResults: SearchResult[] = [];
   let ftsTotal = 0, ftsCapped = false;   // counted up to FTS_COUNT_CAP (src/search/fts-count.ts)
 
-  // Project filter: if project specified, include project + universal (NULL)
-  // If no project, return ALL documents (no filter)
+  // Every filter (type, project(s), org, tag) is one clause set over oracle_documents (src/search/filters-sql.ts):
+  // none = every document; a project also returns the universal (project IS NULL) notes.
   // A named tier filters here too: after LIMIT, a big tier (learning, 483k rows) fills the pool and a small one gets 0 hits.
+  const scoped = filterSql(filters, 'd');
   const tierFilter = tiers?.length ? ` AND d.tier IN (${tiers.map(() => '?').join(',')})` : '';
-  const projectFilter = `${resolvedProject ? '(d.project = ? OR d.project IS NULL)' : '1=1'} AND COALESCE(d.tenant_id, 'default') = 'default'${tierFilter}`; // tenants use handleTenantSearch
-  const projectParams = [...(resolvedProject ? [resolvedProject] : []), ...(tiers ?? [])];
+  const projectFilter = `1=1${scoped.sql} AND COALESCE(d.tenant_id, 'default') = 'default'${tierFilter}`; // tenants use handleTenantSearch
+  const projectParams = [...scoped.params, ...(tiers ?? [])];
 
   // FTS5 search must use raw SQL (Drizzle doesn't support virtual tables)
   if (effectiveMode !== 'vector') {
-    if (type === 'all') {
-      ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
+    ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
 
-      const stmt = sqlite.prepare(`
-        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
-        WHERE oracle_fts MATCH ? AND ${projectFilter}
-        ORDER BY rank
-        LIMIT ?
-      `);
-      ftsResults = runFtsAll<any>(stmt, [ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content,
-        source_file: row.source_file,
-        concepts: JSON.parse(row.concepts || '[]'),
-        project: row.project,
-        source: 'fts' as const,
-        score: normalizeRank(row.score)
-      }));
-    } else {
-      ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, `d.type = ? AND ${projectFilter}`, [type, ...projectParams], runFtsGet));
-
-      const stmt = sqlite.prepare(`
-        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
-        WHERE oracle_fts MATCH ? AND d.type = ? AND ${projectFilter}
-        ORDER BY rank
-        LIMIT ?
-      `);
-      ftsResults = runFtsAll<any>(stmt, [ftsQuery, type, ...projectParams, retrieveDepth]).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content,
-        source_file: row.source_file,
-        concepts: JSON.parse(row.concepts || '[]'),
-        project: row.project,
-        source: 'fts' as const,
-        score: normalizeRank(row.score)
-      }));
-    }
+    const stmt = sqlite.prepare(`
+      SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
+      FROM oracle_fts f
+      JOIN oracle_documents d ON f.id = d.id
+      WHERE oracle_fts MATCH ? AND ${projectFilter}
+      ORDER BY rank
+      LIMIT ?
+    `);
+    ftsResults = runFtsAll<any>(stmt, [ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
+      id: row.id,
+      type: row.type,
+      content: row.content,
+      source_file: row.source_file,
+      concepts: JSON.parse(row.concepts || '[]'),
+      project: row.project,
+      source: 'fts' as const,
+      score: normalizeRank(row.score)
+    }));
   }
 
   // Vector search (skip if fts-only mode)
@@ -208,16 +192,20 @@ async function handleSearchUntraced(
   if (effectiveMode !== 'fts' && vectorProxy) {
     const remote = await vectorProxy.search({
       q: query,
-      type,
-      limit: retrieveDepth,
+      type: singleType(filters),
+      limit: needsPostFilter(filters) && filters.projects.length !== 1 ? Math.min(retrieveDepth * 3, MAX_FILTERED_FETCH) : retrieveDepth,
       offset: 0,
       mode: 'vector',
-      project: resolvedProject ?? undefined,
-      cwd,
+      project: filters.projects.length === 1 ? filters.projects[0] : undefined,
+      cwd: filters.projects.length || filters.orgs.length ? undefined : cwd,
       model,
     });
     if (remote) {
-      vectorResults = remote.results || [];
+      // The remote service knows one project and one type; every filter is checked here, against the local rows.
+      const remoteHits = remote.results || [];
+      const remoteCovers = !filters.orgs.length && !filters.tags.length && filters.types.length <= 1 && filters.projects.length <= 1;
+      const keep = !remoteCovers ? allowedDocIds(sqlite, remoteHits.map((r) => r.id), undefined, filters) : null;
+      vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).slice(0, retrieveDepth);
       if (typeof remote.total === 'number') remoteVectorTotal = remote.total;
     } else {
       vectorAvailable = false;
@@ -227,9 +215,10 @@ async function handleSearchUntraced(
     try {
       const vector = await localVectorOperations.search({
         query,
-        type,
+        type: singleType(filters),
         limit: retrieveDepth,
-        project: resolvedProject,
+        project: filters.projects.length === 1 ? filters.projects[0] : null,
+        filters,
         model,
       });
       vectorResults = vector.results;

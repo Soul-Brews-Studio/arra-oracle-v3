@@ -8,12 +8,15 @@ import type {
 import type { ModelOutcome } from '../vector/multi-search.ts';
 import type { CollectionStat } from './vector-stats.ts';
 import type { SearchResult } from './types.ts';
+import type { SearchFilters } from '../search/filters.ts';
 
 export interface VectorSearchInput {
   query: string;
   type?: string;
   limit?: number;
   project?: string | null;
+  /** Every search filter (type, project, org, tag); when given it replaces `type` and `project` for the checks after the store. */
+  filters?: SearchFilters;
   model?: string;
 }
 

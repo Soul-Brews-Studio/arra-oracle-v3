@@ -10,6 +10,8 @@ import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import * as schema from '../db/schema.ts';
 import { FTS_ORIGINAL_C1 } from './fts-lookup.ts';
 import { clamp, conceptValues, topRankedIds } from './pointer-ranking.ts';
+import { needsPostFilter, type SearchFilters } from './filters.ts';
+import { filterFragment } from './filters-sql.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
 type DocMeta = { id: string; type: string; sourceFile: string; concepts: string | null };
@@ -20,6 +22,8 @@ export type PointerSearchResult = {
 };
 export type HydrateOptions = {
   tenantId: string; limit: number; type?: string; project?: string | null;
+  /** The search filters (type, project, org, tag). When given they replace `type` and `project`. */
+  filters?: SearchFilters;
 };
 
 export const oracleFts = sqliteTable('oracle_fts', {
@@ -43,13 +47,19 @@ export const oracleFts = sqliteTable('oracle_fts', {
  * costing anything, so the cap can stay generous.
  */
 export function hydratePointerDocs(db: OracleDb, ranked: Map<string, { score: number; matches: string[] }>, options: HydrateOptions): PointerSearchResult[] {
-  const ids = topRankedIds(ranked, options.limit);
+  // A filter drops candidates after the cut, so a filtered search cuts later (the page is still `limit` long).
+  const ids = topRankedIds(ranked, options.filters && needsPostFilter(options.filters) ? Math.min(options.limit * 5, 500) : options.limit);
   if (ids.length === 0) return [];
+  const scoped = options.filters
+    ? [filterFragment(options.filters, 'oracle_documents')].filter((clause) => clause !== undefined)
+    : [
+      ...(options.type && options.type !== 'all' ? [eq(schema.oracleDocuments.type, options.type)] : []),
+      ...(options.project ? [or(eq(schema.oracleDocuments.project, options.project), isNull(schema.oracleDocuments.project))] : []),
+    ];
   const filters = [
     eq(schema.oracleDocuments.tenantId, options.tenantId),
     inArray(schema.oracleDocuments.id, ids),
-    ...(options.type && options.type !== 'all' ? [eq(schema.oracleDocuments.type, options.type)] : []),
-    ...(options.project ? [or(eq(schema.oracleDocuments.project, options.project), isNull(schema.oracleDocuments.project))] : []),
+    ...scoped,
   ];
   const rows = db.select({
     id: schema.oracleDocuments.id,

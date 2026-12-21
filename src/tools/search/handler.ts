@@ -24,6 +24,7 @@ import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
 
 let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
 async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').logSearch> {
@@ -33,7 +34,7 @@ async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').log
 
 export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): Promise<ToolResponse> {
   const startTime = Date.now();
-  const { query, type = 'all', limit = 5, offset = 0, mode = 'hybrid', project, cwd } = input;
+  const { query, limit = 5, offset = 0, mode = 'hybrid', cwd } = input;
   if (!query || query.trim().length === 0) throw new Error('Query cannot be empty');
   const model = checkSearchModel(input.model);
   const retrieval = parseSearchRetrievalMode(input.retrieval);
@@ -46,7 +47,12 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const augmentedQuery = augmentQueryWithAcronyms(query);
   const safeQuery = sanitizeFtsQuery(augmentedQuery, commonTerms(ctx.sqlite));   // src/search/common-terms.ts
   const retrieveDepth = candidatePoolSize(limit);
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
+  // type, project, org and tag: one parser for MCP and HTTP (src/search/filters.ts); a bad type or org is refused.
+  const parsedFilters = parseSearchFilters({ type: input.type, project: input.project, org: input.org, tag: input.tag, match: input.match });
+  if (!parsedFilters.ok) throw new Error(parsedFilters.error);
+  const filters = withCwdProject(parsedFilters.filters, detectProject(cwd));
+  const type = typeLabel(filters);
+  const resolvedProject = projectLabel(filters);
   let warning: string | undefined;
   let vectorSearchError = false;
   const requestedMode = mode;
@@ -67,7 +73,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let ftsRawResults: ReturnType<typeof searchFts> = [];
   if (effectiveMode !== 'vector' && safeQuery) {
     try {
-      ftsRawResults = searchFts(ctx, safeQuery, type, retrieveDepth, resolvedProject, ftsTiers);
+      ftsRawResults = searchFts(ctx, safeQuery, filters, retrieveDepth, resolvedProject, ftsTiers);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       warning = `FTS5 keyword search unavailable: ${errorMessage}`;
@@ -79,9 +85,8 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   noteRankingSignalCoverage(ctx.sqlite, 'pointer-index', 'oracle_pointer_index');
   const pointerResults = queryPointerIndex(ctx.sqlite, {
     query: augmentedQuery,
-    type,
+    filters,
     limit: retrieveDepth,
-    project: resolvedProject,
     tenantId: currentTenantId(),
   });
 
@@ -89,7 +94,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const multiModels: ModelOutcome[] = []; // model=multi: what each collection did
   if (effectiveMode !== 'fts') {
     try {
-      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model, resolvedProject, multiModels);
+      vecResults = await vectorSearch(ctx, augmentedQuery, filters, retrieveDepth, model, null, multiModels);
     } catch (error) {
       vectorSearchError = true;
       vectorAvailable = false;
@@ -147,6 +152,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const metadata = {
     mode,
     project: resolvedProject,
+    ...(hasFilters(filters) ? { filters: describeFilters(filters) } : {}),
     limit,
     retrieveDepth,
     offset,

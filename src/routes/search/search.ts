@@ -19,6 +19,7 @@ import { handleTenantSearch } from './tenant-search.ts';
 import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { parseSearchFilters, projectLabel, typeLabel, describeFilters, hasFilters } from '@/search/filters.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/search', (app, path) => app.get(path,
@@ -38,7 +39,14 @@ export default route('GET /api/search', (app, path) => app.get(path,
       return { error: 'Invalid query: empty after sanitization' };
     }
 
-    const type = query.type ?? 'all';
+    // type, project(s), org and tag: the same parser as the MCP tool (src/search/filters.ts); a bad type or org is a 400.
+    const parsedFilters = parseSearchFilters({ type: query.type, project: query.project, org: query.org, tag: query.tag, match: query.match });
+    if (!parsedFilters.ok) {
+      set.status = 400;
+      return { error: parsedFilters.error };
+    }
+    const filters = parsedFilters.filters;
+    const type = typeLabel(filters);
     const limit = parsePositiveInt(query.limit, 10, 100);
     const offset = parseOffset(query.offset);
     const mode = parseSearchMode(query.mode);
@@ -56,7 +64,6 @@ export default route('GET /api/search', (app, path) => app.get(path,
       set.status = 400;
       return { error: asOf.error };
     }
-    const project = query.project;
     const cwd = query.cwd;
     const parsedModel = parseOptionalSearchModel(query.model);
     if (!parsedModel.ok) {
@@ -82,14 +89,14 @@ export default route('GET /api/search', (app, path) => app.get(path,
     try {
       const augmentedQ = augmentQueryWithAcronyms(sanitizedQ);
       const started = Date.now();
-      const tenantResult = handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value);
+      const tenantResult = handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value, filters);
       // The tenant branch answers every MCP search (the proxy sends X-Oracle-Tenant) and used to skip search_log:
       // 56 rows in four months against 872 document_access rows (docs/memory-observability/SPEC.md).
       if (tenantResult) {
         logSearch(sanitizedQ, type, 'fts', tenantResult.total, Date.now() - started,
-          tenantResult.results as unknown as Parameters<typeof logSearch>[5], project ?? undefined);
+          tenantResult.results as unknown as Parameters<typeof logSearch>[5], projectLabel(filters) ?? undefined);
       }
-      const result = tenantResult ?? await handleSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, project, cwd, model, ftsTiers);
+      const result = tenantResult ?? await handleSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, undefined, cwd, model, ftsTiers, filters);
       const pool = result.results as unknown as Array<{ id?: string; score?: number }>;
       const inSpace = space ? filterBySpace(sqlite, pool, space) : pool;
       const inTier = applyTierSearch(sqlite, inSpace, tierPlan);
@@ -117,7 +124,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
         : null;
       if (compact) result.results = compact.results as unknown as typeof result.results;
       const metadata = compact ? { metadata: { ...('metadata' in result ? result.metadata as object : {}), retrieval: compact.metadata } } : {};
-      return { ...result, ...metadata, query: sanitizedQ, ...(warnings.length ? { warnings: [...new Set(warnings)] } : {}), ...asOfResponse(asOf.value) };
+      return { ...result, ...metadata, ...(hasFilters(filters) ? { filters: describeFilters(filters) } : {}), query: sanitizedQ, ...(warnings.length ? { warnings: [...new Set(warnings)] } : {}), ...asOfResponse(asOf.value) };
     } catch {
       set.status = 400;
       return { results: [], total: 0, query: sanitizedQ, error: 'Search failed' };
@@ -128,7 +135,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
     detail: {
       tags: ['search'],
       menu: { group: 'main', path: '/search', order: 10 },
-      summary: 'Hybrid search over oracle docs with optional asOf valid-time filtering',
+      summary: 'Hybrid search over oracle docs: filter by type(s), project(s), org and tag; optional asOf valid-time filtering',
     },
   },
 ));

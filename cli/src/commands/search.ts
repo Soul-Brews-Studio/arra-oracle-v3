@@ -1,9 +1,14 @@
 import { apiFetch } from "../lib/api.ts";
 
 function printSearchHelp(): void {
-  console.log("Usage: arra-cli search <query> [--type X] [--limit N] [--offset N] [--project P] [--json]");
+  console.log("Usage: arra-cli search <query> [--type X[,Y]] [--project P[,Q]] [--org O] [--tag T[,U]] [--match any|all] [--limit N] [--offset N] [--json]");
+  console.log("  --type     content type key(s), or all (an unknown type is refused with the known ones)");
+  console.log("  --project  exact github.com/owner/repo, several comma-separated; also returns universal notes");
+  console.log("  --org      every project under an org (laris-co or github.com/laris-co)");
+  console.log("  --tag      concept(s): any of them (--match all: every one). Filters combine by AND.");
   console.log("Examples:");
   console.log("  arra-cli search \"oracle\" --type all --limit 20");
+  console.log("  arra-cli search \"deploy\" --org laris-co --type finding,learning --tag ops");
 }
 
 function toPositiveInt(raw: string | undefined, fallback: number): number {
@@ -14,7 +19,7 @@ function toPositiveInt(raw: string | undefined, fallback: number): number {
 
 type SearchArgs =
   | { help: true }
-  | { help: false; query: string; type: string; limit: number; offset: number; project: string | undefined; json: boolean };
+  | { help: false; query: string; type: string; limit: number; offset: number; project: string | undefined; filters: Record<string, string>; json: boolean };
 
 function parseSearchArgs(args: string[]): SearchArgs {
   let query = "";
@@ -24,6 +29,7 @@ function parseSearchArgs(args: string[]): SearchArgs {
     offset: 0,
     project: undefined as string | undefined,
   };
+  const filters: Record<string, string> = {};
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -44,6 +50,11 @@ function parseSearchArgs(args: string[]): SearchArgs {
     }
     if (arg === "--offset" && args[i + 1]) {
       opts.offset = toPositiveInt(args[i + 1], opts.offset);
+      i += 1;
+      continue;
+    }
+    if ((arg === "--org" || arg === "--tag" || arg === "--match") && args[i + 1]) {
+      filters[arg.slice(2)] = args[i + 1];
       i += 1;
       continue;
     }
@@ -69,6 +80,7 @@ function parseSearchArgs(args: string[]): SearchArgs {
     limit: opts.limit,
     offset: opts.offset,
     project: opts.project,
+    filters,
     json: args.includes("--json"),
   };
 }
@@ -108,6 +120,7 @@ export async function searchCommand(args: string[]): Promise<number> {
     type: parsed.type,
   });
   if (parsed.project) query.set("project", parsed.project);
+  for (const [key, value] of Object.entries(parsed.filters)) query.set(key, value);
 
   const res = await apiFetch(`/api/search?${query}`);
   const data = await res.json().catch(() => null) as Record<string, unknown> | null;

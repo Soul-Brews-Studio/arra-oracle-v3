@@ -1,5 +1,8 @@
-import { and, eq, inArray } from 'drizzle-orm';
-import { db, oracleDocuments } from '../db/index.ts';
+import { inArray } from 'drizzle-orm';
+import { db, oracleDocuments, sqlite } from '../db/index.ts';
+import { legacyFilters, needsPostFilter, singleType } from '../search/filters.ts';
+import { allowedDocIds } from '../search/filters-sql.ts';
+import { fetchPastFilters } from '../search/vector-filter.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import {
   createVectorStore,
@@ -26,40 +29,47 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
   const modelName = model || primaryModelKey(getEmbeddingModels());
   const client = await ensureVectorStoreConnected(model);
   const limit = input.limit ?? 10;
-  const whereFilter = input.type && input.type !== 'all' ? { type: input.type } : undefined;
-  const vectorRows = await client.query(input.query, limit, whereFilter);
+  const filters = input.filters ?? legacyFilters(input.type, input.project);
+  const type = singleType(filters);
+  const whereFilter = type !== 'all' ? { type } : undefined;
+  const tenantId = currentTenantId();
 
+  // A store knows nothing of projects, orgs or tags: its hits are checked against oracle_documents, and it is asked
+  // again, wider, when too few survive (src/search/vector-filter.ts).
+  const checked = !!tenantId || needsPostFilter(filters);
+  const { results: vectorRows, allowed } = await fetchPastFilters(
+    limit,
+    (k) => client.query(input.query, k, whereFilter),
+    checked ? (ids) => allowedDocIds(sqlite, ids, tenantId, filters) : null,
+    needsPostFilter(filters),
+  );
   if (!vectorRows.ids || vectorRows.ids.length === 0) return [];
 
-  const tenantId = currentTenantId();
-  const idFilter = inArray(oracleDocuments.id, vectorRows.ids);
-  const docFilter = tenantId ? and(idFilter, eq(oracleDocuments.tenantId, tenantId)) : idFilter;
-  const rows = db.select({ id: oracleDocuments.id, project: oracleDocuments.project })
+  const projectOf = new Map<string, string | null>();
+  db.select({ id: oracleDocuments.id, project: oracleDocuments.project })
     .from(oracleDocuments)
-    .where(docFilter)
-    .all();
-  const projectMap = new Map<string, string | null>();
-  rows.forEach(r => projectMap.set(r.id, r.project));
+    .where(inArray(oracleDocuments.id, vectorRows.ids.filter((id: string) => !allowed || allowed.has(id))))
+    .all()
+    .forEach((r) => projectOf.set(r.id, r.project));
 
-  const resolvedProject = input.project?.toLowerCase() ?? null;
   return vectorRows.ids
     .map((id: string, i: number) => {
       const distance = vectorRows.distances?.[i] || 0;
-      const docProject = projectMap.get(id);
       return {
         id,
         type: vectorRows.metadatas?.[i]?.type || 'unknown',
         content: vectorRows.documents?.[i] || '',
         source_file: vectorRows.metadatas?.[i]?.source_file || '',
         concepts: [],
-        project: docProject,
+        project: projectOf.get(id),
         source: 'vector' as const,
         score: cosineDistanceToSimilarity(distance),
         distance,
         model: modelName,
       };
     })
-    .filter(r => (!tenantId || projectMap.has(r.id)) && (!resolvedProject || r.project === resolvedProject || r.project === null));
+    .filter((r) => !allowed || allowed.has(r.id))
+    .slice(0, limit);
 }
 
 /** Why a collection cannot answer a multi search (no native engine, no index yet), or undefined when it can. */
