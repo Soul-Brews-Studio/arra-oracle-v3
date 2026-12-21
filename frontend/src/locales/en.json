@@ -173,6 +173,7 @@
   "settings.mode.hint": "Oracle mode shows a short menu: Search, Feed, Memory, Connect and Settings. Advanced shows every page. Shortcut: ↑ ↑ ↓ ↓ anywhere (← → ← → switches sidebar and header).",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "Advanced",
+  "settings.mode.sound": "Sound when an arrow shortcut (↑ ↑ ↓ ↓, ← → ← →) works",
   "settings.chrome.label": "Where the menu sits",
   "settings.chrome.sidebar": "Sidebar",
   "settings.chrome.title": "Menu layout",

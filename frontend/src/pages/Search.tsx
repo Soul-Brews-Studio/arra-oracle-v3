@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW, useStudioMode } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
 import { ModelPicker } from '../components/model-picker/ModelPicker';
@@ -53,6 +53,8 @@ export function Search() {
   const choices = useModelChoices();
   const offered = offeredModels(choices.options);
   const [mode] = useStudioMode();
+  const t = useT();
+  const picker = showModelPicker(mode, offered);
   const latest = useRef(0);
 
   useEffect(() => {
@@ -112,7 +114,7 @@ export function Search() {
       <PageHeader title="Search Oracle" />
       {/* One column: the form, the results and the chips all use the page's reading column (no inner 720 cap), so the box and the
           centred chips share one centre (Nat 2026-12-21: the box sat left while the chips centred on a narrower column). */}
-      <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 mb-8">
+      <form onSubmit={handleSubmit} className={`flex flex-col sm:flex-row gap-3 ${picker ? 'mb-3' : 'mb-8'}`}>
         <input
           type="text"
           value={query}
@@ -122,12 +124,6 @@ export function Search() {
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
-        {showModelPicker(mode, offered) && (
-          // under the input on a phone (the form is a column below sm), 14rem beside it from sm up
-          <ModelPicker collections={choices.options} className="sm:w-56 sm:shrink-0"
-            value={chosenModel(modelFromUrl(searchParams), offered, choices.primary)}
-            onChange={(choice) => setSearchParams(urlWithModel(searchParams, choice, choices.primary))} />
-        )}
         <button
           type="submit"
           className={UI.btnPrimary}
@@ -135,6 +131,15 @@ export function Search() {
           Search
         </button>
       </form>
+      {/* the model choice: buttons under the box, one click (Nat 2026-12-21: not a dropdown) */}
+      {picker && (
+        <div className="mb-8 flex min-w-0 flex-wrap items-center gap-2 text-[12px] text-text-secondary" data-model-row>
+          <span>{t('search.model.label')}</span>
+          <ModelPicker collections={choices.options}
+            value={chosenModel(modelFromUrl(searchParams), offered, choices.primary)}
+            onChange={(choice) => setSearchParams(urlWithModel(searchParams, choice, choices.primary))} />
+        </div>
+      )}
 
       {loading && <div className="text-center text-text-muted py-12">Searching...</div>}
 

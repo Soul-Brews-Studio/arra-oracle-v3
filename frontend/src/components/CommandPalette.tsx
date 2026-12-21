@@ -129,7 +129,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   }, [selectedIdx]);
 
   return (
-    <div className={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Command palette" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={styles.palette}>
         {/* Search bar */}
         <div className={styles.searchBar}>
