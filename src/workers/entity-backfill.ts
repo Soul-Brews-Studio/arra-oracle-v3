@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { currentTenantId } from '../middleware/tenant.ts';
-import { isPrivateSpace, notPrivateSql } from '../middleware/private-spaces.ts';
+import { privateDocIds } from '../indexer/private-docs.ts';
 import { entityLinksForDocument, replaceEntityLinks } from '../search/entity-ranking.ts';
 import { replaceDocumentPointers } from '../search/pointer-index.ts';
 import { readEntityCoverageStats, type EntityCoverageStats } from '../search/entity-coverage.ts';
@@ -81,7 +81,9 @@ async function plan(sqlite: Database, input: EntityBackfillOptions, limit: numbe
   const docs = loadDocs(sqlite, input.limit ?? limit, tenantId);
   const links = existingLinkKeys(sqlite, docs.map((doc) => doc.id), tenantId);
   const linkDocs = docs.filter((doc) => !sameSet(entityKeys(sqlite, doc), links.get(doc.id) ?? new Set()));
-  const sidecars = await sidecarPlans(docs, input, entityScanLimit, tenantId);
+  // Private spaces are keyword-only (#3383): their entity links are SQL and get repaired, but nothing reaches a vector store.
+  const hidden = privateDocIds(sqlite, docs.map((doc) => doc.id));
+  const sidecars = await sidecarPlans(docs.filter((doc) => !hidden.has(doc.id)), input, entityScanLimit, tenantId);
   return { docs, linkDocs, sidecars, coverage: readEntityCoverageStats(sqlite, tenantId) };
 }
 
@@ -134,15 +136,12 @@ async function applyPlan(sqlite: Database, planned: Plan, input: EntityBackfillO
 }
 
 function loadDocs(sqlite: Database, limit: number, tenantId?: string): IndexedDoc[] {
-  // Private spaces are keyword-only (#3383): a private tenant has nothing to backfill, and an all-spaces run skips them.
-  if (tenantId && isPrivateSpace(tenantId)) return [];
-  const hide = tenantId ? { clause: '', params: [] as string[] } : notPrivateSql('d');
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : `WHERE 1 = 1 ${hide.clause}`;
+  const where = tenantId ? 'WHERE d.tenant_id = ?' : 'WHERE 1 = 1';
   return sqlite.query<IndexedDoc, any[]>(`
     SELECT d.id, d.tenant_id AS tenantId, d.type, d.source_file AS sourceFile,
       d.concepts, d.project, GROUP_CONCAT(f.content, '\n') AS content
     FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id
-    ${where} GROUP BY d.id ORDER BY d.indexed_at DESC LIMIT ?`).all(...(tenantId ? [tenantId, limit] : [...hide.params, limit]));
+    ${where} GROUP BY d.id ORDER BY d.indexed_at DESC LIMIT ?`).all(...(tenantId ? [tenantId, limit] : [limit]));
 }
 
 function existingLinkKeys(sqlite: Database, ids: string[], tenantId?: string): Map<string, Set<string>> {

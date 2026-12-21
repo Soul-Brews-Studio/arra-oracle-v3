@@ -1,4 +1,4 @@
-// #3383: the entity backfill never reads a private space: all-spaces runs skip it, a run for it has nothing to do.
+// #3383: the entity backfill repairs a private space's links (SQL only) but never writes its sidecar vectors.
 import { afterEach, expect, test } from 'bun:test';
 import { runEntityBackfillSweep } from '@/workers/entity-backfill.ts';
 import { fakeStore, privateDb, seedDoc } from '../scripts/private-kit.ts';
@@ -18,17 +18,17 @@ async function sweep(tenantId?: string) {
 }
 const linked = (db: ReturnType<typeof privateDb>) => db.query('SELECT DISTINCT document_id FROM oracle_entity_links').all().map((r: any) => r.document_id);
 
-test('a run with no tenant repairs default and leaves the private space alone', async () => {
+test('a run with no tenant repairs links for both but writes sidecar vectors for default only', async () => {
   const { db, stores } = await sweep();
-  expect(linked(db)).toEqual(['d1']);
+  expect(linked(db).sort()).toEqual(['d1', 'r1']);
   const ids = [...stores.values()].flatMap((s) => s.ids());
   expect(ids.length).toBeGreaterThan(0);
   expect(ids.every((id) => id.startsWith('d1'))).toBe(true);
 });
 
-test('a run for the private tenant itself has nothing to do', async () => {
+test('a run for the private tenant repairs its links and writes no vector', async () => {
   const { result, db, stores } = await sweep('relic');
-  expect(result.applied.docsRepaired).toBe(0);
-  expect(linked(db)).toEqual([]);
+  expect(result.applied.docsRepaired).toBe(1);
+  expect(linked(db)).toEqual(['r1']);
   expect([...stores.values()].flatMap((s) => s.ids())).toEqual([]);
 });
