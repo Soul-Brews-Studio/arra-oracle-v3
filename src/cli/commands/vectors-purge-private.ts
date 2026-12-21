@@ -28,8 +28,9 @@ export interface PurgeOptions {
 export interface PurgeModelReport { key: string; main: number; entity: number; deleted?: number; manifest?: number; jobs?: number }
 export interface PurgeReport { applied: boolean; models: PurgeModelReport[]; refused?: string }
 
-function privateIdsInDb(sqlite: Db, priv: string[]): string[] {
-  const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE lower(tenant_id) IN (${priv.map(() => '?').join(',')})`).all(...priv.map((p) => p.toLowerCase())) as Array<{ id: string }>;
+function privateIdsInDb(sqlite: Db, raw: string[]): string[] {
+  const priv = [...new Set(raw.map((p) => p.toLowerCase()))];
+  const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE lower(tenant_id) IN (${priv.map(() => '?').join(',')})`).all(...priv) as Array<{ id: string }>;
   return rows.map((r) => r.id);
 }
 
