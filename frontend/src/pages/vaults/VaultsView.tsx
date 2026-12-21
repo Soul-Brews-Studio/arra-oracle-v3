@@ -52,17 +52,16 @@ export function VaultsView(p: VaultsViewProps) {
   return (
     <PageShell width="wide">
       <PageHeader title={t('vaults.title')} subtitle={t('vaults.subtitle')}
-        actions={<div className="flex items-center gap-3">
-          {p.scan && <span data-scan-roots className="hidden truncate font-mono text-xs text-text-muted md:inline" title={p.scan.roots.join('\n')}>{p.scan.roots.join(' · ')} · {t('vaults.ago', { n: p.agoSec })}</span>}
-          <button type="button" className={UI.btn} onClick={p.onScan}>{t('vaults.scanAgain')}</button>
-        </div>} />
+        actions={<button type="button" className={UI.btn} onClick={p.onScan}>{t('vaults.scanAgain')}</button>} />
+      {/* The roots are long absolute paths: their own line under the header, never inside the title row (it squeezed the title to one word a line on M6) */}
+      {p.scan && <p data-scan-roots className="-mt-2 mb-5 truncate font-mono text-xs text-text-muted" title={p.scan.roots.join('\n')}>{p.scan.roots.join(' · ')} · {t('vaults.ago', { n: p.agoSec })}</p>}
       {p.status === 'loading' && <div className="py-12 text-center text-text-muted">{t('common.loading')}</div>}
       {p.status === 'error' && <EmptyState title={t('vaults.error')} />}
       {p.status === 'ready' && s && (<>
         <div className="mb-6 grid grid-cols-2 gap-6 md:grid-cols-4">
           <Big value={formatN(s.files)} color="#34D399" label={t('vaults.sum.own')} note={t('vaults.sum.vaults', { n: formatN(s.vaults) })} />
           <Big value={formatN(s.indexed)} color="#E8E8EA" label={t('vaults.sum.indexed')} note="" />
-          <Big value={`${s.noisePct}%`} color="#F5A524" label={t('vaults.sum.clones', { n: formatN(s.noise) })} note="" />
+          <Big value={`${s.noisePct}%`} color={s.noise > 0 ? '#F5A524' : '#34D399'} label={t('vaults.sum.clones', { n: formatN(s.noise) })} note="" />
           <Big value={formatN(s.links)} color="#E8E8EA" label={t('vaults.sum.links')} note={t('vaults.sum.notFollowed')} />
         </div>
         <div role="tablist" className="mb-3 flex flex-wrap items-center gap-1.5">
