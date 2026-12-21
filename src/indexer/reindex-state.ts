@@ -2,8 +2,7 @@ import { and, eq, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
 import { asOracleDb, type OracleDb, type OracleDbInput } from '../db/drizzle-input.ts';
 import type { OracleDocument } from '../types.ts';
-
-const REINDEX_REASON = 'superseded by indexer reindex';
+import { REINDEX_REASON } from './reasons.ts';
 
 export function supersedeReplacedSourceDocs(
   input: OracleDbInput,

@@ -17,7 +17,8 @@ import type { OracleDocument } from '../types.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import type { documentTierResolver } from '../tiers/for-docs.ts';
 import { nodeFieldRows, type nodeFieldWriter } from '../content-types/node.ts';
-import { DUP_REASON, type DupMarker } from './duplicate-marks.ts';
+import type { DupMarker } from './duplicate-marks.ts';
+import { REINDEX_REASON } from './reasons.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
   id: text('id').notNull(),
@@ -34,6 +35,8 @@ export interface DocWriteContext {
   createdBy: string | undefined;
   machine: string;
   existing: Set<string>;
+  /** The caller stamps index_hash once pointers and jobs are committed (skip-unchanged.ts): the row is '' (in flight) until then, NULL (legacy) otherwise. */
+  hashed: boolean;
   deleteFts: Statement;
   tierOf: ReturnType<typeof documentTierResolver>;
   writeNodeFields: ReturnType<typeof nodeFieldWriter>;
@@ -46,7 +49,7 @@ export interface DocWriteContext {
 }
 
 export function makeDocWriter(ctx: DocWriteContext) {
-  const { sqlite, project, tenantId, now, createdBy, machine, existing, deleteFts, tierOf, writeNodeFields, dup, pointerInputs, ids, contents, metadatas } = ctx;
+  const { sqlite, project, tenantId, now, createdBy, machine, existing, hashed, deleteFts, tierOf, writeNodeFields, dup, pointerInputs, ids, contents, metadatas } = ctx;
   return (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
     // SQLite metadata - use doc.project if available, fall back to repo project
     const docProject = (doc.project || project)?.toLowerCase();
@@ -70,6 +73,7 @@ export function makeDocWriter(ctx: DocWriteContext) {
         createdBy: node?.ingested_by || createdBy || 'indexer',
         tier,
         ...provenance,
+        indexHash: hashed ? '' : null,
       })
       .onConflictDoUpdate({
         target: oracleDocuments.id,
@@ -84,10 +88,11 @@ export function makeDocWriter(ctx: DocWriteContext) {
           tier,
           ...provenance,
           ...(node?.ingested_by ? { createdBy: node.ingested_by } : {}),
-          // A re-read clears every supersede mark except the cross-vault duplicate one, which `dup.record` below re-decides.
-          supersededBy: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${DUP_REASON} THEN ${oracleDocuments.supersededBy} ELSE NULL END`,
-          supersededAt: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${DUP_REASON} THEN ${oracleDocuments.supersededAt} ELSE NULL END`,
-          supersededReason: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${DUP_REASON} THEN ${oracleDocuments.supersededReason} ELSE NULL END`,
+          indexHash: hashed ? '' : null,
+          // Only the indexer's own mark is undone by a re-read; a person's supersede, verify or soft delete stays.
+          supersededBy: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededBy} END`,
+          supersededAt: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededAt} END`,
+          supersededReason: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededReason} END`,
         }
       })
       .run();

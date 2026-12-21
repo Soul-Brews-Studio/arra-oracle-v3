@@ -397,6 +397,13 @@
     {
       "idx": 56,
       "version": "6",
+      "when": 1797166800000,
+      "tag": "0056_documents_index_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
       "when": 1797253200000,
       "tag": "0057_text_fingerprint",
       "breakpoints": true
