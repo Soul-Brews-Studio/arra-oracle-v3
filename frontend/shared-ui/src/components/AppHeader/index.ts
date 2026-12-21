@@ -14,5 +14,7 @@ export { reorderNavSet } from './reorder';
 export type { MenuConfig } from './reorder';
 // the Space picker's data and switch, for other pickers of the same spaces (⌘K)
 export { useSpaces, pickSpace } from './use-spaces';
+export { listTenants, listOwnSpaces, fetchTenantStats } from './tenant-stats';
+export type { SpaceStats } from './tenant-stats';
 export { buildSpaceOptions } from './space-options';
 export type { SpaceInfo, SpaceOption } from './space-options';

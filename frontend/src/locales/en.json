@@ -561,5 +561,6 @@
   "federation.noCalls": "No calls yet.",
   "shortcut.sidebarOpen": "Sidebar open",
   "shortcut.sidebarFolded": "Sidebar folded",
-  "shortcut.topBar": "Top bar"
+  "shortcut.topBar": "Top bar",
+  "home.allSpaces": "All {n} spaces"
 }
