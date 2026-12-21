@@ -3,13 +3,14 @@ import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import sdkRoute from '@/routes/plugins/sdk.ts';
 import { SDK_FEATURES, SDK_VERSION } from '@/plugins/sdk/version.ts';
+import { SDK_VERSION } from '@/plugins/sdk/version.ts';   // the route must report the code's version, whatever it is: a literal went stale at 0.2.8
 
 describe('GET /api/plugins/sdk', () => {
-  test('{ version: "0.2.7", features: [...] }', async () => {
+  test('{ version: SDK_VERSION, features: [...] }', async () => {
     const res = await new Elysia().use(sdkRoute).handle(new Request('http://local/api/plugins/sdk'));
     expect(res.status).toBe(200);
     const body = await res.json() as { version: string; features: string[] };
-    expect(body.version).toBe('0.2.7');
+    expect(body.version).toBe(SDK_VERSION);
     expect(body.version).toBe(SDK_VERSION);
     expect(body.features).toEqual([...SDK_FEATURES]);
     expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue']));
@@ -18,6 +19,6 @@ describe('GET /api/plugins/sdk', () => {
   test('is served by the app, ahead of GET /api/plugins/:name', async () => {
     const { createRoutes } = await import('@/routes/plugins/routes.gen.ts');
     const res = await new Elysia().use(createRoutes()).handle(new Request('http://local/api/plugins/sdk'));
-    expect((await res.json() as { version: string }).version).toBe('0.2.7');
+    expect((await res.json() as { version: string }).version).toBe(SDK_VERSION);
   });
 });
