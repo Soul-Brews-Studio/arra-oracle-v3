@@ -57,3 +57,16 @@ export function tenantFilterHits<T>(
     return (tenant === undefined || tenant === tenantId) && !other.has(docIdOf(hit));
   });
 }
+
+type QueryResult = { ids: string[]; documents: string[]; distances: number[]; metadatas: any[] };
+
+/** A raw store answer narrowed with the rule above, while row metadata (a tenant tag) is still there. */
+export function tenantFilterQueryResult(result: QueryResult, store: StoreKind = 'shared'): QueryResult {
+  const rows = result.ids.map((_, i) => i);
+  const kept = tenantFilterHits(rows, (i) => result.ids[i], (i) => result.metadatas?.[i], store);
+  if (kept.length === rows.length) return result;
+  return {
+    ids: kept.map((i) => result.ids[i]), documents: kept.map((i) => result.documents?.[i]),
+    distances: kept.map((i) => result.distances?.[i]), metadatas: kept.map((i) => result.metadatas?.[i]),
+  };
+}

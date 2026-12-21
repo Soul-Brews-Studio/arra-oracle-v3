@@ -22,7 +22,9 @@ export const ROWS = [
   { id: 'cedar-1', tenant: 'cedar', text: 'cedar note text' },
   { id: 'relic-1', tenant: 'relic', text: RELIC_TEXT },
   { id: 'rowless-1', tenant: null, text: 'rowless vector text' },
-];
+  // no document row, but its metadata names another tenant: no reader but that tenant may get it
+  { id: 'tagged-1', tenant: null, text: 'tagged other tenant text', meta: { tenant_id: 'other' } },
+] as Array<{ id: string; tenant: string | null; text: string; meta?: Record<string, string> }>;
 for (const row of ROWS.filter((r) => r.tenant)) {
   dbMod.db.insert(dbMod.oracleDocuments).values({
     id: row.id, tenantId: row.tenant!, type: 'learning', sourceFile: `ψ/${row.id}.md`, concepts: '[]', createdAt: now, updatedAt: now, indexedAt: now,
@@ -32,13 +34,13 @@ for (const row of ROWS.filter((r) => r.tenant)) {
 export const store = {
   query: async () => ({
     ids: ROWS.map((r) => r.id), distances: ROWS.map(() => 0.1), documents: ROWS.map((r) => r.text),
-    metadatas: ROWS.map((r) => ({ type: 'learning', source_file: `${r.id}.md` })),
+    metadatas: ROWS.map((r) => ({ type: 'learning', source_file: `${r.id}.md`, ...r.meta })),
   }),
   getStats: async () => ({ count: ROWS.length }),
   connect: async () => {}, close: async () => {}, ensureCollection: async () => {},
   getAllEmbeddings: async () => ({
     ids: ROWS.map((r) => r.id), documents: ROWS.map((r) => r.text),
-    embeddings: ROWS.map(() => [0, 0, 0]), metadatas: ROWS.map(() => ({})),
+    embeddings: ROWS.map(() => [0, 0, 0]), metadatas: ROWS.map((r) => ({ ...r.meta })),
   }),
 };
 

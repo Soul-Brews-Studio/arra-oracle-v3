@@ -3,7 +3,7 @@ import { ensureVectorStoreConnected, getEmbeddingModels } from '@/vector/factory
 import { queryFanout } from '@/vector/fanout-query.ts';
 import { stableCacheKey } from '@/vector/query-cache.ts';
 import { route } from '../route.ts';
-import { cacheTenant, tenantFilterHits } from './tenant-filter-hits.ts';
+import { cacheTenant, tenantFilterHits, tenantFilterQueryResult } from './tenant-filter-hits.ts';
 import { FanoutQuery } from './model.ts';
 import {
   activeFanoutConfig,
@@ -45,10 +45,11 @@ export default route('GET /api/vector/fanout', (app, path, options: FanoutEndpoi
       }
 
       const where = query.type && query.type !== 'all' ? { type: query.type } : undefined;
-      const targets = await Promise.all(backends.map(async (key) => ({
-        key,
-        store: await (options.getStore?.(key, models) ?? ensureVectorStoreConnected(key, models)),
-      })));
+      const targets = await Promise.all(backends.map(async (key) => {
+        const store = await (options.getStore?.(key, models) ?? ensureVectorStoreConnected(key, models));
+        // filter each store's raw answer while its metadata (a tenant tag) is still there (#3383)
+        return { key, store: { query: async (...a: Parameters<typeof store.query>) => tenantFilterQueryResult(await store.query(...a)) } };
+      }));
       const fanned = await queryFanout({ text: q, limit, strategy, where, targets });
       const result = { query: q, ...fanned, results: tenantFilterHits(fanned.results, (hit) => hit.id) };
       if (query.cache !== 'false') endpointCache.set(cacheKey, result);
