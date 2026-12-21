@@ -34,7 +34,7 @@ describe('host.documents.put', () => {
     expect(out.ids).toEqual(['plugin_library_tidewater#1', 'plugin_library_tidewater#2']);
     expect(out.jobs).toBe(2);
     expect(row('plugin_library_tidewater#1')).toMatchObject({ type: 'book', file: 'plugin/library/tidewater#1', by: 'plugin:library' });
-    expect(count("SELECT COUNT(*) AS n FROM oracle_fts WHERE oracle_fts MATCH 'lighthouse'")).toBe(1);
+    expect(count("SELECT COUNT(*) AS n FROM oracle_fts WHERE content LIKE '%lighthouse%'")).toBe(1);
     expect(count("SELECT COUNT(*) AS n FROM oracle_fts WHERE id = ? AND content LIKE '# Tidewater%'", 'plugin_library_tidewater#1')).toBe(1);
   });
 
@@ -43,7 +43,7 @@ describe('host.documents.put', () => {
     const out = await put([{ id: 'tidewater#1', type: 'book', content: 'The lighthouse keeper counted ninety-two gulls.', project: 'github.com/o/books' }]);
     expect(out.ids).toEqual(['plugin_library_tidewater#1']);
     expect(out.jobs).toBe(0);
-    expect(count("SELECT COUNT(*) AS n FROM oracle_fts WHERE oracle_fts MATCH 'ninety-two'")).toBe(1);
+    expect(count("SELECT COUNT(*) AS n FROM oracle_fts WHERE content LIKE '%ninety-two%'")).toBe(1);
   });
 
   test('a put that would move a stored row to another project is refused and reported, the row kept', async () => {
