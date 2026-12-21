@@ -61,20 +61,21 @@ bun benchmarks/embed-http-vs-inprocess.ts --upstream http://127.0.0.1:<port> --m
 
 `--upstream` is any Ollama-shaped service (`POST /api/embed`); the plugin server is `benchmarks/embed-hop-server.ts`.
 
-## Decisions (proposed, for the owner of #3121)
+## Decisions (#3121 open questions)
 
-The three open questions of #3121, answered from what was built on `delta`. Each is proposed, not settled.
+The three open questions of #3121, answered from what was built on `delta`. Decided on 2026-12-21; the design note
+`docs/design/embedder-as-plugin.md` points here.
 
-1. **`embed-ollama`: a real proxy, not only a registration.** *Proposed.* `arra-embed-ollama` already serves the
+1. **`embed-ollama`: a real proxy, not only a registration.** *Decided.* `arra-embed-ollama` already serves the
    embedder contract (`POST /embed`, `GET /health`, `GET /info`) in front of Ollama and registers as
    `embed:arra-embed-ollama`. A proxy keeps one contract for every service (health, info, dimensions, the identity
    guard), and the numbers above show its cost is about 2% of an embed. Core's own `ollama` backend stays for
    collections that do not name a service.
-2. **The registry lives in `vector-server.json`.** *Proposed, and already what the code does.*
+2. **The registry lives in `vector-server.json`.** *Decided, and already what the code does.*
    `src/vector/embedder-registry.ts` keeps the `embedders` block in the same file as the vector stores, under
    `ORACLE_DATA_DIR`. Plugin state (`~/.arra/plugins`) says what is installed; the registry says what a collection may
    use, and a non-plugin service (any URL) has no plugin state to live in. A plugin's install adds its entry there.
-3. **One service per collection; no per-collection service fallback yet.** *Proposed.* A collection that names a
+3. **One service per collection; no per-collection service fallback yet.** *Decided.* A collection that names a
    service embeds through that service only (`src/vector/embedder-service-choice.ts`); when the service is down the
    collection degrades and search falls back to full-text (FTS5), which is tested. `fallbackChain` stays as it is,
    for collections that use a backend type. A second service as fallback would have to report the same model and

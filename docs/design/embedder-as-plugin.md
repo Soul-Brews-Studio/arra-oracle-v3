@@ -84,3 +84,17 @@ needs exist. What is missing is a registry for embedders and two read endpoints 
 - Vectors from two models must never share a collection: the identity guard stays in core and reads `/info`.
 - A provider is built in three places (factory, health probe, index-model.ts); they have to share one resolver.
   (Corrected 2026-12-08: an earlier line here said seven store adapters build their own. They are handed theirs.)
+
+## Decisions (#3121 open questions)
+
+Settled on 2026-12-21. The reasoning and the numbers are in
+[the benchmark note](../benchmarks/embed-http-vs-inprocess.md#decisions-3121-open-questions); in short:
+
+1. **`embed-ollama` is a real proxy that serves the contract.** `arra-embed-ollama` already does, and the hop costs
+   about 2% at p95. Core keeps its own `ollama` backend for collections that do not name a service.
+2. **The registry lives in `vector-server.json`**, which is what `src/vector/embedder-registry.ts` already does.
+3. **A collection uses one service.** `fallbackChain` stays for backend types only. A service fallback can come later,
+   behind the identity guard, if someone needs it.
+4. **`OLLAMA_BASE_URL` and `ORACLE_EMBEDDER_URL` stay unmapped** (the Phase 4 leftover from #3125). They configure
+   `ollama` and `remote`, which core still builds; mapping them to a service would change a live provider. The same
+   note sits in `src/vector/embedder-moved-service.ts`.
