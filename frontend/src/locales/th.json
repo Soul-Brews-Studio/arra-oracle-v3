@@ -553,5 +553,6 @@
   "federation.noCalls": "ยังไม่มีการเรียก",
   "shortcut.sidebarOpen": "เปิด sidebar",
   "shortcut.sidebarFolded": "พับ sidebar",
-  "shortcut.topBar": "เมนูด้านบน"
+  "shortcut.topBar": "เมนูด้านบน",
+  "home.allSpaces": "ทั้ง {n} พื้นที่"
 }

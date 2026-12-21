@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { apiUrl } from '../../host';
 import { ALL_SPACES, getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
+import { fetchTenantStats, listOwnSpaces, listTenants } from './tenant-stats';
 import type { SpaceInfo, SpaceOption } from './space-options';
 
 /**
@@ -13,17 +13,14 @@ export function useSpaces() {
   const [space, setLocal] = useState(getSpace);
   useEffect(() => onSpaceChange(setLocal), []);
   useEffect(() => {
-    fetch(apiUrl('/api/v1/arra/spaces'), { headers: { accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null)).then((b) => setSpaces(b?.spaces ?? null)).catch(() => setSpaces(null));
+    listOwnSpaces().then(setSpaces).catch(() => setSpaces(null));
     // Tenants = other oracles hosted by this arra; count each one's documents as that tenant.
-    fetch(apiUrl('/api/v1/tenants'), { headers: { accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(async (b) => {
-        // a tenant's display name (e.g. "Acme Works") when it has one, else its id (Nat 2026-12-20: org spaces)
-        const list: Array<{ id: string; name: string }> = (b?.tenants ?? []).map((t: { id: string; name?: string }) => ({ id: t.id, name: t.name?.trim() || t.id })).filter((t: { id: string }) => t.id !== 'default');
+    // a tenant's display name (e.g. "Acme Works") when it has one, else its id (Nat 2026-12-20: org spaces)
+    listTenants()
+      .then(async (list) => {
         const rows = await Promise.all(list.map(async ({ id, name }) => {
-          const st = await fetch(apiUrl('/api/v1/stats'), { headers: { accept: 'application/json', 'X-Oracle-Tenant': id } }).then((r) => r.json()).catch(() => null);
-          return { id: `tenant:${id}`, label: name, docs: Number(st?.total ?? st?.data?.total ?? 0), role: 'oracle' as const };
+          const st = await fetchTenantStats(id);
+          return { id: `tenant:${id}`, label: name, docs: Number(st?.total ?? 0), role: 'oracle' as const };
         }));
         setOracles(rows);
       }).catch(() => setOracles([]));
