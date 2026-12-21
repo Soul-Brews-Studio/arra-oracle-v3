@@ -1,5 +1,5 @@
-// The footer beside the machine chip (and the top bar's extras): no Oracle / Advanced switch here any more (it lives on the
-// Settings page, Nat 2026-12-21). Oracle mode drops the counters and the Settings link; Advanced has them.
+// The footer beside the machine chip (and the top bar's extras): the sidebar-footer variant (modePill off) has no Advanced switch (it sits
+// in the top bar, Nat 2026-12-21). Oracle mode drops the counters and the Settings link; Advanced has them.
 import { afterAll, expect, test } from 'bun:test';
 import { draw } from './mode-kit';
 import { setStudioMode } from '@ui-oracle/shared-ui';
@@ -8,7 +8,7 @@ import { StudioExtras } from '../Header';
 
 afterAll(() => setStudioMode('advanced'));
 
-const extras = () => draw(<AuthProvider><StudioExtras theme={false} /></AuthProvider>);
+const extras = () => draw(<AuthProvider><StudioExtras theme={false} modePill={false} /></AuthProvider>);
 
 test('Oracle mode: no switch, no Settings link, no session counters', () => {
   setStudioMode('oracle');
