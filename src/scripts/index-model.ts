@@ -15,7 +15,7 @@ import {
 } from '../indexer/vector-index-manifest.ts';
 import { verifyVectorIndex } from '../indexer/vector-index-verify.ts';
 import type { VectorDocument } from '../vector/types.ts';
-import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { manifestPrivateIds, replaceRefusal, selectVectorRows, type DbVectorRow } from './index-model-rows.ts';
 import { applyVectorIndexPlanAhead } from '../indexer/vector-index-ahead.ts';
 import { filterVectorDocs } from '../indexer/vector-doc-filter.ts';
 import { resolveEndpointEmbedder } from '../vector/embedder-resolver.ts';
@@ -25,7 +25,7 @@ const modelKey = args.find((arg, i) => !arg.startsWith('--') && args[i - 1] !== 
 const flags = new Set(args.filter((arg) => arg.startsWith('--')));
 
 if (!modelKey || !EMBEDDING_MODELS[modelKey] || flags.has('--help')) {
-  console.error('Usage: bun src/scripts/index-model.ts <model> [--incremental] [--dry-run] [--force] [--serial] [--all-docs] [--also url=model]');
+  console.error('Usage: bun src/scripts/index-model.ts <model> [--incremental] [--dry-run] [--force] [--serial] [--all-docs] [--drop-private] [--also url=model]');
   console.error(`Available models: ${Object.keys(EMBEDDING_MODELS).join(', ')}`);
   process.exit(flags.has('--help') ? 0 : 1);
 }
@@ -41,20 +41,10 @@ const dryRun = flags.has('--dry-run');
 const force = flags.has('--force');
 const serial = flags.has('--serial');
 const keepAll = flags.has('--all-docs');
+const dropPrivate = flags.has('--drop-private');
 // --also <url>=<model>: a second embedder of the SAME model (e.g. Ollama embeddinggemma on the GPU
 // beside the ANE app). Both pull work as they free up. Repeatable.
 const also = args.flatMap((arg, i) => (arg === '--also' && args[i + 1] ? [args[i + 1]] : []));
-
-interface DbVectorRow {
-  id: string;
-  tenant_id: string;
-  type: string;
-  content: string;
-  source_file: string;
-  concepts: string;
-  project: string | null;
-  created_at: number;
-}
 
 async function main() {
   console.log(`=== ${selectedModelKey} Indexer ===`);
@@ -67,11 +57,13 @@ async function main() {
 
   const { db, sqlite } = createDatabase(DB_PATH);
   const [{ total: docCount }] = db.select({ total: count() }).from(oracleDocuments).all();
-  const rows = loadRows(sqlite);
+  const rows = selectVectorRows(sqlite);
   const filtered = filterVectorDocs(rows.map(vectorDoc), keepAll ? { minChars: 0, keepLearnOrigin: true } : {});
   const docs = filtered.kept;
   const previous = loadVectorIndexManifest(db, selectedModelKey);
-  const plan = planVectorIndex(docs, previous, selectedModelKey, { force });
+  // Private-space vectors a past version wrote stay out of stale pruning; --drop-private lets the run remove them (#3383).
+  const privateKept = manifestPrivateIds(sqlite, previous);
+  const plan = planVectorIndex(docs, previous, selectedModelKey, { force, keepIds: dropPrivate ? undefined : privateKept });
   const startTime = Date.now();
 
   console.log(`Documents: ${docCount}`);
@@ -91,6 +83,14 @@ async function main() {
   })];
   const shares: number[] = [];
   await store.connect();
+
+  const refusal = replaceRefusal({ force, canDelete: !!store.deleteDocuments, privateCount: privateKept.size, dropPrivate });
+  if (refusal) {
+    console.error(refusal);
+    await store.close();
+    sqlite.close();
+    process.exit(1);
+  }
 
   try {
     const applyOpts = {
@@ -120,17 +120,6 @@ async function main() {
     await store.close();
     sqlite.close();
   }
-}
-
-function loadRows(sqlite: ReturnType<typeof createDatabase>['sqlite']): DbVectorRow[] {
-  return sqlite.prepare(`
-    SELECT d.id, d.tenant_id, d.type, GROUP_CONCAT(f.content, '\n') as content,
-      d.source_file, d.concepts, d.project, d.created_at
-    FROM oracle_documents d
-    JOIN ${FTS_BY_ID} f ON d.id = f.id
-    GROUP BY d.id
-    ORDER BY d.created_at DESC
-  `).all() as DbVectorRow[];
 }
 
 function vectorDoc(row: DbVectorRow): VectorDocument {
