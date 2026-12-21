@@ -56,7 +56,8 @@ describe('parseFrontmatterDocType', () => {
   });
 
   test('a different unknown type gets its own warning', () => {
-    parseFrontmatterDocType(doc('bible'), ['type'], 'learning');
-    expect(warnings.some((w) => w.includes('bible'))).toBe(true);
+    // Not a real word: an owner may define any content type in their data dir (a machine with a "bible" type made this red).
+    parseFrontmatterDocType(doc('zz-no-such-type'), ['type'], 'learning');
+    expect(warnings.some((w) => w.includes('zz-no-such-type'))).toBe(true);
   });
 });
