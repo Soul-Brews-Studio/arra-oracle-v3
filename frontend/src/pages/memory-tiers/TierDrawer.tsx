@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { UI, useT } from '@ui-oracle/shared-ui';
 import type { Tier, TierFade, TierSearch } from '../../api/tiers';
-import { PALETTE, fromText, parseFrom } from './editorModel';
+import { PALETTE, fromText, parseFrom, parsePeers, peersText } from './editorModel';
 
 const SEARCH: [TierSearch, string][] = [['boost', 'boost'], ['normal', 'normal'], ['ask', 'ask'], ['hidden', 'hidden']];
 const FADE: [TierFade, string][] = [['never', 'never'], ['slow', 'slow'], ['normal', 'normal'], ['fast', 'fast']];
@@ -35,6 +35,7 @@ const cap = 'text-sm font-medium text-text-primary';
 export function TierDrawer({ tier, isNew, problem, busy, onChange, onSave, onDelete, onClose }: DrawerProps) {
   const t = useT();
   const [fromDraft, setFromDraft] = useState(fromText(tier.from));
+  const [peersDraft, setPeersDraft] = useState(peersText(tier.shared));
   // literal keys, so the i18n check can read every one (tests/build/i18n-keys.test.ts)
   const SEARCH_WORD: Record<TierSearch, string> = { boost: t('tiers.simple.seg.search.boost'), normal: t('tiers.simple.seg.search.normal'), ask: t('tiers.simple.seg.search.ask'), hidden: t('tiers.simple.seg.search.hidden') };
   const FADE_WORD: Record<TierFade, string> = { never: t('tiers.simple.seg.fade.never'), slow: t('tiers.simple.seg.fade.slow'), normal: t('tiers.simple.seg.fade.normal'), fast: t('tiers.simple.seg.fade.fast'), none: t('tiers.simple.seg.fade.none') };
@@ -71,7 +72,12 @@ export function TierDrawer({ tier, isNew, problem, busy, onChange, onSave, onDel
           <label className="flex cursor-pointer items-center justify-between gap-3"><span className="text-sm text-text-primary">{t('tiers.simple.agentsOnlySwitch')}</span>
             <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer`} checked={tier.agents_only === true} onChange={(e) => onChange({ agents_only: e.currentTarget.checked })} /></label>
           <label className="flex cursor-pointer items-center justify-between gap-3"><span className="text-sm text-text-primary">{t('tiers.simple.sharedSwitch')}</span>
-            <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer`} checked={tier.shared === true} onChange={(e) => onChange({ shared: e.currentTarget.checked })} /></label>
+            <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer`} checked={tier.shared === true} onChange={(e) => onChange({ shared: e.currentTarget.checked || (parsePeers(peersDraft).length ? parsePeers(peersDraft) : false) })} /></label>
+          {tier.shared !== true && <label className={field}><span className={cap}>{t('tiers.simple.sharedPeers')}</span>
+            <input className={`${UI.input} font-mono text-xs`} value={peersDraft} placeholder="white, neo" aria-label={t('tiers.simple.sharedPeers')}
+              onChange={(e) => { const peers = parsePeers(e.currentTarget.value); setPeersDraft(e.currentTarget.value); onChange({ shared: peers.length ? peers : false }); }} />
+            <span className="text-xs text-text-muted">{t('tiers.simple.sharedPeersHint')}</span>
+          </label>}
           <div className={field}><span className={cap}>{t('tiers.editor.color')}</span>
             <div className="flex flex-wrap items-center gap-2">
               {PALETTE.map((color) => (

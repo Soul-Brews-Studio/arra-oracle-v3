@@ -210,7 +210,7 @@ export class OracleMCPServer {
       try {
         // A member's pinned space, else tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
         const tenantId = memberTenant(extra) ?? tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers)); // a member token is pinned to its space
-        const shared = peerOf(extra) ? await sharedTierKeys() : [];
+        const peer = peerOf(extra), shared = peer ? await sharedTierKeys(peer) : [];
         const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
         const proxied = await proxyToolCall(this.oracleApiBase, toolName, args, tenantId);

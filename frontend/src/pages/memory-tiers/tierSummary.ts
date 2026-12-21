@@ -12,7 +12,8 @@ export function summaryParts(tier: Tier, t: T): string[] {
   const parts = [search[tier.search] ?? search.normal];
   if (fades[tier.fade]) parts.push(fades[tier.fade]);
   if (tier.agents_only) parts.push(t('tiers.simple.agentsOnly'));
-  if (tier.shared) parts.push(t('tiers.simple.shared'));
+  if (tier.shared === true) parts.push(t('tiers.simple.shared'));
+  else if (Array.isArray(tier.shared) && tier.shared.length) parts.push(t('tiers.simple.sharedWith', { peers: tier.shared.join(', ') }));
   if (tier.from.length) parts.push(t('tiers.simple.from', { from: tier.from.join(', ') }));
   else if (tier.key === 'learning') parts.push(t('tiers.simple.fromRest'));
   return parts;

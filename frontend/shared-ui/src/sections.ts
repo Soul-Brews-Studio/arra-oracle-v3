@@ -43,6 +43,7 @@ export const DEFAULT_SECTIONS: Section[] = [
   { key: 'settings', label: 'Settings', tabs: [
     { label: 'Access', path: '/settings' },
     { label: 'Connect', path: '/connect' },
+    { label: 'Federation', path: '/federation' },
     { label: 'Plugins', path: '/plugins' },
     { label: 'Menu editor', path: '/menu' },
     { label: 'Memory tiers', path: '/settings/tiers' },

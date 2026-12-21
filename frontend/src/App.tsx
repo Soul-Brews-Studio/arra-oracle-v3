@@ -36,6 +36,7 @@ import { TierEditor } from './pages/memory-tiers/TierEditor';
 import { VectorArea } from './pages/vector/VectorArea';
 import { Storage } from './pages/storage/Storage';
 import { AuditPage } from './pages/audit/AuditPage';
+import { FederationPage } from './pages/federation/FederationPage';
 
 // Protected route wrapper
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -159,6 +160,7 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
           <Route path="audit" element={<RequireAuth><AuditPage /></RequireAuth>} />
+          <Route path="federation" element={<RequireAuth><FederationPage /></RequireAuth>} />
           {/* A page an installed plugin declares at a path of its own (plugin.json pages[].path), found in the catalog. */}
           <Route path="*" element={<RequireAuth><PluginPage /></RequireAuth>} />
         </Routes>
