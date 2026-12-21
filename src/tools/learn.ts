@@ -12,7 +12,7 @@ import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factor
 import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
-import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts'; import { currentCaller } from '../mcp/caller.ts';
 import { defaultLearnLocation, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
@@ -218,7 +218,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   const frontmatter = buildLearningMarkdown({
     tier: input.tier || undefined,
     type: node.node.type,
-    extra: [...node.node.lines, ['ingested_by', custom?.createdBy ?? 'oracle_learn']], // who wrote the note down: the plugin's name, else this tool
+    extra: [...node.node.lines, ['ingested_by', custom?.createdBy ?? currentCaller() ?? 'oracle_learn']], // who wrote the note down: the plugin, else the member calling, else this tool
     id,
     pattern,
     title,
@@ -241,7 +241,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     indexedAt: now.getTime(),
     origin: null,
     project,
-    createdBy: custom?.createdBy ?? 'oracle_learn',
+    createdBy: custom?.createdBy ?? currentCaller() ?? 'oracle_learn',
     tier: tier.tier,
     ...node.node.columns, // provenance (src/content-types/): said_by, posted_by, said_at, room, machine, source_kind
   }).run();
