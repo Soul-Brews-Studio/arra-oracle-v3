@@ -9,7 +9,8 @@
  * - what the SPA middleware itself answers (src/middleware/spa.ts spaTarget): the Studio app shell and the build's own
  *   files. It answers before any route, so such a request never reaches notes. No build, or the SPA switched off: none.
  * - a CORS preflight (OPTIONS with Access-Control-Request-Method): by spec it carries no header values, so neither the
- *   tenant nor its token; cors.ts answers it before any route. The real request after it is checked as usual.
+ *   tenant nor its token; cors.ts answers every OPTIONS before any route. The real request after it is checked as usual.
+ *   With the cors middleware switched off nothing answers it first, so it is checked like any request.
  * - two static GETs a browser loads by URL, which cannot carry a header: Simple Mode's page (/simple) and an installed
  *   plugin's page module or stylesheet (/api/plugins/:name/ui/:file, imported by Studio). Neither holds a tenant's notes.
  * - /mcp with a member token (src/connect, pinned to its own space) or a paired oracle's token (pinned to this
@@ -33,7 +34,7 @@ function namesATenant(headers: Headers): boolean {
 const PLUGIN_UI_FILE = /^\/api\/(v1\/)?plugins\/[^/]+\/ui\/[^/]+$/;
 
 function isPreflight(request: Request): boolean {
-  return request.method === 'OPTIONS' && request.headers.has('access-control-request-method');
+  return request.method === 'OPTIONS' && request.headers.has('access-control-request-method') && middlewareEnabled('cors');
 }
 
 function readsNoTenant(request: Request, pathname: string): boolean {

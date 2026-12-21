@@ -19,9 +19,9 @@ const app = useMiddlewareChain(new Elysia()).use(searchRoutes);
 const chain = wrapFetchChain((request) => app.fetch(request));
 
 const STUDIO = 'https://studio.buildwithoracle.com';
-const saved = { tokens: process.env.ORACLE_TENANT_TOKENS, key: process.env.ARRA_API_KEY };
+const saved = { tokens: process.env.ORACLE_TENANT_TOKENS, key: process.env.ARRA_API_KEY, off: process.env.ORACLE_DISABLE_MIDDLEWARE };
 afterEach(() => {
-  for (const [key, value] of [['ORACLE_TENANT_TOKENS', saved.tokens], ['ARRA_API_KEY', saved.key]] as const) {
+  for (const [key, value] of [['ORACLE_TENANT_TOKENS', saved.tokens], ['ARRA_API_KEY', saved.key], ['ORACLE_DISABLE_MIDDLEWARE', saved.off]] as const) {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
 });
@@ -53,8 +53,11 @@ test('the real request after the preflight still needs the default token', async
   expect(withToken.status).toBe(200);
 });
 
-test('an OPTIONS that is not a preflight (no Access-Control-Request-Method) is still checked', async () => {
+test('an OPTIONS that is not a preflight, or one with the cors middleware off, is still checked', async () => {
   process.env.ORACLE_TENANT_TOKENS = 'default=dtok';
   const res = await chain(new Request('http://local/api/v1/search?q=x', { method: 'OPTIONS' }));
   expect(res.status).toBe(400);
+  // The tenant check runs per request; switching cors off here only changes what the fetch layer lets through.
+  process.env.ORACLE_DISABLE_MIDDLEWARE = 'cors';
+  expect((await preflight('/api/v1/search?q=x')).status).toBe(400);
 });
