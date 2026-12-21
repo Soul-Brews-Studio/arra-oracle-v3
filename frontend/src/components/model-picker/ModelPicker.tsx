@@ -1,5 +1,5 @@
 // One model picker for every search page (#3179): Search, and the Query tab of Vector.
-import { UI, formatN, useT } from '@ui-oracle/shared-ui';
+import { Segmented, UI, formatN, useT } from '@ui-oracle/shared-ui';
 import type { PaletteCollection } from '../palette/collections';
 import { modelOptions, type ModelOption } from './options';
 
@@ -41,9 +41,16 @@ interface PickerProps {
   className?: string;
 }
 
+/** Up to this many models are buttons side by side; more fall back to the list. */
+export const SEGMENT_MAX = 4;
+
 export function ModelPicker({ collections, value, onChange, multi = true, placeholder, className }: PickerProps) {
   const t = useT();
   const options = modelOptions(collections, { multi: t('search.model.multi'), count: formatN }, multi);
+  // A handful of models: one click, every choice in sight (Nat 2026-12-21: "ตรงนี้ไม่น่าใช่ drop down"). Many: the list.
+  if (options.length > 0 && options.length <= SEGMENT_MAX) {
+    return <Segmented items={options.map((o) => ({ key: o.value, label: o.label }))} value={value} onChange={onChange} label={t('search.model.label')} className={className} />;
+  }
   return (
     <ModelSelect options={options} value={value} onChange={onChange} label={t('search.model.label')}
       placeholder={placeholder} className={className} />

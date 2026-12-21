@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { UI, useStudioMode, useT, type StudioMode } from '@ui-oracle/shared-ui';
+import { SOUND_KEY, soundOn } from './mode-shortcut/sound';
 
 /**
  * Settings, Studio mode (Nat 2026-12-21: "อันนี้เอาไว้หน้า Setting ก็ได้ครับ"): the Oracle / Advanced switch lives here, not in the
@@ -8,6 +10,8 @@ import { UI, useStudioMode, useT, type StudioMode } from '@ui-oracle/shared-ui';
 export function StudioModeCard() {
   const t = useT();
   const [mode, setMode] = useStudioMode();
+  const [sound, setSound] = useState(soundOn);
+  const flipSound = (on: boolean) => { try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch { /* private mode */ } setSound(on); };
   const choices: Array<[StudioMode, string]> = [['oracle', t('settings.mode.oracle')], ['advanced', t('settings.mode.advanced')]];
   return (
     <div className={`${UI.card} mb-6`} data-studio-mode-card>
@@ -26,6 +30,10 @@ export function StudioModeCard() {
           ))}
         </div>
       </div>
+      <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-border pt-3 mt-2 text-[13px] text-text-secondary" data-shortcut-sound>
+        <span>{t('settings.mode.sound')}</span>
+        <input type="checkbox" className={UI.toggle} checked={sound} onChange={(e) => flipSound(e.target.checked)} />
+      </label>
     </div>
   );
 }

@@ -169,6 +169,7 @@
   "settings.mode.hint": "โหมด Oracle แสดงเมนูสั้น: ค้นหา ฟีด ความจำ เชื่อมต่อ และตั้งค่า ส่วนโหมดขั้นสูงแสดงทุกหน้า กดลัด: ↑ ↑ ↓ ↓ ที่หน้าไหนก็ได้ (← → ← → สลับ sidebar กับ header)",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "ขั้นสูง",
+  "settings.mode.sound": "มีเสียงเมื่อกดลัดด้วยลูกศร (↑ ↑ ↓ ↓, ← → ← →) สำเร็จ",
   "settings.chrome.label": "ตำแหน่งเมนู",
   "settings.chrome.sidebar": "แถบข้าง",
   "settings.chrome.title": "รูปแบบเมนู",

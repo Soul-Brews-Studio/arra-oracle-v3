@@ -40,11 +40,29 @@ export function holdsScroll(before: SeqState, after: { state: SeqState; matched:
   return before.at >= from && (after.matched || after.state.at > before.at);
 }
 
-/** Typing in a field, or moving through a list / radio group / menu / tab row with the arrows, never triggers it. */
-export function isTypingTarget(el: EventTarget | null): boolean {
+export type Axis = 'vertical' | 'horizontal';
+const TEXT_INPUTS = new Set(['', 'text', 'search', 'email', 'url', 'tel', 'password']);
+const ARROW_WIDGETS = '[role=dialog],[aria-modal=true],[role=combobox],[aria-autocomplete],[role=listbox],[role=menu],[role=radiogroup],[role=slider],[role=spinbutton],[role=tree],[role=grid]';
+
+/**
+ * Whether the focused element uses the arrows of this axis itself, so the shortcut must leave them alone.
+ * - A text area, a select, an editable block, a dialog (the ⌘K palette), a list / menu / radio group / slider: both axes.
+ * - A one-line text box (the Search box has the focus when the page opens): ↑ ↓ do nothing there, so ↑ ↑ ↓ ↓ still works;
+ *   ← → move the caret, so ← → ← → does not. (2026-12-21: the Search box's autofocus swallowed every ↑ ↑ ↓ ↓.)
+ * - A tab row: its ← → are its own; ↑ ↓ are free.
+ */
+export function arrowsBusy(el: EventTarget | null, axis: Axis): boolean {
   if (!el || typeof (el as HTMLElement).tagName !== 'string') return false;
   const node = el as HTMLElement;
   const tag = node.tagName.toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || tag === 'select' || node.isContentEditable === true) return true;
-  return typeof node.closest === 'function' && node.closest('[role=listbox],[role=radiogroup],[role=menu],[role=tablist],[role=slider]') !== null;
+  if (tag === 'textarea' || tag === 'select' || node.isContentEditable === true) return true;
+  const inside = (sel: string) => typeof node.closest === 'function' && node.closest(sel) !== null;
+  if (inside(ARROW_WIDGETS)) return true;
+  if (tag === 'input') {
+    const type = (node.getAttribute?.('type') ?? '').toLowerCase();
+    if (!TEXT_INPUTS.has(type) || node.hasAttribute?.('list')) return true;
+    return axis === 'horizontal';
+  }
+  if (inside('[role=tablist]')) return axis === 'horizontal';
+  return false;
 }

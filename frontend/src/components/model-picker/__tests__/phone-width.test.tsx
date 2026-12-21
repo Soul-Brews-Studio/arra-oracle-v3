@@ -23,10 +23,9 @@ test('it fills its cell and may shrink; no pixel width of its own', () => {
   expect(classes.filter((c) => /px\]/.test(c))).toEqual([]);
 });
 
-test('Search: the form is a column below sm, so the picker wraps under the input; its 14rem starts at sm', () => {
+test('Search: the model choice is its own row under the box, wrapping, with no pixel width', () => {
   const src = page('Search.tsx');
-  expect(src).toContain('className="flex flex-col sm:flex-row gap-3 mb-8"');
-  expect(src).toContain('className="sm:w-56 sm:shrink-0"');
+  expect(src).toContain('className="mb-8 flex min-w-0 flex-wrap items-center gap-2 text-[12px] text-text-secondary" data-model-row');
   expect(/<ModelPicker[^>]*\bw-\[/.test(src)).toBe(false);
 });
 

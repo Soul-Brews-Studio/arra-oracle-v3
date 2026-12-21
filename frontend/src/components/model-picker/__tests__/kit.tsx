@@ -32,11 +32,17 @@ export function drawPicker(body: unknown, asked?: string, multi = true): string 
   return renderToStaticMarkup(<ModelPicker collections={options} value={value} onChange={() => {}} multi={multi} />);
 }
 
-/** The `<option>`s of drawn markup, in order. */
+/** The choices of drawn markup, in order: `<option>`s of the list, or the radio buttons of the button row (up to SEGMENT_MAX). */
 export function drawnOptions(markup: string): Array<{ value: string; label: string; selected: boolean }> {
-  return [...markup.matchAll(/<option([^>]*)>([^<]*)<\/option>/g)].map(([, attrs, label]) => ({
+  const options = [...markup.matchAll(/<option([^>]*)>([^<]*)<\/option>/g)].map(([, attrs, label]) => ({
     value: /value="([^"]*)"/.exec(attrs)?.[1] ?? '',
     label,
     selected: /\bselected\b/.test(attrs),
+  }));
+  if (options.length) return options;
+  return [...markup.matchAll(/<button([^>]*role="radio"[^>]*)>([^<]*)<\/button>/g)].map(([, attrs, label]) => ({
+    value: /data-key="([^"]*)"/.exec(attrs)?.[1] ?? '',
+    label: label.replace(/&#x27;/g, "'").replace(/&amp;/g, '&'),
+    selected: /aria-checked="true"/.test(attrs),
   }));
 }
