@@ -6,8 +6,8 @@ import { sectionsForMode } from '../../../shared-ui/src/sections-mode';
 
 test('Oracle mode draws a Connect group with /connect, after Memory', () => {
   const sections = sectionsForMode(DEFAULT_SECTIONS, 'oracle');
-  expect(sections.map((s) => s.key)).toEqual(['search', 'feed', 'memory', 'connect']);
-  expect(sections.at(-1)).toEqual({ key: 'connect', label: 'Connect', tabs: [{ label: 'Connect', path: '/connect' }] });
+  expect(sections.map((s) => s.key)).toEqual(['search', 'feed', 'memory', 'connect', 'settings']);
+  expect(sections.find((s) => s.key === 'connect')).toEqual({ key: 'connect', label: 'Connect', tabs: [{ label: 'Connect', path: '/connect' }] });
 });
 
 test('Advanced has it as the Settings tab after Access', () => {

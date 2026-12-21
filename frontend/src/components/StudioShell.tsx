@@ -27,7 +27,7 @@ function useServerLayout(): void {
 export function StudioShell({ bare = false, children }: { bare?: boolean; children: ReactNode }) {
   const [layout] = useChromeLayout();
   useServerLayout();
-  const footer = <><HostPicker /><BackendChip ping={ping} /><StudioExtras theme={false} /></>;
+  const footer = <><HostPicker /><BackendChip ping={ping} /><StudioExtras theme={false} toggleRow /></>;
   // sidebar layout has no top bar on desktop: the shortcuts (pinned pages, SidebarPins) and the light/dark toggle sit in the top-right corner
   const page = layout === 'sidebar' && !bare
     ? <><div className="fixed right-3 top-2 z-30 flex items-center gap-1 max-lg:top-2 max-lg:right-2"><SidebarPins /><ThemeToggle /></div>{children}</>

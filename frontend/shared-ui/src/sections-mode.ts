@@ -1,7 +1,7 @@
 /**
  * Oracle mode's menu (Nat 2026-12-21). ONE filter over the one menu: useSections() applies it, so the sidebar and the header
  * (and everything else that reads useSections) draw the same thing. It picks pages out of the full menu by their path and groups
- * them as Search, Feed, Memory (Brain, Traces), Connect; every other group and page is hidden, not removed (`advanced` returns the
+ * them as Search, Feed, Memory (Brain, Traces), Connect, Settings; every other group and page is hidden, not removed (`advanced` returns the
  * menu untouched). A page that is not on the server's menu (a plugin switched off) is simply not drawn.
  */
 import type { Section, SectionTab } from './sections';
@@ -14,6 +14,8 @@ const ORACLE_MENU: Array<{ key: string; label: string; paths: string[] }> = [
   { key: 'memory', label: 'Memory', paths: ['/map?view=brain', '/brain', '/traces'] },
   // Connect my AI (2026-12-21): one MCP token per person, one click
   { key: 'connect', label: 'Connect', paths: ['/connect'] },
+  // Settings stays reachable in Oracle mode (Nat 2026-12-21: "Simple should still have Settings; only the outer menu is simple")
+  { key: 'settings', label: 'Settings', paths: ['/settings'] },
 ];
 
 export function sectionsForMode(sections: Section[], mode: StudioMode): Section[] {
