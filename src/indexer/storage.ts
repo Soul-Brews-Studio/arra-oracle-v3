@@ -10,7 +10,7 @@ import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
 import { primeThaiSegments } from '../nlp/thai-chunks.ts';
 import type { PointerInput } from '../search/pointer-index.ts';
-import { replaceDocumentPointersBatch } from '../search/pointer-batch.ts';
+import { replacePointersForRun } from '../search/pointer-run.ts';
 import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { OracleDocument } from '../types.ts';
 import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
@@ -31,7 +31,7 @@ export async function storeDocuments(
   vectorClient: VectorStoreAdapter | null,
   project: string | null,
   documents: OracleDocument[],
-  opts: { createdBy?: string; tenantId?: string; /** The vault's tier-overrides.json (src/tiers/store.ts). */ tierOverrides?: Record<string, string> } = {}
+  opts: { createdBy?: string; tenantId?: string; /** The vault's tier-overrides.json (src/tiers/store.ts). */ tierOverrides?: Record<string, string>; /** The caller stamps index_hash after pointers and jobs (skip-unchanged.ts): rows are written with '' until then. */ hashed?: boolean } = {}
 ): Promise<Set<string>> {
   const now = Date.now();
   const tenantId = opts.tenantId ?? tenantIdForWrite();
@@ -64,7 +64,7 @@ export async function storeDocuments(
   // Documents are now written in short slices, each its own transaction, with a yield to the event loop
   // between slices. Writes are idempotent upserts, so a crash between slices only leaves a prefix.
   const deleteFts = sqlite.prepare(FTS_DELETE_BY_ID);
-  const writeDoc = makeDocWriter({ sqlite, project, tenantId, now, createdBy: opts.createdBy, machine, existing, deleteFts, tierOf, writeNodeFields, pointerInputs, ids, contents, metadatas });
+  const writeDoc = makeDocWriter({ sqlite, project, tenantId, now, createdBy: opts.createdBy, machine, existing, hashed: opts.hashed === true, deleteFts, tierOf, writeNodeFields, pointerInputs, ids, contents, metadatas });
 
   for (let i = 0; i < storedDocuments.length;) {
     const sliceStart = performance.now();
@@ -75,12 +75,8 @@ export async function storeDocuments(
   }
   const nodes = drainNodeReport();
   if (nodes) console.log(`[content-types] own fields written: ${nodes.written}, skipped (bad value): ${nodes.skipped}, notes missing a required field: ${nodes.missingRequired}, unreadable said_at/date: ${nodes.badProvenance}`);
-  // Pointer rows are read-merge-written per shared key, so they go in larger slices than the documents.
-  for (let i = 0; i < pointerInputs.length; i += POINTER_SLICE) {
-    const slice = pointerInputs.slice(i, i + POINTER_SLICE);
-    sqlite.transaction(() => replaceDocumentPointersBatch(sqlite, tenantId, slice, slice.map((p) => p.documentId).filter((id) => existing.has(id))))();
-    await yieldToEventLoop();
-  }
+  // Pointers: the replaced ids are removed in ONE pass for the run, the new ones merged per generation (pointer-run.ts).
+  await replacePointersForRun(sqlite, tenantId, pointerInputs, pointerInputs.map((p) => p.documentId).filter((id) => existing.has(id)));
 
   // Batch insert to vector store in chunks of 100 (skip if no client)
   if (!vectorClient) {
@@ -115,7 +111,6 @@ export async function storeDocuments(
 }
 
 const SLICE_MS = 40;
-const POINTER_SLICE = 250;
 
 /** Let timers, sockets and queued requests run (setImmediate alone starves timers on Bun). */
 export function yieldToEventLoop(): Promise<void> {

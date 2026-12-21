@@ -18,7 +18,7 @@ import { and, count, eq, or, isNull, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { createDatabase } from '../db/index.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { currentTenantId, tenantIdForWrite } from '../middleware/tenant.ts';
 import { detectProject } from '../server/project-detect.ts';
 import type { OracleDocument, IndexerConfig } from '../types.ts';
 
@@ -30,12 +30,14 @@ import { smartDeleteStaleDocs } from './smart-delete.ts';
 import { supersedeReplacedSourceDocs } from './reindex-state.ts';
 import { markRekeyedRetros } from './retro-rekey.ts';
 import { changedDocumentIds } from './changed-docs.ts';
+import { planRun, stampHashes } from './skip-unchanged.ts';
 import { startVectorQueue } from './vector-queue.ts';
 import { yieldToEventLoop } from './storage.ts';
 import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
 import { primeThaiSegments } from '../nlp/thai-chunks.ts';
 import { loadOverrides } from '../tiers/store.ts';
+import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
 
 export interface IndexOptions {
   append?: boolean;
@@ -69,6 +71,7 @@ export class OracleIndexer {
     );
     console.log(append ? 'Starting Oracle indexing in append mode...' : 'Starting Oracle indexing...');
     this.seenContentHashes.clear();
+    const runStart = Date.now(); // a time at or after it on a chunk is a parse-time stamp, not the file's (index-hash.ts)
 
     setIndexingStatus(this.db, this.config, true, 0, 100);
     backupDatabase(this.sqlite, this.config);
@@ -113,8 +116,12 @@ export class OracleIndexer {
       console.log(`Chunked ${documents.length} source documents into ${indexDocuments.length} index chunks`);
     }
 
-    // Before smart delete and before storeDocuments overwrite anything: the stored text is looked up by id, per slice.
-    const changedIds = await changedDocumentIds(this.sqlite, indexDocuments);
+    // Which chunks already are what the file says (index_hash): those are not written, queued or stamped again.
+    const tierOverrides = loadOverrides(this.config.repoRoot);
+    const tierOf = documentTierResolver(sqliteSettingReader(this.sqlite), tierOverrides);
+    const plan = await planRun(this.sqlite, indexDocuments, { project: this.project, tenantId: tenantId ?? tenantIdForWrite(), runStart, tierOf });
+    // Before smart delete and before storeDocuments overwrite anything: the stored text of the chunks to write, by id.
+    const changedIds = await changedDocumentIds(this.sqlite, plan.write);
 
     if (append) {
       console.log('Append mode: skipping smart delete (preserving existing docs from other repo roots)');
@@ -124,24 +131,29 @@ export class OracleIndexer {
 
     // Store in SQLite + FTS5 first. Vector work is queued afterwards so
     // embedding failures cannot roll back the source-of-truth text index.
-    const refused = await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId, tierOverrides: loadOverrides(this.config.repoRoot) });
-    // A document the takeover guard refused was not written: it must not supersede rows or queue jobs.
-    const writtenDocuments = refused.size ? indexDocuments.filter((d) => !refused.has(d.id)) : indexDocuments;
+    const refused = await storeDocuments(this.sqlite, this.db, null, this.project, plan.write, { tenantId, tierOverrides, hashed: true });
+    // A document the takeover guard refused was not written: it must not queue jobs. An unchanged one is still current: it keeps its source's other chunks from being superseded.
+    const writtenDocuments = refused.size ? plan.write.filter((d) => !refused.has(d.id)) : plan.write;
+    const currentDocuments = refused.size ? indexDocuments.filter((d) => !refused.has(d.id)) : indexDocuments;
     // First the precise step: an old-shape retro row of the same file is replaced chunk to chunk and tagged (retro-rekey.ts).
     // Run after it, the generic step below finds those rows already marked and leaves them alone.
-    const rekeyed = await markRekeyedRetros(this.sqlite, writtenDocuments, tenantId ?? 'default', yieldToEventLoop);
-    const superseded = supersedeReplacedSourceDocs(this.db, writtenDocuments, tenantId);
+    const rekeyed = await markRekeyedRetros(this.sqlite, currentDocuments, tenantId ?? 'default', yieldToEventLoop);
+    const superseded = supersedeReplacedSourceDocs(this.db, currentDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
     const queue = startVectorQueue(this.db, getEmbeddingModels); // models and the table are read once per run
+    const clean: string[] = []; // written rows whose pointers and jobs are committed: stamped last (skip-unchanged.ts)
     for (let i = 0; i < writtenDocuments.length; i += 200) {
-      const r = queue.enqueue(writtenDocuments.slice(i, i + 200), changedIds);
+      const slice = writtenDocuments.slice(i, i + 200);
+      const r = queue.enqueue(slice, changedIds);
       vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
+      if (r.failed === 0) for (const d of slice) clean.push(d.id); // a slice whose jobs failed stays '' and is written again next run
       await yieldToEventLoop();
     }
+    await stampHashes(this.sqlite, plan.hashes, clean);
 
     setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length);
-    console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5)`);
+    console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5): ${writtenDocuments.length} written, ${plan.unchanged} unchanged, ${plan.adopted} adopted (hash stamped only), ${plan.tierUpdated} tier-only updates`);
     if (rekeyed > 0) console.log(`Re-keyed ${rekeyed} old-shape retro row(s): superseded by the row that carries the path`);
     if (superseded > 0) console.log(`Superseded ${superseded} stale document ids from reindexed sources`);
     console.log(`Queued ${vectorJobs.queued} vector job(s); skipped ${vectorJobs.skipped}`);
