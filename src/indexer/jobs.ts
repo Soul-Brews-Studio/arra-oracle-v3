@@ -38,11 +38,16 @@ export interface EnqueuedJob {
 const RANDOM_SUFFIX_LENGTH = 6;
 type JobsDb = Database | BunSQLiteDatabase<typeof schema>;
 
-function jobId(modelKey: string): string {
-  // "idx-<ms>-<modelKey>-<rand>" — short, sortable, unique enough for our scale.
+let jobCounter = 0;
+
+/**
+ * "idx-<ms>-<modelKey>-<rand><n>" — short, sortable. The per-process counter `n` keeps ids apart inside one
+ * batch insert, where a primary-key clash would abort the whole transaction.
+ */
+export function jobId(modelKey: string): string {
   const safe = modelKey.replace(/[^a-z0-9]/gi, '');
   const rand = Math.random().toString(36).slice(2, 2 + RANDOM_SUFFIX_LENGTH);
-  return `idx-${Date.now()}-${safe}-${rand}`;
+  return `idx-${Date.now()}-${safe}-${rand}${(jobCounter++).toString(36)}`;
 }
 
 function asDrizzle(conn: JobsDb): BunSQLiteDatabase<typeof schema> {
