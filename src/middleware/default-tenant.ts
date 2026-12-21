@@ -6,7 +6,8 @@
  *
  * Still open with a default token, because they read no tenant's notes:
  * - the open API roots (/api/health, /api/docs, /api/connect: src/server/api-token-auth.ts), `/` and `/api`;
- * - the Studio app shell and its build files: a GET for HTML, or for a file with an extension, outside /api and /mcp.
+ * - what the SPA middleware itself answers (src/middleware/spa.ts spaTarget): the Studio app shell and the build's own
+ *   files. It answers before any route, so such a request never reaches notes. No build, or the SPA switched off: none.
  * - /mcp with a member token (src/connect, pinned to its own space) or a paired oracle's token (pinned to this
  *   server's own space, shared tiers only): src/mcp/tenant.ts mcpCallTenant picks their tenant, never the header.
  *
@@ -15,7 +16,8 @@
 import { isLiveMemberToken } from '../connect/store.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
 import { isOpenApiPath } from '../server/api-token-auth.ts';
-import { wantsHtml } from './spa.ts';
+import { spaTarget } from './spa.ts';
+import { middlewareEnabled } from './switches.ts';
 import { DEFAULT_TENANT_ID, asksAllSpaces, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from './tenant.ts';
 
 type FetchHandler = (request: Request) => Response | Promise<Response>;
@@ -26,9 +28,8 @@ function namesATenant(headers: Headers): boolean {
 
 function readsNoTenant(request: Request, pathname: string): boolean {
   if (pathname === '/' || pathname === '/api' || isOpenApiPath(pathname)) return true;
-  const method = request.method.toUpperCase();
-  if ((method !== 'GET' && method !== 'HEAD') || /^\/(api|mcp)(\/|$)/.test(pathname)) return false;
-  return wantsHtml(request) || /\/[^/]+\.[a-z0-9]+$/i.test(pathname);
+  // A plugin route may sit at any path (/feed/latest, /x/export.json): only what the SPA really serves is exempt.
+  return middlewareEnabled('spa') && spaTarget(request) !== null;
 }
 
 function pinnedOnMcp(request: Request, pathname: string): boolean {

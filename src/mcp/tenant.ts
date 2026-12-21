@@ -1,4 +1,4 @@
-import { DEFAULT_TENANT_ID, TENANT_HEADER, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
+import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
 import { memberTenant } from './member-policy.ts';
 import { peerOf } from './peer-policy.ts';
 
@@ -29,9 +29,15 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
   const member = memberTenant(extra);
   if (member) return member;
   const raw = extra?.requestInfo?.headers;
-  const tenant = tenantIdFromMcpArgs(args, headerTenant(raw)); // throws on a malformed or "*" tenant, for a peer too
+  const headers = toHeaders(raw);
+  // The request's tenant the way the fetch layer reads it: X-Oracle-Tenant, X-Tenant-ID, X-Org-Id or a tenant API key.
+  // Throws on a malformed, conflicting or "*" tenant, for a peer too.
+  const tenant = tenantIdFromMcpArgs(args, raw ? tenantIdFromHeaders(headers) : undefined);
   if (peerOf(extra)) return tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
-  if (explicitTenantArg(args)) validateTenantToken(toHeaders(raw), tenant);
+  if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
+  // Fail closed over HTTP: a call that ends up in the default tenant shows the default tenant's token where one is set,
+  // whichever header or argument brought it there (stdio has no request headers: its caller holds the config).
+  if (raw && (tenant ?? DEFAULT_TENANT_ID) === DEFAULT_TENANT_ID) validateTenantToken(headers, DEFAULT_TENANT_ID);
   return tenant;
 }
 
@@ -59,4 +65,19 @@ export function mcpTenantHeaders(tenantId: string | undefined): Record<string, s
   if (!trimmed) return {};
   const validated = tenantIdFromHeaders(new Headers({ [TENANT_HEADER]: trimmed }));
   return validated ? { [TENANT_HEADER]: validated } : {};
+}
+
+/**
+ * The X-Oracle-Tenant-Token the HTTP-proxy MCP path sends upstream with a call in `tenantId` (no tenant = default), #3316.
+ * The upstream checks a token-protected tenant (and, with a default token, a no-header call) just like any request.
+ * ORACLE_TENANT_TOKEN wins; else this process's own ORACLE_TENANT_TOKENS entry for the tenant, or its `*` entry. Over
+ * HTTP the call's tenant was already checked here (mcpCallTenant); over stdio the caller holds this config itself.
+ */
+export function mcpTenantTokenHeaders(tenantId: string | undefined): Record<string, string> {
+  const explicit = process.env.ORACLE_TENANT_TOKEN?.trim();
+  if (explicit) return { [TENANT_TOKEN_HEADER]: explicit };
+  let tokens: Record<string, string>;
+  try { tokens = parseTenantTokens(); } catch { return {}; }
+  const token = tokens[tenantId?.trim() || DEFAULT_TENANT_ID] ?? tokens['*'];
+  return token ? { [TENANT_TOKEN_HEADER]: token } : {};
 }

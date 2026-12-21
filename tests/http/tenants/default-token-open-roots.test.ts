@@ -2,13 +2,27 @@
 // health, docs, connect, the JSON root, the Studio app shell and its build files. /mcp with a member token or a paired
 // oracle's token is pinned elsewhere (src/mcp/tenant.ts) and passes; the master token with no tenant token does not.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { defaultTenantRefusal } from '@/middleware/default-tenant.ts';
 import { registerPeerToken, resetPeerTokens } from '@/mcp/peer-tokens.ts';
 import { mintFor, resetConnectTables } from '@tests/connect/kit';
 
-const saved = process.env.ORACLE_TENANT_TOKENS;
-beforeEach(() => { process.env.ORACLE_TENANT_TOKENS = 'default=default-token'; resetPeerTokens(); });
-afterEach(() => { resetPeerTokens(); if (saved === undefined) delete process.env.ORACLE_TENANT_TOKENS; else process.env.ORACLE_TENANT_TOKENS = saved; });
+// A Studio build the SPA middleware serves from: the shell and two of its files.
+const dist = mkdtempSync(path.join(tmpdir(), 'arra-open-roots-dist-'));
+mkdirSync(path.join(dist, 'assets'));
+mkdirSync(path.join(dist, 'plugins'));
+for (const file of ['index.html', 'assets/index-abc.js', 'plugins/cube.mjs']) writeFileSync(path.join(dist, file), 'x');
+
+const saved = { tokens: process.env.ORACLE_TENANT_TOKENS, dist: process.env.ORACLE_FRONTEND_DIST };
+beforeEach(() => { process.env.ORACLE_TENANT_TOKENS = 'default=default-token'; process.env.ORACLE_FRONTEND_DIST = dist; resetPeerTokens(); });
+afterEach(() => {
+  resetPeerTokens();
+  for (const [key, value] of [['ORACLE_TENANT_TOKENS', saved.tokens], ['ORACLE_FRONTEND_DIST', saved.dist]] as const) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
 
 const open = (path: string, headers: Record<string, string> = {}, method = 'GET') =>
   defaultTenantRefusal(new Request(`http://local${path}`, { method, headers })) === null;
