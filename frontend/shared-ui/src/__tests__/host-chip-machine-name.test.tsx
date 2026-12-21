@@ -1,5 +1,4 @@
-// Nat 2026-12-21: the host chip shows the MACHINE NAME first, the address after it in a quieter style, and the
-// tailnet URL in its tooltip when the server knows it.
+// Nat 2026-12-21: the chip shows the MACHINE NAME; the address (the tailnet URL when the server knows it) is in its menu.
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { hostLabel } from '../host';
@@ -8,16 +7,15 @@ import { HostPickerView } from '../components/AppHeader/HostPicker';
 import en from '../../../src/locales/en.json';
 
 registerCatalog('en', en);
-const html = (tailnet: string | null) => renderToStaticMarkup(<HostPickerView machine={{ name: 'm5', tailnet }} pageHostname="m5.example" />);
+const html = (tailnet: string | null, open = false) => renderToStaticMarkup(<HostPickerView machine={{ name: 'm5', tailnet }} pageHostname="m5.example" open={open} />);
 
-test('the machine name comes first, bold, and the address follows it, quieter', () => {
+test('the closed chip shows the machine name only', () => {
   const markup = html(null);
-  expect(markup).toContain('<span class="font-semibold">m5</span>');
-  expect(markup).toContain(`<span class="font-normal opacity-60">${hostLabel()}</span>`);
-  expect(markup).toContain(`>m5</span> <span class="font-normal opacity-60">`);   // name, then address, in that order
+  expect(markup).toContain('<span class="max-w-[180px] truncate font-semibold">m5</span>');
+  expect(markup).not.toContain(hostLabel());
 });
 
-test('the tooltip carries the full tailnet URL (with the port) when it is known, and no tailnet line when it is not', () => {
-  expect(html('m5.tail1234.ts.net')).toContain('On the tailnet: https://m5.tail1234.ts.net:47778');
-  expect(html(null)).not.toContain('On the tailnet');
+test('the menu shows the full tailnet URL (with the port) when it is known, else the address', () => {
+  expect(html('m5.tail1234.ts.net', true)).toContain('https://m5.tail1234.ts.net:47778');
+  expect(html(null, true)).toContain(hostLabel());
 });

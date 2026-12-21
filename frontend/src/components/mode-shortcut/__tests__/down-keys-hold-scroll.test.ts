@@ -18,5 +18,5 @@ test('a lone ↓ scrolls as usual', () => {
 test('ModeShortcut ignores a held key (auto-repeat)', async () => {
   const src = await Bun.file(new URL('../ModeShortcut.tsx', import.meta.url)).text();
   expect(src).toContain('e.repeat ||');
-  expect(src).toContain('if (holdsScroll(before, step)) e.preventDefault();');
+  expect(src).toMatch(/if \(holdsScroll\(seqMode\.current, m\)[^)]*\)+ e\.preventDefault\(\);/);
 });

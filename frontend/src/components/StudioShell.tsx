@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { AppShell, BackendChip, HostPicker, SidebarPins, ThemeToggle, adoptServerLayout, useChromeLayout } from '@ui-oracle/shared-ui';
+import { AppShell, HostPicker, SidebarPins, ThemeToggle, adoptServerLayout, useChromeLayout } from '@ui-oracle/shared-ui';
 import { API_BASE, ping } from '../api/oracle';
 import { Header, StudioExtras } from './Header';
 import { ModeShortcut } from './mode-shortcut/ModeShortcut';
@@ -28,7 +28,7 @@ function useServerLayout(): void {
 export function StudioShell({ bare = false, children }: { bare?: boolean; children: ReactNode }) {
   const [layout] = useChromeLayout();
   useServerLayout();
-  const footer = <><HostPicker /><BackendChip ping={ping} /><StudioExtras theme={false} /></>;
+  const footer = <><HostPicker ping={ping} /><StudioExtras theme={false} /></>;
   // sidebar layout has no top bar on desktop: the shortcuts (pinned pages, SidebarPins) and the light/dark toggle sit in the top-right corner
   const page = layout === 'sidebar' && !bare
     ? <><div className="fixed right-3 top-2 z-30 flex items-center gap-1 max-lg:top-2 max-lg:right-2"><SidebarPins /><ThemeToggle /></div>{children}</>
