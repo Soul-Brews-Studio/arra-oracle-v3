@@ -28,9 +28,9 @@ function explicitTenantArg(args: Record<string, unknown>): string | undefined {
 export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): string | undefined {
   const member = memberTenant(extra);
   if (member) return member;
-  if (peerOf(extra)) return tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
   const raw = extra?.requestInfo?.headers;
-  const tenant = tenantIdFromMcpArgs(args, headerTenant(raw));
+  const tenant = tenantIdFromMcpArgs(args, headerTenant(raw)); // throws on a malformed or "*" tenant, for a peer too
+  if (peerOf(extra)) return tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
   if (explicitTenantArg(args)) validateTenantToken(toHeaders(raw), tenant);
   return tenant;
 }
