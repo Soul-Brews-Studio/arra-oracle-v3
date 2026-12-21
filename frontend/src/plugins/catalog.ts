@@ -7,6 +7,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { loadSections } from '@ui-oracle/shared-ui';
 import { API_BASE } from '../api/oracle';
 import { loadPluginCatalogs } from '../i18n/plugin-catalogs';
+import { fetchPluginSurfaces } from './surfaces';
 
 export type Tier = 'core' | 'standard' | 'extra';
 /** scene: Three.js scene (PluginScene). dom: a module drawing into a plain box. react: a prebuilt bundle (PluginBundle). */
@@ -15,6 +16,9 @@ export interface PageChain { path: string; kind: PageKind; css?: string; modules
 /** A backend older than the page kinds sends none: those pages are scenes, as they always were. */
 export const pageKind = (chain: PageChain): PageKind => chain.kind ?? 'scene';
 export interface ConfigField { type: 'number' | 'string' | 'boolean'; default?: unknown; value: unknown; description?: string; minimum?: number; maximum?: number; enum?: unknown[] }
+/** A plugin's MCP tool as GET /api/plugins sends it (src/plugins/registry.ts publicMcpToolsByPlugin). */
+export interface PluginMcpTool { name: string; group?: string; description?: string; inputSchema?: unknown }
+export interface PluginApiRoute { path: string; methods?: string[] }
 export interface CatalogPlugin {
   name: string;
   what: string;
@@ -30,6 +34,9 @@ export interface CatalogPlugin {
   extensions?: string[];
   api?: string[];
   hooks?: string[];
+  /** Filled from GET /api/plugins (the catalog route does not carry them); absent from an older server. */
+  mcpTools?: PluginMcpTool[];
+  apiRoutes?: PluginApiRoute[];
   pages?: Array<{ path: string; react?: string; mjs?: string; bundle?: string; css?: string; kind?: 'dom' }>;
   menu?: Array<{ section?: string; label: string; path: string; order?: number; hidden?: boolean }>;
   pageChains: PageChain[];
@@ -57,11 +64,11 @@ export function loadCatalog(force = false): Promise<void> {
   if (inflight && !force) return inflight;
   inflight = (async () => {
     try {
-      const res = await fetch(`${API_BASE}/plugins/catalog`);
+      const [res, surfaces] = await Promise.all([fetch(`${API_BASE}/plugins/catalog`), fetchPluginSurfaces()]);
       if (!res.ok) return;
       const json = await res.json();
       if (!Array.isArray(json?.plugins)) return;
-      current = new Map((json.plugins as CatalogPlugin[]).map((plugin) => [plugin.name, plugin]));
+      current = new Map((json.plugins as CatalogPlugin[]).map((plugin) => [plugin.name, { ...plugin, ...surfaces.get(plugin.name) }]));
       notify();
       void loadPluginCatalogs([...current.values()]);
     } catch {
