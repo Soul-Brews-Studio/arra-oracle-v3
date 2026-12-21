@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 import { oracleActivity } from '@/db/cached-inventory.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, readTenantId } from '@/middleware/tenant.ts';
 import { withEnvelope } from '../response-envelope.ts';
 import { route } from '../route.ts';
 
@@ -71,12 +71,13 @@ export default route('GET /api/oracles', (app, path) => {
     const parsed = parseInt(query.hours ?? '168');
     const hours = Number.isFinite(parsed) ? parsed : 168;
     const now = Date.now();
-    const tenantId = currentTenantId();
-    const cacheKey = `${tenantId ?? '*'}:${hours}`;
+    const tenantId = currentTenantId(); // shown in the reply only when the request named a tenant
+    const scope = readTenantId(); // no header reads the default tenant only (#3313); undefined only for all-spaces
+    const cacheKey = `${scope ?? '*'}:${hours}`;
     if (oracleCache && oracleCache.key === cacheKey && (now - oracleCache.ts) < 60_000) return oracleCache.data;
 
     // Off the server thread (src/db/oracle-activity.ts): 26 s cold on a 524k-document index held every request.
-    const activity = await Promise.race([oracleActivity(tenantId ?? null, hours).catch(() => undefined), Bun.sleep(2_000).then(() => undefined)]);
+    const activity = await Promise.race([oracleActivity(scope ?? null, hours).catch(() => undefined), Bun.sleep(2_000).then(() => undefined)]);
     if (!activity) return { ...emptyActivity(hours, tenantId), counting: true };
     const { identities, projects } = activity;
     const result: OraclesResponse = {

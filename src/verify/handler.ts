@@ -10,7 +10,7 @@
 import path from 'path';
 import { and, eq } from 'drizzle-orm';
 import { db, oracleDocuments } from '../db/index.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { discoverCrewPsiDirs, discoverProjectPsiDirs } from '../indexer/discovery.ts';
 import { walkMarkdownFiles } from './files.ts';
 import { normalizeSourceFile } from './paths.ts';
@@ -46,7 +46,8 @@ export function verifyKnowledgeBase(opts: {
   repoRoot: string;
 }): VerifyResult {
   const { check = true, type, repoRoot } = opts;
-  const tenantId = currentTenantId();
+  const tenantId = currentTenantId(); // a named tenant: only its DB-backed files are checked, no disk-only lists
+  const scope = readTenantId(); // the rows read: no header reads the default tenant's rows only (#3313)
 
   const memorySubdirs = ['resonance', 'learnings', 'retrospectives'];
   const diskFiles = new Map<string, number>(); // relativePath -> mtimeMs
@@ -79,26 +80,13 @@ export function verifyKnowledgeBase(opts: {
     indexedAt: oracleDocuments.indexedAt,
     type: oracleDocuments.type,
   };
-  const dbRows = typeFilter && tenantId
-    ? db.select(fields)
-        .from(oracleDocuments)
-        .where(and(eq(oracleDocuments.type, typeFilter), eq(oracleDocuments.tenantId, tenantId)))
-        .all()
-    : typeFilter
-    ? db.select({
-        ...fields,
-      })
-        .from(oracleDocuments)
-        .where(eq(oracleDocuments.type, typeFilter))
-        .all()
-    : tenantId
-      ? db.select(fields)
-        .from(oracleDocuments)
-        .where(eq(oracleDocuments.tenantId, tenantId))
-        .all()
-      : db.select(fields)
-        .from(oracleDocuments)
-        .all();
+  const dbRows = db.select(fields)
+    .from(oracleDocuments)
+    .where(and(
+      typeFilter ? eq(oracleDocuments.type, typeFilter) : undefined,
+      scope ? eq(oracleDocuments.tenantId, scope) : undefined,
+    ))
+    .all();
 
   // Build map: sourceFile -> { indexedAt, ids[] }
   // Multiple DB entries can point to the same source file (chunked docs)
@@ -182,8 +170,8 @@ export function verifyKnowledgeBase(opts: {
       const entry = dbFileMap.get(sourceFile);
       if (entry) {
         for (const id of entry.ids) {
-          const where = tenantId
-            ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId))
+          const where = scope
+            ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, scope))
             : eq(oracleDocuments.id, id);
           db.update(oracleDocuments)
             .set({

@@ -16,6 +16,7 @@ import { buildFtsQuery } from '../server/handlers.ts';
 import { isExpired, readHubs } from './state.ts';
 import { embedderInfo, SELF, sourceOf } from './status.ts';
 import { FTS_CONTENT_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { tenantSql } from '../middleware/tenant.ts';
 
 export type Scope = 'all' | 'self' | 'shared';
 export interface Hit { n: number; id: string; title: string; score: number; snippet: string; source_file: string }
@@ -49,11 +50,12 @@ async function selfGroup(sqlite: Database, query: string, limit: number): Promis
 function hubGroups(sqlite: Database, query: string, limit: number): Group[] {
   const fts = buildFtsQuery(query);
   if (!fts) return [];
+  const tenant = tenantSql('d'); // the request's tenant, else default (#3313): hub rows of other tenants stay out
   const rows = sqlite.query(`
     SELECT d.id, d.origin, d.source_file, ${FTS_MATCH_CONTENT} AS content, bm25(oracle_fts) AS rank
       FROM oracle_fts f JOIN oracle_documents d ON d.id = f.id
-     WHERE oracle_fts MATCH ? AND d.origin LIKE 'hub:%' AND d.superseded_by IS NULL
-     ORDER BY rank LIMIT ?`).all(fts, limit * 20) as Array<{ id: string; origin: string; source_file: string; content: string; rank: number }>;
+     WHERE oracle_fts MATCH ? AND d.origin LIKE 'hub:%' AND d.superseded_by IS NULL ${tenant.clause}
+     ORDER BY rank LIMIT ?`).all(fts, ...tenant.params, limit * 20) as Array<{ id: string; origin: string; source_file: string; content: string; rank: number }>;
   const groups = new Map<string, Hit[]>();
   for (const row of rows) {
     const hits = groups.get(row.origin) ?? [];
@@ -81,9 +83,10 @@ export async function groupedSearch(sqlite: Database, raw: string, limit = 10) {
   };
 }
 
-/** One document by id: this arra's own copy (self or synced hub row). */
+/** One document by id in the request's tenant: this arra's own copy (self or synced hub row). */
 export function readLocal(sqlite: Database, id: string) {
-  const doc = sqlite.query('SELECT id, type, source_file, origin, created_by, concepts, superseded_by FROM oracle_documents WHERE id = ?').get(id) as
+  const tenant = tenantSql('d'); // no header reads the default tenant's note only (#3313)
+  const doc = sqlite.query(`SELECT id, type, source_file, origin, created_by, concepts, superseded_by FROM oracle_documents d WHERE id = ? ${tenant.clause}`).get(id, ...tenant.params) as
     { id: string; type: string; source_file: string; origin: string | null; created_by: string | null; concepts: string; superseded_by: string | null } | null;
   if (!doc) return null;
   const fts = sqlite.query(FTS_CONTENT_BY_ID).get(id) as { content: string } | null;
