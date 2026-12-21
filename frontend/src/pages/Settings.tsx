@@ -3,6 +3,7 @@ import { PageShell, PageHeader, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { getSettings, updateSettings, type Settings as SettingsType } from '../api/oracle';
 import { useAuth } from '../contexts/AuthContext';
 import { PasskeysCard } from '../components/PasskeysCard';
+import { TenantTokenCard } from '../components/TenantTokenCard';
 import { DisplayCards } from '../components/DisplayCards';
 
 export function Settings() {
@@ -163,6 +164,7 @@ export function Settings() {
 
       <DisplayCards />
       <PasskeysCard />
+      <TenantTokenCard />
 
       <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Password</h2>

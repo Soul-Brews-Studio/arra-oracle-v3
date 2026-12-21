@@ -8,7 +8,7 @@
 import { and, eq } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
 import { supersedeLog } from '../db/logistics-schema.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
 import { announceCoreEvent } from '../plugins/sdk/events.ts';
 import type { ToolContext, ToolResponse, OracleSupersededInput } from './types.ts';
 
@@ -107,10 +107,10 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
   }
 
   const now = Date.now();
-  const tenantId = currentTenantId();
-  const docWhere = (id: string) => tenantId
-    ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId))
-    : eq(oracleDocuments.id, id);
+  // No tenant named (MCP stdio, an MCP HTTP call with no header, the plugin SDK) = the default tenant (#3313, #3328):
+  // every lookup and the UPDATE stay in one tenant, never "the id in any tenant".
+  const tenantId = activeTenantId();
+  const docWhere = (id: string) => and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId));
   const successorFor = (id: string) => db.select({ supersededBy: oracleDocuments.supersededBy })
     .from(oracleDocuments)
     .where(docWhere(id))
