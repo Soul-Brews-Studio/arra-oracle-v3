@@ -16,6 +16,7 @@ import type { OracleDocument } from '../types.ts';
 import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
 import { drainNodeReport, machineName, nodeFieldWriter } from '../content-types/node.ts';
 import { makeDocWriter } from './write-doc.ts';
+import { makeDupMarker } from './duplicate-marks.ts';
 import { existingRowsById, logTakeovers, refuseTakeovers } from './takeover-guard.ts';
 
 // The table definition moved with the writer; importers of storage.ts keep their import.
@@ -64,7 +65,7 @@ export async function storeDocuments(
   // Documents are now written in short slices, each its own transaction, with a yield to the event loop
   // between slices. Writes are idempotent upserts, so a crash between slices only leaves a prefix.
   const deleteFts = sqlite.prepare(FTS_DELETE_BY_ID);
-  const writeDoc = makeDocWriter({ sqlite, project, tenantId, now, createdBy: opts.createdBy, machine, existing, hashed: opts.hashed === true, deleteFts, tierOf, writeNodeFields, pointerInputs, ids, contents, metadatas });
+  const writeDoc = makeDocWriter({ sqlite, project, tenantId, now, createdBy: opts.createdBy, machine, existing, hashed: opts.hashed === true, deleteFts, tierOf, writeNodeFields, dup: makeDupMarker(sqlite, tenantId, now), pointerInputs, ids, contents, metadatas });
 
   for (let i = 0; i < storedDocuments.length;) {
     const sliceStart = performance.now();

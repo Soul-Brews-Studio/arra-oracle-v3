@@ -119,6 +119,7 @@ function defaultDbPathForReset(): string {
 // Export schema for use in queries
 export * from './schema.ts';
 export * from './content-schema.ts';
+export * from './fingerprint-schema.ts';
 
 /** Close database connection. */
 export function closeDb() {

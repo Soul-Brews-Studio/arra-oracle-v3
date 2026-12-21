@@ -12,6 +12,7 @@ import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { removeDocumentPointers } from '../search/pointer-index.ts';
+import { releaseMarksTo } from './duplicate-marks.ts';
 import type { IndexerConfig, OracleDocument } from '../types.ts';
 
 export interface SmartDeleteArgs {
@@ -89,5 +90,8 @@ export function smartDeleteStaleDocs({ db, sqlite, config, project, tenantId, in
       for (const id of batch) deleteFts.run(id); // by rowid: oracle_fts.id is UNINDEXED
       removeDocumentPointers(sqlite, tenantId, batch);
     }
+    // Copies marked as duplicates of a deleted row are now the only copy: they go live again.
+    const released = releaseMarksTo(sqlite, idsToDelete);
+    if (released > 0) console.log(`Smart delete: ${released} duplicate mark(s) released (their first copy is gone)`);
   }
 }

@@ -32,6 +32,7 @@ import { markRekeyedRetros } from './retro-rekey.ts';
 import { changedDocumentIds } from './changed-docs.ts';
 import { planRun, stampHashes } from './skip-unchanged.ts';
 import { startVectorQueue } from './vector-queue.ts';
+import { withoutMarkedCopies } from './duplicate-marks.ts';
 import { yieldToEventLoop } from './storage.ts';
 import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
@@ -141,13 +142,16 @@ export class OracleIndexer {
     const superseded = supersedeReplacedSourceDocs(this.db, currentDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
+    let markedCopies = 0; // chunks marked as copies of another vault's note: the first copy carries the vector
     const queue = startVectorQueue(this.db, getEmbeddingModels); // models and the table are read once per run
     const clean: string[] = []; // written rows whose pointers and jobs are committed: stamped last (skip-unchanged.ts)
     for (let i = 0; i < writtenDocuments.length; i += 200) {
-      const slice = writtenDocuments.slice(i, i + 200);
-      const r = queue.enqueue(slice, changedIds);
+      const written = writtenDocuments.slice(i, i + 200);
+      const slice = withoutMarkedCopies(this.sqlite, written);
+      markedCopies += slice.marked;
+      const r = queue.enqueue(slice.kept, changedIds);
       vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
-      if (r.failed === 0) for (const d of slice) clean.push(d.id); // a slice whose jobs failed stays '' and is written again next run
+      if (r.failed === 0) for (const d of written) clean.push(d.id); // a slice whose jobs failed stays '' and is written again next run
       await yieldToEventLoop();
     }
     await stampHashes(this.sqlite, plan.hashes, clean);
@@ -157,6 +161,7 @@ export class OracleIndexer {
     if (rekeyed > 0) console.log(`Re-keyed ${rekeyed} old-shape retro row(s): superseded by the row that carries the path`);
     if (superseded > 0) console.log(`Superseded ${superseded} stale document ids from reindexed sources`);
     console.log(`Queued ${vectorJobs.queued} vector job(s); skipped ${vectorJobs.skipped}`);
+    if (markedCopies > 0) console.log(`Marked ${markedCopies} chunk(s) as copies of a note in another vault (no vector job, search shows the first copy)`);
     if (vectorJobs.failed > 0) console.warn(`Failed to queue ${vectorJobs.failed} vector job(s); FTS5 index remains current`);
     console.log('Indexing complete!');
   }

@@ -17,6 +17,7 @@ import type { OracleDocument } from '../types.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import type { documentTierResolver } from '../tiers/for-docs.ts';
 import { nodeFieldRows, type nodeFieldWriter } from '../content-types/node.ts';
+import type { DupMarker } from './duplicate-marks.ts';
 import { REINDEX_REASON } from './reasons.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
@@ -39,6 +40,8 @@ export interface DocWriteContext {
   deleteFts: Statement;
   tierOf: ReturnType<typeof documentTierResolver>;
   writeNodeFields: ReturnType<typeof nodeFieldWriter>;
+  /** Records each chunk's text fingerprint and marks a copy of another vault's note (duplicate-marks.ts); null without the table. */
+  dup: DupMarker | null;
   pointerInputs: PointerInput[];
   ids: string[];
   contents: string[];
@@ -46,7 +49,7 @@ export interface DocWriteContext {
 }
 
 export function makeDocWriter(ctx: DocWriteContext) {
-  const { sqlite, project, tenantId, now, createdBy, machine, existing, hashed, deleteFts, tierOf, writeNodeFields, pointerInputs, ids, contents, metadatas } = ctx;
+  const { sqlite, project, tenantId, now, createdBy, machine, existing, hashed, deleteFts, tierOf, writeNodeFields, dup, pointerInputs, ids, contents, metadatas } = ctx;
   return (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
     // SQLite metadata - use doc.project if available, fall back to repo project
     const docProject = (doc.project || project)?.toLowerCase();
@@ -107,6 +110,7 @@ export function makeDocWriter(ctx: DocWriteContext) {
       content: ftsContent(tx, doc.id, indexedContent),
       concepts: doc.concepts.join(' '),
     }).run();
+    dup?.record(doc.id, indexedContent);
     replaceEntityLinks(sqlite, {
       documentId: doc.id,
       tenantId,
