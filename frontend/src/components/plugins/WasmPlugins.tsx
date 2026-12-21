@@ -73,7 +73,7 @@ export function WasmPlugins() {
 
         {/* Plugin cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-          {loading && <div className="text-white/30 font-mono text-sm col-span-2">{t('common.loading')}</div>}
+          {loading && <div className="text-white/30 font-mono text-sm sm:col-span-2">{t('common.loading')}</div>}
           {plugins.map(p => (
             <button
               key={p.name}
@@ -98,7 +98,7 @@ export function WasmPlugins() {
             </button>
           ))}
           {!loading && plugins.length === 0 && (
-            <div className="col-span-2 text-white/40 font-mono text-sm space-y-3">
+            <div className="sm:col-span-2 min-w-0 text-white/40 font-mono text-sm space-y-3">
               <div>{t('wasm.none')}</div>
               <div>{t('wasm.installSample')}</div>
               <pre className="px-4 py-3 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-white/60 overflow-x-auto whitespace-pre">

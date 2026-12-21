@@ -43,7 +43,7 @@ export function SectionBlock({ section, index, sections, onChange, onPatchRow, o
 
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`space-y-1.5 ${isDragging ? 'relative z-10 opacity-90' : ''}`}>
-      <div className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-xs ${isDragging ? 'border-accent/60 bg-[#16161e] shadow-lg' : 'border-border bg-[#13131A]'}`}>
+      <div className={`flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5 lg:flex-nowrap text-xs ${isDragging ? 'border-accent/60 bg-[#16161e] shadow-lg' : 'border-border bg-[#13131A]'}`}>
         <button type="button" {...attributes} {...listeners} aria-label={`Drag section ${section.label}`} className="w-5 shrink-0 cursor-grab text-sm leading-[18px] text-text-secondary active:cursor-grabbing">⋮⋮</button>
         <button type="button" aria-expanded={open} aria-label={`${open ? 'Fold' : 'Open'} ${section.label}`} onClick={() => setOpen((o) => !o)} className="w-4 shrink-0 text-left text-[11px] text-text-primary">{open ? '▾' : '▸'}</button>
         <input
@@ -61,9 +61,9 @@ export function SectionBlock({ section, index, sections, onChange, onPatchRow, o
           maxLength={40}
           onChange={(e) => onChange({ ...section, label: e.target.value })}
           aria-label={`Label of section ${section.key}`}
-          className="w-[176px] shrink-0 rounded border border-transparent bg-transparent px-1 text-base font-bold leading-5 text-text-primary hover:border-border focus:border-accent/60 focus:outline-none"
+          className="w-[176px] min-w-0 shrink rounded border border-transparent bg-transparent px-1 text-base font-bold leading-5 text-text-primary hover:border-border focus:border-accent/60 focus:outline-none"
         />
-        <span className="min-w-0 grow truncate font-mono text-text-secondary">{section.key} · {section.rows.length} tab{section.rows.length === 1 ? '' : 's'}{shown < section.rows.length ? ` (${shown} shown)` : ''}</span>
+        <span className="min-w-0 grow truncate font-mono text-text-secondary max-lg:order-last max-lg:basis-full">{section.key} · {section.rows.length} tab{section.rows.length === 1 ? '' : 's'}{shown < section.rows.length ? ` (${shown} shown)` : ''}</span>
         <button type="button" className={GHOST} onClick={() => labelRef.current?.focus()}>edit</button>
         <span className="w-[34px] shrink-0" />
         <span className="w-3 shrink-0">

@@ -100,7 +100,7 @@ export function VectorSearch() {
 function ResultCard({ result }: { result: VectorSearchResult }) {
   const concepts = resultConcepts(result);
   return (
-    <article className="min-w-0 bg-bg-card border border-border rounded-xl p-4">
+    <article className={`${UI.tile}`}>
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 font-medium text-text-primary [overflow-wrap:anywhere]">{resultTitle(result)}</h3>
         <Pill tone="accent">distance {distanceLabel(result)}</Pill>

@@ -40,7 +40,7 @@ export function OracleDigToggle() {
   const enabled = status?.enabled !== false;
   const disabled = saving || !status?.installed;
   return (
-    <section className="mb-4 rounded-xl border border-border bg-bg-card p-4" aria-labelledby="oracle-dig-toggle-title">
+    <section className={`mb-4 ${UI.card}`} aria-labelledby="oracle-dig-toggle-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 id="oracle-dig-toggle-title" className="text-sm font-semibold text-text-primary">oracle-dig plugin</h2>

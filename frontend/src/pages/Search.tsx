@@ -110,7 +110,8 @@ export function Search() {
   return (
     <PageShell width="reading">
       <PageHeader title="Search Oracle" />
-      <div className="max-w-[720px]">
+      {/* One column: the form, the results and the chips all use the page's reading column (no inner 720 cap), so the box and the
+          centred chips share one centre (Nat 2026-12-21: the box sat left while the chips centred on a narrower column). */}
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 mb-8">
         <input
           type="text"
@@ -196,7 +197,6 @@ export function Search() {
           </div>
         </div>
       )}
-      </div>
     </PageShell>
   );
 }

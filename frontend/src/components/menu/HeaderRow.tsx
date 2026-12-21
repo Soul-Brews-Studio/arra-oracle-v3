@@ -43,7 +43,7 @@ export function HeaderRow({ row, index, sectionKey, sections, onPatch, onMove, o
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       data-row={row.id}
-      className={`ml-7 flex items-center gap-3 rounded-lg border px-3 py-2 text-xs ${isDragging ? 'relative z-10 border-accent/60 bg-[#14141c] shadow-lg' : 'border-border bg-[#101016]'}`}
+      className={`ml-7 flex flex-wrap items-center gap-3 rounded-lg lg:flex-nowrap border px-3 py-2 text-xs ${isDragging ? 'relative z-10 border-accent/60 bg-[#14141c] shadow-lg' : 'border-border bg-[#101016]'}`}
     >
       <button type="button" {...attributes} {...listeners} aria-label={`Drag ${row.label}`} className="w-5 shrink-0 cursor-grab text-sm leading-[18px] text-text-secondary active:cursor-grabbing">⋮⋮</button>
       <span className="w-4 shrink-0 text-[11px] text-text-secondary">·</span>
@@ -57,7 +57,7 @@ export function HeaderRow({ row, index, sectionKey, sections, onPatch, onMove, o
         aria-label={`Label of ${row.path}`}
         className={`w-[148px] shrink-0 rounded border border-transparent bg-transparent px-1 text-[15px] font-medium leading-[18px] hover:border-border focus:border-accent/60 focus:outline-none ${dim ? 'text-text-muted line-through' : 'text-text-primary'}`}
       />
-      <span className={`min-w-0 grow truncate font-mono ${dim ? 'text-text-muted line-through' : 'text-text-secondary'}`}>
+      <span className={`min-w-0 grow truncate font-mono max-lg:order-last max-lg:basis-full ${dim ? 'text-text-muted line-through' : 'text-text-secondary'}`}>
         {row.path}{row.also?.map((p) => <span key={p} className="text-accent"> + {p}</span>)}
       </span>
       <select value={sectionKey} onChange={(e) => onMove(e.target.value)} aria-label={`Section of ${row.label}`} className={`${UI.select} w-24 shrink-0`}>
