@@ -46,7 +46,7 @@ import { createRoutes as createMenuRoutes } from './routes/menu/routes.gen.ts';
 import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.ts';
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
-import tenantsRoutes from './routes/tenants/routes.gen.ts';
+import tenantsRoutes from './routes/tenants/index.ts';
 import auditRoutes from './routes/audit/routes.gen.ts'; import federationRoutes from './routes/federation/routes.gen.ts';
 import tiersRoutes from './routes/tiers/routes.gen.ts'; import contentTypesRoutes from './routes/content-types/routes.gen.ts'; import connectRoutes from './routes/connect/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
