@@ -1,38 +1,11 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
+import { allEmbeddings, allMetadata, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 
-const LIST_PREFIX_CHUNK = 50;
+import { listIdsByPrefixIn, maybeRunVersionCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
+export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
+
 const DELETE_CHUNK = 500;
-const HOUR_MS = 60 * 60 * 1000;
-
-// Version cleanup state is per table path and per process, so every adapter
-// instance for one table (per-query and cached) shares one throttle (BL-503).
-const lastCleanupAt = new Map<string, number>();
-const cleanupInFlight = new Map<string, Promise<boolean>>();
-
-/** Test hook: forget throttle state between tests. */
-export function resetVersionCleanupStateForTests(): void {
-  lastCleanupAt.clear();
-  cleanupInFlight.clear();
-}
-
-function envMs(raw: string | undefined, fallback: number): number {
-  const parsed = Number.parseInt(raw ?? '', 10);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
-}
-
-/**
- * ORACLE_LANCE_CLEANUP_INTERVAL_MS: min gap between automatic cleanups of one
- * table (default 1 h; 0 = never automatic). ORACLE_LANCE_CLEANUP_OLDER_THAN_MS:
- * versions older than this are pruned (default 1 h; the current version is
- * always kept).
- */
-export function versionCleanupConfig(env: Record<string, string | undefined> = process.env) {
-  return {
-    intervalMs: envMs(env.ORACLE_LANCE_CLEANUP_INTERVAL_MS, HOUR_MS),
-    olderThanMs: envMs(env.ORACLE_LANCE_CLEANUP_OLDER_THAN_MS, HOUR_MS),
-  };
-}
 
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
@@ -137,59 +110,31 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       await this.table.delete(`id IN (${list})`);
     }
     console.error(`[LanceDB] Deleted ${ids.length} documents`);
-    this.scheduleVersionCleanup();
+    void this.maybeCleanupVersions();
   }
 
-  private cleanupKey(): string {
-    return `${this.dbPath}::${this.collectionName}`;
+  private get cleanupKey(): string { return `${this.dbPath}::${this.collectionName}`; }
+
+  /** The table, opened if it exists (null if not), checked out at its latest version. */
+  private async openTableIfExists(): Promise<any | null> {
+    if (!this.table) {
+      if (!this.db) await this.connect();
+      const names: string[] = await this.db.tableNames();
+      if (!names.includes(this.collectionName)) return null;
+      this.table = await this.db.openTable(this.collectionName);
+    }
+    await this.checkoutLatest();
+    return this.table;
   }
 
-  /**
-   * Prune table versions older than `olderThanMs` (and compact). Never throws:
-   * another process may prune the same table at the same moment, and a lost race
-   * must not fail the write that triggered it. Returns whether it succeeded.
-   */
-  async cleanupVersions(olderThanMs = versionCleanupConfig().olderThanMs): Promise<boolean> {
-    const key = this.cleanupKey();
-    const pending = cleanupInFlight.get(key);
-    if (pending) return pending;
-    const run = (async () => {
-      try {
-        if (!this.table) {
-          if (!this.db) await this.connect();
-          const names: string[] = await this.db.tableNames();
-          if (!names.includes(this.collectionName)) return false;
-          this.table = await this.db.openTable(this.collectionName);
-        }
-        await this.checkoutLatest();
-        const stats = await this.table.optimize({ cleanupOlderThan: new Date(Date.now() - olderThanMs) });
-        const removed = stats?.prune?.oldVersionsRemoved ?? 0;
-        if (removed > 0) console.error(`[LanceDB] Pruned ${removed} old versions of ${this.collectionName}`);
-        return true;
-      } catch (e) {
-        console.warn(`[LanceDB] version cleanup of ${this.collectionName} failed:`, e instanceof Error ? e.message : String(e));
-        return false;
-      } finally {
-        cleanupInFlight.delete(key);
-      }
-    })();
-    cleanupInFlight.set(key, run);
-    return run;
+  /** Prune table versions older than `olderThanMs` (and compact); never throws (lancedb-versions.ts). */
+  cleanupVersions(olderThanMs = versionCleanupConfig().olderThanMs): Promise<boolean> {
+    return runVersionCleanup(this.cleanupKey, this.collectionName, () => this.openTableIfExists(), olderThanMs);
   }
 
   /** Run cleanupVersions if this table has not been cleaned within the interval. */
-  async maybeCleanupVersions(): Promise<boolean> {
-    const { intervalMs } = versionCleanupConfig();
-    if (intervalMs <= 0) return false;
-    const key = this.cleanupKey();
-    const last = lastCleanupAt.get(key);
-    if (cleanupInFlight.has(key) || (last !== undefined && Date.now() - last < intervalMs)) return false;
-    lastCleanupAt.set(key, Date.now());
-    return this.cleanupVersions();
-  }
-
-  private scheduleVersionCleanup(): void {
-    void this.maybeCleanupVersions();
+  maybeCleanupVersions(): Promise<boolean> {
+    return maybeRunVersionCleanup(this.cleanupKey, () => this.cleanupVersions());
   }
 
   /** `table.optimize()`: merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, so a sibling process's open handle stays valid. */
@@ -228,7 +173,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       .whenNotMatchedInsertAll()
       .execute(rows);
     console.error(`[LanceDB] Upserted ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
-    this.scheduleVersionCleanup();
+    void this.maybeCleanupVersions();
   }
 
   async replaceDocuments(docs: VectorDocument[]): Promise<void> {
@@ -245,44 +190,20 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
     await this.table.add(rows, { mode: 'overwrite' });
     console.error(`[LanceDB] Replaced collection with ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
-    this.scheduleVersionCleanup();
+    void this.maybeCleanupVersions();
   }
 
   async query(text: string, limit: number = 10, where?: Record<string, any>): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');
-
-    // Fetch extra results if filtering in JS (metadata is stored as string, not binary)
-    const fetchLimit = where ? limit * 3 : limit;
-    const results = await this.table.search(queryEmbedding).distanceType('cosine').limit(fetchLimit).toArray();
-
-    // Filter metadata in JavaScript (LanceDB json_extract requires LargeBinary, not Utf8)
-    let filtered = results;
-    if (where) {
-      filtered = results.filter((r: any) => {
-        const meta = JSON.parse(r.metadata || '{}');
-        return Object.entries(where).every(([k, v]) => meta[k] === v);
-      }).slice(0, limit);
-    }
-
-    return this.rowsToQueryResult(filtered);
+    return this.rowsToQueryResult(await searchByEmbedding(this.table, queryEmbedding, limit, where));
   }
 
   async queryById(id: string, nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-
-    // Get the document's vector using filter query (not vector search)
-    const rows = await this.table.query().where(`id = '${id}'`).limit(1).toArray();
-    if (rows.length === 0) {
-      throw new Error(`No embedding found for document: ${id}`);
-    }
-
-    const vector = Array.from(rows[0].vector);
-    const results = await this.table.search(vector).distanceType('cosine').limit(nResults + 1).toArray();
-    const filtered = results.filter((r: any) => r.id !== id).slice(0, nResults);
-    return this.rowsToQueryResult(filtered);
+    return this.rowsToQueryResult(await searchNearId(this.table, id, nResults));
   }
 
   async queryByVector(vector: number[], nResults: number = 5): Promise<VectorQueryResult> {
@@ -293,25 +214,9 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async getStats(): Promise<{ count: number }> {
-    if (!this.table) {
-      if (!this.db) {
-        try { await this.connect(); } catch {}
-      }
-      // Try to open existing table
-      if (this.db) {
-        try {
-          const tableNames = await this.db.tableNames();
-          if (tableNames.includes(this.collectionName)) {
-            this.table = await this.db.openTable(this.collectionName);
-          }
-        } catch {}
-      }
-      if (!this.table) return { count: 0 };
-    }
-    await this.checkoutLatest();
     try {
-      const count = await this.table.countRows();
-      return { count };
+      const table = await this.openTableIfExists();
+      return { count: table ? await table.countRows() : 0 };
     } catch {
       return { count: 0 };
     }
@@ -324,46 +229,19 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
   async listIdsByPrefix(prefixes: string[]): Promise<string[]> {
     if (prefixes.length === 0) return [];
-    if (!this.table) {
-      if (!this.db) await this.connect();
-      const names: string[] = await this.db.tableNames();
-      if (!names.includes(this.collectionName)) return [];
-      this.table = await this.db.openTable(this.collectionName);
-    }
-    await this.checkoutLatest();
-    const out = new Set<string>();
-    // starts_with, not LIKE: ids contain `_` and `%`, which LIKE would treat as
-    // wildcards. Chunked so the filter string stays bounded.
-    for (let i = 0; i < prefixes.length; i += LIST_PREFIX_CHUNK) {
-      const chunk = prefixes.slice(i, i + LIST_PREFIX_CHUNK);
-      const where = chunk.map((p) => `starts_with(id, '${p.replaceAll("'", "''")}')`).join(' OR ');
-      const rows = await this.table.query().where(where).select(['id']).toArray();
-      for (const row of rows) {
-        const id = String(row.id);
-        if (chunk.some((p) => id.startsWith(p))) out.add(id);
-      }
-    }
-    return [...out];
+    const table = await this.openTableIfExists();
+    return table ? listIdsByPrefixIn(table, prefixes) : [];
   }
 
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {
     if (!this.table) return { ids: [], documents: [], embeddings: [], metadatas: [] };
     await this.checkoutLatest();
-
-    const rows = await this.table.query().limit(limit).toArray();
-
-    return {
-      ids: rows.map((r: any) => r.id),
-      documents: rows.map((r: any) => r.text),
-      embeddings: rows.map((r: any) => Array.from(r.vector)),
-      metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
-    };
+    return allEmbeddings(this.table, limit);
   }
 
   async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
     if (!this.table) return { ids: [], metadatas: [] };
     await this.checkoutLatest();
-    const rows = await this.table.query().select(['id', 'metadata']).limit(limit).toArray();
-    return { ids: rows.map((r: any) => r.id), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
+    return allMetadata(this.table, limit);
   }
 }
