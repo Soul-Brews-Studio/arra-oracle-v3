@@ -34,7 +34,7 @@ export function resolveApiBase(env: Record<string, string | undefined> = process
 }
 
 export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
-  const token = env.ARRA_API_TOKEN?.trim();
+  const token = env.ARRA_API_TOKEN?.trim() || env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim(); // master token, last resort for the store-admin gate (#3383)
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
