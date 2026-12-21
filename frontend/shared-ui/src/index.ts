@@ -16,6 +16,9 @@ export {
   buildNavSet,
   isActivePath,
   reorderNavSet,
+  useSpaces,
+  pickSpace,
+  buildSpaceOptions,
 } from './components/AppHeader';
 export type {
   BackendStatus,
@@ -24,6 +27,8 @@ export type {
   MenuApiItem,
   CrossOriginResolver,
   MenuConfig,
+  SpaceInfo,
+  SpaceOption,
 } from './components/AppHeader';
 
 // Chrome: the menu as a header (above) or a sidebar, chosen by AppShell; useChromeLayout reads and writes the choice
