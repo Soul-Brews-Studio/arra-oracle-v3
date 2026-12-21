@@ -5,7 +5,8 @@ arra serves the agent skill shelf (`~/.claude/skills/*/SKILL.md` on the host run
 
 > **Status 2026-12-21:** shipped as the plugin `Soul-Brews-Studio/arra-skills` (see the Pivot below), not in core.
 > Routes are `/api/v1/plugins/skills/*`, not `/api/skills`, and search is hybrid (vectors via `host.vector`) since
-> arra-skills PR #1. What is done and what is open: TODO.md.
+> arra-skills PR #1; PR #2 (`783a7d7`) added `just compare` against lexical-only.
+> What is done and what is open: TODO.md.
 
 ## Why it exists
 
