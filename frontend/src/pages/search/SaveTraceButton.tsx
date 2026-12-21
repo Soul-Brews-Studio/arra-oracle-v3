@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UI, useT } from '@ui-oracle/shared-ui';
+import { ALL_SPACES, getTenant, UI, useT } from '@ui-oracle/shared-ui';
 import { saveSearchAsTrace } from '../../api/traces';
+import { runSave, type Saver, type SaveTraceState } from './saveTraceFlow';
 
-export type SaveTraceState = { status: 'idle' } | { status: 'saving' } | { status: 'saved'; traceId: string } | { status: 'error'; message: string };
+export type { SaveTraceState } from './saveTraceFlow';
 
 type Translate = (key: string) => string;
 
-/** What the button area shows. The click handler is the page's; a saved trace is a link, so a second click opens it. */
-export function SaveTraceView({ state, onSave, t }: { state: SaveTraceState; onSave: () => void; t: Translate }) {
+/**
+ * What the button area shows. The click handler is the page's; a saved trace is a link, so a second click opens it.
+ * everything: the page reads "Everything" (#3299). A write there carries no space and would land in the default one,
+ * whatever space each hit came from, so the button is off and says why.
+ */
+export function SaveTraceView({ state, onSave, t, everything = false }: { state: SaveTraceState; onSave: () => void; t: Translate; everything?: boolean }) {
   if (state.status === 'saved') {
     return (
       <span className="flex items-center gap-2 text-sm" data-trace-saved={state.traceId}>
@@ -19,27 +24,22 @@ export function SaveTraceView({ state, onSave, t }: { state: SaveTraceState; onS
   }
   return (
     <span className="flex items-center gap-2 text-sm">
-      <button type="button" className={UI.btnGhost} disabled={state.status === 'saving'} onClick={onSave} data-save-trace>
+      <button type="button" className={UI.btnGhost} disabled={everything || state.status === 'saving'} onClick={onSave} data-save-trace
+        title={everything ? t('search.trace.everythingHint') : undefined}>
         {state.status === 'saving' ? t('search.trace.saving') : t('search.trace.save')}
       </button>
+      {everything && <span className="text-text-muted" data-trace-everything>{t('search.trace.everythingHint')}</span>}
       {state.status === 'error' && <span className="text-red-400" data-trace-error>{t('search.trace.failed')}: {state.message}</span>}
     </span>
   );
 }
 
-/** "Save as trace": one click posts the query and what it found. Results or query change = a fresh button. */
-export function SaveTraceButton({ query, results }: { query: string; results: unknown[] }) {
+/** "Save as trace": one click posts the query and what it found. saver is for tests; the page uses the API. */
+export function SaveTraceButton({ query, results, saver }: { query: string; results: unknown[]; saver?: Saver }) {
   const t = useT();
   const [state, setState] = useState<SaveTraceState>({ status: 'idle' });
-
-  async function save() {
-    if (state.status === 'saving' || state.status === 'saved') return;
-    setState({ status: 'saving' });
-    try {
-      setState({ status: 'saved', traceId: await saveSearchAsTrace(query, results) });
-    } catch (error) {
-      setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
-    }
-  }
-  return <SaveTraceView state={state} onSave={save} t={t} />;
+  const current = useRef(state);
+  const set = (next: SaveTraceState) => { current.current = next; setState(next); };
+  const save = () => runSave(() => current.current, set, saver ?? (() => saveSearchAsTrace(query, results)));
+  return <SaveTraceView state={state} onSave={save} t={t} everything={getTenant() === ALL_SPACES} />;
 }

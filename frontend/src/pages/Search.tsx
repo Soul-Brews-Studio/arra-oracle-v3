@@ -151,7 +151,8 @@ export function Search() {
             <p className="text-text-secondary text-sm">
               {total.toLocaleString()}{capped ? '+' : ''} results for "{searchParams.get('q')}"
             </p>
-            {results.length > 0 && <SaveTraceButton key={`${searchParams.get('q')}|${searchParams.get('model')}`} query={searchParams.get('q') ?? ''} results={results} />}
+            {/* No key needed: every search sets loading, which unmounts this, so each result set gets a fresh button. */}
+            {results.length > 0 && <SaveTraceButton query={searchParams.get('q') ?? ''} results={results} />}
           </div>
 
           {results.length > 0 ? (

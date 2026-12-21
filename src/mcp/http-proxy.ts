@@ -2,6 +2,7 @@ import type { ToolResponse } from '../tools/types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { mcpTenantHeaders, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest-map.ts';
+import { withProxiedSearchTrace } from './proxy-search-trace.ts';
 
 const EMBEDDED_API_VALUES = new Set(['embedded', 'embed', 'off', 'none', 'false', '0']);
 
@@ -172,7 +173,12 @@ export async function proxyToolCall(baseUrl: string | null, toolName: string, ar
       headers: proxyHeaders(proxyRequest.body !== undefined, tenantId),
       body: proxyRequest.body === undefined ? undefined : JSON.stringify(proxyRequest.body),
     });
-    return toToolResponse(await readHttpPayload(response), !response.ok);
+    const payload = await readHttpPayload(response);
+    if (toolName !== 'oracle_search' || !response.ok) return toToolResponse(payload, !response.ok);
+    return toToolResponse(await withProxiedSearchTrace(cleanArgs, payload, async (path, body) => {
+      const saved = await oracleApiFetch(baseUrl, path, { method: 'POST', headers: proxyHeaders(true, tenantId), body: JSON.stringify(body) });
+      return { ok: saved.ok, status: saved.status, payload: await readHttpPayload(saved) };
+    }));
   } catch (err) {
     if (err instanceof OracleApiUnavailableError) return toToolResponse(err.message, true);
     throw err;

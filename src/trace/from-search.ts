@@ -6,7 +6,7 @@
  * foundLearnings / foundRetrospectives / foundResonance are plain path strings, which would drop the document
  * id, and foundLearnings text that is not a vault path is written to disk as a NEW learning file.
  */
-import { createTenantTrace } from '@/routes/traces/tenant-scope.ts';
+import { createTenantTrace } from './tenant-scope.ts';
 import type { CreateTraceInput, CreateTraceResult, FoundFile } from './types.ts';
 
 export type SearchHit = {
@@ -16,11 +16,22 @@ export type SearchHit = {
   content?: unknown;
   title?: unknown;
   score?: unknown;
+  tenant?: unknown;
 };
 
-export type FoundSearchFile = FoundFile & { id: string; title?: string; snippet?: string };
+/** tenant: the space a hit came from, set only by a search under "Everything" (#3299). */
+export type FoundSearchFile = FoundFile & { id: string; title?: string; snippet?: string; tenant?: string };
 
+/** The most hits one trace keeps; POST /api/traces/from-search refuses a longer list outright. */
 export const MAX_TRACE_HITS = 100;
+
+/** The trace is not written: no query, or no hit with an id. Both callers answer with its message. */
+export class SearchTraceRefused extends Error {}
+
+/** oracle_search trace: true, or the string 'true' (some MCP clients send every argument as text). */
+export function wantsTrace(value: unknown): boolean {
+  return value === true || value === 'true';
+}
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -48,6 +59,7 @@ export function searchHitsToFiles(results: unknown): FoundSearchFile[] {
     const body = text(hit.content);
     const title = text(hit.title) || body.split('\n').find((line) => line.trim())?.replace(/^#+\s*/, '').slice(0, 100) || undefined;
     const type = text(hit.type) || 'other';
+    const tenant = text(hit.tenant);
     files.push({
       id,
       path: text(hit.source_file) || id,
@@ -56,6 +68,7 @@ export function searchHitsToFiles(results: unknown): FoundSearchFile[] {
       confidence: confidence(hit.score),
       ...(title ? { title } : {}),
       ...(body ? { snippet: body.slice(0, 200) } : {}),
+      ...(tenant ? { tenant } : {}),
     });
   }
   return files;
@@ -72,11 +85,17 @@ export function searchResultsToTrace(
     foundFiles: searchHitsToFiles(results),
     ...(extra.project ? { project: extra.project } : {}),
     ...(extra.sessionId ? { sessionId: extra.sessionId } : {}),
-    ...(extra.durationMs ? { durationMs: extra.durationMs } : {}),
+    ...(extra.durationMs !== undefined ? { durationMs: extra.durationMs } : {}),
   };
 }
 
-/** Write the trace in the caller's space (the active tenant), like POST /api/traces. */
+/**
+ * Write the trace in the caller's space (the active tenant), like POST /api/traces. The one guard both callers share:
+ * an empty query, or results with no id, throws SearchTraceRefused and writes nothing.
+ */
 export function saveSearchTrace(query: string, results: unknown, extra: Parameters<typeof searchResultsToTrace>[2] = {}): CreateTraceResult {
-  return createTenantTrace(searchResultsToTrace(query, results, extra));
+  const input = searchResultsToTrace(text(query), results, extra);
+  if (!input.query) throw new SearchTraceRefused('A search trace needs a non-empty query.');
+  if (input.foundFiles!.length === 0) throw new SearchTraceRefused('A search trace needs at least one result with an id.');
+  return createTenantTrace(input);
 }

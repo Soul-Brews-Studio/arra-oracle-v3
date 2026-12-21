@@ -474,6 +474,7 @@
   "search.trace.saved": "Saved as trace",
   "search.trace.open": "Open trace",
   "search.trace.failed": "Could not save",
+  "search.trace.everythingHint": "Under Everything a trace would go to the default space. Pick a space to save it there.",
   "search.model.label": "Embedding model",
   "search.model.multi": "multi (all models)",
   "search.model.notes": "{n} notes",

@@ -80,7 +80,7 @@ export const searchToolDef = {
       },
       trace: {
         type: 'boolean',
-        description: 'true: also save the results as one trace (query + the notes found) and return its traceId, so the search shows on the Traces page. Default false: nothing is written.',
+        description: 'true: also save the results as one trace (query + the notes found) and return its traceId, so the search shows on the Traces page. If it cannot be saved (read-only caller, no results) the answer carries traceError instead. Default false: nothing is written.',
         default: false,
       },
       sessionId: {

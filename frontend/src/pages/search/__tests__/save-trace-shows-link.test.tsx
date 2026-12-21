@@ -1,13 +1,6 @@
-// After a save the button area shows "Saved as trace" and a link to /traces/<id>; while saving the button is disabled.
+// After a save the button area shows "Saved as trace" and a link to /traces/<id>, and no button.
 import { expect, test } from 'bun:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
-import en from '../../../locales/en.json';
-import { SaveTraceView, type SaveTraceState } from '../SaveTraceButton';
-
-const draw = (state: SaveTraceState) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SaveTraceView, { state, onSave: () => {}, t: (k: string) => (en as Record<string, string>)[k] ?? k })));
+import { draw } from './kit';
 
 test('saved: text plus a link to the trace, no button', () => {
   const markup = draw({ status: 'saved', traceId: 'tr-9' });

@@ -55,7 +55,7 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
     project: input.project || null,
     sessionId: input.sessionId || null,
     agentCount: input.agentCount || 1,
-    durationMs: input.durationMs || null,
+    durationMs: input.durationMs ?? null,
     status: 'raw',
     createdAt: now,
     updatedAt: now,

@@ -1,4 +1,4 @@
-import { getTenantTrace } from './tenant-scope.ts';
+import { getTenantTrace } from '@/trace/tenant-scope.ts';
 import { traceIdParam } from './model.ts';
 import { route } from '../route.ts';
 

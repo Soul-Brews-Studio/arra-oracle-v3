@@ -466,6 +466,7 @@
   "search.trace.saved": "บันทึกเป็น trace แล้ว",
   "search.trace.open": "เปิด trace",
   "search.trace.failed": "บันทึกไม่สำเร็จ",
+  "search.trace.everythingHint": "ตอนเลือก Everything trace จะไปอยู่ใน space หลัก เลือก space ก่อนเพื่อบันทึกไว้ที่นั่น",
   "search.model.label": "โมเดล embedding",
   "search.model.multi": "multi (ทุกโมเดล)",
   "search.model.notes": "{n} โน้ต",

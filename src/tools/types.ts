@@ -59,7 +59,7 @@ export interface OracleSearchInput {
   /** relevance (default; tier boost applied) | tier (ladder order, then score) | newest. */
   sort?: 'relevance' | 'tier' | 'newest';
   /** true: also write one trace of the results (src/trace/from-search.ts) and return its traceId. Default false. */
-  trace?: boolean;
+  trace?: boolean | 'true';
   sessionId?: string;
 }
 

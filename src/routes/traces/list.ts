@@ -1,4 +1,4 @@
-import { listTenantTraces } from './tenant-scope.ts';
+import { listTenantTraces } from '@/trace/tenant-scope.ts';
 import { listQuery, parsePagination, parseTraceStatus, trimmedString } from './model.ts';
 import { route } from '../route.ts';
 
