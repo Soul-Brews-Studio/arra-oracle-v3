@@ -1,4 +1,4 @@
-// ← → ← → completes the sidebar shortcut (opens or folds the sidebar); a stray ← in front still counts; ↑ ↑ ↓ ↓ does not.
+// ← → ← → completes the layout shortcut (switches the menu between the sidebar and the top bar); a stray ← in front still counts; ↑ ↑ ↓ ↓ does not.
 import { expect, test } from 'bun:test';
 import { LAYOUT_SEQUENCE, START, stepSequence, type SeqState } from '../sequence';
 
@@ -21,9 +21,12 @@ test('other orders do not', () => {
   expect(run(['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown'])).toBe(0);
 });
 
-test('ModeShortcut folds or opens the sidebar on it (header layout: opens the sidebar)', async () => {
+test('ModeShortcut switches sidebar <-> top bar on it, and never folds to the icon rail (Nat 2026-12-22)', async () => {
   const src = await Bun.file(new URL('../ModeShortcut.tsx', import.meta.url)).text();
-  expect(src).toContain("sidebar({ type: 'toggle-collapsed' })");
-  expect(src).toContain("if (curLayout !== 'sidebar') { setLayout('sidebar');");
-  expect(src).not.toContain("setLayout(next)");
+  expect(src).toContain("const opens = curLayout !== 'sidebar';");
+  expect(src).toContain("if (opens) { setLayout('sidebar');");
+  expect(src).toContain("else setLayout('header');");
+  // the only toggle-collapsed left unfolds a rail on the way back to the sidebar; it never folds an open one
+  expect(src.match(/toggle-collapsed/g)?.length).toBe(1);
+  expect(src).toContain("if (curFolded) sidebar({ type: 'toggle-collapsed' })");
 });

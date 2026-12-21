@@ -11,7 +11,7 @@ type Hud = { keys: readonly string[]; at: number; target: string } | null;
 
 /**
  * Arrow shortcuts anywhere in Studio, with a progress hint, a sound and the burst: ↑ ↑ ↓ ↓ flips Oracle ↔ Advanced,
- * ← → ← → opens or folds the sidebar (Nat 2026-12-21: "ต้อง toggle sidebar"); in the header layout it opens the sidebar. A held key never counts; arrows a focused widget uses itself are left to it (arrowsBusy).
+ * ← → ← → switches the menu between the sidebar and the top bar (Nat 2026-12-21: "ต้อง toggle sidebar"; 2026-12-22: no fold). A held key never counts; arrows a focused widget uses itself are left to it (arrowsBusy).
  */
 export function ModeShortcut() {
   const t = useT();
@@ -41,8 +41,9 @@ export function ModeShortcut() {
       seqMode.current = m.state;
       seqLayout.current = l.state;
       const { mode: curMode, layout: curLayout, folded: curFolded } = now.current;
-      // what ← → ← → will do: open the sidebar (header layout, or a folded rail), else fold it
-      const opens = curLayout !== 'sidebar' || curFolded;
+      // what ← → ← → will do: switch the menu between the sidebar and the top bar (Nat 2026-12-22: "เปิด-ปิด sidebar
+      // หรือเอา sidebar เป็น top bar ... ไม่ได้เป็นยืด"): never a fold to the narrow icon rail.
+      const opens = curLayout !== 'sidebar';
       if (m.matched) {
         const next = curMode === 'advanced' ? 'oracle' : 'advanced';
         setMode(next);
@@ -50,17 +51,17 @@ export function ModeShortcut() {
         showHud(null);
         setBurst(next === 'advanced' ? t('settings.mode.advanced') : t('settings.mode.oracle'));
       } else if (l.matched) {
-        if (curLayout !== 'sidebar') { setLayout('sidebar'); if (curFolded) sidebar({ type: 'toggle-collapsed' }); }
-        else sidebar({ type: 'toggle-collapsed' });
+        if (opens) { setLayout('sidebar'); if (curFolded) sidebar({ type: 'toggle-collapsed' }); }
+        else setLayout('header');
         playConfirm(opens);
         showHud(null);
-        setBurst(opens ? t('shortcut.sidebarOpen') : t('shortcut.sidebarFolded'));
+        setBurst(opens ? t('shortcut.sidebarOpen') : t('shortcut.topBar'));
       } else if (m.state.at >= 2) {
         if (m.state.at === 3) playTick();
         showHud({ keys: MODE_SEQUENCE, at: m.state.at, target: curMode === 'advanced' ? t('settings.mode.oracle') : t('settings.mode.advanced') });
       } else if (l.state.at >= 2) {
         if (l.state.at === 3) playTick();
-        showHud({ keys: LAYOUT_SEQUENCE, at: l.state.at, target: opens ? t('shortcut.sidebarOpen') : t('shortcut.sidebarFolded') });
+        showHud({ keys: LAYOUT_SEQUENCE, at: l.state.at, target: opens ? t('shortcut.sidebarOpen') : t('shortcut.topBar') });
       }
     };
     window.addEventListener('keydown', onKey);

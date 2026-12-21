@@ -170,7 +170,7 @@
   "settings.chrome.hint": "Header keeps the menu across the top. Sidebar moves the same menu to the left edge, folds to an icon rail, and is a drawer on phones. Kept in this browser; an agent can also set it for every browser (oracle_menu_set layout), and the newest choice wins.",
   "settings.mode.title": "Shortcuts",
   "settings.mode.label": "Menu",
-  "settings.mode.hint": "Turn Advanced on or off with the switch at the top right, or ↑ ↑ ↓ ↓ anywhere. ← → ← → opens or folds the sidebar.",
+  "settings.mode.hint": "Turn Advanced on or off with the switch at the top right, or ↑ ↑ ↓ ↓ anywhere. ← → ← → switches the menu between the sidebar and the top bar.",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "Advanced",
   "settings.mode.sound": "Sound when an arrow shortcut (↑ ↑ ↓ ↓, ← → ← →) works",
@@ -550,5 +550,6 @@
   "federation.calls": "Last calls",
   "federation.noCalls": "No calls yet.",
   "shortcut.sidebarOpen": "Sidebar open",
-  "shortcut.sidebarFolded": "Sidebar folded"
+  "shortcut.sidebarFolded": "Sidebar folded",
+  "shortcut.topBar": "Top bar"
 }

@@ -166,7 +166,7 @@
   "settings.chrome.hint": "แถบบนวางเมนูไว้ด้านบน แถบข้างย้ายเมนูเดิมไปไว้ซ้าย ย่อเหลือแต่ไอคอนได้ และเป็นลิ้นชักบนมือถือ จำไว้ในเบราว์เซอร์นี้ agent ก็ตั้งให้ทุกเบราว์เซอร์ได้ (oracle_menu_set layout) ค่าที่ตั้งล่าสุดชนะ",
   "settings.mode.title": "ปุ่มลัด",
   "settings.mode.label": "เมนู",
-  "settings.mode.hint": "เปิดหรือปิดโหมดขั้นสูงด้วยสวิตช์มุมขวาบน หรือกด ↑ ↑ ↓ ↓ ที่หน้าไหนก็ได้ ส่วน ← → ← → เปิดหรือพับ sidebar",
+  "settings.mode.hint": "เปิดหรือปิดโหมดขั้นสูงด้วยสวิตช์มุมขวาบน หรือกด ↑ ↑ ↓ ↓ ที่หน้าไหนก็ได้ ส่วน ← → ← → สลับเมนูระหว่าง sidebar กับเมนูด้านบน",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "ขั้นสูง",
   "settings.mode.sound": "มีเสียงเมื่อกดลัดด้วยลูกศร (↑ ↑ ↓ ↓, ← → ← →) สำเร็จ",
@@ -543,5 +543,6 @@
   "federation.calls": "การเรียกล่าสุด",
   "federation.noCalls": "ยังไม่มีการเรียก",
   "shortcut.sidebarOpen": "เปิด sidebar",
-  "shortcut.sidebarFolded": "พับ sidebar"
+  "shortcut.sidebarFolded": "พับ sidebar",
+  "shortcut.topBar": "เมนูด้านบน"
 }
