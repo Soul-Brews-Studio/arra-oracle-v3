@@ -50,7 +50,7 @@ import tenantsRoutes from './routes/tenants/routes.gen.ts';
 import auditRoutes from './routes/audit/routes.gen.ts';
 import tiersRoutes from './routes/tiers/routes.gen.ts'; import contentTypesRoutes from './routes/content-types/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
-import { cachedFtsCounts } from './db/fts-counts.ts';
+import { cachedFtsCounts } from './db/fts-counts.ts'; import { startTailnetProbe } from './runtime/machine.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
@@ -193,7 +193,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   await seedMenus(app, unifiedPlugins);
   await announceStartup(app, startupConfig);
   warmMap3d();
-  logMiddlewareSwitches();
+  logMiddlewareSwitches(); void startTailnetProbe(); // this machine's tailnet name, read once for /api/health
   logExtensions(extensions());
   const serverFetch = wrapFetchChain((request: Request) => app.fetch(request));
   return { port: Number(PORT), websocket: pingSocket, fetch: (raw, server) => { if (upgradePingSocket(raw, server)) return undefined; const request = stampPeerIp(raw, server?.requestIP?.(raw)?.address); return drainingResponseFor(request) ?? trackRequest(() => serverFetch(request)); } };

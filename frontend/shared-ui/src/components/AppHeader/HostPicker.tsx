@@ -1,8 +1,9 @@
-import { clearStoredHost, hostLabel, isDefault, setManuallyDisconnected, setStoredHost } from '../../host';
+import { activeHost, clearStoredHost, hostLabel, isDefault, setManuallyDisconnected, setStoredHost } from '../../host';
 import { localStore, idbStore } from '../../cache';
 import { askText } from '../AppDialog';
 import { UI } from '../../ui-classes';
 import { t, useT } from '../../i18n';
+import { openByNameUrl, tailnetUrl, useMachine, type Machine } from '../../machine';
 
 /** Ask for a new Oracle host in an in-app dialog (no browser prompt). Returns false on Cancel. Empty = default. */
 export async function askHost(): Promise<boolean> {
@@ -36,8 +37,27 @@ export async function askHost(): Promise<boolean> {
  * otherwise serve stale data from the old backend after a future reconnect).
  */
 export function HostPicker() {
+  return <HostPickerView machine={useMachine()} pageHostname={typeof window === 'undefined' ? '' : window.location.hostname} />;
+}
+
+/** The text on the chip: the machine name first, the address after it, quieter; today's text alone when the server names no machine. */
+export function HostChipLabel({ machine, label }: { machine: Machine | null; label: string }) {
+  if (!machine) return <span className="max-w-[220px] truncate">{label}</span>;
+  return (
+    <span className="max-w-[220px] truncate">
+      <span className="font-semibold">{machine.name}</span>{' '}
+      <span className="font-normal opacity-60">{label}</span>
+    </span>
+  );
+}
+
+/** The same chip with its inputs given: the connected machine (null = server too old to say) and the hostname the page was opened on. */
+export function HostPickerView({ machine, pageHostname }: { machine: Machine | null; pageHostname: string }) {
   const t = useT();
   const onClick = () => { void askHost(); };
+  const byName = openByNameUrl(machine, activeHost, pageHostname);
+  const tailnet = tailnetUrl(machine, activeHost);
+  const title = [t('host.change', { host: hostLabel() }), tailnet && t('host.tailnetUrl', { url: tailnet })].filter(Boolean).join('\n');
 
   const onDisconnect = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,10 +68,10 @@ export function HostPicker() {
   };
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <button
         onClick={onClick}
-        title={t('host.change', { host: hostLabel() })}
+        title={title}
         className={`${UI.btn} gap-1.5 ${
           isDefault ? '' : 'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20'
         }`}
@@ -59,8 +79,13 @@ export function HostPicker() {
         <span
           className={`w-1.5 h-1.5 rounded-full ${isDefault ? 'bg-text-muted' : 'bg-accent animate-pulse'}`}
         />
-        <span className="max-w-[220px] truncate">{hostLabel()}</span>
+        <HostChipLabel machine={machine} label={hostLabel()} />
       </button>
+      {byName && (
+        <a href={byName} title={t('host.openByNameTitle', { url: byName })} className="text-[11px] text-accent hover:underline">
+          {t('host.openByName')}
+        </a>
+      )}
       <button
         onClick={onDisconnect}
         title={t('host.disconnectHint')}
