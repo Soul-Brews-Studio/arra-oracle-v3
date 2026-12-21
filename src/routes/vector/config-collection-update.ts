@@ -2,7 +2,7 @@ import { reloadCachedVectorStores } from '@/vector/factory.ts';
 import { configToModels, type VectorServerConfig } from '@/vector/config.ts';
 import { selectEmbedderService } from '@/vector/embedder-service-choice.ts';
 import { route } from '../route.ts';
-import { activeConfig, atomicWriteVectorConfig, normalizedUpdate, resolveCollection, withPrimary } from './config-api-utils.ts';
+import { activeConfig, atomicWriteVectorConfig, normalizedUpdate, providerWarnings, resolveCollection, withPrimary } from './config-api-utils.ts';
 import { updateSchema, collectionParams } from './config-model.ts';
 
 export default route('PUT /api/vector/config/:collection', (app, path) => app.put(path, async ({ params, body, set }) => {
@@ -35,7 +35,7 @@ export default route('PUT /api/vector/config/:collection', (app, path) => app.pu
   const next = changes.primary ? withPrimary(nextBase, key) : nextBase;
   const path = atomicWriteVectorConfig(next);
   await reloadCachedVectorStores(configToModels(next));
-  return { success: true, reloaded: true, source, path, collection: key, config: next };
+  return { success: true, reloaded: true, source, path, collection: key, config: next, ...providerWarnings(changes.provider) };
 }, {
   params: collectionParams(),
   body: updateSchema,

@@ -1,7 +1,7 @@
 import { t } from 'elysia';
 import { createEmbeddingProviderApi, type ProviderTestRequest } from '@/vector/provider-api.ts';
 import { route } from '../route.ts';
-import { embeddingProviderSchema, type VectorProvidersEndpointOptions } from './providers-model.ts';
+import { embeddingProviderSchema, probedProviderSchema, type VectorProvidersEndpointOptions } from './providers-model.ts';
 
 export default route('POST /api/vector/providers/test', (app, path, options: VectorProvidersEndpointOptions = {}) => {
   const api = createEmbeddingProviderApi(options);
@@ -11,7 +11,7 @@ export default route('POST /api/vector/providers/test', (app, path, options: Vec
     return result;
   }, {
     body: t.Object({
-      provider: embeddingProviderSchema,
+      provider: probedProviderSchema,
       model: t.Optional(t.String()),
       url: t.Optional(t.String()),
       dimensions: t.Optional(t.Number()),

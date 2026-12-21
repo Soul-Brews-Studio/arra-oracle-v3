@@ -1,7 +1,7 @@
 import { reloadCachedVectorStores } from '@/vector/factory.ts';
 import { configToModels, type VectorServerConfig } from '@/vector/config.ts';
 import { route } from '../route.ts';
-import { activeConfig, atomicWriteVectorConfig, normalizedCreate, withPrimary } from './config-api-utils.ts';
+import { activeConfig, atomicWriteVectorConfig, normalizedCreate, providerWarnings, withPrimary } from './config-api-utils.ts';
 import { createSchema, collectionParams } from './config-model.ts';
 
 export default route('POST /api/vector/config/:collection', (app, path) => app.post(path, async ({ params, body, set }) => {
@@ -22,7 +22,7 @@ export default route('POST /api/vector/config/:collection', (app, path) => app.p
   const next = created.primary ? withPrimary(nextBase, params.collection) : nextBase;
   const path = atomicWriteVectorConfig(next);
   await reloadCachedVectorStores(configToModels(next));
-  return { success: true, reloaded: true, source, path, collection: params.collection, config: next };
+  return { success: true, reloaded: true, source, path, collection: params.collection, config: next, ...providerWarnings(created.provider) };
 }, {
   params: collectionParams(),
   body: createSchema,
