@@ -1,5 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db, tenants } from '@/db/index.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 import { TenantBody, normalizeTenantId, now } from './model.ts';
 
@@ -9,6 +11,10 @@ export default route('POST /api/tenants', (app, path) => app.post(path, ({ body,
   if (!id) {
     set.status = 400;
     return { error: 'Invalid tenant id. Use 1-128 letters, numbers, dot, underscore, colon, or dash.' };
+  }
+  if (isPrivateSpace(id) && currentTenantId() !== id) {
+    set.status = 404;
+    return { error: 'Tenant not found' };
   }
   const row = {
     id,
