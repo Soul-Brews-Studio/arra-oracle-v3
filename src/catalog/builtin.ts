@@ -48,15 +48,17 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
-  { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
+  { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage, the audit log and federation', tier: 'core', required: true,
     pages: [{ path: '/settings', react: 'Settings' }, { path: '/connect', react: 'Connect' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
       { path: '/menu', react: 'MenuEditor' }, { path: '/settings/tiers', react: 'TierEditor' },
       { path: '/settings/content-types', react: 'ContentTypes' }, { path: '/settings/content-types/:key', react: 'ContentTypeEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
-      { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }],
+      { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }, { path: '/federation', react: 'FederationPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
       // Connect (2026-12-21): "Connect my AI", one MCP token per person; also a group of its own in Studio's Oracle mode.
       { section: 'settings', label: 'Connect', path: '/connect', order: 15 },
+      // Federation (#3170 step 4): per paired oracle, the tiers shared with it (note counts) and its last /mcp calls.
+      { section: 'settings', label: 'Federation', path: '/federation', order: 17 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
       { section: 'settings', label: 'Menu editor', path: '/menu', order: 30 },
       { section: 'settings', label: 'Memory tiers', path: '/settings/tiers', order: 35 },

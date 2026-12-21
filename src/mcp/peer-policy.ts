@@ -8,14 +8,15 @@ import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
 import { INTERFACES } from '../federation/interfaces.ts';
 
 /**
- * Tiers a peer may read: the enabled tiers marked `shared` (default: the Shared tier only). A note is shared by moving
- * it there. No shared tier = a key no tier has, so a peer's search finds nothing instead of everything.
+ * Tiers `peer` may read: the enabled tiers shared with every peer (`shared: true`) or with this peer by name
+ * (`shared: ["white"]`, issue #3170 step 3). A note is shared by moving it there. No shared tier = a key no tier has,
+ * so a peer's search finds nothing instead of everything.
  */
 export const NOTHING_SHARED = '-nothing-shared-';
-export async function sharedTierKeys(): Promise<string[]> {
+export async function sharedTierKeys(peer: string): Promise<string[]> {
   try {
-    const [{ getSetting }, { loadTiers }] = await Promise.all([import('../db/index.ts'), import('../tiers/store.ts')]);
-    return loadTiers(getSetting).filter((t) => t.enabled && t.shared).map((t) => t.key);
+    const [{ getSetting }, { loadTiers }, { sharedWith }] = await Promise.all([import('../db/index.ts'), import('../tiers/store.ts'), import('../tiers/validate.ts')]);
+    return loadTiers(getSetting).filter((t) => t.enabled && sharedWith(t.shared, peer)).map((t) => t.key);
   } catch { return []; }
 }
 

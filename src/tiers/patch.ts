@@ -1,5 +1,5 @@
 import { validateTiers } from './validate.ts';
-import type { Tier, Views } from './types.ts';
+import type { Tier, TierShare, Views } from './types.ts';
 
 /** One editor action on one tier: edit fields, move it in the ladder, create it (unknown key) or remove it. */
 export interface TierPatch {
@@ -7,7 +7,8 @@ export interface TierPatch {
   label?: string; color?: string; search?: string; fade?: string; from?: string[];
   enabled?: boolean;
   agents_only?: boolean;
-  shared?: boolean;
+  /** true = every paired oracle, a list = only those peers, false or [] = nobody. */
+  shared?: boolean | TierShare;
   /** Position in the ladder (0 = first). The others move over and `order` is renumbered 0..n-1. */
   order?: number;
   remove?: boolean;
@@ -41,7 +42,7 @@ export function applyTierPatch(tiers: readonly Tier[], views: Views, patch: Tier
   let action: 'patched' | 'created' = 'patched';
   if (at < 0) {
     if (typeof patch.label !== 'string') return { ok: false, errors: [`creating tier "${patch.key}" needs a label`] };
-    tier = { key: patch.key, label: patch.label, color: patch.color ?? '#888888', order: 0, enabled: patch.enabled ?? true, agents_only: patch.agents_only ?? false, ...(patch.shared ? { shared: true } : {}), search: (patch.search ?? 'normal') as Tier['search'], fade: (patch.fade ?? 'normal') as Tier['fade'], from: patch.from ?? [] };
+    tier = { key: patch.key, label: patch.label, color: patch.color ?? '#888888', order: 0, enabled: patch.enabled ?? true, agents_only: patch.agents_only ?? false, ...(patch.shared ? { shared: patch.shared } : {}), search: (patch.search ?? 'normal') as Tier['search'], fade: (patch.fade ?? 'normal') as Tier['fade'], from: patch.from ?? [] };
     // a new tier goes above the locked ones unless told where
     const bottom = list.findIndex((t) => t.locked);
     list.splice(patch.order === undefined ? (bottom < 0 ? list.length : bottom) : clamp(patch.order, list.length), 0, tier);

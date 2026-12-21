@@ -76,6 +76,9 @@ export function relabel(rows: Row[], id: string, label: string): Row[] {
 
 export const fromText = (from: string[]): string => from.join(', ');
 export const parseFrom = (text: string): string[] => text.split(',').map((part) => part.trim()).filter(Boolean);
+/** "white, Neo" -> ["white", "neo"]: the peers a tier is shared with (#3170 step 3). None = not shared. */
+export const parsePeers = (text: string): string[] => [...new Set(text.split(/[,\s]+/).map((part) => part.trim().toLowerCase()).filter(Boolean))];
+export const peersText = (shared: Tier['shared']): string => (Array.isArray(shared) ? shared.join(', ') : '');
 
 /** The first problem a save would hit (the server checks again): empty label, bad or duplicate key. */
 export function problemOf(rows: Row[], locked: Tier[]): { id: string; why: 'label' | 'key' | 'dup' } | null {
