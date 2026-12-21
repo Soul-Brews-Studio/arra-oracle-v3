@@ -1,6 +1,6 @@
 // #3383: host.vector addDocuments from a private space is refused outright (a rowless `memory:x` id cannot be judged by its row).
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { openSdkTestDb } from '../../../plugins/sdk/_db.ts';
+import { openSdkTestDb } from '@tests/plugins/sdk/_db.ts';
 import { createHostVector, setHostVectorBackend } from '@/plugins/sdk/vector.ts';
 import { runWithTenant } from '@/middleware/tenant.ts';
 
