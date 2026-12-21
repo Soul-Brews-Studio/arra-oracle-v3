@@ -1,0 +1,46 @@
+/**
+ * `vectors <purge-private> ...` (#3383). `--data-dir <dir>` (or ORACLE_DATA_DIR) picks the data dir; the paths the vector
+ * stores use are fixed when config loads, so a --data-dir that differs from the environment re-runs this command in a
+ * child process with ORACLE_DATA_DIR set. A dry run opens the database read-only and prints counts only.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const USAGE = 'usage: vectors purge-private [--model <key>] [--apply] [--data-dir <dir>]  (dry run unless --apply; set ORACLE_PRIVATE_SPACES)';
+
+function valueOf(args: string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  return i === -1 ? undefined : args[i + 1];
+}
+
+export async function vectorsCommand(args: string[]): Promise<number> {
+  if (args[0] !== 'purge-private') { console.error(USAGE); return 1; }
+  const rest = args.slice(1);
+  const dir = valueOf(rest, '--data-dir');
+  if (rest.includes('--data-dir') && !dir) { console.error(USAGE); return 1; }
+  const wanted = dir ? path.resolve(dir) : process.env.ORACLE_DATA_DIR?.trim();
+  if (wanted && (!fs.existsSync(wanted) || !fs.statSync(wanted).isDirectory())) { console.error(`data dir not found: ${wanted}`); return 1; }
+
+  if (dir && path.resolve(dir) !== process.env.ORACLE_DATA_DIR?.trim()) {
+    const childArgs = ['run', process.argv[1], 'vectors', ...args.filter((a, i) => a !== '--data-dir' && args[i - 1] !== '--data-dir')];
+    const env: Record<string, string | undefined> = { ...process.env, ORACLE_DATA_DIR: path.resolve(dir) };
+    delete env.ORACLE_DB_PATH; delete env.DATABASE_URL;
+    const child = Bun.spawn([process.execPath, ...childArgs], { env, stdio: ['inherit', 'inherit', 'inherit'] });
+    return await child.exited;
+  }
+
+  const apply = rest.includes('--apply');
+  const { Database } = await import('bun:sqlite');
+  const { DB_PATH } = await import('../../config.ts');
+  const { getEmbeddingModels, createVectorStoreForModel } = await import('../../vector/factory.ts');
+  const { runPurgePrivate } = await import('./vectors-purge-private.ts');
+  if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
+  const sqlite = new Database(DB_PATH, apply ? { readwrite: true } : { readonly: true });
+  try {
+    const report = await runPurgePrivate({
+      sqlite, models: getEmbeddingModels(), createStore: createVectorStoreForModel, apply, model: valueOf(rest, '--model'),
+      log: (line) => console.log(line),
+    });
+    return report.refused ? 1 : 0;
+  } finally { sqlite.close(); }
+}
