@@ -13,7 +13,7 @@ function safeEqual(a: string, b: string) {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-function isOpenApiPath(pathname: string) {
+export function isOpenApiPath(pathname: string) {
   return OPEN_API_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
 

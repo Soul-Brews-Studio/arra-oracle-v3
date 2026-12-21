@@ -80,14 +80,15 @@ const CHUNK = 500;
 
 /**
  * `host.documents.bumpUsage(ids)` (#3153): `bumpDocumentUsage` (src/server/logging.ts), the count a search that returned a
- * document adds. Only documents that exist and belong to the active tenant (none = any) are bumped; returns how many.
+ * document adds. Only documents that exist and belong to the request's tenant (no tenant = the default tenant, #3316;
+ * every tenant only inside an all-spaces read) are bumped; returns how many.
  */
 async function bumpUsage(ids: string[]): Promise<number> {
   if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) throw new Error('host.documents.bumpUsage needs an array of document ids');
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return 0;
-  const [{ sqlite }, { bumpDocumentUsage }, { currentTenantId }] = await Promise.all([import('@/db/index.ts'), import('@/server/logging.ts'), import('@/middleware/tenant.ts')]);
-  const tenant = currentTenantId();
+  const [{ sqlite }, { bumpDocumentUsage }, { readTenantId }] = await Promise.all([import('@/db/index.ts'), import('@/server/logging.ts'), import('@/middleware/tenant.ts')]);
+  const tenant = readTenantId();
   let bumped = 0;
   for (let i = 0; i < unique.length; i += CHUNK) {
     const part = unique.slice(i, i + CHUNK);
