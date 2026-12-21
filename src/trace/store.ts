@@ -13,8 +13,7 @@ function normalizedQuery(input: CreateTraceInput): string {
 }
 
 /** A past start time for imported history (relic5 sessions); anything else is the moment of the write. */
-function createdAtFor(input: CreateTraceInput, now: number): number {
-  const at = input.createdAt;
+export function traceCreatedAt(at: unknown, now: number): number {
   return typeof at === 'number' && Number.isSafeInteger(at) && at > 0 && at <= now ? at : now;
 }
 
@@ -67,7 +66,7 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
     agentCount: input.agentCount || 1,
     durationMs: input.durationMs ?? null,
     status: 'raw',
-    createdAt: createdAtFor(input, now),
+    createdAt: traceCreatedAt(input.createdAt, now),
     updatedAt: now,
   }).run();
 
