@@ -29,3 +29,11 @@ export function isTypingTarget(el: EventTarget | null): boolean {
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || node.isContentEditable === true) return true;
   return typeof node.closest === 'function' && node.closest('[role=listbox],[role=radiogroup],[role=menu],[role=tablist],[role=slider]') !== null;
 }
+
+/**
+ * Whether this key belongs to a sequence that is under way, so the page must not also scroll (Nat 2026-12-21: after ↑ ↑ the
+ * ↓ ↓ should not move the screen). Only the ↓ keys after ↑ ↑ are held back; the ↑ keys still scroll as usual.
+ */
+export function holdsScroll(before: SeqState, after: { state: SeqState; matched: boolean }): boolean {
+  return before.at >= 2 && (after.matched || after.state.at > before.at);
+}

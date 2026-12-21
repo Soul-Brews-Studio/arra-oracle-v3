@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStudioMode, useT } from '@ui-oracle/shared-ui';
-import { START, isTypingTarget, stepSequence } from './sequence';
+import { START, holdsScroll, isTypingTarget, stepSequence } from './sequence';
 import { ModeBurst } from './ModeBurst';
 import './mode-burst.css';
 
@@ -14,9 +14,12 @@ export function ModeShortcut() {
   modeRef.current = mode;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(e.target)) { seq.current = START; return; }
-      const step = stepSequence(seq.current, e.key, performance.now());
+      // a held key (auto-repeat) never counts: only separate presses
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(e.target)) { seq.current = START; return; }
+      const before = seq.current;
+      const step = stepSequence(before, e.key, performance.now());
       seq.current = step.state;
+      if (holdsScroll(before, step)) e.preventDefault();
       if (!step.matched) return;
       const next = modeRef.current === 'advanced' ? 'oracle' : 'advanced';
       setMode(next);
