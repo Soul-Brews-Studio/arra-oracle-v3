@@ -19,13 +19,13 @@ test('the sidebar links to the six pages of Oracle mode, in order, and to no oth
   expect(sidebar()).toEqual(ORACLE_PATHS);
 });
 
-test('the sidebar entries are Search, Feed, Memory, Connect and Settings; no other', () => {
+test('the sidebar entries are Feed, Search, Memory, Connect and Settings; no other', () => {
   const markup = render(createElement(AppSidebar, null, 'page'));
-  expect([...markup.matchAll(/data-sb-node="([a-z-]+)"/g)].map((m) => m[1])).toEqual(['search', 'feed', 'memory', 'connect', 'settings']);
+  expect([...markup.matchAll(/data-sb-node="([a-z-]+)"/g)].map((m) => m[1])).toEqual(['feed', 'search', 'memory', 'connect', 'settings']);
 });
 
 test('the header draws the same pages: the section pills, then the tabs of Memory', () => {
-  expect(header('/traces')).toEqual(['/search', '/feed', '/map?view=brain', '/connect', '/settings', '/map?view=brain', '/traces']);
+  expect(header('/traces')).toEqual(['/feed', '/search', '/map?view=brain', '/connect', '/settings', '/map?view=brain', '/traces']);
   const all = new Set(ORACLE_PATHS.flatMap((p) => header(p)));
   expect([...all].sort()).toEqual([...ORACLE_PATHS].sort());
 });

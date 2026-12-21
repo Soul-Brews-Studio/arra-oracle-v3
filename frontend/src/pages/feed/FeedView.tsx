@@ -1,4 +1,5 @@
 import { EmptyState, PageHeader, PageShell, PillRow, pillClass, UI, useLocale, useT } from '@ui-oracle/shared-ui';
+import { FeedSearch } from './FeedSearch';
 import { FEED_TYPES, type FeedFilter, type FeedTab } from '../../api/feed';
 import type { TFunction } from '@ui-oracle/shared-ui';
 import type { Document } from '../../api/oracle';
@@ -30,6 +31,7 @@ export function FeedView({ type, items, total, status, loadingMore, tabs = FEED_
   return (
     <PageShell width="reading">
       <PageHeader title={t('feed.title')} subtitle={t('feed.subtitle')} />
+      <FeedSearch />
       <PillRow label={t('feed.filter')} className="mb-6">
         {tabs.map((f) => (
           <button key={f.key} type="button" role="tab" aria-selected={type === f.type} data-feed-filter={f.type} className={pillClass(type === f.type)} onClick={() => onPick(f.type)}>
