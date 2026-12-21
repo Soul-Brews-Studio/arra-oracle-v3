@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AppHeader, AppLink as Link, ThemeToggle, UI, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import { useAuth } from '../contexts/AuthContext';
+import { ModePill } from './ModePill';
 import { liveSocket, ping } from '../api/oracle';
 import menuConfig from '../../menu.json';
 
 /** Studio-specific extras: session duration, search/learning counters, settings link, the light/dark toggle (header only: the
  * sidebar puts it top right instead, `theme={false}`), logout. Oracle mode keeps logout only: the counters and the settings
- * link are Advanced. The Oracle / Advanced switch lives on the Settings page (StudioModeCard, Nat 2026-12-21). */
-export function StudioExtras({ theme = true }: { theme?: boolean } = {}) {
+ * link are Advanced. The small Oracle | Advanced switch (ModePill) sits at the top again (Nat 2026-12-21); the sidebar
+ * layout puts it in the top-right corner instead (`modePill={false}` in its footer). */
+export function StudioExtras({ theme = true, modePill = true }: { theme?: boolean; modePill?: boolean } = {}) {
   const t = useT();
   const [mode] = useStudioMode();
   const advanced = mode === 'advanced';
@@ -53,6 +55,8 @@ export function StudioExtras({ theme = true }: { theme?: boolean } = {}) {
         </svg>
       </Link>
       </>}
+      {/* after the Advanced-only items, so they grow to its left and it never moves (only the theme button follows) */}
+      {modePill && <ModePill />}
       {theme && <ThemeToggle />}
       {authEnabled && isAuthenticated && (
         <button

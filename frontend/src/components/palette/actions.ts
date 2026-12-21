@@ -1,4 +1,4 @@
-// ⌘K actions beside the pages: flip Oracle ↔ Advanced and sidebar ↔ header (the same as ↑ ↑ ↓ ↓ and ← → ← →). A row whose
+// ⌘K actions beside the pages: flip Oracle ↔ Advanced (the same as ↑ ↑ ↓ ↓) and the menu between sidebar and header. A row whose
 // path starts with "#" is an action, not a page; runAction says what it does.
 import type { PageMatch } from './menuMatch';
 
@@ -8,7 +8,7 @@ export function paletteActions(query: string, mode: 'oracle' | 'advanced', layou
   const section = t('palette.actions');
   const rows: PageMatch[] = [
     { section, label: `${mode === 'advanced' ? t('palette.toOracle') : t('palette.toAdvanced')}  (↑ ↑ ↓ ↓)`, path: '#mode' },
-    { section, label: `${layout === 'sidebar' ? t('palette.toHeader') : t('palette.toSidebar')}  (← → ← →)`, path: '#layout' },
+    { section, label: layout === 'sidebar' ? t('palette.toHeader') : t('palette.toSidebar'), path: '#layout' },
   ];
   const q = query.trim().toLowerCase();
   return q ? rows.filter((r) => r.label.toLowerCase().includes(q) || r.section.toLowerCase().includes(q)) : rows;

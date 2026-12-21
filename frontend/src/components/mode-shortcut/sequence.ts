@@ -2,7 +2,7 @@
  * Arrow-key shortcuts in Studio (Nat 2026-12-21). Pure state machines so they can be tested without a DOM: feed keys, they say
  * when a sequence is complete.
  * - ↑ ↑ ↓ ↓ flips Oracle (simple) ↔ Advanced ("กดบนบนแล้วก็กดล่างล่าง ... มี Animation ระเบิด แล้วก็เปลี่ยนเมนู").
- * - ← → ← → flips the menu between the sidebar and the header ("ซ้าย-ขวา ซ้าย-ขวา ก็คือเปิด sidebar ... ปิด sidebar").
+ * - ← → ← → opens or folds the sidebar ("ซ้าย-ขวา ซ้าย-ขวา ก็คือเปิด sidebar ด้านข้างกับปิด sidebar ด้านข้าง", "ต้อง toggle sidebar").
  */
 export const MODE_SEQUENCE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown'] as const;
 export const LAYOUT_SEQUENCE = ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight'] as const;

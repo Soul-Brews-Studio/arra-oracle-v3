@@ -170,7 +170,7 @@
   "settings.chrome.hint": "Header keeps the menu across the top. Sidebar moves the same menu to the left edge, folds to an icon rail, and is a drawer on phones. Kept in this browser; an agent can also set it for every browser (oracle_menu_set layout), and the newest choice wins.",
   "settings.mode.title": "Studio mode",
   "settings.mode.label": "Menu",
-  "settings.mode.hint": "Oracle mode shows a short menu: Search, Feed, Memory, Connect and Settings. Advanced shows every page. Shortcut: ↑ ↑ ↓ ↓ anywhere (← → ← → switches sidebar and header).",
+  "settings.mode.hint": "Oracle mode shows a short menu: Search, Feed, Memory, Connect and Settings. Advanced shows every page. Shortcut: ↑ ↑ ↓ ↓ anywhere (← → ← → opens or folds the sidebar).",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "Advanced",
   "settings.mode.sound": "Sound when an arrow shortcut (↑ ↑ ↓ ↓, ← → ← →) works",
@@ -484,6 +484,7 @@
   "feed.empty": "Nothing here yet.",
   "feed.more": "Load more",
   "mode.advanced": "Advanced",
+  "mode.pillHint": "Oracle shows a short menu, Advanced every page. Shortcut: ↑ ↑ ↓ ↓",
   "mode.advancedPage": "Advanced page —",
   "mode.switchAdvanced": "switch to Advanced",
   "menu.section.feed": "Feed",
@@ -544,5 +545,7 @@
   "federation.toAll": "every peer",
   "federation.toPeer": "this peer",
   "federation.calls": "Last calls",
-  "federation.noCalls": "No calls yet."
+  "federation.noCalls": "No calls yet.",
+  "shortcut.sidebarOpen": "Sidebar open",
+  "shortcut.sidebarFolded": "Sidebar folded"
 }
