@@ -90,50 +90,56 @@ export function resolveDistDir(env: Record<string, string | undefined> = process
 
 export type SpaOptions = { distDir?: string; env?: Record<string, string | undefined> };
 
+/** A regular, non-empty file of the build (`/plugins/` files may be empty, as before), or null. */
+function buildFile(distDir: string, pathname: string, allowEmpty: boolean): string | null {
+  const asset = safeAssetPath(distDir, pathname);
+  // A folder in the build (old Studio ships dist/plugins/) is a route, not a file:
+  // Bun.file on a directory throws EISDIR, so only regular files are served here.
+  if (!asset || asset === join(distDir, 'index.html') || !existsSync(asset) || !statSync(asset).isFile()) return null;
+  return allowEmpty || Bun.file(asset).size > 0 ? asset : null;
+}
+
+/**
+ * What this middleware answers for a request: a file of the build, the app shell, or null (the routes answer).
+ * One function for the middleware and for src/middleware/default-tenant.ts, so "the SPA serves it" means the same in both.
+ */
+export function spaTarget(request: Request, distDir: string = resolveDistDir()): { file: string } | 'shell' | null {
+  // A build may legitimately be absent (dev, CI, API-only deploys). Checked per
+  // request rather than at construction so `bun run build` needs no restart.
+  if (!existsSync(join(distDir, 'index.html'))) return null;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const pathname = new URL(request.url).pathname;
+  // /plugins/ stays reserved for routes, but a real file the build ships there is the build's: Studio's
+  // canvas loads /plugins/cube.mjs etc. from dist, and the reservation turned every one into a JSON 404
+  // ("Could not load cube", 2026-11-30). Only regular files in dist pass; anything else falls through.
+  if (pathname.startsWith('/plugins/')) {
+    const file = buildFile(distDir, pathname, true);
+    if (file) return { file };
+  }
+  // /plugins/:name is a Studio page too (one plugin's details, 2026-12-07): a browser asking for HTML on a path
+  // with no file extension gets the app shell; files and JSON clients keep the reservation.
+  const pluginPage = /^\/plugins\/[^/.]+\/?$/.test(pathname) && wantsHtml(request);
+  if (isReservedPath(pathname) && !pluginPage) return null;
+  // Real build artefacts (/assets/*, favicon, …) are served regardless of Accept.
+  const file = pathname === '/' ? null : buildFile(distDir, pathname, false);
+  if (file) return { file };
+  // Everything else: browsers get the app shell so deep links work; JSON clients fall through to the routes they asked for.
+  // /hub (#3110) is a Studio route like any other: one app shell, one dist.
+  return wantsHtml(request) ? 'shell' : null;
+}
+
 export function createSpaMiddleware(options: SpaOptions = {}) {
   const distDir = options.distDir ?? resolveDistDir(options.env);
   const indexPath = join(distDir, 'index.html');
 
   return new Elysia({ name: 'spa' }).onRequest(function spaOnRequest({ request }) {
-    // A build may legitimately be absent (dev, CI, API-only deploys). Checked per
-    // request rather than at construction so `bun run build` needs no restart.
-    if (!existsSync(indexPath)) return;
-    if (request.method !== 'GET' && request.method !== 'HEAD') return;
-
-    const pathname = new URL(request.url).pathname;
-    // /plugins/ stays reserved for routes, but a real file the build ships there is the build's: Studio's
-    // canvas loads /plugins/cube.mjs etc. from dist, and the reservation turned every one into a JSON 404
-    // ("Could not load cube", 2026-11-30). Only regular files in dist pass; anything else falls through.
-    if (pathname.startsWith('/plugins/')) {
-      const asset = safeAssetPath(distDir, pathname);
-      if (asset && existsSync(asset) && statSync(asset).isFile()) {
-        return new Response(Bun.file(asset), { headers: { 'content-type': contentTypeFor(pathname) } });
-      }
+    const target = spaTarget(request, distDir);
+    if (!target) return;
+    if (target === 'shell') {
+      return new Response(Bun.file(indexPath), {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
+      });
     }
-    // /plugins/:name is a Studio page too (one plugin's details, 2026-12-07): a browser asking for HTML on a path
-    // with no file extension gets the app shell; files and JSON clients keep the reservation.
-    const pluginPage = /^\/plugins\/[^/.]+\/?$/.test(pathname) && wantsHtml(request);
-    if (isReservedPath(pathname) && !pluginPage) return;
-
-    // Real build artefacts (/assets/*, favicon, …) are served regardless of Accept.
-    if (pathname !== '/') {
-      const asset = safeAssetPath(distDir, pathname);
-      // A folder in the build (old Studio ships dist/plugins/) is a route, not a file:
-      // Bun.file on a directory throws EISDIR, so only regular files are served here.
-      if (asset && asset !== indexPath && existsSync(asset) && statSync(asset).isFile()) {
-        const file = Bun.file(asset);
-        if (file.size > 0) {
-          return new Response(file, { headers: { 'content-type': contentTypeFor(pathname) } });
-        }
-      }
-    }
-
-    // Everything else: browsers get the app shell so deep links work; JSON
-    // clients fall through to the routes they asked for.
-    if (!wantsHtml(request)) return;
-    // /hub (#3110) is a Studio route like any other: one app shell, one dist.
-    return new Response(Bun.file(indexPath), {
-      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
-    });
+    return new Response(Bun.file(target.file), { headers: { 'content-type': contentTypeFor(new URL(request.url).pathname) } });
   });
 }

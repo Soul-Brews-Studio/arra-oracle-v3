@@ -22,10 +22,10 @@ import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
 import { ensureHttpDaemon } from './autostart-http.ts';
 import { pluginMcpToolsFrom } from './plugin-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
-import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
+import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
-import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees, memberTenant } from './member-policy.ts'; import { withCaller } from './caller.ts';
+import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees } from './member-policy.ts'; import { withCaller } from './caller.ts';
 import { movedToolAnswer } from './moved-tool.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
@@ -208,8 +208,8 @@ export class OracleMCPServer {
         return errorResponse(`Error: Tool "${toolName}" is disabled in read-only mode. This Oracle instance is configured for read-only access.`);
       }
       try {
-        // A member's pinned space, else tenant arg, then /mcp's X-Oracle-Tenant header (was ignored: tenants got default rows), then env.
-        const tenantId = memberTenant(extra) ?? tenantIdFromMcpArgs(rawArgs, headerTenant(extra?.requestInfo?.headers)); // a member token is pinned to its space
+        // A member's (or peer's) pinned space, else the tenant arg (token-checked like the header, #3316), the header, then env.
+        const tenantId = mcpCallTenant(extra, rawArgs);
         const peer = peerOf(extra), shared = peer ? await sharedTierKeys(peer) : [];
         const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));

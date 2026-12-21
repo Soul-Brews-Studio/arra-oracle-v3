@@ -1,4 +1,4 @@
-import { unlinkTenantTraces } from './tenant-scope.ts';
+import { unlinkTenantTraces } from '@/trace/tenant-scope.ts';
 import { traceIdParam, unlinkQuery } from './model.ts';
 import { route } from '../route.ts';
 

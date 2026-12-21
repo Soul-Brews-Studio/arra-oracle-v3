@@ -15,6 +15,7 @@ import { git, gitOrThrow, hasUpstream, headSha } from './git.ts';
 import { readConfig, type VaultRef } from './state.ts';
 import { indexVaultFiles, readVaultFiles, type IndexReport } from './vault-index.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { readTenantId } from '../middleware/tenant.ts';
 
 export interface ShareInput { id?: string; file?: string; text?: string; title?: string; vault?: string; concepts?: string[] }
 export interface ShareResult { vault: string; path: string; rel: string; sha: string | null; pushed: boolean; created: boolean }
@@ -48,7 +49,10 @@ export function noteFrom(sqlite: Database, input: ShareInput): { title: string; 
     return { title: input.title?.trim() || path.basename(abs, '.md'), body, concepts: input.concepts ?? [], originId: null };
   }
   if (input.id) {
-    const doc = sqlite.query('SELECT id, concepts, origin FROM oracle_documents WHERE id = ?').get(input.id) as { id: string; concepts: string; origin: string | null } | null;
+    // Only a note of the caller's own space (#3316): no header = the default tenant, never "any tenant".
+    const tenant = readTenantId();
+    const doc = sqlite.query(`SELECT id, concepts, origin FROM oracle_documents WHERE id = ?${tenant ? ' AND tenant_id = ?' : ''}`)
+      .get(input.id, ...(tenant ? [tenant] : [])) as { id: string; concepts: string; origin: string | null } | null;
     if (!doc) throw new Error(`no document with id ${input.id}`);
     if (doc.origin?.startsWith('hub:')) throw new Error(`${input.id} already comes from ${doc.origin}`);
     const fts = sqlite.query(FTS_CONTENT_BY_ID).get(input.id) as { content: string } | null;
