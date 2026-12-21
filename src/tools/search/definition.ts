@@ -78,6 +78,15 @@ export const searchToolDef = {
         description: 'relevance (default, tier boost applied) | tier (ladder order, then score within a tier) | newest',
         default: 'relevance',
       },
+      trace: {
+        type: 'boolean',
+        description: 'true: also save the results as one trace (query + the notes found) and return its traceId, so the search shows on the Traces page. Default false: nothing is written.',
+        default: false,
+      },
+      sessionId: {
+        type: 'string',
+        description: 'Session id stored on the trace when trace is true',
+      },
     },
     required: ['query'],
   },

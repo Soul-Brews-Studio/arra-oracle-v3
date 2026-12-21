@@ -24,6 +24,7 @@ import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { saveSearchTrace } from '@/trace/from-search.ts';
 import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
 
 let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
@@ -198,10 +199,19 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     console.error('[MCP:SEARCH] Failed to log search to database:', error);
   }
 
+  let traceId: string | undefined;
+  if (input.trace === true) {
+    try {
+      traceId = saveSearchTrace(query, results, { project: resolvedProject ?? undefined, sessionId: input.sessionId, durationMs: searchTime }).traceId;
+    } catch (error) {
+      console.error('[MCP:SEARCH] Failed to save trace:', error);
+    }
+  }
+
   return {
     content: [{
       type: 'text',
-      text: JSON.stringify({ results, total: results.length, query, ...asOfResponse(asOf.value), metadata }, null, 2),
+      text: JSON.stringify({ results, total: results.length, query, ...(traceId ? { traceId } : {}), ...asOfResponse(asOf.value), metadata }, null, 2),
     }],
   };
 }
