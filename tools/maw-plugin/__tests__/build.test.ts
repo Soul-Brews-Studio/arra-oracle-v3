@@ -38,7 +38,7 @@ test('maw plugin build emits dist manifest, tgz, sha, and plugins.lock', async (
 
 // The external `maw` on PATH must offer `plugin build`; many installs (e.g. "maw dev") only have ls|install|update|info|check.
 const mawHasPluginBuild = (() => {
-  const probe = spawnSync('maw', ['plugin'], { encoding: 'utf8' });
+  const probe = spawnSync('maw', ['plugin'], { encoding: 'utf8', timeout: 5000 });
   if (probe.error) return false; // ENOENT: no maw installed
   return /\bbuild\b/.test(`${probe.stdout}${probe.stderr}`);
 })();
