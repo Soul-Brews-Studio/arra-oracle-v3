@@ -63,3 +63,5 @@ proxy in front, set `ARRA_TRUST_TAILSCALE_IDENTITY=0` (invites and the master to
 
 Limit: any process on the server's own machine can send those headers, as it can talk to the server at all. Tenant names are not secret: unless
 `ORACLE_TENANT_TOKENS` is set, an identified person can mint a token for any space name.
+
+A space listed in `ORACLE_PRIVATE_SPACES` takes no invite and no token here, for an admin too (`docs/private-spaces.md`).

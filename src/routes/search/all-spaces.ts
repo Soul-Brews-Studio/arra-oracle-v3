@@ -12,6 +12,7 @@
  * request is answered by FTS over every space and says so (`mode: 'fts'`, `requestedMode`, a warning).
  */
 import { sqlite } from '@/db/index.ts';
+import { notPrivateSql } from '@/middleware/private-spaces.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { countFtsMatches } from '@/search/fts-count.ts';
 import { FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
@@ -46,6 +47,8 @@ export function handleAllSpacesList(type = 'all', limit = 10, offset = 0, groupB
   const where: string[] = ['1=1'];
   const params: Array<string | number> = [];
   if (type !== 'all') { where.push('d.type = ?'); params.push(type); }
+  const hidden = notPrivateSql('d'); // a private space is outside every all-spaces read (#3374)
+  if (hidden.clause) { where.push(hidden.clause.replace(/^AND /, '')); params.push(...hidden.params); }
   const out = excludeClause(exclude);
   if (out.sql) { where.push(out.sql); params.push(...out.params); }
   if (space) { const inSpace = spaceClause(space); where.push(inSpace.sql); params.push(...inSpace.params); }
@@ -99,11 +102,12 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
   if (!safeQuery) return { results: [], total: 0, limit, offset, ...base };
 
   const scoped = filterSql(filters ?? legacyFilters(type), 'd');
+  const hidden = notPrivateSql('d'); // a private space is outside every all-spaces read (#3374)
   const time = temporal(asOfMs);
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
-  const params = [safeQuery, ...scoped.params, ...time.params];
+  const params = [safeQuery, ...scoped.params, ...hidden.params, ...time.params];
   const count = (() => {
-    try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${temporalClause}`, params.slice(1), undefined, time.join); }
+    try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${hidden.clause} ${temporalClause}`, params.slice(1), undefined, time.join); }
     catch { return { total: 0, capped: false }; }
   })();
   const rows = safeAll(`
@@ -111,7 +115,7 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${time.join}
-    WHERE oracle_fts MATCH ? ${scoped.sql} ${temporalClause}
+    WHERE oracle_fts MATCH ? ${scoped.sql} ${hidden.clause} ${temporalClause}
     ORDER BY rank, d.tenant_id, f.id
     LIMIT ? OFFSET ?
   `, [...params, limit, offset]);

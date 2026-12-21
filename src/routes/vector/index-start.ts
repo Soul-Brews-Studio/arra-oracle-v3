@@ -2,6 +2,7 @@
 import { t } from 'elysia';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { indexer, runIndexJob, type StartBody } from './indexer-job.ts';
@@ -39,7 +40,9 @@ export default route('POST /api/vector/index/start', (app, path) => app.post(pat
     startedAt: Date.now(),
   };
 
-  void runIndexJob(jobId, input, modelKeys, batchSize);
+  // No header = the shared base store; a named space indexes into its own tenants/<id>/ store.
+  const shared = currentTenantId() === undefined;
+  void runIndexJob(jobId, input, modelKeys, batchSize, shared);
 
   return {
     jobId,

@@ -81,11 +81,11 @@ export function planVectorIndex(
   docs: VectorDocument[],
   previous: Map<string, VectorManifestRow>,
   modelKey: string,
-  opts: { force?: boolean; now?: number; pruneStale?: boolean } = {},
+  opts: { force?: boolean; now?: number; pruneStale?: boolean; keepIds?: ReadonlySet<string> } = {},
 ): VectorIndexPlan {
   const now = opts.now ?? Date.now();
   const currentIds = new Set(docs.map((doc) => doc.id));
-  const staleIds = opts.pruneStale === false ? [] : [...previous.keys()].filter((chunkId) => !currentIds.has(chunkId));
+  const staleIds = opts.pruneStale === false ? [] : [...previous.keys()].filter((chunkId) => !currentIds.has(chunkId) && !opts.keepIds?.has(chunkId));
   const changedDocs: VectorDocument[] = [];
   const entries: VectorManifestEntry[] = [];
 

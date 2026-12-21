@@ -1,7 +1,7 @@
 import { t } from 'elysia';
 import { runOracleReindex, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
 import { indexRetrospectives, indexRetroFile } from '@/indexer/retro-index.ts';
-import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 type ReindexResult =
@@ -33,8 +33,7 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
     const append = requested.append === true;
     const repoRoot = deps.resolveRepoRoot(requested.repoRoot);
     const jobId = `reindex-${Date.now()}`;
-    const tenantId = currentTenantId();
-    const jobKey = tenantId ?? '*';
+    const jobKey = activeTenantId();
     const activeJob = activeJobs.get(jobKey) ?? null;
 
     if (activeJob) {
@@ -52,7 +51,7 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
     };
 
     activeJobs.set(jobKey, { id: jobId, startedAt: new Date().toISOString() });
-    const task = runWithTenant(tenantId, run)
+    const task = runWithTenant(currentTenantId(), run)
       .then((result) => ({ jobId, status: 'complete' as const, ...result }))
       .catch((err) => {
         const message = err instanceof Error ? err.message : String(err);

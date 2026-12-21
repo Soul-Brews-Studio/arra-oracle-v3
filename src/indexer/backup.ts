@@ -6,7 +6,7 @@
 import fs from 'fs';
 import { Database } from 'bun:sqlite';
 import type { IndexerConfig } from '../types.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { recordBackup, resolveBackupKeep, rotateBackups } from './backup-ledger.ts';
 
@@ -118,14 +118,13 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
   // Query all documents for export
   let docs: any[] = [];
   try {
-    const tenantId = currentTenantId();
-    const tenantWhere = tenantId ? 'WHERE d.tenant_id = ?' : '';
+    // The plain export is one space (default with no header), so a private space's notes never land in it (#3374).
     docs = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, f.content
       FROM oracle_documents d
       JOIN ${FTS_BY_ID} f ON d.id = f.id
-      ${tenantWhere}
-    `).all(...(tenantId ? [tenantId] : [])) as any[];
+      WHERE d.tenant_id = ?
+    `).all(activeTenantId()) as any[];
   } catch (e) {
     console.warn(`\u26a0\ufe0f Query failed: ${e instanceof Error ? e.message : e}`);
     return;

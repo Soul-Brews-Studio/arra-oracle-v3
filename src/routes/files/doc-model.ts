@@ -1,8 +1,9 @@
 /** Shared schemas and tenant filters for the /api/doc routes. */
 import { t } from 'elysia';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, notInArray } from 'drizzle-orm';
 import { oracleDocuments } from '@/db/index.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
+import { notPrivateSql, privateSpaces } from '@/middleware/private-spaces.ts';
 
 // Body schemas for PATCH/POST.
 export const PatchDocBody = t.Object({
@@ -23,12 +24,12 @@ export const PostDocBody = t.Object({
 // No tenant header = the default tenant (#3313): a doc id never reaches another tenant's note by leaving the header off.
 export function tenantFilter(alias = 'd'): { clause: string; params: string[] } {
   const tenantId = readTenantId();
-  return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : { clause: '', params: [] };
+  return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : notPrivateSql(alias);
 }
 
 export function docWhere(id: string) {
   const tenantId = readTenantId();
   return tenantId
     ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId))
-    : eq(oracleDocuments.id, id);
+    : (privateSpaces().size ? and(eq(oracleDocuments.id, id), notInArray(oracleDocuments.tenantId, [...privateSpaces()])) : eq(oracleDocuments.id, id));
 }

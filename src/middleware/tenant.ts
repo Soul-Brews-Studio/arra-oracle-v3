@@ -3,6 +3,7 @@ import path from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { Elysia } from 'elysia';
 import { eq, type SQL } from 'drizzle-orm';
+import { isPrivateSpace, notPrivateSql } from './private-spaces.ts';
 
 export const TENANT_HEADER = 'X-Oracle-Tenant';
 export const TENANT_TOKEN_HEADER = 'X-Oracle-Tenant-Token';
@@ -115,6 +116,8 @@ export function tenantIdFromHeaders(headers: Headers): string | undefined {
  *  default tenant's token where one is set: the fetch layer checks that (src/middleware/default-tenant.ts, #3316). */
 export function validateTenantToken(headers: Headers, tenantId: string | undefined, tokens = parseTenantTokens()): void {
   if (!tenantId) return;
+  // A private space fails closed: only its OWN token entry opens it, never '*' (#3374).
+  if (isPrivateSpace(tenantId) && !tokens[tenantId]) throw new Error(`private space "${tenantId}" has no token configured (ORACLE_TENANT_TOKENS)`);
   const expected = tokens[tenantId] ?? tokens['*'];
   if (!expected) return;
   const actual = headers.get(TENANT_TOKEN_HEADER)?.trim() ?? '';
@@ -168,7 +171,7 @@ export function readTenantId(): string | undefined {
 
 export function tenantSql(alias = 'd'): { clause: string; params: string[] } {
   const tenantId = readTenantId();
-  return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : { clause: '', params: [] };
+  return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : notPrivateSql(alias);
 }
 
 export function withTenantWhere(where?: Record<string, any>): Record<string, any> | undefined {

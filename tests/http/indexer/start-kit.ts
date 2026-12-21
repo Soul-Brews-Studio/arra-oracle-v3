@@ -1,5 +1,7 @@
 /** Shared fixtures for the POST /api/indexer/start tests: an in-memory indexer db, a seeded doc, a fake vector store. */
 import { Database } from 'bun:sqlite';
+import { Elysia } from 'elysia';
+import { createTenantFetch, currentTenantId, TENANT_HEADER } from '@/middleware/tenant.ts';
 import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 
 export function tenantIndexerDb() {
@@ -53,3 +55,37 @@ export function fakeStore(added: VectorDocument[]): VectorStoreAdapter {
     getCollectionInfo: async () => ({ count: added.length, name: 'fake-indexer-store' }),
   };
 }
+
+
+/** POST /api/indexer/start through the tenant fetch layer (header optional) with fake stores; waits for the task. */
+export async function runStart(sqlite: Database, opts: {
+  tenant?: string;
+  stores?: { main: VectorDocument[]; entities: VectorDocument[] };
+  withoutDelete?: boolean;
+  factoryTenants?: Array<string | undefined>;
+} = {}) {
+  const stores = opts.stores ?? { main: [], entities: [] };
+  const tasks: Promise<void>[] = [];
+  const app = new Elysia().use((await import('@/routes/indexer/start.ts')).default.with({
+    createDb: () => ({ sqlite } as any),
+    createStore: (preset: any) => {
+      opts.factoryTenants?.push(currentTenantId());
+      const store = fakeStore(String(preset.collection).endsWith('_entities') ? stores.entities : stores.main);
+      if (opts.withoutDelete) delete (store as any).deleteDocuments;
+      return store;
+    },
+    getModels: () => ({ nomic: { collection: 'test', model: 'nomic-embed-text' } } as any),
+    runInBackground: (task) => tasks.push(task),
+  }));
+  const res = await createTenantFetch((request) => app.handle(request))(new Request('http://local/api/indexer/start', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(opts.tenant ? { [TENANT_HEADER]: opts.tenant } : {}) },
+    body: JSON.stringify({ model: 'nomic', batchSize: 10 }),
+  }));
+  const body = await res.json() as Record<string, any>;
+  await Promise.all(tasks);
+  const status = sqlite.prepare('SELECT error FROM indexing_status WHERE id = 1').get() as { error: string | null };
+  return { res, body, stores, error: status.error };
+}
+
+export const vec = (id: string, tenant: string): VectorDocument => ({ id, document: `old ${id}`, metadata: { tenant_id: tenant } });

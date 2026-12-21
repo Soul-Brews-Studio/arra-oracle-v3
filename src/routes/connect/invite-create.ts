@@ -1,5 +1,6 @@
 import { t } from 'elysia';
 import { createInvite } from '@/connect/invites.ts';
+import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { route } from '../route.ts';
 import { adminRefusal, contextOf, fail, type ConnectOptions } from './model.ts';
 
@@ -8,6 +9,7 @@ export default route('POST /api/connect/invites', (app, path, options: ConnectOp
   if (!ctx.ok) return fail(set, ctx.status, ctx.error);
   const refused = adminRefusal(ctx, request, set);
   if (refused) return refused;
+  if (isPrivateSpace(ctx.tenant)) return fail(set, 403, PRIVATE_SPACE_REFUSAL(ctx.tenant));
   const scope = body?.scope ?? 'read';
   const invite = createInvite({ tenantId: ctx.tenant, scope, createdBy: ctx.identity?.login ?? 'master-token', days: body?.days });
   return { code: invite.code, url: `/connect?invite=${invite.code}`, scope, tenant: ctx.tenant, expiresAt: invite.expiresAt };
