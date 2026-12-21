@@ -9,7 +9,8 @@ import { asOfResponse } from './asof.ts';
 import { ListQuery } from './model.ts';
 import { parseOffset, parsePositiveInt } from './query.ts';
 import { handleTenantList } from './tenant-search.ts';
-import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
+import { parseSpace, type Space } from '@/arra/space.ts';
+import { handleSpaceList } from './space-list.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/list', (app, path) => app.get(path,
@@ -26,15 +27,10 @@ export default route('GET /api/list', (app, path) => app.get(path,
     let space: Space | null;
     try { space = parseSpace(query.space); }
     catch (error) { set.status = 400; return { error: (error as Error).message }; }
-    const fetchLimit = space ? Math.min(limit * 4 + offset, 1000) : limit;
-    const fetchOffset = space ? 0 : offset;
-    const tenantResult = handleTenantList(type, fetchLimit, fetchOffset, group, asOf.value);
-    const result = tenantResult ?? handleList(type, fetchLimit, fetchOffset, group);
-    if (space) {
-      const inSpace = filterBySpace(sqlite, result.results as unknown as Array<{ id?: string }>, space);
-      result.results = inSpace.slice(offset, offset + limit) as unknown as typeof result.results;
-      result.total = inSpace.length;
-    }
+    // A space is a WHERE clause (space-list.ts): paging and the total run over the space's own documents.
+    if (space) return { ...handleSpaceList(space, type, limit, offset, group, asOf.value), ...asOfResponse(asOf.value) };
+    const tenantResult = handleTenantList(type, limit, offset, group, asOf.value);
+    const result = tenantResult ?? handleList(type, limit, offset, group);
     if (asOf.value && !tenantResult) {
       result.results = filterResultsAsOf(
         sqlite,

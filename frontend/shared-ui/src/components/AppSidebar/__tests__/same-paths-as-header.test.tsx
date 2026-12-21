@@ -20,10 +20,12 @@ test('the sidebar links to every page the header can reach, and to nothing else'
   expect(sidebar).toEqual(['/activity', '/ask', '/hub', '/hub?tab=nodes', '/summary']);
 });
 
-test('every section is a group and every page of it a row', () => {
+test('every section of two or more pages is a group with a row per page; a one-page section is one row', () => {
   const markup = render(createElement(AppSidebar, null, 'page'));
-  for (const s of MENU) expect(markup).toContain(`aria-controls="sb-sub-${s.key}"`);
-  expect(markup.match(/class="sb-row"/g)?.length).toBe(MENU.reduce((n, s) => n + s.tabs.length, 0));
+  const groups = MENU.filter((s) => s.tabs.length > 1);
+  for (const s of groups) expect(markup).toContain(`aria-controls="sb-sub-${s.key}"`);
+  expect(markup).not.toContain('aria-controls="sb-sub-ask"');
+  expect(markup.match(/class="sb-row"/g)?.length).toBe(groups.reduce((n, s) => n + s.tabs.length, 0));
 });
 
 test('the row of the page you are on is the lit one, and only one', () => {

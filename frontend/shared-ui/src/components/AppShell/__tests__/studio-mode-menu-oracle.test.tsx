@@ -19,9 +19,9 @@ test('the sidebar links to the six pages of Oracle mode, in order, and to no oth
   expect(sidebar()).toEqual(ORACLE_PATHS);
 });
 
-test('the sidebar groups are Search, Feed, Memory, Connect and Settings; no other group', () => {
+test('the sidebar entries are Search, Feed, Memory, Connect and Settings; no other', () => {
   const markup = render(createElement(AppSidebar, null, 'page'));
-  expect([...markup.matchAll(/aria-controls="sb-sub-([a-z-]+)"/g)].map((m) => m[1])).toEqual(['search', 'feed', 'memory', 'connect', 'settings']);
+  expect([...markup.matchAll(/data-sb-node="([a-z-]+)"/g)].map((m) => m[1])).toEqual(['search', 'feed', 'memory', 'connect', 'settings']);
 });
 
 test('the header draws the same pages: the section pills, then the tabs of Memory', () => {

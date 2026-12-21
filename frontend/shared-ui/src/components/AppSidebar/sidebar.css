@@ -59,6 +59,8 @@
 .sb-row[data-active] { background: color-mix(in oklab, var(--color-accent, #64b5f6) 14%, transparent); color: var(--color-accent, #64b5f6); font-weight: 600; }
 .sb-group[data-here] > .sb-head { color: var(--color-text-primary, #e0e0e0); }
 .sb-group[data-here] > .sb-head .sb-icon { color: var(--color-accent, #64b5f6); }
+/* a one-page group is its page's row (SidebarSingle): lit like a row; after the data-here rule so the accent wins */
+.sb-group > .sb-head[data-active] { background: color-mix(in oklab, var(--color-accent, #64b5f6) 14%, transparent); color: var(--color-accent, #64b5f6); font-weight: 600; }
 .sb-row, .sb-sub .sb-head { padding-inline-start: calc(2rem + var(--sb-depth, 1) * 0.5rem); min-height: 2rem; padding-block: 0.375rem; }
 .sb-icon { display: inline-flex; width: 1.25rem; height: 1.25rem; align-items: center; justify-content: center; flex-shrink: 0; }
 .sb-mono { font-weight: 700; font-size: 13px; }

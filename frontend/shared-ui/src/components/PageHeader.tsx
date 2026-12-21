@@ -5,7 +5,7 @@ import { useChromeLayout } from './AppShell/use-chrome-layout';
 
 interface PageHeaderProps {
   title: ReactNode;
-  /** One line. Longer text is cut with "…" (the full text is the tooltip when it is a string). */
+  /** Wraps onto as many lines as it needs (a phone used to cut it with "…"); one line high even when empty. */
   subtitle?: ReactNode;
   /** Right-aligned controls (refresh, filters, a status pill), on the tab row so they never move the title block. */
   actions?: ReactNode;
@@ -21,8 +21,9 @@ interface PageHeaderProps {
 }
 
 /**
- * The one page title block, the same size on every page: 32px title (26px on phones), ONE subtitle line
- * 8px under it (kept even when empty), then the section's page tabs, then 32px before the content.
+ * The one page title block: 32px title (26px on phones), the subtitle 8px under it (one line kept even when empty, and it
+ * wraps instead of cutting with "…": /connect at 390px lost half its subtitle, 2026-12-21), then the section's page tabs
+ * when there are any, then 32px before the content.
  *
  * Fixed on purpose (Nat 2026-11-30, grid review): the header used to size itself to its content, so the
  * tab row sat 32px higher on pages without a subtitle (Search, Indexer), lower under two-line subtitles
@@ -37,9 +38,10 @@ export function PageHeader({ title, subtitle, actions, className = '', sectionTa
   const tab = useCurrentTab();
   const shown = slot && tab ? labelOf('menu.tab', tab.label, t) : title;
   // Sidebar chrome (Nat 2026-12-21: "three menus on one page"): the sidebar already lists the section's pages, so the
-  // inline row does not repeat them. The row itself stays (empty, min-h-10) so the spacing does not shift; a page's own tabs still draw.
+  // inline row does not repeat them, and no empty row is left in its place either: it put 56px of nothing between the
+  // subtitle and the first card (live on /connect, 2026-12-21). A page's own tabs still draw.
   const [chrome] = useChromeLayout();
-  const inlineTabs = slot ? null : tabs ?? (sectionTabs ? chrome === 'sidebar' ? <></> : <SectionTabs /> : null);
+  const inlineTabs = slot ? null : tabs ?? (sectionTabs && chrome !== 'sidebar' ? <SectionTabs /> : null);
   // With the section header there is no tab row under the title, so actions sit on the title row, right-aligned
   // (grid review 2026-12-07: a lone Reload on its own row pushed MCP tools / Tools config content 72px down).
   const actionsBeside = !inlineTabs && !!actions;
@@ -48,10 +50,7 @@ export function PageHeader({ title, subtitle, actions, className = '', sectionTa
       <header className={`${inlineTabs ? 'mb-4' : 'mb-8'} flex min-w-0 items-start justify-between gap-6 ${className}`} data-page-title>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[26px] md:text-[32px] leading-tight font-bold text-text-primary">{shown}</h1>
-          <p
-            className="mt-2 h-6 truncate text-base leading-6 text-text-secondary [&_*]:!inline [&_*]:!m-0 [&_*]:ml-2"
-            title={typeof subtitle === 'string' ? subtitle : undefined}
-          >
+          <p className="mt-2 min-h-6 break-words text-base leading-6 text-text-secondary [&_*]:!inline [&_*]:!m-0 [&_*]:ml-2" data-page-subtitle>
             {subtitle ?? ' '}
           </p>
         </div>
