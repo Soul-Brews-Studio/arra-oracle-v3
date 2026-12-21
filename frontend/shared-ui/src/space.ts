@@ -32,6 +32,13 @@ export function spaceParam(): string {
  * The chosen tenant rides on every API request as X-Oracle-Tenant; picking a space clears it.
  */
 const TENANT_KEY = 'arra-tenant';
+/**
+ * "Everything" (#3299): the tenant is the all-spaces marker. It rides only on the reads the server answers across every
+ * tenant (GET /api/search, /api/list); every other page reads this machine's own space, as it always did. The server
+ * refuses the marker anywhere else, and on writes.
+ */
+export const ALL_SPACES = '*';
+const ALL_SPACES_READ = /\/api\/(v1\/)?(search|list)$/;
 
 export function getTenant(): string {
   try { return localStorage.getItem(TENANT_KEY) || ''; } catch { return ''; }
@@ -50,6 +57,8 @@ export function installTenantFetch(): void {
     const tenant = getTenant();
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (!tenant || !/\/api\//.test(url) || /\/api\/(v1\/)?(tenants|arra\/spaces)/.test(url)) return original(input, init);
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    if (tenant === ALL_SPACES && (method !== 'GET' || !ALL_SPACES_READ.test(new URL(url, 'http://x').pathname))) return original(input, init);
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set('X-Oracle-Tenant', tenant);
     return original(input, { ...init, headers });

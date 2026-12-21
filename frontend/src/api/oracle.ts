@@ -71,7 +71,7 @@ export interface Document {
   distance?: number;                      // raw vector distance
   model?: string;                         // embedding model used
   models?: string[];                      // model=multi: every collection that found it, best rank first
-  created_at?: string;
+  created_at?: string; tenant?: string; // tenant: the space a note came from, set only under "Everything" (#3299)
   /** Set when notes replaced each other: the supersede chain, oldest first (search shows it as a trace). */
   chain?: ChainLink[];
 }

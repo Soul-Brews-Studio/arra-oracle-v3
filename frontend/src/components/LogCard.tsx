@@ -184,6 +184,11 @@ export function LogCard({ doc, showScore, feed }: LogCardProps & LogCardOptions)
         {models.length > 0 && (
           <span className={styles.modelBadge}>{t('search.model.hit', { model: models.join(t('common.comma')) })}</span>
         )}
+        {doc.tenant && (
+          <span className={styles.spaceChip} data-space={doc.tenant} title={t('space.current', { space: doc.tenant })}>
+            {doc.tenant === 'default' ? t('space.name.this-machine') : doc.tenant}
+          </span>
+        )}
         {info.projectDisplay ? (
           <span className={styles.projectBadge}>🔗 {info.projectDisplay}</span>
         ) : (

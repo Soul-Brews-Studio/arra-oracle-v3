@@ -111,6 +111,16 @@
   white-space: nowrap;
 }
 
+/* The space a note came from, shown when Everything is chosen (#3299) */
+.spaceChip {
+  font-size: 11px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .universalBadge {
   font-size: 11px;
   color: #fbbf24;

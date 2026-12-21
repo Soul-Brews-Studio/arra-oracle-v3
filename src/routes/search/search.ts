@@ -3,7 +3,8 @@
  */
 
 import { getSetting, sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { allSpacesActive, currentTenantId } from '@/middleware/tenant.ts';
+import { allSpacesDenied } from '@/middleware/all-spaces.ts';
 import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
 import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
 import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact-summary.ts';
@@ -16,6 +17,7 @@ import { SearchQuery } from './model.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
 import { parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
 import { handleTenantSearch } from './tenant-search.ts';
+import { handleAllSpacesSearch } from './all-spaces.ts';
 import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
@@ -23,7 +25,10 @@ import { parseSearchFilters, projectLabel, typeLabel, describeFilters, hasFilter
 import { route } from '../route.ts';
 
 export default route('GET /api/search', (app, path) => app.get(path,
-  async ({ query, set }) => {
+  async ({ query, set, request }) => {
+    // All spaces: the caller is authenticated by now (api-key-auth, api-token); may they read every tenant? (#3299)
+    const denied = allSpacesActive() ? allSpacesDenied(request.headers) : null;
+    if (denied) { set.status = 403; return { success: false, error: denied }; }
     const q = query.q;
     if (!q) {
       set.status = 400;
@@ -89,10 +94,15 @@ export default route('GET /api/search', (app, path) => app.get(path,
     try {
       const augmentedQ = augmentQueryWithAcronyms(sanitizedQ);
       const started = Date.now();
-      const tenantResult = handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value, filters);
+      // X-Oracle-Tenant: * (Studio's Everything, #3299): keyword search over every tenant, each hit with its tenant.
+      const tenantResult = allSpacesActive()
+        ? handleAllSpacesSearch(augmentedQ, mode, type, fetchLimit, fetchOffset, asOf.value, filters)
+        : handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value, filters);
       // The tenant branch answers every MCP search (the proxy sends X-Oracle-Tenant) and used to skip search_log:
       // 56 rows in four months against 872 document_access rows (docs/memory-observability/SPEC.md).
-      if (tenantResult) {
+      // Not an all-spaces search: search_log rows belong to one tenant, and this one holds every tenant's ids and
+      // snippets; filed under 'default' it would show them to anyone who reads only that space (GET /api/logs).
+      if (tenantResult && !allSpacesActive()) {
         logSearch(sanitizedQ, type, 'fts', tenantResult.total, Date.now() - started,
           tenantResult.results as unknown as Parameters<typeof logSearch>[5], projectLabel(filters) ?? undefined);
       }
