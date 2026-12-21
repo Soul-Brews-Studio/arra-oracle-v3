@@ -10,7 +10,7 @@ import { observeEmbeddingProvider, resolveEmbeddingModel } from './embedder-conf
 import { embeddingChoiceFromPreset, embeddingSelection, resolveEmbedder, type EmbeddingChoice } from './embedder-resolver.ts';
 import { type loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
 import { loadActiveVectorConfig, primaryModelKey } from './primary-model.ts';
-import { tenantDataPath } from '../middleware/tenant.ts';
+import { currentTenantId, tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
 import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
@@ -113,6 +113,9 @@ export const EMBEDDING_MODELS = new Proxy({} as Record<string, EmbeddingModelCon
 });
 const modelStoreCache = new Map<string, VectorStoreAdapter>();
 const connectPromises = new Map<string, Promise<void>>();
+// Entity-sidecar stores used by search, one per collection (+ data path). Search
+// used to open and drop a fresh LanceDB connection per query (BL-503).
+const entityStoreCache = new Map<string, VectorStoreAdapter>();
 function resolveModelKey(model: string | undefined, models: Record<string, EmbeddingModelConfig>): string {
   const key = model && models[model] ? model : Object.keys(models).length ? primaryModelKey(models) : undefined;
   if (!key) throw new Error('No embedding models configured');
@@ -170,9 +173,24 @@ export async function ensureVectorStoreConnected(
   if (pending) await pending;
   return store;
 }
+/**
+ * Cached store for an entity-sidecar preset (the caller passes the entity
+ * collection name). Closed and dropped by closeCachedVectorStores, like the
+ * model stores.
+ */
+export function getEntityStoreForPreset(preset: EmbeddingModelConfig): VectorStoreAdapter {
+  // The store's path is tenant-scoped (tenantDataPath), so the tenant is part of the key.
+  const key = `${currentTenantId() ?? ''}::${preset.dataPath ?? ''}::${preset.collection}`;
+  let store = entityStoreCache.get(key);
+  if (!store) {
+    store = createVectorStoreForModel(preset);
+    entityStoreCache.set(key, store);
+  }
+  return store;
+}
 export async function closeCachedVectorStores(): Promise<void> {
-  const stores = [...modelStoreCache.values()];
-  modelStoreCache.clear(); connectPromises.clear();
+  const stores = [...modelStoreCache.values(), ...entityStoreCache.values()];
+  modelStoreCache.clear(); connectPromises.clear(); entityStoreCache.clear();
   await Promise.all(stores.map((store) => store.close().catch((e) =>
     console.warn(`[VectorRegistry] Failed to close ${store.name}:`, e instanceof Error ? e.message : String(e))
   )));

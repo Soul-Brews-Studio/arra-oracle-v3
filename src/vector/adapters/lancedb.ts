@@ -1,5 +1,11 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
+import { allEmbeddings, allMetadata, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+
+import { listIdsByPrefixIn, maybeRunVersionCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
+export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
+
+const DELETE_CHUNK = 500;
 
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
@@ -26,6 +32,11 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async close(): Promise<void> {
     try {
       if (this.table && typeof this.table.close === 'function') this.table.close();
+    } catch {}
+    // Close the native connection too; dropping the reference alone left its
+    // handles and caches alive until GC (BL-503: 853 connects vs 424 closes).
+    try {
+      if (this.db && typeof this.db.close === 'function' && this.db.isOpen?.() !== false) this.db.close();
     } catch {}
     this.db = null;
     this.table = null;
@@ -92,8 +103,38 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     if (ids.length === 0) return;
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-    for (const id of ids) await this.table.delete(`id = '${id.replaceAll("'", "''")}'`);
+    // One commit per chunk, not per id: each delete is a new table version, and a
+    // per-id loop is what grew the entity sidecar to ~200k versions (BL-503).
+    for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
+      const list = ids.slice(i, i + DELETE_CHUNK).map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
+      await this.table.delete(`id IN (${list})`);
+    }
     console.error(`[LanceDB] Deleted ${ids.length} documents`);
+    void this.maybeCleanupVersions();
+  }
+
+  private get cleanupKey(): string { return `${this.dbPath}::${this.collectionName}`; }
+
+  /** The table, opened if it exists (null if not), checked out at its latest version. */
+  private async openTableIfExists(): Promise<any | null> {
+    if (!this.table) {
+      if (!this.db) await this.connect();
+      const names: string[] = await this.db.tableNames();
+      if (!names.includes(this.collectionName)) return null;
+      this.table = await this.db.openTable(this.collectionName);
+    }
+    await this.checkoutLatest();
+    return this.table;
+  }
+
+  /** Prune table versions older than `olderThanMs` (and compact); never throws (lancedb-versions.ts). */
+  cleanupVersions(olderThanMs = versionCleanupConfig().olderThanMs): Promise<boolean> {
+    return runVersionCleanup(this.cleanupKey, this.collectionName, () => this.openTableIfExists(), olderThanMs);
+  }
+
+  /** Run cleanupVersions if this table has not been cleaned within the interval. */
+  maybeCleanupVersions(): Promise<boolean> {
+    return maybeRunVersionCleanup(this.cleanupKey, () => this.cleanupVersions());
   }
 
   /** `table.optimize()`: merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, so a sibling process's open handle stays valid. */
@@ -132,6 +173,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       .whenNotMatchedInsertAll()
       .execute(rows);
     console.error(`[LanceDB] Upserted ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
+    void this.maybeCleanupVersions();
   }
 
   async replaceDocuments(docs: VectorDocument[]): Promise<void> {
@@ -148,43 +190,20 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
     await this.table.add(rows, { mode: 'overwrite' });
     console.error(`[LanceDB] Replaced collection with ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
+    void this.maybeCleanupVersions();
   }
 
   async query(text: string, limit: number = 10, where?: Record<string, any>): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');
-
-    // Fetch extra results if filtering in JS (metadata is stored as string, not binary)
-    const fetchLimit = where ? limit * 3 : limit;
-    const results = await this.table.search(queryEmbedding).distanceType('cosine').limit(fetchLimit).toArray();
-
-    // Filter metadata in JavaScript (LanceDB json_extract requires LargeBinary, not Utf8)
-    let filtered = results;
-    if (where) {
-      filtered = results.filter((r: any) => {
-        const meta = JSON.parse(r.metadata || '{}');
-        return Object.entries(where).every(([k, v]) => meta[k] === v);
-      }).slice(0, limit);
-    }
-
-    return this.rowsToQueryResult(filtered);
+    return this.rowsToQueryResult(await searchByEmbedding(this.table, queryEmbedding, limit, where));
   }
 
   async queryById(id: string, nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-
-    // Get the document's vector using filter query (not vector search)
-    const rows = await this.table.query().where(`id = '${id}'`).limit(1).toArray();
-    if (rows.length === 0) {
-      throw new Error(`No embedding found for document: ${id}`);
-    }
-
-    const vector = Array.from(rows[0].vector);
-    const results = await this.table.search(vector).distanceType('cosine').limit(nResults + 1).toArray();
-    const filtered = results.filter((r: any) => r.id !== id).slice(0, nResults);
-    return this.rowsToQueryResult(filtered);
+    return this.rowsToQueryResult(await searchNearId(this.table, id, nResults));
   }
 
   async queryByVector(vector: number[], nResults: number = 5): Promise<VectorQueryResult> {
@@ -195,25 +214,9 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async getStats(): Promise<{ count: number }> {
-    if (!this.table) {
-      if (!this.db) {
-        try { await this.connect(); } catch {}
-      }
-      // Try to open existing table
-      if (this.db) {
-        try {
-          const tableNames = await this.db.tableNames();
-          if (tableNames.includes(this.collectionName)) {
-            this.table = await this.db.openTable(this.collectionName);
-          }
-        } catch {}
-      }
-      if (!this.table) return { count: 0 };
-    }
-    await this.checkoutLatest();
     try {
-      const count = await this.table.countRows();
-      return { count };
+      const table = await this.openTableIfExists();
+      return { count: table ? await table.countRows() : 0 };
     } catch {
       return { count: 0 };
     }
@@ -224,24 +227,21 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     return { count: stats.count, name: this.collectionName };
   }
 
+  async listIdsByPrefix(prefixes: string[]): Promise<string[]> {
+    if (prefixes.length === 0) return [];
+    const table = await this.openTableIfExists();
+    return table ? listIdsByPrefixIn(table, prefixes) : [];
+  }
+
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {
     if (!this.table) return { ids: [], documents: [], embeddings: [], metadatas: [] };
     await this.checkoutLatest();
-
-    const rows = await this.table.query().limit(limit).toArray();
-
-    return {
-      ids: rows.map((r: any) => r.id),
-      documents: rows.map((r: any) => r.text),
-      embeddings: rows.map((r: any) => Array.from(r.vector)),
-      metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
-    };
+    return allEmbeddings(this.table, limit);
   }
 
   async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
     if (!this.table) return { ids: [], metadatas: [] };
     await this.checkoutLatest();
-    const rows = await this.table.query().select(['id', 'metadata']).limit(limit).toArray();
-    return { ids: rows.map((r: any) => r.id), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
+    return allMetadata(this.table, limit);
   }
 }
