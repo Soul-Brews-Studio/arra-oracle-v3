@@ -95,6 +95,22 @@
   white-space: nowrap;
 }
 
+/* Which collection's vectors found the hit (#3179). Theme tokens only, so it needs no light-theme ink of its own;
+   a long list (model=multi) is cut with an ellipsis instead of widening a phone. */
+.modelBadge {
+  font-size: 11px;
+  font-family: monospace;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  padding: 2px 8px;
+  border-radius: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .universalBadge {
   font-size: 11px;
   color: #fbbf24;

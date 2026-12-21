@@ -1,10 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW } from '@ui-oracle/shared-ui';
-import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
+import { ModelPicker } from '../components/model-picker/ModelPicker';
+import { chosenModel, offeredModels } from '../components/model-picker/options';
+import { modelFromUrl, urlWithModel, urlWithQuery, withoutUnknownModel } from '../components/model-picker/urlModel';
+import { useModelChoices } from '../components/model-picker/useModelChoices';
 import { ReplacedLine } from '../components/SupersedeTrace';
+import { searchForUrl } from './searchUrl';
 
 const RECENT_KEY = 'oracle-recent-searches';
 const RECENT_LIMIT = 8;
@@ -43,41 +47,57 @@ export function Search() {
   const [capped, setCapped] = useState(false);   // the server stops counting at 10,000 (src/search/fts-count.ts)
   const [searched, setSearched] = useState(false);
   const [recent, setRecent] = useState<string[]>(() => getRecent());
+  // The model picker (#3179): the server's enabled collections plus `multi`. The choice is `?model=` in the URL;
+  // the primary is the default and leaves the URL without it.
+  const choices = useModelChoices();
+  const offered = offeredModels(choices.options);
+  const latest = useRef(0);
 
   useEffect(() => {
     const q = searchParams.get('q');
     if (q) {
       setQuery(q);
-      doSearch(q);
+      doSearch(searchParams);
     }
   }, [searchParams]);
 
-  async function doSearch(q: string) {
+  // A link that names a collection this server does not offer would be refused (400): drop it, the primary answers.
+  useEffect(() => {
+    if (choices.status !== 'ready') return;
+    const fixed = withoutUnknownModel(searchParams, choices.options.map((c) => c.key));
+    if (fixed) setSearchParams(fixed, { replace: true });
+  }, [choices, searchParams, setSearchParams]);
+
+  async function doSearch(params: URLSearchParams) {
+    const q = params.get('q') ?? '';
     if (!q.trim()) return;
 
+    const mine = ++latest.current;   // a slower answer for an earlier model or query must not replace a later one
     setLoading(true);
     setSearched(true);
     try {
-      const data = await search(q, 'all', 50);
+      const data = await searchForUrl(params);
+      if (mine !== latest.current) return;
       setResults(data.results);
       setTotal(data.total);
       setCapped(Boolean(data.totalCapped));
       setRecent(rememberSearch(q));
     } catch {
+      if (mine !== latest.current) return;
       setResults([]);   // a refused search (400) is an empty list, not an unhandled rejection
       setTotal(0);
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }
 
   // Used by the form and the Recent/suggestion chips. Updating searchParams
-  // triggers doSearch via the effect above.
+  // triggers doSearch via the effect above. The chosen model stays in the URL.
   function runSearch(term: string) {
     const q = term.trim();
     if (!q) return;
     setQuery(q);
-    setSearchParams({ q });
+    setSearchParams(urlWithQuery(searchParams, q));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -99,6 +119,12 @@ export function Search() {
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
+        {offered.length > 0 && (
+          // under the input on a phone (the form is a column below sm), 14rem beside it from sm up
+          <ModelPicker collections={choices.options} className="sm:w-56 sm:shrink-0"
+            value={chosenModel(modelFromUrl(searchParams), offered, choices.primary)}
+            onChange={(choice) => setSearchParams(urlWithModel(searchParams, choice, choices.primary))} />
+        )}
         <button
           type="submit"
           className={UI.btnPrimary}
