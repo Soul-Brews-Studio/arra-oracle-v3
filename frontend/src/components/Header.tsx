@@ -7,7 +7,7 @@ import menuConfig from '../../menu.json';
 /** Studio-specific extras: the Oracle / Advanced switch, session duration, search/learning counters, settings link, the light/dark
  * toggle (header only: the sidebar puts it top right instead, `theme={false}`), logout. Oracle mode keeps the switch and logout:
  * the counters and the settings page are Advanced. */
-export function StudioExtras({ theme = true }: { theme?: boolean } = {}) {
+export function StudioExtras({ theme = true, toggleRow = false }: { theme?: boolean; toggleRow?: boolean } = {}) {
   const t = useT();
   const [mode] = useStudioMode();
   const advanced = mode === 'advanced';
@@ -37,7 +37,6 @@ export function StudioExtras({ theme = true }: { theme?: boolean } = {}) {
 
   return (
     <>
-      <StudioModeToggle />
       {advanced && <>
       <span className="text-text-muted">{duration}</span>
       <span className="text-text-muted">{stats.searches}s</span>
@@ -54,6 +53,10 @@ export function StudioExtras({ theme = true }: { theme?: boolean } = {}) {
         </svg>
       </Link>
       </>}
+      {/* The switch comes AFTER the Advanced-only items, never before them: what appears or goes when it is flipped must not move it.
+          Header: the row is right-aligned, so only the fixed items after it (theme, sign out) decide its place. Sidebar (toggleRow): its
+          own full-width last row, so the wrapping stats above it cannot push it (it moved 164 px in the header, 36 px in the sidebar). */}
+      {toggleRow ? <div className="basis-full" data-studio-mode-row><StudioModeToggle /></div> : <StudioModeToggle />}
       {theme && <ThemeToggle />}
       {authEnabled && isAuthenticated && (
         <button
