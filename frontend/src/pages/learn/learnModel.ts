@@ -16,8 +16,8 @@ export function conceptsFromInput(value: string): string[] {
 }
 
 export function patternFromForm(form: LearnFormState): string {
-  const title = form.title.trim();
-  const content = form.content.trim();
+  const title = (form.title ?? '').trim();
+  const content = (form.content ?? '').trim();
   if (title && content) return `${title}\n\n${content}`;
   return title || content;
 }
@@ -32,7 +32,8 @@ export function notePayload(form: LearnFormState, tier: string): LearnMutationPa
 }
 
 export function formFromEntry(entry: LearnEntry): LearnFormState {
-  return { title: entry.title, content: entry.content, concepts: entry.concepts.join(', ') };
+  // A note stored through host.documents.put (a book passage) may have no title: the form must still open (/memory crashed).
+  return { title: entry.title ?? '', content: entry.content ?? '', concepts: (entry.concepts ?? []).join(', ') };
 }
 
 export function learnSummary(state: LearnPageState, total: number): string {
