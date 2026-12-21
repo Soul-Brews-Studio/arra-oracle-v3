@@ -46,6 +46,8 @@ export interface CreateTraceInput {
   sessionId?: string;
   agentCount?: number;
   durationMs?: number;
+  /** Who made it (a member token's signature over /mcp); stored in trace_log.created_by. */
+  createdBy?: string;
 }
 
 export interface ListTracesInput {
@@ -103,6 +105,7 @@ export interface TraceRecord {
   awakening: string | null;
   distilledToId: string | null;
   distilledAt: number | null;
+  createdBy: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -117,6 +120,12 @@ export interface TraceSummary {
   issueCount: number;
   status: string;
   hasAwakening: boolean;
+  /** List rows only: the links, so a page can nest children. */
+  parentTraceId?: string | null;
+  prevTraceId?: string | null;
+  nextTraceId?: string | null;
+  /** All-spaces answers only: the space the trace lives in. */
+  tenant?: string;
   createdAt: number;
 }
 

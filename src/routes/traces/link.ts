@@ -1,4 +1,4 @@
-import { linkTenantTraces } from './tenant-scope.ts';
+import { linkTenantTraces } from '@/trace/tenant-scope.ts';
 import { traceIdParam, linkBody, trimmedString } from './model.ts';
 import { route } from '../route.ts';
 

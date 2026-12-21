@@ -12,12 +12,14 @@ import type {
 } from '../trace/types.ts';
 
 import type { ToolResponse } from './types.ts';
+import { currentCaller } from '../mcp/caller.ts';
 
-type TraceHandlerModule = typeof import('../trace/handler.ts');
+/** The trace store, tenant-scoped like the REST routes (src/trace/tenant-scope.ts): an MCP call reads and writes the active tenant. */
+type TraceHandlerModule = Pick<typeof import('../trace/tenant-scope.ts'), 'listTenantTraces' | 'getTenantTrace' | 'getTenantTraceChain' | 'linkTenantTraces' | 'unlinkTenantTraces' | 'getTenantTraceLinkedChain' | 'createTenantTrace'>;
 let traceHandlerModule: TraceHandlerModule | null = null;
 async function loadTraceHandler(): Promise<TraceHandlerModule> {
   if (!traceHandlerModule) {
-    traceHandlerModule = await import('../trace/handler.ts');
+    traceHandlerModule = await import('../trace/tenant-scope.ts');
   }
   return traceHandlerModule;
 }
@@ -34,11 +36,13 @@ export const traceToolDef = {
     properties: {
       query: { type: 'string', description: 'What was traced (required)' },
       queryType: { type: 'string', enum: ['general', 'project', 'pattern', 'evolution'], description: 'Type of trace query', default: 'general' },
-      foundFiles: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, type: { type: 'string', enum: ['learning', 'retro', 'resonance', 'other'] }, matchReason: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] } } }, description: 'Files discovered' },
+      foundFiles: { type: 'array', items: { type: 'object', required: ['path'], properties: { path: { type: 'string' }, type: { type: 'string', enum: ['learning', 'retro', 'resonance', 'other'] }, matchReason: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] } } }, description: 'Files discovered' },
       foundCommits: { type: 'array', items: { type: 'object', properties: { hash: { type: 'string' }, shortHash: { type: 'string' }, date: { type: 'string' }, message: { type: 'string' } } }, description: 'Commits discovered' },
       foundIssues: { type: 'array', items: { type: 'object', properties: { number: { type: 'number' }, title: { type: 'string' }, state: { type: 'string', enum: ['open', 'closed'] }, url: { type: 'string' } } }, description: 'GitHub issues discovered' },
       foundRetrospectives: { type: 'array', items: { type: 'string' }, description: 'Retrospective file paths' },
       foundLearnings: { type: 'array', items: { type: 'string' }, description: 'Learning file paths' },
+      foundResonance: { type: 'array', items: { type: 'string' }, description: 'Resonance file paths' },
+      sessionId: { type: 'string', description: 'Session the trace came from' },
       scope: { type: 'string', enum: ['project', 'cross-project', 'human'], description: 'Trace scope. project=single repo, cross-project=spans repos, human=about the person' },
       parentTraceId: { type: 'string', description: 'Parent trace ID if this is a dig from another trace' },
       project: { type: 'string', description: 'Project context (ghq format)' },
@@ -160,8 +164,9 @@ export async function handleTrace(input: CreateTraceInput): Promise<ToolResponse
       isError: true
     };
   }
-  const { createTrace } = await loadTraceHandler();
-  const result = createTrace(input);
+  const { createTenantTrace } = await loadTraceHandler();
+  // Signed like a note: a member token's person is stored on the trace (trace_log.created_by); never taken from the input.
+  const result = createTenantTrace({ ...input, createdBy: currentCaller() });
   console.error(`[MCP:TRACE] query="${input.query}" depth=${result.depth} digPoints=${result.summary.totalDigPoints}`);
 
   return {
@@ -184,8 +189,8 @@ export async function handleTrace(input: CreateTraceInput): Promise<ToolResponse
 }
 
 export async function handleTraceList(input: ListTracesInput): Promise<ToolResponse> {
-  const { listTraces } = await loadTraceHandler();
-  const result = listTraces(input);
+  const { listTenantTraces } = await loadTraceHandler();
+  const result = listTenantTraces(input);
   console.error(`[MCP:TRACE_LIST] found=${result.total} returned=${result.traces.length}`);
 
   return {
@@ -226,15 +231,15 @@ export async function handleTraceGet(input: GetTraceInput): Promise<ToolResponse
       isError: true
     };
   }
-  const { getTrace, getTraceChain } = await loadTraceHandler();
-  const trace = getTrace(input.traceId);
+  const { getTenantTrace, getTenantTraceChain } = await loadTraceHandler();
+  const trace = getTenantTrace(input.traceId);
   if (!trace) throw new Error(`Trace ${input.traceId} not found`);
 
   console.error(`[MCP:TRACE_GET] id=${input.traceId} query="${trace.query}"`);
 
   let chain = undefined;
   if (input.includeChain) {
-    chain = getTraceChain(input.traceId);
+    chain = getTenantTraceChain(input.traceId);
   }
 
   return {
@@ -264,6 +269,7 @@ export async function handleTraceGet(input: GetTraceInput): Promise<ToolResponse
         agent_count: trace.agentCount,
         duration_ms: trace.durationMs,
         awakening: trace.awakening,
+        created_by: trace.createdBy,
         distilled_to_id: trace.distilledToId,
         created_at: new Date(trace.createdAt).toISOString(),
         updated_at: new Date(trace.updatedAt).toISOString(),
@@ -279,8 +285,8 @@ export async function handleTraceGet(input: GetTraceInput): Promise<ToolResponse
 }
 
 export async function handleTraceLink(input: { prevTraceId: string; nextTraceId: string }): Promise<ToolResponse> {
-  const { linkTraces } = await loadTraceHandler();
-  const result = linkTraces(input.prevTraceId, input.nextTraceId);
+  const { linkTenantTraces } = await loadTraceHandler();
+  const result = linkTenantTraces(input.prevTraceId, input.nextTraceId);
   if (!result.success) throw new Error(result.message);
 
   console.error(`[MCP:TRACE_LINK] ${input.prevTraceId} \u2192 ${input.nextTraceId}`);
@@ -307,8 +313,8 @@ export async function handleTraceLink(input: { prevTraceId: string; nextTraceId:
 }
 
 export async function handleTraceUnlink(input: { traceId: string; direction: 'prev' | 'next' }): Promise<ToolResponse> {
-  const { unlinkTraces } = await loadTraceHandler();
-  const result = unlinkTraces(input.traceId, input.direction);
+  const { unlinkTenantTraces } = await loadTraceHandler();
+  const result = unlinkTenantTraces(input.traceId, input.direction);
   if (!result.success) throw new Error(result.message);
 
   console.error(`[MCP:TRACE_UNLINK] ${input.traceId} direction=${input.direction}`);
@@ -337,8 +343,8 @@ export async function handleTraceChain(input: { traceId: string }): Promise<Tool
       isError: true
     };
   }
-  const { getTraceLinkedChain } = await loadTraceHandler();
-  const result = getTraceLinkedChain(input.traceId);
+  const { getTenantTraceLinkedChain } = await loadTraceHandler();
+  const result = getTenantTraceLinkedChain(input.traceId);
   console.error(`[MCP:TRACE_CHAIN] id=${input.traceId} chain_length=${result.chain.length} position=${result.position}`);
 
   return {

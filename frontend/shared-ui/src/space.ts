@@ -38,7 +38,7 @@ const TENANT_KEY = 'arra-tenant';
  * refuses the marker anywhere else, and on writes.
  */
 export const ALL_SPACES = '*';
-const ALL_SPACES_READ = /\/api\/(v1\/)?((search|list)|doc\/[^/]+)$/;
+const ALL_SPACES_READ = /\/api\/(v1\/)?((search|list|traces)|doc\/[^/]+|traces\/[^/]+)$/;
 
 export function getTenant(): string {
   try { return localStorage.getItem(TENANT_KEY) || ''; } catch { return ''; }

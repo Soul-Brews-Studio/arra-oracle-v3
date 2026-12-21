@@ -1,5 +1,5 @@
 
-import { createTenantTrace } from './tenant-scope.ts';
+import { createTenantTrace } from '@/trace/tenant-scope.ts';
 import { traceCreateBody } from './model.ts';
 import type { CreateTraceInput } from '@/trace/types.ts';
 import { route } from '../route.ts';
@@ -17,7 +17,7 @@ export default route('POST /api/traces', (app, path) => app.post(path, ({ body, 
 
   let result;
   try {
-    result = createTenantTrace(input as CreateTraceInput);
+    result = createTenantTrace({ ...(input as CreateTraceInput), createdBy: undefined }) // the signature is the server's to set, never the body's;
   } catch (error) {
     set.status = 404;
     return { success: false, error: error instanceof Error ? error.message : String(error) };

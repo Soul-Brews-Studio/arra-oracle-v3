@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db, traceLog } from '../db/index.ts';
 import type { CreateTraceInput, CreateTraceResult, TraceRecord } from './types.ts';
 import { processLearnings } from './learning-files.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { parseJsonArray, parseTraceRow, serializeJsonArray } from './row.ts';
 
 function normalizedQuery(input: CreateTraceInput): string {
@@ -37,6 +38,8 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
 
   db.insert(traceLog).values({
     traceId,
+    tenantId: tenantIdForWrite(),
+    createdBy: input.createdBy || null,
     query,
     queryType: input.queryType || 'general',
     foundFiles: serializeJsonArray(input.foundFiles),

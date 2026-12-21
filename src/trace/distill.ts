@@ -14,6 +14,8 @@ export type DistillTraceResult = {
   success: boolean;
   status: string;
   learningId?: string;
+  /** True when the trace was distilled before: nothing was written, learningId is the first one. */
+  alreadyDistilled?: boolean;
   origin?: string;
   concepts?: string[];
   error?: string;
@@ -105,6 +107,10 @@ export function distillTraceAwakening(input: DistillTraceInput): DistillTraceRes
 
   const awakening = normalizedAwakening(input.awakening);
   if (!awakening) return { success: false, status: 'invalid', error: 'awakening is required' };
+  // Distill once: a second call returns the first learning instead of writing another.
+  if (trace.status === 'distilled' && trace.distilledToId) {
+    return { success: true, status: 'distilled', learningId: trace.distilledToId, alreadyDistilled: true };
+  }
 
   const origin = oracleOrigin(input);
   const concepts = learningConcepts(input);
