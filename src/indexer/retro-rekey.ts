@@ -6,6 +6,7 @@
 import type { Database } from 'bun:sqlite';
 import type { OracleDocument } from '../types.ts';
 import { planRekeys, type RekeyCandidate, type RekeyPlan } from './retro-rekey-plan.ts';
+import { retroIdKey } from './retro-id-key.ts';
 
 export const RETRO_REKEY_REASON = 're-keyed: retro id carries its path';
 export const REKEY_BATCH = 500;
@@ -52,6 +53,25 @@ export function loadRekeyCandidates(sqlite: Database): RekeyCandidate[] {
      WHERE type = 'retro' AND superseded_by IS NULL AND instr(id, '/') > 0`,
   ).all() as Array<{ id: string; source_file: string; tenant_id: string }>;
   return rows.map((r) => ({ id: r.id, sourceFile: r.source_file, tenantId: r.tenant_id }));
+}
+
+/**
+ * A projection for a database nobody has re-read yet: the new-shape rows a re-read of the same files would write
+ * (same sections, same chunks), made up from the old rows' source_file. For the dry run's counts only.
+ */
+export function projectedRekeyCandidates(sqlite: Database): RekeyCandidate[] {
+  const rows = sqlite.prepare(
+    `SELECT id, source_file, tenant_id FROM oracle_documents
+     WHERE type = 'retro' AND instr(id, '/') = 0 AND superseded_by IS NULL AND superseded_at IS NULL
+     AND (created_by = 'indexer' OR created_by IS NULL)`,
+  ).all() as Array<{ id: string; source_file: string; tenant_id: string }>;
+  const out: RekeyCandidate[] = [];
+  for (const r of rows) {
+    const prefix = r.tenant_id !== 'default' && r.id.startsWith(`${r.tenant_id}:`) ? `${r.tenant_id}:` : '';
+    const m = r.id.slice(prefix.length).match(/^retro_.+?_(\d+)(__chunk_\d+)?$/);
+    if (m) out.push({ id: `${prefix}retro_${retroIdKey(r.source_file)}_${m[1]}${m[2] ?? ''}`, sourceFile: r.source_file, tenantId: r.tenant_id });
+  }
+  return out;
 }
 
 /** The indexer's step: the retro documents this run wrote replace their old-shape rows. Returns the rows marked. */

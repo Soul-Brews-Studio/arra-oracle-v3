@@ -45,8 +45,8 @@ export function marks(sb: Sandbox): Record<string, Mark> {
 }
 
 /** Run scripts/retro-rekey.ts against a database file; returns its output and exit code. */
-export async function runCli(dbPath: string, flag: '--dry-run' | '--apply' | '--undo'): Promise<{ out: string; code: number }> {
-  const proc = Bun.spawn(['bun', 'scripts/retro-rekey.ts', '--db', dbPath, flag], { stdout: 'pipe', stderr: 'pipe' });
+export async function runCli(dbPath: string, ...flags: Array<'--dry-run' | '--apply' | '--undo' | '--assume-reread'>): Promise<{ out: string; code: number }> {
+  const proc = Bun.spawn(['bun', 'scripts/retro-rekey.ts', '--db', dbPath, ...flags], { stdout: 'pipe', stderr: 'pipe' });
   const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   return { out: out + err, code };
 }
