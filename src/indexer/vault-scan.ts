@@ -26,6 +26,8 @@ export interface VaultReport {
   newest: number | null;
   areas: VaultArea[];
   clones: number;
+  /** Symlinks that lead out of the vault: counted, not walked. */
+  links: number;
   indexed: number;
   noiseIndexed: number;
   truncated: boolean;
@@ -36,13 +38,13 @@ export interface VaultScanResult {
   vaults: VaultReport[];
   /** Projects the index holds with no vault under these roots (biggest first, at most 50). */
   indexOnly: IndexedCount[];
-  totals: { vaults: number; files: number; bytes: number; clones: number; indexed: number; noiseIndexed: number };
+  totals: { vaults: number; files: number; bytes: number; clones: number; links: number; indexed: number; noiseIndexed: number };
   tookMs: number;
 }
 
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 const HOSTS = ['github.com', 'gitlab.com', 'bitbucket.org'];
-const TOP_AREAS = new Set(['writing', 'inbox', 'outbox', 'lab', 'active', 'archive', 'incubate', 'plans', 'crew', 'tenants', 'outputs']);
+const TOP_AREAS = new Set(['writing', 'inbox', 'outbox', 'lab', 'active', 'archive', 'incubate', 'plans', 'crew', 'tenants', 'outputs', 'family']);
 /** A runaway vault stops being counted here; the report says it was cut. */
 export const MAX_FILES_PER_VAULT = 100_000;
 
@@ -67,11 +69,19 @@ function skippable(err: unknown): boolean {
   return code === 'ENOENT' || code === 'EACCES' || code === 'ELOOP' || code === 'EPERM' || code === 'ENOTDIR';
 }
 
-/** One ψ dir: markdown per area, clones counted. Symlinks are followed once (each real dir walked once), as the indexer does. */
+const inside = (child: string, parent: string) => child === parent || child.startsWith(parent + path.sep);
+
+/**
+ * One ψ dir: markdown per area. A clone (learn/<org>/<repo>/origin) is counted, not walked. A symlink that leads OUT of
+ * the vault is counted as a link, not walked: what it points at is another repo's knowledge (scanned as its own vault), and
+ * following such links walked whole repos (one M5 vault, arra-oracle-v4, never finished). A link that stays inside is followed once.
+ */
 export function scanVault(psiDir: string, project: string, root: string): Omit<VaultReport, 'indexed' | 'noiseIndexed'> {
   const areas = new Map<string, VaultArea>();
   const seen = new Set<string>();
-  let files = 0, bytes = 0, clones = 0, newest: number | null = null, truncated = false;
+  let files = 0, bytes = 0, clones = 0, links = 0, newest: number | null = null, truncated = false;
+  let realRoot = psiDir;
+  try { realRoot = fs.realpathSync(psiDir); } catch { /* keep the path */ }
   const stack: string[] = [psiDir];
   while (stack.length) {
     const dir = stack.pop()!;
@@ -86,7 +96,14 @@ export function scanVault(psiDir: string, project: string, root: string): Omit<V
       if (SKIP_DIRS.has(name)) continue;
       const full = path.join(dir, name);
       let stat: fs.Stats;
-      try { stat = fs.statSync(full); } catch (err) { if (skippable(err)) continue; throw err; }
+      try {
+        stat = fs.lstatSync(full);
+        if (stat.isSymbolicLink()) {
+          const target = fs.realpathSync(full);
+          if (!inside(target, realRoot)) { links++; continue; }
+          stat = fs.statSync(full);
+        }
+      } catch (err) { if (skippable(err)) continue; throw err; }
       if (stat.isDirectory()) { stack.push(full); continue; }
       if (!name.endsWith('.md')) continue;
       if (files >= MAX_FILES_PER_VAULT) { truncated = true; stack.length = 0; break; }
@@ -99,7 +116,7 @@ export function scanVault(psiDir: string, project: string, root: string): Omit<V
     }
   }
   const sorted = [...areas.values()].sort((a, b) => b.files - a.files || a.area.localeCompare(b.area));
-  return { project, root, psiDir, files, bytes, newest: newest === null ? null : Math.round(newest), areas: sorted, clones, truncated };
+  return { project, root, psiDir, files, bytes, newest: newest === null ? null : Math.round(newest), areas: sorted, clones, links, truncated };
 }
 
 const isDir = (p: string) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
@@ -128,8 +145,8 @@ function finish(roots: string[], vaults: VaultReport[], indexed: IndexCounts, st
   const indexOnly = [...indexed].filter(([project]) => !onDisk.has(project))
     .map(([project, c]) => ({ project, indexed: c.total, noiseIndexed: c.noise }))
     .sort((a, b) => b.indexed - a.indexed).slice(0, 50);
-  const totals = { vaults: vaults.length, files: 0, bytes: 0, clones: 0, indexed: 0, noiseIndexed: 0 };
-  for (const v of vaults) { totals.files += v.files; totals.bytes += v.bytes; totals.clones += v.clones; totals.indexed += v.indexed; totals.noiseIndexed += v.noiseIndexed; }
+  const totals = { vaults: vaults.length, files: 0, bytes: 0, clones: 0, links: 0, indexed: 0, noiseIndexed: 0 };
+  for (const v of vaults) { totals.files += v.files; totals.bytes += v.bytes; totals.clones += v.clones; totals.links += v.links; totals.indexed += v.indexed; totals.noiseIndexed += v.noiseIndexed; }
   return { roots, vaults, indexOnly, totals, tookMs: Date.now() - started };
 }
 
@@ -150,9 +167,14 @@ const withIndex = (v: Omit<VaultReport, 'indexed' | 'noiseIndexed'>, indexed: In
   ({ ...v, indexed: indexed.get(v.project)?.total ?? 0, noiseIndexed: indexed.get(v.project)?.noise ?? 0 });
 
 /** Scan every vault under the roots, joined with the index's counts per project (github.com/org/repo, lower case). */
-export function scanVaults(roots: string[], indexed: IndexCounts = new Map()): VaultScanResult {
+export function scanVaults(roots: string[], indexed: IndexCounts = new Map(), onVault?: (v: VaultReport, ms: number) => void): VaultScanResult {
   const started = Date.now();
-  const vaults = [...vaultsOf(roots)].map(({ psiDir, project, root }) => withIndex(scanVault(psiDir, project, root), indexed));
+  const vaults = [...vaultsOf(roots)].map(({ psiDir, project, root }) => {
+    const t0 = Date.now();
+    const report = withIndex(scanVault(psiDir, project, root), indexed);
+    onVault?.(report, Date.now() - t0);
+    return report;
+  });
   return finish(roots, vaults, indexed, started);
 }
 
