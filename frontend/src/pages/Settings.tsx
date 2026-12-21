@@ -166,7 +166,7 @@ export function Settings() {
       <ChromeLayoutCard />
       <PasskeysCard />
 
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+      <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Password</h2>
         <p className="text-text-secondary text-sm mb-5">
           {settings?.hasPassword
@@ -235,7 +235,7 @@ export function Settings() {
         </form>
       </div>
 
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+      <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Authentication</h2>
 
         <div className="flex justify-between items-center gap-4 py-4 border-b border-border last:border-b-0 last:pb-0">
@@ -263,7 +263,7 @@ export function Settings() {
         )}
       </div>
 
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+      <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Local Network Bypass</h2>
 
         <div className="flex justify-between items-center gap-4 py-4 border-b border-border last:border-b-0 last:pb-0">

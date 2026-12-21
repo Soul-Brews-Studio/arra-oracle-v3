@@ -109,7 +109,7 @@ export function Activity() {
         <button
           type="button"
           onClick={() => setActiveTab('gaps')}
-          className={`bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center cursor-pointer transition-all duration-200 font-[inherit] hover:border-accent hover:-translate-y-0.5 ${
+          className={`${UI.card} text-center cursor-pointer transition-all duration-200 font-[inherit] hover:border-accent hover:-translate-y-0.5 ${
             gaps.length > 0 ? '!border-[#f59e0b] !bg-[rgba(245,158,11,0.1)]' : ''
           } ${activeTab === 'gaps' ? '!border-accent shadow-[0_0_0_1px_var(--color-accent)]' : ''}`}
         >
@@ -120,7 +120,7 @@ export function Activity() {
         <button
           type="button"
           onClick={() => setActiveTab('searches')}
-          className={`bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center cursor-pointer transition-all duration-200 font-[inherit] hover:border-accent hover:-translate-y-0.5 ${
+          className={`${UI.card} text-center cursor-pointer transition-all duration-200 font-[inherit] hover:border-accent hover:-translate-y-0.5 ${
             activeTab === 'searches' ? '!border-accent shadow-[0_0_0_1px_var(--color-accent)]' : ''
           }`}
         >
@@ -131,7 +131,7 @@ export function Activity() {
         <button
           type="button"
           onClick={() => setActiveTab('learnings')}
-          className={`bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center cursor-pointer transition-all duration-200 font-[inherit] hover:border-accent hover:-translate-y-0.5 ${
+          className={`${UI.card} text-center cursor-pointer transition-all duration-200 font-[inherit] hover:border-accent hover:-translate-y-0.5 ${
             activeTab === 'learnings' ? '!border-accent shadow-[0_0_0_1px_var(--color-accent)]' : ''
           }`}
         >
@@ -143,7 +143,7 @@ export function Activity() {
 
       {/* Growth Chart */}
       {growth && growth.data.length > 0 && (
-        <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-8">
+        <div className={`${UI.card} mb-8`}>
           <h2 className="text-lg font-semibold text-text-primary mb-0">Daily Activity</h2>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={growth.data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -174,7 +174,7 @@ export function Activity() {
       )}
 
       {/* Activity Timeline */}
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6">
+      <div className={`${UI.card}`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-text-primary">Recent Activity</h2>
           <button

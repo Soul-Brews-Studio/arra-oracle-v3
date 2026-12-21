@@ -118,7 +118,7 @@ function CollectionCard({ card, formats, services, healthKnown, busy, onExport, 
 }) {
   const [format, setFormat] = useState(formats[0]?.format ?? 'json');
   return (
-    <article className="min-w-0 bg-bg-card border border-border rounded-xl p-4">
+    <article className={`${UI.tile}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-mono text-[11px] uppercase tracking-wider text-text-muted">{card.key}</div>

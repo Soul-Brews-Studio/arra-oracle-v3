@@ -37,7 +37,7 @@ export function ConnectView(p: ConnectViewProps) {
       {p.status === 'error' && <EmptyState title={t('connect.loadError')} />}
       {p.status === 'ready' && me && (
         <>
-          <section data-identity className="mb-6 min-w-0 rounded-xl border border-border bg-bg-card p-4">
+          <section data-identity className={`${UI.card} mb-6`}>
             <dl className="m-0 grid gap-2 text-sm">
               <div className="flex flex-wrap gap-x-3"><dt className="text-text-muted">{t('connect.you')}</dt>
                 <dd className="m-0 min-w-0 break-all text-text-primary">{me.identity ? `${me.identity.name} · ${me.identity.login}` : t('connect.notIdentified')}</dd></div>

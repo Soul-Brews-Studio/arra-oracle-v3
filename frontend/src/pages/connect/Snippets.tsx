@@ -20,7 +20,7 @@ const TITLES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', deskto
 export function TokenPanel({ token, url, snippets, onCopy }: { token: string; url: string; snippets: Snippet[]; onCopy?: (text: string) => Promise<boolean> }) {
   const t = useT();
   return (
-    <section data-token-panel className="mb-6 min-w-0 rounded-xl border border-border bg-bg-card p-4">
+    <section data-token-panel className={`${UI.card} mb-6`}>
       <h2 className="m-0 text-base font-semibold text-text-primary">{t('connect.tokenTitle')}</h2>
       <p role="status" className="mb-3 mt-1 text-sm text-text-secondary">{t('connect.tokenOnce')}</p>
       <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">

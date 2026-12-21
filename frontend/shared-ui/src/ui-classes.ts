@@ -22,6 +22,10 @@ export const UI = {
   badge: 'badge badge-sm border-border bg-white/[0.04] font-normal text-text-secondary',
   toggle: 'toggle toggle-sm toggle-primary',
   checkbox: 'checkbox checkbox-sm checkbox-primary',
+  /** THE card (grid review 2026-12-21: five paddings on one card shape). Full border, 16 px on phones, 24 px from md. */
+  card: 'min-w-0 rounded-xl border border-border bg-bg-card p-4 md:p-6',
+  /** A small tile inside a grid of tiles (stat, model, store): the same card, 16 px at every width. */
+  tile: 'min-w-0 rounded-xl border border-border bg-bg-card p-4',
 } as const;
 
 /**

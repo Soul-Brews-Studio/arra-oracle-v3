@@ -2,7 +2,7 @@ import { UI } from '@ui-oracle/shared-ui';
 import { groupState, type ToolConfig } from './toolsConfigModel';
 
 const STATE_LABEL = { all: 'all on', some: 'partial', none: 'all off' } as const;
-const CARD = 'bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6';
+const CARD = `${UI.card} mb-6`;
 
 export function SourceBanner({ config }: { config: ToolConfig }) {
   return (

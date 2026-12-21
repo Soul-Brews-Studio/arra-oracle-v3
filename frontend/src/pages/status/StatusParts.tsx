@@ -1,3 +1,4 @@
+import { UI } from '@ui-oracle/shared-ui';
 import type { ReactNode } from 'react';
 import {
   statusTone, vectorProxyRows, type PluginHealthItem, type SubsystemRow, type Tone, type VectorHealthView,
@@ -11,7 +12,7 @@ export const TONE_CLASS: Record<Tone, string> = {
 
 export function Card({ title, subtitle, children, aside }: { title: string; subtitle?: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6" aria-label={title}>
+    <section className={`${UI.card} mb-6`} aria-label={title}>
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold text-text-primary">{title}</h2>

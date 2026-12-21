@@ -97,7 +97,7 @@ export function VectorIndex() {
           {entries.map(([key, model]) => {
             const active = indexing && status?.model === key;
             return (
-              <article key={key} className="min-w-0 bg-bg-card border border-border rounded-xl p-4">
+              <article key={key} className={`${UI.tile}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-mono font-medium text-accent [overflow-wrap:anywhere]">{key}</h3>

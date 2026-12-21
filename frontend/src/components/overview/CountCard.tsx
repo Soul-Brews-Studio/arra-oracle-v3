@@ -1,3 +1,4 @@
+import { UI } from '@ui-oracle/shared-ui';
 /**
  * One Summary count: files as the headline, chunks under it. A type's document count is chunks (one markdown file is
  * many rows), so "Learnings 483,223" next to "Retros 33,005" read as 15 times more learnings than there are: the
@@ -7,7 +8,7 @@
 export function CountCard({ label, chunks, files }: { label: string; chunks: number; files?: number }) {
   const hasFiles = files !== undefined;
   return (
-    <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
+    <div className={`${UI.card} text-center`}>
       <div className="text-[32px] font-bold text-accent mb-1">{(hasFiles ? files : chunks).toLocaleString()}</div>
       <div className="text-xs uppercase text-text-muted tracking-wide">{label}{hasFiles ? ' · files' : ''}</div>
       {hasFiles && <div className="mt-1 text-xs text-text-secondary">{chunks.toLocaleString()} chunks</div>}

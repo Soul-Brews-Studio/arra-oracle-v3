@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { PageShell, PageHeader } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, UI } from '@ui-oracle/shared-ui';
 import { getStats } from '../api/oracle';
 import type { Stats } from '../api/oracle';
 import { CountCard, filesOf } from '../components/overview/CountCard';
@@ -66,14 +66,14 @@ export function Overview() {
         <CountCard label="Learnings" chunks={stats?.by_type?.learning || 0} files={filesOf(stats?.by_type_files, ['learning'])} />
         <CountCard label="Retros" chunks={stats?.by_type?.retro || 0} files={filesOf(stats?.by_type_files, ['retro'])} />
         <CountCard label="Principles" chunks={stats?.by_type?.principle || 0} files={filesOf(stats?.by_type_files, ['principle'])} />
-        <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
+        <div className={`${UI.card} text-center`}>
           <div className={`text-[32px] font-bold mb-1 ${stats?.is_stale ? 'text-accent' : 'text-success'}`}>
             {stats?.is_stale ? 'Stale' : 'Healthy'}
           </div>
           <div className="text-xs uppercase text-text-muted tracking-wide">Status</div>
         </div>
         {stats?.vector && (
-          <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 text-center">
+          <div className={`${UI.card} text-center`}>
             <div className={`text-[32px] font-bold mb-1 ${stats.vector.enabled ? 'text-success' : 'text-accent'}`}>
               {stats.vector.count.toLocaleString()}
             </div>

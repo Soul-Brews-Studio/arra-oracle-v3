@@ -46,7 +46,7 @@ export function PasskeysCard() {
   const here = keys.filter((k) => !rpId || k.rpId === rpId);
 
   return (
-    <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+    <div className={`${UI.card} mb-6`}>
       <h2 className="text-lg font-semibold text-text-primary mb-2">Passkeys</h2>
       <p className="text-text-secondary text-sm mb-4">
         Sign in with Touch ID, Face ID, Windows Hello, your phone or a security key. A passkey works only on

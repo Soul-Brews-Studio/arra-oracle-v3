@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PageHeader, PageShell, Segmented } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, Segmented, UI } from '@ui-oracle/shared-ui';
 import { DIG_FINDINGS_ENDPOINT, fetchDigFindings, type DigEvidence, type DigFinding } from '../../api/dig';
 import { DigFilterBar } from './DigFilters';
 import { DigEvidenceView, DigFindingsList } from './DigFindings';
@@ -13,7 +13,7 @@ const NO_EVIDENCE: DigEvidence[] = [];
 
 function Stat({ label, value, detail }: { label: string; value: string | number; detail: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-bg-card p-4">
+    <div className={`${UI.card}`}>
       <p className="font-mono text-[11px] uppercase tracking-wide text-text-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold text-text-primary">{value}</p>
       <p className="mt-1 truncate text-xs text-text-secondary">{detail}</p>

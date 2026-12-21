@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { formatD, useT } from '@ui-oracle/shared-ui';
+import { formatD, useT, UI } from '@ui-oracle/shared-ui';
 import { fetchProvenance, type Provenance } from '../../api/content-types';
 import { lateness, openHref, orDash, valueText } from './provenanceModel';
 
@@ -28,7 +28,7 @@ export function ProvenanceView({ p }: { p: Provenance }) {
   const when = (ms: number | null) => (ms === null ? '—' : formatD(ms, { year: 'numeric', month: 'short', day: 'numeric' }));
   const href = openHref(p.source_ref);
   return (
-    <aside aria-label={t('provenance.title')} data-provenance className="rounded-xl border border-border bg-bg-card p-4">
+    <aside aria-label={t('provenance.title')} data-provenance className={`${UI.card}`}>
       <header className="mb-2 flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-text-primary">{t('provenance.title')}</h3>
         <span className="rounded-full border border-border px-2.5 py-0.5 font-mono text-xs text-text-secondary">{orDash(p.veracity)}</span>
