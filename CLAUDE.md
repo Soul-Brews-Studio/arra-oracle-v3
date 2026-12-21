@@ -200,9 +200,14 @@ A brief, high-level description of the project's purpose and goals.
 -   Never use `git checkout -f`.
 -   Never use `git clean -f`.
 -   Always use safe git operations that preserve history.
--   **NEVER MERGE PULL REQUESTS WITHOUT EXPLICIT USER PERMISSION**
--   **Never use `gh pr merge` unless explicitly instructed by the user**
--   **Always wait for user review and approval before any merge**
+-   **Merge your own PR yourself** (Nat, 2026-12-21, announced to every oracle: "ทุกครั้งที่เราทำ PR ให้เรา merge
+    ด้วยตัวเองไปเลยครับ ไม่ต้องกลัว"). Flow: commit, push, PR, merge, pull, then tell the others. This replaces the
+    old "never merge, wait for the user" rule, which left many PRs open and forgotten.
+-   **Before merging:** the gate is green (`bunx tsc --noEmit` + scoped `bun test --isolate`) and the change is verified.
+    Never merge red.
+-   **Still needs Nat's word:** a PR into `alpha` or `main` (both cut a release, see Versioning above), a PR someone
+    else opened, and a PR a named person is holding. `delta` and feature branches are yours to merge.
+-   **Unchanged:** no force operation of any kind (`push --force`, `-f`, `checkout -f`, `clean -f`).
 
 ### File Operations
 -   Never use `rm -rf` - use `rm -i` for interactive confirmation.
@@ -344,12 +349,11 @@ Closes #issue-number"
 git push -u origin branch-name
 gh pr create --title "Same as commit" --body "Fixes #issue_number"
 
-# 6. CRITICAL: NEVER MERGE PRs YOURSELF
-# DO NOT use: gh pr merge
-# DO NOT use: Any merge commands
-# ONLY provide the PR link to the user
-# WAIT for explicit user instruction to merge
-# The user will review and merge when ready
+# 6. Merge it yourself once the gate is green (Nat, 2026-12-21)
+gh pr merge --squash --delete-branch
+git pull
+# Then tell the others what landed.
+# Exception: a PR into alpha or main cuts a release. Give Nat the link and wait for his word.
 ```
 
 ## Context Management & Short Codes
@@ -474,7 +478,7 @@ Closes #[issue-number]
 -   **Inline SQL for new tables** - Use Drizzle schema (`src/db/schema.ts`) + `bun db:push` instead of `db.exec(CREATE TABLE...)` in code
 -   **Modifying database outside Drizzle** - NEVER use direct SQL to ALTER TABLE, CREATE INDEX, or modify schema. Always update `src/db/schema.ts` first, then run `bun db:push`. If db:push finds schema drift (columns/indexes exist in DB but not in schema), add them to schema.ts to preserve data.
 -   **Drizzle db:push index bug** - Drizzle doesn't use `IF NOT EXISTS` for indexes. If indexes already exist (schema drift), db:push fails. Workaround: manually run `CREATE INDEX IF NOT EXISTS` or drop indexes first. Always backup before migrations!
--   **Committing directly to main** - Always use GitHub flow: create feature branch → push → PR → wait for review/merge approval
+-   **Committing directly to main** - Always use GitHub flow: create feature branch → push → PR → merge it yourself when the gate is green (into `alpha` / `main`: wait for Nat's word)
 -   **maw hey without --from** - ~~always use `--from "m5:arra-oracle-v3"`~~ **FIXED in maw-rs v26.7.7** (2026-07-05): sender now resolves from tmux window name; `--from` is optional. If `[m5:mawjs]` ever reappears, check `maw --version` ≥ 26.7.7 before re-debugging. Historical root cause: `DEFAULT_ORACLE = "mawjs"` in `maw-auth/federation_headers.rs:14`.
 -   **Trusting a green CI without knowing what it runs** - CI ran a hand-maintained list of
     183 files: **15% of the repo's 1,221 test files**. `tests/frontend/` (228 files) and
