@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnected, PageSkeleton } from '@ui-oracle/shared-ui';
+import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnected, PageSkeleton, useStudioMode } from '@ui-oracle/shared-ui';
 import { StudioShell } from './components/StudioShell';
 
 import { Overview } from './pages/Overview';
@@ -121,7 +121,7 @@ function GatedStudio({ header }: { header: boolean }) {
         <CommandPaletteHotkey />
         <Routes>
           <Route path="login" element={<Login />} />
-          <Route index element={<RequireAuth><Overview /></RequireAuth>} />
+          <Route index element={<RequireAuth><Home /></RequireAuth>} />
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
           <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
@@ -186,4 +186,10 @@ export default function App() {
       </BasePathProvider>
     </BrowserRouter>
   );
+}
+
+/** Oracle mode lands on Search (Overview is an Advanced page); Advanced keeps the Overview. */
+function Home() {
+  const [mode] = useStudioMode();
+  return mode === 'oracle' ? <Navigate to="search" replace /> : <Overview />;
 }
