@@ -9,20 +9,20 @@ afterEach(() => setSections(DEFAULT_SECTIONS));
 
 describe('five-section navigation', () => {
   test('five sections, no Tools, no Hub (Hub left for the arra-hub plugin; Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
-    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Settings']);
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'System', 'Settings']);
     expect(getSections()).toBe(DEFAULT_SECTIONS);
   });
   test('every page lands in exactly one section', () => {
     const cases: Record<string, string> = {
       '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
-      '/status': 'overview', '/tools/metrics': 'overview',
+      '/system/summary': 'system', '/status': 'system', '/tools/metrics': 'system',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/memory': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/traces': 'search', '/traces/abc': 'search',
       '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/settings/tiers': 'settings', '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
-      '/storage': 'settings', '/audit': 'settings',
+      '/storage': 'system', '/audit': 'system',
     };
     for (const [url, key] of Object.entries(cases)) expect([url, section(url)]).toEqual([url, key]);
     for (const url of Object.keys(cases)) {
@@ -35,7 +35,9 @@ describe('five-section navigation', () => {
     expect(tab('/vector')).toBe('Vector');
     expect(tab('/vector/compare')).toBe('Compare models');
     expect(tab('/doc/abc')).toBe('Search');
-    expect(tab('/')).toBe('Summary');
+    expect(tab('/')).toBe('Activity');
+    expect(tab('/activity')).toBe('Activity');
+    expect(tab('/system/summary')).toBe('Summary');
   });
   test('the map views are the `views` plugin\'s tabs: the baked default has none, a menu that carries them matches them', () => {
     expect(section('/map')).toBeNull();

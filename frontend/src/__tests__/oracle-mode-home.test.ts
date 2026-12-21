@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-test('the index route sends Oracle mode to the Feed and keeps the Overview for Advanced', () => {
+test('the index route sends Oracle mode to the Feed and keeps the Activity home for Advanced', () => {
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  expect(app).toContain('<Route index element={<RequireAuth><Home /></RequireAuth>} />');
-  expect(app).toMatch(/mode === 'oracle' \? <Navigate to="feed" replace \/> : <Overview \/>/);
+  expect(app).toContain('<Route index element={<RequireAuth><HomeRoute /></RequireAuth>} />');
+  expect(app).toMatch(/mode === 'oracle' \? <Navigate to="feed" replace \/> : <Home \/>/);
 });

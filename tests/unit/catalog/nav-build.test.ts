@@ -20,7 +20,7 @@ const drawn = (sections: { tabs: { path: string }[] }[]) => sections.flatMap((s)
 test('no layout: every tab where its plugin puts it; a hidden-by-default tab is listed, not drawn', () => {
   const { rows, sections } = buildNav(catalog(), null);
   expect(sections).toEqual(DEFAULT_NAV);
-  expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'settings']); // workspace holds only the hidden sample now: listed in rows, not drawn
+  expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'system', 'settings']); // workspace holds only the hidden sample now: listed in rows, not drawn
   expect(row(rows, 'hidden-sample:/hidden-sample')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'hidden-sample', tier: 'standard' });
   expect(drawn(sections)).not.toContain('/hidden-sample');
   expect(row(rows, 'search:/search')).toMatchObject({ marks: [], also: ['/doc'], manifest: { label: 'Search', section: 'search' } });
@@ -30,9 +30,9 @@ test('a layout moves and renames: marked edited; a tab the layout never saw show
   const layout: Layout = { sections: [{ key: 'overview', label: 'Home', tabs: [{ id: 'dashboard:/', label: 'Start' }, { id: 'search:/vector' }] }], hidden: [] };
   const { rows, sections } = buildNav(catalog(), layout);
   expect(sections[0]).toMatchObject({ key: 'overview', label: 'Home' });
-  expect(sections[0].tabs.slice(0, 3)).toEqual([{ label: 'Start', path: '/' }, { label: 'Vector', path: '/vector' }, { label: 'Activity', path: '/activity' }]);
+  expect(sections[0].tabs.slice(0, 3)).toEqual([{ label: 'Start', path: '/', also: ['/activity'] }, { label: 'Vector', path: '/vector' }, { label: 'Pulse', path: '/pulse' }]);
   expect(row(rows, 'dashboard:/')).toMatchObject({ section: 'overview', label: 'Start', marks: ['edited'] });
-  expect(row(rows, 'dashboard:/activity')).toMatchObject({ section: 'overview', marks: ['new'] });
+  expect(row(rows, 'pulse:/pulse')).toMatchObject({ section: 'overview', marks: ['new'] });
   expect(row(rows, 'search:/vector')).toMatchObject({ section: 'overview', marks: ['edited'] });
   expect(row(rows, 'search:/search')).toMatchObject({ section: 'search', marks: ['new'] });
   expect(row(rows, 'hidden-sample:/hidden-sample')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
