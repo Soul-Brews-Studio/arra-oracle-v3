@@ -45,7 +45,9 @@ beforeAll(() => {
       machine TEXT,
       said_at INTEGER,
       room TEXT,
-      source_kind TEXT
+      source_kind TEXT,
+      -- skip-unchanged fingerprint (migration 0056)
+      index_hash TEXT
     );
 
     CREATE INDEX idx_type ON oracle_documents(type);
