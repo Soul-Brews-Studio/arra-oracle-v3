@@ -17,28 +17,40 @@ export function fileOwnedElsewhere(sqlite: Database, sourceFile: string, tenantI
   return owners.every((o) => hidden.has(o));
 }
 
+/** The tenant named by a ψ/tenants/<id>/ segment pair, after dots are resolved and case is folded; else null. */
 export function tenantPathOwner(filePath: string): string | null {
-  const parts = filePath.split(/[\\/]+/);
+  const parts = path.posix.normalize(filePath.replace(/[\\/]+/g, '/')).split('/').map((p) => p.toLowerCase());
   const index = parts.findIndex((part, i) => part === 'tenants' && parts[i - 1] === 'ψ');
   return index >= 0 ? parts[index + 1] ?? null : null;
 }
 
 /** Canonical comparison key for a source_file spelling: slashes collapsed, dots resolved, case folded. */
 function key(p: string): string {
-  return path.posix.normalize(p.replace(/\/+/g, '/')).replace(/^\.\//, '').toLowerCase();
+  return spelling(p).toLowerCase();
 }
 
-/** The source_file forms a real file can be indexed under: relative to the repo root, the ghq root and the vault. */
-export function canonicalForms(real: string, roots: Array<string | null | undefined>): string[] {
+/** A spelling with slashes collapsed and dots resolved, case kept. */
+function spelling(p: string): string {
+  return path.posix.normalize(p.replace(/\/+/g, '/')).replace(/^\.\//, '');
+}
+
+const inside = (rel: string) => rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+
+/**
+ * The source_file forms a file can be indexed under: relative to the repo root, the ghq root and the vault, as the
+ * REAL file (realpath) and as the LEXICAL spelling (a symlinked ψ is indexed under the repo spelling), plus the
+ * normalised input itself.
+ */
+export function canonicalForms(real: string, roots: Array<string | null | undefined>, input?: string): string[] {
   const forms: string[] = [];
+  const add = (rel: string) => { if (inside(rel)) forms.push(rel.split(path.sep).join('/')); };
   for (const root of roots) {
     if (!root) continue;
-    let realRoot: string;
-    try { realRoot = fs.realpathSync.native(root); } catch { continue; }
-    const rel = path.relative(realRoot, real);
-    if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) forms.push(rel.split(path.sep).join('/'));
+    try { add(path.relative(fs.realpathSync.native(root), real)); } catch { /* root missing */ }
+    if (input) add(path.relative(path.resolve(root), path.resolve(root, input)));
   }
-  return forms;
+  if (input && !path.isAbsolute(input)) forms.push(spelling(input));
+  return [...new Set(forms)];
 }
 
 /**
@@ -49,15 +61,21 @@ export function canonicalForms(real: string, roots: Array<string | null | undefi
 export function resolvedFileOwnedElsewhere(
   sqlite: Database, input: string, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined,
 ): boolean {
-  const forms = canonicalForms(real, roots);
+  const forms = canonicalForms(real, roots, input);
   if (!forms.length) return false;
+  const dirOwner = tenantId ? forms.map(tenantPathOwner).find(Boolean) : null;
+  if (tenantId && dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
   const owners = new Set<string>();
   const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
   for (const f of forms) for (const r of q.all(f) as Array<{ tenant_id: string | null }>) owners.add(r.tenant_id ?? 'default');
   if (!owners.size) return false;
   const hidden = privateSpaces();
   const others = [...owners].filter((o) => (tenantId ? o !== tenantId : hidden.has(o)));
-  if (!forms.includes(input)) return others.length > 0;
+  const mine = spelling(input);
+  // Canonical = literally how a row was indexed (case-exact: realpath keeps the caller's case on macOS, so it
+  // cannot tell 'x.md' from 'X.md'). Dots and doubled slashes are normalised away first.
+  const canonical = !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(mine);
+  if (!canonical) return others.length > 0;
   if (tenantId) return !owners.has(tenantId);
   return [...owners].every((o) => hidden.has(o));
 }
