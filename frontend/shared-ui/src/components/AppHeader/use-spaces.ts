@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiUrl } from '../../host';
-import { getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
+import { ALL_SPACES, getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
 import type { SpaceInfo, SpaceOption } from './space-options';
 
 /**
@@ -29,13 +29,18 @@ export function useSpaces() {
       }).catch(() => setOracles([]));
   }, []);
   const tenant = getTenant();
-  const currentId = tenant ? `tenant:${tenant}` : space;
+  const currentId = tenant === ALL_SPACES ? 'all' : tenant ? `tenant:${tenant}` : space;
   return { spaces, oracles, currentId };
 }
 
-/** Switch space. Pages load their data once on mount: reload so every list and search re-runs in the new space. */
+/**
+ * Switch space. Pages load their data once on mount: reload so every list and search re-runs in the new space.
+ * Everything (`all`) sets the all-spaces marker (#3299): Search and the Feed then read every tenant, the same notes the
+ * picker counts. It used to clear the tenant, so they read the default tenant's share only.
+ */
 export function pickSpace(id: string, current: SpaceOption | undefined): void {
   if (id === current?.id) return;
-  if (id.startsWith('tenant:')) { setTenant(id.slice(7)); setSpace('all'); } else { setTenant(''); setSpace(id); }
+  if (id === 'all') { setTenant(ALL_SPACES); setSpace('all'); }
+  else if (id.startsWith('tenant:')) { setTenant(id.slice(7)); setSpace('all'); } else { setTenant(''); setSpace(id); }
   window.location.reload();
 }

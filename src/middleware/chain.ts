@@ -26,6 +26,7 @@ import { createSecurityHeadersMiddleware } from './security-headers.ts';
 import { createApiTokenMiddleware, createCacheHeadersMiddleware } from './server-hooks.ts';
 import { createSpaMiddleware } from './spa.ts';
 import { createTenantFetch, createTenantMiddleware } from './tenant.ts';
+import { allSpacesRefusal } from './all-spaces.ts';
 import { createRequestTimeoutFetch } from './timeout.ts';
 import { createTelemetry, fetchLayer, MIDDLEWARE, mw } from './switches.ts';
 
@@ -61,7 +62,7 @@ export const FETCH_WRAPS: Record<string, (next: FetchHandler) => FetchHandler> =
   timeout: (next) => createRequestTimeoutFetch(next),
   dedup: (next) => createRequestDedupFetch(next),
   'api-versioned': createApiVersionedFetch,
-  'tenant-fetch': createTenantFetch,
+  'tenant-fetch': (next) => createTenantFetch(next, (request) => allSpacesRefusal(request)), // X-Oracle-Tenant: * gate (#3299)
   'db-context': createDbContextFetch,
 };
 

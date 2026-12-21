@@ -11,6 +11,8 @@ import { parseOffset, parsePositiveInt } from './query.ts';
 import { handleTenantList } from './tenant-search.ts';
 import { parseSpace, type Space } from '@/arra/space.ts';
 import { handleSpaceList } from './space-list.ts';
+import { allSpacesActive } from '@/middleware/tenant.ts';
+import { handleAllSpacesList } from './all-spaces.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/list', (app, path) => app.get(path,
@@ -27,6 +29,8 @@ export default route('GET /api/list', (app, path) => app.get(path,
     let space: Space | null;
     try { space = parseSpace(query.space); }
     catch (error) { set.status = 400; return { error: (error as Error).message }; }
+    // X-Oracle-Tenant: * (Studio's Everything, #3299): every tenant, each row with its tenant (all-spaces.ts).
+    if (allSpacesActive()) return { ...handleAllSpacesList(type, limit, offset, group, asOf.value, space), ...asOfResponse(asOf.value) };
     // A space is a WHERE clause (space-list.ts): paging and the total run over the space's own documents.
     if (space) return { ...handleSpaceList(space, type, limit, offset, group, asOf.value), ...asOfResponse(asOf.value) };
     const tenantResult = handleTenantList(type, limit, offset, group, asOf.value);

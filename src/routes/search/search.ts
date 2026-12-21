@@ -3,7 +3,7 @@
  */
 
 import { getSetting, sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { allSpacesActive, currentTenantId } from '@/middleware/tenant.ts';
 import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
 import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
 import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact-summary.ts';
@@ -16,6 +16,7 @@ import { SearchQuery } from './model.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
 import { parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
 import { handleTenantSearch } from './tenant-search.ts';
+import { handleAllSpacesSearch } from './all-spaces.ts';
 import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
@@ -89,7 +90,10 @@ export default route('GET /api/search', (app, path) => app.get(path,
     try {
       const augmentedQ = augmentQueryWithAcronyms(sanitizedQ);
       const started = Date.now();
-      const tenantResult = handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value, filters);
+      // X-Oracle-Tenant: * (Studio's Everything, #3299): keyword search over every tenant, each hit with its tenant.
+      const tenantResult = allSpacesActive()
+        ? handleAllSpacesSearch(augmentedQ, mode, type, fetchLimit, fetchOffset, asOf.value, filters)
+        : handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value, filters);
       // The tenant branch answers every MCP search (the proxy sends X-Oracle-Tenant) and used to skip search_log:
       // 56 rows in four months against 872 document_access rows (docs/memory-observability/SPEC.md).
       if (tenantResult) {

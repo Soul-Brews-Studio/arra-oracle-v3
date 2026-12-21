@@ -14,7 +14,10 @@ const RESERVED_TENANT_KEYS = new Set(['constructor', 'prototype']);
 const TENANT_ID_HEADERS = [TENANT_HEADER, LEGACY_TENANT_HEADER, ORG_HEADER] as const;
 
 export const DEFAULT_TENANT_ID = 'default';
-type TenantContext = { tenantId?: string };
+/** X-Oracle-Tenant: * = read every space (#3299). Gated by src/middleware/all-spaces.ts; never a tenant id. */
+export const ALL_SPACES = '*';
+type TenantContext = { tenantId?: string; allSpaces?: boolean };
+type Refusal = (request: Request) => Response | null;
 type ProjectColumn = { project: unknown };
 type FetchHandler = (request: Request) => Response | Promise<Response>;
 type TenantTokenMap = Record<string, string>;
@@ -121,7 +124,22 @@ export function rememberTenant(request: Request, tenantId: string | undefined): 
   tenants.set(request, tenantId);
 }
 
+/** The request asks for every space at once (X-Oracle-Tenant: *). */
+export function asksAllSpaces(headers: Headers): boolean {
+  return headers.get(TENANT_HEADER)?.trim() === ALL_SPACES;
+}
+
+/** True inside a request the all-spaces gate let through: no tenant, and the read covers every tenant. */
+export function allSpacesActive(): boolean {
+  return tenantStore.getStore()?.allSpaces === true;
+}
+
 export function tenantIdFor(request: Request): string | undefined {
+  // Fail closed: the marker means "no tenant" only inside a request the gate already let through.
+  if (asksAllSpaces(request.headers)) {
+    if (allSpacesActive()) return undefined;
+    throw new Error('X-Oracle-Tenant: * (all spaces) is not accepted here');
+  }
   const tenantId = tenantIdFromHeaders(request.headers);
   validateTenantToken(request.headers, tenantId);
   if (!tenants.has(request) || tenants.get(request) !== tenantId) rememberTenant(request, tenantId);
@@ -194,8 +212,15 @@ export function createTenantMiddleware() {
     });
 }
 
-export function createTenantFetch(next: FetchHandler): FetchHandler {
+const refuseAllSpaces: Refusal = () => Response.json({ success: false, error: 'X-Oracle-Tenant: * (all spaces) is not accepted here' }, { status: 400 });
+
+/** `allSpaces` decides an all-spaces request (null = let it through); without one the marker is refused. */
+export function createTenantFetch(next: FetchHandler, allSpaces: Refusal = refuseAllSpaces): FetchHandler {
   return (request) => {
+    if (asksAllSpaces(request.headers)) {
+      const refused = allSpaces(request);
+      return refused ?? tenantStore.run({ allSpaces: true }, () => next(request));
+    }
     try {
       const tenantId = tenantIdFor(request);
       return runWithTenant(tenantId, () => next(request));
