@@ -53,7 +53,8 @@ export async function ask(route: string, headers: Record<string, string> = {}, m
   return { status: res.status, body: await res.json() as any };
 }
 
-/** The same question through the full server chain (askFull) rather than the tenant-fetch layer alone (ask). */
+/** The same question through the full server chain (askFull) rather than the tenant-fetch layer alone (ask). Use the
+ *  public /api/v1 paths: the chain answers a bare /api path with a 308 to its /api/v1 form. */
 export async function askFull(route: string, headers: Record<string, string> = {}) {
   const res = await fullChain(new Request(`http://local${route}`, { headers }));
   return { status: res.status, text: await res.text() };
