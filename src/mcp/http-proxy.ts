@@ -2,6 +2,7 @@ import type { ToolResponse } from '../tools/types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { mcpTenantHeaders, mcpTenantTokenHeaders, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest-map.ts';
+import { isLoopbackBase } from '../arra/loopback-base.ts';
 import { withProxiedSearchTrace } from './proxy-search-trace.ts';
 
 const EMBEDDED_API_VALUES = new Set(['embedded', 'embed', 'off', 'none', 'false', '0']);
@@ -153,14 +154,15 @@ function toToolResponse(payload: unknown, isError = false): ToolResponse {
   };
 }
 
-function proxyHeaders(hasBody: boolean, tenantId?: string): Record<string, string> | undefined {
+function proxyHeaders(hasBody: boolean, tenantId?: string, baseUrl?: string | null): Record<string, string> | undefined {
   // x-arra-client: the call is an agent's (an agents-only memory tier accepts new notes from it, src/routes/learn/tier.ts)
   const tenant = tenantId ?? currentTenantId();
   // The tenant's token rides along (#3316): a token-protected tenant, or default with a default token, is refused without it.
   const headers: Record<string, string> = { ...mcpTenantHeaders(tenant), ...mcpTenantTokenHeaders(tenant), 'x-arra-client': 'mcp' };
   if (hasBody) headers['content-type'] = 'application/json';
   // ORACLE_MCP_HTTP_TOKEN last: a server that sets only it still needs the proxy to prove it is the master (store-admin gate, #3383)
-  const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || process.env.ORACLE_MCP_HTTP_TOKEN?.trim();
+  // ARRA_API_TOKEN / ARRA_API_KEY go wherever the operator pointed the proxy (as before); ORACLE_MCP_HTTP_TOKEN only to loopback.
+  const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || (isLoopbackBase(baseUrl) ? process.env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
   if (token) headers.authorization = `Bearer ${token}`;
   return Object.keys(headers).length ? headers : undefined;
 }
@@ -173,13 +175,13 @@ export async function proxyToolCall(baseUrl: string | null, toolName: string, ar
   try {
     const response = await oracleApiFetch(baseUrl, appendQuery(proxyRequest.path, proxyRequest.query), {
       method: proxyRequest.method,
-      headers: proxyHeaders(proxyRequest.body !== undefined, tenantId),
+      headers: proxyHeaders(proxyRequest.body !== undefined, tenantId, baseUrl),
       body: proxyRequest.body === undefined ? undefined : JSON.stringify(proxyRequest.body),
     });
     const payload = await readHttpPayload(response);
     if (toolName !== 'oracle_search' || !response.ok) return toToolResponse(payload, !response.ok);
     return toToolResponse(await withProxiedSearchTrace(cleanArgs, payload, async (path, body) => {
-      const saved = await oracleApiFetch(baseUrl, path, { method: 'POST', headers: proxyHeaders(true, tenantId), body: JSON.stringify(body) });
+      const saved = await oracleApiFetch(baseUrl, path, { method: 'POST', headers: proxyHeaders(true, tenantId, baseUrl), body: JSON.stringify(body) });
       return { ok: saved.ok, status: saved.status, payload: await readHttpPayload(saved) };
     }));
   } catch (err) {

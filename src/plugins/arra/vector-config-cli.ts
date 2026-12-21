@@ -1,3 +1,4 @@
+import { isLoopbackBase } from "@/arra/loopback-base.ts";
 type CliResult = { ok: boolean; output?: string; error?: string };
 const VECTOR_ENDPOINT = "/api/v1/vector/config";
 
@@ -41,7 +42,7 @@ async function request(
   const headers: Record<string, string> = {};
   // The master token, for the store-admin gate (#3383). Never printed.
   const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || process.env.ORACLE_MCP_HTTP_TOKEN?.trim();
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (token && isLoopbackBase(apiBase())) headers.authorization = `Bearer ${token}`;
   if (body !== undefined) {
     headers["content-type"] = "application/json";
     init.body = JSON.stringify(body);

@@ -8,6 +8,7 @@
  */
 
 import { oracleApiBase } from "./config.ts";
+import { isLoopbackBase } from "../../../src/arra/loopback-base.ts";
 
 export { oracleApiBase };
 
@@ -20,8 +21,9 @@ function masterBearer(): string | undefined {
   return token ? `Bearer ${token}` : undefined;
 }
 
-function withMasterBearer(opts?: RequestInit): RequestInit | undefined {
-  const bearer = masterBearer();
+function withMasterBearer(base: string, opts?: RequestInit): RequestInit | undefined {
+  // Loopback only: the base may come from a repo-local .arra/config.json or --at, and must never get the master token (#3383).
+  const bearer = isLoopbackBase(base) ? masterBearer() : undefined;
   if (!bearer) return opts;
   const headers = new Headers(opts?.headers);
   if (!headers.has("authorization")) headers.set("authorization", bearer);
@@ -32,7 +34,7 @@ export async function apiFetch(path: string, opts?: RequestInit): Promise<Respon
   const baseUrl = oracleApiBase();
   const url = `${baseUrl}${path}`;
   try {
-    return await fetch(url, withMasterBearer(opts));
+    return await fetch(url, withMasterBearer(baseUrl, opts));
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(
