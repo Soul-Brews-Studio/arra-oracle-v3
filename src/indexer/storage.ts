@@ -4,28 +4,21 @@
 
 import { Database } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import * as schema from '../db/schema.ts';
-import { oracleDocuments } from '../db/schema.ts';
-import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
-import { replaceEntityLinks } from '../search/entity-ranking.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
 import { primeThaiSegments } from '../nlp/thai-chunks.ts';
 import type { PointerInput } from '../search/pointer-index.ts';
 import { replaceDocumentPointersBatch } from '../search/pointer-batch.ts';
 import type { VectorStoreAdapter } from '../vector/types.ts';
 import type { OracleDocument } from '../types.ts';
-import { ftsContent } from '../search/fts-write.ts';
 import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
-import { drainNodeReport, machineName, nodeFieldRows, nodeFieldWriter } from '../content-types/node.ts';
+import { drainNodeReport, machineName, nodeFieldWriter } from '../content-types/node.ts';
+import { makeDocWriter } from './write-doc.ts';
 
-export const oracleFts = sqliteTable('oracle_fts', {
-  id: text('id').notNull(),
-  content: text('content').notNull(),
-  concepts: text('concepts').notNull(),
-});
+// The table definition moved with the writer; importers of storage.ts keep their import.
+export { oracleFts } from './write-doc.ts';
 
 /**
  * Store documents in SQLite + vector store
@@ -62,91 +55,7 @@ export async function storeDocuments(
   // Documents are now written in short slices, each its own transaction, with a yield to the event loop
   // between slices. Writes are idempotent upserts, so a crash between slices only leaves a prefix.
   const deleteFts = sqlite.prepare(FTS_DELETE_BY_ID);
-  const writeDoc = (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
-      // SQLite metadata - use doc.project if available, fall back to repo project
-      const docProject = (doc.project || project)?.toLowerCase();
-      const tier = tierOf(doc);
-      // Base provenance (src/content-types/): the file is the truth, so a re-index replaces what the frontmatter says.
-      const node = doc.node;
-      const provenance = { saidBy: node?.said_by ?? null, postedBy: node?.posted_by ?? null, saidAt: node?.said_at ?? null, room: node?.room ?? null, sourceKind: 'file', machine };
-
-      // Drizzle upsert with createdBy: 'indexer'
-      tx.insert(oracleDocuments)
-        .values({
-          id: doc.id,
-          tenantId,
-          type: doc.type,
-          sourceFile: doc.source_file,
-          concepts: JSON.stringify(doc.concepts),
-          createdAt: doc.created_at,
-          updatedAt: doc.updated_at,
-          indexedAt: now,
-          project: docProject,
-          createdBy: node?.ingested_by || opts.createdBy || 'indexer',
-          tier,
-          ...provenance,
-        })
-        .onConflictDoUpdate({
-          target: oracleDocuments.id,
-          set: {
-            tenantId,
-            type: doc.type,
-            sourceFile: doc.source_file,
-            concepts: JSON.stringify(doc.concepts),
-            updatedAt: doc.updated_at,
-            indexedAt: now,
-            project: docProject,
-            tier,
-            ...provenance,
-            ...(node?.ingested_by ? { createdBy: node.ingested_by } : {}),
-            supersededBy: null,
-            supersededAt: null,
-            supersededReason: null,
-          }
-        })
-        .run();
-
-      // The type's own fields (node_field). Rows are written only for a note that carries some; a re-indexed note's old rows go.
-      writeNodeFields(tenantId, doc.id, nodeFieldRows(doc.type, node), existing.has(doc.id));
-
-      const indexedContent = enrichTextWithAcronyms(doc.content);
-
-      // FTS5 virtual tables have no UNIQUE constraint on id (it's UNINDEXED),
-      // so delete-then-insert avoids duplicates across re-index runs.
-      if (existing.has(doc.id)) deleteFts.run(doc.id);
-      tx.insert(oracleFts).values({
-        id: doc.id,
-        content: ftsContent(tx, doc.id, indexedContent),
-        concepts: doc.concepts.join(' '),
-      }).run();
-      replaceEntityLinks(sqlite, {
-        documentId: doc.id,
-        tenantId,
-        content: indexedContent,
-        concepts: doc.concepts,
-        now,
-      });
-      pointerInputs.push({
-        documentId: doc.id,
-        tenantId,
-        content: indexedContent,
-        concepts: doc.concepts,
-        timestamp: doc.updated_at || doc.created_at,
-      });
-
-      // Vector store metadata (must be primitives, not arrays)
-      ids.push(doc.id);
-      contents.push(indexedContent);
-      metadatas.push({
-        type: doc.type,
-        tenant_id: tenantId,
-        source_file: doc.source_file,
-        concepts: doc.concepts.join(','),
-        ...(doc.chunk_index !== undefined && { chunk_index: doc.chunk_index }),
-        ...(doc.line_start !== undefined && { line_start: doc.line_start }),
-        ...(doc.line_end !== undefined && { line_end: doc.line_end }),
-      });
-  };
+  const writeDoc = makeDocWriter({ sqlite, project, tenantId, now, createdBy: opts.createdBy, machine, existing, deleteFts, tierOf, writeNodeFields, pointerInputs, ids, contents, metadatas });
 
   for (let i = 0; i < storedDocuments.length;) {
     const sliceStart = performance.now();

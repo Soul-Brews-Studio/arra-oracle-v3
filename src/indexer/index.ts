@@ -14,7 +14,7 @@ import fs from 'fs';
 import path from 'path';
 import { Database } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { and, eq, or, isNull, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, or, isNull, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { createDatabase } from '../db/index.ts';
@@ -24,11 +24,9 @@ import type { OracleDocument, IndexerConfig } from '../types.ts';
 
 import { setIndexingStatus } from './status.ts';
 import { backupDatabase } from './backup.ts';
-import { parseResonanceFile, parseLearningFile, parseRetroFile, parseDistillationFile } from './parser.ts';
 import { getEmbeddingModels } from '../vector/factory.ts';
-import { collectDocuments, collectPsiLearn, collectSecurityCorpus } from './collectors.ts';
-import { collectPsiInbox } from './collect-inbox.ts';
-import { collectVaultExtraDocuments } from './collect-vault-extras.ts';
+import { collectAllDocuments } from './collect-all.ts';
+import { smartDeleteStaleDocs } from './smart-delete.ts';
 import {
   changedDocumentIds,
   enqueueVectorReindexJobs,
@@ -36,11 +34,9 @@ import {
   supersedeReplacedSourceDocs,
 } from './reindex-state.ts';
 import { yieldToEventLoop } from './storage.ts';
-import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
 import { primeThaiSegments } from '../nlp/thai-chunks.ts';
-import { removeDocumentPointers } from '../search/pointer-index.ts';
 import { loadOverrides } from '../tiers/store.ts';
 
 export interface IndexOptions {
@@ -98,20 +94,7 @@ export class OracleIndexer {
     const beforeDocs = snapshotActiveIndexerDocs(this.db, tenantId);
 
     // Collect documents from all source types
-    const shared = { config: this.config, seenContentHashes: this.seenContentHashes };
-    const documents: OracleDocument[] = [
-      ...collectDocuments({ ...shared, subdir: 'resonance', parseFn: parseResonanceFile, label: 'resonance' }),
-      ...collectDocuments({ ...shared, subdir: 'learnings', parseFn: parseLearningFile, label: 'learning' }),
-      ...collectDocuments({ ...shared, subdir: 'retrospectives', parseFn: parseRetroFile, label: 'retrospective' }),
-      ...collectDocuments({ ...shared, subdir: 'distillations', parseFn: parseDistillationFile, label: 'distillation' }),
-      ...collectPsiLearn(shared),
-      ...collectPsiInbox(shared),
-      // Last of the markdown collectors on purpose: it is the catch-all for ψ/outbox and the
-      // non-memory crew trees, so every more specific parser gets first claim on a content
-      // hash before this one sees it.
-      ...collectVaultExtraDocuments(shared),
-      ...collectSecurityCorpus(shared),
-    ];
+    const documents: OracleDocument[] = collectAllDocuments(this.config, this.seenContentHashes);
 
     // Safety: if we found zero source documents but the DB has existing
     // indexer-created content, abort rather than smart-deleting everything.
@@ -137,68 +120,7 @@ export class OracleIndexer {
     if (append) {
       console.log('Append mode: skipping smart delete (preserving existing docs from other repo roots)');
     } else {
-      // Smart deletion: remove indexer-created docs whose source file no longer exists.
-      //
-      // Deletion MUST be scoped to what this run actually produced. Writes are
-      // project-scoped (storage.ts tags every row with doc.project || project), so an
-      // unscoped delete pulls in every OTHER project's rows and marks them stale purely
-      // because their sourceFile does not resolve under *this* repoRoot — silently
-      // destroying a shared oracle.db from an unrelated repo. See arra-oracle-v3#2996.
-      //
-      // Scoping by `project === this.project` alone would be wrong: a run legitimately
-      // emits docs for OTHER projects (e.g. ψ/learn/<org>/<repo>/ is tagged with that
-      // nested repo). So the owned set is "every project this run just produced", which
-      // both covers nested projects and excludes projects this repoRoot never writes.
-      const runProjects = new Set(
-        indexDocuments.map(doc => (doc.project ?? this.project)?.toLowerCase() ?? null),
-      );
-
-      const allIndexerDocs = this.db.select({
-        id: oracleDocuments.id,
-        sourceFile: oracleDocuments.sourceFile,
-        project: oracleDocuments.project,
-      })
-        .from(oracleDocuments)
-        .where(indexerOwnedWhere)
-        .all()
-        // Trade-off: rows for a project this run no longer emits are never reclaimed
-        // (they leak as staleness). That is deliberate — leaking a stale row is
-        // recoverable, deleting another repo's index is not.
-        .filter(d => runProjects.has(d.project ?? null));
-
-      const idsToDelete = allIndexerDocs
-        .filter(d => !fs.existsSync(path.join(this.config.repoRoot, d.sourceFile)))
-        .map(d => d.id);
-
-      // Safety: if smart-delete would drop more than half of existing indexer
-      // docs, we're almost certainly running from the wrong repoRoot — the docs
-      // on disk at this repoRoot just don't match what's in the DB. Abort rather
-      // than wiping historical data. Set ORACLE_FORCE_REINDEX=1 to override.
-      const forceFlag = process.env.ORACLE_FORCE_REINDEX === '1';
-      if (
-        !forceFlag &&
-        allIndexerDocs.length > 0 &&
-        idsToDelete.length / allIndexerDocs.length > 0.5
-      ) {
-        throw new Error(
-          `Refusing to delete ${idsToDelete.length}/${allIndexerDocs.length} docs (>50%). ` +
-          `repoRoot="${this.config.repoRoot}" likely doesn't match the source files this DB was built from. ` +
-          `Set ORACLE_REPO_ROOT to the correct path, or ORACLE_FORCE_REINDEX=1 to override.`
-        );
-      }
-
-      console.log(`Smart delete: ${idsToDelete.length} stale docs (preserving oracle_learn)`);
-
-      if (idsToDelete.length > 0) {
-        this.db.delete(oracleDocuments).where(inArray(oracleDocuments.id, idsToDelete)).run();
-        const BATCH_SIZE = 500;
-        const deleteFts = this.sqlite.prepare(FTS_DELETE_BY_ID);
-        for (let i = 0; i < idsToDelete.length; i += BATCH_SIZE) {
-          const batch = idsToDelete.slice(i, i + BATCH_SIZE);
-          for (const id of batch) deleteFts.run(id); // by rowid: oracle_fts.id is UNINDEXED
-          removeDocumentPointers(this.sqlite, tenantId, batch);
-        }
-      }
+      smartDeleteStaleDocs({ db: this.db, sqlite: this.sqlite, config: this.config, project: this.project, tenantId, indexerOwnedWhere, indexDocuments });
     }
 
     const changedIds = changedDocumentIds(beforeDocs, indexDocuments);
