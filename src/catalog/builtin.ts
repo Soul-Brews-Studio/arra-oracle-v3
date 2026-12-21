@@ -49,12 +49,14 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     pages: [{ path: '/oracle-dig', react: 'OracleDigPage' }, { path: '/dig', react: 'OracleDigPage' }],
     menu: [{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }] },
   { name: 'admin', what: 'Access, plugins, the menu, MCP tools, storage and the audit log', tier: 'core', required: true,
-    pages: [{ path: '/settings', react: 'Settings' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
+    pages: [{ path: '/settings', react: 'Settings' }, { path: '/connect', react: 'Connect' }, { path: '/plugins', react: 'Plugins' }, { path: '/plugins/:name', react: 'PluginDetail' },
       { path: '/menu', react: 'MenuEditor' }, { path: '/settings/tiers', react: 'TierEditor' },
       { path: '/settings/content-types', react: 'ContentTypes' }, { path: '/settings/content-types/:key', react: 'ContentTypeEditor' }, { path: '/tools/mcp', react: 'McpPage' }, { path: '/tools/config', react: 'McpPage' },
       { path: '/storage', react: 'Storage' }, { path: '/audit', react: 'AuditPage' }],
     menu: [
       { section: 'settings', label: 'Access', path: '/settings', order: 10 },
+      // Connect (2026-12-21): "Connect my AI", one MCP token per person; also a group of its own in Studio's Oracle mode.
+      { section: 'settings', label: 'Connect', path: '/connect', order: 15 },
       { section: 'settings', label: 'Plugins', path: '/plugins', order: 20 },
       { section: 'settings', label: 'Menu editor', path: '/menu', order: 30 },
       { section: 'settings', label: 'Memory tiers', path: '/settings/tiers', order: 35 },

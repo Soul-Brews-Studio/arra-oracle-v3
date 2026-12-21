@@ -7,6 +7,7 @@ import { Overview } from './pages/Overview';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
 import { Feed } from './pages/feed/Feed';
+import { Connect } from './pages/connect/Connect';
 import { Activity } from './pages/Activity';
 import { Traces } from './pages/Traces';
 import { Login } from './pages/Login';
@@ -125,6 +126,8 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
           <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
+          {/* Connect my AI: NOT behind RequireAuth. Who may have a token is the server's call (the Tailscale identity, or an invite link), and a person shared in from another tailnet has no Studio login. */}
+          <Route path="connect" element={<Connect />} />
           <Route path="playground" element={<RequireAuth><Playground /></RequireAuth>} />
           <Route path="compare" element={<RequireAuth><Compare /></RequireAuth>} />
           {/* Memory hosts every data-backed view of the corpus (Map / Planets /

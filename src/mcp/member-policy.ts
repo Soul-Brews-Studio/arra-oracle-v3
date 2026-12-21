@@ -1,0 +1,31 @@
+/**
+ * What a member token may do on /mcp ("Connect my AI", src/connect/): the token is pinned to its company space, and scope 'read' (the
+ * default) reaches only tools that are marked readOnly in the tool registry (RuntimeMcpToolManifest.readOnly; a plugin tool counts only
+ * when it says `readOnly: true`, so an unclassified tool is refused). The master token and paired oracles pass through untouched.
+ */
+import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
+
+type Extra = { authInfo?: { clientId?: string; extra?: Record<string, unknown> } } | undefined;
+export interface MemberCall { login: string; tenant: string; scope: 'read' | 'write' }
+
+/** The member behind this request (set by the bearer verifier, src/mcp/http-auth.ts), else null. */
+export function memberOf(extra: Extra): MemberCall | null {
+  const id = extra?.authInfo?.clientId;
+  const info = extra?.authInfo?.extra;
+  if (!id?.startsWith('member:') || typeof info?.tenant !== 'string') return null;
+  return { login: id.slice(7), tenant: info.tenant, scope: info.scope === 'write' ? 'write' : 'read' };
+}
+
+/** The company space a member is pinned to: it beats the X-Oracle-Tenant header and any tenant argument. */
+export const memberTenant = (extra: Extra): string | undefined => memberOf(extra)?.tenant;
+
+/** A read token neither sees nor runs a tool that is not read-only. */
+export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'readOnly'>): boolean {
+  const member = memberOf(extra);
+  return !member || member.scope === 'write' || tool.readOnly === true;
+}
+
+export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly'>): string | undefined {
+  if (memberSees(extra, tool)) return undefined;
+  return `Error: Tool "${tool.name}" changes data and your token is read-only. Ask a Studio admin to switch it to write (Studio > Connect).`;
+}
