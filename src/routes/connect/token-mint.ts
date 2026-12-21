@@ -17,7 +17,7 @@ export function spaceOpen(tenant: string, env: Record<string, string | undefined
 /** Thrown inside the mint transaction when an invite's space has blocked the caller's login: the rollback leaves the invite unspent. */
 class Blocked extends Error {}
 
-const slug = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'guest';
+const slug = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-') /* \p{M}: Thai vowels and tone marks stay (เสี่ยว, not เส-ยว) */.replace(/^-+|-+$/g, '').slice(0, 40) || 'guest';
 
 export default route('POST /api/connect/token', (app, path, options: ConnectOptions = {}) => app.post(path, ({ request, body, set }) => {
   const ctx = contextOf(request, options);
