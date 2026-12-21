@@ -393,6 +393,13 @@
       "when": 1797080400000,
       "tag": "0055_content_types",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1797253200000,
+      "tag": "0057_text_fingerprint",
+      "breakpoints": true
     }
   ]
 }

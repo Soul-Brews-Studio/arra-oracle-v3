@@ -30,6 +30,7 @@ import { smartDeleteStaleDocs } from './smart-delete.ts';
 import { supersedeReplacedSourceDocs } from './reindex-state.ts';
 import { changedDocumentIds } from './changed-docs.ts';
 import { startVectorQueue } from './vector-queue.ts';
+import { withoutMarkedCopies } from './duplicate-marks.ts';
 import { yieldToEventLoop } from './storage.ts';
 import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
@@ -129,9 +130,12 @@ export class OracleIndexer {
     const superseded = supersedeReplacedSourceDocs(this.db, writtenDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
+    let markedCopies = 0; // chunks marked as copies of another vault's note: the first copy carries the vector
     const queue = startVectorQueue(this.db, getEmbeddingModels); // models and the table are read once per run
     for (let i = 0; i < writtenDocuments.length; i += 200) {
-      const r = queue.enqueue(writtenDocuments.slice(i, i + 200), changedIds);
+      const slice = withoutMarkedCopies(this.sqlite, writtenDocuments.slice(i, i + 200));
+      markedCopies += slice.marked;
+      const r = queue.enqueue(slice.kept, changedIds);
       vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
       await yieldToEventLoop();
     }
@@ -140,6 +144,7 @@ export class OracleIndexer {
     console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5)`);
     if (superseded > 0) console.log(`Superseded ${superseded} stale document ids from reindexed sources`);
     console.log(`Queued ${vectorJobs.queued} vector job(s); skipped ${vectorJobs.skipped}`);
+    if (markedCopies > 0) console.log(`Marked ${markedCopies} chunk(s) as copies of a note in another vault (no vector job, search shows the first copy)`);
     if (vectorJobs.failed > 0) console.warn(`Failed to queue ${vectorJobs.failed} vector job(s); FTS5 index remains current`);
     console.log('Indexing complete!');
   }

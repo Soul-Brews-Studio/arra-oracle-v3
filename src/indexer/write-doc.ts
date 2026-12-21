@@ -6,6 +6,7 @@
 
 import { Database, type Statement } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import { sql } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
@@ -16,6 +17,7 @@ import type { OracleDocument } from '../types.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import type { documentTierResolver } from '../tiers/for-docs.ts';
 import { nodeFieldRows, type nodeFieldWriter } from '../content-types/node.ts';
+import { DUP_REASON, type DupMarker } from './duplicate-marks.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
   id: text('id').notNull(),
@@ -35,6 +37,8 @@ export interface DocWriteContext {
   deleteFts: Statement;
   tierOf: ReturnType<typeof documentTierResolver>;
   writeNodeFields: ReturnType<typeof nodeFieldWriter>;
+  /** Records each chunk's text fingerprint and marks a copy of another vault's note (duplicate-marks.ts); null without the table. */
+  dup: DupMarker | null;
   pointerInputs: PointerInput[];
   ids: string[];
   contents: string[];
@@ -42,7 +46,7 @@ export interface DocWriteContext {
 }
 
 export function makeDocWriter(ctx: DocWriteContext) {
-  const { sqlite, project, tenantId, now, createdBy, machine, existing, deleteFts, tierOf, writeNodeFields, pointerInputs, ids, contents, metadatas } = ctx;
+  const { sqlite, project, tenantId, now, createdBy, machine, existing, deleteFts, tierOf, writeNodeFields, dup, pointerInputs, ids, contents, metadatas } = ctx;
   return (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
     // SQLite metadata - use doc.project if available, fall back to repo project
     const docProject = (doc.project || project)?.toLowerCase();
@@ -80,9 +84,10 @@ export function makeDocWriter(ctx: DocWriteContext) {
           tier,
           ...provenance,
           ...(node?.ingested_by ? { createdBy: node.ingested_by } : {}),
-          supersededBy: null,
-          supersededAt: null,
-          supersededReason: null,
+          // A re-read clears every supersede mark except the cross-vault duplicate one, which `dup.record` below re-decides.
+          supersededBy: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${DUP_REASON} THEN ${oracleDocuments.supersededBy} ELSE NULL END`,
+          supersededAt: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${DUP_REASON} THEN ${oracleDocuments.supersededAt} ELSE NULL END`,
+          supersededReason: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${DUP_REASON} THEN ${oracleDocuments.supersededReason} ELSE NULL END`,
         }
       })
       .run();
@@ -100,6 +105,7 @@ export function makeDocWriter(ctx: DocWriteContext) {
       content: ftsContent(tx, doc.id, indexedContent),
       concepts: doc.concepts.join(' '),
     }).run();
+    dup?.record(doc.id, indexedContent);
     replaceEntityLinks(sqlite, {
       documentId: doc.id,
       tenantId,
