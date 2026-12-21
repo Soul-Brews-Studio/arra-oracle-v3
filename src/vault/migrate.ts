@@ -8,6 +8,7 @@ import { detectProject } from '../server/project-detect.ts';
 import { belongsInVault, ensureFrontmatterProject, isProjectCategory, mapToVaultPath } from './path-mapping.ts';
 import { walkFiles } from './discovery.ts';
 import { ghqListPaths } from './ghq.ts';
+import { privateSpaces } from '../middleware/private-spaces.ts';
 
 function resolveVaultPath(repo: string): string {
   const [first] = ghqListPaths(repo);
@@ -96,6 +97,12 @@ function migrate(opts: MigrateOptions): MigrateResult {
       continue;
     }
     if (tenantId && !projectMatchesTenant(project, tenantId)) continue;
+    // #3383: no tenant = the shared vault; a private space's repo must never be swept in.
+    if (!tenantId && [...privateSpaces()].some((id) => projectMatchesTenant(project, id))) {
+      result.skipped.push(`${repoPath} (private space)`);
+      result.reposFound--;
+      continue;
+    }
     if (tenantId) result.reposFound++;
 
     if (repoPath.match(/\.wt[-/]/)) {
