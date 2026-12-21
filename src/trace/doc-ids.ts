@@ -38,6 +38,9 @@ export function sourceFileCandidates(path: string): string[] {
  * path -> the id of a live document indexed from that file, in the space being read. A file split into sections has
  * one id per section: the lowest id (the first section) stands for the file. A path with no document is left out.
  */
+/** First section first: `learning_x_2` before `learning_x_10` (a plain string sort puts `_10` first). */
+export const byIdNatural = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, 'en', { numeric: true });
+
 export function resolveDocIds(paths: readonly string[]): Record<string, string> {
   const candidates = new Map(paths.map((p) => [p, sourceFileCandidates(p)]));
   const all = [...new Set([...candidates.values()].flat())];
@@ -48,7 +51,7 @@ export function resolveDocIds(paths: readonly string[]): Record<string, string> 
   const rows = db.select({ id: oracleDocuments.id, sourceFile: oracleDocuments.sourceFile, supersededBy: oracleDocuments.supersededBy })
     .from(oracleDocuments).where(and(...where) as SQL).all();
   const first = new Map<string, string>();
-  for (const row of rows.filter((r) => !r.supersededBy).sort((a, b) => a.id.localeCompare(b.id))) {
+  for (const row of rows.filter((r) => !r.supersededBy).sort(byIdNatural)) {
     if (!first.has(row.sourceFile)) first.set(row.sourceFile, row.id);
   }
   const out: Record<string, string> = {};
