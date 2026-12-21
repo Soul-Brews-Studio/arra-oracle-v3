@@ -23,10 +23,10 @@ test('it fills its cell and may shrink; no pixel width of its own', () => {
   expect(classes.filter((c) => /px\]/.test(c))).toEqual([]);
 });
 
-test('Search: the model choice is its own row under the box, wrapping, with no pixel width', () => {
+test('Search: the model choice is its own row of boxes above the box, wrapping', () => {
   const src = page('Search.tsx');
-  expect(src).toContain('className="mb-8 flex min-w-0 flex-wrap items-center gap-2 text-[12px] text-text-secondary" data-model-row');
-  expect(/<ModelPicker[^>]*\bw-\[/.test(src)).toBe(false);
+  expect(src).toContain('className="mb-4 flex min-w-0 flex-col gap-2" data-model-row');
+  expect(src.indexOf('<ModelCards')).toBeLessThan(src.indexOf('<form onSubmit'));
 });
 
 test('Vector Query tab: one column below md, a 16rem cell from md up', () => {
