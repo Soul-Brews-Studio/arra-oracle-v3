@@ -32,3 +32,18 @@ export const memberInvites = sqliteTable('member_invites', {
   usedAt: integer('used_at'),
   usedBy: text('used_by'),
 }, (table) => [uniqueIndex('idx_member_invites_hash').on(table.codeHash)]);
+
+/**
+ * A login an admin removed from a company space (migration 0059, src/connect/blocks.ts). Its own table, not a column on member_tokens:
+ * a block belongs to the person in a space and outlives every token row (the person may have none left, and a mint adds new rows).
+ * One row per (tenant, login); an Unblock stamps `unblocked_at` and a new block clears it again, so nothing is deleted.
+ */
+export const memberBlocks = sqliteTable('member_blocks', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().default('default'),
+  login: text('login').notNull(),
+  blockedAt: integer('blocked_at').notNull(),
+  blockedBy: text('blocked_by').notNull().default(''),
+  unblockedAt: integer('unblocked_at'),
+  unblockedBy: text('unblocked_by'),
+}, (table) => [uniqueIndex('idx_member_blocks_login').on(table.tenantId, table.login)]);

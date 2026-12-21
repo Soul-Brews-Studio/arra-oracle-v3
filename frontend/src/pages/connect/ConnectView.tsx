@@ -19,6 +19,8 @@ export interface ConnectViewProps {
   onName: (name: string) => void;
   onMint: () => void;
   onRevoke: (id: string) => void;
+  /** Admin: let a blocked person connect to this space again (any of their token ids). */
+  onUnblock: (id: string) => void;
   onScope: (id: string, scope: ConnectScope) => void;
   onInvite: () => void;
   onCopy?: (text: string) => Promise<boolean>;
@@ -62,7 +64,8 @@ export function ConnectView(p: ConnectViewProps) {
           {me.isAdmin && (
             <section data-admin className="mb-6 min-w-0">
               <h2 className="mb-2 mt-0 text-base font-semibold text-text-primary">{t('connect.membersTitle')}</h2>
-              <MembersTable members={p.members} onRevoke={p.onRevoke} onScope={p.onScope} />
+              <p data-revoke-blocks-hint className="mb-3 mt-0 text-xs text-text-secondary">{t('connect.revokeBlocksHint')}</p>
+              <MembersTable members={p.members} onRevoke={p.onRevoke} onUnblock={p.onUnblock} onScope={p.onScope} />
               <InviteBox invite={p.invite} link={p.invite ? inviteLink(p.invite.url) : ''} busy={p.busy} onCreate={p.onInvite} onCopy={p.onCopy} />
             </section>
           )}

@@ -6,23 +6,34 @@ import { CopyButton } from './Snippets';
 export interface MembersTableProps {
   members: ConnectMember[];
   onRevoke: (id: string) => void;
+  onUnblock: (id: string) => void;
   onScope: (id: string, scope: ConnectScope) => void;
 }
 
-/** Admin: every token of the space as a bordered row (login, name, scope switch, created, last used, revoke). Rows wrap, so a phone never scrolls sideways. */
-export function MembersTable({ members, onRevoke, onScope }: MembersTableProps) {
+/**
+ * Admin: every token of the space as a bordered row (login, name, scope switch, created, last used, revoke). Rows wrap, so a phone never
+ * scrolls sideways. A blocked person carries a Blocked badge, and their newest row an Unblock button (the block is on the login, not a token).
+ */
+export function MembersTable({ members, onRevoke, onUnblock, onScope }: MembersTableProps) {
   const t = useT();
   if (members.length === 0) return <p data-members-empty className="m-0 text-sm text-text-secondary">{t('connect.membersEmpty')}</p>;
+  const unblockOn = firstRowOfBlocked(members);
   return (
     <ul data-members className="m-0 grid list-none gap-2 p-0">
       {members.map((member) => (
         <li key={member.id} data-member={member.id} data-revoked={member.revoked || undefined} className={`min-w-0 rounded-lg border border-border bg-bg-card p-3 ${member.revoked ? 'opacity-50' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="break-all font-semibold text-text-primary">{member.login}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="break-all font-semibold text-text-primary">{member.login}</span>
+                {member.blocked && <span data-blocked={member.id} className={UI.badge}>{t('connect.blocked')}</span>}
+              </div>
               <div className="break-words text-xs text-text-secondary">{member.name}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {unblockOn.has(member.id) && (
+                <button type="button" data-unblock={member.id} className={`${UI.btnXs} cursor-pointer`} aria-label={t('connect.unblockLabel', { login: member.login })} onClick={() => onUnblock(member.id)}>{t('connect.unblock')}</button>
+              )}
               <label className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
                 <span>{member.scope === 'write' ? t('connect.scopeWrite') : t('connect.scopeRead')}</span>
                 <input type="checkbox" role="switch" data-scope-switch className={`${UI.toggle} cursor-pointer`} checked={member.scope === 'write'} disabled={member.revoked}
@@ -41,6 +52,17 @@ export function MembersTable({ members, onRevoke, onScope }: MembersTableProps) 
       ))}
     </ul>
   );
+}
+
+/** The newest row (the list is newest first) of each blocked login: the one that carries Unblock. */
+export function firstRowOfBlocked(members: ConnectMember[]): Set<string> {
+  const seen = new Set<string>(), rows = new Set<string>();
+  for (const member of members) {
+    if (!member.blocked || seen.has(member.login)) continue;
+    seen.add(member.login);
+    rows.add(member.id);
+  }
+  return rows;
 }
 
 /** Admin: make a one-time invite link, and show it (once) with a Copy. */

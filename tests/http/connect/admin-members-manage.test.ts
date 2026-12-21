@@ -23,7 +23,7 @@ test('the admin switches read to write and revokes; the token stops working', as
   const id = (await call(connect(), 'GET', '/api/connect/members', { headers: asMaster() })).body.members[0].id;
   expect((await call(connect(), 'POST', `/api/connect/members/${id}/scope`, { headers: asMaster(), body: { scope: 'write' } })).body).toEqual({ id, scope: 'write' });
   expect((await call(connect(), 'GET', '/api/connect/members', { headers: asMaster() })).body.members[0].scope).toBe('write');
-  expect((await call(connect(), 'POST', `/api/connect/members/${id}/revoke`, { headers: asMaster(), body: {} })).body).toEqual({ revoked: true, id });
+  expect((await call(connect(), 'POST', `/api/connect/members/${id}/revoke`, { headers: asMaster(), body: {} })).body).toEqual({ revoked: true, id, blocked: true }); // another person: blocked too
   expect(isLiveMemberToken(token)).toBe(false);
   expect((await call(connect(), 'POST', `/api/connect/members/${id}/revoke`, { headers: asMaster(), body: {} })).status).toBe(404);
 });

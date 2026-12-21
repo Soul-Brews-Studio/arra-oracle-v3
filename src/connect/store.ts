@@ -75,8 +75,8 @@ export function memberById(id: string, tenantId: string): MemberRow | null {
   return row ? rowOf(row) : null;
 }
 
-export function revokeMember(id: string, tenantId: string, now = Date.now()): boolean {
-  return db.update(memberTokens).set({ revokedAt: now }).where(and(eq(memberTokens.id, id), eq(memberTokens.tenantId, tenantId), isNull(memberTokens.revokedAt))).returning({ id: memberTokens.id }).all().length > 0;
+export function revokeMember(id: string, tenantId: string, d: Writer = db, now = Date.now()): boolean {
+  return d.update(memberTokens).set({ revokedAt: now }).where(and(eq(memberTokens.id, id), eq(memberTokens.tenantId, tenantId), isNull(memberTokens.revokedAt))).returning({ id: memberTokens.id }).all().length > 0;
 }
 
 export function setMemberScope(id: string, tenantId: string, scope: Scope): boolean {

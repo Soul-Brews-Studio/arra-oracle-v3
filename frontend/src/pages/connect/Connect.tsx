@@ -18,6 +18,7 @@ export function Connect({ client = connectClient }: { client?: ConnectClient }) 
     onName={actions.setName}
     onMint={() => void actions.mint()}
     onRevoke={(id) => void actions.revoke(id)}
+    onUnblock={(id) => void actions.unblock(id)}
     onScope={(id, scope) => void actions.setScope(id, scope)}
     onInvite={() => void actions.createInvite()} />;
 }
