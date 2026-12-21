@@ -1,0 +1,234 @@
+[
+ {
+  "id": "distillation_ψ/memory/distillations/l1-summary_0",
+  "type": "distillation",
+  "source_file": "ψ/memory/distillations/l1-summary.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"level\",\"title\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "distillation_ψ/memory/distillations/l1-summary_1",
+  "type": "distillation",
+  "source_file": "ψ/memory/distillations/l1-summary.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"core\",\"distilled\",\"more\",\"nothing\",\"sentences\",\"vault\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "distillation_ψ/memory/distillations/l1-summary_2",
+  "type": "distillation",
+  "source_file": "ψ/memory/distillations/l1-summary.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"core\",\"edge\",\"edges\",\"less\",\"matter\",\"than\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_framed",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/2026-12-03_framed.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"learn\",\"memory\",\"carries\",\"framed\",\"headers\",\"learning\",\"section\",\"frame\",\"identity\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_psi_inbox_1n55a9cffkxux_2026-12-01_report",
+  "type": "learning",
+  "source_file": "ψ/inbox/2026-12-01_report.md",
+  "project": "inbox",
+  "concepts": "[\"report\",\"counts\",\"fleet\",\"knowledge\",\"message\",\"inbox\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_psi_learn_2y8x2bmgceljc_notes",
+  "type": "learning",
+  "source_file": "ψ/learn/acme/widget/2026-12-01/notes.md",
+  "project": "github.com/acme/widget",
+  "concepts": "[\"notes\",\"widget\",\"about\",\"handful\",\"repository\",\"studied\",\"github.com/acme/widget\",\"acme\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_vault_extra_1vi68jwt9sz2z_2026-12-01_reply",
+  "type": "learning",
+  "source_file": "ψ/outbox/2026-12-01_reply.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"reply\",\"catch\",\"collector\",\"note\",\"outgoing\",\"picked\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/2026-12-01_alpha_0",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/2026-12-01_alpha.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"file\",\"files\",\"first\",\"golden\",\"indexer\",\"part\",\"today\",\"what\",\"writes\",\"testing\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/2026-12-01_alpha_1",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/2026-12-01_alpha.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"chunks\",\"part\",\"pipeline\",\"reads\",\"second\",\"stores\",\"vault\",\"testing\",\"golden\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/2026-12-02_gone",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/2026-12-02_gone.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"delete\",\"learn\",\"memory\",\"gone\",\"before\",\"deleted\",\"disk\",\"learning\",\"second\",\"soon\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_0",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_1",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_2",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_3",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_4",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_5",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/long__chunk_6",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/long.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"memory\",\"file\",\"chunks\",\"indexer\",\"keeps\",\"markdown\",\"notes\",\"reads\",\"searchable\",\"splits\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/thai_0",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/thai.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[]",
+  "tier": "learning"
+ },
+ {
+  "id": "learning_ψ/memory/learnings/thai_1",
+  "type": "learning",
+  "source_file": "ψ/memory/learnings/thai.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"file\",\"english\",\"mixed\",\"text\",\"thai\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "resonance_ψ/memory/resonance/oracle_0",
+  "type": "principle",
+  "source_file": "ψ/memory/resonance/oracle.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"pattern\",\"delete\",\"deleted\",\"nothing\",\"patterns\",\"tags\",\"nothing-deleted\"]",
+  "tier": "resonance"
+ },
+ {
+  "id": "resonance_ψ/memory/resonance/oracle_1",
+  "type": "principle",
+  "source_file": "ψ/memory/resonance/oracle.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"append\",\"history\",\"delete\",\"timestamp\",\"deleted\",\"instead\",\"never\",\"nothing\",\"only\",\"nothing-deleted\",\"patterns\"]",
+  "tier": "resonance"
+ },
+ {
+  "id": "resonance_ψ/memory/resonance/oracle_1_sub_0",
+  "type": "principle",
+  "source_file": "ψ/memory/resonance/oracle.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"history\",\"never\",\"rewrite\",\"nothing-deleted\",\"patterns\"]",
+  "tier": "resonance"
+ },
+ {
+  "id": "resonance_ψ/memory/resonance/oracle_1_sub_1",
+  "type": "principle",
+  "source_file": "ψ/memory/resonance/oracle.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"delete\",\"instead\",\"supersede\",\"nothing-deleted\",\"patterns\"]",
+  "tier": "resonance"
+ },
+ {
+  "id": "resonance_ψ/memory/resonance/oracle_2",
+  "type": "principle",
+  "source_file": "ψ/memory/resonance/oracle.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"pattern\",\"intention\",\"fleet\",\"happens\",\"intentions\",\"observe\",\"over\",\"patterns\",\"what\",\"nothing-deleted\"]",
+  "tier": "resonance"
+ },
+ {
+  "id": "retro_10.00_session_1",
+  "type": "retro",
+  "source_file": "ψ/memory/retrospectives/2026-12/01/10.00_session.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"file\",\"files\",\"happened\",\"identical\",\"proved\",\"rows\",\"split\",\"stayed\",\"three\",\"retro\"]",
+  "tier": "retro"
+ },
+ {
+  "id": "retro_10.00_session_3",
+  "type": "retro",
+  "source_file": "ψ/memory/retrospectives/2026-12/01/10.00_session.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"test\",\"before\",\"change\",\"golden\",\"honest\",\"lessons\",\"move\",\"only\",\"proof\",\"retro\"]",
+  "tier": "retro"
+ },
+ {
+  "id": "security_corpus_web_notes_291uvoa3wl2mj",
+  "type": "security-corpus",
+  "source_file": "ψ/learn/security-corpus/web/hacktricks/notes.txt",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"corpus\",\"document\",\"indexed\",\"note\",\"notes\",\"plain\",\"security\",\"text\",\"web\",\"hacktricks\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "security_corpus_web_xss_2pau5nb8azwg9_0",
+  "type": "security-corpus",
+  "source_file": "ψ/learn/security-corpus/web/hacktricks/xss.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"reflected\",\"back\",\"cross\",\"echoes\",\"input\",\"page\",\"response\",\"scripting\",\"web\",\"hacktricks\"]",
+  "tier": "learning"
+ },
+ {
+  "id": "security_corpus_web_xss_2pau5nb8azwg9_1",
+  "type": "security-corpus",
+  "source_file": "ψ/learn/security-corpus/web/hacktricks/xss.md",
+  "project": "github.com/acme/golden-vault",
+  "concepts": "[\"stored\",\"cross\",\"every\",\"payload\",\"persists\",\"scripting\",\"server\",\"serves\",\"web\",\"hacktricks\"]",
+  "tier": "learning"
+ }
+]

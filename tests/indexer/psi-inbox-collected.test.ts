@@ -139,7 +139,10 @@ describe('the collector is actually registered', () => {
      * one call site, and this is the call site — the thing that was missing for every inbox
      * file in the vault.
      */
-    const source = await Bun.file(new URL('../../src/indexer/index.ts', import.meta.url)).text();
+    const source = await Bun.file(new URL('../../src/indexer/collect-all.ts', import.meta.url)).text();
     expect(source).toContain('collectPsiInbox(shared)');
+    // ...and the indexer calls the step that holds that call.
+    const index = await Bun.file(new URL('../../src/indexer/index.ts', import.meta.url)).text();
+    expect(index).toContain('collectAllDocuments(');
   });
 });

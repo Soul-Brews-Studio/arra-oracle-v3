@@ -226,7 +226,10 @@ describe('deduplication and registration', () => {
 
   test('src/indexer/index.ts actually calls the collector', async () => {
     // #2800 shipped none of this; a collector nothing calls is the #2877 shape.
-    const source = await Bun.file(new URL('../../../src/indexer/__tests__/../index.ts', import.meta.url)).text();
+    const source = await Bun.file(new URL('../../../src/indexer/collect-all.ts', import.meta.url)).text();
     expect(source).toContain('collectVaultExtraDocuments(shared)');
+    // ...and the indexer calls the step that holds that call.
+    const index = await Bun.file(new URL('../../../src/indexer/index.ts', import.meta.url)).text();
+    expect(index).toContain('collectAllDocuments(');
   });
 });
