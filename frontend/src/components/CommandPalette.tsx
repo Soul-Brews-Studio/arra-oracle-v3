@@ -1,10 +1,11 @@
 import { useState, useRef, useCallback, useEffect, useMemo, memo } from 'react';
-import { useChromeLayout, useNavTo, useNavNodes, useStudioMode, useT } from '@ui-oracle/shared-ui';
+import { pickSpace, useChromeLayout, useNavTo, useNavNodes, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { fetchPaletteCollections, type PaletteCollection } from './palette/collections';
 import { matchPages } from './palette/menuMatch';
 import { isAction, paletteActions } from './palette/actions';
+import { SPACE_PREFIX, spaceRows, usePaletteSpaces } from './palette/spaces';
 import { autoPick } from './palette/autoselect';
 import { PagesGroup } from './palette/PagesGroup';
 import { ResultCard } from './palette/ResultCard';
@@ -31,7 +32,8 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const nodes = useNavNodes();
   const [studioMode, setStudioMode] = useStudioMode();
   const [layout, setLayout] = useChromeLayout();
-  const pages = useMemo(() => [...paletteActions(query, studioMode, layout, t), ...matchPages(nodes, query)], [nodes, query, studioMode, layout, t]);
+  const spaces = usePaletteSpaces(t);
+  const pages = useMemo(() => [...paletteActions(query, studioMode, layout, t), ...spaceRows(query, spaces.options, spaces.currentId, t), ...matchPages(nodes, query)], [nodes, query, studioMode, layout, t, spaces.options, spaces.currentId]);
   const [selectedIdx, setSelectedIdx] = useState(-1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchTime, setSearchTime] = useState(0);
@@ -41,6 +43,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const navigate = useNavTo();
   // a page row goes there; an action row (#mode, #layout) flips the setting
   const pick = (path: string) => {
+    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length), spaces.options.find((o) => o.id === spaces.currentId)); return; }
     if (isAction(path)) { if (path === '#mode') setStudioMode(studioMode === 'advanced' ? 'oracle' : 'advanced'); else setLayout(layout === 'sidebar' ? 'header' : 'sidebar'); }
     else navigate(path);
     onClose();
