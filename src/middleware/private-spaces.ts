@@ -34,3 +34,10 @@ export function notPrivateSql(alias: string, raw?: string): { clause: string; pa
   if (ids.length === 0) return { clause: '', params: [] };
   return { clause: `AND ${alias}.tenant_id NOT IN (${ids.map(() => '?').join(',')})`, params: ids };
 }
+
+/** The private space a project path belongs to (a path segment names it, any case), if any: its vault is not shared. */
+export function privateSpaceOfProject(project: string, raw?: string): string | undefined {
+  const lower = project.trim().toLowerCase();
+  const segments = lower.split(/[\\/]+/).filter(Boolean);
+  return [...privateSpaces(raw)].find((id) => lower === id.toLowerCase() || segments.includes(id.toLowerCase()));
+}
