@@ -142,7 +142,7 @@ export function SectionSubnav() {
   return (
     <div ref={ref} className={PAGE_COLUMN}>
       <div
-        data-subnav
+        data-subnav data-arrow-nav="x"
         role="tablist"
         aria-label={section ? t('menu.pages', { section: labelOf('menu.section', section.label, t) }) : t('menu.pagesOnly')}
         className="hidden has-[a]:flex gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-t-lg bg-accent/5 px-2.5 pt-2.5"

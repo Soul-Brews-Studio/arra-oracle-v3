@@ -231,7 +231,7 @@ export function AppHeader({
       </div>
 
       <nav
-        id="app-main-nav"
+        id="app-main-nav" data-arrow-nav="x"
         className={`${sections ? 'flex flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap' : `${menuOpen ? 'flex' : 'hidden'} md:flex flex-wrap`} items-center gap-1 pb-3 ${PAGE_COLUMN} transition-opacity duration-150 ${
           loaded || sections ? 'opacity-100' : 'opacity-0'
         }`}

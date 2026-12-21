@@ -1,4 +1,4 @@
-// ← → ← → completes the layout shortcut (sidebar ↔ header); a stray ← in front still counts; ↑ ↑ ↓ ↓ does not.
+// ← → ← → completes the sidebar shortcut (opens or folds the sidebar); a stray ← in front still counts; ↑ ↑ ↓ ↓ does not.
 import { expect, test } from 'bun:test';
 import { LAYOUT_SEQUENCE, START, stepSequence, type SeqState } from '../sequence';
 
@@ -21,8 +21,9 @@ test('other orders do not', () => {
   expect(run(['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown'])).toBe(0);
 });
 
-test('ModeShortcut flips the layout on it', async () => {
+test('ModeShortcut folds or opens the sidebar on it (header layout: opens the sidebar)', async () => {
   const src = await Bun.file(new URL('../ModeShortcut.tsx', import.meta.url)).text();
-  expect(src).toContain("setLayout(next)");
-  expect(src).toContain('LAYOUT_SEQUENCE');
+  expect(src).toContain("sidebar({ type: 'toggle-collapsed' })");
+  expect(src).toContain("if (curLayout !== 'sidebar') { setLayout('sidebar');");
+  expect(src).not.toContain("setLayout(next)");
 });

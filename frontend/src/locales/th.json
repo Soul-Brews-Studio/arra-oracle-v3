@@ -166,7 +166,7 @@
   "settings.chrome.hint": "แถบบนวางเมนูไว้ด้านบน แถบข้างย้ายเมนูเดิมไปไว้ซ้าย ย่อเหลือแต่ไอคอนได้ และเป็นลิ้นชักบนมือถือ จำไว้ในเบราว์เซอร์นี้ agent ก็ตั้งให้ทุกเบราว์เซอร์ได้ (oracle_menu_set layout) ค่าที่ตั้งล่าสุดชนะ",
   "settings.mode.title": "โหมดของ Studio",
   "settings.mode.label": "เมนู",
-  "settings.mode.hint": "โหมด Oracle แสดงเมนูสั้น: ค้นหา ฟีด ความจำ เชื่อมต่อ และตั้งค่า ส่วนโหมดขั้นสูงแสดงทุกหน้า กดลัด: ↑ ↑ ↓ ↓ ที่หน้าไหนก็ได้ (← → ← → สลับ sidebar กับ header)",
+  "settings.mode.hint": "โหมด Oracle แสดงเมนูสั้น: ค้นหา ฟีด ความจำ เชื่อมต่อ และตั้งค่า ส่วนโหมดขั้นสูงแสดงทุกหน้า กดลัด: ↑ ↑ ↓ ↓ ที่หน้าไหนก็ได้ (← → ← → เปิดหรือพับ sidebar)",
   "settings.mode.oracle": "Oracle",
   "settings.mode.advanced": "ขั้นสูง",
   "settings.mode.sound": "มีเสียงเมื่อกดลัดด้วยลูกศร (↑ ↑ ↓ ↓, ← → ← →) สำเร็จ",
@@ -457,6 +457,9 @@
   "palette.searchFailed": "ค้นหาไม่สำเร็จ: {error}",
   "search.model.label": "โมเดล embedding",
   "search.model.multi": "multi (ทุกโมเดล)",
+  "search.model.notes": "{n} โน้ต",
+  "search.model.allName": "ทุกโมเดล",
+  "search.model.allSub": "รวมคำตอบตามอันดับ",
   "search.model.hit": "โมเดล: {model}",
   "search.model.none": "ยังไม่ได้เปิดโมเดล",
   "pulse.mawUnreachable": "เข้าถึง maw sessions จากหน้านี้ไม่ได้",
@@ -477,6 +480,7 @@
   "feed.empty": "ยังไม่มีอะไรที่นี่",
   "feed.more": "โหลดเพิ่ม",
   "mode.advanced": "โหมดขั้นสูง",
+  "mode.pillHint": "Oracle แสดงเมนูสั้น ขั้นสูงแสดงทุกหน้า กดลัด: ↑ ↑ ↓ ↓",
   "mode.advancedPage": "หน้าขั้นสูง —",
   "mode.switchAdvanced": "เปลี่ยนเป็นโหมดขั้นสูง",
   "menu.section.feed": "ฟีด",
@@ -537,5 +541,7 @@
   "federation.toAll": "ทุก peer",
   "federation.toPeer": "peer นี้",
   "federation.calls": "การเรียกล่าสุด",
-  "federation.noCalls": "ยังไม่มีการเรียก"
+  "federation.noCalls": "ยังไม่มีการเรียก",
+  "shortcut.sidebarOpen": "เปิด sidebar",
+  "shortcut.sidebarFolded": "พับ sidebar"
 }
