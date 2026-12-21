@@ -39,7 +39,7 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET | `/api/search` | `q` required; `limit?, type?, project?, cwd?, mode?` | `{ query, results, total, searchTimeMs }` |
+| GET | `/api/search` | `q` required; `limit?, mode?, cwd?`, and the filters below | `{ query, results, total, searchTimeMs }` |
 | GET | `/api/reflect` | None. | Reflection content or fallback error object. |
 | GET | `/api/list` | Optional filters. | Document list. |
 | GET | `/api/learn` | None. | `{ items, total }` active learn entries. |
@@ -51,6 +51,19 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | GET | `/api/inbox` | None. | Inbox/knowledge messages. |
 
 `/api/memory/*` is the installed plugin `memory-tiers`' ([arra-memory-tiers](https://github.com/Soul-Brews-Studio/arra-memory-tiers)), not a core route; without it these paths answer a 404 that names the plugin. `POST /api/memory/save` (`{ content, title?, tags?, source? }` answers `{ success, memory, vector }`) and `/api/memory/closeout` (`{ summary, title?, next?, blockers?, artifacts?, tags? }`), `GET /api/memory/recall` (`q?, limit?`), `/search` (`q` required), `/morning-tape` (`limit?, format=json|markdown|md`), `/fanout` (`q, limit?`), `/stats`, `/tiers`, `/worker`, and the review `GET /api/memory/consolidation/pending|suggestions` with `POST .../:id/approve|reject`: the same URLs and bytes core answered.
+
+### Search filters
+
+`GET /api/search`, MCP `oracle_search`, `POST /api/v1/search/chain` / `oracle_search_chain` and `arra-cli search` share one parser (`src/search/filters.ts`). A list is a comma-separated value or a repeated parameter (an array on MCP). Filters combine by AND across kinds, OR inside a kind, and apply to keyword, vector and hybrid results alike.
+
+| Param | Meaning |
+|---|---|
+| `org` | `laris-co` or `github.com/laris-co`: every project under that org, case-insensitive. A note with no project is not under any org. |
+| `project` | One or several exact lowercase `github.com/org/repo`; returns those projects plus universal (no project) notes. `cwd` names the project only when neither `project` nor `org` is given. |
+| `type` | `all` (default), or one or several content type keys: built-in, owner-defined (`oracle_type_list`), or older document types (`pattern`, `distillation`, `security-corpus`). An unknown type answers `400` with the known ones (MCP: an error). |
+| `tag` | Concept(s): a note matches when it carries ANY of them; `match=all` asks for every one. Case-insensitive. |
+
+Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,infra`. The response echoes the active filters as `filters`.
 
 ## Vector and indexer
 

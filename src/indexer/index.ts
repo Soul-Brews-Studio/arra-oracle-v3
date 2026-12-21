@@ -28,6 +28,7 @@ import { getEmbeddingModels } from '../vector/factory.ts';
 import { collectAllDocuments } from './collect-all.ts';
 import { smartDeleteStaleDocs } from './smart-delete.ts';
 import { supersedeReplacedSourceDocs } from './reindex-state.ts';
+import { markRekeyedRetros } from './retro-rekey.ts';
 import { changedDocumentIds } from './changed-docs.ts';
 import { planRun, stampHashes } from './skip-unchanged.ts';
 import { startVectorQueue } from './vector-queue.ts';
@@ -134,6 +135,9 @@ export class OracleIndexer {
     // A document the takeover guard refused was not written: it must not queue jobs. An unchanged one is still current: it keeps its source's other chunks from being superseded.
     const writtenDocuments = refused.size ? plan.write.filter((d) => !refused.has(d.id)) : plan.write;
     const currentDocuments = refused.size ? indexDocuments.filter((d) => !refused.has(d.id)) : indexDocuments;
+    // First the precise step: an old-shape retro row of the same file is replaced chunk to chunk and tagged (retro-rekey.ts).
+    // Run after it, the generic step below finds those rows already marked and leaves them alone.
+    const rekeyed = await markRekeyedRetros(this.sqlite, currentDocuments, tenantId ?? 'default', yieldToEventLoop);
     const superseded = supersedeReplacedSourceDocs(this.db, currentDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
@@ -150,6 +154,7 @@ export class OracleIndexer {
 
     setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length);
     console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5): ${writtenDocuments.length} written, ${plan.unchanged} unchanged, ${plan.adopted} adopted (hash stamped only), ${plan.tierUpdated} tier-only updates`);
+    if (rekeyed > 0) console.log(`Re-keyed ${rekeyed} old-shape retro row(s): superseded by the row that carries the path`);
     if (superseded > 0) console.log(`Superseded ${superseded} stale document ids from reindexed sources`);
     console.log(`Queued ${vectorJobs.queued} vector job(s); skipped ${vectorJobs.skipped}`);
     if (vectorJobs.failed > 0) console.warn(`Failed to queue ${vectorJobs.failed} vector job(s); FTS5 index remains current`);

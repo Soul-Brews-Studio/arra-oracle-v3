@@ -6,35 +6,21 @@ import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
 import { searchEveryModel, type ModelOutcome } from '@/vector/multi-search.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
+import { legacyFilters, needsPostFilter, singleType, type SearchFilters } from '@/search/filters.ts';
+import { allowedDocIds } from '@/search/filters-sql.ts';
+import { fetchPastFilters } from '@/search/vector-filter.ts';
 import type { VectorResult } from './types.ts';
-
-/**
- * Ids the caller may see: same tenant, and — when the search is project-scoped — the same
- * project or a universal (project IS NULL) document. Mirrors the FTS filter in `fts.ts`;
- * without it hybrid/vector search returned other projects' documents (#2955).
- */
-function allowedVectorIds(ctx: ToolContext, ids: string[], tenantId: string | undefined, project: string | null): Set<string> {
-  if (ids.length === 0) return new Set();
-  const placeholders = ids.map(() => '?').join(',');
-  const tenantFilter = tenantId ? 'AND tenant_id = ?' : '';
-  const projectFilter = project ? 'AND (project = ? OR project IS NULL)' : '';
-  const rows = ctx.sqlite.prepare(`
-    SELECT id FROM oracle_documents
-    WHERE id IN (${placeholders}) ${tenantFilter} ${projectFilter}
-  `).all(...ids, ...(tenantId ? [tenantId] : []), ...(project ? [project] : [])) as Array<{ id: string }>;
-  return new Set(rows.map((row) => row.id));
-}
 
 /**
  * `model: "multi"`: every enabled collection (primary first), a down or empty one skipped, the rest fused by
  * reciprocal rank like `GET /api/search?model=multi` (#3176). `outcomes` receives what each collection did.
  */
 async function multiVectorSearch(
-  ctx: ToolContext, query: string, type: string, limit: number, project: string | null, outcomes: ModelOutcome[],
+  ctx: ToolContext, query: string, filters: SearchFilters, limit: number, outcomes: ModelOutcome[],
 ): Promise<VectorResult[]> {
   const keys = selectVectorSearchModelKeys('multi', getEmbeddingModels()).filter((key): key is string => key !== undefined);
   const { results, models, failures } = await searchEveryModel(keys, {
-    searchOne: (key) => singleVectorSearch(ctx, query, type, limit, key, project, true),
+    searchOne: (key) => singleVectorSearch(ctx, query, filters, limit, key, true),
     rows: async (key) => (await (await ensureVectorStoreConnected(key)).getStats()).count,
   });
   outcomes.push(...models);
@@ -42,41 +28,52 @@ async function multiVectorSearch(
   return results.slice(0, limit);
 }
 
-/** Vector search using the configured vector store, post-filtered by tenant. `model: "multi"` fuses every collection. */
+/**
+ * Vector search using the configured vector store, post-filtered by tenant and by every search filter.
+ * `scope` is a content type key / 'all' with `project` beside it (the old arguments), or the parsed filters.
+ * `model: "multi"` fuses every collection.
+ */
 export async function vectorSearch(
   ctx: ToolContext,
   query: string,
-  type: string,
+  scope: string | SearchFilters,
   limit: number,
   model?: string,
   project: string | null = null,
   outcomes: ModelOutcome[] = [],
 ): Promise<VectorResult[]> {
-  if (model === 'multi') return multiVectorSearch(ctx, query, type, limit, project, outcomes);
-  return singleVectorSearch(ctx, query, type, limit, model, project);
+  const filters = typeof scope === 'string' ? legacyFilters(scope, project) : scope;
+  if (model === 'multi') return multiVectorSearch(ctx, query, filters, limit, outcomes);
+  return singleVectorSearch(ctx, query, filters, limit, model);
 }
 
 async function singleVectorSearch(
   ctx: ToolContext,
   query: string,
-  type: string,
+  filters: SearchFilters,
   limit: number,
   model?: string,
-  project: string | null = null,
   rethrow = false,
 ): Promise<VectorResult[]> {
   try {
+    const type = singleType(filters);
     const whereFilter = type !== 'all' ? { type } : undefined;
     const store = model ? await ensureVectorStoreConnected(model) : ctx.vectorStore;
     console.error(`[VectorSearch] Query: "${query.substring(0, 50)}..." limit=${limit} model=${model || 'default'}`);
 
-    // Over-fetch when scoped: foreign-project hits are dropped below, not by the store.
-    const results = await store.query(query, project ? limit * 3 : limit, whereFilter);
+    // Over-fetch (and widen, when too few survive) when filtered: hits outside the project, org, types or tags are
+    // dropped below, not by the store.
+    const tenantId = currentTenantId();
+    const check = tenantId || needsPostFilter(filters);
+    const { results, allowed: allowedIds } = await fetchPastFilters(
+      limit,
+      (k) => store.query(query, k, whereFilter),
+      check ? (ids) => allowedDocIds(ctx.sqlite, ids, tenantId, filters) : null,
+      needsPostFilter(filters),
+    );
     console.error(`[VectorSearch] Results: ${results.ids?.length || 0} documents`);
     if (!results.ids || results.ids.length === 0) return [];
 
-    const tenantId = currentTenantId();
-    const allowedIds = tenantId || project ? allowedVectorIds(ctx, results.ids, tenantId, project) : null;
     const resolvedModelName = model || primaryModelKey();
     const mappedResults: VectorResult[] = [];
 
