@@ -37,7 +37,7 @@ Order:
 5. `createTenantFetch` (`src/middleware/tenant.ts`)
    - Config: `ORACLE_TENANT_TOKENS`, `ORACLE_TENANT_API_KEYS`.
    - Headers: `X-Oracle-Tenant`, `X-Oracle-Tenant-Token`; aliases `X-Tenant-ID`, `X-Org-Id`, `X-API-Key`.
-   - `X-Oracle-Tenant: *` (all spaces) is decided by `allSpacesRefusal` (`src/middleware/all-spaces.ts`): GET search/list only, access rules there.
+   - `X-Oracle-Tenant: *` (all spaces), `src/middleware/all-spaces.ts`: here `allSpacesRefusal` checks the shape only (GET search/list, 400 otherwise) and marks the request; who may read every space (`allSpacesDenied`, 403) is decided in the two handlers, after api-key-auth and api-token.
 6. `createDbContextFetch` (`src/middleware/db-context.ts`)
    - Stores request id context for DB tracing.
 7. `app.fetch` (Elysia app below).

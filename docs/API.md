@@ -18,8 +18,10 @@ the 308 redirect. Swagger UI is `/api/docs`; JSON is `/api/docs/json`.
   send `X-Oracle-Tenant-Token`; tenant API keys may be supplied with `X-API-Key`.
 - Every space at once (Studio's Everything, #3299): `X-Oracle-Tenant: *` on `GET /api/search` and `GET /api/list`.
   Each row carries `tenant`; search is keyword (FTS) only and says so when hybrid/vector was asked. Allowed on an
-  open server (no `ORACLE_TENANT_TOKENS`), with the master token, or a tenant token every tenant accepts; else 403.
-  Member, peer and tenant-API-key tokens get 403; writes and every other route get 400. MCP never reads all spaces.
+  open server (no `ORACLE_TENANT_TOKENS`), with a master token (`ORACLE_MCP_HTTP_TOKEN`, `ARRA_API_TOKEN` or
+  `ARRA_API_KEY` as Bearer), or a tenant token every tenant accepts; else 403, decided after authentication (a caller
+  with no API key gets 401 first). Member, peer and tenant-API-key tokens get 403; writes and every other route get
+  400. MCP never reads all spaces. An all-spaces search writes no `search_log` row.
 - Common errors are `{ "error": "..." }` or structured `{ success: false,
   error, code?, details? }` from middleware.
 

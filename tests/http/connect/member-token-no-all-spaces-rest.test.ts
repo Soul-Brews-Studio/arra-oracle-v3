@@ -2,6 +2,7 @@
 // X-Oracle-Tenant: * with a member token as Bearer is a 403, on an open server too.
 import { beforeEach, expect, test } from 'bun:test';
 import { ask, EVERYTHING } from '@tests/_support/all-spaces-kit.ts';
+import { PINNED_REFUSAL } from '@/middleware/all-spaces.ts';
 import { mintFor, resetConnectTables } from '@tests/connect/kit';
 
 beforeEach(() => resetConnectTables());
@@ -12,6 +13,6 @@ test('a member token asking for all spaces is refused with 403, on list and on s
   for (const route of ['/api/list', '/api/search?q=everythingterm']) {
     const { status, body } = await ask(route, { ...EVERYTHING, authorization: `Bearer ${token}` });
     expect(status).toBe(403);
-    expect(body.error).toContain('a member token is pinned to one space');
+    expect(body.error).toBe(PINNED_REFUSAL);
   }
 });

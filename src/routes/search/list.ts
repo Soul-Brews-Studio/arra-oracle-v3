@@ -12,11 +12,15 @@ import { handleTenantList } from './tenant-search.ts';
 import { parseSpace, type Space } from '@/arra/space.ts';
 import { handleSpaceList } from './space-list.ts';
 import { allSpacesActive } from '@/middleware/tenant.ts';
+import { allSpacesDenied } from '@/middleware/all-spaces.ts';
 import { handleAllSpacesList } from './all-spaces.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/list', (app, path) => app.get(path,
-  ({ query, set }) => {
+  ({ query, set, request }) => {
+    // All spaces: the caller is authenticated by now (api-key-auth, api-token); may they read every tenant? (#3299)
+    const denied = allSpacesActive() ? allSpacesDenied(request.headers) : null;
+    if (denied) { set.status = 403; return { success: false, error: denied }; }
     const asOf = parseAsOf(query.asOf);
     if (!asOf.ok) {
       set.status = 400;

@@ -21,7 +21,7 @@ test('per-tenant tokens: no token, or one tenant\'s token, is a 403 that says wh
   for (const headers of [EVERYTHING, { ...EVERYTHING, 'X-Oracle-Tenant-Token': 'cedar-token' }]) {
     const { status, body } = await ask('/api/list', headers);
     expect(status).toBe(403);
-    expect(body.error).toContain('need a tenant token you did not send');
+    expect(body.error).toContain('need a tenant token this request did not carry');
   }
   expect((await ask('/api/search?q=x', EVERYTHING)).status).toBe(403);
 });

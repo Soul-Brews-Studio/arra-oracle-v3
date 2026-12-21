@@ -3,6 +3,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { registerPeerToken, resetPeerTokens } from '@/mcp/peer-tokens.ts';
 import { ask, EVERYTHING } from '@tests/_support/all-spaces-kit.ts';
+import { PINNED_REFUSAL } from '@/middleware/all-spaces.ts';
 
 const PEER = 'p'.repeat(40);
 afterEach(() => resetPeerTokens());
@@ -12,6 +13,6 @@ test('a peer token asking for all spaces is refused with 403, on list and on sea
   for (const route of ['/api/list', '/api/search?q=everythingterm']) {
     const { status, body } = await ask(route, { ...EVERYTHING, authorization: `Bearer ${PEER}` });
     expect(status).toBe(403);
-    expect(body.error).toContain("a paired oracle's token is pinned to one space");
+    expect(body.error).toBe(PINNED_REFUSAL);
   }
 });

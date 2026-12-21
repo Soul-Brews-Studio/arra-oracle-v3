@@ -40,10 +40,23 @@ insert('cedar-focus', 'cedar', 'ψ/inbox/focus.md', base + 100);
 export const COUNTS: Record<string, number> = { default: 8, 'blue-river': 6, cedar: 4 };
 
 const handler = FETCH_WRAPS['tenant-fetch']((request) => searchRoutes.handle(request));
+// The whole chain as the server runs it (src/server.ts createApp + wrapFetchChain): every fetch layer, then the app
+// layer (tenant derive, api-key-auth, api-token, dedup, etag ...) in front of the search and files routes.
+const { useMiddlewareChain, wrapFetchChain } = await import('@/middleware/chain.ts');
+const { default: filesRoutes } = await import('@/routes/files/routes.gen.ts');
+const { Elysia } = await import('elysia');
+const app = useMiddlewareChain(new Elysia()).use(searchRoutes).use(filesRoutes);
+const fullChain = wrapFetchChain((request) => app.fetch(request));
 
 export async function ask(route: string, headers: Record<string, string> = {}, method = 'GET') {
   const res = await handler(new Request(`http://local${route}`, { method, headers, ...(method === 'POST' ? { body: '{}' } : {}) }));
   return { status: res.status, body: await res.json() as any };
+}
+
+/** The same question through the full server chain (askFull) rather than the tenant-fetch layer alone (ask). */
+export async function askFull(route: string, headers: Record<string, string> = {}) {
+  const res = await fullChain(new Request(`http://local${route}`, { headers }));
+  return { status: res.status, text: await res.text() };
 }
 
 export const EVERYTHING = { 'X-Oracle-Tenant': '*' };
