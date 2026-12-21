@@ -10,6 +10,8 @@ import { FTS_BY_ID, FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
 import { countFtsMatches } from '@/search/fts-count.ts';
 import { withFtsContent } from '@/search/list-content.ts';
 import { span } from '@/telemetry/otel.ts';
+import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
+import { filterSql } from '@/search/filters-sql.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -28,21 +30,21 @@ function randomOffset(total: number): number {
   return Math.floor(Math.random() * total);
 }
 
-function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, offset = 0, asOfMs?: number): SearchRouteResponse | null {
+function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, offset = 0, asOfMs?: number, filters?: SearchFilters): SearchRouteResponse | null {
   const tenantId = currentTenantId();
   if (!tenantId) return null;
 
   const safeQuery = buildTenantFtsQuery(query);
   if (!safeQuery) return { results: [], total: 0, limit, offset, query, mode: 'fts', vectorAvailable: false };
 
-  const typeClause = type === 'all' ? '' : 'AND d.type = ?';
+  // type, project(s), org and tag, the same clauses as the default search (src/search/filters-sql.ts)
+  const scoped = filterSql(filters ?? legacyFilters(type), 'd');
+  const typeClause = scoped.sql;
   const temporalJoin = asOfMs ? BI_TEMPORAL_JOIN : '';
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
   const temporalParams = asOfMs ? biTemporalParams(asOfMs) : [];
-  const params = type === 'all'
-    ? [safeQuery, tenantId, ...temporalParams]
-    : [safeQuery, type, tenantId, ...temporalParams];
+  const params = [safeQuery, ...scoped.params, tenantId, ...temporalParams];
   // Counted up to FTS_COUNT_CAP through the FTS rowid: the uncapped join read every matching row's text (fts-count.ts).
   const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}`, params.slice(1), runFtsGet, temporalJoin);
   const rows = runFtsAll(sqlite.prepare(`

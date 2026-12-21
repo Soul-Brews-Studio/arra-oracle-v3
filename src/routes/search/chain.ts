@@ -6,6 +6,7 @@ import { chainSearch } from '@/tools/search.ts';
 import type { ToolContext } from '@/tools/types.ts';
 import { ensureVectorStoreConnected } from '@/vector/factory.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
+import { parseSearchFilters } from '@/search/filters.ts';
 import { route } from '../route.ts';
 
 const bodySchema = t.Object({
@@ -13,6 +14,12 @@ const bodySchema = t.Object({
   maxHops: t.Optional(t.Number({ minimum: 1, default: 3 })),
   breadth: t.Optional(t.Number({ minimum: 1, default: 5 })),
   model: t.Optional(t.String()),
+  // The filters of /api/search: a value, or a list.
+  type: t.Optional(t.Union([t.String(), t.Array(t.String())])),
+  project: t.Optional(t.Union([t.String(), t.Array(t.String())])),
+  org: t.Optional(t.Union([t.String(), t.Array(t.String())])),
+  tag: t.Optional(t.Union([t.String(), t.Array(t.String())])),
+  match: t.Optional(t.String()),
 });
 
 function positiveInt(value: number | undefined, fallback: number): number {
@@ -50,6 +57,12 @@ export default route('POST /api/v1/search/chain', (app, path) => app.post(path,
       return { error: parsedModel.error };
     }
 
+    const filters = parseSearchFilters(body);
+    if (!filters.ok) {
+      set.status = 400;
+      return { error: filters.error };
+    }
+
     try {
       const maxHops = positiveInt(body.maxHops, 3);
       const breadth = positiveInt(body.breadth, 5);
@@ -59,6 +72,7 @@ export default route('POST /api/v1/search/chain', (app, path) => app.post(path,
         maxHops,
         breadth,
         model: parsedModel.value,
+        filters: filters.filters,
       });
 
       return {

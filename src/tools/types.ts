@@ -38,12 +38,19 @@ export interface OracleRecapInput {
 
 export interface OracleSearchInput {
   query: string;
-  type?: 'principle' | 'pattern' | 'learning' | 'retro' | 'all';
+  /** A content type key, "all", or several (array or comma list). An unknown key is refused. */
+  type?: string | string[];
   limit?: number;
   offset?: number;
   mode?: 'hybrid' | 'fts' | 'vector';
   retrieval?: 'full' | 'compact-summary';
-  project?: string;
+  /** One or several exact projects (array or comma list); each also returns the universal notes. */
+  project?: string | string[];
+  /** Every project under this org ("laris-co" or "github.com/laris-co"); several allowed. */
+  org?: string | string[];
+  /** Concepts: a note matches when it carries any of them (all of them with `match: "all"`). */
+  tag?: string | string[];
+  match?: 'any' | 'all';
   cwd?: string;
   model?: string;
   asOf?: string;
