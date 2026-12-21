@@ -39,7 +39,7 @@ const inside = (rel: string) => rel && !rel.startsWith('..') && !path.isAbsolute
 /**
  * The source_file forms a file can be indexed under: relative to the repo root, the ghq root and the vault, as the
  * REAL file (realpath) and as the LEXICAL spelling (a symlinked ψ is indexed under the repo spelling), plus the
- * normalised input itself.
+ * normalised input itself, and the real file's path under the root's resolved ψ.
  */
 export function canonicalForms(real: string, roots: Array<string | null | undefined>, input?: string): string[] {
   const forms: string[] = [];
@@ -47,6 +47,9 @@ export function canonicalForms(real: string, roots: Array<string | null | undefi
   for (const root of roots) {
     if (!root) continue;
     try { add(path.relative(fs.realpathSync.native(root), real)); } catch { /* root missing */ }
+    // The indexer's own spelling of the REAL file: ψ-relative under this root's (resolved) ψ. Covers Ψ, intermediate
+    // symlinks and alias files, which no spelling of the input can (NOCASE folds ASCII only).
+    try { const psi = fs.realpathSync.native(path.join(root, 'ψ')); const rel = path.relative(psi, real); if (inside(rel)) add(path.join('ψ', rel)); } catch { /* no ψ */ }
     if (input) add(path.relative(path.resolve(root), path.resolve(root, input)));
   }
   if (input && !path.isAbsolute(input)) forms.push(spelling(input));
