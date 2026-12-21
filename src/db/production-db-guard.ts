@@ -18,9 +18,8 @@
  * Temp paths stay allowed — many tests legitimately point `ORACLE_DB_PATH` at a `mkdtemp`
  * directory and need it honoured. Only the production data directory is refused.
  */
-import os from 'node:os';
 import path from 'node:path';
-import { ORACLE_DATA_DIR_NAME } from '../const.ts';
+import { realLiveDataDirs } from '../config/data-dir.ts';
 
 /** True when `candidate` resolves to `dir` itself or anything beneath it. */
 function isInside(dir: string, candidate: string): boolean {
@@ -37,7 +36,10 @@ function isInside(dir: string, candidate: string): boolean {
 export function assertNotProductionDb(envPath: string, productionDir: string): string {
   if (process.env.NODE_ENV !== 'test') return envPath;
   if (envPath === ':memory:') return envPath;
-  if (!isInside(productionDir, envPath)) return envPath;
+  // Both live names (v2 and v3 under the real home) are protected, whatever the caller passes as productionDir.
+  const protectedDir = [productionDir, ...realLiveDataDirs()].find((dir) => isInside(dir, envPath));
+  if (!protectedDir) return envPath;
+  productionDir = protectedDir;
 
   throw new Error(
     `Refusing to open the production database from a test.\n` +
@@ -56,5 +58,5 @@ export function assertNotProductionDb(envPath: string, productionDir: string): s
  * migrated it. The storage backend now asks this guard for every file it opens, so no door is left to forget.
  */
 export function realProductionDataDir(): string {
-  return path.join(os.userInfo().homedir, ORACLE_DATA_DIR_NAME);
+  return realLiveDataDirs()[0]!;
 }

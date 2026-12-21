@@ -5,6 +5,8 @@
 
 export const ORACLE_DEFAULT_PORT = 47778;
 export const ORACLE_DATA_DIR_NAME = '.arra-oracle-v2';
+/** The v3 name. Nothing selects it yet: the default stays v2 (#3353); it is named so the live-dir guard covers it. */
+export const ORACLE_DATA_DIR_NAME_V3 = '.arra-oracle-v3';
 export const ORACLE_DB_FILE = 'oracle.db';
 export const PLUGINS_DIR_NAME = 'plugins';
 export const VECTORS_DB_FILE = 'vectors.db';

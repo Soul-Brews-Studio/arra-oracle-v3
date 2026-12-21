@@ -34,9 +34,10 @@ export function relicClient(base: string) {
   };
 }
 
+/** Small copy of src/config/data-dir.ts resolveDataDir: tools/ stand alone (#3353). */
 export function arraToken(): string {
   if (process.env.ARRA_TOKEN) return process.env.ARRA_TOKEN;
-  return readFileSync(join(homedir(), '.arra-oracle-v2', 'mcp-http-token'), 'utf8').trim();
+  return readFileSync(join(process.env.ORACLE_DATA_DIR?.trim() || join(homedir(), '.arra-oracle-v2'), 'mcp-http-token'), 'utf8').trim();
 }
 
 export function arraClient(base: string, token: string) {

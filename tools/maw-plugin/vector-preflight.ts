@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { dataDirOf } from './data-dir.ts';
 
 type Env = Record<string, string | undefined>;
 type Fetcher = typeof fetch;
@@ -74,7 +75,7 @@ function normalizeUrl(value: string, label: string): { url?: string; error?: str
 }
 
 const first = (...values: Array<string | undefined>) => values.map(v => v?.trim() ?? '').find(Boolean);
-const dataDir = (env: Env) => env.ORACLE_DATA_DIR?.trim() || join(env.HOME || env.USERPROFILE || homedir(), '.arra-oracle-v2');
+const dataDir = (env: Env) => dataDirOf(env, env.HOME || env.USERPROFILE || homedir());
 const parseJson = (text: string): unknown => { try { return JSON.parse(text); } catch { return text; } };
 const bodyStatusOk = (body: unknown): boolean => !body || typeof body !== 'object' || !('status' in body) || ['ok', 'up'].includes(String((body as { status?: unknown }).status).toLowerCase());
 const statusText = (body: unknown): string => body && typeof body === 'object' && 'status' in body ? ` status=${String((body as { status?: unknown }).status)}` : '';
