@@ -1,4 +1,4 @@
-import { EmptyState, SCENE_HEIGHT, useSections, useT } from '@ui-oracle/shared-ui';
+import { EmptyState, SCENE_HEIGHT, useAllSections, useT } from '@ui-oracle/shared-ui';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PluginScene } from '../components/PluginScene';
 import { pageKind, pluginOptions, useCatalog, type CatalogPlugin } from '../plugins/catalog';
@@ -22,7 +22,7 @@ export function Memory() {
   const t = useT();
   const [params] = useSearchParams();
   const catalog = useCatalog();
-  const tabs = useSections().find((s) => s.key === 'memory')?.tabs.map((tab) => tab.path) ?? [];
+  const tabs = useAllSections().find((s) => s.key === 'memory')?.tabs.map((tab) => tab.path) ?? [];
   // Not known until the catalog answers: wait for it rather than guess a view.
   if (!catalog) return <div className="px-4 py-12 text-center text-sm text-text-muted">{t('common.loading')}</div>;
 

@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getSections, locate, subscribeSections, type Section, type SectionTab } from '../sections';
 import { loadSections } from '../sections-load';
+import { sectionsForMode } from '../sections-mode';
+import { useStudioMode } from './AppShell/use-studio-mode';
 import { PillRow, pillClass } from './Pills';
 import { PAGE_COLUMN } from '../tokens';
 import { labelOf, useT } from '../i18n';
@@ -45,10 +47,20 @@ function useClaimed(): boolean {
   return useSyncExternalStore((listener) => { claimListeners.add(listener); return () => { claimListeners.delete(listener); }; }, () => claims > 0, () => false);
 }
 
-/** The header's menu: the server's (GET /api/menu/nav) once it answers, and again whenever the Menu editor saves. */
-export function useSections(): Section[] {
+/** The whole menu, whatever the mode: the server's (GET /api/menu/nav) once it answers, and again whenever the Menu editor saves. */
+export function useAllSections(): Section[] {
   useEffect(() => { void loadSections(); }, []);
   return useSyncExternalStore(subscribeSections, getSections, getSections);
+}
+
+/**
+ * The menu to DRAW: the whole menu in Advanced, Oracle mode's few pages otherwise (sections-mode.ts). The header and the sidebar
+ * both read it, so the mode is filtered here and nowhere else.
+ */
+export function useSections(): Section[] {
+  const all = useAllSections();
+  const [mode] = useStudioMode();
+  return useMemo(() => sectionsForMode(all, mode), [all, mode]);
 }
 
 /** Where the URL sits in the menu: its section and its one active tab (the most specific match). */

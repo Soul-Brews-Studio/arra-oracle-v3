@@ -30,8 +30,9 @@ export type {
 export { useNavNodes } from './components/AppSidebar/use-nav-nodes';
 export { AppSidebar, SidebarPins, SidebarPanel, SidebarGroup, SidebarList, SidebarItem, useSidebarState, setSidebarMode, setSidebarExpandAll, getSidebarState, sidebarReducer, isCollapsed, sectionsToNodes, activeNode, nodePaths } from './components/AppSidebar';
 export type { AppSidebarProps, SidebarState, SidebarAction, SidebarNode } from './components/AppSidebar';
-export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, CHROME_KEY, CHROME_AT_KEY } from './components/AppShell';
-export type { AppShellProps, ChromeLayout } from './components/AppShell';
+export { AppShell, useChromeLayout, getChromeLayout, setChromeLayout, adoptServerLayout, CHROME_KEY, CHROME_AT_KEY, useStudioMode, getStudioMode, setStudioMode, resetStudioMode, STUDIO_MODE_KEY, StudioModeToggle, AdvancedPageNote } from './components/AppShell';
+export type { AppShellProps, ChromeLayout, StudioMode } from './components/AppShell';
+export { sectionsForMode } from './sections-mode';
 
 // Layout primitives
 export { SubNav } from './components/SubNav';
@@ -46,7 +47,7 @@ export { PillRow, pillClass } from './components/Pills';
 export { Segmented } from './components/Segmented';
 export type { SegmentedItem } from './components/Segmented';
 export { EmptyState } from './components/EmptyState';
-export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useSubnavSlot, useSubnavClaim, SUBNAV_SLOT_ID } from './components/SectionNav';
+export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useAllSections, useSubnavSlot, useSubnavClaim, SUBNAV_SLOT_ID } from './components/SectionNav';
 export { DEFAULT_SECTIONS, activeTab, getSections, locate, sectionFor, setSections, tabMatches } from './sections';
 export { loadSections } from './sections-load';
 export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, installTenantFetch } from './space';
