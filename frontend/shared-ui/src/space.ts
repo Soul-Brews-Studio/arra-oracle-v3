@@ -2,6 +2,8 @@
  * The chosen space (#3110): which notes Studio pages show — "all", "self" (this machine), or "hub:<name>".
  * Kept in localStorage so every page and every app in the bundle agrees; changes are broadcast.
  */
+import { apiUrl } from './host';
+
 const KEY = 'arra-space';
 const EVENT = 'arra-space-change';
 
@@ -63,14 +65,27 @@ export function setTenantToken(token: string): void {
   try { token ? localStorage.setItem(TENANT_TOKEN_KEY, token) : localStorage.removeItem(TENANT_TOKEN_KEY); } catch { /* private mode */ }
 }
 
-/** Wrap fetch once so every request to an /api path carries the tenant header and token (pages need no change). */
+/**
+ * A URL on the arra server's own /api: the page's origin (Studio served by arra, a relative URL) or the configured API
+ * host (apiUrl). The tenant token is a secret: a third-party .../api/ URL never gets it, nor the tenant name.
+ */
+function toArraApi(url: string): boolean {
+  const relative = !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+  let target: URL;
+  try { target = new URL(url, 'http://same.origin'); } catch { return false; }
+  if (!target.pathname.startsWith('/api/')) return false;
+  if (relative || target.origin === window.location?.origin) return true;
+  try { return target.origin === new URL(apiUrl('/')).origin; } catch { return false; }
+}
+
+/** Wrap fetch once so every request to arra's /api carries the tenant header and token (pages need no change). */
 export function installTenantFetch(): void {
   if (typeof window === 'undefined' || (window as { __arraTenantFetch?: boolean }).__arraTenantFetch) return;
   (window as { __arraTenantFetch?: boolean }).__arraTenantFetch = true;
   const original = window.fetch.bind(window);
   const wrapped = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (!/\/api\//.test(url)) return original(input, init);
+    if (!toArraApi(url)) return original(input, init);
     const token = getTenantToken();
     let tenant = getTenant();
     if (/\/api\/(v1\/)?(tenants|arra\/spaces)/.test(url)) tenant = '';

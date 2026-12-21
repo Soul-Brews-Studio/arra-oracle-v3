@@ -8,6 +8,10 @@
  * - the open API roots (/api/health, /api/docs, /api/connect: src/server/api-token-auth.ts), `/` and `/api`;
  * - what the SPA middleware itself answers (src/middleware/spa.ts spaTarget): the Studio app shell and the build's own
  *   files. It answers before any route, so such a request never reaches notes. No build, or the SPA switched off: none.
+ * - a CORS preflight (OPTIONS with Access-Control-Request-Method): by spec it carries no header values, so neither the
+ *   tenant nor its token; cors.ts answers it before any route. The real request after it is checked as usual.
+ * - two static GETs a browser loads by URL, which cannot carry a header: Simple Mode's page (/simple) and an installed
+ *   plugin's page module or stylesheet (/api/plugins/:name/ui/:file, imported by Studio). Neither holds a tenant's notes.
  * - /mcp with a member token (src/connect, pinned to its own space) or a paired oracle's token (pinned to this
  *   server's own space, shared tiers only): src/mcp/tenant.ts mcpCallTenant picks their tenant, never the header.
  *
@@ -26,8 +30,15 @@ function namesATenant(headers: Headers): boolean {
   try { return !!tenantIdFromHeaders(headers); } catch { return true; } // a bad header: tenantIdFor answers it
 }
 
+const PLUGIN_UI_FILE = /^\/api\/(v1\/)?plugins\/[^/]+\/ui\/[^/]+$/;
+
+function isPreflight(request: Request): boolean {
+  return request.method === 'OPTIONS' && request.headers.has('access-control-request-method');
+}
+
 function readsNoTenant(request: Request, pathname: string): boolean {
-  if (pathname === '/' || pathname === '/api' || isOpenApiPath(pathname)) return true;
+  if (pathname === '/' || pathname === '/api' || isOpenApiPath(pathname) || isPreflight(request)) return true;
+  if ((request.method === 'GET' || request.method === 'HEAD') && (pathname === '/simple' || PLUGIN_UI_FILE.test(pathname))) return true;
   // A plugin route may sit at any path (/feed/latest, /x/export.json): only what the SPA really serves is exempt.
   return middlewareEnabled('spa') && spaTarget(request) !== null;
 }

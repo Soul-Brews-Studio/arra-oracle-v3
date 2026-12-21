@@ -34,10 +34,11 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
   // Throws on a malformed, conflicting or "*" tenant, for a peer too.
   const tenant = tenantIdFromMcpArgs(args, raw ? tenantIdFromHeaders(headers) : undefined);
   if (peerOf(extra)) return tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
-  if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
-  // Fail closed over HTTP: a call that ends up in the default tenant shows the default tenant's token where one is set,
-  // whichever header or argument brought it there (stdio has no request headers: its caller holds the config).
-  if (raw && (tenant ?? DEFAULT_TENANT_ID) === DEFAULT_TENANT_ID) validateTenantToken(headers, DEFAULT_TENANT_ID);
+  // Fail closed over HTTP: the tenant the call ends up in shows its token where one is set, whichever header, argument or
+  // ORACLE_TENANT_ID fallback brought it there. Stdio has no request headers: its caller holds the config, and only an
+  // argument naming a protected tenant is refused there.
+  if (raw) validateTenantToken(headers, tenant ?? DEFAULT_TENANT_ID);
+  else if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
   return tenant;
 }
 
