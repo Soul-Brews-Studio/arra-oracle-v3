@@ -76,10 +76,12 @@ describe('the default model follows the primary collection', () => {
     expect(built).toEqual(['oracle_knowledge_gemma_ane']);
 
     const store = { query: async () => ({ ids: ['d1'], documents: ['text'], distances: [0.1], metadatas: [{ type: 'learning' }] }) };
-    const hit = await vectorSearch({ vectorStore: store } as any, 'q', 'all', 5, undefined);
+    // A tool context has a database: a hit with no tenant is checked against it (#3313); d1 is no other tenant's note.
+    const ctx = { vectorStore: store, sqlite: { prepare: () => ({ all: () => [] }) } } as any;
+    const hit = await vectorSearch(ctx, 'q', 'all', 5, undefined);
     expect(hit[0].model).toBe('gemma-ane');
     setPrimary('bge-m3');
-    expect((await vectorSearch({ vectorStore: store } as any, 'q', 'all', 5, undefined))[0].model).toBe('bge-m3');
+    expect((await vectorSearch(ctx, 'q', 'all', 5, undefined))[0].model).toBe('bge-m3');
   });
 
   test('(c) plugin SDK host.vector: search and embed with no model use the primary', async () => {
