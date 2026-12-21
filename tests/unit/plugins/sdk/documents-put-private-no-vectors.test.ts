@@ -1,6 +1,6 @@
 // #3383: host.documents.put inside a private space stores and indexes full text, and never queues a vector job.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { openSdkTestDb } from '../../../plugins/sdk/_db.ts';
+import { openSdkTestDb } from '@tests/plugins/sdk/_db.ts';
 
 let env: Awaited<ReturnType<typeof openSdkTestDb>>;
 const saved = process.env.ORACLE_PRIVATE_SPACES;

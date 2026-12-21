@@ -1,6 +1,6 @@
 /** Shared by the #3383 private-space tests: ORACLE_PRIVATE_SPACES=relic for the test, a temp data dir, two seeded documents. */
 import { afterEach, beforeEach } from 'bun:test';
-import { makeHarness, openDb, restoreHarness, type Harness } from '../../indexer/queue/support/harness.ts';
+import { makeHarness, openDb, restoreHarness, type Harness } from '@tests/indexer/queue/support/harness.ts';
 
 export const MODELS = { a: { collection: 'ca' }, b: { collection: 'cb' } };
 const saved = process.env.ORACLE_PRIVATE_SPACES;

@@ -5,13 +5,13 @@
  * batches of 500, drops their manifest rows and cancels their pending jobs. A store without deleteDocuments is refused.
  */
 import type { Database } from 'bun:sqlite';
-import { privateSpaces } from '../../middleware/private-spaces.ts';
-import { baseDocId } from '../../indexer/private-docs.ts';
-import { verifyVectorIndex } from '../../indexer/vector-index-verify.ts';
-import { entityCollectionName } from '../../vector/entities.ts';
-import { CANCELLED } from '../../indexer/jobs-claim.ts';
-import type { EmbeddingModelConfig } from '../../vector/factory.ts';
-import type { VectorStoreAdapter } from '../../vector/types.ts';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
+import { baseDocId } from '@/indexer/private-docs.ts';
+import { verifyVectorIndex } from '@/indexer/vector-index-verify.ts';
+import { entityCollectionName } from '@/vector/entities.ts';
+import { CANCELLED } from '@/indexer/jobs-claim.ts';
+import type { EmbeddingModelConfig } from '@/vector/factory.ts';
+import type { VectorStoreAdapter } from '@/vector/types.ts';
 
 const BATCH = 500;
 type Store = Pick<VectorStoreAdapter, 'connect' | 'close' | 'getStats'> & Partial<VectorStoreAdapter>;

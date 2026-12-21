@@ -1,5 +1,5 @@
 // A temp world for `vectors purge-private`: one model, a main collection and an entity collection, private and shared docs.
-import { privateDb, seedDoc, seedManifest, seedJob, fakeStore } from '../../scripts/private-kit.ts';
+import { privateDb, seedDoc, seedManifest, seedJob, fakeStore } from '@tests/unit/scripts/private-kit.ts';
 
 export function world(opts: { canDelete?: boolean } = {}) {
   process.env.ORACLE_PRIVATE_SPACES = 'relic';

@@ -1,7 +1,7 @@
 // #3383: a reindex run inside a private space writes the documents and the full-text rows but queues no vector job.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { runWithTenant } from '@/middleware/tenant.ts';
-import { makeHarness, restoreHarness, rows, runIndex, writeCollections, writeLearning, type Harness } from '../../indexer/queue/support/harness.ts';
+import { makeHarness, restoreHarness, rows, runIndex, writeCollections, writeLearning, type Harness } from '@tests/indexer/queue/support/harness.ts';
 
 const saved = process.env.ORACLE_PRIVATE_SPACES;
 let h: Harness;

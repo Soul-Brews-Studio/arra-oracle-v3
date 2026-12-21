@@ -31,8 +31,8 @@ export async function vectorsCommand(args: string[]): Promise<number> {
 
   const apply = rest.includes('--apply');
   const { Database } = await import('bun:sqlite');
-  const { DB_PATH } = await import('../../config.ts');
-  const { getEmbeddingModels, createVectorStoreForModel } = await import('../../vector/factory.ts');
+  const { DB_PATH } = await import('@/config.ts');
+  const { getEmbeddingModels, createVectorStoreForModel } = await import('@/vector/factory.ts');
   const { runPurgePrivate } = await import('./vectors-purge-private.ts');
   if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
   const sqlite = new Database(DB_PATH, apply ? { readwrite: true } : { readonly: true });

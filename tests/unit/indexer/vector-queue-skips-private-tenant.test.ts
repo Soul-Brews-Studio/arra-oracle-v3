@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 import { startVectorQueue } from '@/indexer/vector-queue.ts';
 import { runWithTenant } from '@/middleware/tenant.ts';
-import { chunk } from '../../indexer/queue/support/harness.ts';
+import { chunk } from '@tests/indexer/queue/support/harness.ts';
 import { jobCount, MODELS, usePrivateKit } from './_private-kit.ts';
 
 const kit = usePrivateKit('vq');

@@ -1,6 +1,6 @@
 // #3383 backstop: host.vector addDocuments never writes a private document's vector (entity sidecar ids and tenant metadata included).
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { openSdkTestDb } from '../../../plugins/sdk/_db.ts';
+import { openSdkTestDb } from '@tests/plugins/sdk/_db.ts';
 import { createHostVector, setHostVectorBackend } from '@/plugins/sdk/vector.ts';
 
 let env: Awaited<ReturnType<typeof openSdkTestDb>>;
