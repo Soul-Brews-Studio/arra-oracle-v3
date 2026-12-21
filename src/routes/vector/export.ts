@@ -74,7 +74,7 @@ type Dump = { ids: string[]; embeddings: number[][]; metadatas: any[]; documents
 /** Keep the rows this reader may see, ids/documents/embeddings/metadatas in step (#3383). */
 function tenantDump(dump: Dump): Dump {
   const rows = dump.ids.map((id, i) => i);
-  const kept = tenantFilterHits(rows, (i) => dump.ids[i], (i) => dump.metadatas?.[i]);
+  const kept = tenantFilterHits(rows, (i) => dump.ids[i], (i) => dump.metadatas?.[i], 'own'); // opened in the request: tenant-scoped
   if (kept.length === rows.length) return dump;
   return {
     ...dump,

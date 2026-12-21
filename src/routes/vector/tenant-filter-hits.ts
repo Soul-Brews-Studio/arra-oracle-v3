@@ -1,14 +1,17 @@
 /**
  * Tenant filter for the vector routes that return hits or rows straight from a store (#3383): fanout and export.
- * A named tenant keeps only its own documents; no header = the default tenant (rowless hits stay visible, #3313);
- * an all-spaces read keeps everything except private spaces (#3374).
+ * - all-spaces: everything except private spaces (#3374).
+ * - no header: the default tenant's rule (#3313): drop a hit another tenant owns; a rowless hit stays.
+ * - a named tenant reading the SHARED store (fanout: the cached store is opened outside any tenant): only ids it owns.
+ * - a named tenant reading ITS OWN store (export: the store is opened inside the request, so tenantDataPath puts it
+ *   under tenants/<id>/): drop a hit another tenant owns; its own rowless rows stay.
  */
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId, DEFAULT_TENANT_ID, readTenantId } from '@/middleware/tenant.ts';
+import { DEFAULT_TENANT_ID, currentTenantId, readTenantId } from '@/middleware/tenant.ts';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
-import { defaultTenantHits } from '@/search/default-tenant-hits.ts';
+import { defaultTenantHits, tenantOfMetadata } from '@/search/default-tenant-hits.ts';
 import { NO_FILTERS } from '@/search/filters.ts';
-import { allowedDocIds } from '@/search/filters-sql.ts';
+import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 
 /** The tenant a result cache entry belongs to. */
 export function cacheTenant(): string {
@@ -29,10 +32,13 @@ function privateIds(ids: string[]): Set<string> {
   return out;
 }
 
+export type StoreKind = 'shared' | 'own';
+
 export function tenantFilterHits<T>(
   hits: T[],
   docIdOf: (hit: T) => string,
   metadataOf: (hit: T) => Record<string, unknown> | null | undefined = () => undefined,
+  store: StoreKind = 'shared',
 ): T[] {
   if (hits.length === 0) return hits;
   const tenantId = readTenantId();
@@ -41,6 +47,13 @@ export function tenantFilterHits<T>(
     return hidden.size ? hits.filter((hit) => !hidden.has(docIdOf(hit))) : hits;
   }
   if (tenantId === DEFAULT_TENANT_ID && !currentTenantId()) return defaultTenantHits(sqlite, hits, docIdOf, metadataOf);
-  const allowed = allowedDocIds(sqlite, hits.map(docIdOf), tenantId, NO_FILTERS);
-  return hits.filter((hit) => allowed.has(docIdOf(hit)));
+  if (store === 'shared') {
+    const allowed = allowedDocIds(sqlite, hits.map(docIdOf), tenantId, NO_FILTERS);
+    return hits.filter((hit) => allowed.has(docIdOf(hit)));
+  }
+  const other = otherTenantIds(sqlite, hits.map(docIdOf).filter(Boolean), tenantId);
+  return hits.filter((hit) => {
+    const tenant = tenantOfMetadata(metadataOf(hit));
+    return (tenant === undefined || tenant === tenantId) && !other.has(docIdOf(hit));
+  });
 }
