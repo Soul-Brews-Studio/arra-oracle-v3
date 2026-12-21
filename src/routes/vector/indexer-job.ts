@@ -116,9 +116,11 @@ export async function runIndexJob(jobId: string, input: StartBody, modelKeys: st
       const { store } = localVectorOperations.createStoreForModel(key);
       try {
         const offset = modelIndex * loaded.docs.length;
-        const rebuild = await localVectorOperations.rebuildCollection(store, loaded.docs, batchSize, current => {
-          indexer.job.current = offset + current;
-        });
+        const progress = (current: number) => { indexer.job.current = offset + current; };
+        // Another space's vectors share this collection: add this run's documents, never replace it (#3374).
+        const rebuild = loaded.othersHaveDocs
+          ? await localVectorOperations.upsertCollection(store, loaded.docs, batchSize, progress)
+          : await localVectorOperations.rebuildCollection(store, loaded.docs, batchSize, progress);
         indexer.job.strategy = rebuild.strategy;
       } finally {
         try { await store.close(); } catch {}

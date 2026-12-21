@@ -3,7 +3,8 @@ import { createVectorStoreForModel, getEmbeddingModels } from '@/vector/factory.
 import { createDatabase } from '@/db/index.ts';
 import { setIndexingStatus } from '@/indexer/status.ts';
 import { DB_PATH, REPO_ROOT } from '@/config.ts';
-import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { otherTenantDocIds } from '@/indexer/other-tenants.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { entityCollectionName, entityDocumentsFor } from '@/vector/entities.ts';
@@ -86,7 +87,9 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
 
     const dbPath = deps.dbPath ?? DB_PATH;
     const repoRoot = sourcePath || deps.repoRoot || REPO_ROOT;
-    const tenantId = currentTenantId();
+    // `named` only feeds runWithTenant and the store factories (they pick tenants/<id>/ from it). Every SQL line uses `tenantId`.
+    const named = currentTenantId();
+    const tenantId = activeTenantId();
     const conn = (deps.createDb ?? createDatabase)(dbPath);
     const { sqlite } = conn;
     const indexDb = conn.db ?? sqlite;
@@ -112,33 +115,37 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
     const jobId = `idx-${Date.now()}`;
 
     // Run indexing in background
-    const task = runWithTenant(tenantId, async () => {
+    const task = runWithTenant(named, async () => {
       try {
+        const others = otherTenantDocIds(sqlite, tenantId);
+        if (others.size > 0 && (!store.deleteDocuments || !entityStore.deleteDocuments)) {
+          setIndexingStatus(indexDb, config, false, 0, 0, `this vector store cannot update in place; a run scoped to ${tenantId} would erase other spaces' vectors`);
+          return;
+        }
         await store.connect();
         await entityStore.connect();
         await store.ensureCollection();
         await entityStore.ensureCollection();
 
-        const tenantWhere = tenantId ? 'WHERE d.tenant_id = ?' : '';
         const rows = sqlite.prepare(`
         SELECT d.id, d.tenant_id, d.type, GROUP_CONCAT(f.content, '\n') as content,
           d.source_file, d.concepts, d.project, d.created_at
         FROM oracle_documents d
         JOIN ${FTS_BY_ID} f ON d.id = f.id
-        ${tenantWhere}
+        WHERE d.tenant_id = ?
         GROUP BY d.id
         ORDER BY d.created_at DESC
-      `).all(...(tenantId ? [tenantId] : [])) as IndexedRow[];
+      `).all(tenantId) as IndexedRow[];
 
         const total = rows.length;
         setIndexingStatus(indexDb, config, true, 0, total);
 
         const docs = rows.map(vectorDoc);
         const previous = loadVectorIndexManifest(indexDb, key);
-        const plan = planVectorIndex(docs, previous, key, { pruneStale: !tenantId });
+        const plan = planVectorIndex(docs, previous, key, { pruneStale: true, keepIds: others });
         const applied = await applyVectorIndexPlan(store, plan, {
           batchSize: batch,
-          replaceBaseline: previous.size === 0 && docs.length > 0,
+          replaceBaseline: previous.size === 0 && docs.length > 0 && others.size === 0,
           shouldAbort: () => abortFlag,
           onProgress: (indexed) => setIndexingStatus(indexDb, config, true, indexed, total),
         });
@@ -152,7 +159,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
           const entityPlan = planVectorIndex(docs.flatMap(entityDocumentsFor), new Map(), `${key}:entities`, { force: true });
           const entityApplied = await applyVectorIndexPlan(entityStore, entityPlan, {
             batchSize: batch,
-            replaceBaseline: true,
+            replaceBaseline: others.size === 0,
             shouldAbort: () => abortFlag,
           });
           if (entityApplied.aborted) {

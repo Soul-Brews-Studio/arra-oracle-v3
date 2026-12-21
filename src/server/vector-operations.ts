@@ -208,6 +208,21 @@ export const localVectorOperations: VectorOperations = {
     return { strategy: 'delete-add' };
   },
 
+  async upsertCollection(store, docs, batchSize, onProgress = () => {}) {
+    if (typeof store.deleteDocuments !== 'function') {
+      throw new Error("this vector store cannot update in place; a rebuild scoped to one space would erase other spaces' vectors");
+    }
+    await store.connect();
+    await store.ensureCollection();
+    for (let i = 0; i < docs.length; i += batchSize) {
+      const batch = docs.slice(i, i + batchSize);
+      await store.deleteDocuments(batch.map((doc) => doc.id));
+      await store.addDocuments(batch);
+      onProgress(Math.min(i + batch.length, docs.length));
+    }
+    return { strategy: 'upsert' };
+  },
+
   createStoreForModel(model) {
     const config = getVectorStoreConfigByModel(model);
     return { store: createVectorStore(config), config };

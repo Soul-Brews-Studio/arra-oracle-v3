@@ -47,7 +47,7 @@ export interface VectorIndexModelInfo {
   count?: number;
 }
 
-export type RebuildStrategy = 'replace' | 'delete-add';
+export type RebuildStrategy = 'replace' | 'delete-add' | 'upsert';
 
 export interface VectorOperations {
   search(input: VectorSearchInput): Promise<VectorSearchOutput>;
@@ -55,6 +55,13 @@ export interface VectorOperations {
   health(timeoutMs?: number): Promise<VectorHealthOutput>;
   modelStats(): Promise<Record<string, VectorIndexModelInfo>>;
   rebuildCollection(
+    store: VectorStoreAdapter,
+    docs: VectorDocument[],
+    batchSize: number,
+    onProgress?: (current: number) => void,
+  ): Promise<{ strategy: RebuildStrategy }>;
+  /** Add `docs` to a collection that holds other spaces' vectors: delete their ids, add them, touch nothing else (#3374). */
+  upsertCollection(
     store: VectorStoreAdapter,
     docs: VectorDocument[],
     batchSize: number,

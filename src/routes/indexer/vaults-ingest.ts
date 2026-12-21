@@ -2,7 +2,8 @@ import { t } from 'elysia';
 import { eq } from 'drizzle-orm';
 import { db, tenants } from '@/db/index.ts';
 import { startIngest } from '@/indexer/vault-ingest.ts';
-import { currentTenantId, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { activeTenantId, validateTenantToken, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { ensureDefaultTenant, normalizeTenantId } from '../tenants/model.ts';
 import { route } from '../route.ts';
 import { scanRoots } from './vaults.ts';
@@ -12,10 +13,17 @@ import { scanRoots } from './vaults.ts';
  * found under this server's roots (never a path from the caller). Runs in the background: poll GET /api/indexer/vaults/ingest/:id.
  * Guarded like the other indexer write routes (the API key); one ingest at a time (409).
  */
-export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(path, async ({ body, set }) => {
-  const asked = body.space?.trim() || currentTenantId() || DEFAULT_TENANT_ID;
+export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(path, async ({ body, set, request }) => {
+  const active = activeTenantId();
+  const asked = body.space?.trim() || active;
   const space = normalizeTenantId(asked);
   if (!space) { set.status = 400; return { ok: false, error: `Not a valid space name: ${asked}` }; }
+  // A space named in the BODY is a write the tenant header never vouched for: it shows that space's token, and a private
+  // space takes no vault notes whatever the token (#3374).
+  if (isPrivateSpace(space)) { set.status = 403; return { ok: false, error: PRIVATE_SPACE_REFUSAL(space) }; }
+  if (space !== active) {
+    try { validateTenantToken(request.headers, space); } catch (e) { set.status = 400; return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+  }
   ensureDefaultTenant();
   const row = db.select().from(tenants).where(eq(tenants.id, space)).get();
   if (!row || row.status !== 'active') { set.status = 400; return { ok: false, error: `Unknown space: ${space}` }; }
