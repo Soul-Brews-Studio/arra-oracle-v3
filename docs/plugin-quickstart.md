@@ -232,5 +232,9 @@ several, and one can be private. Sources, first match wins:
 - **Merge:** the first source to list a name wins; every row has `index: <name>` (`arra plugin search --index <name>`,
   `?index=<name>`). `indexes` in the answer says how each fared (`from`) and how many it `count`ed; `listed` is the
   distinct plugins listed before installed ones are hidden, so "all installed" is not mistaken for "empty".
+- **GitHub topics (optional):** `ORACLE_PLUGIN_TOPIC_SEARCH=1` also asks the public GitHub search API for repos tagged
+  `arra-plugin` or `arra-embedder` (with `GITHUB_TOKEN` as a bearer token if set), kept in memory for an hour. Hits
+  come after the indexes with `index: "topic"`; a name or repo an index lists is not repeated. A rate limit or a
+  network failure adds a warning and nothing else. Off by default: no request is made.
 - **A source that is down** never hides another's entries: it is empty (or its last copy, `from: "stale"`) plus a warning.
   Each source is cached for an hour, keyed by URL, in `plugin-index-cache.json`.
