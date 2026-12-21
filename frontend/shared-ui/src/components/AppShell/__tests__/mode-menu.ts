@@ -13,5 +13,5 @@ export const FULL: Section[] = [
 /** Every page of FULL, in order, once. */
 export const FULL_PATHS = FULL.flatMap((s) => s.tabs.map((t) => t.path));
 
-/** What Oracle mode may show of it: Search, Feed, Brain, Traces and Connect (my AI). */
-export const ORACLE_PATHS = ['/search', '/feed', '/map?view=brain', '/traces', '/connect'];
+/** What Oracle mode may show of it: Search, Feed, Brain, Traces, Connect (my AI) and Settings. */
+export const ORACLE_PATHS = ['/search', '/feed', '/map?view=brain', '/traces', '/connect', '/settings'];
