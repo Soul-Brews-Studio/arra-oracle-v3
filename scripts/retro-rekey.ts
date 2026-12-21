@@ -48,13 +48,23 @@ function report(sqlite: Database, plans: RekeyPlan[], candidates: number) {
   for (const [project, n] of [...byProject].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) console.log(`  ${String(n).padStart(7)}  ${project}`);
 }
 
+/**
+ * A dry run opens the file read-only. A WAL database with no -shm beside it (a fresh copy) cannot be opened that
+ * way, so it is opened normally; the dry run only ever reads.
+ */
+function open(path: string, readonly: boolean): Database {
+  if (!readonly) return new Database(path);
+  const ro = new Database(path, { readonly: true });
+  try { ro.prepare('SELECT 1 FROM sqlite_master LIMIT 1').get(); return ro; } catch { ro.close(); return new Database(path); }
+}
+
 async function main() {
   const args = parse(process.argv.slice(2));
   if (!args) {
     console.error('usage: bun scripts/retro-rekey.ts --db <oracle.db> (--dry-run | --apply | --undo)   (ORACLE_DB_PATH works for --db)');
     process.exit(2);
   }
-  const sqlite = new Database(args.db, args.mode === 'dry-run' ? { readonly: true } : undefined);
+  const sqlite = open(args.db, args.mode === 'dry-run');
   try {
     if (args.mode !== 'dry-run') sqlite.exec('PRAGMA busy_timeout = 30000');
     if (args.mode === 'undo') {
