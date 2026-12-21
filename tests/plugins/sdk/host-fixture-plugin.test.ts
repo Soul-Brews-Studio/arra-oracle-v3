@@ -66,7 +66,7 @@ describe('ctx.host in a fixture plugin', () => {
 
   test('host.tenant answers the active tenant', async () => {
     const body = await probe();
-    expect(body.tenant).toEqual({ id: 'default', where: { clause: '', params: [] } });
+    expect(body.tenant).toEqual({ id: 'default', where: { clause: 'AND d.tenant_id = ?', params: ['default'] } });
   });
 
   test('host.config.get() and ctx.config are the manifest config, and signal is live', async () => {
