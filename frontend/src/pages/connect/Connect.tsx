@@ -1,41 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { connectClient, type ConnectClient, type ConnectMe, type ConnectMember, type CreatedInvite, type MintedToken } from '../../api/connect';
+import { connectClient, type ConnectClient } from '../../api/connect';
 import { ConnectView } from './ConnectView';
+import { connectActions, initialConnectState, type ConnectState } from './connect-actions';
 import { inviteFromSearch, mcpUrl } from './connect-model';
 
-const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
-
-/** Route /connect: "Connect my AI". The state lives here; ConnectView draws it. `client` is the server (a test passes its own). */
+/** Route /connect: "Connect my AI". The state lives here; connect-actions.ts changes it and ConnectView draws it. `client` is the server (a test passes its own). */
 export function Connect({ client = connectClient }: { client?: ConnectClient }) {
   const inviteCode = inviteFromSearch(useLocation().search);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [me, setMe] = useState<ConnectMe | null>(null);
-  const [members, setMembers] = useState<ConnectMember[]>([]);
-  const [minted, setMinted] = useState<MintedToken | null>(null);
-  const [invite, setInvite] = useState<CreatedInvite | null>(null);
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [state, setState] = useState<ConnectState>(initialConnectState);
+  const latest = useRef(state);
+  const actions = useMemo(() => connectActions(client, inviteCode, () => latest.current, (change) => { latest.current = { ...latest.current, ...change }; setState(latest.current); }), [client, inviteCode]);
 
-  const load = useCallback(async () => {
-    const next = await client.me();
-    setMe(next);
-    setMembers(next.isAdmin ? await client.members() : []);
-  }, [client]);
+  useEffect(() => { void actions.start(); }, [actions]);
 
-  useEffect(() => { load().then(() => setStatus('ready'), () => setStatus('error')); }, [load]);
-
-  // one action at a time; its failure is said on the page, its success reloads who and what
-  const act = async (work: () => Promise<void>) => {
-    setBusy(true); setError('');
-    try { await work(); await load(); } catch (cause) { setError(messageOf(cause)); } finally { setBusy(false); }
-  };
-
-  return <ConnectView status={status} me={me} minted={minted} url={mcpUrl(minted?.mcpPath)} members={members} invite={invite} inviteCode={inviteCode} name={name} busy={busy} error={error}
-    onName={setName}
-    onMint={() => void act(async () => { setMinted(await client.mint(inviteCode ? { invite: inviteCode, name: name.trim() } : {})); })}
-    onRevoke={(id) => void act(async () => { await client.revoke(id); if (minted?.id === id) setMinted(null); })}
-    onScope={(id, scope) => void act(() => client.setScope(id, scope))}
-    onInvite={() => void act(async () => { setInvite(await client.createInvite()); })} />;
+  return <ConnectView {...state} url={mcpUrl(state.minted?.mcpPath)} inviteCode={inviteCode}
+    onName={actions.setName}
+    onMint={() => void actions.mint()}
+    onRevoke={(id) => void actions.revoke(id)}
+    onScope={(id, scope) => void actions.setScope(id, scope)}
+    onInvite={() => void actions.createInvite()} />;
 }

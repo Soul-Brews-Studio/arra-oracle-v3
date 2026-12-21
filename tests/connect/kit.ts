@@ -15,8 +15,9 @@ export const connect = (env: Record<string, string | undefined> = ENV) => create
 export async function call(app: ReturnType<typeof connect>, method: 'GET' | 'POST', path: string, init: { headers?: Record<string, string>; body?: unknown } = {}) {
   const res = await app.handle(new Request(`http://local${path}`, {
     method,
-    headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...init.headers },
-    ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+    // a POST is JSON, as the page sends it (the routes refuse anything else); a test may override the type
+    headers: { ...(method === 'POST' ? { 'content-type': 'application/json' } : {}), ...init.headers },
+    ...(method === 'POST' ? { body: JSON.stringify(init.body ?? {}) } : {}),
   }));
   return { status: res.status, body: await res.json() as any };
 }

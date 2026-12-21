@@ -45,6 +45,12 @@ function liveRow(token: string) {
 /** Whether a bearer is a live member token. Touches nothing (the API-key gate asks this before /mcp does). */
 export const isLiveMemberToken = (token: string): boolean => !!liveRow(token);
 
+/** The id and tenant of the live token a bearer is (no touch): proof that the caller holds it, e.g. to revoke their own. */
+export function liveMemberOfToken(token: string): { id: string; tenantId: string } | null {
+  const row = liveRow(token);
+  return row ? { id: row.id, tenantId: row.tenantId } : null;
+}
+
 /** The live member a token belongs to, or null (unknown or revoked). Records last use, at most once a minute. */
 export function memberForToken(token: string, now = Date.now()): Member | null {
   const row = liveRow(token);

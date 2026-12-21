@@ -17,6 +17,7 @@ gets the same token. An invite is one use, valid 7 days by default (1 to 90).
 | Rule | Where |
 |---|---|
 | The Tailscale headers count only when the socket peer is loopback (the proxy), never with `ARRA_TRUST_TAILSCALE_IDENTITY=0`, never on a request that carries Cloudflare marks | `src/connect/identity.ts` |
+| A POST to `/api/connect/*` must be `application/json` and not cross-site: refused (403) when `Sec-Fetch-Site` is not `same-origin`/`none`, or with no such header when `Origin` is not this host. Identity is ambient, so without this any web page a tailnet user opens could mint (and so rotate) their token | `src/routes/connect/model.ts` |
 | One live token per login per company space: a second mint revokes the first and keeps the scope an admin granted | `src/connect/store.ts` |
 | The token is pinned to its space (`X-Oracle-Tenant`, default `default`): a header or a tenant argument cannot widen it | `src/mcp/member-policy.ts`, `src/mcp/server.ts` |
 | Scope `read` (default) reaches only tools whose registry entry says `readOnly: true`; a plugin tool that does not say so counts as a write | `src/mcp/member-policy.ts` |
@@ -32,7 +33,7 @@ An admin is the holder of the master token (Bearer) or a login in `ARRA_ADMIN_LO
 | `GET /api/connect/me` | who I am, admin or not, the space, my tokens (ids and dates, never a secret) |
 | `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite) |
 | `GET /api/connect/members` | the space's tokens (admin) |
-| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own) |
+| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login or by sending the token itself as Bearer, which is how an invite member does it) |
 | `POST /api/connect/members/:id/scope` `{scope}` | `read` or `write` (admin) |
 | `POST /api/connect/invites` `{scope?, days?}` | a one-time link, `{code, url}` (admin) |
 
@@ -45,6 +46,15 @@ is asking. Every other `/api` path stays behind them. A member token passes the 
 |---|---|
 | `ARRA_ADMIN_LOGINS` | comma list of Tailscale logins that are admins |
 | `ARRA_TRUST_TAILSCALE_IDENTITY` | `0` switches the identity headers off (default on) |
+
+Revoke is not a ban. A person Tailscale still identifies can press **Connect my AI** again and get a fresh read token. To remove someone for
+good, take them off the tailnet (or the share) and out of `ARRA_ADMIN_LOGINS`; an invite member is gone once their token is revoked, as the
+invite is spent. There is no per-login block list yet.
+
+Identity trust assumes `tailscale serve` is the **only** loopback proxy in front of the server. The server cannot tell another proxy on the same
+machine (nginx, caddy, ngrok) from it, and one that forwards client headers would let a remote client send `Tailscale-User-Login` and become any
+login, an `ARRA_ADMIN_LOGINS` admin included. Only Cloudflare's marks (`cf-connecting-ip`, `cf-ray`) are recognised and ignored. If you put such a
+proxy in front, set `ARRA_TRUST_TAILSCALE_IDENTITY=0` (invites and the master token still work).
 
 Limit: any process on the server's own machine can send those headers, as it can talk to the server at all. Tenant names are not secret: unless
 `ORACLE_TENANT_TOKENS` is set, an identified person can mint a token for any space name.
