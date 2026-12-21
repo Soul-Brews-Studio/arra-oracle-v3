@@ -15,6 +15,7 @@ test('the card marks the current mode', () => {
   expect(draw(<StudioModeCard />)).toMatch(/role="radio" aria-checked="true"[^>]*>Advanced</);
 });
 
-test('the Settings page draws it', () => {
-  expect(readFileSync(join(import.meta.dir, '..', '..', 'pages', 'Settings.tsx'), 'utf8')).toContain('<StudioModeCard />');
+test('the Settings page draws it (through DisplayCards)', () => {
+  expect(readFileSync(join(import.meta.dir, '..', '..', 'pages', 'Settings.tsx'), 'utf8')).toContain('<DisplayCards />');
+  expect(readFileSync(join(import.meta.dir, '..', 'DisplayCards.tsx'), 'utf8')).toContain('<StudioModeCard />');
 });

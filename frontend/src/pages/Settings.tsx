@@ -3,9 +3,7 @@ import { PageShell, PageHeader, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { getSettings, updateSettings, type Settings as SettingsType } from '../api/oracle';
 import { useAuth } from '../contexts/AuthContext';
 import { PasskeysCard } from '../components/PasskeysCard';
-import { LanguageCard } from '../components/LanguageCard';
-import { ChromeLayoutCard } from '../components/ChromeLayoutCard';
-import { StudioModeCard } from '../components/StudioModeCard';
+import { DisplayCards } from '../components/DisplayCards';
 
 export function Settings() {
   const [settings, setSettings] = useState<SettingsType | null>(null);
@@ -163,9 +161,7 @@ export function Settings() {
         </div>
       )}
 
-      <LanguageCard />
-      <StudioModeCard />
-      <ChromeLayoutCard />
+      <DisplayCards />
       <PasskeysCard />
 
       <div className={`${UI.card} mb-6`}>
