@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
-import { AppShell, BackendChip, HostPicker, SidebarPins, ThemeToggle, adoptServerLayout, useChromeLayout } from '@ui-oracle/shared-ui';
+import { AppShell, HostPicker, SidebarPins, ThemeToggle, adoptServerLayout, useChromeLayout } from '@ui-oracle/shared-ui';
 import { API_BASE, ping } from '../api/oracle';
 import { Header, StudioExtras } from './Header';
+import { ModePill } from './ModePill';
+import { ModeShortcut } from './mode-shortcut/ModeShortcut';
 
 /** Takes the server's menu layout (GET /api/menu/layout, set by agents with oracle_menu_set { layout }) when it is newer than this browser's pick. */
 function useServerLayout(): void {
@@ -27,10 +29,11 @@ function useServerLayout(): void {
 export function StudioShell({ bare = false, children }: { bare?: boolean; children: ReactNode }) {
   const [layout] = useChromeLayout();
   useServerLayout();
-  const footer = <><HostPicker /><BackendChip ping={ping} /><StudioExtras theme={false} /></>;
+  const footer = <><HostPicker ping={ping} up /><StudioExtras theme={false} modePill={false} /></>;
   // sidebar layout has no top bar on desktop: the shortcuts (pinned pages, SidebarPins) and the light/dark toggle sit in the top-right corner
   const page = layout === 'sidebar' && !bare
-    ? <><div className="fixed right-3 top-2 z-30 flex items-center gap-1 max-lg:top-2 max-lg:right-2"><SidebarPins /><ThemeToggle /></div>{children}</>
+    ? <><div className="fixed right-3 top-2 z-30 flex items-center gap-1 max-lg:top-2 max-lg:right-2"><SidebarPins /><ModePill /><ThemeToggle /></div>{children}</>
     : children;
-  return <AppShell layout={layout} bare={bare} header={<Header />} sidebar={{ footer }}>{page}</AppShell>;
+  // ↑ ↑ ↓ ↓ anywhere flips Oracle ↔ Advanced with a burst (Nat 2026-12-21)
+  return <AppShell layout={layout} bare={bare} header={<Header />} sidebar={{ footer }}><ModeShortcut />{page}</AppShell>;
 }

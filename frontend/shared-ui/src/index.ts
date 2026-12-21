@@ -16,6 +16,12 @@ export {
   buildNavSet,
   isActivePath,
   reorderNavSet,
+  useSpaces,
+  pickSpace,
+  buildSpaceOptions,
+  listTenants,
+  listOwnSpaces,
+  fetchTenantStats,
 } from './components/AppHeader';
 export type {
   BackendStatus,
@@ -24,6 +30,8 @@ export type {
   MenuApiItem,
   CrossOriginResolver,
   MenuConfig,
+  SpaceInfo,
+  SpaceOption,
 } from './components/AppHeader';
 
 // Chrome: the menu as a header (above) or a sidebar, chosen by AppShell; useChromeLayout reads and writes the choice
@@ -50,7 +58,7 @@ export { EmptyState } from './components/EmptyState';
 export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useAllSections, useSubnavSlot, useSubnavClaim, SUBNAV_SLOT_ID } from './components/SectionNav';
 export { DEFAULT_SECTIONS, activeTab, getSections, locate, sectionFor, setSections, tabMatches } from './sections';
 export { loadSections } from './sections-load';
-export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, installTenantFetch } from './space';
+export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, installTenantFetch, ALL_SPACES } from './space';
 export type { Section, SectionTab } from './sections';
 export { BuildFooter } from './components/BuildFooter';
 

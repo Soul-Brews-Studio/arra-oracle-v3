@@ -17,7 +17,7 @@ test('the forced action sends the same change again with force: true, and the ch
   expect(opened).toHaveLength(1);
   expect(result).toMatchObject({ alsoOff: ['views'], alsoOn: [] });
   // the pages follow: the catalog and the menu are read again after the forced change
-  expect(calls.slice(2).map((call) => `${call.method} ${call.path}`).sort()).toEqual(['GET /api/menu/nav', 'GET /api/plugins/catalog']);
+  expect(calls.slice(2).map((call) => `${call.method} ${call.path}`).sort()).toEqual(['GET /api/menu/nav', 'GET /api/plugins', 'GET /api/plugins/catalog']);
 });
 
 test('a forced request the server still refuses is the error: the dialog is not opened twice', async () => {

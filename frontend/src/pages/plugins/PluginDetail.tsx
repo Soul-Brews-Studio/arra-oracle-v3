@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { PluginNeeds } from './PluginNeeds';
+import { PluginMcpTools } from './PluginMcpTools';
 import { settingHint } from './setting-hint';
 import { TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField, type PluginChange } from '../../plugins/catalog';
 import { changeOrForce } from '../../plugins/needed';
@@ -49,6 +50,7 @@ function Facts({ plugin }: { plugin: CatalogPlugin }) {
     [t('plugin.fact.pages'), (plugin.pages ?? []).map((p) => `${p.path}${p.mjs ? ` (${p.mjs})` : ''}`).join(', ') || '-'],
     [t('plugin.fact.server'), [...(plugin.extensions ?? []).map((e) => t('plugin.extension', { name: e })), ...plugin.surfaces].join(', ') || '-'],
     ['API', plugin.api?.join(', ') || '-'],
+    [t('plugin.fact.apiRoutes'), (plugin.apiRoutes ?? []).map((r) => `${r.methods?.length ? r.methods.join('|') : 'ALL'} ${r.path}`).join(', ') || '-'],
     [t('plugin.fact.hooks'), plugin.hooks?.join(', ') || '-'],
   ];
   return (
@@ -126,6 +128,7 @@ function PluginSettings({ name }: { name: string }) {
       {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
       <Facts plugin={plugin} />
+      <PluginMcpTools plugin={plugin} />
       <PluginNeeds plugin={plugin} catalog={catalog} />
       <section aria-labelledby="settings-title">
         <h2 id="settings-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('plugin.settings')}</h2>

@@ -29,17 +29,20 @@
  * 0.2.8 `host.vector.connect().compact()` (needs `host.write: ["vector"]`, #3185): merges the table's small fragments (LanceDB `optimize()`) and reports
  * fragment counts and ms; a store without it answers `{ ms: 0, skipped: true }`. arra-indexer-daemon pins `^0.2.8`.
  *
+ * 0.2.9 `host.documents.put(docs)` (needs `documents.put`): a plugin stores documents of its own with a type of its own (a library's
+ * `book`), ids `plugin_<name>_<id>`, under the active tenant, full-text at once and queued for vectors. arra's library plugin pins `^0.2.9`.
+ *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.8';
+export const SDK_VERSION = '0.2.9';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
 
-/** What a `host.needs` entry may name. A `documents` entry means all eight documents.* calls. */
+/** What a `host.needs` entry may name. A `documents` entry means all nine documents.* calls. */
 export const NEEDS = [
   'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing', 'health', 'i18n',
-  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve',
+  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve', 'documents.put',
 ] as const;
 
 /**
@@ -50,7 +53,7 @@ export const NEEDS = [
 export const WRITES = ['db', 'menu', 'vector', 'indexing'] as const;
 
 /** Everything `host.sdk.has()` answers yes to, and what GET /api/plugins/sdk lists. */
-export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue', 'vectorCompact'];
+export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue', 'vectorCompact', 'documentsPut'];
 
 export type HostNeed = typeof NEEDS[number];
 export type HostWrite = typeof WRITES[number];

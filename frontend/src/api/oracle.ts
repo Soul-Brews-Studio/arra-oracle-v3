@@ -1,4 +1,4 @@
-import { getSpace } from '@ui-oracle/shared-ui';
+import { getSpace, getTenant } from '@ui-oracle/shared-ui';
 import type { ChainLink } from './chain';
 // Oracle API client
 //
@@ -26,7 +26,10 @@ export const API_BASE = apiUrl('/api');
  * reported by Muninn, 2026-07-25.)
  */
 function hk(key: string): string {
-  return `${API_BASE}::${key}`;
+  // ...and with the space (X-Oracle-Tenant, chosen in the header's picker): it rides on the request as a header, not in
+  // the URL, so without it the first space's stats, lists and searches were served in every other space for up to an
+  // hour (M6, 22 Dec: "NSM · เสี่ยว" showed the Library's 35,804 documents).
+  return `${API_BASE}::${getTenant() || 'default'}::${key}`;
 }
 
 /** Ping the backend — used by the header status chip. One WebSocket, not a fetch per check (./ping-socket.ts). */

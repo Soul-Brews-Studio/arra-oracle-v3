@@ -40,9 +40,9 @@ const label = (en: string, th: string) => ({ en, th });
 export function builtinTypes(): TypeDef[] {
   return [
     { key: 'memory', label: label('Memory', 'ความทรงจำ'), owner: 'core', fields: MEMORY_FIELDS },
-    { key: 'learning', label: label('Learning', 'บทเรียน'), extends: 'memory', owner: 'core', from: ['ψ/memory/learnings/**'], fields: {} },
-    { key: 'retro', label: label('Retrospective', 'บทสรุปงาน'), extends: 'memory', owner: 'core', from: ['ψ/memory/retrospectives/**'], fields: {} },
-    { key: 'principle', label: label('Principle', 'หลักการ'), extends: 'memory', owner: 'core', from: ['ψ/memory/resonance/**', 'ψ/memory/principles/**'], fields: {} },
+    { key: 'learning', label: label('Learning', 'บทเรียน'), extends: 'memory', owner: 'core', from: ['ψ/memory/learnings/**'], feed: { tab: true, order: 20 }, fields: {} },
+    { key: 'retro', label: label('Retrospective', 'บทสรุปงาน'), extends: 'memory', owner: 'core', from: ['ψ/memory/retrospectives/**'], feed: { tab: true, order: 30 }, fields: {} },
+    { key: 'principle', label: label('Principle', 'หลักการ'), extends: 'memory', owner: 'core', from: ['ψ/memory/resonance/**', 'ψ/memory/principles/**'], feed: { tab: true, order: 10 }, fields: {} },
     {
       key: 'decision', label: label('Decision', 'การตัดสินใจ'), extends: 'memory', default_tier: 'resonance', owner: 'core',
       from: ['ψ/memory/decisions/**'],

@@ -12,6 +12,7 @@ import { handleSpaceList } from './space-list.ts';
 import { allSpacesActive } from '@/middleware/tenant.ts';
 import { allSpacesDenied } from '@/middleware/all-spaces.ts';
 import { handleAllSpacesList } from './all-spaces.ts';
+import { resolveListTypes } from './list-types.ts';
 import { route } from '../route.ts';
 
 export default route('GET /api/list', (app, path) => app.get(path,
@@ -24,7 +25,7 @@ export default route('GET /api/list', (app, path) => app.get(path,
       set.status = 400;
       return { error: asOf.error };
     }
-    const type = query.type ?? 'all';
+    const { type, exclude } = resolveListTypes(query.type ?? 'all', query.exclude_type);
     const limit = parsePositiveInt(query.limit, 10, 1000);
     const offset = parseOffset(query.offset);
     const group = query.group !== 'false';
@@ -32,11 +33,11 @@ export default route('GET /api/list', (app, path) => app.get(path,
     try { space = parseSpace(query.space); }
     catch (error) { set.status = 400; return { error: (error as Error).message }; }
     // X-Oracle-Tenant: * (Studio's Everything, #3299): every tenant, each row with its tenant (all-spaces.ts).
-    if (allSpacesActive()) return { ...handleAllSpacesList(type, limit, offset, group, asOf.value, space), ...asOfResponse(asOf.value) };
+    if (allSpacesActive()) return { ...handleAllSpacesList(type, limit, offset, group, asOf.value, space, exclude), ...asOfResponse(asOf.value) };
     // A space is a WHERE clause (space-list.ts): paging and the total run over the space's own documents.
-    if (space) return { ...handleSpaceList(space, type, limit, offset, group, asOf.value), ...asOfResponse(asOf.value) };
+    if (space) return { ...handleSpaceList(space, type, limit, offset, group, asOf.value, exclude), ...asOfResponse(asOf.value) };
     // One tenant: the header's, else the default tenant (#3313). The unscoped handleList read every tenant's rows.
-    return { ...handleTenantList(type, limit, offset, group, asOf.value)!, ...asOfResponse(asOf.value) };
+    return { ...handleTenantList(type, limit, offset, group, asOf.value, exclude)!, ...asOfResponse(asOf.value) };
   },
   {
     query: ListQuery,

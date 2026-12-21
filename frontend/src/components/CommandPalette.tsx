@@ -1,9 +1,12 @@
 import { useState, useRef, useCallback, useEffect, useMemo, memo } from 'react';
-import { useNavTo, useNavNodes, useT } from '@ui-oracle/shared-ui';
+import { pickSpace, useChromeLayout, useNavTo, useNavNodes, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
 import { fetchPaletteCollections, type PaletteCollection } from './palette/collections';
 import { matchPages } from './palette/menuMatch';
+import { isAction, paletteActions } from './palette/actions';
+import { SPACE_PREFIX, spaceRows, usePaletteSpaces } from './palette/spaces';
+import { autoPick } from './palette/autoselect';
 import { PagesGroup } from './palette/PagesGroup';
 import { ResultCard } from './palette/ResultCard';
 import styles from './CommandPalette.module.css';
@@ -27,7 +30,10 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const [pageIdx, setPageIdx] = useState(-1);
   const t = useT();
   const nodes = useNavNodes();
-  const pages = useMemo(() => matchPages(nodes, query), [nodes, query]);
+  const [studioMode, setStudioMode] = useStudioMode();
+  const [layout, setLayout] = useChromeLayout();
+  const spaces = usePaletteSpaces(t);
+  const pages = useMemo(() => [...paletteActions(query, studioMode, layout, t), ...spaceRows(query, spaces.options, spaces.currentId, t), ...matchPages(nodes, query)], [nodes, query, studioMode, layout, t, spaces.options, spaces.currentId]);
   const [selectedIdx, setSelectedIdx] = useState(-1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchTime, setSearchTime] = useState(0);
@@ -35,6 +41,13 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const navigate = useNavTo();
+  // a page row goes there; an action row (#mode, #layout) flips the setting
+  const pick = (path: string) => {
+    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length), spaces.options.find((o) => o.id === spaces.currentId)); return; }
+    if (isAction(path)) { if (path === '#mode') setStudioMode(studioMode === 'advanced' ? 'oracle' : 'advanced'); else setLayout(layout === 'sidebar' ? 'header' : 'sidebar'); }
+    else navigate(path);
+    onClose();
+  };
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -76,13 +89,16 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     }
   }, []);
 
+  // the first matching row is chosen while typing (Enter goes there); Shift+Enter searches the notes
+  useEffect(() => { setPageIdx(autoPick(query, pages.length)); }, [query, pages.length]);
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter') {
       e.preventDefault();
+      if (e.shiftKey) { doSearch(query, mode, model); return; }   // Shift+Enter: always search the notes
       if (pageIdx >= 0 && pages[pageIdx]) {
-        navigate(pages[pageIdx].path);
-        onClose();
+        pick(pages[pageIdx].path);
       } else if (selectedIdx >= 0 && results[selectedIdx]) {
         navigate(`/doc/${encodeURIComponent(results[selectedIdx].id)}`);
         onClose();
@@ -105,7 +121,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
       setSelectedIdx(i => i - 1);
       return;
     }
-  }, [query, mode, model, results, selectedIdx, pageIdx, pages, doSearch, onClose, navigate]);
+  }, [query, mode, model, results, selectedIdx, pageIdx, pages, doSearch, onClose, navigate, pick]);
 
   // Scroll selected into view
   useEffect(() => {
@@ -116,7 +132,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   }, [selectedIdx]);
 
   return (
-    <div className={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Command palette" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={styles.palette}>
         {/* Search bar */}
         <div className={styles.searchBar}>
@@ -128,7 +144,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             ref={inputRef}
             type="text"
             value={query}
-            onChange={e => { setQuery(e.target.value); setPageIdx(-1); }}
+            onChange={e => { setQuery(e.target.value); setSelectedIdx(-1); }}
             onKeyDown={handleKeyDown}
             className={styles.input}
             placeholder="Search Oracle..."
@@ -175,7 +191,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
 
         {/* Results */}
         <div className={styles.resultList} ref={listRef}>
-          <PagesGroup title={t('palette.pages')} pages={pages} selected={pageIdx} onPick={(path) => { navigate(path); onClose(); }} />
+          <PagesGroup title={t('palette.pages')} pages={pages} selected={pageIdx} onPick={pick} />
           {error && <div className={styles.empty} role="alert">{t('palette.searchFailed', { error })}</div>}
           {!searched && !loading && (
             <div className={styles.hints}>
@@ -207,7 +223,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
 
         {/* Footer */}
         <div className={styles.footer}>
-          <span><kbd>Enter</kbd> search · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
+          <span><kbd>Enter</kbd> go · <kbd>Shift</kbd>+<kbd>Enter</kbd> search notes · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
           <span>arra-oracle</span>
         </div>
       </div>

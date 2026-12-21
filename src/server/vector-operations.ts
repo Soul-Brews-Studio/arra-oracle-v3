@@ -31,8 +31,10 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
   const limit = input.limit ?? 10;
   const filters = input.filters ?? legacyFilters(input.type, input.project);
   const type = singleType(filters);
-  const whereFilter = type !== 'all' ? { type } : undefined;
   const tenantId = currentTenantId();
+  // A named space checks every hit against oracle_documents (type included), so the store is not asked to filter by type:
+  // vectors written through host.documents.put carry no type in their metadata, and a store-side type filter dropped them all.
+  const whereFilter = type !== 'all' && !tenantId ? { type } : undefined;
 
   // A store knows nothing of projects, orgs or tags: its hits are checked against oracle_documents, and it is asked
   // again, wider, when too few survive (src/search/vector-filter.ts).
@@ -41,29 +43,29 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
     limit,
     (k) => client.query(input.query, k, whereFilter),
     checked ? (ids) => allowedDocIds(sqlite, ids, tenantId, filters) : null,
-    needsPostFilter(filters),
+    checked, // a tenant drops hits too: ask wider when too few of the nearest are its own
   );
   if (!vectorRows.ids || vectorRows.ids.length === 0) return [];
   // No tenant header = the default tenant (#3313): another tenant's note never answers.
   const foreign = tenantId ? null : otherTenantIds(sqlite, vectorRows.ids, activeTenantId());
 
-  const projectOf = new Map<string, string | null>();
-  db.select({ id: oracleDocuments.id, project: oracleDocuments.project })
+  const rowOf = new Map<string, { project: string | null; type: string; sourceFile: string }>();
+  db.select({ id: oracleDocuments.id, project: oracleDocuments.project, type: oracleDocuments.type, sourceFile: oracleDocuments.sourceFile })
     .from(oracleDocuments)
     .where(inArray(oracleDocuments.id, vectorRows.ids.filter((id: string) => !allowed || allowed.has(id))))
     .all()
-    .forEach((r) => projectOf.set(r.id, r.project));
+    .forEach((r) => rowOf.set(r.id, r));
 
   return vectorRows.ids
     .map((id: string, i: number) => {
       const distance = vectorRows.distances?.[i] || 0;
       return {
         id,
-        type: vectorRows.metadatas?.[i]?.type || 'unknown',
+        type: vectorRows.metadatas?.[i]?.type || rowOf.get(id)?.type || 'unknown',
         content: vectorRows.documents?.[i] || '',
-        source_file: vectorRows.metadatas?.[i]?.source_file || '',
+        source_file: vectorRows.metadatas?.[i]?.source_file || rowOf.get(id)?.sourceFile || '',
         concepts: [],
-        project: projectOf.get(id),
+        project: rowOf.get(id)?.project,
         source: 'vector' as const,
         score: cosineDistanceToSimilarity(distance),
         distance,

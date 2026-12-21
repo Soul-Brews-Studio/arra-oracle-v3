@@ -22,11 +22,8 @@ export interface Section { key: string; label: string; tabs: SectionTab[] }
 // here; the index lives at /vector/index).
 export const DEFAULT_SECTIONS: Section[] = [
   { key: 'overview', label: 'Overview', tabs: [
-    { label: 'Summary', path: '/' },
-    { label: 'Activity', path: '/activity' },
+    { label: 'Activity', path: '/', also: ['/activity'] },
     { label: 'Pulse', path: '/pulse' },
-    { label: 'Status', path: '/status' },
-    { label: 'Metrics', path: '/tools/metrics' },
   ] },
   { key: 'search', label: 'Search', tabs: [
     { label: 'Search', path: '/search', also: ['/doc'] },
@@ -38,7 +35,15 @@ export const DEFAULT_SECTIONS: Section[] = [
   { key: 'memory', label: 'Memory', tabs: [
     { label: 'Feed', path: '/feed' },
     { label: 'Tiers', path: '/memory' },
+    { label: 'ψ Vaults', path: '/vaults' },
     { label: 'Dig', path: '/oracle-dig', also: ['/dig'] },
+  ] },
+  { key: 'system', label: 'System', tabs: [
+    { label: 'Summary', path: '/system/summary' },
+    { label: 'Status', path: '/status' },
+    { label: 'Metrics', path: '/tools/metrics' },
+    { label: 'Storage', path: '/storage' },
+    { label: 'Audit log', path: '/audit' },
   ] },
   { key: 'settings', label: 'Settings', tabs: [
     { label: 'Access', path: '/settings' },
@@ -49,8 +54,6 @@ export const DEFAULT_SECTIONS: Section[] = [
     { label: 'Memory tiers', path: '/settings/tiers' },
     { label: 'Content types', path: '/settings/content-types' },
     { label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'] },
-    { label: 'Storage', path: '/storage' },
-    { label: 'Audit log', path: '/audit' },
   ] },
 ];
 

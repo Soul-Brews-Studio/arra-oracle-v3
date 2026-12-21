@@ -41,7 +41,7 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 |---|---|---|---|
 | GET | `/api/search` | `q` required; `limit?, mode?, cwd?`, and the filters below | `{ query, results, total, searchTimeMs }` |
 | GET | `/api/reflect` | None. | Reflection content or fallback error object. |
-| GET | `/api/list` | Optional filters. | Document list. |
+| GET | `/api/list` | Optional filters. `type=feed` lists the types that belong in the Feed's All tab (content type setting `feed.all`); `exclude_type=a,b` drops types. | Document list. |
 | GET | `/api/learn` | None. | `{ items, total }` active learn entries. |
 | POST | `/api/learn` | `{ pattern, concepts?, source?, project?, id?, origin?, sourceFile? }` | Created learning `{ success, id, file }` or row. |
 | GET | `/api/learn/:id` | `id` path. | Learning row or 404. |
@@ -103,6 +103,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/vector/models` | None. | Model registry alias. |
 | POST | `/api/vector/index/start` | `{ model?, batchSize? }` | `{ jobId, status, model, batchSize }` |
 | GET | `/api/vector/index/status` | None. | Current index job status. |
+| GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. |
 | GET | `/api/indexer/config` | None. | Indexer config/status. |
 | POST | `/api/indexer/scan` | Scan request body. | Scan result/jobs. |
 | POST | `/api/indexer/start` | Start request body. | Start result. |
@@ -142,7 +143,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/context` | Query context selector. | Context file/metadata. |
 | GET | `/api/file` | `path` | File metadata/content. |
 | GET | `/api/read` | `path` | File text. |
-| GET | `/api/doc/:id` | `id` path. | Document detail. |
+| GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |
 | PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
 | POST | `/api/doc` | Document body. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |

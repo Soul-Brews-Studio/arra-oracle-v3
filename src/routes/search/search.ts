@@ -16,7 +16,7 @@ import { asOfResponse } from './asof.ts';
 import { SearchQuery } from './model.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
 import { parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
-import { handleTenantSearch } from './tenant-search.ts';
+import { handleTenantHybridSearch } from './tenant-hybrid.ts';
 import { handleAllSpacesSearch } from './all-spaces.ts';
 import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
@@ -105,13 +105,13 @@ export default route('GET /api/search', (app, path) => app.get(path,
       // X-Oracle-Tenant: * (Studio's Everything, #3299): keyword search over every tenant, each hit with its tenant.
       const tenantResult = allSpacesActive()
         ? handleAllSpacesSearch(augmentedQ, mode, type, fetchLimit, fetchOffset, asOf.value, filters)
-        : handleTenantSearch(augmentedQ, type, fetchLimit, fetchOffset, asOf.value, filters);
+        : await handleTenantHybridSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, asOf.value, filters, model);
       // The tenant branch answers every MCP search (the proxy sends X-Oracle-Tenant) and used to skip search_log:
       // 56 rows in four months against 872 document_access rows (docs/memory-observability/SPEC.md).
       // Not an all-spaces search: search_log rows belong to one tenant, and this one holds every tenant's ids and
       // snippets; filed under 'default' it would show them to anyone who reads only that space (GET /api/logs).
       if (tenantResult && !allSpacesActive()) {
-        logSearch(sanitizedQ, type, 'fts', tenantResult.total, Date.now() - started,
+        logSearch(sanitizedQ, type, tenantResult.mode, tenantResult.total, Date.now() - started,
           tenantResult.results as unknown as Parameters<typeof logSearch>[5], projectLabel(filters) ?? undefined);
       }
       const result = tenantResult ?? await handleSearch(augmentedQ, type, fetchLimit, fetchOffset, mode, undefined, cwd, model, ftsTiers, filters);

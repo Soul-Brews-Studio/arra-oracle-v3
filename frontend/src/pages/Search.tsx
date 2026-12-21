@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW, useStudioMode } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import type { Document } from '../api/oracle';
 import { LogCard } from '../components/LogCard';
-import { ModelPicker } from '../components/model-picker/ModelPicker';
+import { ModelCards } from '../components/model-picker/ModelCards';
 import { chosenModel, offeredModels } from '../components/model-picker/options';
 import { modelFromUrl, urlWithModel, urlWithQuery, withoutUnknownModel } from '../components/model-picker/urlModel';
 import { useModelChoices } from '../components/model-picker/useModelChoices';
@@ -53,6 +53,8 @@ export function Search() {
   const choices = useModelChoices();
   const offered = offeredModels(choices.options);
   const [mode] = useStudioMode();
+  const t = useT();
+  const picker = showModelPicker(mode, offered);
   const latest = useRef(0);
 
   useEffect(() => {
@@ -112,25 +114,29 @@ export function Search() {
       <PageHeader title="Search Oracle" />
       {/* One column: the form, the results and the chips all use the page's reading column (no inner 720 cap), so the box and the
           centred chips share one centre (Nat 2026-12-21: the box sat left while the chips centred on a narrower column). */}
+      {/* the model choice: square boxes above the box, plain to see and to click (Nat 2026-12-21) */}
+      {picker && (
+        <div className="mb-4 flex min-w-0 flex-col gap-2" data-model-row>
+          <span className="text-[12px] text-text-secondary">{t('search.model.label')}</span>
+          <ModelCards collections={choices.options}
+            value={chosenModel(modelFromUrl(searchParams), offered, choices.primary)}
+            onChange={(choice) => setSearchParams(urlWithModel(searchParams, choice, choices.primary))} />
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 mb-8">
         <input
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search for patterns, principles, learnings..."
-          className={`${UI.input} flex-1 min-w-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
+          className={`${UI.input} input-lg h-14 flex-1 min-w-0 text-lg [&::-webkit-search-cancel-button]:hidden [&::-webkit-clear-button]:hidden [&::-ms-clear]:hidden`}
+          data-search-input
           style={{ WebkitAppearance: 'none' }}
           autoFocus
         />
-        {showModelPicker(mode, offered) && (
-          // under the input on a phone (the form is a column below sm), 14rem beside it from sm up
-          <ModelPicker collections={choices.options} className="sm:w-56 sm:shrink-0"
-            value={chosenModel(modelFromUrl(searchParams), offered, choices.primary)}
-            onChange={(choice) => setSearchParams(urlWithModel(searchParams, choice, choices.primary))} />
-        )}
         <button
           type="submit"
-          className={UI.btnPrimary}
+          className={`${UI.btnPrimary} btn-lg h-14 px-8 text-base`}
         >
           Search
         </button>

@@ -20,6 +20,7 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
   const t = useT();
   const tabs = plugin.menu?.length ?? 0;
   const settings = Object.keys(plugin.config).length;
+  const mcp = plugin.mcpTools?.length ?? 0;
   return (
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 ${ZEBRA_ROW}`}>
       <div className="min-w-0 flex-1">
@@ -29,6 +30,7 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
           {plugin.source !== 'builtin' && <span className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.installed')}{plugin.version ? ` ${plugin.version}` : ''}</span>}
           {plugin.extends && <span className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.extends', { name: plugin.extends })}</span>}
           {plugin.provides.map((value) => <span key={value} className={`${CHIP} border-border text-text-muted`}>{value}</span>)}
+          {mcp > 0 && <span data-mcp-count className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.mcp', { count: mcp })}</span>}
           {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.what || plugin.surfaces.join(', ') || '-'}</p>

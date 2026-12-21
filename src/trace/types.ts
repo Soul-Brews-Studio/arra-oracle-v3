@@ -33,7 +33,7 @@ export interface FoundIssue {
 // Input Types
 export interface CreateTraceInput {
   query: string;
-  queryType?: 'general' | 'project' | 'pattern' | 'evolution';
+  queryType?: 'general' | 'project' | 'pattern' | 'evolution' | 'session';
   foundFiles?: FoundFile[];
   foundCommits?: FoundCommit[];
   foundIssues?: FoundIssue[];
@@ -46,6 +46,8 @@ export interface CreateTraceInput {
   sessionId?: string;
   agentCount?: number;
   durationMs?: number;
+  /** When it happened (ms epoch), for history imported later; ignored unless a safe integer not in the future. */
+  createdAt?: number;
 }
 
 export interface ListTracesInput {

@@ -287,7 +287,7 @@ const normalizeRank = normalizeFtsScore;
  * keeps strong keyword-only hits visible while still letting semantic-only
  * vector hits fill gaps in natural-language recall.
  */
-function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
+export function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
   const seen = new Map<string, SearchResult>();
 
   const addScore = (base: number | undefined, rank: number, scoreWeight: number, rankWeight: number) => {

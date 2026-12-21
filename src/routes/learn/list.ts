@@ -125,3 +125,10 @@ export function listLearnEntries(limit = DEFAULT_LEARN_LIMIT, offset = 0) {
     offset,
   };
 }
+
+/** One note for GET /api/learn/:id: the stored row plus the title and content the list gives (the Edit panel reads them;
+ *  without them it opened on an undefined title and /memory crashed). */
+export function learnDetail(row: LearnDoc) {
+  const entry = learnEntry({ ...row, ftsContent: contentByIds([row.id]).get(row.id) ?? '' });
+  return { title: entry.title, content: entry.content };
+}

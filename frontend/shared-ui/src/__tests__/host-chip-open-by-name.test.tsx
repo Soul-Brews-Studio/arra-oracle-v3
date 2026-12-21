@@ -8,7 +8,7 @@ import en from '../../../src/locales/en.json';
 
 registerCatalog('en', en);
 const link = (tailnet: string | null, pageHostname: string) =>
-  /<a [^>]*href="([^"]*)"[^>]*>Open by name<\/a>/.exec(renderToStaticMarkup(<HostPickerView machine={{ name: 'm5', tailnet }} pageHostname={pageHostname} />))?.[1] ?? null;
+  /<a [^>]*href="([^"]*)"[^>]*>Open by name<\/a>/.exec(renderToStaticMarkup(<HostPickerView machine={{ name: 'm5', tailnet }} pageHostname={pageHostname} open />))?.[1] ?? null;
 
 test('on localhost and 127.0.0.1 with a tailnet name, the link points at https://<tailnet>:<port>', () => {
   expect(link('m5.tail1234.ts.net', 'localhost')).toBe('https://m5.tail1234.ts.net:47778');

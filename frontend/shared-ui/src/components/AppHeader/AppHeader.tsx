@@ -150,7 +150,7 @@ function defaultCrossOriginHref(item: NavItem): string | null {
 }
 
 /**
- * Default composed header: Brand + VersionChip + HostPicker + BackendChip,
+ * Default composed header: Brand + VersionChip + HostPicker (with the backend status),
  * then a MainNav row with optional ToolsDropdown. Apps can still compose their
  * own header out of the primitives if they need something bespoke.
  */
@@ -213,8 +213,7 @@ export function AppHeader({
 
         {/* The full group needs ~990px (brand + space picker + host picker + chip): from lg up. */}
         <div className="hidden lg:flex items-center gap-2 text-xs font-mono shrink-0">
-          <HostPicker />
-          <BackendChip ping={ping} />
+          <HostPicker ping={ping} />
           {topRowExtras}
         </div>
         <div className="flex lg:hidden items-center gap-2 text-xs font-mono shrink-0">
@@ -232,7 +231,7 @@ export function AppHeader({
       </div>
 
       <nav
-        id="app-main-nav"
+        id="app-main-nav" data-arrow-nav="x"
         className={`${sections ? 'flex flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap' : `${menuOpen ? 'flex' : 'hidden'} md:flex flex-wrap`} items-center gap-1 pb-3 ${PAGE_COLUMN} transition-opacity duration-150 ${
           loaded || sections ? 'opacity-100' : 'opacity-0'
         }`}
@@ -260,7 +259,7 @@ export function AppHeader({
       {menuOpen && (
         <div className={`${PAGE_COLUMN} lg:hidden flex flex-wrap items-center gap-2 pb-3 text-xs font-mono`}>
           {sections && <span className="min-w-0 max-w-full sm:hidden"><SpaceSwitcher /></span>}
-          <HostPicker />
+          <HostPicker ping={ping} />
           {topRowExtras}
         </div>
       )}

@@ -56,7 +56,7 @@ export function createStaticMcpBearerVerifier(env: Env = process.env): OAuthToke
       // a person's own token (src/connect/): pinned to its company space, read-only unless an admin switched it to write
       const member = memberForToken(token);
       if (member) {
-        return { token, clientId: `member:${member.login}`, scopes: [MCP_HTTP_AUTH_SCOPE], expiresAt: Math.floor(Date.now() / 1000) + 315360000, extra: { tenant: member.tenantId, scope: member.scope, memberId: member.id } };
+        return { token, clientId: `member:${member.login}`, scopes: [MCP_HTTP_AUTH_SCOPE], expiresAt: Math.floor(Date.now() / 1000) + 315360000, extra: { tenant: member.tenantId, scope: member.scope, memberId: member.id, name: member.displayName } };
       }
       const configured = configuredMcpHttpToken(env);
       if (!configured) throw new InvalidTokenError('MCP HTTP bearer token is not configured');

@@ -11,12 +11,14 @@ import type { PluginDef } from './types.ts';
 
 export const BUILTIN_PLUGINS: PluginDef[] = [
   { name: 'dashboard', what: 'Summary, activity, status and metrics', tier: 'core', required: true, extensions: ['dashboard'],
-    pages: [{ path: '/', react: 'Overview' }, { path: '/activity', react: 'Activity' }, { path: '/status', react: 'StatusPage' }, { path: '/tools/metrics', react: 'MetricsPage' }],
+    pages: [{ path: '/', react: 'Home' }, { path: '/system/summary', react: 'Overview' }, { path: '/activity', react: 'Activity' }, { path: '/status', react: 'StatusPage' }, { path: '/tools/metrics', react: 'MetricsPage' }],
     menu: [
-      { section: 'overview', label: 'Summary', path: '/', order: 10 },
-      { section: 'overview', label: 'Activity', path: '/activity', order: 20 },
-      { section: 'overview', label: 'Status', path: '/status', order: 40 },
-      { section: 'overview', label: 'Metrics', path: '/tools/metrics', order: 50 },
+      // Activity is the home (2026-12-21): search box, totals, then Activity at '/'; /activity still opens it. The old
+      // Summary page is the first tab of System, with Status, Metrics, Storage and the Audit log.
+      { section: 'overview', label: 'Activity', path: '/', also: ['/activity'], order: 10 },
+      { section: 'system', label: 'Summary', path: '/system/summary', order: 10 },
+      { section: 'system', label: 'Status', path: '/status', order: 40 },
+      { section: 'system', label: 'Metrics', path: '/tools/metrics', order: 50 },
     ] },
   { name: 'pulse', what: 'The Pulse board: what the fleet is doing now', tier: 'standard',
     pages: [{ path: '/pulse', react: 'Pulse' }],
@@ -31,18 +33,32 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
     ] },
   { name: 'viz-data', what: 'Map and graph data for the map views, no page of its own', tier: 'core', required: true,
     api: ['/api/map', '/api/map3d', '/api/graph'] },
-  { name: 'knowledge', what: 'Memory tiers (learn, superseded, handoff) and traces', tier: 'core', required: true,
+  // The server half of Memory: the learn, traces, supersede, concepts, research and verify routes and the MCP tools stay here
+  // (required, so they never go away). Its three Studio pages are plugins of their own below (#3353): tiers, traces and
+  // knowledge-feed. `/doc/:id` is the note page that Search and every other list link to, so it stays with the server half.
+  { name: 'knowledge', what: 'Memory server half: learn, supersede, traces and research routes and tools', tier: 'core', required: true,
     extensions: ['knowledge', 'traces', 'supersede', 'concepts', 'research', 'verify'],
-    pages: [{ path: '/memory', react: 'MemoryTiers' }, { path: '/feed', react: 'Feed' }, { path: '/traces', react: 'Traces' }, { path: '/doc/:id', react: 'DocDetail' }],
-    menu: [
-      // The tier tabs ARE the Memory page (2026-12-08): one tab here, the tiers draw their own row in the tray. History
-      // dissolved: Superseded and Evolution are the Superseded tab (/memory?tier=superseded), Handoff is the Handoff tier,
-      // /learn is the New note panel, and Traces sits under Search. The old URLs redirect (frontend/src/App.tsx).
-      // Feed (2026-12-21): the Knowledge Feed, newest notes first; it is also one of the few pages of Studio's Oracle mode.
-      { section: 'memory', label: 'Feed', path: '/feed', order: 65 },
-      { section: 'memory', label: 'Tiers', path: '/memory', order: 70 },
-      { section: 'search', label: 'Traces', path: '/traces', order: 60 },
-    ] },
+    pages: [{ path: '/doc/:id', react: 'DocDetail' }] },
+  // The tier tabs ARE the Memory page (2026-12-08): one tab here, the tiers draw their own row in the tray. History
+  // dissolved: Superseded and Evolution are the Superseded tab (/memory?tier=superseded), Handoff is the Handoff tier and
+  // /learn is the New note panel. The old URLs redirect (frontend/src/App.tsx).
+  // `legacy: 'knowledge'`: a switch saved for `knowledge` before the split still applies until this plugin has its own.
+  { name: 'tiers', what: 'Memory tiers page: learnings, superseded notes and handoffs by tier', tier: 'standard', depends: ['knowledge'], legacy: 'knowledge',
+    pages: [{ path: '/memory', react: 'MemoryTiers' }],
+    menu: [{ section: 'memory', label: 'Tiers', path: '/memory', order: 70 }] },
+  { name: 'traces', what: 'Traces page: discovery traces and their chains', tier: 'standard', depends: ['knowledge'], legacy: 'knowledge',
+    pages: [{ path: '/traces', react: 'Traces' }],
+    menu: [{ section: 'search', label: 'Traces', path: '/traces', order: 60 }] },
+  // Named knowledge-feed, not feed: `feed` is the installed plugin Soul-Brews-Studio/arra-feed (src/catalog/moved.ts), and a
+  // built-in of that name would merge with it. Feed (2026-12-21): the Knowledge Feed, newest notes first; also one of the few pages of Studio's Oracle mode.
+  { name: 'knowledge-feed', what: 'Knowledge Feed page: newest notes first', tier: 'standard', depends: ['knowledge'], legacy: 'knowledge',
+    pages: [{ path: '/feed', react: 'Feed' }],
+    menu: [{ section: 'memory', label: 'Feed', path: '/feed', order: 65 }] },
+  // The vault scanner (#3353, phase 4): every ψ vault on this machine, what each wrote itself against what the index took from
+  // clones, and an Ingest of the picked ones. The server half is GET/POST /api/indexer/vaults*; it stays in core, only the page switches.
+  { name: 'vault-scanner', what: 'ψ Vaults: review every vault, then ingest its own notes into a space', tier: 'standard', depends: ['knowledge'],
+    pages: [{ path: '/vaults', react: 'Vaults' }],
+    menu: [{ section: 'memory', label: 'ψ Vaults', path: '/vaults', order: 80 }] },
   // Only the Studio half is built in. The tools, the route and the tables are the plugin Soul-Brews-Studio/arra-oracle-dig (same name, so
   // saved settings carry over); without it the page below says so. The page moves there once it is a bundle (#3134).
   { name: 'oracle-dig', what: 'Findings with provenance: who dug what, from which evidence', tier: 'standard',
@@ -65,7 +81,7 @@ export const BUILTIN_PLUGINS: PluginDef[] = [
       { section: 'settings', label: 'Content types', path: '/settings/content-types', order: 37 },
       // MCP tools and Tools config were one list twice (merged 2026-12-07): /tools/config now opens the same page
       { section: 'settings', label: 'MCP tools', path: '/tools/mcp', also: ['/tools/config'], order: 40 },
-      { section: 'settings', label: 'Storage', path: '/storage', order: 60 },
-      { section: 'settings', label: 'Audit log', path: '/audit', order: 65 },
+      { section: 'system', label: 'Storage', path: '/storage', order: 60 },
+      { section: 'system', label: 'Audit log', path: '/audit', order: 65 },
     ] },
 ];

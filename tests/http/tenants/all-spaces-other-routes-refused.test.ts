@@ -6,7 +6,7 @@ import { ask, EVERYTHING } from '@tests/_support/all-spaces-kit.ts';
 test('GET /api/reflect with X-Oracle-Tenant: * is 400, naming the routes that do answer', async () => {
   const { status, body } = await ask('/api/reflect', EVERYTHING);
   expect(status).toBe(400);
-  expect(body.error).toContain('GET /api/search and GET /api/list only');
+  expect(body.error).toContain('GET /api/search, GET /api/list and GET /api/doc/<id> only');
 });
 
 test('the marker beside another tenant header is a conflict, not a choice', async () => {

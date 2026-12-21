@@ -60,7 +60,7 @@ export function SidebarPanel({ footer, brandLabel = 'ARRA Oracle', onNavigate }:
         </button>
       </div>
       <div className="sb-space sb-hide-rail"><SpaceSwitcher wrap /></div>
-      <nav className="sb-nav" aria-label={t('sidebar.label')}>
+      <nav className="sb-nav" aria-label={t('sidebar.label')} data-arrow-nav="y">
         {editing ? (
           <>
             <SidebarEdit nodes={nodes} layout={layout} onChange={setNavLayout} />

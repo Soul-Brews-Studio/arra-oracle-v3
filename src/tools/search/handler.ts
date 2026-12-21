@@ -61,7 +61,8 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let vectorAvailable = requestedMode !== 'fts' ? vectorSectionEnabled : undefined;
   if (requestedMode !== 'fts' && !vectorSectionEnabled) effectiveMode = 'fts';
   const searchTenant = currentTenantId();
-  if (requestedMode !== 'fts' && searchTenant && searchTenant !== 'default') { effectiveMode = 'fts'; vectorAvailable = false; warning = `tenant ${searchTenant}: keyword search only (vectors hold the default space)`; }
+  // A named space is searched by meaning too: the vectors are one store keyed by doc id and vectorSearch keeps only this tenant's ids.
+  const namedSpace = !!searchTenant && searchTenant !== 'default';
   if (requestedMode !== 'fts' && ctx.vectorStatus === 'degraded') {
     effectiveMode = 'fts';
     vectorAvailable = false;
@@ -120,7 +121,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     ? [...reranked.results, ...entityRankedResults.slice(retrieveDepth)]
     : entityRankedResults;
   const hasEntityHook = hasEntityLinkSearchHook(ctx);
-  const entityLinksEnabled = requestedMode !== 'fts' && (effectiveMode !== 'fts' || hasEntityHook);
+  const entityLinksEnabled = requestedMode !== 'fts' && ((effectiveMode !== 'fts' && !namedSpace) || hasEntityHook); // entity sidecars are per tenant path: not asked for a space that has none
   let entityLinkHits: Awaited<ReturnType<typeof queryEntityLinks>> = [];
   let entityLinkWarning: string | undefined;
   if (entityLinksEnabled && finalResults.length > 0) {

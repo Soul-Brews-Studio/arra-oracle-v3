@@ -1,4 +1,4 @@
-// The Oracle / Advanced choice is a card on the Settings page (Nat 2026-12-21), a radiogroup that shows the current mode.
+// The Settings card keeps the shortcut text and sound switch only; the mode switch lives in the header (Nat 2026-12-21).
 import { afterAll, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,11 +8,14 @@ import { StudioModeCard } from '../StudioModeCard';
 
 afterAll(() => setStudioMode('advanced'));
 
-test('the card marks the current mode', () => {
-  setStudioMode('oracle');
-  expect(draw(<StudioModeCard />)).toMatch(/role="radio" aria-checked="true"[^>]*>Oracle</);
-  setStudioMode('advanced');
-  expect(draw(<StudioModeCard />)).toMatch(/role="radio" aria-checked="true"[^>]*>Advanced</);
+test('the card no longer renders mode buttons; it points at the header switch', () => {
+  for (const m of ['oracle', 'advanced'] as const) {
+    setStudioMode(m);
+    const html = draw(<StudioModeCard />);
+    expect(html).not.toContain('role="radio"');
+    expect(html).not.toContain('radiogroup');
+    expect(html).toContain('switch at the top right');
+  }
 });
 
 test('the Settings page draws it (through DisplayCards)', () => {
