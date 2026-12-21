@@ -207,6 +207,7 @@
   "space.expired": "หมดอายุ",
   "space.label": "พื้นที่",
   "space.list": "พื้นที่",
+  "space.more": "อีก {n} พื้นที่",
   "space.notes": "{n} โน้ต",
   "space.notes_one": "{n} โน้ต",
   "space.only": "พื้นที่เดียวบน arra นี้",

@@ -211,6 +211,7 @@
   "space.expired": "expired",
   "space.label": "Space",
   "space.list": "Spaces",
+  "space.more": "{n} more spaces",
   "space.notes": "{n} notes",
   "space.notes_one": "{n} note",
   "space.only": "The only space on this arra",
