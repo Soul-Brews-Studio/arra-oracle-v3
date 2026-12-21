@@ -15,6 +15,7 @@ function rig(over: Partial<ConnectClient> = {}, inviteCode = '', first = me()) {
     members: async () => { calls.push('members'); return [member('mt_bob', 'bob@acme.test')]; },
     mint: async (input) => { calls.push(`mint ${JSON.stringify(input)}`); return MINTED; },
     revoke: async (id) => { calls.push(`revoke ${id}`); },
+    unblock: async (id) => { calls.push(`unblock ${id}`); },
     setScope: async (id, scope) => { calls.push(`scope ${id} ${scope}`); },
     createInvite: async () => { calls.push('invite'); return { code: 'arra_i_c', url: '/connect?invite=arra_i_c', scope: 'read', tenant: 'default', expiresAt: 1 }; },
     ...over,

@@ -31,6 +31,7 @@ export function connectActions(client: ConnectClient, inviteCode: string, get: (
     start: () => load().then(() => patch({ status: 'ready' }), () => patch({ status: 'error' })),
     mint: () => act(async () => { patch({ minted: await client.mint(inviteCode ? { invite: inviteCode, name: get().name.trim() } : {}) }); }),
     revoke: (id: string) => act(async () => { await client.revoke(id); if (get().minted?.id === id) patch({ minted: null }); }),
+    unblock: (id: string) => act(() => client.unblock(id)),
     setScope: (id: string, scope: ConnectScope) => act(() => client.setScope(id, scope)),
     createInvite: () => act(async () => { patch({ invite: await client.createInvite() }); }),
     setName: (name: string) => patch({ name }),

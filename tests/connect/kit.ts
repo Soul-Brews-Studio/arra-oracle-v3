@@ -1,7 +1,7 @@
 // "Connect my AI" tests: the routes in-process against the test database (in memory under bun test), a request the way tailscale serve
 // delivers it (loopback peer + identity headers), and helpers. No test touches the live data directory.
 import { createRoutes } from '@/routes/connect/routes.gen.ts';
-import { db, memberInvites, memberTokens } from '@/db/index.ts';
+import { db, memberBlocks, memberInvites, memberTokens } from '@/db/index.ts';
 
 export const MASTER = 'master-token-for-tests';
 /** The socket peer the server stamps (src/arra/net.ts): a loopback peer is `tailscale serve` talking to us. */
@@ -25,10 +25,17 @@ export async function call(app: ReturnType<typeof connect>, method: 'GET' | 'POS
 export function resetConnectTables() {
   db.delete(memberTokens).run();
   db.delete(memberInvites).run();
+  db.delete(memberBlocks).run();
 }
 
 /** A member token minted the way a person does it, through the route. */
 export async function mintFor(login: string, headers: Record<string, string> = {}): Promise<string> {
   const { body } = await call(connect(), 'POST', '/api/connect/token', { headers: { ...asLogin(login), ...headers }, body: {} });
   return body.token as string;
+}
+
+/** The id of a login's newest token in the members list (as an admin reads it). */
+export async function memberIdOf(login: string): Promise<string> {
+  const { body } = await call(connect(), 'GET', '/api/connect/members', { headers: asMaster() });
+  return (body.members as Array<{ id: string; login: string }>).find((m) => m.login === login)!.id;
 }

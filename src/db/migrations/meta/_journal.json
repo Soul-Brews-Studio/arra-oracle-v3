@@ -414,6 +414,13 @@
       "when": 1797339600000,
       "tag": "0058_member_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1797426000000,
+      "tag": "0059_member_blocks",
+      "breakpoints": true
     }
   ]
 }

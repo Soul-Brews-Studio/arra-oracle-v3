@@ -16,7 +16,7 @@ export const member = (id: string, login: string, over: Partial<ConnectMember> =
 
 export const props = (over: Partial<ConnectViewProps> = {}): ConnectViewProps => ({
   status: 'ready', me: me(), minted: null, url: `${ORIGIN}/mcp`, members: [], invite: null, inviteCode: '', name: '', busy: false, error: '',
-  onName: noop, onMint: noop, onRevoke: noop, onScope: noop, onInvite: noop, ...over,
+  onName: noop, onMint: noop, onRevoke: noop, onUnblock: noop, onScope: noop, onInvite: noop, ...over,
 });
 
 export const drawConnect = (over: Partial<ConnectViewProps> = {}, at = '/connect') => draw(createElement(ConnectView, props(over)), at);

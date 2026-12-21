@@ -19,6 +19,7 @@ gets the same token. An invite is one use, valid 7 days by default (1 to 90).
 | The Tailscale headers count only when the socket peer is loopback (the proxy), never with `ARRA_TRUST_TAILSCALE_IDENTITY=0`, never on a request that carries Cloudflare marks | `src/connect/identity.ts` |
 | A POST to `/api/connect/*` must be `application/json` and not cross-site: refused (403) when `Sec-Fetch-Site` is not `same-origin`/`none`, or with no such header when `Origin` is not this host. Identity is ambient, so without this any web page a tailnet user opens could mint (and so rotate) their token | `src/routes/connect/model.ts` |
 | One live token per login per company space: a second mint revokes the first and keeps the scope an admin granted | `src/connect/store.ts` |
+| An admin's revoke of ANOTHER person blocks that login in that space (`member_blocks`, migration 0059): their next mint, with or without an invite, is a 403 `An admin removed your access to this space`, and the invite stays unspent. A person revoking their own token is never blocked. A block is per space and lasts until an admin unblocks | `src/connect/blocks.ts`, `src/routes/connect/token-mint.ts` |
 | The token is pinned to its space (`X-Oracle-Tenant`, default `default`): a header or a tenant argument cannot widen it | `src/mcp/member-policy.ts`, `src/mcp/server.ts` |
 | Scope `read` (default) reaches only tools whose registry entry says `readOnly: true`; a plugin tool that does not say so counts as a write | `src/mcp/member-policy.ts` |
 | Scope and revocation are read on every request, so an admin's change reaches a running session at once | `src/mcp/http-auth.ts` |
@@ -32,8 +33,9 @@ An admin is the holder of the master token (Bearer) or a login in `ARRA_ADMIN_LO
 |---|---|
 | `GET /api/connect/me` | who I am, admin or not, the space, my tokens (ids and dates, never a secret) |
 | `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite) |
-| `GET /api/connect/members` | the space's tokens (admin) |
-| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login or by sending the token itself as Bearer, which is how an invite member does it) |
+| `GET /api/connect/members` | the space's tokens, each with `blocked`, and `blocked: [{login, blocked_at, blocked_by}]` (admin) |
+| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login or by sending the token itself as Bearer, which is how an invite member does it). `{revoked, id, blocked}`: `blocked` is true when an admin removed another person |
+| `POST /api/connect/members/:id/unblock` | lift the block on the login that token id belongs to (any of their ids, revoked ones too), so they may connect again (admin) |
 | `POST /api/connect/members/:id/scope` `{scope}` | `read` or `write` (admin) |
 | `POST /api/connect/invites` `{scope?, days?}` | a one-time link, `{code, url}` (admin) |
 
@@ -48,9 +50,11 @@ is asking. Every other `/api` path stays behind them. A member token passes the 
 | `ARRA_CONNECT_SPACES` | comma list of spaces a person may join by themselves; unset = every space. Set it on a machine that holds spaces people must not join (admins and invite links are not limited) |
 | `ARRA_TRUST_TAILSCALE_IDENTITY` | `0` switches the identity headers off (default on) |
 
-Revoke is not a ban. A person Tailscale still identifies can press **Connect my AI** again and get a fresh read token. To remove someone for
-good, take them off the tailnet (or the share) and out of `ARRA_ADMIN_LOGINS`; an invite member is gone once their token is revoked, as the
-invite is spent. There is no per-login block list yet.
+An admin's revoke of another person is a block: Tailscale still identifies them, but **Connect my AI** answers 403 until an admin presses
+**Unblock** on their row (Studio `/connect`, members list). The block is on the login in one space; the same person may still join another space
+that is open to them. An invite member's login is made per invite, so a block keeps out that login only: they are gone once their token is
+revoked, as the invite is spent, unless an admin hands them a new invite. To remove someone from every space, take them off the tailnet (or the
+share) and out of `ARRA_ADMIN_LOGINS`.
 
 Identity trust assumes `tailscale serve` is the **only** loopback proxy in front of the server. The server cannot tell another proxy on the same
 machine (nginx, caddy, ngrok) from it, and one that forwards client headers would let a remote client send `Tailscale-User-Login` and become any

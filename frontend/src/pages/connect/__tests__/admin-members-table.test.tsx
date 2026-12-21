@@ -32,7 +32,7 @@ test('a person who is not an admin sees no members table and no invite button', 
 
 test('the revoke button calls onRevoke with that row\'s id; the switch calls onScope with the other scope', () => {
   const revoked: string[] = [], scoped: Array<[string, string]> = [];
-  const tree = elementsOf(MembersTable({ members: [ann, bob], onRevoke: (id) => revoked.push(id), onScope: (id, scope) => scoped.push([id, scope]) }));
+  const tree = elementsOf(MembersTable({ members: [ann, bob], onRevoke: (id) => revoked.push(id), onUnblock: () => {}, onScope: (id, scope) => scoped.push([id, scope]) }));
   tree.find((el) => el.props['data-revoke'] === 'mt_bob')!.props.onClick();
   expect(revoked).toEqual(['mt_bob']);
   const switches = tree.filter((el) => 'data-scope-switch' in el.props);
