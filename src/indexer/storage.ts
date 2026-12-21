@@ -32,7 +32,7 @@ export async function storeDocuments(
   project: string | null,
   documents: OracleDocument[],
   opts: { createdBy?: string; tenantId?: string; /** The vault's tier-overrides.json (src/tiers/store.ts). */ tierOverrides?: Record<string, string> } = {}
-): Promise<void> {
+): Promise<Set<string>> {
   const now = Date.now();
   const tenantId = opts.tenantId ?? tenantIdForWrite();
   await primeThaiSegments(sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
@@ -54,6 +54,9 @@ export async function storeDocuments(
   const takeovers = refuseTakeovers(chunked, existingRows, project);
   logTakeovers(takeovers);
   const storedDocuments = takeovers.accepted;
+  const acceptedIds = new Set(storedDocuments.map((d) => d.id));
+  /** Ids refused by the takeover guard: the caller must not supersede or queue jobs for them. */
+  const refusedIds = new Set(chunked.map((d) => d.id).filter((id) => !acceptedIds.has(id)));
   const pointerInputs: PointerInput[] = [];
 
   // The store used to be ONE synchronous transaction: a few thousand chunks blocked the event loop for
@@ -82,7 +85,7 @@ export async function storeDocuments(
   // Batch insert to vector store in chunks of 100 (skip if no client)
   if (!vectorClient) {
     console.log('Skipping vector indexing (SQLite-only mode)');
-    return;
+    return refusedIds;
   }
 
   const BATCH_SIZE = 100;
@@ -108,6 +111,7 @@ export async function storeDocuments(
   }
 
   console.log(`Stored in SQLite${vectorSuccess ? ` + ${vectorClient.name}` : ` (${vectorClient.name} failed)`}`);
+  return refusedIds;
 }
 
 const SLICE_MS = 40;
