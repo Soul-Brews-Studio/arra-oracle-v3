@@ -34,6 +34,11 @@ export interface EmbedderConfig {
   fallbackModel?: string;
   /** Name of a registered embedding service (embedder-registry.ts). When set, `backend` and `url` are not used. */
   service?: string;
+  /**
+   * Name of a registered embedding service that embeds this collection's QUERIES (query-embedder-split.ts): documents
+   * keep embedding through `service`/`backend`, so search does not wait on a far box. Same model and dimensions only.
+   */
+  queryService?: string;
 }
 
 /** A built-in engine, or the name of one a plugin registers (engine-registry.ts, `isKnownVectorEngine`). */
