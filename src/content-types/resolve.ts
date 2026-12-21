@@ -41,7 +41,7 @@ export function buildRegistry(files: OwnerFile[]): Registry {
     const hasLabel = !!(file.raw as { label?: unknown }).label;
     entries.set(def.key, {
       origin: 'override', source: file.file,
-      def: { ...base, label: hasLabel ? def.label : base.label, ...(def.from ? { from: def.from } : {}), ...(def.enabled !== undefined ? { enabled: def.enabled } : {}), ...(def.default_tier ? { default_tier: def.default_tier } : {}), fields: { ...base.fields, ...def.fields } },
+      def: { ...base, label: hasLabel ? def.label : base.label, ...(def.from ? { from: def.from } : {}), ...(def.enabled !== undefined ? { enabled: def.enabled } : {}), ...(def.default_tier ? { default_tier: def.default_tier } : {}), feed: { ...base.feed, ...def.feed }, fields: { ...base.fields, ...def.fields } },
     });
   }
 
@@ -106,6 +106,7 @@ function resolveEntry(key: string, entries: Map<string, Entry>): ResolvedType {
   const tier = [...chain].reverse().map((k) => entries.get(k)!.def.default_tier).find(Boolean);
   return {
     key, label: entry.def.label, extends: entry.def.extends ?? null, default_tier: tier ?? null, from: entry.def.from ?? [],
-    owner: entry.def.owner, enabled: entry.def.enabled !== false, origin: entry.origin, source: entry.source, fields,
+    owner: entry.def.owner, enabled: entry.def.enabled !== false, origin: entry.origin, source: entry.source,
+    feed: { tab: entry.def.feed?.tab ?? false, all: entry.def.feed?.all ?? true, order: entry.def.feed?.order ?? 100, label: entry.def.feed?.label ?? entry.def.label }, fields,
   };
 }

@@ -1,4 +1,5 @@
 import { normalizeFtsScore } from '@/tools/search/helpers.ts';
+import { excludeClause } from './list-types.ts';
 import { sqlite } from '@/db/index.ts';
 import { currentTenantId, readTenantId } from '@/middleware/tenant.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
@@ -82,16 +83,17 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
 }
 
 // No tenant header = the default tenant (#3313); null only inside an all-spaces read, which all-spaces.ts answers.
-export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number): SearchResponse | null {
+export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFile = true, asOfMs?: number, exclude: string[] = []): SearchResponse | null {
   const tenantId = readTenantId();
   if (!tenantId) return null;
 
-  const typeClause = type === 'all' ? '' : 'AND d.type = ?';
+  const out = excludeClause(exclude);
+  const typeClause = `${type === 'all' ? '' : 'AND d.type = ?'} ${out.sql ? `AND ${out.sql}` : ''}`;
   const temporalJoin = asOfMs ? BI_TEMPORAL_JOIN : '';
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
   const temporalParams = asOfMs ? biTemporalParams(asOfMs) : [];
-  const params = type === 'all' ? [tenantId, ...temporalParams] : [type, tenantId, ...temporalParams];
+  const params = [...(type === 'all' ? [] : [type]), ...out.params, tenantId, ...temporalParams];
   const countExpr = groupByFile ? 'count(distinct d.source_file)' : 'count(*)';
   const count = sqlite.prepare(`
     SELECT ${countExpr} as total

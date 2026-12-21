@@ -1,5 +1,5 @@
-import { EmptyState, PageHeader, PageShell, PillRow, pillClass, UI, useT } from '@ui-oracle/shared-ui';
-import { FEED_TYPES, type FeedFilter } from '../../api/feed';
+import { EmptyState, PageHeader, PageShell, PillRow, pillClass, UI, useLocale, useT } from '@ui-oracle/shared-ui';
+import { FEED_TYPES, type FeedFilter, type FeedTab } from '../../api/feed';
 import type { TFunction } from '@ui-oracle/shared-ui';
 import type { Document } from '../../api/oracle';
 import { LogCard } from '../../components/LogCard';
@@ -10,24 +10,30 @@ export interface FeedViewProps {
   total: number;
   status: 'loading' | 'ready' | 'error';
   loadingMore: boolean;
+  /** The tab row (from the content types); the four classic tabs when not given. */
+  tabs?: readonly FeedTab[];
   onPick: (type: FeedFilter) => void;
   onMore: () => void;
 }
 
 // literal keys, so the translation check can read them
-const typeLabel = (t: TFunction, key: (typeof FEED_TYPES)[number]['key']) =>
-  key === 'all' ? t('feed.type.all') : key === 'principles' ? t('feed.type.principles') : key === 'learnings' ? t('feed.type.learnings') : t('feed.type.retros');
+const typeLabel = (t: TFunction, locale: string, tab: FeedTab) => {
+  const { key } = tab;
+  if (!['all', 'principles', 'learnings', 'retros'].includes(key) && tab.label) return locale.startsWith('th') ? tab.label.th : tab.label.en;
+  return key === 'all' ? t('feed.type.all') : key === 'principles' ? t('feed.type.principles') : key === 'learnings' ? t('feed.type.learnings') : t('feed.type.retros');
+};
 
 /** The Knowledge Feed (the classic Studio's): a reading column, one filter row, cards newest first, Load more. Drawn from props only. */
-export function FeedView({ type, items, total, status, loadingMore, onPick, onMore }: FeedViewProps) {
+export function FeedView({ type, items, total, status, loadingMore, tabs = FEED_TYPES, onPick, onMore }: FeedViewProps) {
   const t = useT();
+  const locale = useLocale();
   return (
     <PageShell width="reading">
       <PageHeader title={t('feed.title')} subtitle={t('feed.subtitle')} />
       <PillRow label={t('feed.filter')} className="mb-6">
-        {FEED_TYPES.map((f) => (
+        {tabs.map((f) => (
           <button key={f.key} type="button" role="tab" aria-selected={type === f.type} data-feed-filter={f.type} className={pillClass(type === f.type)} onClick={() => onPick(f.type)}>
-            {typeLabel(t, f.key)}
+            {typeLabel(t, locale, f)}
           </button>
         ))}
       </PillRow>

@@ -1,4 +1,4 @@
-import { FIELD_INDEXES, FIELD_KINDS, FIELD_NAME_PATTERN, KEY_PATTERN, type FieldDef, type FieldIndex, type FieldKind, type TypeDef, type TypeOwner } from './types.ts';
+import { FIELD_INDEXES, FIELD_KINDS, FIELD_NAME_PATTERN, KEY_PATTERN, type FieldDef, type FieldIndex, type FieldKind, type FeedDef, type TypeDef, type TypeOwner } from './types.ts';
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isText = (v: unknown, max = 120): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -27,6 +27,22 @@ function validateField(name: string, raw: unknown, errors: string[]): FieldDef |
   return def;
 }
 
+function validateFeed(raw: unknown, errors: string[]): FeedDef | undefined {
+  if (raw === undefined) return undefined;
+  if (!isObject(raw)) { errors.push('feed: {"tab": bool, "all": bool, "order": number, "label": {"en","th"}}'); return undefined; }
+  const feed: FeedDef = {};
+  for (const flag of ['tab', 'all'] as const) {
+    if (raw[flag] === undefined) continue;
+    if (typeof raw[flag] === 'boolean') feed[flag] = raw[flag] as boolean; else errors.push(`feed.${flag}: must be true or false`);
+  }
+  if (raw.order !== undefined) { if (typeof raw.order === 'number' && Number.isFinite(raw.order)) feed.order = raw.order; else errors.push('feed.order: must be a number'); }
+  if (raw.label !== undefined) {
+    if (isObject(raw.label) && isText(raw.label.en) && (raw.label.th === undefined || isText(raw.label.th))) feed.label = { en: raw.label.en, th: (raw.label.th as string | undefined) ?? raw.label.en };
+    else errors.push('feed.label: {"en": string, "th": string}');
+  }
+  return feed;
+}
+
 /** Shape check of one type definition (an owner JSON file). Cross-type rules (extends, refs, cycles) live in resolve.ts. */
 export function validateTypeShape(raw: unknown): { def: TypeDef | null; errors: string[] } {
   const errors: string[] = [];
@@ -42,6 +58,7 @@ export function validateTypeShape(raw: unknown): { def: TypeDef | null; errors: 
   if (raw.from !== undefined && (!Array.isArray(raw.from) || raw.from.some((g) => !isText(g, 200)))) errors.push('from: a list of folder globs');
   if (raw.owner !== undefined && !(typeof raw.owner === 'string' && /^(core|plugin:[a-z0-9-]+)$/.test(raw.owner))) errors.push('owner: "core" or "plugin:<name>"');
   if (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') errors.push('enabled: must be true or false');
+  const feed = validateFeed(raw.feed, errors);
   const fields: Record<string, FieldDef> = {};
   if (raw.fields !== undefined && !isObject(raw.fields)) errors.push('fields: an object of field definitions');
   else for (const [name, value] of Object.entries(raw.fields ?? {})) { const def = validateField(name, value, errors); if (def) fields[name] = def; }
@@ -50,6 +67,7 @@ export function validateTypeShape(raw: unknown): { def: TypeDef | null; errors: 
     errors,
     def: {
       key: raw.key as string, label, owner: (raw.owner as TypeOwner | undefined) ?? 'core', fields,
+      ...(feed ? { feed } : {}),
       ...(raw.enabled !== undefined ? { enabled: raw.enabled as boolean } : {}),
       ...(raw.extends !== undefined ? { extends: raw.extends as string } : {}),
       ...(raw.default_tier !== undefined ? { default_tier: raw.default_tier as string } : {}),

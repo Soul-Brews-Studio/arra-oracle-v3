@@ -1,11 +1,11 @@
 /**
  * "Everything" in Studio reads every space (#3299): a request with `X-Oracle-Tenant: *` is answered across every tenant
- * this arra holds, on the read routes that know how (GET /api/search, GET /api/list). This file is the gate, in two steps.
+ * this arra holds, on the read routes that know how (GET /api/search, GET /api/list, GET /api/doc/<id>). This file is the gate, in two steps.
  *
  * 1. Fetch layer, `allSpacesRefusal`: the SHAPE of the request only, no credential and no database. Only GET/HEAD on
  *    those two routes: a write is never all-spaces (400), and any other route refuses the marker (400) rather than
  *    quietly reading one tenant under a label that says "every space". A request that passes is only MARKED all-spaces.
- * 2. Route layer, `allSpacesDenied`, called by the two handlers: by then api-key-auth and api-token have run, so a
+ * 2. Route layer, `allSpacesDenied`, called by those handlers: by then api-key-auth and api-token have run, so a
  *    caller who is not authenticated gets their 401 and learns nothing about the spaces here. A token pinned to one
  *    space never widens to all of them (403): a member token (src/connect), a paired oracle's token
  *    (src/mcp/peer-tokens.ts) or a per-tenant API key (ORACLE_TENANT_API_KEYS). Otherwise the read is allowed only where
@@ -27,6 +27,9 @@ import {
 type Env = Record<string, string | undefined>;
 /** The routes that answer across tenants (paths as routed: /api/v1 is rewritten to /api before this layer). */
 const ALL_SPACES_ROUTES = new Set(['/api/search', '/api/list']);
+/** GET /api/doc/<id>: one note by id, so a Feed card from any space opens (the id may hold %23 for '#', or a slash). */
+const ALL_SPACES_DOC = /^\/api\/doc\/[^/]+/;
+const answersAllSpaces = (pathname: string) => ALL_SPACES_ROUTES.has(pathname) || ALL_SPACES_DOC.test(pathname);
 
 const refuse = (status: 400 | 403, error: string) => Response.json({ success: false, error }, { status });
 
@@ -84,8 +87,8 @@ export function allSpacesRefusal(request: Request): Response | null {
     return refuse(400, 'Writes are never all-spaces: X-Oracle-Tenant: * is for reads. Pick one space to write.');
   }
   const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
-  if (!ALL_SPACES_ROUTES.has(pathname)) {
-    return refuse(400, 'X-Oracle-Tenant: * (all spaces) is answered by GET /api/search and GET /api/list only. Pick one space for this route.');
+  if (!answersAllSpaces(pathname)) {
+    return refuse(400, 'X-Oracle-Tenant: * (all spaces) is answered by GET /api/search, GET /api/list and GET /api/doc/<id> only. Pick one space for this route.');
   }
   if (request.headers.get(LEGACY_TENANT_HEADER)?.trim() || request.headers.get(ORG_HEADER)?.trim()) {
     return refuse(400, 'conflicting tenant headers: X-Oracle-Tenant: * names every space');
