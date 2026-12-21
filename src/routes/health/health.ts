@@ -19,6 +19,7 @@ import { span } from '@/telemetry/otel.ts';
 import { extensions as sharedExtensions } from '@/extensions/index.ts';
 import { mergeSections, type ExtensionRegistry } from '@/extensions/registry.ts';
 import { readPluginHealth } from '@/plugins/sdk/health.ts';
+import { machineInfo, type MachineInfo } from '@/runtime/machine.ts';
 import { route } from '../route.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
@@ -56,6 +57,8 @@ export interface HealthEndpointOptions {
   extensions?: () => ExtensionRegistry;
   /** What plugins contributed with `host.health.contribute` (#3159), by plugin name. Default: the live registry. */
   pluginHealth?: () => Promise<Record<string, unknown>>;
+  /** Which machine this is (name, tailnet name). Default: the host name and the tailnet name read once at startup (src/runtime/machine.ts). */
+  machine?: () => MachineInfo;
 }
 
 function errorMessage(error: unknown): string {
@@ -171,6 +174,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
       server: MCP_SERVER_NAME,
       version: pkg.version,
       port: Number(PORT),
+      machine: (options.machine ?? machineInfo)(),
       sandbox: sandboxLabel(),
       uptime: serviceUptime,
       uptimeSeconds: serviceUptime,
