@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useT } from '../../i18n';
 import { notesOf, SpaceMenu } from './SpaceMenu';
 import { avatarRow, hueOf, initials, moveFocus, type SpaceOption } from './space-options';
@@ -12,6 +12,13 @@ const AllGlyph = () => (
 
 const AVATAR = 'inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[11px] font-semibold leading-none transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const RING = 'ring-2 ring-accent ring-offset-2 ring-offset-bg-card';
+/**
+ * Header: the avatars scroll sideways inside this strip (p-1 keeps the ring and focus outline unclipped) while "+N" stays
+ * outside it, always in view. `!`: index.css gives every element `scrollbar-width: thin` unlayered, which beats a plain
+ * utility and drew an 11 px bar under the header row.
+ */
+export const SCROLLER = 'min-w-0 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]! [&::-webkit-scrollbar]:hidden';
+const Scroller = ({ on, children }: { on: boolean; children: ReactNode }) => (on ? <div className={SCROLLER} data-space-scroller>{children}</div> : <>{children}</>);
 
 interface RowProps {
   options: SpaceOption[];
@@ -63,34 +70,36 @@ export function SpaceAvatars({ options, currentId, onPick, wrap = false }: RowPr
 
   return (
     <div ref={root} className="relative min-w-0 max-w-full font-sans" data-space-avatars>
-      <div className={wrap ? 'flex flex-wrap items-center gap-2 p-1' : 'flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}>
-        <div role="radiogroup" aria-label={t('space.list')} onKeyDown={onRowKey} className={wrap ? 'flex flex-wrap items-center gap-2' : 'flex flex-nowrap items-center gap-2'}>
-          {shown.map((o, i) => {
-            const selected = o.id === currentId;
-            const name = `${o.label} · ${notesOf(o.docs, t)}`;
-            const h = hueOf(o.id);
-            const colour = o.id === 'all' ? undefined : { background: `hsl(${h} 45% 24%)`, color: `hsl(${h} 70% 80%)` };
-            return (
-              <button
-                key={o.id}
-                ref={(el) => { buttons.current[i] = el; }}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={name}
-                title={name}
-                tabIndex={i === focus ? 0 : -1}
-                data-space={o.id}
-                onFocus={() => setFocusId(o.id)}
-                onClick={() => onPick(o.id)}
-                className={`${AVATAR} ${o.id === 'all' ? 'border border-border bg-white/[0.06] text-text-primary' : ''} ${selected ? RING : ''}`}
-                style={colour}
-              >
-                {o.id === 'all' ? <AllGlyph /> : initials(o.label)}
-              </button>
-            );
-          })}
-        </div>
+      <div className={wrap ? 'flex flex-wrap items-center gap-2 p-1' : 'flex flex-nowrap items-center gap-2'}>
+        <Scroller on={!wrap}>
+          <div role="radiogroup" aria-label={t('space.list')} onKeyDown={onRowKey} className={wrap ? 'flex flex-wrap items-center gap-2' : 'flex flex-nowrap items-center gap-2'}>
+            {shown.map((o, i) => {
+              const selected = o.id === currentId;
+              const name = `${o.label} · ${notesOf(o.docs, t)}`;
+              const h = hueOf(o.id);
+              const colour = o.id === 'all' ? undefined : { background: `hsl(${h} 45% 24%)`, color: `hsl(${h} 70% 80%)` };
+              return (
+                <button
+                  key={o.id}
+                  ref={(el) => { buttons.current[i] = el; }}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={name}
+                  title={name}
+                  tabIndex={i === focus ? 0 : -1}
+                  data-space={o.id}
+                  onFocus={() => setFocusId(o.id)}
+                  onClick={() => onPick(o.id)}
+                  className={`${AVATAR} ${o.id === 'all' ? 'border border-border bg-white/[0.06] text-text-primary' : ''} ${selected ? RING : ''}`}
+                  style={colour}
+                >
+                  {o.id === 'all' ? <AllGlyph /> : initials(o.label)}
+                </button>
+              );
+            })}
+          </div>
+        </Scroller>
         {hidden.length > 0 && (
           <button
             type="button"
@@ -107,7 +116,7 @@ export function SpaceAvatars({ options, currentId, onPick, wrap = false }: RowPr
           </button>
         )}
       </div>
-      {open && <SpaceMenu options={options} currentId={currentId} cursor={cursor} onCursor={setCursor} onPick={(id) => { setOpen(false); onPick(id); }} />}
+      {open && <SpaceMenu wrap={wrap} options={options} currentId={currentId} cursor={cursor} onCursor={setCursor} onPick={(id) => { setOpen(false); onPick(id); }} />}
     </div>
   );
 }

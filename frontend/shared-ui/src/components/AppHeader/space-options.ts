@@ -8,8 +8,8 @@ export interface SpaceOption { id: string; label: string; docs: number; role: Sp
 
 /**
  * Everything first, then this arra's own spaces, then the organisations. "Everything" counts the notes of EVERY space it
- * stands for: this machine's spaces AND each organisation's. It once summed only the first group, so a machine with
- * 659 notes of its own and 2,176 in its organisations said "Everything 659" beside "This machine 659" (m6, 2026-12-21).
+ * stands for: this machine's spaces AND each organisation's. It once summed only the first group (`own`), so a machine
+ * whose organisations held most of the notes said "Everything" = "This machine" (2026-12-21).
  */
 export function buildSpaceOptions(own: SpaceInfo[], oracles: SpaceInfo[], allLabel: string): SpaceOption[] {
   const docs = [...own, ...oracles].reduce((sum, s) => sum + (Number.isFinite(s.docs) ? s.docs : 0), 0);
@@ -20,7 +20,7 @@ export function buildSpaceOptions(own: SpaceInfo[], oracles: SpaceInfo[], allLab
 const HUES = [210, 340, 150, 35, 270, 190, 10, 95];
 export const hueOf = (id: string) => HUES[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
 
-/** Up to two letters: "Nonsense Matters" → NM, "arthur-visions" → AV, "laris" → L. */
+/** Up to two letters: "Acme Works" → AW, "blue-river" → BR, "cedar" → C. */
 export const initials = (label: string) =>
   label.split(/[\s._:-]+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]!.toUpperCase()).join('') || '?';
 

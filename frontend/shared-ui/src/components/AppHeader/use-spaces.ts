@@ -19,7 +19,7 @@ export function useSpaces() {
     fetch(apiUrl('/api/v1/tenants'), { headers: { accept: 'application/json' } })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (b) => {
-        // a tenant's display name (e.g. "Nonsense Matters") when it has one, else its id (Nat 2026-12-20: org spaces)
+        // a tenant's display name (e.g. "Acme Works") when it has one, else its id (Nat 2026-12-20: org spaces)
         const list: Array<{ id: string; name: string }> = (b?.tenants ?? []).map((t: { id: string; name?: string }) => ({ id: t.id, name: t.name?.trim() || t.id })).filter((t: { id: string }) => t.id !== 'default');
         const rows = await Promise.all(list.map(async ({ id, name }) => {
           const st = await fetch(apiUrl('/api/v1/stats'), { headers: { accept: 'application/json', 'X-Oracle-Tenant': id } }).then((r) => r.json()).catch(() => null);

@@ -3,11 +3,11 @@ import { expect, test } from 'bun:test';
 import { drawRow, radios } from './space-kit';
 
 test('Everything first, each space a radio, the chosen one aria-checked with the accent ring', () => {
-  const html = drawRow('tenant:nat');
+  const html = drawRow('tenant:org-a');
   expect(html).toContain('role="radiogroup"');
   const tags = radios(html);
-  expect(tags.map((tag) => /data-space="([^"]+)"/.exec(tag)?.[1])).toEqual(['all', 'self', 'tenant:nat', 'tenant:arthur-visions', 'tenant:laris', 'tenant:nsm', 'tenant:phonebooth']);
-  expect(tags.filter((tag) => tag.includes('aria-checked="true"')).map((tag) => /data-space="([^"]+)"/.exec(tag)?.[1])).toEqual(['tenant:nat']);
+  expect(tags.map((tag) => /data-space="([^"]+)"/.exec(tag)?.[1])).toEqual(['all', 'self', 'tenant:org-a', 'tenant:blue-river', 'tenant:cedar', 'tenant:acme', 'tenant:echo']);
+  expect(tags.filter((tag) => tag.includes('aria-checked="true"')).map((tag) => /data-space="([^"]+)"/.exec(tag)?.[1])).toEqual(['tenant:org-a']);
   expect(tags.filter((tag) => tag.includes('ring-2 ring-accent')).length).toBe(1);
   expect(tags[2]).toContain('ring-2 ring-accent');
   // only the chosen one is in the tab order (roving tab stop)
