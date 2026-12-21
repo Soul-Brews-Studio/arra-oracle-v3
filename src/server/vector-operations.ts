@@ -41,7 +41,7 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
     limit,
     (k) => client.query(input.query, k, whereFilter),
     checked ? (ids) => allowedDocIds(sqlite, ids, tenantId, filters) : null,
-    needsPostFilter(filters),
+    checked, // a tenant drops hits too: ask wider when too few of the nearest are its own
   );
   if (!vectorRows.ids || vectorRows.ids.length === 0) return [];
   // No tenant header = the default tenant (#3313): another tenant's note never answers.

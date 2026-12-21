@@ -10,7 +10,7 @@ import { observeEmbeddingProvider, resolveEmbeddingModel } from './embedder-conf
 import { embeddingChoiceFromPreset, embeddingSelection, resolveEmbedder, type EmbeddingChoice } from './embedder-resolver.ts';
 import { type loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
 import { loadActiveVectorConfig, primaryModelKey } from './primary-model.ts';
-import { currentTenantId, tenantDataPath } from '../middleware/tenant.ts';
+import { currentTenantId, runWithTenant, tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
 import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
@@ -154,7 +154,10 @@ export function getVectorStoreByModel(
   let store = modelStoreCache.get(key);
   if (!store) {
     const preset = models[key];
-    store = createVectorStoreForModel(preset);
+    // One store per collection for every caller, so it is opened outside any tenant: tenantDataPath would otherwise put the
+    // shared store under whichever tenant's request touched it first. Embeddings are keyed by doc id in this one store
+    // (the indexer worker has no tenant); a tenant's search checks the hit ids against oracle_documents.tenant_id.
+    store = runWithTenant(undefined, () => createVectorStoreForModel(preset));
     modelStoreCache.set(key, store);
     const newStore = store;
     connectPromises.set(key, Promise.resolve().then(() => connectStore(newStore)).catch(e =>
