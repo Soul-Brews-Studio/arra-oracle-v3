@@ -27,7 +27,8 @@ export type IngestStart =
   | { ok: true; job: IngestJob }
   | { ok: false; status: 400 | 409; error: string; unknown?: string[]; job?: IngestJob };
 
-type Indexer = (repoRoot: string) => Promise<unknown>;
+/** backup: true for the first vault of a job only: one database backup per ingest, not one per vault (400 vaults = 400 copies). */
+type Indexer = (repoRoot: string, backup: boolean) => Promise<unknown>;
 const jobs = new Map<string, IngestJob>();
 let running: IngestJob | null = null;
 
@@ -35,7 +36,7 @@ export const getIngestJob = (id: string): IngestJob | undefined => jobs.get(id);
 export const runningIngest = (): IngestJob | null => running;
 export function resetIngestForTests() { jobs.clear(); running = null; }
 
-const indexVault: Indexer = (repoRoot) => runOracleReindex({ repoRoot, append: true });
+const indexVault: Indexer = (repoRoot, backup) => runOracleReindex({ repoRoot, append: true, backup });
 
 /** Check the picks against a fresh scan of the server's own roots, then start the job. Does not wait for it. */
 export async function startIngest(
@@ -61,7 +62,7 @@ export async function startIngest(
     for (const project of projects) {
       job.current = project;
       try {
-        await runWithTenant(opts.tenant, () => index(path.dirname(byProject.get(project)!.psiDir)));
+        await runWithTenant(opts.tenant, () => index(path.dirname(byProject.get(project)!.psiDir), job.completed === 0));
         job.results.push({ project, ok: true });
       } catch (err) {
         job.results.push({ project, ok: false, error: err instanceof Error ? err.message : String(err) });

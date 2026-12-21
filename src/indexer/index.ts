@@ -42,6 +42,8 @@ import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts'
 
 export interface IndexOptions {
   append?: boolean;
+  /** false: skip the database backup this run (a batch, e.g. a vault ingest, backs up once at its start). */
+  backup?: boolean;
 }
 
 export class OracleIndexer {
@@ -75,7 +77,7 @@ export class OracleIndexer {
     const runStart = Date.now(); // a time at or after it on a chunk is a parse-time stamp, not the file's (index-hash.ts)
 
     setIndexingStatus(this.db, this.config, true, 0, 100);
-    backupDatabase(this.sqlite, this.config);
+    if (options.backup !== false) backupDatabase(this.sqlite, this.config);
 
     // Safety: verify the source directory layout exists. If ψ/memory/ is
     // completely missing, abort before smart-delete to prevent wiping the DB
