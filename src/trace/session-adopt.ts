@@ -1,6 +1,6 @@
 /**
  * `host.traces.adopt` (#3374): MOVE unowned session traces from the default space into the plugin's own space (relic's 271
- * traces written by tools/relic-to-traces). Nothing is deleted or copied: trace_id, created_at, session_id, found_files,
+ * traces written by an older import script, since retired). Nothing is deleted or copied: trace_id, created_at, session_id, found_files,
  * project, scope, duration and agent_count stay; tenant_id, created_by, query (now the title) and updated_at change.
  * The source predicate is hard-coded (default tenant, query_type 'session', created_by NULL, never linked, written before
  * `writtenBefore`), so a plugin cannot take a trace core, a person or another plugin owns, nor one written after the cutoff.
