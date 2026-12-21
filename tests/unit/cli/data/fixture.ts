@@ -28,7 +28,7 @@ export function makeDb(file: string, rows = 3): void {
 export function dataDir(src: string): void {
   makeDb(path.join(src, 'oracle.db'));
   makeDb(path.join(src, 'vectors.db'), 2);
-  makeDb(path.join(src, 'tenants', 'acme.db'), 1);
+  makeDb(path.join(src, 'tenants', 'acme', 'oracle.db'), 1);
   const put = (rel: string, body = 'x') => { const f = path.join(src, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); };
   put('mcp-http-token', 'secret-token\n');
   put('tenants/acme.token', 'tenant-secret\n');

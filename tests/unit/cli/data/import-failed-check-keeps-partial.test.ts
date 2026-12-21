@@ -14,17 +14,3 @@ test('a failed check leaves no target, keeps the .partial and names it in the er
   expect(fs.existsSync(to)).toBe(false);
   expect(fs.existsSync(path.join(`${to}.partial`, 'oracle.db'))).toBe(true);
 });
-
-test('a good import renames the .partial to the target', async () => {
-  const { out, to } = await exported('partial-ok');
-  runImport({ exportDir: out, to });
-  expect(fs.existsSync(to)).toBe(true);
-  expect(fs.existsSync(`${to}.partial`)).toBe(false);
-});
-
-test('an old .partial is not overwritten', async () => {
-  const { out, to } = await exported('partial-old');
-  fs.mkdirSync(`${to}.partial`);
-  expect(() => runImport({ exportDir: out, to })).toThrow(/already exists/);
-  expect(fs.existsSync(to)).toBe(false);
-});

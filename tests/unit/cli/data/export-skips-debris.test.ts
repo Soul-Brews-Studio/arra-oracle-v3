@@ -10,7 +10,7 @@ test('wal, shm, backups, exports, serve.sh, pid, lock and attic are not exported
   for (const bad of ['oracle.db-wal', 'oracle.db-shm', 'oracle.db.backup-2026-12-20', 'oracle.db.export-2026-12-20.csv', 'serve.sh', 'serve.sh.bak-1', 'oracle-http.pid', 'index.lock', 'attic', 'ψ', 'all-vaults']) {
     expect(got).not.toContain(bad);
   }
-  expect(got).toEqual(expect.arrayContaining(['oracle.db', 'vectors.db', 'tenants/acme.db', 'manifest.json']));
+  expect(got).toEqual(expect.arrayContaining(['oracle.db', 'vectors.db', 'tenants/acme/oracle.db', 'manifest.json']));
 });
 
 test('--include-vaults brings the vault trees', () => {

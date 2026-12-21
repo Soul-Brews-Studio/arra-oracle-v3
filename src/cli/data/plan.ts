@@ -21,7 +21,7 @@ const SKIP_TOP_DIRS = new Set(['attic']);
 const VAULT_TOP_DIRS = new Set(['ψ', 'all-vaults']);
 const SECRET = /(token|passkey|secret)/i;
 
-export const isDatabase = (rel: string): boolean => rel === 'oracle.db' || rel === 'vectors.db' || /^tenants\/[^/]+\.db$/.test(rel);
+export const isDatabase = (rel: string): boolean => rel === 'oracle.db' || rel === 'vectors.db' || /^tenants\/[^/]+\/oracle\.db$/.test(rel);
 
 export function planExport(source: string, opts: PlanOptions): Plan {
   const plan: Plan = { entries: [], skipped: [] };

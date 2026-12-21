@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RelicTurn } from './about.ts';
 import { PROJECT, type RelicSession, type SessionTrace } from './map.ts';
-import { resolveDataDir } from '@/config/data-dir.ts';
+import { resolveDataDir } from '../../src/config/data-dir.ts';
 
 async function getJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(90_000) });

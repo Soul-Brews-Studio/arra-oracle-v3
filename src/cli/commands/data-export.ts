@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveDataDir } from '../../config/data-dir.ts';
+import { resolveDataDir } from '@/config/data-dir.ts';
 import { rowCounts, vacuumInto } from '../data/copy-db.ts';
 import { gitSha, localJournalEntries, MANIFEST_FILE, MANIFEST_FORMAT, packageVersion, sha256File, type Manifest, type ManifestFile } from '../data/manifest.ts';
 import { insideOrEqual, isNonEmptyDir } from '../data/paths.ts';

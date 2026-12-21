@@ -13,7 +13,7 @@ test('export then import: same databases, same hashes, secrets kept at 0600, lin
   expect(r.copied).toBeGreaterThan(0);
   expect(integrityCheck(path.join(to, 'oracle.db'))).toBe('ok');
   expect(rowCounts(path.join(to, 'oracle.db'))).toEqual({ notes: 3 });
-  expect(rowCounts(path.join(to, 'tenants', 'acme.db'))).toEqual({ notes: 1 });
+  expect(rowCounts(path.join(to, 'tenants', 'acme', 'oracle.db'))).toEqual({ notes: 1 });
   expect(sha256File(path.join(to, 'plugin-index-cache.json'))).toBe(srcBefore);
   expect(fs.readFileSync(path.join(to, 'mcp-http-token'), 'utf8')).toBe('secret-token\n');
   expect(fs.statSync(path.join(to, 'mcp-http-token')).mode & 0o777).toBe(0o600);

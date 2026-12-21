@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveDataDir } from '../../config/data-dir.ts';
-import { ORACLE_DATA_DIR_NAME } from '../../const.ts';
+import { resolveDataDir } from '@/config/data-dir.ts';
+import { ORACLE_DATA_DIR_NAME } from '@/const.ts';
 import { localJournalEntries, MANIFEST_FORMAT, sha256File, type Manifest } from './manifest.ts';
 import { insideOrEqual, isNonEmptyDir } from './paths.ts';
 
@@ -16,8 +16,9 @@ export function verifyExport(dir: string, m: Manifest): void {
   const local = localJournalEntries();
   if (m.journalEntries > local) throw new Error(`refusing: the export has ${m.journalEntries} migrations, this checkout knows ${local}; update the checkout first`);
   for (const f of m.files) {
-    if (f.kind === 'symlink' || !f.sha256) continue;
-    if (f.path.split('/').includes('..') || path.isAbsolute(f.path)) throw new Error(`refusing: manifest path escapes the export: ${f.path}`);
+    if (f.kind === 'symlink') continue;
+    if (f.path.split(/[\\/]/).includes('..') || path.isAbsolute(f.path)) throw new Error(`refusing: manifest path escapes the export: ${f.path}`);
+    if (!f.sha256) continue;
     const file = path.join(dir, f.path);
     if (!fs.existsSync(file)) throw new Error(`refusing: ${f.path} is in the manifest but missing from ${dir}`);
     const got = sha256File(file);
