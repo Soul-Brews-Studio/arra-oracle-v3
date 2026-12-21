@@ -20,6 +20,7 @@ import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
 import { vectorProxyEndpoint } from './routes/vector/proxy.ts';
 import vectorRoutes from './routes/vector/routes.gen.ts';
 import { createVectorProxyServer } from './vector/proxy-server.ts';
+import { registerSidecarVectorEngines } from './vector/sidecar-engines.ts';
 import searchRoute from './routes/search/search.ts';
 
 import pkg from '../package.json' with { type: 'json' };
@@ -58,6 +59,8 @@ export function createVectorServerApp() {
     .use(vectorRoutes);
 }
 
+// before the app is built: createVectorProxyServer builds its store then, and a plugin engine must already be registered (#3160)
+await registerSidecarVectorEngines({ warn: console.warn });
 const app = createVectorServerApp();
 
 console.log(`

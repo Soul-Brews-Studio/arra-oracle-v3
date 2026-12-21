@@ -4,6 +4,7 @@ import type { VectorStoreAdapter, VectorDocument } from './adapter.ts';
 import type { VectorDBType } from './types.ts';
 import { createVectorStore } from './factory.ts';
 import { MOVED_VECTOR_ENGINES } from './engine-moved.ts';
+import { getVectorEngine } from './engine-registry.ts';
 import {
   VECTOR_PROXY_PROTOCOL_VERSION,
   VECTOR_PROXY_ROUTES,
@@ -81,9 +82,11 @@ export function createVectorProxyServer(options: VectorProxyServerOptions = {}) 
     });
 }
 
-function vectorDbType(value: string | undefined): VectorDBType {
+export function vectorDbType(value: string | undefined): VectorDBType {
   const type = value?.trim().toLowerCase();
   if (type === 'sqlite-vec' || type === 'proxy') return type;
+  // an engine a plugin registered (the sidecar loads them at boot, src/vector/sidecar-engines.ts) keeps its name
+  if (type && type !== 'lancedb' && getVectorEngine(type)) return type;
   // a moved engine (qdrant, chroma, ...) is passed on so the factory answers "moved to plugin X, install it" instead of a silent lancedb
   if (type && type !== 'lancedb' && Object.hasOwn(MOVED_VECTOR_ENGINES, type)) return type;
   return 'lancedb';
