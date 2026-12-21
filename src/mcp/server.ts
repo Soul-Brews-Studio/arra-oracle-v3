@@ -26,7 +26,7 @@ import { headerTenant, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts';
-import { movedTool, movedToolMessage } from '@/catalog/moved.ts';
+import { movedToolAnswer } from './moved-tool.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
 export class OracleMCPServer {
@@ -195,9 +195,9 @@ export class OracleMCPServer {
       const toolName = resolveInboundToolName(request.params.name);
       const tool = (await this.toolRegistry()).get(toolName);
       if (!tool) {
-        // A retired alias fails like any unknown tool, but the CLIENT gets told why (#2824). So does a tool that moved to a plugin (#3135).
-        const moved = movedTool(toolName), retired = retiredAliasNotice(request.params.name);
-        if (moved) return errorResponse(movedToolMessage(moved, toolName));
+        // A retired alias fails like any unknown tool, but the CLIENT gets told why (#2824). So does a tool that moved to a plugin (#3135): where that plugin stands here (#3157).
+        const moved = movedToolAnswer(toolName, await this.unifiedRuntime.current()), retired = retiredAliasNotice(request.params.name);
+        if (moved) return errorResponse(moved);
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
       const given = request.params.arguments, rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};

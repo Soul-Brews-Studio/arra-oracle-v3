@@ -14,6 +14,7 @@ import { announcePluginDestroyed, announcePluginLoaded, dropPluginSubscriptions 
 import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts';
 import { mcpToolNameClash, reservedMcpToolNames } from './reserved-tools.ts';
 import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
+import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
 
@@ -41,6 +42,8 @@ export type UnifiedPluginStatus = { name: string; status: 'ok' | 'degraded'; err
 
 export interface UnifiedRuntime {
   pluginCount?: number;
+  /** The folders it was loaded from: a plugin that is installed there but not loaded (switched off, or new since the last load) is read from them (src/mcp/moved-tool.ts). */
+  dirs?: string[];
   routes: ElysiaApp[];
   mcpTools: Array<UnifiedMcpToolManifest & { plugin: string }>;
   menu: Array<UnifiedMenuManifest & { plugin: string }>;
@@ -174,7 +177,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     rebuild(sortPluginsByDependencies(await discoverUnifiedPluginManifests(options), { warn: options.warn }));
     if (shouldInit) await init();
   };
-  const runtime: UnifiedRuntime = { pluginCount: 0, routes, mcpTools, menu, cliSubcommands, servers, vectorEngines, embedders, callMcpTool, pluginStatuses, pluginRegistry, init, reload, stop };
+  const runtime: UnifiedRuntime = { pluginCount: 0, dirs: options.dirs ?? defaultUnifiedPluginDirs(), routes, mcpTools, menu, cliSubcommands, servers, vectorEngines, embedders, callMcpTool, pluginStatuses, pluginRegistry, init, reload, stop };
   rebuild(initialPlugins);
   return runtime;
 }
@@ -191,5 +194,5 @@ export async function loadUnifiedPlugins(options: UnifiedLoaderOptions = {}): Pr
 
 export type UnifiedPluginMenuSeedItem = UnifiedMenuManifest & { plugin: string };
 export async function seedUnifiedPluginMenuItems(items: UnifiedPluginMenuSeedItem[]): Promise<void> { return (await import('./unified-menu-seeder.ts')).seedUnifiedPluginMenuItems(items); }
-export { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
+export { defaultUnifiedPluginDirs };
 export { discoverUnifiedPluginManifests, setUnifiedPluginSwitch, setUnifiedRescanListener } from './unified-discovery.ts';

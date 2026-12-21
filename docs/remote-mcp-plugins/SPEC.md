@@ -43,7 +43,7 @@ Details that were decided while building:
 - Rate limit: 300 POSTs per minute per bearer token (each JSON-RPC message is a POST), `ARRA_MCP_RATE_LIMIT_PER_MIN`, 0 = off; counted after the token is verified, with the counter of `src/middleware/rate-limiter.ts`.
 - Name clash: the loader skips the plugin tool, warns, and the plugin's status is `degraded` with the reason (core names come from `src/plugins/reserved-tools.ts`, filled by `src/tools/mcp-manifest.ts`).
 - A `/mcp` route built without a `runtimeRef` loads the plugin folders itself, like stdio; the server always passes its own.
-- Seen on the temp server: the moved-tool hint says "not installed" for a plugin that is installed but off (stdio too). Listed in TODO.md.
+- The moved-tool hint tells the three states apart (follow-up of the finding on the temp server, where it said "not installed" for a plugin that was installed but off): not installed (install step), switched off (`oracle_plugin_set` enabled=true, or Studio > Plugins), installed and on but the tool not served (the plugin's own reason). One function, `src/mcp/moved-tool.ts`, for stdio and /mcp.
 
 **Everything else already applies on `/mcp`** — bearer auth before any session (`streamable.ts:25`), disabled tools,
 `readOnly` mode, tenant from args/header wrapped in `runWithTenant` (`server.ts:204-218`).
