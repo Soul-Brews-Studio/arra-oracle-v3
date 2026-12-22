@@ -16,6 +16,8 @@ import { isVectorSectionEnabled } from '@/vector/config.ts';
 import type { ToolContext, ToolResponse, OracleSearchInput } from '../types.ts';
 import { applyEntityLinkBoost, hasEntityLinkSearchHook, queryEntityLinks } from './entities.ts';
 import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
+import { attachRowFields } from '@/search/row-fields.ts';
+import { hasWhoSaid } from '@/search/who-said.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
@@ -49,8 +51,9 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const augmentedQuery = augmentQueryWithAcronyms(query);
   const safeQuery = sanitizeFtsQuery(augmentedQuery, commonTerms(ctx.sqlite));   // src/search/common-terms.ts
   const retrieveDepth = candidatePoolSize(limit);
-  // type, project, org and tag: one parser for MCP and HTTP (src/search/filters.ts); a bad type or org is refused.
-  const parsedFilters = parseSearchFilters({ type: input.type, project: input.project, org: input.org, tag: input.tag, match: input.match });
+  // type, project, org, tag and who said it: one parser for MCP and HTTP (src/search/filters.ts); a bad type or org is refused.
+  const parsedFilters = parseSearchFilters({ type: input.type, project: input.project, org: input.org, tag: input.tag, match: input.match,
+    said_by: input.said_by, room: input.room, said_after: input.said_after, said_before: input.said_before });
   if (!parsedFilters.ok) throw new Error(parsedFilters.error);
   const filters = withCwdProject(parsedFilters.filters, detectProject(cwd));
   const type = typeLabel(filters);
@@ -76,7 +79,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     warning = `Vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}. Using FTS5 only.`;
   }
 
-  const tierPlan = planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value);
+  const tierPlan = planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value && !hasWhoSaid(filters)); // no fold: a successor may be someone else's words
   const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;
   let ftsRawResults: ReturnType<typeof searchFts> = [];
   if (effectiveMode !== 'vector' && safeQuery) {
@@ -150,6 +153,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const totalMatches = temporalResults.length;
   let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);
+  attachRowFields(ctx.sqlite, results);
   const compact = retrieval.mode === 'compact-summary' ? compactSearchResults(results, query) : null;
   if (compact) results = compact.results;
 

@@ -6,7 +6,6 @@ import { createContentTypeMiddleware } from '@/middleware/content-type.ts';
 import { createCorrelationMiddleware } from '@/middleware/correlation.ts';
 import { createCorsMiddleware, parseCorsOrigins } from '@/middleware/cors.ts';
 import { BadRequestError, createErrorMiddleware } from '@/middleware/errors.ts';
-import { createRateLimiterMiddleware } from '@/middleware/rate-limiter.ts';
 
 const previousApiKey = process.env.ARRA_API_KEY;
 
@@ -15,15 +14,11 @@ afterEach(() => {
   else process.env.ARRA_API_KEY = previousApiKey;
 });
 
-function createStackedApp(now = (() => 1_000)) {
+function createStackedApp() {
   process.env.ARRA_API_KEY = 'secret';
   return new Elysia()
     .use(createCorsMiddleware(parseCorsOrigins('https://studio.example')))
     .use(createApiKeyAuthMiddleware())
-    .use(createRateLimiterMiddleware({
-      now,
-      rules: [{ path: '/api/fail', limit: 2, windowMs: 60_000 }],
-    }))
     .use(createCorrelationMiddleware())
     .use(createContentTypeMiddleware())
     .use(createErrorMiddleware(() => undefined))
@@ -44,7 +39,7 @@ function jsonRequest(path: string, init: RequestInit = {}) {
 }
 
 describe('middleware stack integration', () => {
-  test('exercises cors, auth, rate-limit, correlation, content-type, body parsing, and errors in order', async () => {
+  test('exercises cors, auth, correlation, content-type, body parsing, and errors in order', async () => {
     const app = createStackedApp();
 
     const preflight = await app.handle(jsonRequest('/api/echo', {
@@ -94,24 +89,9 @@ describe('middleware stack integration', () => {
     expect(failed.status).toBe(400);
     expect(failedBody.code).toBe(400);
     expect(failed.headers.get('X-Request-Id')).toBe(failedBody.details.correlationId);
-
-    const firstLimited = await app.handle(jsonRequest('/api/fail', {
-      headers: { 'x-forwarded-for': 'limited-client' },
-    }));
-    const secondLimited = await app.handle(jsonRequest('/api/fail', {
-      headers: { 'x-forwarded-for': 'limited-client' },
-    }));
-    const thirdLimited = await app.handle(jsonRequest('/api/fail', {
-      headers: { 'x-forwarded-for': 'limited-client' },
-    }));
-    expect(firstLimited.status).toBe(400);
-    expect(secondLimited.status).toBe(400);
-    expect(thirdLimited.status).toBe(429);
-    expect(thirdLimited.headers.get('Retry-After')).toBe('60');
-    expect(await thirdLimited.json()).toMatchObject({ error: 'rate_limit_exceeded' });
   });
 
-  test('keeps auth and rate-limit behavior intact after /api/v1 rewrite', async () => {
+  test('keeps auth and errors intact after /api/v1 rewrite', async () => {
     const app = createStackedApp();
     const fetchVersioned = createApiVersionedFetch((request) => app.handle(request));
 
@@ -121,14 +101,6 @@ describe('middleware stack integration', () => {
     expect(unauthenticated.status).toBe(401);
     expect(unauthenticated.headers.get('Access-Control-Allow-Origin')).toBe('https://studio.example');
 
-    const headers = { 'x-forwarded-for': 'versioned-limited-client' };
-    const first = await fetchVersioned(jsonRequest('/api/v1/fail', { headers }));
-    const second = await fetchVersioned(jsonRequest('/api/v1/fail', { headers }));
-    const third = await fetchVersioned(jsonRequest('/api/v1/fail', { headers }));
-
-    expect(first.status).toBe(400);
-    expect(second.status).toBe(400);
-    expect(third.status).toBe(429);
-    expect(await third.json()).toMatchObject({ error: 'rate_limit_exceeded' });
+    expect((await fetchVersioned(jsonRequest('/api/v1/fail'))).status).toBe(400);
   });
 });
