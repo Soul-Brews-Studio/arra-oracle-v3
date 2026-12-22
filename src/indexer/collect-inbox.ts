@@ -15,6 +15,7 @@ import path from 'path';
 import type { IndexerConfig, OracleDocument } from '../types.ts';
 import { discoverProjectPsiDirs } from './discovery.ts';
 import { getAllMarkdownFiles } from './collectors.ts';
+import { runScope } from './vault-scope.ts';
 import { isPsiInboxSource, parsePsiInboxFile } from './inbox-doc-source.ts';
 
 export function collectPsiInbox(opts: {
@@ -32,7 +33,7 @@ export function collectPsiInbox(opts: {
   let skippedDupes = 0;
   let totalFiles = 0;
   for (const sourcePath of roots) {
-    const files = getAllMarkdownFiles(sourcePath);
+    const files = getAllMarkdownFiles(sourcePath, runScope(config));
     totalFiles += files.length;
     for (const filePath of files) {
       const relPath = path.relative(config.repoRoot, filePath).split(path.sep).join('/');
