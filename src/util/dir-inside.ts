@@ -10,18 +10,18 @@ import path from 'node:path';
 
 export const OUTSIDE_ROOT = 'Path is outside its root directory';
 
-function within(root: string, candidate: string): boolean {
+export function within(root: string, candidate: string): boolean {
   return candidate === root || candidate.startsWith(root.endsWith(path.sep) ? root : `${root}${path.sep}`);
 }
 
 /** Where `target` really is: the real path of its deepest existing ancestor plus the rest. null when a link on the way leads nowhere. */
-function realLocation(target: string): string | null {
+export function realLocation(target: string): string | null {
   const rest: string[] = [];
   for (let current = target; ;) {
     let exists = false;
     try { fs.lstatSync(current); exists = true; } catch { /* not there yet */ }
     if (exists) {
-      try { return path.join(fs.realpathSync(current), ...rest); } catch { return null; }
+      try { return path.join(fs.realpathSync.native(current), ...rest); } catch { return null; }
     }
     const parent = path.dirname(current);
     if (parent === current) return null;

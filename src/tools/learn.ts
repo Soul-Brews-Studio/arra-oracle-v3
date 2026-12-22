@@ -13,8 +13,7 @@ import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
-import { sourceFileClaimedElsewhere } from './read-owner.ts';
-import { defaultLearnLocation, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
+import { defaultLearnLocation, identityFileClaimed, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
 import { explicitProject, extractProjectFromSource, INVALID_PROJECT, normalizeProject, projectNameOrNull } from './project-name.ts';
 import { OUTSIDE_ROOT } from '../util/dir-inside.ts';
 
@@ -157,16 +156,16 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     || projectNameOrNull(detectProject(ctx.repoRoot));
   const projectDir = (project || '_universal').toLowerCase();
 
-  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`,
-    (rowId) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId),
-    (rel) => sourceFileClaimedElsewhere(ctx.sqlite, rel, null, [], tenantIdForWrite()));
+  const rowExists = (rowId: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId);
+  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`, rowExists,
+    (rel) => identityFileClaimed(ctx.sqlite, rel, tenantIdForWrite()));
   let id: string, filePath: string, sourceFileRel: string;
   if (custom?.id) {
     ({ id, filePath, sourceFileRel } = custom);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   } else {
     try {
-      ({ id, filePath, sourceFileRel } = defaultLearnLocation({ vaultRoot, projectDir, dateStr, slug }));
+      ({ id, filePath, sourceFileRel } = defaultLearnLocation({ vaultRoot, projectDir, dateStr, slug, idTaken: rowExists }));
     } catch (error) {
       if (!(error instanceof Error) || error.message !== OUTSIDE_ROOT) throw error;
       return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: INVALID_PROJECT }, null, 2) }], isError: true };
