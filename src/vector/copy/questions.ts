@@ -1,0 +1,23 @@
+/** The fixed, made-up questions of `vectors compare-lance` (#3458). Changing them changes what a result means. */
+export const COMPARE_QUESTIONS: readonly string[] = [
+  'how do we restart the server safely',
+  'what did we decide about the release branch',
+  'notes about backup and restore',
+  'why was the search slow last week',
+  'how to add a new route',
+  'which tests crash under load',
+  'what belongs in a retrospective',
+  'rules for merging a pull request',
+  'where are the embeddings stored',
+  'how does a private space stay private',
+  'a garden needs water in the dry season',
+  'recipe for sticky rice with mango',
+  'train times between two made-up towns',
+  'the lighthouse keeper counts ships',
+  'วิธีสำรองข้อมูลก่อนย้ายเครื่อง',
+  'สรุปการประชุมเรื่องการค้นหา',
+  'ทำไมเซิร์ฟเวอร์ถึงช้า',
+  'ค้นหา note เรื่อง vector database',
+  'zebra quantum teapot',
+  'ok',
+];

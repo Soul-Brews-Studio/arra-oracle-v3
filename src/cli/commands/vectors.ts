@@ -16,6 +16,7 @@ function valueOf(args: string[], flag: string): string | undefined {
 }
 
 export async function vectorsCommand(args: string[]): Promise<number> {
+  if (args[0] === 'copy-to-lance' || args[0] === 'compare-lance') return (await import('./vectors-lance.ts')).lanceCommand(args[0], args.slice(1));
   if (args[0] !== 'purge-private' && args[0] !== 'manifest-orphans') { console.error(USAGE); return 1; }
   const rest = args.slice(1);
   const dir = valueOf(rest, '--data-dir');
