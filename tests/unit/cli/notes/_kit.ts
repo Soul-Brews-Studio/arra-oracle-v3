@@ -5,9 +5,9 @@ import path from 'node:path';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 import { notesCommand } from '@/cli/commands/notes.ts';
 import { vacuumInto } from '@/cli/data/copy-db.ts';
-import { open, seedNote } from '../../indexer/remove-documents/_kit.ts';
+import { open, seedNote } from '@tests/unit/indexer/remove-documents/_kit.ts';
 
-export { addPointer, pointer, seedNote, seedSideRows, tablesHolding } from '../../indexer/remove-documents/_kit.ts';
+export { addPointer, pointer, seedNote, seedSideRows, tablesHolding } from '@tests/unit/indexer/remove-documents/_kit.ts';
 
 export type Conn = ReturnType<typeof open>;
 
