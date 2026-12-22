@@ -21,6 +21,7 @@ import { handleTenantHybridSearch } from '../routes/search/tenant-hybrid.ts';
 import { getSetting } from '../db/index.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { NO_FILTERS } from '../search/filters.ts';
+import { buildTenantFtsQuery } from '../search/query.ts';
 import { thaiWordHits, thaiWordsMatch, wordsAfter, type WordHit } from '../search/thai-words.ts';
 import { planTierSearch } from '../tiers/search.ts';
 import { loadTiers } from '../tiers/store.ts';
@@ -78,10 +79,13 @@ function hubGroups(sqlite: Database, query: string, limit: number): Group[] {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([source, results]) => ({ source, ranking: 'fts (bm25)', results }));
 }
 
-/** The notes that hold only words of a one-run Thai question, after each source's own hits, as far as `limit` leaves room (#3436). */
+/** The notes that only the words of the question's Thai runs find, after each source's own hits, as far as `limit` leaves room (#3436). */
 function addThaiWords(sqlite: Database, groups: Group[], query: string, scope: Scope, limit: number): void {
-  const match = thaiWordsMatch(query, commonTerms(sqlite));
-  if (!match) return;
+  const isCommon = commonTerms(sqlite);
+  const named = inNamedSpace();
+  const own = thaiWordsMatch(query, isCommon, named ? buildTenantFtsQuery(query) : buildFtsQuery(query, isCommon)); // what selfGroup searched
+  const theirs = thaiWordsMatch(query, isCommon, buildFtsQuery(query)); // what hubGroups searched
+  if (!own && !theirs) return;
   const plan = planTierSearch(loadTiers(getSetting));
   const add = (source: string, ranking: string, hits: WordHit[], onePerFile = false) => {
     const group = groups.find((g) => g.source === source) ?? { source, ranking, results: [] };
@@ -90,9 +94,9 @@ function addThaiWords(sqlite: Database, groups: Group[], query: string, scope: S
     group.results = page.map((hit, i) => ({ ...hit, n: i + 1, score: Number(hit.score.toFixed(4)) }));
     if (page.length && !groups.includes(group)) groups.push(group);
   };
-  if (scope !== 'shared') add(SELF, 'fts', thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin IS NULL OR d.origin NOT LIKE 'hub:%'", params: [] }, onePerFile: !inNamedSpace() }), !inNamedSpace());
+  if (scope !== 'shared') add(SELF, 'fts', thaiWordHits(sqlite, own, { filters: NO_FILTERS, plan, only: { sql: "d.origin IS NULL OR d.origin NOT LIKE 'hub:%'", params: [] }, onePerFile: !named }), !named);
   if (scope === 'self') return;
-  const shared = thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin LIKE 'hub:%' AND d.superseded_by IS NULL", params: [] } });
+  const shared = thaiWordHits(sqlite, theirs, { filters: NO_FILTERS, plan, only: { sql: "d.origin LIKE 'hub:%' AND d.superseded_by IS NULL", params: [] } });
   for (const source of new Set(shared.map((hit) => hit.origin!))) add(source, 'fts (bm25)', shared.filter((hit) => hit.origin === source));
   groups.sort((a, b) => Number(b.source === SELF) - Number(a.source === SELF) || a.source.localeCompare(b.source));
 }
