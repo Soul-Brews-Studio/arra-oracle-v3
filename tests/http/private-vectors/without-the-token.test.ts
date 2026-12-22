@@ -62,7 +62,7 @@ test('work inside the space without its token gets the answer of a space that is
   local.asked.length = 0;
   const http = await runWithTenant('relic', () => handleTenantHybridSearch('fern'));
   expect(http).toMatchObject({ vectorAvailable: false });
-  expect(http!.warning).toContain(PRIVATE_SPACE_KEYWORD_ONLY);
+  expect(http!.warning).toContain(`vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}; keyword results only`); // not the shared store's own refusal
   const mcp = await runWithTenant('relic', () => handleSearch({ db: dbMod.db, sqlite, vectorStatus: 'connected' } as never, { query: 'fern' }));
   expect(JSON.parse(mcp.content[0]!.text!).metadata.warning).toBe(`Vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}. Using FTS5 only.`);
   expect(local.asked).toEqual([]);
