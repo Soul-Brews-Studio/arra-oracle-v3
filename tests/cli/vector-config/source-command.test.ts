@@ -87,9 +87,7 @@ describe('src vector-config command get/set', () => {
       'set',
       'phase2',
       '--adapter',
-      'proxy',
-      '--url',
-      'http://turbo.test',
+      'lancedb',
       '--enabled',
       'false',
       '--primary',
@@ -99,8 +97,7 @@ describe('src vector-config command get/set', () => {
 
     expect(flags.code).toBe(0);
     expect(written.collections.phase2).toMatchObject({
-      adapter: 'proxy',
-      endpoint: 'http://turbo.test',
+      adapter: 'lancedb',
       enabled: false,
       primary: true,
     });

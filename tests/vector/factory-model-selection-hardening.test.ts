@@ -3,11 +3,11 @@ import { getVectorStoreByModel, getVectorStoreConfigByModel } from '@/vector/fac
 
 test('vector factory falls back to available models and fails clearly when none exist', () => {
   const models = {
-    custom: { collection: 'custom_collection', model: 'custom-model', adapter: 'proxy' as const, endpoint: 'http://vector.local' },
+    custom: { collection: 'custom_collection', model: 'custom-model', adapter: 'sqlite-vec' as const },
   };
 
   expect(getVectorStoreConfigByModel('missing', models)).toMatchObject({
-    type: 'proxy',
+    type: 'sqlite-vec',
     collectionName: 'custom_collection',
     embeddingModel: 'custom-model',
   });

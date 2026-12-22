@@ -10,7 +10,7 @@
  *      writes the full frontmatter into FTS content, so we can reconstruct it
  *      verbatim) using the same layout src/tools/learn.ts produces.
  *   3. Else (no basename match and no FTS content): flag as unrecoverable.
- *      With --purge-unrecoverable, delete the DB+FTS rows; otherwise leave
+ *      With --purge-unrecoverable, delete the note and every row kept for it; otherwise leave
  *      them and list ids at the end.
  */
 import fs from 'fs';
@@ -18,6 +18,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 import { createDatabase } from '@/db/index.ts';
 import { REPO_ROOT } from '@/config.ts';
+import { removeDocuments } from '@/indexer/remove-documents.ts';
 
 type Args = {
   dryRun: boolean;
@@ -103,7 +104,7 @@ function main(): void {
   console.log(`mode:      ${args.fix ? 'FIX' : 'DRY-RUN'}${args.purgeUnrecoverable ? ' +purge' : ''}${args.limit ? ` (limit ${args.limit})` : ''}`);
   console.log('');
 
-  const { sqlite } = createDatabase();
+  const { sqlite, db } = createDatabase();
 
   const rows = sqlite.prepare(
     `SELECT id, source_file FROM oracle_documents WHERE type = 'learning'`
@@ -134,8 +135,6 @@ function main(): void {
   console.log(`Indexed ${basenameIndex.size} unique .md basenames.\n`);
 
   const getFtsContent = sqlite.prepare(`SELECT content FROM oracle_fts WHERE id = ?`);
-  const deleteDocument = sqlite.prepare(`DELETE FROM oracle_documents WHERE id = ?`);
-  const deleteFts = sqlite.prepare(`DELETE FROM oracle_fts WHERE id = ?`);
 
   const summary = {
     total_orphans: orphans.length,
@@ -183,8 +182,7 @@ function main(): void {
       summary.unrecoverable++;
       unrecoverableIds.push(row.id);
       if (args.fix && args.purgeUnrecoverable) {
-        deleteDocument.run(row.id);
-        deleteFts.run(row.id);
+        removeDocuments({ sqlite, db }, [row.id]);
         summary.purged++;
         console.log(`[purge] ${row.id} (${row.source_file})`);
       } else {

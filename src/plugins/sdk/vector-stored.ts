@@ -6,7 +6,6 @@
  *   - 'unknown': the metadata is not an object (null, a string, an array) or the stamp is not a non-blank string. That is
  *     "cannot say", never "unstamped": a row an older build or another writer left this way is nobody's to take.
  */
-import { MAX_PROXY_LIMIT } from '@/vector/adapters/proxy.ts';
 
 type Read = { ids: string[]; metadatas: unknown[] };
 export type OwnershipReader = {
@@ -18,8 +17,8 @@ export type OwnershipReader = {
 };
 export type Stored = Map<string, unknown>;
 export type Stamp = { space: string } | 'none' | 'unknown';
-/** The most rows a whole read is asked for: what the proxy export gives at most. A larger store is never proven whole. */
-export const WHOLE_STORE_CAP = MAX_PROXY_LIMIT;
+/** The most rows a whole read is asked for: the largest whole export worth reading. A larger store is never proven whole. */
+export const WHOLE_STORE_CAP = 1000;
 
 export function stampOf(metadata: unknown): Stamp {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return 'unknown';
@@ -44,7 +43,7 @@ export function toStored(read: Read, ids: string[]): Stored {
  * that is asked for; exactly `count` rows come back, each id once, each with its metadata.
  * "No proof" (null) is also the answer when the count or the whole read FAILS: no export route, an error status, a timeout.
  * It never rejects the write by itself; the caller then applies its no-proof rule. ONE read per call, however many ids, and
- * metadata only where the store has such a read (the proxy store asks its service for `fields=metadata`): no embeddings.
+ * metadata only where the store has such a read: no embeddings.
  */
 export async function wholeStore(store: OwnershipReader, ids: string[]): Promise<Stored | null> {
   const readAll = store.getAllMetadata ?? store.getAllEmbeddings;

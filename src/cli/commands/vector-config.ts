@@ -11,8 +11,8 @@ import {
   withoutCollection,
 } from '@/routes/vector/config-api-utils.ts';
 
-const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'endpoint', 'model', 'primary', 'provider', 'service']);
-type Field = 'adapter' | 'collection' | 'embedder' | 'enabled' | 'endpoint' | 'model' | 'primary' | 'provider' | 'service';
+const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'model', 'primary', 'provider']);
+type Field = 'adapter' | 'collection' | 'embedder' | 'enabled' | 'model' | 'primary' | 'provider';
 type Writer = (message: string) => void;
 type Update = Partial<Record<Field, unknown>>;
 
@@ -21,7 +21,7 @@ function usage(out: Writer): void {
     'usage: bun run src/cli/index.ts vector-config [list] [--json]',
     '       bun run src/cli/index.ts vector-config get [collection] [--json]',
     '       bun run src/cli/index.ts vector-config set <collection> <field> <value> [--json]',
-    '       bun run src/cli/index.ts vector-config set <collection> --adapter <name> [--url <url>]',
+    '       bun run src/cli/index.ts vector-config set <collection> --adapter <name>',
     '       bun run src/cli/index.ts vector-config switch <adapter> [--enabled true|false]',
     '       bun run src/cli/index.ts vector-config add <name> --model <name> [--primary]',
     '       bun run src/cli/index.ts vector-config remove <collection> --yes',
@@ -36,7 +36,7 @@ function flag(args: string[], name: string): boolean {
 }
 
 function fieldName(raw: string): Field {
-  const field = raw.replace(/^--/, '').replace(/^url$/, 'endpoint') as Field;
+  const field = raw.replace(/^--/, '') as Field;
   if (!FIELDS.has(field)) throw new Error(`field must be one of ${[...FIELDS].join(', ')}`);
   return field;
 }

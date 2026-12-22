@@ -9,7 +9,6 @@ afterEach(() => resetPluginHealth());
 const health = async (extra: Record<string, unknown> = {}) => {
   const app = createHealthRoutes({
     vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: 'x' }),
-    vectorServerHealth: async () => ({ configured: false, status: 'ok' }),
     embedderRuntime: async () => ({ status: 'ok', provider: 'none' }),
     entityCoverage: () => ({ docsIndexed: 1, docsLinked: 1, ratio: 1 }),
     pluginStatuses: () => [{ name: 'memory-tiers', status: 'ok' }], ...extra,

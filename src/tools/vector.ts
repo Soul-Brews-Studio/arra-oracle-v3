@@ -47,7 +47,7 @@ export const vectorConfigToolDef = {
 export const vectorSetToolDef = {
   name: 'oracle_vector_set',
   // getters: read each time tools/list builds its answer, so an engine a plugin registers shows up without a restart (#3143)
-  get description(): string { return `Change one vector collection and reload the stores: its engine (adapter: ${knownVectorEngineNames().join(', ')}; "proxy" = a store over HTTP speaking vector-proxy-v1 at endpoint), model, provider, endpoint, enabled, or primary=true to make it the one search uses first. Only the fields you send change. Changing model or provider does not re-embed old vectors: reindex that collection. Same as PUT /api/vector/config/:collection. Embedding services: embedderName + embedderEndpoint (+ embedderModel, embedderEnabled) registers one (POST /api/vector/embedders/register); embedderName + embedderRemove=true unregisters it; collection + embedderService="<name>" makes that collection embed through a registered service ("" clears; refused when the service's dimension differs from the one the collection records); collection + queryEmbedderService="<name>" embeds only that collection's QUERIES through another registered service serving the same model, so search does not wait on the document embedder ("" clears; refused unless it reports the same model and dimensions).`; },
+  get description(): string { return `Change one vector collection and reload the stores: its engine (adapter: ${knownVectorEngineNames().join(', ')}), model, provider, enabled, or primary=true to make it the one search uses first. Only the fields you send change. Changing model or provider does not re-embed old vectors: reindex that collection. Same as PUT /api/vector/config/:collection. Embedding services: embedderName + embedderEndpoint (+ embedderModel, embedderEnabled) registers one (POST /api/vector/embedders/register); embedderName + embedderRemove=true unregisters it; collection + embedderService="<name>" makes that collection embed through a registered service ("" clears; refused when the service's dimension differs from the one the collection records); collection + queryEmbedderService="<name>" embeds only that collection's QUERIES through another registered service serving the same model, so search does not wait on the document embedder ("" clears; refused unless it reports the same model and dimensions).`; },
   get inputSchema() { return {
     type: 'object',
     properties: {
@@ -55,7 +55,6 @@ export const vectorSetToolDef = {
       adapter: { type: 'string', enum: knownVectorEngineNames() },
       model: { type: 'string', description: 'embedding model, e.g. bge-m3' },
       provider: { type: 'string', description: 'embedding provider, e.g. ollama' },
-      endpoint: { type: 'string', description: 'engine URL for adapter "proxy" (or the engine a plugin registers)' },
       enabled: { type: 'boolean' },
       primary: { type: 'boolean', description: 'true: search uses this collection first' },
       embedderService: { type: 'string', description: 'name of a registered embedding service this collection embeds through; "" clears' },

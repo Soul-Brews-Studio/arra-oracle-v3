@@ -10,13 +10,13 @@ let env: Awaited<ReturnType<typeof openSdkTestDb>>;
 beforeAll(async () => { env = await openSdkTestDb(); seedSpaces(env.dbMod); });
 afterAll(() => env.close());
 
-test('a batch of 50 ids: one export, with fields=metadata', async () => {
+test('a batch of 50 ids: one metadata-only export', async () => {
   const remote = proxyRemote();
   try {
     for (let i = 0; i < 20; i++) remote.seed(`memory:s${i}`, 'cedar');
     const docs = Array.from({ length: 50 }, (_, i) => ({ id: `memory:m${i}`, document: 'x', metadata: {} }));
     await runWithTenant('maple', async () => (await createHostVector('p', true).connect('a')).addDocuments(docs));
-    expect(remote.state.asked).toEqual(['?limit=21&fields=metadata']);
+    expect(remote.state.asked).toEqual([21]);
     expect(remote.held.size).toBe(70);
   } finally { remote.stop(); }
 });

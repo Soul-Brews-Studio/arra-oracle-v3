@@ -33,7 +33,6 @@ is linked here; keep new docs in the right section when adding files.
 | [architecture/memory-pipeline.md](./architecture/memory-pipeline.md) | Diagram the write, FTS, async consolidation, confidence ranking, and bi-temporal read pipeline. | memory pipeline, FTS, asOf, ranking |
 | [memory-demo.md](./memory-demo.md) | Run the #2251 memory walkthrough for provenance, confidence, heat, valid-time, and consolidation. | memory demo, provenance, confidence, heat |
 | [architecture/cloudflared-origin-contract.md](./architecture/cloudflared-origin-contract.md) | `ORACLE_ORIGIN_URL` secret and Cloudflare Tunnel origin contract for Workers. | Cloudflare Tunnel, origin URL, Workers secrets |
-| [architecture/proxy-terminology.md](./architecture/proxy-terminology.md) | Disambiguate request-tier, storage-tier, and manifest passthrough proxy meanings. | proxy vocabulary, external-only adapters |
 | [plugin-quickstart.md](./plugin-quickstart.md) | Build and smoke-test JS or HTTP Oracle plugins locally | plugin dev, sidecar, manifest |
 | [PLUGIN-GUIDE.md](./PLUGIN-GUIDE.md) | Author installable Oracle plugins | `plugin.json`, CLI/MCP/menu/API surfaces |
 | [API-REFERENCE-INDEX.md](./API-REFERENCE-INDEX.md) | Choose the right API reference | `/api/docs`, `openapi.json`, route family map |
@@ -72,7 +71,6 @@ is linked here; keep new docs in the right section when adding files.
 | [MCP-FROM-OPENAPI.md](./MCP-FROM-OPENAPI.md) | Generate MCP tools from OpenAPI route metadata. |
 | [MIDDLEWARE.md](./MIDDLEWARE.md) | HTTP middleware order and request lifecycle. |
 | [DB-MIGRATIONS.md](./DB-MIGRATIONS.md) | Drizzle migration workflow. |
-| [CLOUD-VECTOR-PROXY.md](./CLOUD-VECTOR-PROXY.md) | Cloud vector proxy runbook. |
 | [vector-runtime.md](./vector-runtime.md) | Vector runtime mode reference. |
 | [openapi.json](./openapi.json) | Machine-readable OpenAPI export. |
 
@@ -111,7 +109,6 @@ is linked here; keep new docs in the right section when adding files.
 | [CHANGELOG.md](../CHANGELOG.md) | Release notes and alpha wave changes. |
 | [issues/1598-hermes-agent-desktop-codex-3.md](./issues/1598-hermes-agent-desktop-codex-3.md) | #1598 desktop architecture review. |
 | [issues/2227-maw-arra-serve-findings.md](./issues/2227-maw-arra-serve-findings.md) | #2227 maw arra serve capability findings. |
-| [issues/2227-vector-proxy-audit.md](./issues/2227-vector-proxy-audit.md) | #2227 vector proxy audit notes. |
 | [issues/hermes-agent-architecture-review-1598.md](./issues/hermes-agent-architecture-review-1598.md) | #1598 Hermes desktop review. |
 | [issues/memory-systems-ai-agents-1648.md](./issues/memory-systems-ai-agents-1648.md) | #1648 memory-systems research. |
 | [issues/multi-tenant-http-isolation-design.md](./issues/multi-tenant-http-isolation-design.md) | Multi-tenant HTTP isolation design. |

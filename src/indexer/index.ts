@@ -131,7 +131,7 @@ export class OracleIndexer {
     if (append) {
       console.log('Append mode: skipping smart delete (preserving existing docs from other repo roots)');
     } else {
-      smartDeleteStaleDocs({ db: this.db, sqlite: this.sqlite, config: this.config, project: this.project, tenantId, indexerOwnedWhere, indexDocuments });
+      smartDeleteStaleDocs({ db: this.db, sqlite: this.sqlite, config: this.config, project: this.project, indexerOwnedWhere, indexDocuments });
     }
 
     // Store in SQLite + FTS5 first. Vector work is queued afterwards so

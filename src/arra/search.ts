@@ -18,6 +18,12 @@ import { embedderInfo, SELF, sourceOf } from './status.ts';
 import { FTS_CONTENT_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
 import { handleTenantHybridSearch } from '../routes/search/tenant-hybrid.ts';
+import { getSetting } from '../db/index.ts';
+import { commonTerms } from '../search/common-terms.ts';
+import { NO_FILTERS } from '../search/filters.ts';
+import { thaiWordHits, thaiWordsMatch, wordsAfter, type WordHit } from '../search/thai-words.ts';
+import { planTierSearch } from '../tiers/search.ts';
+import { loadTiers } from '../tiers/store.ts';
 
 export type Scope = 'all' | 'self' | 'shared';
 export interface Hit { n: number; id: string; title: string; score: number; snippet: string; source_file: string }
@@ -32,10 +38,12 @@ const titleOf = (content: string, file: string) =>
   (content.split('\n').find((l) => l.trim())?.replace(/^#+\s*/, '').trim() || file).slice(0, 90);
 const snippetOf = (content: string) => content.replace(/\s+/g, ' ').trim().slice(0, 160);
 
+/** A space other than the default one: its list may show several notes of one file. */
+const inNamedSpace = () => { const id = currentTenantId(); return !!id && id !== 'default'; };
+
 async function selfGroup(sqlite: Database, query: string, limit: number): Promise<Group> {
   // A named space reads its own notes (keyword only when it is private, tenant-hybrid.ts); handleSearch reads the default space.
-  const tenantId = currentTenantId();
-  const named = tenantId && tenantId !== 'default' ? await handleTenantHybridSearch(query, 'all', limit * 3, 0, 'hybrid') : null;
+  const named = inNamedSpace() ? await handleTenantHybridSearch(query, 'all', limit * 3, 0, 'hybrid') : null;
   const res = named ?? await handleSearch(query, 'all', limit * 3, 0, 'hybrid');
   const ids = res.results.map((r) => r.id);
   const origins = new Map<string, string | null>();
@@ -70,6 +78,25 @@ function hubGroups(sqlite: Database, query: string, limit: number): Group[] {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([source, results]) => ({ source, ranking: 'fts (bm25)', results }));
 }
 
+/** The notes that hold only words of a one-run Thai question, after each source's own hits, as far as `limit` leaves room (#3436). */
+function addThaiWords(sqlite: Database, groups: Group[], query: string, scope: Scope, limit: number): void {
+  const match = thaiWordsMatch(query, commonTerms(sqlite));
+  if (!match) return;
+  const plan = planTierSearch(loadTiers(getSetting));
+  const add = (source: string, ranking: string, hits: WordHit[], onePerFile = false) => {
+    const group = groups.find((g) => g.source === source) ?? { source, ranking, results: [] };
+    const words = hits.map((h): Hit => ({ n: 0, id: h.id, title: titleOf(h.content, h.source_file), score: h.score, snippet: snippetOf(h.content), source_file: h.source_file }));
+    const page = [...group.results, ...wordsAfter(group.results, words, onePerFile)].slice(0, limit);
+    group.results = page.map((hit, i) => ({ ...hit, n: i + 1, score: Number(hit.score.toFixed(4)) }));
+    if (page.length && !groups.includes(group)) groups.push(group);
+  };
+  if (scope !== 'shared') add(SELF, 'fts', thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin IS NULL OR d.origin NOT LIKE 'hub:%'", params: [] }, onePerFile: !inNamedSpace() }), !inNamedSpace());
+  if (scope === 'self') return;
+  const shared = thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin LIKE 'hub:%' AND d.superseded_by IS NULL", params: [] } });
+  for (const source of new Set(shared.map((hit) => hit.origin!))) add(source, 'fts (bm25)', shared.filter((hit) => hit.origin === source));
+  groups.sort((a, b) => Number(b.source === SELF) - Number(a.source === SELF) || a.source.localeCompare(b.source));
+}
+
 export async function groupedSearch(sqlite: Database, raw: string, limit = 10) {
   const { scope, query } = parseScope(raw);
   if (!query) throw new Error('empty query');
@@ -79,6 +106,7 @@ export async function groupedSearch(sqlite: Database, raw: string, limit = 10) {
   const notes = scope === 'self' ? [] : readHubs().map((h) =>
     isExpired(h.expiresAt) ? `hub:${h.name} expired ${h.expiresAt}: rows shown are the last sync (${h.lastSyncAt ?? 'never'})`
       : `hub:${h.name} last sync ${h.lastSyncAt ?? 'never'}`);
+  addThaiWords(sqlite, groups, query, scope, limit);
   return {
     query, scope,
     total: groups.reduce((n, g) => n + g.results.length, 0),

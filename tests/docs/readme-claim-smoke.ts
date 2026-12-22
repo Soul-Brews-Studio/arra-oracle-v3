@@ -48,7 +48,7 @@ export async function smokeDockerHeroPath(repoRoot: string, scratch: string) {
       '-v', `${dataVolume}:/data`,
       '-v', `${notesDir}:${notesDir}:ro`,
       '-e', 'ORACLE_FILE_WATCHER=0', '-e', 'ORACLE_EMBEDDER=none',
-      '-e', 'ORACLE_GATEWAY_HOT_RELOAD=0', '-e', 'VECTOR_URL=', image,
+      '-e', 'ORACLE_GATEWAY_HOT_RELOAD=0', image,
     ], { timeoutMs: 30_000 });
     container = run.stdout.trim();
     return await waitForHealth(port, container);

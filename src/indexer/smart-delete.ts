@@ -7,12 +7,10 @@ import fs from 'fs';
 import path from 'path';
 import { Database } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { inArray, type SQL } from 'drizzle-orm';
+import { type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
-import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
-import { removeDocumentPointers } from '../search/pointer-index.ts';
-import { releaseMarksTo } from './duplicate-marks.ts';
+import { removeDocuments } from './remove-documents.ts';
 import type { IndexerConfig, OracleDocument } from '../types.ts';
 
 export interface SmartDeleteArgs {
@@ -21,14 +19,13 @@ export interface SmartDeleteArgs {
   config: IndexerConfig;
   /** The detected project of the repo root (`this.project` in OracleIndexer). */
   project: string | null;
-  tenantId: string | undefined;
   /** Rows this indexer owns for the tenant: created_by 'indexer' or NULL. */
   indexerOwnedWhere: SQL;
   /** What this run produced (already chunked). */
   indexDocuments: OracleDocument[];
 }
 
-export function smartDeleteStaleDocs({ db, sqlite, config, project, tenantId, indexerOwnedWhere, indexDocuments }: SmartDeleteArgs): void {
+export function smartDeleteStaleDocs({ db, sqlite, config, project, indexerOwnedWhere, indexDocuments }: SmartDeleteArgs): void {
   // Smart deletion: remove indexer-created docs whose source file no longer exists.
   //
   // Deletion MUST be scoped to what this run actually produced. Writes are
@@ -82,16 +79,8 @@ export function smartDeleteStaleDocs({ db, sqlite, config, project, tenantId, in
   console.log(`Smart delete: ${idsToDelete.length} stale docs (preserving oracle_learn)`);
 
   if (idsToDelete.length > 0) {
-    db.delete(oracleDocuments).where(inArray(oracleDocuments.id, idsToDelete)).run();
-    const BATCH_SIZE = 500;
-    const deleteFts = sqlite.prepare(FTS_DELETE_BY_ID);
-    for (let i = 0; i < idsToDelete.length; i += BATCH_SIZE) {
-      const batch = idsToDelete.slice(i, i + BATCH_SIZE);
-      for (const id of batch) deleteFts.run(id); // by rowid: oracle_fts.id is UNINDEXED
-      removeDocumentPointers(sqlite, tenantId, batch);
-    }
     // Copies marked as duplicates of a deleted row are now the only copy: they go live again.
-    const released = releaseMarksTo(sqlite, idsToDelete);
+    const { released } = removeDocuments({ sqlite, db }, idsToDelete);
     if (released > 0) console.log(`Smart delete: ${released} duplicate mark(s) released (their first copy is gone)`);
   }
 }

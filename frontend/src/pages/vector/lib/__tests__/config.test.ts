@@ -5,12 +5,12 @@ import {
 
 const body = {
   source: 'file',
-  engine: 'proxy',
+  engine: 'lancedb',
   enabled: true,
   resolution: { engine: 'sqlite-vec', source: 'first-run-default' },
   config: {
     collections: {
-      turbo: { collection: 'oracle_turbo', model: 'bge-m3', provider: 'ollama', adapter: 'proxy', service: 'turbovec', endpoint: 'http://127.0.0.1:8082' },
+      turbo: { collection: 'oracle_turbo', model: 'bge-m3', provider: 'ollama', adapter: 'lancedb' },
       nomic: { collection: 'oracle_knowledge', model: 'nomic-embed-text', provider: 'ollama', adapter: 'nope', enabled: false, primary: true },
     },
   },
@@ -19,11 +19,9 @@ const body = {
 };
 
 describe('vector config parser', () => {
-  test('preserves service registry endpoint metadata for proxy adapters', () => {
+  test('rows carry the count and enabled flag', () => {
     const rows = toRows(parseVectorConfig(body));
-    expect(rows.find((r) => r.key === 'turbo')).toMatchObject({
-      adapter: 'proxy', service: 'turbovec', endpoint: 'http://127.0.0.1:8082', count: 12, enabled: true,
-    });
+    expect(rows.find((r) => r.key === 'turbo')).toMatchObject({ adapter: 'lancedb', count: 12, enabled: true });
   });
 
   test('unknown adapters fall back to sqlite-vec; enabled/primary flags survive', () => {
@@ -42,7 +40,7 @@ describe('vector config parser', () => {
   test('health stats, adapter status, current adapter', () => {
     const rows = toRows(parseVectorConfig(body));
     expect(healthStats(rows).summary).toBe('1/1 enabled connections healthy · 0 down · 1 disabled');
-    expect(adapterStatus(rows)).toBe('2 collections · proxy 1 · sqlite-vec 1 · 1/2 healthy');
+    expect(adapterStatus(rows)).toBe('2 collections · lancedb 1 · sqlite-vec 1 · 1/2 healthy');
     expect(currentAdapter(rows)).toBe('mixed');
   });
 

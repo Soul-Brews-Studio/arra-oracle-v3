@@ -11,8 +11,6 @@ export const updateSchema = t.Object({
   adapter: t.Optional(adapterSchema),
   model: t.Optional(t.String()),
   provider: t.Optional(t.String()),
-  service: t.Optional(t.String()),
-  endpoint: t.Optional(t.String()),
   enabled: t.Optional(t.Boolean()),
   primary: t.Optional(t.Boolean()),
   embedder: t.Optional(t.Any()),
@@ -27,8 +25,6 @@ export const createSchema = t.Object({
   adapter: t.Optional(adapterSchema),
   model: t.String({ minLength: 1 }),
   provider: t.Optional(t.String()),
-  service: t.Optional(t.String()),
-  endpoint: t.Optional(t.String()),
   enabled: t.Optional(t.Boolean()),
   primary: t.Optional(t.Boolean()),
   embedder: t.Optional(t.Any()),
@@ -36,7 +32,7 @@ export const createSchema = t.Object({
 
 export const configPatchKeys = new Set([
   'version', 'host', 'port', 'collections', 'dataPath', 'engine',
-  'embedder', 'embeddingEndpoint', 'enabled', 'fanout', 'storage', 'proxy', 'vectorProxyUrl',
+  'embedder', 'embeddingEndpoint', 'enabled', 'fanout', 'storage',
 ]);
 
 export const configPatchSchema = t.Object({
@@ -51,8 +47,6 @@ export const configPatchSchema = t.Object({
   enabled: t.Optional(t.Boolean()),
   fanout: t.Optional(t.Any()),
   storage: t.Optional(t.Record(t.String(), t.Unknown())),
-  proxy: t.Optional(t.Array(t.Unknown())),
-  vectorProxyUrl: t.Optional(t.String()),
 }, { additionalProperties: true });
 
 export async function readCollectionHealth(config: VectorServerConfig) {

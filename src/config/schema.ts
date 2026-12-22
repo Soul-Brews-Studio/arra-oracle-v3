@@ -10,11 +10,6 @@ export const KNOWN_ENV_KEYS = [
   'PORT',
   'DATABASE_URL',
   'VECTOR_URL',
-  'VECTOR_FALLBACK',
-  'VECTOR_PORT',
-  'VECTOR_DB_URL',
-  'ORACLE_PROXY_VECTOR_URL',
-  'ORACLE_PROXY_VECTOR_TIMEOUT_MS',
   'ORACLE_MEMORY_FANOUT_CONFIDENCE_WEIGHT',
   'ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT',
   'ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT',
@@ -119,7 +114,6 @@ export const EMBEDDER_VALUES = [
   'ollama-local',
 ] as const;
 
-export const VECTOR_FALLBACK_VALUES = ['fts5', 'cache', 'fail', 'empty', 'error'] as const;
 export const ARRA_ENV_VALUES = ['development', 'staging', 'production'] as const;
 
 export const BOOLEAN_ENV_KEYS = [
@@ -137,9 +131,7 @@ export const BOOLEAN_ENV_KEYS = [
 export const INTEGER_ENV_KEYS = [
   'PORT',
   'ORACLE_PORT',
-  'VECTOR_PORT',
   'ORACLE_VECTOR_HEALTH_TIMEOUT',
-  'ORACLE_PROXY_VECTOR_TIMEOUT_MS',
   'ORACLE_EMBEDDER_TIMEOUT_MS',
   'ORACLE_EMBEDDING_DIMENSIONS',
   'ORACLE_CHROMA_TIMEOUT',
@@ -154,14 +146,11 @@ export const INTEGER_ENV_KEYS = [
   'ARRA_HUGINN_SWEEP_MAX_FILES',
 ] as const;
 
-export const PORT_ENV_KEYS = ['PORT', 'ORACLE_PORT', 'VECTOR_PORT', 'ARRA_PLUGIN_PORT'] as const;
+export const PORT_ENV_KEYS = ['PORT', 'ORACLE_PORT', 'ARRA_PLUGIN_PORT'] as const;
 
 export const URL_ENV_KEYS = [
-  'VECTOR_URL',
-  'VECTOR_DB_URL',
   'ORACLE_EMBEDDER_URL',
   'ORACLE_REMOTE_EMBEDDING_URL',
-  'ORACLE_PROXY_VECTOR_URL',
   'OLLAMA_BASE_URL',
   'QDRANT_URL',
   'ORACLE_RERANKER_URL',
@@ -177,6 +166,5 @@ export const OPTIONAL_DEFAULTS = [
   { label: 'ORACLE_PORT/PORT', keys: ['ORACLE_PORT', 'PORT'], fallback: '47778' },
   { label: 'ORACLE_DATA_DIR', keys: ['ORACLE_DATA_DIR'], fallback: `~/${ORACLE_DATA_DIR_NAME}` },
   { label: 'ORACLE_DB_PATH/DATABASE_URL', keys: ['ORACLE_DB_PATH', 'DATABASE_URL'], fallback: '<data-dir>/oracle.db' },
-  { label: 'VECTOR_URL', keys: ['VECTOR_URL'], fallback: 'local vector adapter' },
   { label: 'ORACLE_EMBEDDER/EMBEDDER_TYPE', keys: ['ORACLE_EMBEDDER', 'EMBEDDER_TYPE'], fallback: 'auto-detect ollama; explicit none disables' },
 ] as const;

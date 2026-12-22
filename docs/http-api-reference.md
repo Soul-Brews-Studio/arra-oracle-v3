@@ -70,7 +70,6 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| ALL | Manifest vector proxy paths | Sidecar path/body/headers. | Proxied vector sidecar response. |
 | GET | `/api/vector/search` | `q, limit?, offset?, type?, project?, cwd?, model?` | Vector search results. |
 | GET | `/api/vector/fanout` | `q, fanout?, limit?, type?, cache?` | Merged multi-backend results/errors. |
 | GET | `/api/vector/fanout/cache` | None. | Query cache stats. |
@@ -95,15 +94,10 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | POST | `/api/vector/config/:collection/primary` | `collection` path. | Primary selection. |
 | GET | `/api/vector/providers` | None. | Detected embedding providers. |
 | POST | `/api/vector/providers/test` | `{ provider, model?, text? }` | Probe vector dimensions/status. |
-| GET | `/api/vector/cost-estimate` | `docs?, tokensPerDoc?, provider?, model?, collection?` | Token/cost estimate + recommendation. |
-| GET | `/api/vector/services` | None. | Registered proxy/vector services + health. |
-| POST | `/api/vector/services/register` | `{ name, type, endpoint, ... }` | Service registration. |
-| POST | `/api/vector/services/:name/test` | `name` path. | Service health probe. |
-| DELETE | `/api/vector/services/:name` | `name` path. | Service removal. |
 | GET | `/api/vector/index/models` | None. | Available vector models/counts. |
 | GET | `/api/vector/models` | None. | Model registry alias. |
 | POST | `/api/vector/index/start` | `{ model?, batchSize? }` | `{ jobId, status, model, batchSize }` |
-| GET | `/api/vector/index/status` | None. | Current index job status. An admin sees the whole job; a space sees the state and counts of its own job only (else an idle job). The vector sidecar's own copy of this route answers with the whole job; the main server makes the per-space view. |
+| GET | `/api/vector/index/status` | None. | Current index job status. An admin sees the whole job; a space sees the state and counts of its own job only (else an idle job). |
 | GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. |
 | GET | `/api/indexer/config` | None. | Indexer config/status. |
 | POST | `/api/indexer/scan` | Scan request body. | Scan result/jobs. |

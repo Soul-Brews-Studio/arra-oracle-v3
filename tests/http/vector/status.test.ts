@@ -4,24 +4,6 @@ import { API_VERSION_HEADER, createApiVersionedFetch } from '@/middleware/api-ve
 import { vectorHealthRoutes } from './_clusters.ts';
 import { vectorModelRoutes } from './_clusters.ts';
 import type { EmbeddingModelConfig } from '@/vector/factory.ts';
-import type { HealthStatus, RegisteredVectorService, VectorServiceRegistryClient } from '@/vector/service-registry.ts';
-
-const services: RegisteredVectorService[] = [
-  { name: 'lancedb', type: 'builtin' },
-  { name: 'turbovec', type: 'proxy', endpoint: 'http://127.0.0.1:8082' },
-];
-
-const serviceHealth = new Map<string, HealthStatus>([
-  ['lancedb', { status: 'up', checkedAt: '2026-06-16T00:00:00.000Z' }],
-  ['turbovec', { status: 'down', checkedAt: '2026-06-16T00:00:00.000Z', error: 'connection refused' }],
-]);
-
-const registry: VectorServiceRegistryClient = {
-  register: async (service) => service,
-  discover: async () => services,
-  unregister: async () => false,
-  healthCheck: async () => serviceHealth,
-};
 
 const models = {
   'bge-m3': { collection: 'oracle_bge', model: 'bge-m3', adapter: 'lancedb' },
@@ -31,12 +13,10 @@ const models = {
 function createFetch() {
   const app = new Elysia()
     .use(vectorHealthRoutes({
-      proxy: null,
       detectProviders: async () => ({ providers: [
         { type: 'ollama', available: true },
         { type: 'remote', available: false, detail: 'missing ORACLE_EMBEDDER_URL' },
       ] }),
-      serviceRegistry: registry,
       embedders: () => [],
       vectorHealth: async () => ({
         status: 'ok',
@@ -83,10 +63,6 @@ test('GET /api/v1/vector/status and /api/v1/vector/models return vector status s
       { type: 'remote', available: false, status: 'red', detail: 'missing ORACLE_EMBEDDER_URL' },
     ],
     freshness: { status: 'stale', totalIndexed: 15, sourceDocs: 20, docsPending: 8 },
-    services: [
-      { name: 'lancedb', status: 'green', available: true },
-      { name: 'turbovec', status: 'red', available: false, health: { error: 'connection refused' } },
-    ],
     storage: [
       { adapter: 'lancedb', status: 'green', healthy: 1, total: 1 },
       { adapter: 'qdrant', status: 'green', healthy: 1, total: 1 },
