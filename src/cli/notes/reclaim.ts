@@ -2,6 +2,7 @@
  * `notes reclaim` (#3456): give the space of deleted rows back to the disk with VACUUM. Until then the deleted text is still in
  * the file's free pages. VACUUM writes the database twice and holds it for the whole run, so the server must be stopped; the
  * change of journal mode below fails while any other process has the database open, which is how that is checked.
+ * A full-text index only marks the words of a deleted row; 'optimize' merges it so they really go, and VACUUM then drops the pages.
  */
 import type { Database } from 'bun:sqlite';
 import fs from 'node:fs';
@@ -36,6 +37,9 @@ export function diskHasRoom({ sqlite, dbPath, log, free = freeOn, tmp = process.
   }).every(Boolean);
 }
 
+const fullTextTables = (sqlite: Database) =>
+  (sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'create virtual table%using%fts5%' ORDER BY name").all() as Array<{ name: string }>).map((row) => `"${row.name.replaceAll('"', '""')}"`);
+
 /** 'done', or why not. */
 export function vacuum(sqlite: Database): string {
   sqlite.run('PRAGMA busy_timeout = 0');
@@ -44,6 +48,9 @@ export function vacuum(sqlite: Database): string {
     if (String(pragma(sqlite, 'journal_mode = DELETE')) !== 'delete') throw new Error('still open elsewhere');
     sqlite.run('BEGIN EXCLUSIVE'); sqlite.run('COMMIT');
   } catch { return 'refused: another process has the database open. Stop the server first.'; }
-  try { sqlite.run('VACUUM'); } finally { sqlite.query(`PRAGMA journal_mode = ${before === 'wal' ? 'WAL' : 'DELETE'}`).get(); }
+  try {
+    for (const table of fullTextTables(sqlite)) sqlite.run(`INSERT INTO ${table}(${table}) VALUES('optimize')`);
+    sqlite.run('VACUUM');
+  } finally { sqlite.query(`PRAGMA journal_mode = ${before === 'wal' ? 'WAL' : 'DELETE'}`).get(); }
   return pragma(sqlite, 'quick_check') === 'ok' ? 'done' : 'failed: quick_check';
 }

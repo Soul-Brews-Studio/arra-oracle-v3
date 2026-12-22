@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { DUP_REASON } from '@/indexer/duplicate-marks.ts';
-import { NOTE_TABLES, removeDocuments, takeFromPointerRows, type PointerRow } from '@/indexer/remove-documents.ts';
+import { hasTable, NOTE_TABLES, removeDocuments, takeFromPointerRows, type PointerRow } from '@/indexer/remove-documents.ts';
 import { pointerPages } from './counts.ts';
 import { shortPause, type BatchOptions } from './clean.ts';
 
@@ -34,29 +34,38 @@ export function successorsLost(sqlite: Database, ids: string[]): { copies: numbe
   return { copies: row.copies, replaced: row.n - row.copies };
 }
 
-/** True when only tables removeDocuments clears itself point at a note, so nothing is left to ON DELETE CASCADE. */
-function clearsEveryLink(sqlite: Database): boolean {
+/**
+ * True when only tables removeDocuments clears itself point at a note, so nothing is left to ON DELETE CASCADE.
+ * TIMELINE
+ */
+export function clearsEveryLink(sqlite: Database): boolean {
   const known = new Set(NOTE_TABLES.map(([table]) => table));
   const tables = sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>;
   return tables.every(({ name }) => known.has(name)
     || !(sqlite.query('SELECT "table" AS t FROM pragma_foreign_key_list(?)').all(name) as Array<{ t: string }>).some((link) => link.t === 'oracle_documents'));
 }
 
-export async function removeNotes(sqlite: Database, ids: string[], { batch = 500, pause = shortPause }: BatchOptions = {}): Promise<void> {
-  // With foreign_keys on, SQLite scans the link table once per deleted note; removeDocuments does not need it.
+/** Notes of exactly this space, asked again inside each batch: one that moved to another space meanwhile is left alone. */
+export async function removeNotes(sqlite: Database, space: string, ids: string[], { batch = 500, pause = shortPause }: BatchOptions = {}): Promise<void> {
   sqlite.run(`PRAGMA foreign_keys = ${clearsEveryLink(sqlite) ? 'OFF' : 'ON'}`);
   const db = drizzle(sqlite, { schema });
   // More than one batch: empty the pointer lists first, in short steps. Otherwise every batch would rewrite the same long lists.
-  if (ids.length > batch) {
+  if (ids.length > batch && hasTable(sqlite, 'oracle_pointer_index')) {
     const gone = new Set(ids);
-    const again = sqlite.query('SELECT id, doc_ids FROM oracle_pointer_index WHERE id IN (SELECT value FROM json_each(?))');
+    // Read again under the write lock: a server may have added a note to one of these lists since.
+    const again = sqlite.query('SELECT id, doc_ids FROM oracle_pointer_index WHERE tenant_id = ? AND id IN (SELECT value FROM json_each(?))');
     for (const page of pointerPages(sqlite)) {
-      sqlite.transaction(() => takeFromPointerRows(sqlite, again.all(JSON.stringify(page.map((row) => row.id))) as PointerRow[], gone)).immediate();
+      if (!page.some((row) => row.tenant_id === space)) continue;
+      sqlite.transaction(() => takeFromPointerRows(sqlite, again.all(space, JSON.stringify(page.map((row) => row.id))) as PointerRow[], gone)).immediate();
       await pause();
     }
   }
+  const still = sqlite.query('SELECT id FROM oracle_documents WHERE tenant_id = ? AND id IN (SELECT value FROM json_each(?))');
   for (let i = 0; i < ids.length; i += batch) {
-    removeDocuments({ sqlite, db }, ids.slice(i, i + batch));
+    sqlite.transaction(() => {
+      const mine = (still.all(space, JSON.stringify(ids.slice(i, i + batch))) as Array<{ id: string }>).map((row) => row.id);
+      removeDocuments({ sqlite, db }, mine);
+    }).immediate();
     await pause();
   }
 }

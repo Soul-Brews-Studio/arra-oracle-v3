@@ -1,5 +1,6 @@
 // #3456: `notes empty-space` takes every note of the named space, and nothing of another space.
 import { expect, test } from 'bun:test';
+import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { learned, notes, pointer, previews, seedMany, seedNote, tablesHolding, world } from './_kit.ts';
@@ -52,4 +53,20 @@ test('the dry run tells how many notes still have their file, or that it cannot'
   fs.writeFileSync(path.join(vault, 'ψ/memory/learnings/kept.md'), 'made up');
   w.use((s) => s.query('UPDATE indexing_status SET repo_root = ? WHERE id = 1').run(vault));
   expect((await w.run('empty-space', '--space', 'default')).out).toContain('at least 1 of 2 note(s) still have their file');
+});
+
+test('a note the server writes there during the run stays, is counted, and the exit code is 1', async () => {
+  const w = world((s) => seedMany(s, 'b', 1500, 'blue'));
+  const server = new Database(w.dbPath);
+  server.run('PRAGMA busy_timeout = 5000');
+  w.takeBackup();
+  const run = w.run('empty-space', '--space', 'blue', '--confirm', 'blue', '--apply', '--backup', w.backup);
+  while (w.audit().length === 0) await Bun.sleep(1); // the "started" line: the first batch is next
+  server.run("INSERT INTO oracle_documents (id, tenant_id, type, source_file, concepts, created_at, updated_at, indexed_at) VALUES ('late', 'blue', 'learning', 'late.md', '[]', 1, 1, 1)");
+  const { code, out } = await run;
+  server.close();
+  expect(code).toBe(1);
+  expect(out).toMatch(/oracle_documents \(written during the run\) +space blue +1\n/);
+  expect(w.use(notes)).toEqual(['late']);
+  expect(w.audit().at(-1)).toMatchObject({ event: 'finished', result: 'some rows are left' });
 });

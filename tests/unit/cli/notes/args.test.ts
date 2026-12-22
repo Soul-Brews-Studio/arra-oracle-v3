@@ -8,6 +8,15 @@ test('what is refused', () => {
   for (const args of bad) expect(() => parseNotesArgs(args)).toThrow();
 });
 
+test('an argument it does not know is not repeated: it may be a note id', () => {
+  for (const args of [['clean', 'some-note'], ['strip-snippets', '--some-note'], ['reclaim', 'some-note']]) {
+    let said = '';
+    try { parseNotesArgs(args); } catch (error) { said = (error as Error).message; }
+    expect(said).toContain('usage: notes');
+    expect(said).not.toContain('some-note');
+  }
+});
+
 test('what is read', () => {
   expect(parseNotesArgs(['remove', 'a', '--space', 'blue', 'b', 'a', '--apply', '--backup', 'f', '--confirm', 'blue']))
     .toEqual({ command: 'remove', apply: true, backup: 'f', space: 'blue', confirm: 'blue', ids: ['a', 'b'] });

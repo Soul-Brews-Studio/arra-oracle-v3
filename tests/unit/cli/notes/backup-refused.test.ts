@@ -4,12 +4,12 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { runExport } from '@/cli/commands/data-export.ts';
-import { editManifest, learned, notes, reseal, seedNote, world } from './_kit.ts';
+import { editManifest, learned, notes, rawDelete, reseal, seedNote, world } from './_kit.ts';
 
 const setup = () => { const w = world((s) => { seedNote(s, 'a'); seedNote(s, 'b'); learned(s, 'a'); }); w.takeBackup(); return w; };
 type World = ReturnType<typeof setup>;
-const copyOf = (w: World) => path.join(w.backup, 'oracle.db');
-const editBackup = (w: World, sql: string) => { const db = new Database(copyOf(w)); db.run('PRAGMA foreign_keys = OFF'); db.run(sql); db.close(true); reseal(w.backup); };
+const copyOf = (w: { backup: string }) => path.join(w.backup, 'oracle.db');
+const editBackup = (w: { backup: string }, sql: string) => { const db = new Database(copyOf(w)); db.run('PRAGMA foreign_keys = OFF'); db.run(sql); db.close(true); reseal(w.backup); };
 
 /** Overwrites the page of a table the other checks never open, so only quick_check can notice. */
 function spoilPage(w: World): void {
@@ -36,6 +36,11 @@ const CASES: Array<[string, (w: World) => string | void, string]> = [
   ['a database the manifest does not describe', (w) => fs.appendFileSync(copyOf(w), 'x'), 'not the one its manifest describes'],
   ['not a database', (w) => { fs.writeFileSync(copyOf(w), 'just some words, long enough to be read as a header'.repeat(100)); reseal(w.backup); }, 'cannot be read'],
   ['damaged in a table nothing here reads', spoilPage, 'damaged (quick_check failed)'],
+  ['an edited note', (w) => { w.use((s) => { s.run("UPDATE oracle_documents SET updated_at = 2 WHERE id = 'b'"); }); }, 'a note was changed since the backup'],
+  ['notes without their full text', (w) => editBackup(w, 'DELETE FROM oracle_fts'), 'its text is not in it'],
+  ['another original text', (w) => editBackup(w, "UPDATE oracle_document_content SET content = 'short' WHERE id = 'b'"), 'its text is not in it'],
+  ['another learn_log', (w) => editBackup(w, "UPDATE learn_log SET pattern_preview = 'other' WHERE document_id = 'a'"), 'the same learn_log rows'],
+  ['a -wal file beside it', (w) => fs.writeFileSync(`${copyOf(w)}-wal`, 'later'), 'not the one its manifest describes'],
   ['a note short', (w) => editBackup(w, "DELETE FROM oracle_documents WHERE id = 'b'"), 'same number of notes per space'],
   ['same count, another note', (w) => editBackup(w, "UPDATE oracle_documents SET id = 'other' WHERE id = 'a'"), 'does not hold everything'],
 ];
@@ -72,4 +77,31 @@ test('the export itself, or the database file in it, is taken; a data dir reache
   fs.rmSync(w.backup, { recursive: true });
   runExport({ outDir: w.backup, from: link });
   expect((await w.run('remove', '--space', 'default', 'b', '--apply', '--confirm', 'default', '--backup', w.backup)).code).toBe(0);
+});
+
+test('strip-snippets and clean: a backup whose logs hold something else is refused; rows the server logged since are not in the way', async () => {
+  const w = world((s) => {
+    seedNote(s, 'a'); seedNote(s, 'gone'); learned(s, 'gone'); rawDelete(s, 'gone');
+    s.run("INSERT INTO search_log (query, created_at, results) VALUES ('q', 1, '[{\"id\":\"a\",\"snippet\":\"some words\"}]')");
+  });
+  for (const [command, sql, table] of [['strip-snippets', "UPDATE search_log SET results = '[{\"id\":\"a\",\"snippet\":\"x\"}]'", 'search_log'], ['clean', "UPDATE learn_log SET pattern_preview = 'x'", 'learn_log']] as const) {
+    w.takeBackup();
+    editBackup(w, sql);
+    expect((await w.run(command, '--apply', '--backup', w.backup)).err).toContain(`the same ${table} rows`);
+    w.takeBackup();
+    w.use((s) => { s.run("INSERT INTO search_log (query, created_at, results) VALUES ('later', 2, '[{\"id\":\"a\"}]')"); });
+    expect((await w.run(command, '--apply', '--backup', w.backup)).code).toBe(0);
+  }
+});
+
+test('an export taken while the newest edit is only in the -wal file holds that edit', async () => {
+  const w = setup();
+  const server = new Database(w.dbPath);
+  server.run('PRAGMA wal_autocheckpoint = 0');
+  server.run("UPDATE oracle_documents SET updated_at = 99 WHERE id = 'b'");
+  expect(fs.statSync(`${w.dbPath}-wal`).size).toBeGreaterThan(0);
+  expect((await w.apply('remove', '--space', 'default', 'a')).code).toBe(0);
+  const copy = new Database(copyOf(w), { readonly: true });
+  expect(copy.query("SELECT updated_at FROM oracle_documents WHERE id = 'b'").values()).toEqual([[99]]);
+  copy.close(); server.close();
 });

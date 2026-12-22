@@ -20,7 +20,7 @@ function untouchedCopy(dbPath: string): string {
   return dir;
 }
 const cli = (dir: string) => {
-  const ran = Bun.spawnSync([process.execPath, 'src/cli/index.ts', 'notes', 'reclaim', '--apply', '--data-dir', dir], { cwd: path.resolve(import.meta.dir, '../../../..'), env: { ...process.env, HOME: dir } });
+  const ran = Bun.spawnSync([process.execPath, 'src/cli/index.ts', 'notes', 'reclaim', '--apply', '--data-dir', dir], { cwd: path.resolve(import.meta.dir, '../../../..'), env: { ...process.env, HOME: dir, ORACLE_DATA_DIR: undefined, ORACLE_DB_PATH: undefined } });
   const audit = fs.readFileSync(path.join(dir, 'arra-exports/notes-audit.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { event: string; result?: string });
   return { code: ran.exitCode, out: ran.stdout.toString(), last: audit.at(-1)! };
 };
@@ -50,4 +50,38 @@ test('no room when the disk has less than the two copies need', () => {
   const room = (free: number) => diskHasRoom({ sqlite, dbPath: w.dbPath, log: () => {}, free: () => free, tmp: w.root });
   expect([room(1000), room(size * 1.5), room(size * 3)]).toEqual([false, false, true]);
   sqlite.close();
+});
+
+test('the words of a removed note are nowhere in the file after remove and reclaim, in any full-text table', async () => {
+  const w = world((s) => {
+    for (let i = 0; i < 40; i++) seedNote(s, `n${i}`);
+    s.run("CREATE VIRTUAL TABLE plugin_words USING fts5(body)");
+    s.run("INSERT INTO plugin_words (body) VALUES ('zanzibarquux stays'), ('quuxofplugin goes')");
+    seedNote(s, 'x');
+    s.run("UPDATE oracle_fts SET content = 'a blorptangle in the harbour' WHERE id = 'x'");
+  });
+  expect((await w.apply('remove', '--space', 'default', 'x')).code).toBe(0);
+  w.use((s) => s.run("DELETE FROM plugin_words WHERE body LIKE 'quux%'"));
+  const dir = untouchedCopy(w.dbPath);
+  const words = () => { const raw = fs.readdirSync(dir).filter((name) => name.startsWith('oracle.db')).map((name) => fs.readFileSync(path.join(dir, name), 'latin1')).join(''); return ['blorptangle', 'quuxofplugin', 'zanzibarquux'].map((word) => raw.includes(word)); };
+  expect(words()).toEqual([true, true, true]);
+  expect(cli(dir).code).toBe(0);
+  expect(words()).toEqual([false, false, true]);
+});
+
+test('refused while another process reads a database that is not in WAL mode', () => {
+  const dir = untouchedCopy(roomy().dbPath), file = path.join(dir, 'oracle.db');
+  const setup = new Database(file);
+  setup.query('PRAGMA journal_mode = DELETE').get();
+  setup.close(true);
+  const reader = new Database(file);
+  reader.run('BEGIN'); reader.query('SELECT COUNT(*) FROM oracle_documents').get();
+  expect(cli(dir).last.result).toContain('refused: another process');
+  reader.run('COMMIT'); reader.close();
+});
+
+test('with --data-dir the default data dir is not created', () => {
+  const dir = untouchedCopy(roomy().dbPath);
+  expect(cli(dir).code).toBe(0); // HOME is this directory
+  expect(fs.readdirSync(dir).filter((name) => name.startsWith('.arra'))).toEqual([]);
 });

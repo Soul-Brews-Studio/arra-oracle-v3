@@ -6,6 +6,7 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { hasTable } from '@/indexer/remove-documents.ts';
 import { openDryRunDb } from '../commands/vectors-dry-run.ts';
 import { MANIFEST_FORMAT, readManifest, sha256File, type Manifest } from '../data/manifest.ts';
 
@@ -19,14 +20,33 @@ export interface BackupCheck {
   live: Database;
   /** Counts what the command is about to delete or change. The backup must hold at least as much as the live database. */
   holds(sqlite: Database): number;
+  /** A log column the command clears: every row the backup knows must be the same in the live log. */
+  log?: { table: 'learn_log' | 'search_log'; column: string };
   now?: number;
 }
 
 const notesPerSpace = (sqlite: Database) =>
   JSON.stringify(sqlite.query('SELECT tenant_id AS space, COUNT(*) AS n FROM oracle_documents GROUP BY tenant_id ORDER BY tenant_id').all());
 
+// Sums as text: they pass the largest whole number JavaScript can hold.
+const row = (sqlite: Database, table: string, sums: string, where = '') => (hasTable(sqlite, table) ? sqlite.query(`SELECT COUNT(*) AS n, ${sums} FROM ${table}${where}`).values() : null);
+/** The same notes with the same text: when each space's notes were last changed, and how much text there is. */
+const textOf = (sqlite: Database) => JSON.stringify([
+  sqlite.query('SELECT tenant_id, CAST(SUM(updated_at) AS TEXT) FROM oracle_documents GROUP BY tenant_id ORDER BY tenant_id').values(),
+  row(sqlite, 'oracle_fts_content', "CAST(SUM(LENGTH(c1)) AS TEXT), CAST(SUM(LENGTH(c2)) AS TEXT)"),
+  row(sqlite, 'oracle_document_content', 'CAST(SUM(LENGTH(content)) AS TEXT)'),
+]);
+/** A running server adds log rows all the time, so the live log is compared up to the backup's last row. */
+function sameLog(live: Database, copy: Database, { table, column }: NonNullable<BackupCheck['log']>): boolean {
+  if (!hasTable(live, table)) return true;
+  if (!hasTable(copy, table)) return false;
+  const { last } = copy.query(`SELECT COALESCE(MAX(id), 0) AS last FROM ${table}`).get() as { last: number };
+  const upTo = (sqlite: Database) => JSON.stringify(row(sqlite, table, `COUNT(${column}), CAST(SUM(LENGTH(${column})) AS TEXT)`, ` WHERE id <= ${last}`));
+  return upTo(live) === upTo(copy);
+}
+
 /** Null when the backup is good, else why it is refused. No path in the message but the one the person typed. */
-export function refuseBackup({ backup, dbPath, live, holds, now = Date.now() }: BackupCheck): string | null {
+export function refuseBackup({ backup, dbPath, live, holds, log, now = Date.now() }: BackupCheck): string | null {
   if (!fs.existsSync(backup)) return `backup not found: ${backup}`;
   const name = path.basename(dbPath);
   const dir = fs.statSync(backup).isDirectory() ? backup : path.basename(backup) === name ? path.dirname(backup) : null;
@@ -40,21 +60,23 @@ export function refuseBackup({ backup, dbPath, live, holds, now = Date.now() }: 
   if ((manifest.sourceReal ?? manifest.source) !== fs.realpathSync(path.dirname(path.resolve(dbPath)))) return `the backup was made from another data dir. ${HOW}`;
   const age = now - Date.parse(manifest.createdAt);
   if (!(age <= MAX_AGE_MS && age >= -CLOCK_SLACK_MS)) return `the backup is more than 24 hours old, or its date cannot be read. ${HOW}`;
-  if (manifest.files.find((entry) => entry.path === name && entry.kind === 'db')?.sha256 !== sha256File(file)) return `the database in the backup is not the one its manifest describes. ${HOW}`;
+  // An export has no -wal file. One beside it was made later, and SQLite would read it as part of the backup.
+  const wal = fs.existsSync(`${file}-wal`) && fs.statSync(`${file}-wal`).size > 0;
+  if (wal || manifest.files.find((entry) => entry.path === name && entry.kind === 'db')?.sha256 !== sha256File(file)) return `the database in the backup is not the one its manifest describes. ${HOW}`;
 
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-notes-backup-'));
   let sqlite: Database | null = null;
   try {
-    sqlite = openDryRunDb(file, scratch, Database);
+    sqlite = openDryRunDb(file, os.tmpdir(), Database); // with no -wal file it is opened in place: no copy is made
     const sound = Object.values(sqlite.query('PRAGMA quick_check').get() as Record<string, unknown>)[0];
     if (sound !== 'ok') return 'the backup is damaged (quick_check failed)';
     if (notesPerSpace(sqlite) !== notesPerSpace(live)) return 'the backup does not hold the same number of notes per space as the database: take a new one';
+    if (textOf(sqlite) !== textOf(live)) return 'a note was changed since the backup, or its text is not in it: take a new one';
+    if (log && !sameLog(live, sqlite, log)) return `the backup does not hold the same ${log.table} rows: take a new one`;
     if (holds(sqlite) < holds(live)) return 'the backup does not hold everything this command would remove: take a new one';
     return null;
   } catch {
     return 'the backup cannot be read as this database';
   } finally {
     sqlite?.close();
-    fs.rmSync(scratch, { recursive: true, force: true });
   }
 }

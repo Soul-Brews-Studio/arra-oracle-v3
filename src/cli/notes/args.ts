@@ -35,7 +35,7 @@ export function parseNotesArgs(args: string[]): NotesArgs {
     else if (arg === '--confirm' && (command === 'empty-space' || command === 'remove')) out.confirm = value();
     else if (arg === '--ids-file' && command === 'remove') idsFile = value();
     else if (command === 'remove' && !arg.startsWith('--')) out.ids.push(arg);
-    else throw new Error(`unknown argument for ${command}: ${arg}\n${USAGE}`);
+    else throw new Error(`${command} was given an argument it does not know\n${USAGE}`); // not repeated: it may be a note id
   }
   if ((command === 'empty-space' || command === 'remove') && !out.space) throw new Error(`${command} needs --space <id>\n${USAGE}`);
   if (idsFile) out.ids.push(...fs.readFileSync(idsFile, 'utf8').split(/\r?\n/).map((line) => line.trim()).filter(Boolean));

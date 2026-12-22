@@ -1,14 +1,5 @@
 #!/usr/bin/env bun
-
-import { exportCommand } from './commands/export.ts';
-import { serveCommand } from './commands/serve.ts';
-import { canvasPluginsCommand } from './commands/canvas-plugins.ts';
-import { canvasServeCommand } from './commands/canvas-serve.ts';
-import { vectorConfigCommand } from './commands/vector-config.ts';
-import { mineCommand } from './mine.ts';
-import { dataCommand } from './commands/data.ts';
-import { vectorsCommand } from './commands/vectors.ts';
-import { notesCommand } from './commands/notes.ts';
+// Only the command that runs is loaded: loading the config creates the default data dir, which `notes --data-dir` must not do.
 
 function printUsage(): void {
   console.error('usage: bun run src/cli/index.ts <export|data|vectors|notes|serve|canvas-plugins|canvas-serve|vector-config|mine> ...');
@@ -32,15 +23,15 @@ async function main() {
     process.exit(1);
   }
 
-  if (args[0] === 'serve') process.exit(await serveCommand(args));
-  if (args[0] === 'canvas-plugins') process.exit(await canvasPluginsCommand(args));
-  if (args[0] === 'canvas-serve') process.exit(await canvasServeCommand(args));
-  if (args[0] === 'export') process.exit(await exportCommand(args));
-  if (args[0] === 'vector-config') process.exit(await vectorConfigCommand(args));
-  if (args[0] === 'data') process.exit(await dataCommand(args.slice(1)));
-  if (args[0] === 'vectors') process.exit(await vectorsCommand(args.slice(1)));
-  if (args[0] === 'notes') process.exit(await notesCommand(args.slice(1)));
-  if (args[0] === 'mine') process.exit(await mineCommand(args.slice(1)));
+  if (args[0] === 'serve') process.exit(await (await import('./commands/serve.ts')).serveCommand(args));
+  if (args[0] === 'canvas-plugins') process.exit(await (await import('./commands/canvas-plugins.ts')).canvasPluginsCommand(args));
+  if (args[0] === 'canvas-serve') process.exit(await (await import('./commands/canvas-serve.ts')).canvasServeCommand(args));
+  if (args[0] === 'export') process.exit(await (await import('./commands/export.ts')).exportCommand(args));
+  if (args[0] === 'vector-config') process.exit(await (await import('./commands/vector-config.ts')).vectorConfigCommand(args));
+  if (args[0] === 'data') process.exit(await (await import('./commands/data.ts')).dataCommand(args.slice(1)));
+  if (args[0] === 'vectors') process.exit(await (await import('./commands/vectors.ts')).vectorsCommand(args.slice(1)));
+  if (args[0] === 'notes') process.exit(await (await import('./commands/notes.ts')).notesCommand(args.slice(1)));
+  if (args[0] === 'mine') process.exit(await (await import('./mine.ts')).mineCommand(args.slice(1)));
 
   console.error(`unknown command: ${args[0]}`);
   printUsage();
