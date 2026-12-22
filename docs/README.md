@@ -73,7 +73,6 @@ is linked here; keep new docs in the right section when adding files.
 | [MIDDLEWARE.md](./MIDDLEWARE.md) | HTTP middleware order and request lifecycle. |
 | [DB-MIGRATIONS.md](./DB-MIGRATIONS.md) | Drizzle migration workflow. |
 | [CLOUD-VECTOR-PROXY.md](./CLOUD-VECTOR-PROXY.md) | Cloud vector proxy runbook. |
-| [cloudflare-vector-backend.md](./cloudflare-vector-backend.md) | Cloudflare vector backend configuration and tradeoffs. |
 | [vector-runtime.md](./vector-runtime.md) | Vector runtime mode reference. |
 | [openapi.json](./openapi.json) | Machine-readable OpenAPI export. |
 

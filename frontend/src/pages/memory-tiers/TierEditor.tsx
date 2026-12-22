@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { announceTiersChanged, tiersClient, type Tier, type TierCounts, type TiersClient, type TiersPayload } from '../../api/tiers';
-import { applyDraft, dropRow, needsResort, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
+import { applyDraft, badTool, dropRow, needsResort, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
 import { LockedRows } from './LockedRows';
 import { ResortBar } from './ResortBar';
 import { TierDrawer } from './TierDrawer';
@@ -62,6 +62,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
       announceTiersChanged();
       return true;
     } catch (cause) {
+      if (saved) adopt(saved); // a refused switch or reorder goes back to what the server has
       setError(messageOf(cause));
       return false;
     } finally { setBusy(false); }
@@ -74,8 +75,9 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
     if (!draft) return null;
     const others = rows.filter((row) => row.id !== draft.row.id);
     const found = problemOf([...others, draft.row], locked);
-    return found && found.id === draft.row.id ? found.why : null;
-  }, [draft, rows, locked]);
+    if (found && found.id === draft.row.id) return found.why;
+    return badTool(draft.row.tier.tool, saved?.tiers.find((tier) => tier.key === draft.row.tier.key)?.tool) ? 'tool' : null;
+  }, [draft, rows, locked, saved]);
 
   const editDraft = (patch: Partial<Tier>, label?: string) => setDraft((d) => {
     if (!d) return d;
@@ -100,7 +102,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
 
   const renderRow = (row: Row) => (
     <TierSimpleRow key={row.id} tier={row.tier} count={counts?.counts[row.tier.key]}
-      onEdit={() => { setTried(false); setDraft({ row, isNew: false }); }}
+      onEdit={() => { setTried(false); setError(''); setDraft({ row, isNew: false }); }}
       onEnabled={(on) => reorder(setEnabled(rows, row.id, on))}
       onNudge={(by) => reorder(nudge(rows, row.id, by))}
       drag={{ start: () => setDragging(row.id), over: (event) => { event.preventDefault(); setOver(row.id); }, drop: () => drop(row.id), end: () => { setDragging(null); setOver(null); }, target: over === row.id && dragging !== row.id }} />
@@ -111,7 +113,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
   return (
     <PageShell width="wide">
       <PageHeader title={t('tiers.editor.title')} subtitle={t('tiers.simple.subtitle')}
-        actions={<button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => { setTried(false); setDraft({ row: newRow(rows), isNew: true }); }}>{t('tiers.editor.add')}</button>} />
+        actions={<button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => { setTried(false); setError(''); setDraft({ row: newRow(rows), isNew: true }); }}>{t('tiers.editor.add')}</button>} />
       {resort && <ResortBar client={client} labels={Object.fromEntries([...rows.map((r) => r.tier), ...locked].map((tier) => [tier.key, tier.label]))} onClose={() => setResort(false)} />}
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
       {loading ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
@@ -126,7 +128,7 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
           </label>
         </>
       )}
-      {draft && <TierDrawer tier={draft.row.tier} isNew={draft.isNew} problem={tried ? problem : null} busy={busy} onChange={editDraft} onSave={() => void saveDraft()} onDelete={() => void removeDraft()} onClose={() => setDraft(null)} />}
+      {draft && <TierDrawer tier={draft.row.tier} isNew={draft.isNew} problem={tried ? problem : null} error={error} busy={busy} onChange={editDraft} onSave={() => void saveDraft()} onDelete={() => void removeDraft()} onClose={() => setDraft(null)} />}
     </PageShell>
   );
 }

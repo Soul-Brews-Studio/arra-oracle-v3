@@ -17,13 +17,16 @@ export const takenToolNames = (): Set<string> => new Set([...ALL_TOOL_NAMES, ...
 
 const KEYS = ['verb', 'description', 'said_by'];
 
+/** Controls (tab and newline aside), format and private-use characters, line separators and blank fillers: an agent reads text no person sees. */
+const UNSEEN = /[^\P{Cc}\t\n]|[\p{Cf}\p{Co}\p{Zl}\p{Zp}\u034F\u115F\u1160\u3164\uFFA0\u{E0000}-\u{E0FFF}]/u;
+
 export function toolShapeProblem(tool: unknown): string | null {
   if (!tool || typeof tool !== 'object' || Array.isArray(tool)) return 'tool must be an object {verb, description}';
   const { verb, description, said_by } = tool as Record<string, unknown>;
   const extra = Object.keys(tool).filter((key) => !KEYS.includes(key));
   if (extra.length) return `tool takes ${KEYS.join(', ')} only (got ${extra.join(', ')})`;
   if (typeof verb !== 'string' || !TOOL_VERB.test(verb)) return `tool.verb must match ${TOOL_VERB.source}`;
-  if (typeof description !== 'string' || !description.trim() || description.length > TOOL_DESCRIPTION_MAX || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(description)) {
+  if (typeof description !== 'string' || !description.trim() || description.length > TOOL_DESCRIPTION_MAX || UNSEEN.test(description)) {
     return `tool.description must be plain text of 1-${TOOL_DESCRIPTION_MAX} characters`;
   }
   if (said_by !== undefined && said_by !== 'required' && said_by !== 'optional') return 'tool.said_by must be "required" or "optional"';
@@ -34,8 +37,10 @@ const verbOf = (tier: Tier): unknown => (tier.tool as { verb?: unknown } | undef
 
 const changedTool = (tier: Tier, before: readonly Tier[]): boolean => !!tier.tool && JSON.stringify(tier.tool) !== JSON.stringify(before.find((t) => t.key === tier.key)?.tool);
 
-/** Does the new list add or change a tool that agents would be shown? */
-export const publishesTool = (next: readonly Tier[], before: readonly Tier[]): boolean => next.some((tier) => changedTool(tier, before));
+const switchedOn = (tier: Tier, before: readonly Tier[]): boolean => !!tier.tool && tier.enabled && before.find((t) => t.key === tier.key)?.enabled === false;
+
+/** Does the new list add or change a tool that agents would be shown, or switch on a tier that brings one? */
+export const publishesTool = (next: readonly Tier[], before: readonly Tier[]): boolean => next.some((tier) => changedTool(tier, before) || switchedOn(tier, before));
 
 /** Why the new list may not be saved: judged for each `tool` that differs from the saved one, so an old bad value blocks no other edit. */
 export function toolSetErrors(next: readonly Tier[], before: readonly Tier[], taken: ReadonlySet<string> = takenToolNames()): string[] {

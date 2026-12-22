@@ -12,7 +12,7 @@ export interface UnifiedPluginServer extends UnifiedServerManifest {
   plugin: string;
   dir: string;
   routePrefix: string;
-  /** An embedder or vector-engine plugin (servesVectorSide): no private space reaches its server route. */
+  /** An embedder or vector plugin (servesVectorSide): no private space reaches its server route. */
   vectorSide?: boolean;
 }
 

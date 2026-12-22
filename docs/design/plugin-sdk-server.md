@@ -95,35 +95,8 @@ each have one, and an event emitted in one does not reach the other's listeners.
 
 ## Vector engines
 
-`"vectorEngines": [{ "name": "my-engine", "protocol": "vector-proxy-v1", "endpoint": "http://127.0.0.1:7801" }]` adds an
-engine to a registry in front of the `switch` in `src/vector/factory.ts` (`src/vector/engine-registry.ts`): a name the
-registry knows is built first, the seven built-ins stay in the `switch`. `ORACLE_VECTOR_DB=my-engine` or
-`adapter: "my-engine"` in `vector-server.json` picks it. The engine speaks `vector-proxy-v1`; without an `endpoint`,
-a plugin with a `server` block is the engine (reached through this server's plugin proxy). A plugin cannot register a
-built-in name or one another plugin holds; core can, which is how #3143 moves an adapter out.
-
-One engine serves many collections (#3143, 0.2.3). Every request core sends carries:
-
-- `x-arra-collection: <collection name>` (percent-encoded when it is not ASCII), the collection the request is about;
-- `x-arra-engine-config: {"model":"bge-m3",...}`, ASCII JSON of that collection's settings: `model`, `dataPath`,
-  `pythonVersion`, `qdrantUrl` (user, password and query removed) and `cfAccountId`, only those set. **Never a key or token**
-  (`qdrantApiKey`, `cfApiToken`): they stay in the plugin's own env or `config`, so no request log can leak one.
-
-Moved engines (#3143): `qdrant`, `chroma`, `cloudflare-vectorize` and `turbovec` are no longer built by core; their plugins are
-`arra-vector-qdrant`, `arra-vector-chroma`, `arra-vector-cloudflare` and `arra-vector-turbovec`. A collection that still names one
-with its plugin not installed fails with "moved to plugin X (repo), which is not installed. Install it: ..."
-(`src/vector/engine-moved.ts`). The Qdrant API key and the Cloudflare token reach the plugin's server only from its own env
-(`QDRANT_API_KEY`, `CF_API_TOKEN`) or plugin `config`; the header carries the Qdrant URL and the Cloudflare account id, never a key.
-
-A built-in `proxy` engine sends neither: it is the one-collection protocol as before. A registered engine is guarded like a
-built-in (`guardVectorStore`, `embedder-identity.ts`): a collection written with model A is not queried with model B.
-`proxyEndpoint` of the collection, then (for an engine named `turbovec`) `ORACLE_TURBOVEC_URL` then `TURBOVEC_URL`, then the
-manifest's `endpoint` or the plugin server, say where it is. Every surface that takes an `adapter` asks one function,
-`isKnownVectorEngine(name)` (`src/vector/engine-known.ts`): `PUT /api/vector/config/:collection`, `POST
-/api/vector/config/:collection`, `POST /api/vector/collections` (400 `unknown adapter "x"; use one of: ...` for an unknown
-name), `oracle_vector_set` (its `adapter` enum lists what is registered when `tools/list` is asked), `arra vector-config` (only
-engines registered in that process), the indexer config route, and `ORACLE_VECTOR_DB` at startup (a well-formed name passes
-before plugins load; the factory answers for it).
+Retired (#3461, `docs/RETIRED.md`): a plugin can no longer be a vector engine. Core builds `sqlite-vec`, `lancedb` and `proxy`.
+A `vectorEngines` block in an old `plugin.json` is ignored, except that the plugin's server route stays refused to a private space.
 
 ## Raw request bodies: `rawBody: true`
 

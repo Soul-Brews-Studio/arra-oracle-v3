@@ -4,7 +4,7 @@ import { LOCAL_VECTOR_ENGINES, activeVectorEngine, type VectorServerConfig } fro
 import { resolveVectorBackend } from '@/vector/backend-resolution.ts';
 import { inspectCollection, vectorConfigState } from './config-api-utils.ts';
 
-/** Any string: whether it names an engine is answered per request (`isKnownVectorEngine`: built-ins and the plugins registered now), 400 from the handler. */
+/** Any string: whether it names an engine is answered per request (`isKnownVectorEngine`: built-ins and what is registered now), 400 from the handler. */
 const adapterSchema = t.String({ minLength: 1 });
 
 export const updateSchema = t.Object({

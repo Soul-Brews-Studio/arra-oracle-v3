@@ -14,7 +14,6 @@ import { closePluginServers, startUnifiedPluginServers, sweepLeftoverPluginServe
 import { startCoreListeners } from './plugins/core-listeners.ts';
 import { doorListeners } from './arra/door-listeners.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
-import { syncPluginVectorEngines } from './plugins/vector-engine-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
 import { closeCachedVectorStores } from './vector/factory.ts';
 import { closeLanceStores } from './vector/lance-store.ts';
@@ -176,15 +175,14 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const pluginWarn = (message: string) => console.warn(message);
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
   const pluginDb = { sqlite, migrate: true }; // the only process that migrates plugin tables (plugin-db.ts, #3132)
-  const onVectorEngines = (engines: Parameters<typeof syncPluginVectorEngines>[0]) => { syncPluginVectorEngines(engines, { warn: pluginWarn }); }; // vectorEngines[] -> the vector factory's registry
   const coreListeners = startCoreListeners(doorListeners); // core's reactions to plugin events (the hub door's), listening before any plugin starts
   registerGracefulShutdown({ close: () => coreListeners.stop() });
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb });
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
   sweepLeftoverPluginServers(unifiedPlugins.servers, pluginWarn); // reports servers an earlier run left behind; never kills
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 

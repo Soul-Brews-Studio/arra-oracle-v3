@@ -4,6 +4,7 @@ import pkg from '../../../package.json' with { type: 'json' };
 import { REPO_ROOT } from '@/config.ts';
 import { db, getSetting, sqlite } from '@/db/index.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { tierTools } from '@/tiers/tools.ts';
 import { handleTierTool } from '@/tools/tier-tool.ts';
 import type { ToolContext } from '@/tools/types.ts';
 import { getVectorStoreByModel } from '@/vector/factory.ts';
@@ -18,7 +19,8 @@ function context(): ToolContext {
 }
 
 export default route('POST /api/tiers/tool/:verb', (app, path) => app.post(path, async ({ params, body, set, request }) => {
-  const tier = loadTiers(getSetting).find((t) => t.tool?.verb === params.verb);
+  // the same tier the tool saves into: a hand-edited list may hold an unserved tool with this verb first
+  const tier = tierTools(loadTiers(getSetting)).find((t) => t.tool.verb === params.verb);
   const refused = tier && createTierRefusal(tier.key, viaMcp(request)); // agents-only, as POST /api/learn
   if (refused) { set.status = refused.status; return refused.body; }
   const response = await handleTierTool(context(), params.verb, body);
