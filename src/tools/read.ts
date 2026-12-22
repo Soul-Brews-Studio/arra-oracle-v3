@@ -18,9 +18,7 @@ import { isReadablePath } from '../server/readable-path.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
 async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts').getVaultPsiRoot> {
-  if (!getVaultPsiRootFn) {
-    getVaultPsiRootFn = (await import('../vault/handler.ts')).getVaultPsiRoot;
-  }
+  if (!getVaultPsiRootFn) getVaultPsiRootFn = (await import('../vault/handler.ts')).getVaultPsiRoot;
   return getVaultPsiRootFn;
 }
 
@@ -178,7 +176,8 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
     judgeResolved = row.type === 'learning' && !/(^|\/)ψ\/memory\/learnings\//i.test(row.source_file);
   }
 
-  const sourceProject = project ?? (sourceFile ? extractProject(sourceFile)?.project ?? null : null);
+  const fileProject = sourceFile ? extractProject(sourceFile)?.project ?? null : null;
+  const sourceProject = project ?? fileProject;
   // A row found by id under this tenant is its own, whatever its project (a `library` book): the check is for reads by path.
   if (namedTenant && !(id && tenantId) && sourceProject && !projectMatchesTenant(sourceProject, namedTenant)) {
     return notFound(id || sourceFile || 'file');
@@ -186,6 +185,8 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;
   if (tenantId && pathTenant && pathTenant !== tenantId) return notFound(id || sourceFile || 'file');
   if (!id && sourceFile && fileOwnedElsewhere(ctx.sqlite, sourceFile, tenantId)) return notFound(sourceFile);
+  // #3388, all-spaces: the row's project AND the file's own, before any file or indexed text is served.
+  if (!tenantId && privateFileForAllSpaces(sourceFile!, null, [], [project, fileProject])) return notFound(id || sourceFile!);
   const ghqRoot = detectGhqRoot(ctx.repoRoot);
   const resolvedPath = await resolveFilePath(sourceFile!, ctx.repoRoot, ghqRoot);
   // File found on disk: inside the read rule (src/server/readable-path.ts), then not owned by another space (#3383)
@@ -193,7 +194,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
     const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs it
     const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
-    if (!tenantId && privateFileForAllSpaces(sourceFile!, resolvedPath, roots, sourceProject)) return notFound(sourceFile!);
+    if (!tenantId && privateFileForAllSpaces(sourceFile!, resolvedPath, roots, [project, fileProject])) return notFound(sourceFile!);
     if (judgeResolved && (resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)
       || (!!id && retargetedFileOwnedElsewhere(ctx.sqlite, resolvedPath, roots, tenantId)))) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');

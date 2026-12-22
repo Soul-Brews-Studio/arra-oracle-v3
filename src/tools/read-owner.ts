@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import { privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
+import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
 
 /**
  * #3383: a read by path (`file=`) must not return a file only another tenant indexed. A file with no row stays
@@ -91,15 +92,20 @@ export function resolvedFileOwnedElsewhere(
 
 /**
  * #3388: an all-spaces read (no tenant) never serves a private space's file, whatever the row type or spelling: not a
- * file under its ψ/tenants/<id>/ (any depth, any canonical form of the real file), nor one in its project.
+ * file under its ψ/tenants/<id>/ (any depth), nor one in its project. The project is judged on the FILE as well as on
+ * the row: every form (the row's path, each canonical form of the real file) that names a host/owner/repo is checked,
+ * because an old row keeps the project it was created with. `real` is null when no file was resolved (FTS fallback).
+ * privateSpaceOfProject matches ANY segment, so a public `github.com/nat/<private id>` is hidden too: fail closed on
+ * purpose, the same rule vault-scan and vault migrate use, and wider than the owner rule of projectMatchesTenant.
  */
 export function privateFileForAllSpaces(
-  sourceFile: string, real: string, roots: Array<string | null | undefined>, sourceProject: string | null,
+  sourceFile: string, real: string | null, roots: Array<string | null | undefined>, projects: Array<string | null | undefined>,
 ): boolean {
   const hidden = privateSpaces();
   if (!hidden.size) return false;
-  if (sourceProject && privateSpaceOfProject(sourceProject)) return true;
-  return [sourceFile, ...canonicalForms(real, roots, sourceFile)].some((f) => hidden.has(tenantPathOwner(f) ?? ''));
+  const forms = [sourceFile, ...(real ? canonicalForms(real, roots, sourceFile) : [])];
+  if ([...projects, ...forms.flatMap(hostProjectsOfPath)].some((p) => !!p && !!privateSpaceOfProject(p))) return true;
+  return forms.some((f) => hidden.has(tenantPathOwner(f) ?? ''));
 }
 
 /**
