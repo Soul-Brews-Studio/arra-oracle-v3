@@ -3,14 +3,17 @@ import { currentTiers, commitTiers } from '@/tiers/api.ts';
 import { applyTierPatch } from '@/tiers/patch.ts';
 import { toolSetErrors } from '@/tiers/tools.ts';
 import { route } from '../route.ts';
+import { toolAdminRefusal, type ToolAdminOptions } from './tool-admin.ts';
 
-export default route('PATCH /api/tiers/:key', (app, path) => app.patch(path, ({ params, body, set }) => {
+export default route('PATCH /api/tiers/:key', (app, path, options: ToolAdminOptions = {}) => app.patch(path, ({ params, body, set, request }) => {
   const now = currentTiers();
   const result = applyTierPatch(now.tiers, now.views, { key: params.key, ...body });
   if (!result.ok) {
     set.status = 400;
     return { error: 'invalid tier change', errors: result.errors };
   }
+  const notAdmin = toolAdminRefusal(options, request, set, result.tiers, now.tiers);
+  if (notAdmin) return notAdmin;
   const refused = toolSetErrors(result.tiers, now.tiers);
   if (refused.length) { set.status = 400; return { error: 'invalid tier change', errors: refused }; }
   return { action: result.action, ...commitTiers(result.tiers, result.views) };
