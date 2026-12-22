@@ -1,8 +1,10 @@
 // A vector that cannot be written never costs the note, and nothing is lost: a failed embedder, a crash, a token changed on the way (#3436).
 import { afterAll, afterEach, expect, test } from 'bun:test';
 import path from 'node:path';
-import { ask, catchUpIdle, embedAnswer, ENV, KEYS, learn, local, meaning, stored, todo } from '@tests/_support/private-live-kit.ts';
+import { ask, catchUpIdle, embedAnswer, ENV, KEYS, learn, local, meaning, send, stored, todo } from '@tests/_support/private-live-kit.ts';
 import { reindex } from '@tests/_support/private-live-notes.ts';
+import { privateTokenAccepted } from '@/middleware/private-token-mark.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { consoleOf } from '@tests/_support/private-store-kit.ts';
 
 afterAll(local.stop);
@@ -74,4 +76,24 @@ test('a note changed while its old text is being embedded ends with its new mean
   expect(todo().filter((row) => row.space === 'cedar')).toEqual([]);
   expect(await meaning('cedar', 'zzz fern')).toEqual(['moving']);
   expect(await meaning('cedar', 'zzz gorse')).toEqual([]);
+});
+
+test('a call that ends while a job is failing starts it once more: nobody has to call again', async () => {
+  let first = true;
+  local.answer = async (input, request) => {
+    if (!first) return embedAnswer(input, request);
+    first = false;
+    await send('cedar', 'POST', '/api/learn', { pattern: 'A made-up second note about heath' });
+    return new Response('no', { status: 500 });
+  };
+  await learn('cedar', 'A made-up first note about iris');
+  expect(todo().filter((row) => row.space === 'cedar')).toEqual([]);
+});
+
+test('the job does not live on the call that started it: its own frame has no space and no mark', async () => {
+  const seen: Array<[string | undefined, boolean]> = [], warn = console.warn;
+  local.answer = () => new Response('no', { status: 500 });
+  console.warn = (line: string) => { if (line.includes('stopped until the next call')) seen.push([currentTenantId(), privateTokenAccepted('cedar')]); };
+  try { await learn('cedar', 'A made-up note about juniper'); } finally { console.warn = warn; }
+  expect(seen).toEqual([[undefined, false]]);
 });

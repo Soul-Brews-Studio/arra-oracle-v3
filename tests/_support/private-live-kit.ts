@@ -30,12 +30,16 @@ const app = routes.reduce((all, { default: part }) => all.use(part), new Elysia(
 const handler = FETCH_WRAPS['tenant-fetch']((request) => app.handle(request));
 export { catchUpIdle };
 
-/** A request in `space` with its token (or `key`), and the job it starts awaited. */
-export async function ask(space: string, method: string, route: string, body?: unknown, key = KEYS[space]) {
+/** A request in `space` with its token (or `key`). */
+export async function send(space: string, method: string, route: string, body?: unknown, key = KEYS[space]) {
   const res = await handler(new Request(`http://local${route}`, {
     method, headers: { 'content-type': 'application/json', 'x-oracle-tenant': space, ...(key ? { 'x-oracle-tenant-token': key } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}),
   }));
-  const answer = { status: res.status, body: await res.json() as any };
+  return { status: res.status, body: await res.json() as any };
+}
+/** The same, and the job it starts awaited. */
+export async function ask(...request: Parameters<typeof send>) {
+  const answer = await send(...request);
   await catchUpIdle();
   return answer;
 }

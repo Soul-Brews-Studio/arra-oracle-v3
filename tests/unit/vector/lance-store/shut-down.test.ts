@@ -26,6 +26,9 @@ test('SIGINT on stdio closes them for good, also one that was handed out before'
     () => changePrivateStore('relic', { texts: [{ id: 'n2', text: 'late' }], gone: [], still: (ids) => new Set(ids), done: () => {} })]) {
     expect((await errorOf(() => asRelic<Promise<unknown>>(work))).message).toBe(CLOSED);
   }
+  fs.renameSync(dir, `${dir}-moved`); // a first write after the end makes no store either
+  expect((await errorOf(() => asRelic(() => changePrivateStore('relic', { texts: [{ id: 'n3', text: 'late' }], gone: [], still: (ids) => new Set(ids), done: () => {} })))).message).toBe(CLOSED);
+  expect(fs.existsSync(dir)).toBe(false);
 });
 
 test('the HTTP server shuts them down the same way', () => {

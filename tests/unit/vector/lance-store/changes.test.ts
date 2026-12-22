@@ -5,7 +5,7 @@ import path from 'node:path';
 import * as lancedb from '@lancedb/lancedb';
 import { closeLanceStores, modelRecordPath } from '@/vector/lance-store.ts';
 import { changePrivateStore, PRIVATE_COLLECTION, privateStoreFor } from '@/vector/private-store.ts';
-import { asRelic, errorOf, fakeEmbedder, relicOn, seedStore } from '@tests/_support/private-store-kit.ts';
+import { asRelic, embedAnswer, errorOf, fakeEmbedder, relicOn, seedStore } from '@tests/_support/private-store-kit.ts';
 
 const local = fakeEmbedder(), FOREIGN = 'the vector store holds a row that is not of this space';
 let dir = '', undo = () => {};
@@ -98,4 +98,10 @@ test('no change without the mark, and nothing is embedded', async () => {
   const work = () => changePrivateStore('relic', { texts: texts({ a: 'one' }), gone: [], still: (all) => new Set(all), done: () => {} });
   expect((await errorOf(work)).message).toBe('the space was not opened with its token');
   expect([local.asked, fs.existsSync(dir)]).toEqual([[], false]);
+});
+
+test('the space is switched off while its text is embedded: nothing is written', async () => {
+  local.answer = (input) => { delete process.env.ORACLE_PRIVATE_VECTOR_SPACES; return embedAnswer(input, null as never); };
+  try { expect((await errorOf(() => change({ a: 'one' }))).message).toContain('not switched on'); } finally { local.answer = embedAnswer; }
+  expect(fs.existsSync(dir)).toBe(false);
 });

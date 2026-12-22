@@ -44,6 +44,6 @@ test('switched off for a while: one row per note however often it changes, and i
   process.env.ORACLE_PRIVATE_VECTOR_SPACES = 'relic';
   await ask('relic', 'GET', '/api/search?q=three');
   expect(todo()).toEqual([]);
-  expect(local.asked.filter((text) => text.includes('three'))).toHaveLength(2); // the question and the note, not the two older texts
+  expect(local.asked.filter((text) => text.includes('A made-up note about'))).toHaveLength(1); // the note as it is now, not the two older texts
   expect(local.asked.join()).not.toContain('about two');
 });
