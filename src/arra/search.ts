@@ -16,7 +16,8 @@ import { buildFtsQuery } from '../server/handlers.ts';
 import { isExpired, readHubs } from './state.ts';
 import { embedderInfo, SELF, sourceOf } from './status.ts';
 import { FTS_CONTENT_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
-import { tenantSql } from '../middleware/tenant.ts';
+import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
+import { handleTenantHybridSearch } from '../routes/search/tenant-hybrid.ts';
 
 export type Scope = 'all' | 'self' | 'shared';
 export interface Hit { n: number; id: string; title: string; score: number; snippet: string; source_file: string }
@@ -32,7 +33,10 @@ const titleOf = (content: string, file: string) =>
 const snippetOf = (content: string) => content.replace(/\s+/g, ' ').trim().slice(0, 160);
 
 async function selfGroup(sqlite: Database, query: string, limit: number): Promise<Group> {
-  const res = await handleSearch(query, 'all', limit * 3, 0, 'hybrid');
+  // A named space reads its own notes (keyword only when it is private, tenant-hybrid.ts); handleSearch reads the default space.
+  const tenantId = currentTenantId();
+  const named = tenantId && tenantId !== 'default' ? await handleTenantHybridSearch(query, 'all', limit * 3, 0, 'hybrid') : null;
+  const res = named ?? await handleSearch(query, 'all', limit * 3, 0, 'hybrid');
   const ids = res.results.map((r) => r.id);
   const origins = new Map<string, string | null>();
   if (ids.length) {

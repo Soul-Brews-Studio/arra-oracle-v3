@@ -51,6 +51,12 @@ export interface OracleSearchInput {
   /** Concepts: a note matches when it carries any of them (all of them with `match: "all"`). */
   tag?: string | string[];
   match?: 'any' | 'all';
+  /** Who said it, one or several. */
+  said_by?: string | string[];
+  room?: string | string[];
+  /** A date or ISO datetime, inclusive. */
+  said_after?: string;
+  said_before?: string;
   cwd?: string;
   model?: string;
   asOf?: string;
