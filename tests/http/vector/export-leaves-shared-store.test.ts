@@ -4,7 +4,7 @@
  * `search`) then failed with "sqlite-vec not connected" until a restart. Found with the arra-export plugin (#3146): an import answered
  * 200 first and 500 after any dump. The export now dumps through a store of its own.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,6 +32,7 @@ describe('a vector export leaves the shared store connected', () => {
     await shared.ensureCollection();
     const write = (id: string) => shared.addDocuments([{ id, document: `doc ${id}`, metadata: {} }]);   // throws "not connected" on a closed store
     await write('before');
+    const closed = spyOn(shared, 'close'); // whatever the engine: some open again by themselves, sqlite-vec does not
 
     const app = new Elysia().use(vectorExportRoutes({}));
     const dump = await app.handle(new Request('http://local/api/vector/export?collection=bge-m3&format=json'));
@@ -42,5 +43,7 @@ describe('a vector export leaves the shared store connected', () => {
     const progress = await app.handle(new Request('http://local/api/vector/export/progress?collection=bge-m3'));
     expect(await progress.text()).toContain('event: complete');
     await write('after-progress');
+    expect(closed).not.toHaveBeenCalled();
+    closed.mockRestore();
   });
 });
