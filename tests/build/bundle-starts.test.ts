@@ -28,6 +28,8 @@ test('bun build src/server.ts starts and listens', async () => {
       cmd: ['bun', join(out, 'dist/server.js')], cwd: out, timeoutMs: 45_000,
       env: { ORACLE_DATA_DIR: data, ORACLE_DB_PATH: join(data, 'oracle.db'), HOME: data },
     });
+    const script = await fetch(`${server.baseUrl}/api/v1/docs/swagger-ui.js`); // a file the bundler copied beside the server
+    expect([script.status, (await script.text()).length > 1_000_000]).toEqual([200, true]);
     await server.stop();
     expect(server.output()).toContain('listening');
   } finally {

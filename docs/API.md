@@ -40,7 +40,7 @@ Base `createApp()` with no dynamic plugins/gateway config exposes the route inve
 
 | Family | Methods and paths |
 | --- | --- |
-| Root/docs | `GET /`, `/swagger*` redirects, `GET /api/docs`, `/api/docs/json`, `/api/openapi.json` |
+| Root/docs | `GET /`, `/swagger*` redirects, `GET /api/docs`, `/api/docs/:file`, `/api/docs/json`, `/api/openapi.json` |
 | Auth/settings | `GET /api/auth/status`; `POST /api/auth/login`, `/api/auth/logout`; `GET/POST /api/settings/`; `GET /api/settings/system` |
 | Health/runtime | `GET /api/health`, `/api/health/deep`, `/api/stats`, `/api/metrics`, `/api/dashboard*`, `/api/session/stats`, `/api/oracles*`, `/api/gateway/*` |
 | Search/knowledge | `GET /api/search`, `/api/read`, `/api/list`, `/api/concepts`, `/api/reflect`; `GET/POST/PUT/DELETE /api/learn*`; `POST /api/handoff`, `/api/research/note`, `/api/verify`; `GET /api/inbox`, `/api/verify` |
