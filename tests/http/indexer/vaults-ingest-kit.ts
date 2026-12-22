@@ -19,8 +19,8 @@ export async function ingestKit() {
   const dbMod = await import('@/db/index.ts');
   dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   const { default: routes } = await import('@/routes/indexer/routes.gen.ts');
-  const post = (body: unknown) => routes.handle(new Request('http://local/api/indexer/vaults/ingest', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  const post = (body: unknown, headers: Record<string, string> = {}) => routes.handle(new Request('http://local/api/indexer/vaults/ingest', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
   }));
   const status = async (id: string) => (await (await routes.handle(new Request(`http://local/api/indexer/vaults/ingest/${id}`))).json()) as { job: { status: string; results: unknown[] } };
   const finished = async (id: string) => { for (let i = 0; i < 200; i++) { const s = await status(id); if (s.job.status !== 'running') return s.job; await new Promise((r) => setTimeout(r, 25)); } throw new Error('ingest did not finish'); };
