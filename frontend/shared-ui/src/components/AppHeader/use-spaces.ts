@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ALL_SPACES, getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
 import { fetchTenantStats, listTenants, pickerSpaces } from './tenant-stats';
-import { currentSpaceId, type SpaceInfo, type SpaceOption } from './space-options';
+import { currentSpaceId, type SpaceInfo } from './space-options';
+
+/** What the fetch wrapper and spaceParam read for the next request, read again when it changes, in another tab too. */
+const carriedId = () => currentSpaceId(getTenant(), getSpace());
 
 /**
  * The Space picker's one data source: this arra's own spaces (/api/v1/arra/spaces, always the default tenant: the
@@ -11,8 +14,7 @@ export function useSpaces() {
   const [spaces, setSpaces] = useState<SpaceInfo[] | null>(null);
   const [listed, setListed] = useState(true);
   const [oracles, setOracles] = useState<SpaceInfo[]>([]);
-  const [space, setLocal] = useState(getSpace);
-  useEffect(() => onSpaceChange(setLocal), []);
+  const currentId = useSyncExternalStore(onSpaceChange, carriedId, carriedId);
   useEffect(() => {
     pickerSpaces().then((own) => { setSpaces(own.spaces); setListed(own.listed); }).catch(() => setSpaces(null));
     // Tenants = other oracles hosted by this arra; count each one's documents as that tenant.
@@ -26,17 +28,19 @@ export function useSpaces() {
         setOracles(rows);
       }).catch(() => setOracles([]));
   }, []);
-  return { spaces, oracles, listed, currentId: currentSpaceId(getTenant(), space, listed) };
+  return { spaces, oracles, listed, currentId };
 }
 
 /**
  * Switch space. Pages load their data once on mount: reload so every list and search re-runs in the new space.
  * Everything (`all`) sets the all-spaces marker (#3299): Search and the Feed then read every tenant, the same notes the
- * picker counts. It used to clear the tenant, so they read the default tenant's share only.
+ * picker counts. Nothing happens only when the requests carry exactly this already.
  */
-export function pickSpace(id: string, current: SpaceOption | undefined): void {
-  if (id === current?.id) return;
-  if (id === 'all') { setTenant(ALL_SPACES); setSpace('all'); }
-  else if (id.startsWith('tenant:')) { setTenant(id.slice(7)); setSpace('all'); } else { setTenant(''); setSpace(id); }
+export function pickSpace(id: string): void {
+  const tenant = id === 'all' ? ALL_SPACES : id.startsWith('tenant:') ? id.slice(7) : '';
+  const space = id === 'all' || id.startsWith('tenant:') ? 'all' : id;
+  if (tenant === getTenant() && space === getSpace()) return;
+  setTenant(tenant);
+  setSpace(space);
   window.location.reload();
 }
