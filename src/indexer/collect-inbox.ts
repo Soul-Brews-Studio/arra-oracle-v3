@@ -25,8 +25,8 @@ export function collectPsiInbox(opts: {
   const documents: OracleDocument[] = [];
   const subPath = config.sourcePaths.inbox ?? 'ψ/inbox';
   const roots = [
-    path.join(config.repoRoot, subPath),
-    ...discoverProjectPsiDirs(config.repoRoot).map((psiDir) => path.join(psiDir, 'inbox')),
+    ...(config.onlyProjects ? [] : [path.join(config.repoRoot, subPath)]),
+    ...discoverProjectPsiDirs(config.repoRoot, config.onlyProjects).map((psiDir) => path.join(psiDir, 'inbox')),
   ].filter((dir, index, all) => all.indexOf(dir) === index && fs.existsSync(dir));
 
   let skippedDupes = 0;

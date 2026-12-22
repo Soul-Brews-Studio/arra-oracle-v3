@@ -45,6 +45,7 @@ export interface VaultScanResult {
 
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 const HOSTS = ['github.com', 'gitlab.com', 'bitbucket.org'];
+export const VAULT_HOSTS: readonly string[] = HOSTS;
 const TOP_AREAS = new Set(['writing', 'inbox', 'outbox', 'lab', 'active', 'archive', 'incubate', 'plans', 'crew', 'tenants', 'outputs', 'family']);
 /** A runaway vault stops being counted here; the report says it was cut. */
 export const MAX_FILES_PER_VAULT = 100_000;
@@ -123,8 +124,9 @@ export function scanVault(psiDir: string, project: string, root: string): Omit<V
 const isDir = (p: string) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const list = (p: string) => { try { return fs.readdirSync(p).sort(); } catch { return []; } };
 
-/** Every ψ vault under root, as the indexer lays them out: {host}/{org}/{repo}/ψ, and the root's own ψ, minus private spaces' vaults. Quiet. */
-export function findVaults(root: string): Array<{ psiDir: string; project: string }> {
+/** Every ψ vault under root, as the indexer lays them out: {host}/{org}/{repo}/ψ, and the root's own ψ, minus private spaces' vaults. Quiet.
+ *  `keep` replaces the private-space rule for a caller that has its own (own-projects.ts: a space's own vaults). */
+export function findVaults(root: string, keep: (project: string) => boolean = (p) => !privateSpaceOfProject(p)): Array<{ psiDir: string; project: string }> {
   const out: Array<{ psiDir: string; project: string }> = [];
   if (isDir(path.join(root, 'ψ'))) out.push({ psiDir: path.join(root, 'ψ'), project: '(root)' });
   for (const host of HOSTS) {
@@ -133,7 +135,7 @@ export function findVaults(root: string): Array<{ psiDir: string; project: strin
         const psiDir = path.join(root, host, org, repo, 'ψ');
         const project = inferProjectFromPath(`${host}/${org}/${repo}/ψ/`) ?? `${host}/${org}/${repo}`.toLowerCase();
         // a private space's vault is never listed or ingested into another space (#3383)
-        if (isDir(psiDir) && !privateSpaceOfProject(project)) out.push({ psiDir, project });
+        if (isDir(psiDir) && keep(project)) out.push({ psiDir, project });
       }
     }
   }

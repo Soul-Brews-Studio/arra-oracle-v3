@@ -6,6 +6,7 @@
  * no clones, no links out, src/indexer/walk-markdown.ts) inside runWithTenant, so its rows land in that space.
  */
 import path from 'path';
+import { notOwnProject, ownRealPath } from './own-projects.ts';
 import { runOracleReindex } from './runner.ts';
 import { scanVaultsAsync } from './vault-scan.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
@@ -25,7 +26,7 @@ export interface IngestJob {
 
 export type IngestStart =
   | { ok: true; job: IngestJob }
-  | { ok: false; status: 400 | 409; error: string; unknown?: string[]; job?: IngestJob };
+  | { ok: false; status: 400 | 403 | 409; error: string; unknown?: string[]; notOwn?: string[]; job?: IngestJob };
 
 /** The 409 for a busy server: it names the running job only to the space that owns it (#3388). */
 function busy(running: IngestJob, space: string): IngestStart {
@@ -33,7 +34,7 @@ function busy(running: IngestJob, space: string): IngestStart {
 }
 
 /** backup: true for the first vault of a job only: one database backup per ingest, not one per vault (400 vaults = 400 copies). */
-type Indexer = (repoRoot: string, backup: boolean) => Promise<unknown>;
+type Indexer = (repoRoot: string, backup: boolean, onlyFiles?: (file: string) => boolean) => Promise<unknown>;
 const jobs = new Map<string, IngestJob>();
 let running: IngestJob | null = null;
 
@@ -45,11 +46,15 @@ export function getIngestJob(id: string, viewer: string | null = null): IngestJo
 export const runningIngest = (): IngestJob | null => running;
 export function resetIngestForTests() { jobs.clear(); running = null; }
 
-const indexVault: Indexer = (repoRoot, backup) => runOracleReindex({ repoRoot, append: true, backup });
+const indexVault: Indexer = (repoRoot, backup, onlyFiles) => runOracleReindex({ repoRoot, append: true, backup, onlyFiles });
 
-/** Check the picks against a fresh scan of the server's own roots, then start the job. Does not wait for it. */
+/**
+ * Check the picks against a fresh scan of the server's own roots, then start the job. Does not wait for it.
+ * `ownOnly` (#3388, a named space that is not an admin): a pick must be the space's own by its real path too, and so must
+ * every file the run keeps, so a ψ or a directory in it that links into another project's vault brings nothing in.
+ */
 export async function startIngest(
-  opts: { projects: string[]; space: string; roots: string[]; tenant: string | undefined },
+  opts: { projects: string[]; space: string; roots: string[]; tenant: string | undefined; ownOnly?: boolean },
   index: Indexer = indexVault,
 ): Promise<IngestStart> {
   if (running) return busy(running, opts.space);
@@ -60,6 +65,9 @@ export async function startIngest(
   const byProject = new Map(scan.vaults.map((v) => [v.project, v]));
   const unknown = projects.filter((p) => !byProject.has(p));
   if (unknown.length) return { ok: false, status: 400, error: 'Not a vault this server found under its own roots', unknown };
+  const reallyOwn = (project: string) => ownRealPath(byProject.get(project)!.root, opts.space);
+  const notOwn = opts.ownOnly ? projects.filter((p) => !reallyOwn(p)(byProject.get(p)!.psiDir)) : [];
+  if (notOwn.length) return { ok: false, status: 403, error: notOwnProject(opts.space), notOwn };
 
   const job: IngestJob = {
     id: `ingest-${Date.now()}`, status: 'running', space: opts.space, projects, current: null,
@@ -71,7 +79,7 @@ export async function startIngest(
     for (const project of projects) {
       job.current = project;
       try {
-        await runWithTenant(opts.tenant, () => index(path.dirname(byProject.get(project)!.psiDir), job.completed === 0));
+        await runWithTenant(opts.tenant, () => index(path.dirname(byProject.get(project)!.psiDir), job.completed === 0, opts.ownOnly ? reallyOwn(project) : undefined));
         job.results.push({ project, ok: true });
       } catch (err) {
         job.results.push({ project, ok: false, error: err instanceof Error ? err.message : String(err) });

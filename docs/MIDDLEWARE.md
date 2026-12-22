@@ -62,7 +62,7 @@ Registered by `createApp()` in this order:
    - Adds `X-Oracle-Tenant` response header or returns tenant config errors.
    - Then `createParamDecodeMiddleware` (`src/middleware/param-decode.ts`) finishes decoding route params: Elysia leaves `%2F` and the other reserved escapes encoded, so an id with a slash never matched.
 4. `createPrivateNetworkPreflightMiddleware` then `createCorsMiddleware` (`src/middleware/cors.ts`)
-   - Config: `ARRA_CORS_ORIGINS`, legacy `ORACLE_CORS_ORIGIN`, `CORS_ORIGIN`.
+   - Config: `ARRA_CORS_ORIGINS`, legacy `ORACLE_CORS_ORIGIN`, `CORS_ORIGIN`. The list is exact: no wildcard, no subdomain rule.
    - The store-admin gates answer in `onRequest`, which the CORS `afterHandle` hook never sees: their 401/403 gets the same headers
      from `denyStoreAdmin` (`src/server/store-admin-gate.ts`), for allow-listed origins only (`docs/admin-trust.md`).
 5. `createApiVersionHeaderMiddleware` (`src/middleware/api-version.ts`)

@@ -124,6 +124,10 @@ export interface HybridSearchOptions {
  */
 export interface IndexerConfig {
   repoRoot: string;
+  /** Set: collect only the project-first vaults ({host}/{org}/{repo}/ψ) it accepts, and nothing of the root's own ψ (#3388, a space's own projects). */
+  onlyProjects?: (project: string) => boolean;
+  /** Set: keep only the documents whose file (absolute path) it accepts (#3388, by real path: src/indexer/real-project.ts). */
+  onlyFiles?: (file: string) => boolean;
   dbPath: string;
   chromaPath: string;
   sourcePaths: {

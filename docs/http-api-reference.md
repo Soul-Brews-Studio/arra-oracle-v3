@@ -102,7 +102,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/vector/index/models` | None. | Available vector models/counts. |
 | GET | `/api/vector/models` | None. | Model registry alias. |
 | POST | `/api/vector/index/start` | `{ model?, batchSize? }` | `{ jobId, status, model, batchSize }` |
-| GET | `/api/vector/index/status` | None. | Current index job status. |
+| GET | `/api/vector/index/status` | None. | Current index job status. An admin sees the whole job; a space sees the state and counts of its own job only (else an idle job). The vector sidecar's own copy of this route answers with the whole job; the main server makes the per-space view. |
 | GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. |
 | GET | `/api/indexer/config` | None. | Indexer config/status. |
 | POST | `/api/indexer/scan` | Scan request body. | Scan result/jobs. |
@@ -168,7 +168,7 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/traces/:id/link` | Link body. | Link result. |
 | DELETE | `/api/traces/:id/link` | Link selector. | Unlink result. |
 | POST | `/api/traces/:id/distill` | Distill body; optional `finding`/`metadata`. | Distillation result. |
-| POST | `/api/vault/sync` | Sync request body. | Vault sync result. |
+| POST | `/api/vault/sync` | Sync request body. | Vault sync result. `reindex` from a named space indexes that space's own projects only (`reindexScope: "own-projects"`). |
 | GET | `/api/supersede` | Filters optional. | Supersede records. |
 | POST | `/api/supersede` | Supersede create body. | Created supersede link. |
 | GET | `/api/supersede/chain/:path` | Encoded path. | Supersede chain. |
