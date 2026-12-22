@@ -19,7 +19,7 @@ const ids = (rs: Array<{ id?: string }>) => rs.map((r) => r.id);
 test('default plan: archive (hidden), dream (ask) and every OFF tier are excluded; boost = enabled boost tiers only', () => {
   const plan = planTierSearch(tiers);
   expect([...plan.excluded].sort()).toEqual(['archive', 'bible', 'dream', 'experience', 'handoff', 'inbox', 'religion']);
-  expect([...plan.boost].sort()).toEqual(['principle', 'resonance']);
+  expect([...plan.boost].sort()).toEqual(['memory', 'principle', 'resonance']);
   expect(plan.explicit).toBe(false);
 });
 
@@ -34,7 +34,7 @@ test('naming a tier reaches ask tiers, and archive even when its tab is off; any
   expect([...planTierSearch(tiers, 'archive').allowed!]).toEqual(['archive']);
   expect([...planTierSearch(tiers.map((t) => (t.key === 'archive' ? { ...t, enabled: false } : t)), ['archive']).allowed!]).toEqual(['archive']);
   expect([...planTierSearch(tiers, 'bible').allowed!]).toEqual([]);
-  expect([...planTierSearch(tiers, 'all').allowed!].sort()).toEqual(['archive', 'dream', 'learning', 'principle', 'resonance', 'retro']);
+  expect([...planTierSearch(tiers, 'all').allowed!].sort()).toEqual(['archive', 'dream', 'learning', 'memory', 'principle', 'resonance', 'retro']);
   expect(parseTierParam(' Resonance , retro,, ')).toEqual(['resonance', 'retro']);
   expect(parseTierParam(['a', 'b'])).toEqual(['a', 'b']);
   expect(parseTierParam('')).toBeNull();

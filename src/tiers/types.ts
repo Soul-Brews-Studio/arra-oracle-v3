@@ -9,6 +9,9 @@ export type TierFade = (typeof FADE_MODES)[number];
 /** Who may search a tier: every paired oracle, or only the named peers. */
 export type TierShare = true | string[];
 
+/** A tier's own MCP tool, `oracle_<verb>` (#3432, src/tiers/tools.ts). `said_by` left out = required. */
+export interface TierTool { verb: string; description: string; said_by?: 'required' | 'optional' }
+
 export interface Tier {
   key: string;
   label: string;
@@ -28,6 +31,8 @@ export interface Tier {
   shared?: TierShare;
   /** Locked tiers cannot be removed or renamed (archive). */
   locked?: boolean;
+  /** The MCP tool this tier brings. A saved value is kept as it is; one that is not valid is never listed. */
+  tool?: TierTool;
 }
 
 /** Views are not tiers: Superseded is a filter over superseded_by. Its switch only shows or hides the Studio tab. */

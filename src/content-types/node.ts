@@ -3,12 +3,13 @@ import type { Database } from 'bun:sqlite';
 import { BASE_FIELD_NAMES } from './builtin.ts';
 import { coerceField } from './coerce.ts';
 import { frontmatterMap } from './frontmatter-map.ts';
+import { isDateOnly, type SaidAt } from './said-at.ts';
 import { loadRegistry } from './registry.ts';
 import type { ResolvedField, ResolvedType } from './types.ts';
 
 /** What a note's frontmatter says about its node: the provenance columns and the raw values of the type's own fields. */
 export interface NodeHint {
-  said_by?: string; posted_by?: string; room?: string; ingested_by?: string; said_at?: number;
+  said_by?: string; posted_by?: string; room?: string; ingested_by?: string; said_at?: SaidAt;
   /** Raw frontmatter text of the type's own fields that the note carries. */
   fields: Record<string, string>;
   /** Own required fields the note lacks. */
@@ -47,7 +48,7 @@ export function extractNodeHint(content: string, typeKey: string, dir?: string):
   const saidRaw = first(map, ['said_at', 'date']);
   if (saidRaw) {
     const ms = Date.parse(saidRaw);
-    if (Number.isFinite(ms)) { hint.said_at = ms; any = true; } else nodeReport.badProvenance++;
+    if (Number.isFinite(ms)) { hint.said_at = map.get('said_at') === saidRaw && isDateOnly(saidRaw) ? saidRaw : ms; any = true; } else nodeReport.badProvenance++;
   }
   const own = ownFields(loadRegistry({ dir }).byKey.get(typeKey));
   for (const f of own) {

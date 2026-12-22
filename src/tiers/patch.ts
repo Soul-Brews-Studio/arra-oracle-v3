@@ -12,11 +12,13 @@ export interface TierPatch {
   /** Position in the ladder (0 = first). The others move over and `order` is renumbered 0..n-1. */
   order?: number;
   remove?: boolean;
+  /** The tier's MCP tool; null takes it away. */
+  tool?: unknown;
 }
 
 export type PatchResult = { ok: true; tiers: Tier[]; views: Views; action: 'patched' | 'created' | 'removed' } | { ok: false; errors: string[] };
 
-const FIELDS = ['label', 'color', 'search', 'fade', 'from', 'enabled', 'agents_only', 'shared', 'order', 'remove'] as const;
+const FIELDS = ['label', 'color', 'search', 'fade', 'from', 'enabled', 'agents_only', 'shared', 'order', 'remove', 'tool'] as const;
 
 export function applyTierPatch(tiers: readonly Tier[], views: Views, patch: TierPatch): PatchResult {
   const given = FIELDS.filter((f) => patch[f] !== undefined);
@@ -42,7 +44,7 @@ export function applyTierPatch(tiers: readonly Tier[], views: Views, patch: Tier
   let action: 'patched' | 'created' = 'patched';
   if (at < 0) {
     if (typeof patch.label !== 'string') return { ok: false, errors: [`creating tier "${patch.key}" needs a label`] };
-    tier = { key: patch.key, label: patch.label, color: patch.color ?? '#888888', order: 0, enabled: patch.enabled ?? true, agents_only: patch.agents_only ?? false, ...(patch.shared ? { shared: patch.shared } : {}), search: (patch.search ?? 'normal') as Tier['search'], fade: (patch.fade ?? 'normal') as Tier['fade'], from: patch.from ?? [] };
+    tier = { key: patch.key, label: patch.label, color: patch.color ?? '#888888', order: 0, enabled: patch.enabled ?? true, agents_only: patch.agents_only ?? false, ...(patch.shared ? { shared: patch.shared } : {}), search: (patch.search ?? 'normal') as Tier['search'], fade: (patch.fade ?? 'normal') as Tier['fade'], from: patch.from ?? [], ...(patch.tool ? { tool: patch.tool as Tier['tool'] } : {}) };
     // a new tier goes above the locked ones unless told where
     const bottom = list.findIndex((t) => t.locked);
     list.splice(patch.order === undefined ? (bottom < 0 ? list.length : bottom) : clamp(patch.order, list.length), 0, tier);
@@ -53,7 +55,7 @@ export function applyTierPatch(tiers: readonly Tier[], views: Views, patch: Tier
       const extra = given.filter((f) => f !== 'enabled' && f !== 'order' && patch[f] !== (tier as unknown as Record<string, unknown>)[f]);
       if (extra.length) return { ok: false, errors: [`tier "${tier.key}" is locked: only enabled and order can change (got ${extra.join(', ')})`] };
     }
-    for (const f of ['label', 'color', 'search', 'fade', 'from', 'enabled', 'agents_only', 'shared'] as const) {
+    for (const f of ['label', 'color', 'search', 'fade', 'from', 'enabled', 'agents_only', 'shared', 'tool'] as const) {
       if (patch[f] !== undefined) (tier as unknown as Record<string, unknown>)[f] = patch[f];
     }
     if (patch.order !== undefined) { list.splice(at, 1); list.splice(clamp(patch.order, list.length), 0, tier); }

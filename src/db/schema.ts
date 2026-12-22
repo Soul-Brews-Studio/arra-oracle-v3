@@ -29,7 +29,7 @@ export const oracleDocuments = sqliteTable('oracle_documents', {
   /** Archive tab (migration 0052): the tier the note sat on when it was archived, and when. NULL when not archived. */
   previousTier: text('previous_tier'),
   archivedAt: integer('archived_at'),
-  saidBy: text('said_by'), postedBy: text('posted_by'), machine: text('machine'), saidAt: integer('said_at'), room: text('room'), sourceKind: text('source_kind'), indexHash: text('index_hash'), // migrations 0055, 0056 (indexHash: src/indexer/index-hash.ts)
+  saidBy: text('said_by'), postedBy: text('posted_by'), machine: text('machine'), saidAt: integer('said_at').$type<number | string>(), room: text('room'), sourceKind: text('source_kind'), indexHash: text('index_hash'), // migrations 0055, 0056 (indexHash: src/indexer/index-hash.ts)
 }, (table) => [
   index('idx_source').on(table.sourceFile),
   index('idx_type').on(table.type),

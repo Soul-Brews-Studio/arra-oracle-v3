@@ -97,7 +97,7 @@ export function provenanceOf(sqlite: Database, id: string) {
     provenance: {
       source_kind: row.source_kind ?? null, source_ref: row.source_file, project: row.project ?? null, room: row.room ?? null,
       machine: row.machine ?? null, said_by: row.said_by ?? null, posted_by: row.posted_by ?? null, ingested_by: row.created_by ?? null,
-      said_at: iso(row.said_at), ingested_at: iso(row.indexed_at), valid_from: iso(row.valid_time),
+      said_at: typeof row.said_at === 'string' ? row.said_at : iso(row.said_at), /* a date with no time is its text */ ingested_at: iso(row.indexed_at), valid_from: iso(row.valid_time),
     },
     fields,
     own_fields: (type?.fields ?? []).filter((f) => f.declared_in !== 'memory' && !BASE_FIELD_NAMES.has(f.name)).map((f) => f.name),
