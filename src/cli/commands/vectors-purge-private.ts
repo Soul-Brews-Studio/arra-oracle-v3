@@ -5,7 +5,7 @@
  * batches of 500, drops their manifest rows and cancels their pending jobs. A store without deleteDocuments is refused.
  */
 import type { Database } from 'bun:sqlite';
-import { baseDocId, privateIdsLower } from '@/indexer/private-docs.ts';
+import { noteIdsOf, privateIdsLower } from '@/indexer/private-docs.ts';
 import { verifyVectorIndex } from '@/indexer/vector-index-verify.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import { CANCELLED } from '@/indexer/jobs-claim.ts';
@@ -48,7 +48,7 @@ async function privateIdsPresent(store: Store, privSet: Set<string>, mainIds: st
   if (!read) return null;
   const count = (await store.getStats()).count;
   const snapshot = await read(count + 1);
-  return snapshot.ids.filter((id) => id.includes(':entity:') && privSet.has(baseDocId(id)));
+  return snapshot.ids.filter((id) => id.includes(':entity:') && noteIdsOf(id).some((one) => privSet.has(one)));
 }
 
 // A collection that does not exist yet (sqlite-vec: no such table; LanceDB: Table '<x>' was not found). A bare IO
