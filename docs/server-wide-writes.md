@@ -56,6 +56,20 @@ program that wants to can type both headers. What must not depend on that takes 
 `arra-cli` and `maw arra` send `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_KEY` to a server on this machine only. For a server on another machine `maw arra`
 sends `ARRA_API_TOKEN`, and `arra-cli` sends no token: use Studio, `/mcp` or a request with the Bearer there.
 
+### What runs or sends something
+
+`RUNS_OR_SENDS` in the same file names the routes that run something on the machine or send something out: `POST /api/indexer/reindex`, `start` and
+`vaults/ingest`, `POST /api/vector/index/start`, `POST /api/vault/sync`, `POST /api/plugins/install` and `uninstall`, `POST /api/arra/snapshot/*`,
+`sync`, `share` and `vault`, and `POST /api/send`.
+
+| `ARRA_RUNS_TAKE_TOKEN` | A login from Studio's own page | The master token |
+|---|---|---|
+| not set (default) | starts them | starts them |
+| `1` | 403: the sentence names the master token | starts them |
+
+A plain request with only the login is refused in both. A space's own token still starts a run over that space's own projects, and a server
+without any credential keeps working for the person at the machine.
+
 ## A write from a page of another site
 
 `src/middleware/cross-site-writes.ts` answers 403 to every `POST`, `PUT`, `PATCH` and `DELETE` that a browser marks as sent by another site

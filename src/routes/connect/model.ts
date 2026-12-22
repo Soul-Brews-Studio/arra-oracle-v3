@@ -48,7 +48,7 @@ export function fail(set: Set, status: number, error: string) {
 /** An error body when the caller may not do an admin thing (401 with no credentials at all, else 403), or null. */
 export function adminRefusal(ctx: Extract<ConnectContext, { ok: true }>, request: Request, set: Set) {
   if (ctx.admin) {
-    const refused = request.method === 'GET' || holdsMasterToken(request.headers, ctx.env) ? null : loginWriteRefusal(request);
+    const refused = request.method === 'GET' || holdsMasterToken(request.headers, ctx.env) ? null : loginWriteRefusal(request, ctx.env);
     return refused ? fail(set, 403, refused) : null;
   }
   if (!ctx.identity && !bearerOf(request.headers)) return fail(set, 401, 'Sign in through Tailscale or send the admin token.');

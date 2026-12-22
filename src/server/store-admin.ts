@@ -76,7 +76,7 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
   const safe = SAFE_METHODS.test(method.toUpperCase());
   if (holdsMasterToken(headers, env)) return null;
   if (isAdminRequest(request, env)) {
-    const refused = safe ? null : loginWriteRefusal(request);
+    const refused = safe ? null : loginWriteRefusal(request, env);
     return refused ? deny(403, refused) : null;
   }
   const pinned = pinnedCredential(headers);
