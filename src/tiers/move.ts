@@ -1,7 +1,10 @@
 import type { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { tenantSql } from '@/middleware/tenant.ts';
+import { activeTenantId, tenantSql } from '@/middleware/tenant.ts';
+import { fileOfAnotherSpace } from '@/tools/file-owner.ts';
+import { realLocation } from '@/util/dir-inside.ts';
+import { getVaultPsiRoot } from '@/vault/discovery.ts';
 import { setFrontmatterTier } from './frontmatter-write.ts';
 import { removeOverride, writeOverride } from './store.ts';
 import type { Tier } from './types.ts';
@@ -34,6 +37,19 @@ function writeAtomic(file: string, text: string): void {
   fs.renameSync(tmp, file);
 }
 
+const unknownFile = (sourceFile: string): MoveResult & { ok: false } =>
+  ({ ok: false, status: 404, error: `no indexed document with source_file "${sourceFile}"` });
+
+/** The answer when the caller's space may not move this file, else null: it has no row on it, or the file is another space's (the same answer). */
+export function moveRefusal(sqlite: Database, sourceFile: string, vaultRoot: string): (MoveResult & { ok: false }) | null {
+  const { clause, params } = tenantSql('d');
+  if (!sqlite.query(`SELECT 1 FROM oracle_documents d WHERE d.source_file = ? ${clause} LIMIT 1`).get(sourceFile, ...params)) return unknownFile(sourceFile);
+  let vault: string | null = null;
+  try { const v = getVaultPsiRoot(); vault = 'path' in v ? v.path : null; } catch { /* no vault */ }
+  const real = realLocation(path.resolve(vaultRoot, sourceFile.replace(/\\/g, '/')));
+  return fileOfAnotherSpace(sqlite, sourceFile, real, [vaultRoot, process.env.GHQ_ROOT, vault], activeTenantId()) ? unknownFile(sourceFile) : null;
+}
+
 /**
  * Move one note to a tier: `tier:` into its own frontmatter when the file is ours to edit, else an entry in
  * ψ/memory/tier-overrides.json. Then the rows of that file get the tier. There is no single-file indexer path
@@ -43,9 +59,8 @@ function writeAtomic(file: string, text: string): void {
  */
 export function moveDocument(sqlite: Database, input: { sourceFile: string; tier: string }, tiers: readonly Tier[], vaultRoot: string): MoveResult {
   if (!tiers.some((t) => t.key === input.tier)) return { ok: false, status: 400, error: `unknown tier "${input.tier}"` };
-  const { clause, params } = tenantSql('d');
-  const known = sqlite.query(`SELECT 1 FROM oracle_documents d WHERE d.source_file = ? ${clause} LIMIT 1`).get(input.sourceFile, ...params);
-  if (!known) return { ok: false, status: 404, error: `no indexed document with source_file "${input.sourceFile}"` };
+  const refused = moveRefusal(sqlite, input.sourceFile, vaultRoot);
+  if (refused) return refused;
 
   let wrote: 'frontmatter' | 'override' = 'override';
   const file = editablePath(vaultRoot, input.sourceFile);

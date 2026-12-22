@@ -23,7 +23,7 @@ import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { tenantDocumentError } from '@/routes/supersede/model.ts';
 import { SOURCE_FILE_OTHER_SPACE, sourceFileTaken } from './claim.ts';
-import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
+import { createTierRefusal, moveLearningTo, tierMoveRefusal, updateTierRefusal } from './tier.ts';
 import { storedProject } from '@/tools/project-name.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
@@ -181,6 +181,10 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
     if (sourceFileTaken(sourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
     if (!learningSourcePath(sourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
     set.sourceFile = sourceFile;
+  }
+  if (body.tier && !set.sourceFile) { // a new sourceFile was judged above
+    const notMine = tierMoveRefusal(existing.sourceFile);
+    if (notMine) return { status: notMine.status, body: { error: notMine.error } };
   }
   if (body.concepts !== undefined) set.concepts = JSON.stringify(conceptsFrom(body.concepts));
   if (body.origin !== undefined) set.origin = body.origin;

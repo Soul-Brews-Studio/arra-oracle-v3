@@ -11,12 +11,14 @@ import fs from 'fs';
 import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
+import { countsAsIndexed } from '@/server/indexed-source.ts';
 import { isReadablePath } from '@/server/readable-path.ts';
 import { getVaultPsiRoot } from '@/vault/handler.ts';
 import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
 import { projectAllowedForTenant } from './tenant.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
+import { privateSpaceOwns } from '@/tools/file-owner.ts';
 import { resolvedFileOwnedElsewhere } from '@/tools/read-owner.ts';
 import { route } from '../route.ts';
 
@@ -26,12 +28,9 @@ const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 function ownedElsewhere(input: string, file: string, roots: string[]): boolean {
   let real = file;
   try { real = fs.realpathSync(file); } catch { /* not on disk */ }
-  return resolvedFileOwnedElsewhere(sqlite, input, real, roots, readTenantId());
+  const tenant = readTenantId();
+  return privateSpaceOwns(sqlite, input, real, roots, tenant) || resolvedFileOwnedElsewhere(sqlite, input, real, roots, tenant);
 }
-
-const isIndexed = (sourceFile: string): boolean => {
-  try { return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(sourceFile); } catch { return false; }
-};
 
 /** null when the folder is not on disk: such a root is no root, so nothing is read in it. */
 const realRoot = (dir: string): string | null => {
@@ -40,7 +39,7 @@ const realRoot = (dir: string): string | null => {
 
 /** The file's text when it is a note this route may serve (src/server/readable-path.ts), else null: the caller answers 404. */
 function serve(target: string, requested: string): Response | null {
-  if (!isReadablePath(target, { requested, indexed: isIndexed })) return null;
+  if (!isReadablePath(target, { requested, indexed: (rel) => countsAsIndexed(sqlite, rel) })) return null;
   return new Response(fs.readFileSync(fs.realpathSync(target), 'utf-8'));
 }
 

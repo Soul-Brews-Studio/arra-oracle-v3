@@ -22,7 +22,7 @@ export const verifyToolDef = {
     properties: {
       check: {
         type: 'boolean',
-        description: 'If true (default), read-only report. If false, also flag orphaned DB entries with superseded_by="_verified_orphan".',
+        description: 'If true (default), read-only report. If false, also flag orphaned DB entries with superseded_by="_verified_orphan"; an entry that is superseded already stays as it is.',
         default: true
       },
       type: {

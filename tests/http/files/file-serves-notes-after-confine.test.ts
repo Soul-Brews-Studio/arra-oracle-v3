@@ -2,7 +2,7 @@
 import { beforeAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { askFull, insert } from '@tests/_support/all-spaces-kit.ts';
+import { askFull, dbMod, insert } from '@tests/_support/all-spaces-kit.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const data = process.env.ORACLE_DATA_DIR!;
@@ -16,6 +16,7 @@ beforeAll(() => {
   fs.writeFileSync(path.join(process.env.GHQ_ROOT, 'github.com/o/r/ψ/memory/vault.md'), 'VAULT NOTE');
   fs.writeFileSync(path.join(data, 'ψ/memory/a-token.md'), 'A NOTE ABOUT TOKENS');
   insert('corpus-1', 'default', 'docs/corpus.txt', Date.now(), 'security-corpus');
+  dbMod.sqlite.prepare("UPDATE oracle_documents SET created_by = 'indexer' WHERE id = 'corpus-1'").run();
 });
 
 const get = (p: string, project?: string, h: Record<string, string> = {}) => askFull(`/api/v1/file?path=${encodeURIComponent(p)}${project ? `&project=${encodeURIComponent(project)}` : ''}`, h);
@@ -31,7 +32,7 @@ test('a vault note under the ghq root reads with its project', async () => {
   expect((await get('github.com/o/r/ψ/memory/vault.md')).status).toBeGreaterThanOrEqual(400);
 });
 
-test('a non-ψ file outside the data dir reads only when a document row names it; inside the data dir never', async () => {
+test('a non-ψ file outside the data dir reads only when a row of the indexer names it; inside the data dir never', async () => {
   const repo = tempDir('arra-repo-');
   fs.mkdirSync(path.join(repo, 'docs'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'docs/corpus.txt'), 'INDEXED NON-PSI');
