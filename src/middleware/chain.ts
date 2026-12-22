@@ -29,6 +29,7 @@ import { createTenantFetch, createTenantMiddleware } from './tenant.ts';
 import { allSpacesRefusal } from './all-spaces.ts';
 import { createDefaultTenantFetch } from './default-tenant.ts';
 import { createRequestTimeoutFetch } from './timeout.ts';
+import { createRoutedPathFetch } from './routed-path.ts';
 import { createTelemetry, fetchLayer, MIDDLEWARE, mw } from './switches.ts';
 
 type FetchHandler = (request: Request) => Response | Promise<Response>;
@@ -60,6 +61,7 @@ export const APP_MAKERS: Record<string, () => unknown> = {
 
 /** How to wrap app.fetch for each fetch-layer middleware, by its name in MIDDLEWARE. */
 export const FETCH_WRAPS: Record<string, (next: FetchHandler) => FetchHandler> = {
+  'routed-path': createRoutedPathFetch,
   timeout: (next) => createRequestTimeoutFetch(next),
   dedup: (next) => createRequestDedupFetch(next),
   'api-versioned': createApiVersionedFetch,
