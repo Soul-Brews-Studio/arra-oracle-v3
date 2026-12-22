@@ -24,6 +24,7 @@ function skippableFsError(err: unknown): boolean {
 
 export { getAllMarkdownFiles } from './walk-markdown.ts';
 import { getAllMarkdownFiles } from './walk-markdown.ts';
+import { runScope } from './vault-scope.ts';
 
 /** Shared options for collecting documents from a source type */
 interface CollectOpts {
@@ -46,7 +47,7 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
   // 1. Root path
   const sourcePath = path.join(config.repoRoot, `\u03c8/memory/${subdir}`);
   if (!config.onlyProjects && fs.existsSync(sourcePath)) {
-    const files = getAllMarkdownFiles(sourcePath);
+    const files = getAllMarkdownFiles(sourcePath, runScope(config));
     if (files.length === 0) {
       console.log(`Warning: ${sourcePath} exists but contains no .md files`);
     }
@@ -68,7 +69,7 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
   for (const projectDir of projectDirs) {
     const projectSubdir = path.join(projectDir, 'memory', subdir);
     if (!fs.existsSync(projectSubdir)) continue;
-    const files = getAllMarkdownFiles(projectSubdir);
+    const files = getAllMarkdownFiles(projectSubdir, runScope(config));
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, 'utf-8');
       const contentHash = Bun.hash(content).toString(36);
@@ -138,7 +139,7 @@ export function collectPsiLearn(opts: {
   let skippedDupes = 0;
   let totalFiles = 0;
   for (const sourcePath of roots) {
-    const files = getAllMarkdownFiles(sourcePath);
+    const files = getAllMarkdownFiles(sourcePath, runScope(config));
     totalFiles += files.length;
     for (const filePath of files) {
       const relPath = path.relative(config.repoRoot, filePath).split(path.sep).join('/');
@@ -173,7 +174,7 @@ export function collectSecurityCorpus(opts: {
     return documents;
   }
 
-  const files = getSecurityCorpusFiles(sourcePath);
+  const files = runScope(config).reads(sourcePath) ? getSecurityCorpusFiles(sourcePath) : [];
   let skippedDupes = 0;
   for (const filePath of files) {
     let content: string;
