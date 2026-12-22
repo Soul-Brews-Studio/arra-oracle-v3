@@ -123,9 +123,11 @@ export const searchPage = (input: AnswerInput) => shareNearest(WIDEST_POOL, asyn
   const inTime = (rows: Rows): Rows => (asOfMs && !tenantResult ? filterResultsAsOf(sqlite, rows as Array<Record<string, unknown>>, asOfMs) as Rows : rows);
   const words = thaiWords(input, whole);
   const relevance = plan.sort === 'relevance';
+  const first = relevance ? boost(input, inTime(start.inTier.slice(0, limit))) : [];
+  const gap = limit - first.length; // what the filters took from page 1: the next best rows fill it, a boost further down does not
   const list = oneList({
-    first: relevance ? boost(input, inTime(start.inTier.slice(0, limit))) : [], whole: inTime(whole.inTier), words, onePerFile: !tenantResult,
-    order: relevance ? (rows) => boost(input, rows) : undefined,
+    first, whole: inTime(whole.inTier), words, onePerFile: !tenantResult,
+    order: relevance ? (rows) => [...boost(input, rows.slice(0, gap)), ...boost(input, rows.slice(gap))] : undefined,
   });
   // What matches past the widest pool. An as-of read of the default space counts only what it lists.
   const further = asOfMs && !tenantResult ? 0 : whole.total - whole.inTier.length;
