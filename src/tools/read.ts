@@ -10,6 +10,7 @@ import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
+import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import { isReadablePath } from '../server/readable-path.ts';
 
@@ -83,12 +84,6 @@ function extractProject(filePath: string): { project: string; remainder: string 
   const match = filePath.match(/^(github\.com\/[^/]+\/[^/]+)\/(.*)/);
   if (match) return { project: match[1], remainder: match[2] };
   return null;
-}
-
-function tenantPathOwner(filePath: string): string | null {
-  const parts = filePath.split(/[\\/]+/);
-  const index = parts.findIndex((part, i) => part === 'tenants' && parts[i - 1] === 'ψ');
-  return index >= 0 ? parts[index + 1] ?? null : null;
 }
 
 function isWithinPath(child: string, parent: string): boolean {
@@ -173,13 +168,16 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   // ID lookup: resolve source_file from DB
   if (id) {
     const row = tenantId
-      ? ctx.sqlite.prepare('SELECT source_file, project FROM oracle_documents WHERE id = ? AND tenant_id = ?')
-        .get(id, tenantId) as { source_file: string; project: string | null } | null
-      : ctx.sqlite.prepare('SELECT source_file, project FROM oracle_documents WHERE id = ?')
-        .get(id) as { source_file: string; project: string | null } | null;
+      ? ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ? AND tenant_id = ?')
+        .get(id, tenantId) as { source_file: string; project: string | null; type: string | null } | null
+      : ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ?')
+        .get(id) as { source_file: string; project: string | null; type: string | null } | null;
 
     if (!row) return notFound(id);
-    sourceFile = sourceFile || row.source_file;
+    if (tenantId && retargetedLearningRow(ctx.sqlite, row, tenantId)) return notFound(id); // #3383
+    // The id's own row decides the file; file= may only repeat it (#3383).
+    if (file && !sameSourceFile(file, row.source_file, ctx.repoRoot)) return notFound(file);
+    sourceFile = row.source_file;
     project = row.project;
   }
 
@@ -190,13 +188,15 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   }
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;
   if (tenantId && pathTenant && pathTenant !== tenantId) return notFound(id || sourceFile || 'file');
-
+  if (!id && sourceFile && fileOwnedElsewhere(ctx.sqlite, sourceFile, tenantId)) return notFound(sourceFile);
   const ghqRoot = detectGhqRoot(ctx.repoRoot);
   const resolvedPath = await resolveFilePath(sourceFile!, ctx.repoRoot, ghqRoot);
-
-  // File found on disk
+  // File found on disk: inside the read rule (src/server/readable-path.ts), then not owned by another space (#3383)
   const indexed = (rel: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(rel);
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
+    const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs it
+    const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
+    if (!id && resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');
     await noteRead(ctx, id, sourceFile, project);
     return {

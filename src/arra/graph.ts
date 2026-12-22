@@ -126,7 +126,7 @@ export function buildGraph(sqlite: Database, opts: { source?: string; limit?: nu
     if (named && nodes.has(`node:${named}`)) edges.push({ from: rid, to: `node:${named}`, kind: 'retires' });
   });
 
-  const sources = opts.sources ?? (sqlite.query(`SELECT DISTINCT COALESCE(origin, '') AS o FROM oracle_documents`).all() as Array<{ o: string }>)
+  const sources = opts.sources ?? (sqlite.query(`SELECT DISTINCT COALESCE(origin, '') AS o FROM oracle_documents WHERE tenant_id = ?`).all(tenant) as Array<{ o: string }>)
     .map((r) => sourceOf(r.o || null));
   return {
     nodes: [...nodes.values()], edges, sources: [...new Set(sources)].sort(),

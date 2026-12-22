@@ -8,6 +8,7 @@
  * default-safe sqlite-vec config. When present, it's the source of truth.
  */
 
+import { modelKeyHasTenantSep, TENANT_MANIFEST_SEP } from './manifest-key.ts';
 import fs from 'fs';
 import path from 'path';
 import { ORACLE_DATA_DIR } from '../config.ts';
@@ -176,6 +177,7 @@ export function applyVectorConfigUpdate(
 
   for (const [key, patch] of Object.entries(update.collections ?? {})) {
     if (!key.trim()) throw new Error('Collection key cannot be empty');
+    if (modelKeyHasTenantSep(key)) throw new Error(`Collection key cannot contain "${TENANT_MANIFEST_SEP}" (reserved for per-space index manifests)`);
     const existing = next.collections[key] ?? {
       collection: key,
       model: key,

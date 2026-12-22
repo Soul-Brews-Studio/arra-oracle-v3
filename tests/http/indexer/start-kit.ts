@@ -63,6 +63,8 @@ export async function runStart(sqlite: Database, opts: {
   stores?: { main: VectorDocument[]; entities: VectorDocument[] };
   withoutDelete?: boolean;
   factoryTenants?: Array<string | undefined>;
+  models?: Record<string, unknown>;
+  model?: string;
 } = {}) {
   const stores = opts.stores ?? { main: [], entities: [] };
   const tasks: Promise<void>[] = [];
@@ -74,13 +76,13 @@ export async function runStart(sqlite: Database, opts: {
       if (opts.withoutDelete) delete (store as any).deleteDocuments;
       return store;
     },
-    getModels: () => ({ nomic: { collection: 'test', model: 'nomic-embed-text' } } as any),
+    getModels: () => (opts.models ?? { nomic: { collection: 'test', model: 'nomic-embed-text' } }) as any,
     runInBackground: (task) => tasks.push(task),
   }));
   const res = await createTenantFetch((request) => app.handle(request))(new Request('http://local/api/indexer/start', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(opts.tenant ? { [TENANT_HEADER]: opts.tenant } : {}) },
-    body: JSON.stringify({ model: 'nomic', batchSize: 10 }),
+    body: JSON.stringify({ model: opts.model ?? 'nomic', batchSize: 10 }),
   }));
   const body = await res.json() as Record<string, any>;
   await Promise.all(tasks);

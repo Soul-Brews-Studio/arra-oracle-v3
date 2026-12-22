@@ -19,7 +19,7 @@ export type ResolvedLearnIdentity =
 const CREATED_BY = /^[A-Za-z0-9._:-]{1,80}$/;
 
 /** `null` when the caller chose nothing; throws when what it chose is unsafe or taken. An id alone gets `ψ/memory/learnings/<id>.md`; a file alone gets a fresh id. */
-export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId: () => string, rowExists: (id: string) => boolean): ResolvedLearnIdentity | null {
+export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId: () => string, rowExists: (id: string) => boolean, claimed: (rel: string) => boolean = () => false): ResolvedLearnIdentity | null {
   if (!identity || (identity.id === undefined && identity.sourceFile === undefined && identity.createdBy === undefined)) return null;
   const { id: wantedId, sourceFile, createdBy } = identity;
   if (wantedId !== undefined && (typeof wantedId !== 'string' || !safeLearningId(wantedId))) throw new Error(INVALID_LEARNING_ID);
@@ -31,6 +31,8 @@ export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId:
   if (!rel || !filePath) throw new Error(INVALID_LEARNING_SOURCE_FILE);
   // core's session summary says the same thing ("File already exists: <name>.md"); a caller maps it to its 409
   if (wantedId !== undefined && rowExists(id)) throw new Error(`File already exists: ${path.basename(rel)}`);
+  // #3383: a file another space has a row on is taken, said the way an existing file is
+  if (sourceFile !== undefined && claimed(rel)) throw new Error(`File already exists: ${path.basename(rel)}`);
   if (fs.existsSync(filePath)) throw new Error(`File already exists: ${path.basename(rel)}`);
   return { id, sourceFileRel: rel, filePath, createdBy };
 }

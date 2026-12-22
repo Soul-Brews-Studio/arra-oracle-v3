@@ -15,6 +15,7 @@
 import fs from 'fs';
 import path from 'path';
 import { inferProjectFromPath } from './discovery.ts';
+import { privateSpaceOfProject } from '../middleware/private-spaces.ts';
 
 export interface VaultArea { area: string; files: number; bytes: number }
 export interface VaultReport {
@@ -122,7 +123,7 @@ export function scanVault(psiDir: string, project: string, root: string): Omit<V
 const isDir = (p: string) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const list = (p: string) => { try { return fs.readdirSync(p).sort(); } catch { return []; } };
 
-/** Every ψ vault under root, as the indexer lays them out: {host}/{org}/{repo}/ψ, and the root's own ψ. Quiet (no log line). */
+/** Every ψ vault under root, as the indexer lays them out: {host}/{org}/{repo}/ψ, and the root's own ψ, minus private spaces' vaults. Quiet. */
 export function findVaults(root: string): Array<{ psiDir: string; project: string }> {
   const out: Array<{ psiDir: string; project: string }> = [];
   if (isDir(path.join(root, 'ψ'))) out.push({ psiDir: path.join(root, 'ψ'), project: '(root)' });
@@ -130,7 +131,9 @@ export function findVaults(root: string): Array<{ psiDir: string; project: strin
     for (const org of list(path.join(root, host))) {
       for (const repo of list(path.join(root, host, org))) {
         const psiDir = path.join(root, host, org, repo, 'ψ');
-        if (isDir(psiDir)) out.push({ psiDir, project: inferProjectFromPath(`${host}/${org}/${repo}/ψ/`) ?? `${host}/${org}/${repo}`.toLowerCase() });
+        const project = inferProjectFromPath(`${host}/${org}/${repo}/ψ/`) ?? `${host}/${org}/${repo}`.toLowerCase();
+        // a private space's vault is never listed or ingested into another space (#3383)
+        if (isDir(psiDir) && !privateSpaceOfProject(project)) out.push({ psiDir, project });
       }
     }
   }

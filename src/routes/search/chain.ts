@@ -32,7 +32,7 @@ function repoRoot(): string {
 }
 
 async function createToolContext(model: string | undefined): Promise<ToolContext> {
-  const vectorStore = await ensureVectorStoreConnected(model);
+  const vectorStore = await ensureVectorStoreConnected(model); // chainSearch scopes it to the tenant (#3383)
   return {
     db,
     sqlite,
