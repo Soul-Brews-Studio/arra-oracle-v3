@@ -1,3 +1,4 @@
+import { errorForLog } from '../util/log-text.ts';
 import type { EmbeddingProvider, EmbedType } from './types.ts';
 
 export interface FallbackProviderStats {
@@ -114,10 +115,10 @@ export class EmbeddingFallbackChain implements EmbeddingProvider {
   private logFallback(event: FallbackChainEvent): void {
     this.onFallback?.(event);
     if (event.to) {
-      this.logger(`[EmbeddingFallbackChain] provider '${event.from}' failed (${event.error}); falling back to '${event.to}'`);
+      this.logger(`[EmbeddingFallbackChain] provider '${event.from}' failed (${errorForLog(event.error)}); falling back to '${event.to}'`);
       return;
     }
-    this.logger(`[EmbeddingFallbackChain] provider '${event.from}' failed (${event.error}); no fallback provider remains`);
+    this.logger(`[EmbeddingFallbackChain] provider '${event.from}' failed (${errorForLog(event.error)}); no fallback provider remains`);
   }
 
   private providerOrder(): number[] {

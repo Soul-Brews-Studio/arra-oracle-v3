@@ -56,8 +56,8 @@ test('EmbeddingFallbackChain falls back in order with exponential backoff', asyn
   expect(remote.embed).toHaveBeenCalledTimes(1);
   expect(sleeps).toEqual([10, 30]);
   expect(logs).toEqual([
-    "[EmbeddingFallbackChain] provider 'ollama' failed (ollama down); falling back to 'local'",
-    "[EmbeddingFallbackChain] provider 'local' failed (local quota); falling back to 'remote'",
+    "[EmbeddingFallbackChain] provider 'ollama' failed (Error (11 chars)); falling back to 'local'",
+    "[EmbeddingFallbackChain] provider 'local' failed (Error (11 chars)); falling back to 'remote'",
     "[EmbeddingFallbackChain] provider 'remote' succeeded",
   ]);
   expect(chain.getStats()).toMatchObject({

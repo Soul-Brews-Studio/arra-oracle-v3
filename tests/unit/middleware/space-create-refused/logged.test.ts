@@ -1,5 +1,6 @@
 // #3388: a write the space-create gate refuses leaves one log line (method, path, space id, status, reason; never the body or a header).
 import { expect, test } from 'bun:test';
+import { noteRef } from '@/util/log-text.ts';
 import { createRefusedWrite, type RefusedWrite } from '@/middleware/space-create-refused.ts';
 
 const REASON = 'space "ghost-co" does not exist on this server';
@@ -32,5 +33,5 @@ test('a path or space id with odd bytes is logged printable and short', () => {
   const refused = createRefusedWrite({ log: (entry) => seen.push(entry) });
   refused(new Request(`http://oracle.test/${'a'.repeat(400)}`, { method: 'POST' }), 'gh\nost\u001b[31m', REASON, forbidden);
   expect(seen[0].space).toBe('gh?ost?[31m');
-  expect(seen[0].path.length).toBe(200);
+  expect(seen[0].path).toBe(`/${noteRef('a'.repeat(400))}`);
 });

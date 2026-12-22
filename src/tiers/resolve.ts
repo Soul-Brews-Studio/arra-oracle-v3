@@ -1,4 +1,6 @@
+import { dirname } from 'node:path';
 import { defaultTierOfType } from '../content-types/registry.ts';
+import { noteRef } from '../util/log-text.ts';
 import { TYPE_TIER } from './defaults.ts';
 import { matchesGlob } from './glob.ts';
 import { FALLBACK_TIER, UNKNOWN_TIER, type Tier } from './types.ts';
@@ -17,7 +19,7 @@ const warned = new Set<string>();
 function warnUnknown(key: string, sourceFile: string): void {
   if (warned.has(key)) return;
   warned.add(key);
-  console.warn(`[tiers] unknown tier "${key}" in ${sourceFile}: filed under "${UNKNOWN_TIER}". Add the tier or fix the note.`);
+  console.warn(`[tiers] unknown tier (${key.length} chars) in ${dirname(sourceFile)}/ (${noteRef(sourceFile)}): filed under "${UNKNOWN_TIER}". Add the tier or fix the note.`);
 }
 
 /** Test hook: forget which unknown keys were already warned about. */

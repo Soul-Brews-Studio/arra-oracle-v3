@@ -7,6 +7,7 @@ import { createHttpOracleMcpServer } from '@/mcp/http-server.ts';
 import { requireMcpBearerAuth } from '@/mcp/http-auth.ts';
 import { loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 import { route } from '../route.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: OracleMCPServer };
 export type McpStreamableRoutesOptions =
@@ -55,7 +56,7 @@ class McpHttpSessionManager {
         await oracle.cleanup();
         await transport.close().catch(() => {});
       }
-      console.error('[MCP HTTP Error]', error);
+      console.error('[MCP HTTP Error]', errorForLog(error));
       return jsonRpcError(500, -32603, 'Internal server error');
     }
   }

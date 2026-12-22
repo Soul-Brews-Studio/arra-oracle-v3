@@ -25,6 +25,7 @@ import './hooks/request-logger.ts';
 import './hooks/error-json.ts';
 import './hooks/auth-guard.ts';
 import './hooks/fts5-fallback.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 export { loadGatewayConfig, compileRoutes, matchRoute, proxyToService, HealthRegistry };
 export type { GatewayConfig, CompiledRoute, ServiceHealth };
@@ -64,8 +65,7 @@ function serviceUnavailableResponse(service: string): Response {
 }
 
 function gatewayErrorHandlerFailure(error: unknown): Response {
-  const message = error instanceof Error ? error.message : String(error);
-  console.warn(`[Gateway] error hook failed: ${message}`);
+  console.warn(`[Gateway] error hook failed: ${errorForLog(error)}`);
   return new Response(JSON.stringify({ error: 'Gateway error handler failed', gateway: true }), {
     status: 502,
     headers: { 'Content-Type': 'application/json' },

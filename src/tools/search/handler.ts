@@ -31,6 +31,7 @@ import { thaiWordHits, thaiWordsMatch } from '@/search/thai-words.ts';
 import { searchTraceAnswer } from './trace.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
 async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').logSearch> {
@@ -90,7 +91,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       warning = `FTS5 keyword search unavailable: ${errorMessage}`;
-      console.error('[FTS5]', errorMessage);
+      console.error('[FTS5]', errorForLog(error));
     }
   }
 
@@ -112,7 +113,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
       vectorSearchError = true;
       vectorAvailable = false;
       const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error('[Vector]', errorMessage);
+      console.error('[Vector]', errorForLog(error));
       warning = `Vector search unavailable: ${errorMessage}. Using FTS5 only.`;
     }
     if (vecResults.length === 0 && !vectorSearchError) {
@@ -141,7 +142,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
       entityLinkHits = await queryEntityLinks(ctx, augmentedQuery, retrieveDepth, model);
     } catch (error) {
       entityLinkWarning = error instanceof Error ? error.message : String(error);
-      console.error('[EntityLinkSearch]', entityLinkWarning);
+      console.error('[EntityLinkSearch]', errorForLog(error));
     }
   }
   const entityBoost = applyEntityLinkBoost(finalResults, entityLinkHits);
@@ -203,7 +204,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     ...asOfResponse(asOf.value),
   };
 
-  console.error(`[MCP:SEARCH] "${query}" (${type}, ${mode}, model=${model || 'default'}) → ${results.length} results in ${searchTime}ms`);
+  console.error(`[MCP:SEARCH] query=${query.length} chars → ${results.length} results in ${searchTime}ms`);
   try {
     const logSearch = await loadLogSearch();
     // `resolvedProject`, not `project`: the caller may omit it and let cwd detection
@@ -212,7 +213,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     // row, so scoped and unscoped searches were indistinguishable after the fact (#2955).
     logSearch(query, type, mode, results.length, searchTime, results as unknown as SearchResult[], resolvedProject ?? undefined);
   } catch (error) {
-    console.error('[MCP:SEARCH] Failed to log search to database:', error);
+    console.error('[MCP:SEARCH] Failed to log search to database:', errorForLog(error));
   }
 
   const trace = searchTraceAnswer(input, query, results, { project: resolvedProject ?? undefined, durationMs: searchTime });
