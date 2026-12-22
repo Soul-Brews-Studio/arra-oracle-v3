@@ -19,9 +19,12 @@ import { assertSharedVectorAllowed } from '@/vector/shared-vector-guard.ts';
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
+<<<<<<< Updated upstream
 import type { StoredGuard } from '@/vector/adapter.ts';
 import { writeOwned, type OwnershipReader } from './vector-ownership.ts';
 import { plainDocuments, plainIds, stamped } from './vector-normalise.ts';
+=======
+>>>>>>> Stashed changes
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -95,7 +98,11 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
   const open = async (model?: string): Promise<{ store: StoreLike; embed: Embed }> => {
     assertSharedVectorAllowed('host.vector'); // also when a test or a plugin replaced the backend
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
+<<<<<<< Updated upstream
     return { store: tenantScopedStore(await b.store(key, models), 'plugin'), embed: (texts) => b.embedder(key, models).embed(texts, 'passage') }; // narrow every answer (#3383, #3388)
+=======
+    return { store: tenantScopedStore(await b.store(key, models)), key }; // the shared cached store: narrow every answer (#3383)
+>>>>>>> Stashed changes
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
   const connected = ({ store, embed }: { store: StoreLike; embed: Embed }): HostVectorStore => ({

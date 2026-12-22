@@ -29,7 +29,8 @@ async function ask(app: ReturnType<typeof gateway>, path: string, space?: string
   const res = await app.handle(new Request(`http://local${path}`, {
     method: body ? 'POST' : 'GET', headers: space ? { 'x-oracle-tenant': space } : {}, ...(body ? { body: JSON.stringify(body) } : {}),
   }));
-  return { from: ((await res.json()) as { from: string }).from, sent: sent.length };
+  const from = await res.json().then((body) => (body as { from?: string }).from, () => undefined); // a 404 is not JSON
+  return { from, sent: sent.length };
 }
 
 test('/api/search routed to a remote service: a private space stays local, another space is proxied', async () => {
