@@ -1,4 +1,4 @@
-import { drizzleDatabase } from '../../db/drizzle-guard.ts';
+import { drizzleDatabase } from '@/db/drizzle-guard.ts';
 
 export interface CommandResult {
   code: number;
