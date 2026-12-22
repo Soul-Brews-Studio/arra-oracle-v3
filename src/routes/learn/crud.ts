@@ -8,6 +8,7 @@ import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
+import { removeNoteRows } from '@/indexer/remove-documents.ts';
 import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
@@ -210,20 +211,21 @@ export function softDeleteLearning(id: string) {
   const existing = rowById(id);
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
   const now = Date.now();
-  const row = db.update(oracleDocuments)
-    .set({
-      updatedAt: now,
-      indexedAt: now,
-      supersededAt: now,
-      supersededReason: existing.supersededReason ?? 'soft-deleted via DELETE /api/learn/:id',
-    })
-    .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.type, 'learning'),
-      eq(oracleDocuments.tenantId, activeTenantId())))
-    .returning()
-    .get();
-  db.delete(oracleFts).where(eq(oracleFts.id, id)).run();
-  // Empty content derives no pointers, so this clears them — the delete-path equivalent.
-  replaceEntityLinks(sqlite, { documentId: id, tenantId: row.tenantId, content: '', concepts: [], now });
-  replaceDocumentPointers(sqlite, { documentId: id, tenantId: row.tenantId, content: '', concepts: [], timestamp: now });
+  // One transaction: the row stays (marked), and nothing made from its text does, the search index and the fingerprint included.
+  const row = sqlite.transaction(() => {
+    const marked = db.update(oracleDocuments)
+      .set({
+        updatedAt: now,
+        indexedAt: now,
+        supersededAt: now,
+        supersededReason: existing.supersededReason ?? 'soft-deleted via DELETE /api/learn/:id',
+      })
+      .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.type, 'learning'),
+        eq(oracleDocuments.tenantId, activeTenantId())))
+      .returning()
+      .get();
+    removeNoteRows(sqlite, [id]);
+    return marked;
+  }).immediate();
   return { status: 200, body: { id: row.id, deleted: 'soft', supersededAt: row.supersededAt } };
 }

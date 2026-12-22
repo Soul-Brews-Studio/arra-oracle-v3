@@ -17,8 +17,7 @@ come only from pushes to `alpha`; a manual run publishes the same tags from whic
 | `ghcr.io/soul-brews-studio/arra-oracle-v3:stdio`, `:stdio-alpha` | `mcp-stdio` | stdio MCP server, `CMD bun dist/index.js` |
 
 A change that is only on `delta` is not in these images until it reaches `alpha`. The Dockerfile also
-has a `test` target (`bun test --isolate && tsc --noEmit`). There is no vector sidecar target: the image
-holds `dist/` and `dist-cli/` only, not `src/vector-server.ts`.
+has a `test` target (`bun test --isolate && tsc --noEmit`). The image holds `dist/` and `dist-cli/` only.
 
 ## Network: the container listens on all interfaces
 
