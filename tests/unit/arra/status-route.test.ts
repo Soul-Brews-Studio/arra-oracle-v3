@@ -1,11 +1,11 @@
 /** GET /api/arra/status — loopback only, counts docs per source, reports node config. */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { PEER_IP_HEADER } from '@/arra/net.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-status-')));
+const root = fs.realpathSync(tempDir('arra-status-'));
 const dataDir = path.join(root, '.arra');
 let routes: { handle(r: Request): Promise<Response> };
 

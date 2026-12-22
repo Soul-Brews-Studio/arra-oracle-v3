@@ -1,9 +1,9 @@
 // The learn routes behind the tenant fetch layer, on a temp database and a temp repo root (#3328 tests).
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'arra-learn-tenant-'));
+const root = tempDir('arra-learn-tenant-');
 export const repoRoot = path.join(root, 'repo');
 mkdirSync(path.join(repoRoot, 'ψ/memory/learnings'), { recursive: true });
 process.env.ORACLE_DATA_DIR = root;

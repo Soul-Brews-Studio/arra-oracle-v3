@@ -1,10 +1,10 @@
 // A throwaway data dir with a hub whose key a crafted archive can match, and a builder for archives.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 export function makePullNode() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-pull-')));
+  const root = fs.realpathSync(tempDir('arra-pull-'));
   const dir = path.join(root, 'data');
   fs.mkdirSync(dir, { recursive: true });
   // a temp HOME: nothing here may write under the real one
@@ -25,7 +25,7 @@ export async function setup(dir: string) {
 
 /** Build `<root>/<name>` from files (rel -> text) with a manifest; `extra` runs inside the staging folder before packing. */
 export function buildArchive(root: string, key: object, parts: unknown, files: Record<string, string>, members: string[], extra?: (stage: string) => void, name = 'a.tar.zst'): string {
-  const stage = fs.mkdtempSync(path.join(root, 'stage-'));
+  const stage = tempDir('stage-', root);
   fs.writeFileSync(path.join(stage, 'manifest.json'), JSON.stringify({ ...key, file: 'x', createdAt: '', node: 'a', docs: {}, parts }));
   for (const [rel, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(stage, rel)), { recursive: true }); fs.writeFileSync(path.join(stage, rel), text); }
   extra?.(stage);

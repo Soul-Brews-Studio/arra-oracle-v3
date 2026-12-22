@@ -2,13 +2,13 @@
 // ψ/memory or through an in-vault symlink to ψ/family, the walker skips it by default.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { getAllMarkdownFiles } from '@/indexer/collectors.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 test('default: ψ/memory/learnings/family and an in-vault link to ψ/family are not walked', () => {
   delete process.env.ORACLE_INDEX_FAMILY;
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-family-'));
+  const root = tempDir('walk-family-');
   const put = (rel: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, '# x'); };
   put('repo/ψ/memory/learnings/own.md');
   put('repo/ψ/memory/learnings/family/x.md');

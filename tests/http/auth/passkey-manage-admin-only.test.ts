@@ -1,11 +1,11 @@
 /** #3388: passkeys are store-wide, so a session (one space) no longer enrols or removes one; an admin or a setup code does. */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { MASTER, asMaster } from '@tests/connect/kit.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-passkey-admin-'));
+const dir = tempDir('arra-passkey-admin-');
 process.env.ORACLE_DATA_DIR = dir;
 process.env.ORACLE_TENANT_TOKENS = '{"acme":"acme-secret"}'; // a server holding spaces: open local mode is off
 process.env.ORACLE_MCP_HTTP_TOKEN = MASTER;

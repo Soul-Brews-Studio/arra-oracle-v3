@@ -1,9 +1,9 @@
 // The whole server as it is mounted (createApp behind the fetch chain) on a scratch data dir, with the env a test names (#3388).
 // Call it once at the top of a test file: it sets the env before the server modules load and puts it back afterwards.
 import { afterAll } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 type Env = Record<string, string | undefined>;
 const CLEAR = ['ARRA_API_KEY', 'ARRA_API_TOKEN', 'ORACLE_MCP_HTTP_TOKEN', 'ARRA_ADMIN_LOGINS', 'ORACLE_TENANT_TOKENS', 'ORACLE_TENANT_API_KEYS',
@@ -18,7 +18,7 @@ export const DEV = 'http://localhost:3000';
 export const TAILNET = 'box.tailnet-name.ts.net:47778';
 
 export async function mount(env: Env = {}) {
-  const scratch = mkdtempSync(join(tmpdir(), 'admin-surface-mounted-'));
+  const scratch = tempDir('admin-surface-mounted-');
   const wanted: Env = { ...Object.fromEntries(CLEAR.map((key) => [key, undefined])), ORACLE_DATA_DIR: scratch,
     ORACLE_DB_PATH: join(scratch, 'oracle.db'), ORACLE_EMBEDDER: 'none', ORACLE_VECTOR_DB: 'sqlite-vec', ...env };
   const saved: Env = {};

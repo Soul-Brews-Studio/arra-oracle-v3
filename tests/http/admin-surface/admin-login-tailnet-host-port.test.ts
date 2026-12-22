@@ -3,11 +3,11 @@
 // ARRA_ADMIN_LOGINS login counts on that Host and on loopback; on any other Host it is an anonymous request (fail closed). Through the
 // server as it is mounted (#3388). No ARRA_API_TOKEN here: that layer takes no login at all (admin-login-host.test.ts).
 import { afterAll, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const scratch = mkdtempSync(join(tmpdir(), 'admin-tailnet-host-port-'));
+const scratch = tempDir('admin-tailnet-host-port-');
 const saved: Record<string, string | undefined> = {};
 for (const [key, value] of Object.entries({ ORACLE_DATA_DIR: scratch, ORACLE_DB_PATH: join(scratch, 'oracle.db'), ORACLE_EMBEDDER: 'none', ORACLE_VECTOR_DB: 'sqlite-vec', ARRA_API_TOKEN: undefined, ARRA_ADMIN_LOGINS: 'boss@acme.test', ARRA_API_KEY: undefined, ORACLE_MCP_HTTP_TOKEN: undefined, ORACLE_TENANT_TOKENS: undefined, ARRA_TRUSTED_HOSTS: undefined, ARRA_TRUST_TAILSCALE_IDENTITY: undefined })) {
   saved[key] = process.env[key];

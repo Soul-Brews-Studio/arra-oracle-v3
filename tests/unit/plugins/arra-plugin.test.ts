@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Elysia } from "elysia";
 import { loadUnifiedPlugins } from "@/plugins/unified-loader.ts";
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const pluginRoot = join(process.cwd(), "src/plugins");
 const ARRA_VERBS = ["help", "version", "menu", "status", "commands", "health", "vector-config", "serve"];
@@ -180,7 +180,7 @@ describe("built-in arra plugin", () => {
   test("handles maw arra serve status without a running server", async () => {
     const { arraCli } = await import("@/plugins/arra/index.ts");
     const savedDataDir = process.env.ORACLE_DATA_DIR;
-    process.env.ORACLE_DATA_DIR = mkdtempSync(join(tmpdir(), "arra-serve-status-"));
+    process.env.ORACLE_DATA_DIR = tempDir("arra-serve-status-");
     try {
       const result = await arraCli({ source: "cli", plugin: "arra", args: ["serve", "--status", "--port", "59999"] });
       expect(result.ok).toBe(true);
@@ -194,7 +194,7 @@ describe("built-in arra plugin", () => {
   test("maw arra serve starts server in background with requested port", async () => {
     const { serveCli } = await import("@/plugins/arra/serve-cli.ts");
     const savedDataDir = process.env.ORACLE_DATA_DIR;
-    process.env.ORACLE_DATA_DIR = mkdtempSync(join(tmpdir(), "arra-serve-start-"));
+    process.env.ORACLE_DATA_DIR = tempDir("arra-serve-start-");
     const calls: unknown[] = [];
     const spawn = ((cmd: string[], options: object) => {
       calls.push({ cmd, options });
@@ -216,7 +216,7 @@ describe("built-in arra plugin", () => {
     const { serveCli } = await import("@/plugins/arra/serve-cli.ts");
     const savedDataDir = process.env.ORACLE_DATA_DIR;
     const savedVectorUrl = process.env.VECTOR_URL;
-    process.env.ORACLE_DATA_DIR = mkdtempSync(join(tmpdir(), "arra-serve-vector-"));
+    process.env.ORACLE_DATA_DIR = tempDir("arra-serve-vector-");
     process.env.VECTOR_URL = "http://vector.local:8081/root/";
     const seen: string[] = [];
     const spawn = (() => ({ pid: 4343, unref() {} })) as typeof Bun.spawn;

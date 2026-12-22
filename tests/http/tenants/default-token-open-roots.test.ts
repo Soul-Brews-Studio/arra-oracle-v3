@@ -2,15 +2,15 @@
 // health, docs, connect, the JSON root, the Studio app shell and its build files. /mcp with a member token or a paired
 // oracle's token is pinned elsewhere (src/mcp/tenant.ts) and passes; the master token with no tenant token does not.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultTenantRefusal } from '@/middleware/default-tenant.ts';
 import { registerPeerToken, resetPeerTokens } from '@/mcp/peer-tokens.ts';
 import { mintFor, resetConnectTables } from '@tests/connect/kit';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 // A Studio build the SPA middleware serves from: the shell and two of its files.
-const dist = mkdtempSync(path.join(tmpdir(), 'arra-open-roots-dist-'));
+const dist = tempDir('arra-open-roots-dist-');
 mkdirSync(path.join(dist, 'assets'));
 mkdirSync(path.join(dist, 'plugins'));
 for (const file of ['index.html', 'assets/index-abc.js', 'plugins/cube.mjs']) writeFileSync(path.join(dist, file), 'x');

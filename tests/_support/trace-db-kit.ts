@@ -1,9 +1,8 @@
 // A fresh database for trace unit tests, plus who-owns-what helpers (#3369).
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'arra-trace-db-'));
+const root = tempDir('arra-trace-db-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_REPO_ROOT = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');

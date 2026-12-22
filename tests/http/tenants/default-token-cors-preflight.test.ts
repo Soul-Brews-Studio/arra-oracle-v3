@@ -3,11 +3,10 @@
 // origin talking to this server) from making any /api or /mcp call, even with the token stored. The real request after
 // it is still checked. Asked through the whole server chain (useMiddlewareChain + wrapFetchChain), as src/server.ts runs it.
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'arra-preflight-'));
+const root = tempDir('arra-preflight-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 const dbMod = await import('@/db/index.ts');

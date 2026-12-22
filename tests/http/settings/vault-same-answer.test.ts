@@ -1,10 +1,9 @@
 import { expect, test } from 'bun:test';
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 // #2856: /api/settings and `oracle-vault status` must agree about a broken vault_repo.
-const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vault-same-'));
+const tempData = tempDir('arra-vault-same-');
 process.env.ORACLE_DATA_DIR = tempData;
 process.env.ORACLE_DB_PATH = path.join(tempData, 'oracle.db');
 

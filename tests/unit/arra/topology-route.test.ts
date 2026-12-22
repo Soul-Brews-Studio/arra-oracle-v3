@@ -5,10 +5,10 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { PEER_IP_HEADER } from '@/arra/net.ts';
 import { hashSecret } from '@/arra/tokens.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 type App = { handle(r: Request): Promise<Response> };
 let arra: App;
@@ -20,7 +20,7 @@ const node = (id: string, extra: Record<string, unknown>) => ({
 });
 
 beforeAll(async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-topology-'));
+  const dir = tempDir('arra-topology-');
   const vault = path.join(dir, 'vault');
   fs.mkdirSync(vault);
   const git = (...a: string[]) => Bun.spawnSync(['git', ...a], { cwd: vault });

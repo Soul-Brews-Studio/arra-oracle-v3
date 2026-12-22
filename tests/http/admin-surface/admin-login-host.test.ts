@@ -1,11 +1,11 @@
 // Through the server as it is mounted (#3388): with ARRA_API_TOKEN set, every /api request needs that Bearer. An ARRA_ADMIN_LOGINS login
 // relayed by tailscale serve is refused without it (401) on the tailnet Host, on loopback and on any other Host; with it, it passes.
 import { afterAll, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const scratch = mkdtempSync(join(tmpdir(), 'admin-surface-host-'));
+const scratch = tempDir('admin-surface-host-');
 const saved: Record<string, string | undefined> = {};
 for (const [key, value] of Object.entries({ ORACLE_DATA_DIR: scratch, ORACLE_DB_PATH: join(scratch, 'oracle.db'), ORACLE_EMBEDDER: 'none', ORACLE_VECTOR_DB: 'sqlite-vec', ARRA_API_TOKEN: 'api-token-for-test', ARRA_ADMIN_LOGINS: 'boss@acme.test', ARRA_API_KEY: undefined, ORACLE_MCP_HTTP_TOKEN: undefined, ORACLE_TENANT_TOKENS: undefined, ARRA_TRUSTED_HOSTS: undefined, ARRA_TRUST_TAILSCALE_IDENTITY: undefined })) {
   saved[key] = process.env[key];

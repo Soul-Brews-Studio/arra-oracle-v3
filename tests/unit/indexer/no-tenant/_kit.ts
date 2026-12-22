@@ -1,10 +1,10 @@
 // A temp database and a temp repo for the #3328 no-tenant reindex tests: a reindex with no tenant (bun run index, a
 // no-header POST /api/indexer/reindex) must read and change only the default tenant's rows.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-reindex-tenant-'));
+const tmp = tempDir('arra-reindex-tenant-');
 export const repoRoot = path.join(tmp, 'repo');
 process.env.ORACLE_DATA_DIR = path.join(tmp, 'data');
 process.env.ORACLE_DB_PATH = path.join(tmp, 'data', 'oracle.db');
