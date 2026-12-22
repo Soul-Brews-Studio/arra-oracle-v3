@@ -1,36 +1,11 @@
 import { Database } from 'bun:sqlite';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
 import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
-
 type SqliteVecDb = BunSQLiteDatabase<typeof schema>;
-type SqliteVecRow = { id: string; distance: number | null; document: string; metadata: string };
-type SqliteVecEmbeddingRow = { id: string; embedding: Buffer; metadata: string };
-
-function toBlob(vec: number[]): Buffer {
-  return Buffer.from(new Float32Array(vec).buffer);
-}
-
-function fromBlob(blob: unknown): number[] {
-  if (blob instanceof Buffer || blob instanceof Uint8Array) {
-    return Array.from(new Float32Array(blob.buffer, blob.byteOffset, blob.byteLength / 4));
-  }
-  if (typeof blob === 'string') {
-    try { return JSON.parse(blob) as number[]; } catch { return []; }
-  }
-  return [];
-}
-
-function rowsToResult(rows: SqliteVecRow[]): VectorQueryResult {
-  return {
-    ids: rows.map((row) => row.id),
-    documents: rows.map((row) => row.document),
-    distances: rows.map((row) => row.distance ?? 0),
-    metadatas: rows.map((row) => JSON.parse(row.metadata)),
-  };
-}
+import { fromBlob, rowsToResult, toBlob, type SqliteVecEmbeddingRow, type SqliteVecRow } from './sqlite-vec-rows.ts';
 
 export class SqliteVecAdapter implements VectorStoreAdapter {
   readonly name = 'sqlite-vec';
@@ -217,6 +192,19 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     if (!this.db) return { ids: [], metadatas: [] };
     const { meta } = this.tables();
     const rows = this.db.select({ id: meta.id, metadata: meta.metadata }).from(meta).limit(limit).all() as { id: string; metadata: string }[];
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
+  }
+
+  async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: unknown[] }> {
+    if (ids.length === 0) return { ids: [], metadatas: [] };
+    const db = await this.openDb();
+    const { meta } = this.tables();
+    const rows: { id: string; metadata: string }[] = [];
+    for (let i = 0; i < ids.length; i += 500) {
+      try { rows.push(...db.select({ id: meta.id, metadata: meta.metadata }).from(meta).where(inArray(meta.id, ids.slice(i, i + 500))).all()); } catch (error) {
+        if (!/no such table/i.test(error instanceof Error ? error.message : String(error))) throw error; // no collection yet: nothing is stored
+      }
+    }
     return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
   }
 

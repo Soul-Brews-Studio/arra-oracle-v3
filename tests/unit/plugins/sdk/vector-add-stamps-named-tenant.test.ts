@@ -10,7 +10,7 @@ beforeAll(async () => {
   env = await openSdkTestDb();
   setHostVectorBackend({
     models: () => ({ m: { collection: 'c', model: 'm' } }) as never,
-    store: async () => ({ query: async () => ({ ids: [], documents: [], metadatas: [], distances: [] }), addDocuments: async (docs: typeof written) => { written.push(...docs); } }) as never,
+    store: async () => ({ query: async () => ({ ids: [], documents: [], metadatas: [], distances: [] }), addDocuments: async (docs: typeof written) => { written.push(...docs); }, getMetadataByIds: async () => ({ ids: [], metadatas: [] }) }) as never,
     embedder: (() => { throw new Error('unused'); }) as never,
   });
 });

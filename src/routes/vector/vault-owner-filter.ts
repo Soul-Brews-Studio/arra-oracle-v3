@@ -3,6 +3,8 @@
  * must therefore keep only the vault docs whose oracle_documents row belongs to that space, or it would upsert (delete + add by id)
  * over another space's vector and stamp it with the wrong tenant_id (#3388). A doc with no row yet is the default space's to index;
  * a named space owns only what it has rows for.
+ * The indexer stores one row per chunk id (`<id>__chunk_N`) and no base row for a document of several chunks, so a chunk is
+ * looked up under its own id first and under its base id second: its own row wins.
  */
 import { Database } from 'bun:sqlite';
 import { withBusyTimeout } from '@/db/busy-timeout.ts';
@@ -15,7 +17,7 @@ export function keepOwnVaultDocs(docs: VectorDocument[], dbPath: string, tenantI
   const owner = new Map<string, string>();
   try {
     sqlite = withBusyTimeout(new Database(dbPath, { readonly: true }));
-    const bases = [...new Set(docs.map((doc) => baseId(doc.id)))];
+    const bases = [...new Set(docs.flatMap((doc) => [doc.id, baseId(doc.id)]))];
     for (let i = 0; i < bases.length; i += 500) {
       const slice = bases.slice(i, i + 500);
       const rows = sqlite.prepare(`SELECT id, tenant_id FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')})`).all(...slice) as Array<{ id: string; tenant_id: string }>;
@@ -28,7 +30,7 @@ export function keepOwnVaultDocs(docs: VectorDocument[], dbPath: string, tenantI
     sqlite?.close();
   }
   return docs.filter((doc) => {
-    const held = owner.get(baseId(doc.id));
+    const held = owner.get(doc.id) ?? owner.get(baseId(doc.id));
     return held === undefined ? tenantId === 'default' : held === tenantId;
   });
 }

@@ -5,8 +5,7 @@
 import { t } from 'elysia';
 import { availableExportFormats, exportFormatInfo, getExportFormat } from '@/vector/export-formats.ts';
 import { route } from '../route.ts';
-import { tenantFilterHits, type StoreKind } from './tenant-filter-hits.ts';
-import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, ownStore, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
+import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, ownStore, resolveExportCollection, tenantDump, type VectorExportDeps } from './export-model.ts';
 
 export default route('GET /api/vector/export', (app, path, deps: VectorExportDeps = {}) => {
   const getStore = deps.getStore ?? ownStore;
@@ -68,19 +67,3 @@ export default route('GET /api/vector/export', (app, path, deps: VectorExportDep
     },
   });
 });
-
-type Dump = { ids: string[]; embeddings: number[][]; metadatas: any[]; documents?: string[] };
-
-/** Keep the rows this reader may see, ids/documents/embeddings/metadatas in step (#3383). */
-function tenantDump(dump: Dump, kind: StoreKind): Dump {
-  const rows = dump.ids.map((id, i) => i);
-  const kept = tenantFilterHits(rows, (i) => dump.ids[i], (i) => dump.metadatas?.[i], kind);
-  if (kept.length === rows.length) return dump;
-  return {
-    ...dump,
-    ids: kept.map((i) => dump.ids[i]),
-    embeddings: kept.map((i) => dump.embeddings[i]),
-    metadatas: kept.map((i) => dump.metadatas?.[i]),
-    ...(dump.documents ? { documents: kept.map((i) => dump.documents![i]) } : {}),
-  };
-}

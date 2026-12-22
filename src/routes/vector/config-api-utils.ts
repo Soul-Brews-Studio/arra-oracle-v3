@@ -16,6 +16,7 @@ import type { VectorDBType } from '@/vector/types.ts';
 import { unknownVectorEngineProblem } from '@/vector/engine-known.ts';
 import { movedEmbedderWarning } from '@/vector/embedder-moved-service.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
+import { spaceVectorCount } from '@/vector/space-count.ts';
 
 export type CollectionUpdate = Partial<Pick<VectorCollectionConfig,
   'adapter' | 'model' | 'provider' | 'service' | 'endpoint' | 'enabled' | 'primary' | 'embedder'
@@ -110,7 +111,7 @@ export async function inspectCollection(
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
       adapter, service: col.service, endpoint: col.endpoint,
-      enabled: true, count: stats.count, ok: true, status: 'ok',
+      enabled: true, count: spaceVectorCount(stats.count), ok: true, status: 'ok', // a named space is told its own count, not the store's (#3388)
     };
   } catch (e) {
     return {

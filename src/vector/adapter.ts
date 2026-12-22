@@ -77,4 +77,9 @@ export interface VectorStoreAdapter {
    * costs ~1.7 GB of RSS per pass for data that is never looked at (#3116).
    */
   getAllMetadata?(limit?: number): Promise<{ ids: string[]; metadatas: any[] }>;
+  /**
+   * Ids + metadata of exactly these ids: the stored ones come back, an id that is not stored is left out (#3388).
+   * A write that must know whose vector an id is (host.vector) reads this instead of the whole store.
+   */
+  getMetadataByIds?(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }>;
 }

@@ -22,6 +22,7 @@ beforeAll(async () => {
       query: async () => ({ ids: [], documents: [], metadatas: [], distances: [] }),
       addDocuments: async () => {},
       deleteDocuments: async (ids: string[]) => { deleted.push(ids); },
+      getMetadataByIds: async (ids: string[]) => ({ ids: ids.filter((id) => id === 'memory:abc'), metadatas: ids.filter((id) => id === 'memory:abc').map(() => ({ tenant_id: 'maple' })) }),
     }),
     embedder: () => ({ embed: async (t) => t.map(() => [0]) }),
   });
@@ -35,7 +36,7 @@ test('a plugin inside maple cannot delete cedar-1; nothing is deleted, even for 
   expect(deleted).toEqual([]);
 });
 
-test('maple deletes its own row and its own rowless vector', async () => {
+test('maple deletes its own row and the rowless vector its stamp owns', async () => {
   const { runWithTenant } = await import('@/middleware/tenant.ts');
   const store = await runWithTenant('maple', () => createHostVector('p', true).connect());
   await runWithTenant('maple', () => store.deleteDocuments(['maple-1', 'memory:abc']));

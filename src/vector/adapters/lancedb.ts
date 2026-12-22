@@ -1,6 +1,6 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
-import { allEmbeddings, allMetadata, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+import { allEmbeddings, allMetadata, metadataByIds, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 
 import { listIdsByPrefixIn, maybeRunVersionCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
 export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
@@ -11,15 +11,8 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
   private db: any = null;
   private table: any = null;
-  private dbPath: string;
-  private collectionName: string;
-  private embedder: EmbeddingProvider;
 
-  constructor(collectionName: string, dbPath: string, embedder: EmbeddingProvider) {
-    this.collectionName = collectionName;
-    this.dbPath = dbPath;
-    this.embedder = embedder;
-  }
+  constructor(private collectionName: string, private dbPath: string, private embedder: EmbeddingProvider) {}
 
   async connect(): Promise<void> {
     if (this.db) return;
@@ -244,5 +237,10 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     if (!this.table) return { ids: [], metadatas: [] };
     await this.checkoutLatest();
     return allMetadata(this.table, limit);
+  }
+
+  async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {
+    const table = ids.length ? await this.openTableIfExists() : null;
+    return table ? metadataByIds(table, ids) : { ids: [], metadatas: [] };
   }
 }

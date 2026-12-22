@@ -37,3 +37,13 @@ export async function allMetadata(table: any, limit: number): Promise<{ ids: str
   const rows = await table.query().select(['id', 'metadata']).limit(limit).toArray();
   return { ids: rows.map((r: any) => r.id), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
 }
+
+/** Ids + metadata of exactly these ids (the ones stored), no vectors and no text. Chunked so the filter string stays bounded. */
+export async function metadataByIds(table: any, ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {
+  const rows: any[] = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    const list = ids.slice(i, i + 500).map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
+    rows.push(...await table.query().where(`id IN (${list})`).select(['id', 'metadata']).toArray());
+  }
+  return { ids: rows.map((r: any) => String(r.id)), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
+}
