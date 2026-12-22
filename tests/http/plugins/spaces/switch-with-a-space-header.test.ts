@@ -54,8 +54,8 @@ afterAll(async () => {
 });
 
 test.each([
-  ['/api/plugins/catalog/queue-worker', {}],
-  ['/api/plugins/catalog-switch', { names: ['queue-worker'] }],
+  ['/api/v1/plugins/catalog/queue-worker', {}],
+  ['/api/v1/plugins/catalog-switch', { names: ['queue-worker'] }],
 ])('POST %s with X-Oracle-Tenant: the loop runs in no space and a default note gets its vector', async (path, body) => {
   const stored = stampedStore({}), { sqlite } = env.dbMod;
   sqlite.exec('DELETE FROM indexing_jobs');

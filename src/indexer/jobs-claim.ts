@@ -92,10 +92,14 @@ export function claimJobs(
   const db = raw(conn);
   db.query(SWEEP_SQL).run(...sweepArgs(modelKey, now, leaseMs));
   const claim = (limit: number) => db.query<ClaimRow, Array<string | number>>(CLAIM_SQL).all(...claimArgs(modelKey, limit, now, leaseMs));
-  const rows = claim(n);
-  const kept = dropPrivateJobs(db, rows, now);
-  // The backstop cancelled some: claim once more so public jobs are not delayed a poll interval (#3383).
-  if (kept.length < rows.length && rows.length === n) kept.push(...dropPrivateJobs(db, claim(n - kept.length), now));
+  // One transaction: when nobody can say whose the notes are (the lookup fails), the call throws and no job was claimed or ended.
+  const kept = db.transaction(() => {
+    const rows = claim(n);
+    const first = dropPrivateJobs(db, rows, now);
+    // The backstop ended some: claim once more so public jobs are not delayed a poll interval (#3383).
+    if (first.length < rows.length && rows.length === n) first.push(...dropPrivateJobs(db, claim(n - first.length), now));
+    return first;
+  })();
   return kept
     .sort((a, b) => a.created_at - b.created_at)
     .map((row) => ({
@@ -107,8 +111,7 @@ export function claimJobs(
 /** Backstop (#3383): a job for a private document (queued before the space was private, or by a path that forgot) is ended with the reason, not handed out. */
 function dropPrivateJobs(db: Database, rows: ClaimRow[], now: number): ClaimRow[] {
   if (rows.length === 0) return rows;
-  let hidden: Set<string>;
-  try { hidden = privateDocIds(db, rows.map((r) => r.doc_id)); } catch { return rows; }
+  const hidden = privateDocIds(db, rows.map((r) => r.doc_id));
   if (hidden.size === 0) return rows;
   const cancel = db.query("UPDATE indexing_jobs SET status = 'error', error = ?, finished_at = ?, attempts = ? WHERE id = ?");
   const kept: ClaimRow[] = [];
