@@ -1,15 +1,14 @@
 // The indexer routes behind the store-admin gate (#3383). The routes are one file each and routes.gen.ts lists them; this file lists none.
-// Gated: POST start and stop (they run or stop the index of the shared store), and POST reindex / scan when the body names a path of the
-// caller's choosing (repoRoot pulls <path>/ψ/**.md from anywhere on the host into the space; sourcePath lists the files under any path).
-// reindex and scan without a path stay in the caller's own space and stay open. What an open reindex covers is the route's own rule
-// (#3388, reindex.ts): a named space that is not an admin indexes its own projects only; so does vaults/ingest for its picks.
+// Gated: POST start and stop (they run or stop the index of the shared store), POST scan (it lists the files under the server's root), and
+// POST reindex when the body names a path of the caller's choosing (repoRoot pulls <path>/ψ/**.md from anywhere on the host). Who may start a reindex without a path is the route's own rule
+// (reindex.ts, src/server/index-run-rule.ts): an admin, or a named space with its own token for its own projects; so for vaults/ingest.
 import { Elysia } from 'elysia';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
 import routes from './routes.gen.ts';
 
-const ALWAYS = /^\/api\/indexer\/(start|stop)\/?$/;
-const WITH_PATH = /^\/api\/indexer\/(reindex|scan)\/?$/;
+const ALWAYS = /^\/api\/indexer\/(start|stop|scan)\/?$/;
+const WITH_PATH = /^\/api\/indexer\/reindex\/?$/;
 const PATH_FIELDS = ['repoRoot', 'sourcePath'] as const;
 
 const isPathField = (key: string) => PATH_FIELDS.some((field) => field.toLowerCase() === key.toLowerCase());

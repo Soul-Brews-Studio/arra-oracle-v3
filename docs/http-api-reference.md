@@ -100,7 +100,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/vector/index/status` | None. | Current index job status. An admin sees the whole job; a space sees the state and counts of its own job only (else an idle job). |
 | GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. |
 | GET | `/api/indexer/config` | None. | Indexer config/status. |
-| POST | `/api/indexer/scan` | Scan request body. | Scan result/jobs. |
+| POST | `/api/indexer/scan` | Scan request body; for admins. | The markdown files under the server's root, or under `sourcePath`. |
 | POST | `/api/indexer/start` | Start request body. | Start result. |
 | GET | `/api/indexer/progress` | None. | Indexing progress. |
 | POST | `/api/indexer/stop` | None. | Stop result. |
@@ -163,7 +163,7 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/traces/:id/link` | Link body. | Link result. |
 | DELETE | `/api/traces/:id/link` | Link selector. | Unlink result. |
 | POST | `/api/traces/:id/distill` | Distill body; optional `finding`/`metadata`. | Distillation result. |
-| POST | `/api/vault/sync` | Sync request body. | Vault sync result. `reindex` from a named space indexes that space's own projects only (`reindexScope: "own-projects"`). |
+| POST | `/api/vault/sync` | Sync request body. | Vault sync result. For admins; a named space's sync needs that space's own token (401/403 before anything is read or copied). `reindex` from a named space indexes that space's own projects only (`reindexScope: "own-projects"`). |
 | GET | `/api/supersede` | Filters optional. | Supersede records. |
 | POST | `/api/supersede` | Supersede create body. | Created supersede link. |
 | GET | `/api/supersede/chain/:path` | Encoded path. | Supersede chain. |
