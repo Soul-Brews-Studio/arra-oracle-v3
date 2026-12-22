@@ -1,4 +1,6 @@
 // #3388: an all-spaces read by id (the gate let `*` through) skipped notPrivateSql, so a private space's row read by id.
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { createTenantFetch } from '@/middleware/tenant.ts';
 import { handleRead } from '@/tools/read.ts';
@@ -26,4 +28,21 @@ test('all-spaces read by id: a learning row retargeted onto a private file is no
   plant('ψ/memory/relic.md', 'RELIC-SECRET', 'relic', 'relic-1');
   learning('maple-mine', 'maple', 'ψ/memory/relic.md');
   expect(txt(await allSpaces({ id: 'maple-mine' }))).not.toContain('RELIC-SECRET');
+});
+
+test('retargeted learning row: another spelling of the private file (capital psi) is not served, as any caller', async () => {
+  plant('ψ/memory/relic.md', 'RELIC-SECRET', 'relic', 'relic-1');
+  learning('maple-greek', 'maple', 'Ψ/memory/relic.md');
+  expect(txt(await allSpaces({ id: 'maple-greek' }))).not.toContain('RELIC-SECRET');
+  const named = await createTenantFetch(
+    async () => Response.json(await handleRead(ctx, { id: 'maple-greek' })), () => 'maple',
+  )(new Request('http://local/x', { headers: { 'X-Oracle-Tenant': 'maple' } })).then((r) => r.json() as Promise<any>);
+  expect(txt(named)).not.toContain('RELIC-SECRET');
+});
+
+test('retargeted learning row on a private tenants dir file with no row of its own is not served to all-spaces', async () => {
+  fs.mkdirSync(path.join(ctx.repoRoot, 'ψ/tenants/relic'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.repoRoot, 'ψ/tenants/relic/s.md'), 'RELIC-SECRET');
+  learning('default-s', 'default', 'ψ/tenants/relic/s.md');
+  expect(txt(await allSpaces({ id: 'default-s' }))).not.toContain('RELIC-SECRET');
 });

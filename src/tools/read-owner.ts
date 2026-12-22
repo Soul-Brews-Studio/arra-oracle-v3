@@ -71,8 +71,9 @@ export function resolvedFileOwnedElsewhere(
     if (tenantId ? !linked.has(tenantId) : [...linked].every((o) => hiddenSet.has(o.toLowerCase()))) return true;
   }
   if (!forms.length) return false;
-  const dirOwner = tenantId ? forms.map(tenantPathOwner).find(Boolean) : null;
+  const dirOwner = forms.map(tenantPathOwner).find(Boolean);
   if (tenantId && dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
+  if (!tenantId && dirOwner && privateSpaces().has(dirOwner)) return true; // #3388: all-spaces never reads a private tenants dir
   const owners = new Set<string>();
   const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
   for (const f of forms) for (const r of q.all(f) as Array<{ tenant_id: string | null }>) owners.add(r.tenant_id ?? 'default');
@@ -86,6 +87,24 @@ export function resolvedFileOwnedElsewhere(
   if (!canonical) return others.length > 0;
   if (tenantId) return !owners.has(tenantId);
   return [...owners].every((o) => hidden.has(o.toLowerCase()));
+}
+
+/**
+ * #3388: for a retargeted learning row read by id, judge the REAL file: refused when any space other than the caller
+ * (all-spaces: any private space) owns a row on one of its canonical forms, however the row spells it.
+ */
+export function retargetedFileOwnedElsewhere(
+  sqlite: Database, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined,
+): boolean {
+  const hidden = privateSpaces();
+  const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
+  for (const f of canonicalForms(real, roots)) {
+    for (const r of q.all(f) as Array<{ tenant_id: string | null }>) {
+      const o = r.tenant_id ?? 'default';
+      if (tenantId ? o !== tenantId : hidden.has(o.toLowerCase())) return true;
+    }
+  }
+  return false;
 }
 
 /**
