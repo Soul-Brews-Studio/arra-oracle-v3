@@ -5,8 +5,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-await import('@/config.ts');
-
 const scratch = mkdtempSync(join(tmpdir(), 'old-studio-endpoints-'));
 const originalEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
@@ -23,6 +21,7 @@ process.env.ORACLE_VECTOR_DB = 'sqlite-vec';
 delete process.env.ARRA_API_KEY;
 delete process.env.ARRA_API_TOKEN;
 
+await import('@/config.ts'); // after the env above, so DB_PATH is the scratch one, never the real home's
 const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 
