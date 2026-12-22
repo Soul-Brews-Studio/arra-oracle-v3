@@ -78,3 +78,11 @@ test('stdio: only a process that was handed the token has it', () => {
   // A verified bearer without its request headers is not stdio: the process's own token is not that caller's.
   expect(run({ authInfo: { clientId: 'someone' } })).toBe(false);
 });
+
+test('a member or a paired oracle gets no mark in the call, even with the space\'s token in its headers', () => {
+  const requestInfo = { headers: { ...SPACE, ...SHOWN } };
+  const run = (authInfo?: { clientId: string; extra?: Record<string, unknown> }) => runInCallSpace({ authInfo, requestInfo }, 'relic', () => privateTokenAccepted('relic'));
+  expect(run()).toBe(true);
+  expect(run({ clientId: 'peer:neo' })).toBe(false);
+  expect(run({ clientId: 'member:ann', extra: { tenant: 'relic' } })).toBe(false);
+});
