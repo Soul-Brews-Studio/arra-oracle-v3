@@ -74,7 +74,7 @@ export function VectorOverview() {
             <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
               {cards.map((card) => (
                 <CollectionCard key={card.key} card={card} formats={exporter.formats} services={services}
-                  healthKnown={health !== null} onChanged={load}
+                  healthKnown={health !== null} onChanged={load} canExport={exporter.admin}
                   busy={exporter.downloading[card.collection]} onExport={exporter.exportCollection} />
               ))}
             </div>
@@ -107,11 +107,13 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
   );
 }
 
-function CollectionCard({ card, formats, services, healthKnown, busy, onExport, onChanged }: {
+function CollectionCard({ card, formats, services, healthKnown, canExport, busy, onExport, onChanged }: {
   card: VectorCollectionCard;
   formats: VectorExportFormatOption[];
   services: EmbedderRow[];
   healthKnown: boolean;
+  /** The export routes are for a store admin: anyone else gets no export row. */
+  canExport: boolean;
   onChanged: () => void;
   busy?: string;
   onExport: (collection: string, format: string) => void;
@@ -133,7 +135,7 @@ function CollectionCard({ card, formats, services, healthKnown, busy, onExport, 
       </dl>
       {card.healthDetail && <p className="mt-2 text-xs text-[#ef4444] [overflow-wrap:anywhere]">{card.healthDetail}</p>}
       <VectorEmbedderChoice collectionKey={card.key} current={card.service} services={services} known={healthKnown} onChanged={onChanged} />
-      <div className="mt-3 flex gap-2">
+      {canExport && <div className="mt-3 flex gap-2">
         <select aria-label={`Export format for ${card.collection}`} className={`${UI.select} min-w-0 flex-1`}
           value={format} disabled={Boolean(busy)} onChange={(e) => setFormat(e.target.value)}>
           {formats.map((f) => <option key={f.format} value={f.format}>{f.label}</option>)}
@@ -141,7 +143,7 @@ function CollectionCard({ card, formats, services, healthKnown, busy, onExport, 
         <button type="button" className={UI.btn} disabled={Boolean(busy)} onClick={() => onExport(card.collection, format)}>
           {busy ? 'Exporting…' : 'Export'}
         </button>
-      </div>
+      </div>}
     </article>
   );
 }

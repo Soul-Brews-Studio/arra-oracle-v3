@@ -56,6 +56,22 @@ export const searchToolDef = {
         description: 'tag matching: any (default, a note with at least one of the tags) or all (a note with every tag)',
         default: 'any',
       },
+      said_by: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by who said it (one or several). Hits carry said_by, posted_by, said_at and room when the note has them.',
+      },
+      room: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by the room or channel it was said in (one or several).',
+      },
+      said_after: {
+        type: 'string',
+        description: 'Only what was said on or after this date (2026-12-22) or ISO datetime. Notes with no said_at are left out.',
+      },
+      said_before: {
+        type: 'string',
+        description: 'Only what was said on or before this date (the whole day) or ISO datetime.',
+      },
       cwd: {
         type: 'string',
         description: 'Auto-detect project from working directory path (follows symlinks to ghq paths)',
