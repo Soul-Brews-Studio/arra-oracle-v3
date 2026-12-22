@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isReadablePath } from '@/server/readable-path.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-readable-'));
+const dir = tempDir('arra-readable-');
 const file = (rel: string) => { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x'); return f; };
 
 test('state file names are refused even inside a ψ folder', () => {

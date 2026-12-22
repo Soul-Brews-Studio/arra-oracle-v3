@@ -1,10 +1,9 @@
 /** GET /api/search?tier=...: a named tier filters inside the FTS query, so a big tier cannot crowd a small one out (#3170). */
 import { expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tier-crowd-'));
+const dir = tempDir('tier-crowd-');
 process.env.ORACLE_DATA_DIR = dir;
 process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
 

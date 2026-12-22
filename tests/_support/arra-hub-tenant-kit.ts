@@ -1,10 +1,9 @@
 // #3313 fixture: a temp database with the same hub note held by the default tenant and by cedar, so the arra
 // read and search paths can be asked, with no tenant context, which tenant's rows they return.
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'arra-hub-tenant-'));
+const root = tempDir('arra-hub-tenant-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 process.env.ORACLE_EMBEDDER = 'none';

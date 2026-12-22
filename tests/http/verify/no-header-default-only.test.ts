@@ -1,12 +1,11 @@
 // #3313: GET /api/verify with no tenant header read oracle_documents for every tenant, so each other tenant's
 // source_file came back in "orphaned" even with per-tenant tokens set. No header reads the default tenant's rows.
 import { afterAll, expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-verify-noheader-data-'));
-const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-verify-noheader-repo-'));
+const dataDir = tempDir('arra-verify-noheader-data-');
+const repoRoot = tempDir('arra-verify-noheader-repo-');
 const saved = { data: process.env.ORACLE_DATA_DIR, db: process.env.ORACLE_DB_PATH, repo: process.env.ORACLE_REPO_ROOT, tokens: process.env.ORACLE_TENANT_TOKENS };
 process.env.ORACLE_DATA_DIR = dataDir;
 process.env.ORACLE_DB_PATH = path.join(dataDir, 'oracle.db');

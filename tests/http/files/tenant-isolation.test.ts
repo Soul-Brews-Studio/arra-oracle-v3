@@ -1,11 +1,11 @@
 import { Elysia } from 'elysia';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-files-http-'));
+const tempRoot = tempDir('arra-files-http-');
 const ghqRoot = path.join(tempRoot, 'ghq');
 const repoA = path.join(ghqRoot, 'github.com/tenant-a/repo');
 const repoB = path.join(ghqRoot, 'github.com/tenant-b/repo');

@@ -1,11 +1,11 @@
 // A path under ~/.ssh, ~/.config, ~/.aws or ~/.gnupg is refused whatever it is called and however it is indexed.
 import { afterAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { isReadablePath } from '@/server/readable-path.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-home-')));
+const home = fs.realpathSync(tempDir('arra-home-'));
 const savedHome = process.env.HOME;
 process.env.HOME = home; // a stand-in home: the real one is never touched
 afterAll(() => { process.env.HOME = savedHome; });

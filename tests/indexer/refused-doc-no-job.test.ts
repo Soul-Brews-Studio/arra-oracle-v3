@@ -2,9 +2,8 @@
 import { expect, test } from 'bun:test';
 import { storeDocuments } from '@/indexer/storage.ts';
 import { createDatabase } from '@/db/create.ts';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const doc = (sourceFile: string, project: string) => ({
   id: 'learning_same-id_0', type: 'learning', source_file: sourceFile, content: `note from ${project}`,
@@ -12,7 +11,7 @@ const doc = (sourceFile: string, project: string) => ({
 });
 
 test('storeDocuments reports the id it refused, and keeps the first owner\'s row', async () => {
-  const { sqlite, db } = createDatabase(join(mkdtempSync(join(tmpdir(), 'refused-')), 'oracle.db'));
+  const { sqlite, db } = createDatabase(join(tempDir('refused-'), 'oracle.db'));
   const first = await storeDocuments(sqlite, db, null, null, [doc('github.com/a/one/ψ/memory/learnings/x.md', 'github.com/a/one') as never]);
   expect(first.size).toBe(0);
   const second = await storeDocuments(sqlite, db, null, null, [doc('github.com/b/two/ψ/memory/learnings/x.md', 'github.com/b/two') as never]);

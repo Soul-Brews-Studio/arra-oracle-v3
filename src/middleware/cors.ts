@@ -87,22 +87,15 @@ export function parseCorsOrigins(value = configuredOrigins()): CorsPolicy {
   };
 }
 
-const TRUSTED_ORIGIN_SUFFIX = '.buildwithoracle.com';
-
-function isTrustedSubdomain(origin: string): boolean {
-  try {
-    const url = new URL(origin);
-    return url.protocol === 'https:' && (url.hostname.endsWith(TRUSTED_ORIGIN_SUFFIX) || url.hostname === TRUSTED_ORIGIN_SUFFIX.slice(1));
-  } catch {
-    return false;
-  }
-}
-
+/**
+ * The origin when it is on the list, else null. The list is exact: DEFAULT_ORIGINS, or ARRA_CORS_ORIGINS when set (comma separated,
+ * it replaces the defaults). There is no wildcard and no suffix rule: an allowed origin may send credentials and read answers, so
+ * each one is named.
+ */
 export function allowedCorsOrigin(origin: string | null | undefined, policy = parseCorsOrigins()): string | null {
   const normalized = origin ? normalizeOrigin(origin) : null;
   if (!normalized) return null;
-  if (policy.origins.includes(normalized)) return normalized;
-  return isTrustedSubdomain(normalized) ? normalized : null;
+  return policy.origins.includes(normalized) ? normalized : null;
 }
 
 type MutableHeaders = Record<string, string | number | string[]>;
@@ -118,10 +111,14 @@ function appendVary(headers: MutableHeaders, value: string): void {
   if (!parts.includes(value.toLowerCase())) headers.Vary = `${currentValue}, ${value}`;
 }
 
-function applyCorsHeaders(
+/**
+ * Puts the CORS headers on an answer when the request's Origin is on the allow-list; nothing otherwise. Exported for the hooks that answer
+ * in onRequest (the store-admin gate): the afterHandle and error hooks below never see those answers.
+ */
+export function applyCorsHeaders(
   headers: MutableHeaders,
   request: Request,
-  policy: CorsPolicy,
+  policy: CorsPolicy = parseCorsOrigins(),
 ): boolean {
   const origin = allowedCorsOrigin(request.headers.get('origin'), policy);
   const allowedHeaders = allowedRequestHeaders(request);

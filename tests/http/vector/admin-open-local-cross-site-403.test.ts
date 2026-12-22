@@ -7,7 +7,7 @@ test('a loopback write with sec-fetch-site: cross-site is 403', async () => {
 });
 
 test('a loopback write whose Origin is another host is 403', async () => {
-  expect((await write({}, { ...LOOPBACK, origin: 'https://evil.test', host: 'local' })).status).toBe(403);
+  expect((await write({}, { ...LOOPBACK, origin: 'https://evil.test', host: 'localhost' })).status).toBe(403);
 });
 
 test('sec-fetch-site: same-origin (the Vite dev page) passes', async () => {

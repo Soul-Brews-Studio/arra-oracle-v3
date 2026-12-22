@@ -1,9 +1,8 @@
 // A temp database with one note in the `acme` tenant and one in the default tenant, for the #3328 supersede tests.
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'arra-supersede-tenant-'));
+const root = tempDir('arra-supersede-tenant-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 

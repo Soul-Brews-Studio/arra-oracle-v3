@@ -3,6 +3,7 @@
 // the body is read, so every non-admin gets one answer whatever id it sends. GET /api/tenants and /api/tenants/:id are not touched.
 import { Elysia } from 'elysia';
 import { storeAdminDenied } from '@/server/store-admin.ts';
+import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
 import routes from './routes.gen.ts';
 
 const UPSERT = /^\/api\/(v1\/)?tenants\/?$/;
@@ -14,9 +15,7 @@ export function createTenantsApi(env?: Record<string, string | undefined>) {
     .onRequest(({ request, set }) => {
       if (!needsTenantAdmin(request.method, new URL(request.url).pathname)) return;
       const denied = storeAdminDenied(request, env ?? process.env);
-      if (!denied) return;
-      set.status = denied.status;
-      return { error: denied.error };
+      if (denied) return denyStoreAdmin(request, set, denied);
     })
     .use(routes);
 }

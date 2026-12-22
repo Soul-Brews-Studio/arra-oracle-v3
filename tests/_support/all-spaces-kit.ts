@@ -1,11 +1,10 @@
 // The all-spaces read (#3299) tests: a temp database with notes in three spaces (the default tenant and two
 // organisations), the search routes behind the real tenant-fetch layer of the middleware chain (src/middleware/chain.ts,
 // which carries the X-Oracle-Tenant: * gate), and helpers to ask it.
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'arra-all-spaces-'));
+const root = tempDir('arra-all-spaces-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 

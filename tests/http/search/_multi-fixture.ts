@@ -7,16 +7,16 @@
  */
 import { mock } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import * as realFactory from '@/vector/factory.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 type Rows = Array<[id: string, distance: number]>;
 export const GEMMA: Rows = [['a', 0.5], ['b', 0.6], ['c', 0.7]];
 export const BGE: Rows = [['d', 0.05], ['a', 0.1], ['e', 0.15]];
 
 export function setupMultiFixture(): { asked: string[]; dir: string } {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'multi-fixture-'));
+  const dir = tempDir('multi-fixture-');
   const lance = path.join(dir, 'lancedb');
   const collection = (name: string, extra: object = {}) => ({
     collection: name, model: name, provider: 'ollama', adapter: 'lancedb', dataPath: lance,

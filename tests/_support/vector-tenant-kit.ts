@@ -1,13 +1,12 @@
 // #3383: fanout and export behind the real tenant-fetch layer, over a fake store holding a default note, a cedar note,
 // a relic (private space) note and a rowless vector. The relic text must never appear in any answer.
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Elysia } from 'elysia';
 import { QueryCache } from '@/vector/query-cache.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 process.env.ORACLE_PRIVATE_SPACES = 'relic';
-const root = mkdtempSync(path.join(tmpdir(), 'arra-vector-tenant-'));
+const root = tempDir('arra-vector-tenant-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 const dbMod = await import('@/db/index.ts');

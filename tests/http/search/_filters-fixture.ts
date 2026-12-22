@@ -1,10 +1,9 @@
 /** GET /api/search with the filter corpus (tests/_support/search-filters-seed.ts) in a temp data dir; keyword mode. */
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { SEED, ids, seedDocuments, writeOwnerTypes } from '@tests/_support/search-filters-seed.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'search-filters-'));
+const dir = tempDir('search-filters-');
 process.env.ORACLE_DATA_DIR = dir;
 process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
 writeOwnerTypes(dir);

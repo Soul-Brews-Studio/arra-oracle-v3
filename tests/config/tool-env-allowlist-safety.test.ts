@@ -17,13 +17,11 @@
  *    it for the alias branch — #2826 added an unguarded branch three lines away.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { getEnabledToolNames, loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 import { resetAliasWarnings } from '@/config/tool-alias-warn.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const EMPTY_DATA = mkdtempSync(join(tmpdir(), 'tool-env-safety-'));
+const EMPTY_DATA = tempDir('tool-env-safety-');
 const NO_REPO = '/nonexistent/repo/root';
 
 const previous = {

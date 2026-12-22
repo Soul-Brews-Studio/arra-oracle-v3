@@ -4,14 +4,14 @@ import { Database } from 'bun:sqlite';
 import { afterAll, expect, test } from 'bun:test';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
-import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as schema from '@/db/schema.ts';
 import { countEntityCoverage } from '@/search/entity-coverage-count.ts';
 import { countDocumentStats } from '@/db/document-stats.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const path = join(mkdtempSync(join(tmpdir(), 'coverage-worker-')), 'oracle.db');
+const path = join(tempDir('coverage-worker-'), 'oracle.db');
 const db = new Database(path);
 migrate(drizzle(db, { schema }), { migrationsFolder: join(import.meta.dir, '../../src/db/migrations') });
 const now = Date.now();

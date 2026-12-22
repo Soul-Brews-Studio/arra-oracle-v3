@@ -1,5 +1,6 @@
 import { AppLink, UI, ZEBRA_ROW, ZEBRA_ROW_HOVER } from '@ui-oracle/shared-ui';
 import { groupState, toggleGroup, toggleTool, type ToolConfig } from '../tools-config/toolsConfigModel';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { mcpToolPath, type McpTool } from './toolView';
 import { ToolBadges } from './ToolBadges';
 
@@ -37,12 +38,15 @@ function ToolRow({ tool, served, busy, onToggle }: { tool: McpTool; served?: boo
   );
 }
 
-export function McpGroups({ tools, config, busy, onSubmit }: {
+export function McpGroups({ tools, config, busy, onSubmit, admin: given }: {
+  admin?: boolean;
   tools: McpTool[];
   config: ToolConfig | null;
   busy: boolean;
   onSubmit: (enabled: string[]) => void;
 }) {
+  const asked = useIsAdmin();
+  const admin = given ?? asked; // the switches are store-wide: a non-admin sees the state, not the buttons (#3388)
   const groupOf = new Map<string, string>();
   for (const g of config?.groups ?? []) for (const t of g.tools) groupOf.set(t.name, g.group);
   const served = (name: string) => (config ? config.enabled_tools.includes(name) : undefined);
@@ -60,18 +64,18 @@ export function McpGroups({ tools, config, busy, onSubmit }: {
               <h2 className="font-mono text-sm font-semibold text-text-primary">
                 {key} <span className="ml-2 font-sans text-xs font-normal text-text-muted">{count} tools · {STATE_LABEL[state]}</span>
               </h2>
-              <button
+              {admin && <button
                 type="button"
                 disabled={busy}
                 onClick={() => onSubmit(toggleGroup(config!, key))}
                 className={UI.btn}
               >
                 {state === 'none' ? `Serve all ${key}` : `Stop all ${key}`}
-              </button>
+              </button>}
             </div>
             <div role="list" aria-label={`${key} tools`} className={LIST}>
               {list.map((tool) => (
-                <ToolRow key={tool.name} tool={tool} served={served(tool.name)} busy={busy} onToggle={() => onSubmit(toggleTool(config!, tool.name))} />
+                <ToolRow key={tool.name} tool={tool} served={served(tool.name)} busy={busy} onToggle={admin ? () => onSubmit(toggleTool(config!, tool.name)) : undefined} />
               ))}
             </div>
           </section>

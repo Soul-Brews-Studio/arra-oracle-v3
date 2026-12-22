@@ -59,6 +59,9 @@ test('an ordinary request is unchanged: 401 without the token, 200 with it, heal
   expect(await ask('http://local/api/v1/search?q=a')).toBe(401);
   expect(await ask('http://local/api/v1/settings/tools/toggle', 'POST', { disable: ['oracle_list'] })).toBe(401);
   expect(await ask('http://box:47778/api/health')).toBe(200);
+  // An ARRA_ADMIN_LOGINS login relayed from loopback is no pass at the token layer: it needs the Bearer too.
+  const asAdminLogin = await serve(new Request('http://localhost:47778/api/v1/search?q=a', { headers: { 'x-arra-peer-ip': '127.0.0.1', 'tailscale-user-login': 'boss@acme.test' } }));
+  expect(asAdminLogin.status).toBe(401);
   const withToken = await serve(new Request('http://local/api/v1/search?q=a', { headers: { 'x-arra-peer-ip': '100.64.0.9', authorization: 'Bearer api-token-for-test' } }));
   expect(withToken.status).toBe(200);
 });

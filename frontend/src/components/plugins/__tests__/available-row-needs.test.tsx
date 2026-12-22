@@ -14,7 +14,7 @@ const listed = [
   available('stuck', { depends: ['geo', 'nowhere'] }),
 ];
 const row = (name: string, known: typeof catalog | null = catalog) =>
-  render(<ul><AvailableRow plugin={listed.find((item) => item.name === name)!} listed={listed} catalog={known} busy={false} onInstall={noop} /></ul>);
+  render(<ul><AvailableRow plugin={listed.find((item) => item.name === name)!} listed={listed} catalog={known} busy={false} admin onInstall={noop} /></ul>);
 
 test('the row lists each dependency with its range and where it stands', () => {
   const needs = part(row('atlas'), 'p', 'data-needs');
