@@ -2,7 +2,8 @@ import { inArray } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { legacyFilters, needsPostFilter, singleType } from '../search/filters.ts';
 import { allowedDocIds, otherTenantIds } from '../search/filters-sql.ts';
-import { fetchPastFilters } from '../search/vector-filter.ts';
+import { nearest } from '../search/nearest.ts';
+import { FIRST_FACTOR, fetchPastFilters } from '../search/vector-filter.ts';
 import { activeTenantId, currentTenantId, runWithTenant } from '../middleware/tenant.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
 import {
@@ -42,7 +43,7 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
   const checked = !!tenantId || needsPostFilter(filters);
   const { results: vectorRows, allowed } = await fetchPastFilters(
     limit,
-    (k) => client.query(input.query, k, whereFilter),
+    (k) => nearest(client, JSON.stringify([input.query, whereFilter]), k, checked ? FIRST_FACTOR : 1, (n) => client.query(input.query, n, whereFilter)),
     checked ? (ids) => allowedDocIds(sqlite, ids, tenantId, filters) : null,
     checked, // a tenant drops hits too: ask wider when too few of the nearest are its own
   );
