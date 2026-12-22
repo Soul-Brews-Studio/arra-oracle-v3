@@ -19,10 +19,13 @@ test('killed reclaim, then restore: sound, and the notes of the backup', async (
     });
     w.takeBackup();
     const full = size(path.join(w.backup, 'oracle.db'));
+    w.fresh(); // or reclaim sees this test process as a server and refuses
     const child = Bun.spawn([process.execPath, 'src/cli/index.ts', 'notes', 'reclaim', '--apply', '--data-dir', w.dir], { cwd: REPO, env: { ...process.env, HOME: w.root }, stdout: 'ignore', stderr: 'ignore' });
     while (child.exitCode === null && !(fs.existsSync(`${w.dbPath}-journal`) && size(`${w.dbPath}-journal`) >= full * share)) await Bun.sleep(0);
     child.kill('SIGKILL');
     await child.exited;
+    // It was killed in the middle of its run, and past the first point the journal was there to be read.
+    expect([share, child.signalCode, share === 0 || size(`${w.dbPath}-journal`) > 0]).toEqual([share, 'SIGKILL', true]);
     // The journal stays as the kill left it; the database gets an inode this process holds no lock on.
     w.fresh();
     const { code, err } = await w.run('restore', '--from', w.backup, '--apply');
