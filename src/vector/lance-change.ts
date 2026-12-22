@@ -22,18 +22,20 @@ export interface LanceChange {
   done(ids: string[]): void;
 }
 
-const LOCK_WAIT_MS = 15_000;
+/** How long a write waits for the store's lock. An object, so a test can shorten it. */
+export const lockWait = { ms: 15_000 };
 
 export const changeLanceTable = (spec: LanceStoreSpec, change: LanceChange): Promise<void> => safely('the vector store could not be changed', async () => {
   assertStoresMayOpen();
   assertNotProductionDb(spec.dir, realProductionDataDir());
-  if (change.rows.length === 0 && !hasTable(spec)) return change.done(change.gone); // nothing was ever written
+  // No folder: nothing was ever written. With one, a first write may be under way: whether there is a table is asked under the lock.
+  if (change.rows.length === 0 && !fs.existsSync(spec.dir)) return change.done(change.gone);
   await underStoreLock(spec.dir, async () => {
     const still = change.still([...change.rows.map(({ id }) => id), ...change.gone]);
     const rows = change.rows.filter(({ id }) => still.has(id)).map((row) => ({ ...row, metadata: JSON.stringify({ tenant_id: change.stamp }) }));
     const gone = change.gone.filter((id) => still.has(id));
     if (rows.length && !hasTable(spec)) await createTable(spec, rows);
-    else if (rows.length || gone.length) await changeTable(spec, change.stamp, rows, gone);
+    else if ((rows.length || gone.length) && hasTable(spec)) await changeTable(spec, change.stamp, rows, gone);
     change.done([...still]);
   });
 });
@@ -68,9 +70,9 @@ async function createTable(spec: LanceStoreSpec, rows: Array<Record<string, unkn
   try { (await db.createTable(spec.collection, rows)).close(); } finally { db.close(); }
 }
 
-/** A table without any version is one whose first write was cut off: it holds nothing that can be read. */
+/** A table without a finished version is one whose first write was cut off (a `.manifest#1` staging file is none): nothing in it can be read. */
 function hasTable({ dir, collection }: LanceStoreSpec): boolean {
-  try { return fs.readdirSync(path.join(dir, `${collection}.lance`, '_versions')).length > 0; } catch (error) {
+  try { return fs.readdirSync(path.join(dir, `${collection}.lance`, '_versions')).some((name) => /^\d+\.manifest$/.test(name)); } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw error;
   }
@@ -97,15 +99,29 @@ async function underLock<T>(dir: string, work: () => Promise<T>): Promise<T> {
   const file = new Database(path.join(dir, 'change.lock'), { create: true });
   try {
     file.exec('PRAGMA busy_timeout = 0');
-    for (const end = Date.now() + LOCK_WAIT_MS; ;) {
+    for (const end = Date.now() + lockWait.ms; ;) {
       try { file.exec('BEGIN IMMEDIATE'); break; } catch (error) {
         if ((error as { code?: string }).code !== 'SQLITE_BUSY') throw error;
-        if (Date.now() > end) throw new VectorStoreUnavailable('the vector store is busy with another write');
+        if (Date.now() > end) throw new VectorStoreUnavailable(`the vector store is busy: ${holderOf(dir)}`);
       }
       await Bun.sleep(20);
     }
+    fs.writeFileSync(holderFile(dir), JSON.stringify({ pid: process.pid, who: whoAmI(), since: new Date().toISOString() }), { mode: 0o600 });
     return await work();
   } finally { file.close(); }
+}
+
+/** Who took the lock last, for whoever waits in vain: a process id, a command and a time. */
+const holderFile = (dir: string): string => path.join(dir, 'change.lock-holder');
+function whoAmI(): string {
+  const at = process.argv.indexOf('private-store');
+  return at < 0 ? 'the server or another process' : `private-store ${(process.argv[at + 1] ?? '').replace(/[^a-z-]/g, '')}`;
+}
+function holderOf(dir: string): string {
+  try {
+    const { pid, who, since } = JSON.parse(fs.readFileSync(holderFile(dir), 'utf8'));
+    return `held by process ${Number(pid)} (${String(who)}) since ${String(since)}`;
+  } catch { return 'another write holds it'; }
 }
 
 const idIn = (ids: string[]): string => `id IN (${ids.map((id) => `'${id.replaceAll("'", "''")}'`).join(', ')})`;
