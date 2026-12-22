@@ -8,10 +8,8 @@
  * tenant (and that pass type/project filters) are kept, asked wider when too few survive (localVectorOperations.search,
  * src/search/vector-filter.ts). Another tenant's hit is never returned, however close it is.
  *
- * Vector off, a collection with no index, a failing embedder or store, or VECTOR_URL (the remote proxy knows no
- * tenants): the keyword answer, vectorAvailable false and the reason as the warning.
+ * Vector off, a collection with no index, a failing embedder or store.
  */
-import { VECTOR_URL } from '@/config.ts';
 import { filterResultsAsOf } from '@/search/bitemporal.ts';
 import type { SearchFilters } from '@/search/filters.ts';
 import { legacyFilters, singleType } from '@/search/filters.ts';
@@ -31,7 +29,6 @@ type TenantAnswer = SearchResponse & { mode: string; warning?: string; vectorAva
 
 /** Why no collection can answer by meaning right now, or undefined when one can (the rules handleSearch applies to the default space). */
 function vectorBlockedReason(model?: string): string | undefined {
-  if (VECTOR_URL) return 'the remote vector proxy holds no tenant ids';
   const keys = model === 'multi' ? selectVectorSearchModelKeys('multi', getEmbeddingModels()) : [model];
   const reasons = keys.map((key) => {
     const config = getVectorStoreConfigByModel(key);

@@ -5,24 +5,12 @@ import { primaryModelKey } from '@/vector/primary-model.ts';
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { route } from '../route.ts';
-import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { indexer, runIndexJob, type StartBody } from './indexer-job.ts';
 
 export default route('POST /api/vector/index/start', (app, path) => app.post(path, async ({ body, set }) => {
   const refused = privateIndexRefusal();
   if (refused) { set.status = 409; return refused; }
   const input = (body ?? {}) as StartBody;
-  const remote = await proxyVectorIndexer('start', set, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-  if (remote) {
-    // The sidecar has no spaces: remember which space this job was started for, so its status goes to that space only (#3388).
-    const remoteId = (remote as { jobId?: unknown }).jobId;
-    if (typeof remoteId === 'string' && remoteId) indexer.remote = { jobId: remoteId, space: activeTenantId() };
-    return remote;
-  }
-
   if (indexer.job.status === 'indexing' || indexer.job.status === 'stopping') {
     set.status = 409;
     return { error: 'Indexing already in progress', job: indexer.job };

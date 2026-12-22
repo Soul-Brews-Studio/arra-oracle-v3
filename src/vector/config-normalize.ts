@@ -22,6 +22,17 @@ function dropRemovedKeys(collections: VectorServerConfig['collections']): void {
   console.warn(`[VectorConfig] vector-server.json: ignored removed key(s) ${[...found].join(', ')}`);
 }
 
+let warnedRemote = false;
+
+/** `proxy` was written into every generated file, so it goes quietly; a remote URL someone set gets one warning. */
+function dropRemovedRemoteKeys(config: Record<string, unknown>): void {
+  const found = ['vectorProxyUrl', 'vectorUrl'].filter((key) => config[key]);
+  for (const key of ['vectorProxyUrl', 'vectorUrl', 'proxy']) delete config[key];
+  if (!found.length || warnedRemote) return;
+  warnedRemote = true;
+  console.warn(`[VectorConfig] vector-server.json: ${found.join(', ')} is ignored, core no longer uses a remote vector service`);
+}
+
 export function normalizeVectorConfig(raw: unknown, defaults: VectorServerConfig): VectorServerConfig {
   const parsed = record(raw) as RawVectorConfig;
   const { storage: rawStorage, ...rest } = parsed;
@@ -35,9 +46,9 @@ export function normalizeVectorConfig(raw: unknown, defaults: VectorServerConfig
     collections: parsed.collections ?? (version.startsWith('2') ? {} : defaults.collections),
     dataPath: parsed.dataPath ?? defaults.dataPath,
     embeddingEndpoint: parsed.embeddingEndpoint ?? defaults.embeddingEndpoint,
-    proxy: parsed.proxy ?? defaults.proxy,
   };
   dropRemovedKeys(config.collections);
+  dropRemovedRemoteKeys(config as unknown as Record<string, unknown>);
   const storage = normalizeStorage(rawStorage, version.startsWith('2') ? defaults.storage : undefined);
   if (storage) config.storage = storage;
   else delete config.storage;

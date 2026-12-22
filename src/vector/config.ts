@@ -15,13 +15,13 @@ import { ORACLE_DATA_DIR } from '../config.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE, DEFAULT_VECTOR_LOCAL_ENGINES } from '../config/defaults.ts';
 import { COLLECTION_NAME, LANCEDB_DIR_NAME, VECTORS_DB_FILE } from '../const.ts';
 import type { VectorDBType } from './types.ts';
-import type { LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorProxyManifest, VectorServerConfig, VectorStorageConfig } from './config-types.ts';
+import type { LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorServerConfig, VectorStorageConfig } from './config-types.ts';
 import { normalizeVectorConfig } from './config-normalize.ts';
 import { isKnownVectorEngine } from './engine-registry.ts';
 
 export const VECTOR_CONFIG_FILE = 'vector-server.json';
 export const LOCAL_VECTOR_ENGINES = DEFAULT_VECTOR_LOCAL_ENGINES;
-export type { EmbedderServiceConfig, LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorProxyManifest, VectorServerConfig, VectorServerV2Storage, VectorStorageConfig, VectorStorageService, VectorModelRegistryEntry } from './config-types.ts';
+export type { EmbedderServiceConfig, LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorServerConfig, VectorServerV2Storage, VectorStorageConfig, VectorStorageService, VectorModelRegistryEntry } from './config-types.ts';
 export { configToModels, resolveServiceEndpoint } from './config-models.ts';
 
 function currentDataDir(): string {
@@ -86,16 +86,7 @@ export function generateDefaultConfig(): VectorServerConfig {
         [adapter]: { type: 'builtin' },
       },
     },
-    proxy: defaultVectorProxyManifest(),
   };
-}
-
-export function defaultVectorProxyManifest(): VectorProxyManifest[] {
-  return [{
-    path: '/api/vector-db',
-    targetEnv: 'VECTOR_DB_URL',
-    stripPrefix: true,
-  }];
 }
 
 /**
@@ -168,11 +159,6 @@ export function applyVectorConfigUpdate(
   }
 
   if (update.embeddingEndpoint !== undefined) next.embeddingEndpoint = update.embeddingEndpoint;
-  if (update.vectorProxyUrl !== undefined) {
-    const trimmed = update.vectorProxyUrl.trim();
-    if (trimmed) next.vectorProxyUrl = trimmed.replace(/\/+$/, '');
-    else delete next.vectorProxyUrl;
-  }
 
   for (const [key, patch] of Object.entries(update.collections ?? {})) {
     if (!key.trim()) throw new Error('Collection key cannot be empty');

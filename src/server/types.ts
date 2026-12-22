@@ -82,7 +82,7 @@ export type RuntimeStatus = 'ok' | 'down' | 'degraded' | 'draining' | string;
 export type PublicHealthStatus = 'healthy' | 'starting' | 'degraded' | 'down';
 export type HealthSubsystemName = 'backend' | 'database' | 'db' | 'fts' | 'vector' | 'embedder' | 'mcp' | 'plugins' | 'plugin';
 export type HealthUptimeSeconds = number | { seconds: number };
-export type VectorRuntimeMode = 'embedded' | 'proxied' | 'disabled';
+export type VectorRuntimeMode = 'embedded' | 'disabled';
 export type HealthDbStatus = 'connected' | 'error' | 'ok' | 'down';
 export type PluginHealthStatus = 'ok' | 'degraded';
 
@@ -97,9 +97,7 @@ export interface VectorHealthResponse {
   engines: Array<Record<string, unknown>>;
   collections?: Array<Record<string, unknown>>;
   checked_at: string;
-  proxy?: string;
   error?: string;
-  services?: Array<Record<string, unknown>>;
 }
 
 export interface HealthSubsystemDetail {
@@ -127,7 +125,6 @@ export interface HealthResponse {
   vectorStatus?: RuntimeStatus;
   vectorMode?: VectorRuntimeMode;
   vectorAvailable?: boolean;
-  vectorUrl?: string;
   vectorDisabledReason?: string;
   pluginStatus?: PluginHealthStatus;
   mcpToolCount?: number;
@@ -137,7 +134,6 @@ export interface HealthResponse {
   db?: HealthDbStatus | ({ status: HealthDbStatus; path?: string; error?: string });
   dbCheck?: HealthDbCheck;
   vector?: VectorHealthResponse;
-  vectorServer?: { configured: boolean; status: 'ok' | 'down' | 'unconfigured'; url?: string; httpStatus?: number; protocol?: string; name?: string; version?: string; error?: string };
   mcp?: { toolCount: number };
   plugins?: {
     count: number;

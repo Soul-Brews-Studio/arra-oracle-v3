@@ -27,10 +27,6 @@ import indexModels from '@/routes/vector/index-models.ts';
 import models from '@/routes/vector/models.ts';
 import providers from '@/routes/vector/providers.ts';
 import providersTest from '@/routes/vector/providers-test.ts';
-import serviceRegister from '@/routes/vector/service-register.ts';
-import serviceTest from '@/routes/vector/service-test.ts';
-import serviceUnregister from '@/routes/vector/service-unregister.ts';
-import services from '@/routes/vector/services.ts';
 import status from '@/routes/vector/status.ts';
 
 /** GET /api/vector/export/formats, /export/progress, /export (was createVectorExportEndpoint). */
@@ -41,12 +37,6 @@ export function vectorExportRoutes(deps: RouteOptions<typeof exportRoute> = {}) 
 /** GET/DELETE /api/vector/fanout/cache, GET /api/vector/fanout (was createFanoutEndpoint). */
 export function vectorFanoutRoutes(options: RouteOptions<typeof fanout> = {}) {
   return new Elysia().use(fanoutCache.with(options)).use(fanoutCacheClear.with(options)).use(fanout.with(options));
-}
-
-/** The /api/vector/services routes (was createVectorServicesApiEndpoint(registry, options)). */
-export function vectorServicesRoutes(options: RouteOptions<typeof services> = {}) {
-  return new Elysia().use(services.with(options)).use(serviceRegister.with(options))
-    .use(serviceUnregister.with(options)).use(serviceTest.with(options));
 }
 
 /** GET /api/vector/providers, POST /api/vector/providers/test (was createVectorProvidersEndpoint). */

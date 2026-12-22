@@ -3,7 +3,7 @@
 // `{ success, data }` envelope and bare bodies.
 import { API_BASE } from './oracle';
 import { envelopeError, isRecord, readJsonBody, unwrapEnvelope } from '../pages/status/envelope';
-import type { HealthView, VectorHealthView } from '../pages/status/statusModel';
+import type { HealthView } from '../pages/status/statusModel';
 import { parseMetrics, type MetricsSnapshot } from '../pages/metrics/metricsModel';
 import { parseToolConfig, TOOLS_ENDPOINT, type ToolConfig } from '../pages/tools-config/toolsConfigModel';
 import type { AuditPage } from '../pages/audit/auditView';
@@ -24,18 +24,6 @@ export async function getHealth(): Promise<HealthView> {
   const body = await getJson('/health');
   if (!isRecord(body)) throw new Error('/api/v1/health returned a non-object payload');
   return body as HealthView;
-}
-
-/**
- * Vector health answers 503 when the vector layer is down — with the engine
- * report still in the body. That report is what the page wants, so a 503 with
- * a `status` field is data, not an error.
- */
-export async function getVectorHealth(): Promise<VectorHealthView> {
-  const res = await fetch(`${V1}/vector/health`);
-  const body = unwrapEnvelope(await readJsonBody(res, '/api/v1/vector/health'));
-  if (isRecord(body) && typeof body.status === 'string') return body as VectorHealthView;
-  throw new Error(`/api/v1/vector/health returned ${res.status}${envelopeError(body) ? `: ${envelopeError(body)}` : ''}`);
 }
 
 export async function getMetrics(): Promise<MetricsSnapshot> {

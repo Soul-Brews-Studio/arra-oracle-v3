@@ -7,7 +7,6 @@
  * Usage:
  *   ORACLE_VECTOR_READONLY=1 bun src/vector-server.ts
  *
- * The main server proxies to this via VECTOR_URL=http://localhost:<port>.
  * Opens oracle.db in READ-ONLY mode (no WAL contention).
  */
 
@@ -17,7 +16,6 @@ import { swagger } from '@elysiajs/swagger';
 import { createCorsMiddleware } from './middleware/cors.ts';
 import { loadVectorConfig, generateDefaultConfig } from './vector/config.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
-import { vectorProxyEndpoint } from './routes/vector/proxy.ts';
 import { createRoutes as createVectorRoutes } from './routes/vector/routes.gen.ts';
 import { createVectorProxyServer } from './vector/proxy-server.ts';
 import { sidecarHostname } from './vector/sidecar-host.ts';
@@ -55,7 +53,6 @@ export function createVectorServerApp() {
     }))
     .use(createVectorProxyServer({ version: pkg.version }))
     .use(searchRoute)
-    .use(vectorProxyEndpoint)
     // The index status is the whole job here: the main server, which has the logins and the spaces, reduces it per caller (#3388).
     .use(createVectorRoutes({ wholeIndexJob: true }));
 }

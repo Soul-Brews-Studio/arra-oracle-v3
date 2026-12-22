@@ -1,5 +1,5 @@
 import { route } from '../route.ts';
-import { reloadResult } from './services-model.ts';
+import { reloadResult } from './reload-result.ts';
 import { embedderNameParams, embeddersDeps, type EmbeddersApiOptions } from './embedders-model.ts';
 
 export default route('DELETE /api/vector/embedders/:name', (app, path, options: EmbeddersApiOptions = {}) => {

@@ -26,6 +26,7 @@ import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { thaiWordHits, thaiWordsMatch, wordsAfter } from '@/search/thai-words.ts';
 import { searchTraceAnswer } from './trace.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
@@ -150,8 +151,12 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   // Memory tiers: tiers that are off, `hidden` or `ask` stay out unless named; boosted tiers x1.25 (src/tiers/search.ts).
   const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, tierPlan);
-  const totalMatches = temporalResults.length;
-  let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
+  // A question that is one Thai run: the notes that hold only its words follow the finished list (src/search/thai-words.ts).
+  const wordHits = effectiveMode === 'vector' ? [] : thaiWordHits(ctx.sqlite, thaiWordsMatch(augmentedQuery, commonTerms(ctx.sqlite)), { filters, plan: tierPlan, asOfMs: asOf.value, onePerFile: true })
+    .map(({ project: _project, origin: _origin, ...hit }) => ({ ...hit, content: hit.content.substring(0, 500), ftsScore: hit.score, score: hit.score * 0.5 }));
+  const listed = [...temporalResults, ...wordsAfter<{ id: string; score?: number }>(temporalResults, wordHits, true) as typeof temporalResults];
+  const totalMatches = listed.length;
+  let results: Array<Record<string, unknown>> = attachSearchEvidence(listed.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);
   attachRowFields(ctx.sqlite, results);
   const compact = retrieval.mode === 'compact-summary' ? compactSearchResults(results, query) : null;

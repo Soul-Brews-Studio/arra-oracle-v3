@@ -31,7 +31,6 @@ const { default: statsRoute } = await import('@/routes/health/stats.ts');
 const { default: filesRoutes } = await import('@/routes/files/routes.gen.ts');
 const { createRoutes: createMenuRoutes } = await import('@/routes/menu/routes.gen.ts');
 const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
-const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
 const { default: oldStudioCompatRoutes } = await import('@/routes/compat/routes.gen.ts');
 const { default: searchRoutes } = await import('@/routes/search/routes.gen.ts');
 const { default: configEndpoint } = await import('@/routes/indexer/config.ts');
@@ -103,11 +102,10 @@ function auditApp() {
 
   const app = new Elysia()
     .use(new Elysia()
-      .use(healthRoute.with({ vectorHealth, vectorServerHealth: async () => ({ configured: false, status: 'ok' }), pluginStatuses: () => [] }))
+      .use(healthRoute.with({ vectorHealth, pluginStatuses: () => [] }))
       .use(statsRoute.with({ vectorStats: async () => ({ vector: { enabled: false, count: 0, collection: 'oracle_knowledge' }, vectors: [] }) })))
     .use(filesRoutes)
     .use(createMenuRoutes({ pluginItems: [] }))
-    .use(vectorProxyEndpoint)
     .use(vectorRoutes)
     .use(oldStudioCompatRoutes)
     .use(indexerAuditRoutes)
