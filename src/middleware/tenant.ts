@@ -6,7 +6,7 @@ import { eq, type SQL } from 'drizzle-orm';
 import { isPrivateSpace, notPrivateSql } from './private-spaces.ts';
 import { canonicalSpaceId, spaceSql } from './space-id.ts';
 import { tenantDirSegment } from './space-dir.ts';
-import { withTokenMark } from './private-token-mark.ts';
+import { withTokenMark } from './private-token-mark.ts'; import { catchUpAfter } from '../vector/private-catch-up.ts';
 
 export const TENANT_HEADER = 'X-Oracle-Tenant';
 export const TENANT_TOKEN_HEADER = 'X-Oracle-Tenant-Token';
@@ -242,7 +242,7 @@ export function createTenantFetch(next: FetchHandler, allSpaces: Refusal = refus
     }
     try {
       const tenantId = tenantIdFor(request);
-      return runWithTenant(tenantId, () => withTokenMark(tenantId, request.headers, () => next(request)));
+      return runWithTenant(tenantId, () => withTokenMark(tenantId, request.headers, () => catchUpAfter(tenantId, request.headers, () => next(request))));
     } catch (error) {
       return Response.json({ success: false, error: error instanceof Error ? error.message : String(error) }, { status: 400 });
     }

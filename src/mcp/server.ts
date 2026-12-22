@@ -15,7 +15,7 @@ import { defaultMcpToolOrder, mcpToolByName, mcpTools, toMcpToolDefinition, type
 import type { UnifiedRuntime } from '../plugins/unified-loader.ts';
 import type { EmbeddedDeps, OracleMCPServerOptions } from './server-options.ts';
 import { probeVectorStore } from './vector-health.ts';
-import { primaryModelKey } from '../vector/primary-model.ts';
+import { primaryModelKey } from '../vector/primary-model.ts'; import { shutDownLanceStores } from '../vector/lance-store.ts';
 import { formatEmbedderDegradedWarning, probeConfiguredEmbedder, readEmbedderRuntimeStatus, setEmbedderRuntimeStatus, type EmbedderRuntimeStatus } from '../vector/embedder-config.ts';
 import { resolveInboundToolName, retiredAliasNotice } from './aliases.ts';
 import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
@@ -147,7 +147,7 @@ export class OracleMCPServer {
   private setupErrorHandling(installSignalHandlers: boolean): void {
     this.server.onerror = (error) => console.error('[MCP Error]', error);
     if (!installSignalHandlers) return;
-    process.on('SIGINT', async () => { await this.cleanup(); process.exit(0); });
+    process.on('SIGINT', async () => { await shutDownLanceStores(); await this.cleanup(); process.exit(0); });
   }
 
   private async toolRegistry(wanted?: string): Promise<Map<string, RuntimeMcpToolManifest>> { // a call for a core or plugin tool reads no tier list

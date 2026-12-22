@@ -36,7 +36,7 @@ export type PrivateVectorRule = { on: true; space: PrivateVectorSpace } | { on: 
 export const privateVectorRoot = (env: Env): string => path.join(path.resolve(resolveDataDir({ env, home: os.homedir() }).dir), PRIVATE_VECTOR_ROOT);
 
 /** The ids as listed, in the normal form. Not privateSpaces(): that one drops `default` and `*` and names the other variable. */
-const listedSpaces = (env: Env): string[] => (env.ORACLE_PRIVATE_VECTOR_SPACES ?? '').split(',').map(canonicalSpaceId).filter(Boolean);
+export const listedSpaces = (env: Env): string[] => (env.ORACLE_PRIVATE_VECTOR_SPACES ?? '').split(',').map(canonicalSpaceId).filter(Boolean);
 
 /** The origin of a plain http URL on 127.0.0.1 or ::1 with a port, else undefined. `localhost` is a name lookup: refused. */
 export function loopbackOrigin(raw: string | undefined): string | undefined {

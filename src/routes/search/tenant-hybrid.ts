@@ -9,6 +9,9 @@
  * src/search/vector-filter.ts). Another tenant's hit is never returned, however close it is.
  *
  * Vector off, a collection with no index, a failing embedder or store.
+ *
+ * A private space never asks that store. Switched on for its own (ORACLE_PRIVATE_VECTOR_SPACES) and opened with its token, it is
+ * searched there (src/vector/private-search.ts); else its answer is by keyword.
  */
 import { filterResultsAsOf } from '@/search/bitemporal.ts';
 import type { SearchFilters } from '@/search/filters.ts';
@@ -23,6 +26,8 @@ import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factor
 import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
+import { privateVectorHits } from '@/vector/private-search.ts';
+import { privateVectorsOpen } from '@/vector/private-store.ts';
 import { handleTenantSearch } from './tenant-search.ts';
 
 type TenantAnswer = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
@@ -50,9 +55,10 @@ export async function handleTenantHybridSearch(
   if (!tenantId) return null;
   const scope = filters ?? legacyFilters(type);
   let blocked: string | undefined;
+  const ownStore = mode !== 'fts' && privateVectorsOpen(tenantId);
   if (mode !== 'fts') {
-    // A private space has no vectors of its own yet (#3436), and its question must not be embedded for, or searched in, the shared store.
-    if (isPrivateSpace(tenantId)) blocked = PRIVATE_SPACE_KEYWORD_ONLY;
+    // A private space's question must not be embedded for, or searched in, the shared store (#3436).
+    if (isPrivateSpace(tenantId)) blocked = ownStore ? undefined : PRIVATE_SPACE_KEYWORD_ONLY;
     else if (!isVectorSectionEnabled()) blocked = 'vector search is off';
     else try { blocked = vectorBlockedReason(model); } catch (error) { blocked = error instanceof Error ? error.message : String(error); }
   }
@@ -62,7 +68,7 @@ export async function handleTenantHybridSearch(
 
   let hits: SearchResult[];
   try {
-    const vector = await localVectorOperations.search({ query, type: singleType(scope), limit, project: scope.projects.length === 1 ? scope.projects[0] : null, filters: scope, model });
+    const vector = ownStore ? { results: await privateVectorHits(sqlite, query, scope, limit) } : await localVectorOperations.search({ query, type: singleType(scope), limit, project: scope.projects.length === 1 ? scope.projects[0] : null, filters: scope, model });
     hits = vector.results;
     if (asOfMs) hits = filterResultsAsOf(sqlite, hits as unknown as Array<Record<string, unknown>>, asOfMs) as unknown as SearchResult[];
   } catch (error) {

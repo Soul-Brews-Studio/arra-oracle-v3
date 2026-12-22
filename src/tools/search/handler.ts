@@ -21,6 +21,8 @@ import { hasWhoSaid } from '@/search/who-said.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
+import { privateVectorHits } from '@/vector/private-search.ts';
+import { privateVectorsOpen } from '@/vector/private-store.ts';
 import type { ModelOutcome } from '@/vector/multi-search.ts';
 import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
@@ -74,7 +76,9 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     vectorAvailable = false;
     warning = `Vector search degraded: ${ctx.vectorReason ?? 'embedder unavailable'}. Using FTS5 only.`;
   }
-  if (requestedMode !== 'fts' && isPrivateSpace(searchTenant)) {
+  const ownStore = requestedMode !== 'fts' && privateVectorsOpen(searchTenant); // a private space switched on, opened with its token (#3436)
+  if (ownStore) { effectiveMode = requestedMode; vectorAvailable = true; warning = undefined; } // the shared embedder's state says nothing about it
+  else if (requestedMode !== 'fts' && isPrivateSpace(searchTenant)) {
     effectiveMode = 'fts';
     vectorAvailable = false;
     warning = `Vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}. Using FTS5 only.`;
@@ -106,7 +110,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const multiModels: ModelOutcome[] = []; // model=multi: what each collection did
   if (effectiveMode !== 'fts') {
     try {
-      vecResults = await vectorSearch(ctx, augmentedQuery, filters, retrieveDepth, model, null, multiModels);
+      vecResults = ownStore ? await privateVectorHits(ctx.sqlite, augmentedQuery, filters, retrieveDepth) : await vectorSearch(ctx, augmentedQuery, filters, retrieveDepth, model, null, multiModels);
     } catch (error) {
       vectorSearchError = true;
       vectorAvailable = false;

@@ -11,6 +11,7 @@ import type { Database } from 'bun:sqlite';
 import { sql } from 'drizzle-orm';
 import { FTS_ORIGINAL_TABLE_SQL } from './fts-lookup.ts';
 import { segmentThaiText } from './fts-text.ts';
+import { vectorsDue } from '@/vector/private-todo.ts';
 
 /** A bun:sqlite connection, or a Drizzle db/transaction on one. */
 export type FtsWriter = Database | { run(query: ReturnType<typeof sql>): unknown };
@@ -48,6 +49,7 @@ function isMissingTable(error: unknown): boolean {
  * Run it in the same transaction as the FTS insert; the caller still owns deleting the old FTS row.
  */
 export function ftsContent(db: FtsWriter, id: string, content: string): string {
+  vectorsDue(db, [id]); // every write of a note's text passes here; nothing for a space without a store of its own (#3436)
   const searchText = segmentThaiText(content);
   if (searchText !== content) {
     keepOriginal(db, id, content);

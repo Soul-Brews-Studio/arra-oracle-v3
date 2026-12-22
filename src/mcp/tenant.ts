@@ -2,6 +2,7 @@ import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantToken
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '../middleware/private-spaces.ts';
 import { canonicalSpaceId } from '../middleware/space-id.ts';
 import { withTokenMark } from '../middleware/private-token-mark.ts';
+import { catchUpAfter } from '../vector/private-catch-up.ts';
 import { memberTenant } from './member-policy.ts';
 import { peerOf } from './peer-policy.ts';
 
@@ -67,7 +68,7 @@ export function runInCallSpace<T>(extra: Extra, tenant: string | undefined, call
   // Only stdio has neither headers nor a verified bearer; there the process was handed the token itself.
   const own = raw || extra?.authInfo ? toHeaders(raw) : new Headers(given ? { [TENANT_TOKEN_HEADER]: given } : {});
   const headers = memberTenant(extra) || peerOf(extra) ? new Headers() : own;
-  return runWithTenant(tenant, () => withTokenMark(tenant, headers, callback));
+  return runWithTenant(tenant, () => withTokenMark(tenant, headers, () => catchUpAfter(tenant, headers, callback)));
 }
 
 function toHeaders(raw: McpHeaders | undefined): Headers {

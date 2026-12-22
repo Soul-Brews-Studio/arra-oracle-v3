@@ -12,7 +12,7 @@ import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factor
 import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
-import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts'; import { privateVectorsOpen } from '../vector/private-store.ts';
 import { defaultLearnLocation, identityFileClaimed, PROJECT_FOLDER_LEAVES_VAULT, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
 import { explicitProject, extractProjectFromSource, normalizeProject, projectNameOrNull } from './project-name.ts';
 import { OUTSIDE_ROOT } from '../util/dir-inside.ts';
@@ -227,7 +227,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   let embeddingError: ReturnType<typeof errorDetails> | undefined;
   const enqueue = process.env.ORACLE_INDEXER_ENQUEUE === '1' ? await loadEnqueue() : null;
   if (privateTenantWrite()) {
-    embeddingStatus = 'skipped'; // a private space is keyword-only: the shared vector store has no per-space wall (#3383)
+    embeddingStatus = privateVectorsOpen(tenantIdForWrite()) ? 'enqueued' : 'skipped'; // never the shared store (#3383); its own is written after this call (#3436)
   } else if (enqueue) {
     try {
       enqueue(ctx.sqlite, { docId: id, models: getEmbeddingModels() });

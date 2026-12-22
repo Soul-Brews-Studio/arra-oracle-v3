@@ -1,19 +1,21 @@
 /**
- * Opens one LanceDB collection for reading, whoever it belongs to (#3436, #3458). Nothing uses it yet: private-store.ts
- * is its first caller, the shared store may follow.
+ * Opens one LanceDB collection for reading, whoever it belongs to (#3436, #3458). private-store.ts is its first caller, the
+ * shared store may follow; lance-change.ts does the writing.
  *
  * It fails closed and a read stores nothing: a missing folder or table is "no store", not an empty one, and a missing
  * model record is not filled in. Everything is looked at again on every call, so a held store whose folder was removed
  * is refused and one whose folder was replaced answers from the new folder.
  *
  * It asks nobody for a token, so it must not be a way into a private space's folder: lanceStoreFor refuses any place
- * inside the private root, links resolved. Only private-store.ts may call lanceStoreInPrivateRoot
- * (tests/build/private-store-one-door.test.ts).
+ * inside the private root, links resolved, any folder other users can write, and any call made in a private space. Only
+ * private-store.ts may call lanceStoreInPrivateRoot, and only lance-change.ts openPrivateTable (tests/build/private-store-one-door.test.ts).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Connection, Table } from '@lancedb/lancedb';
 import { assertNotProductionDb, realProductionDataDir } from '@/db/production-db-guard.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { PRIVATE_VECTOR_ROOT, privateVectorRoot } from './private-vector-space.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
 import type { EmbeddingProvider } from './types.ts';
@@ -37,6 +39,7 @@ export interface LanceStore {
 type Handle = { db: Connection; table: Table };
 type Opened = { identity: string; handle: Promise<Handle> };
 const opened = new Map<string, Opened>();
+let shutDown = false;
 
 /** No path in it, so a collection cannot name a folder elsewhere. */
 const COLLECTION = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
@@ -49,6 +52,9 @@ export const lanceStoreFor = (spec: LanceStoreSpec): Promise<LanceStore> => stor
 
 /** For private-store.ts only, which checks the space's token first. */
 export const lanceStoreInPrivateRoot = (spec: LanceStoreSpec): Promise<LanceStore> => storeFor(spec, true);
+
+/** The table to change, for lance-change.ts only: its caller holds the folder's lock. */
+export const openPrivateTable = (spec: LanceStoreSpec): Promise<Table> => tableOf(spec, true);
 
 async function storeFor(spec: LanceStoreSpec, privateAllowed: boolean): Promise<LanceStore> {
   const ready = () => tableOf(spec, privateAllowed);
@@ -71,8 +77,20 @@ export async function closeLanceStores(): Promise<void> {
   await Promise.all(all.map(closeQuietly));
 }
 
+/** For the end of the process: closes every store, and none opens again. */
+export async function shutDownLanceStores(): Promise<void> {
+  shutDown = true;
+  await closeLanceStores();
+}
+
+export function assertStoresMayOpen(): void {
+  if (shutDown) throw new VectorStoreUnavailable('the server is shutting down');
+}
+
 /** The table at its latest version, after every check. */
 async function tableOf(spec: LanceStoreSpec, privateAllowed: boolean): Promise<Table> {
+  assertStoresMayOpen();
+  if (!privateAllowed && isPrivateSpace(currentTenantId())) throw new VectorStoreUnavailable('a private space does not use a shared vector store');
   const { dir, identity } = locate(spec, privateAllowed);
   checkModel(spec, dir);
   const key = `${dir}\0${spec.collection}`;
@@ -103,18 +121,19 @@ function locate(spec: LanceStoreSpec, privateAllowed: boolean): { dir: string; i
   assertNotProductionDb(spec.dir, realProductionDataDir());
   if (!COLLECTION.test(spec.collection)) throw new VectorStoreUnavailable(NOT_SAFE);
   const table = path.join(spec.dir, `${spec.collection}.lance`);
-  if (spec.ownerOnly) checkOwnerOnly(spec.dir, table);
+  if (spec.ownerOnly) checkOwnerOnly([path.dirname(spec.dir), spec.dir], table);
   const dir = onDisk(() => fs.realpathSync.native(spec.dir)), realTable = onDisk(() => fs.realpathSync.native(table));
   assertNotProductionDb(dir, realProductionDataDir());
   if (!privateAllowed && (inPrivateRoot(dir) || inPrivateRoot(realTable))) throw new VectorStoreUnavailable(NOT_SAFE);
   const stats = [dir, realTable].map((folder) => onDisk(() => fs.statSync(folder)));
-  if (!stats.every((stat) => stat.isDirectory())) throw new VectorStoreUnavailable(NOT_SAFE);
+  const othersWrite = !privateAllowed && stats.some((stat) => (stat.mode & 0o022) !== 0); // they could plant a link to a private table inside it
+  if (othersWrite || !stats.every((stat) => stat.isDirectory())) throw new VectorStoreUnavailable(NOT_SAFE);
   return { dir, identity: stats.map((stat) => `${stat.dev}:${stat.ino}:${stat.birthtimeMs}`).join('\0') }; // an inode number alone can be used again
 }
 
 /** A link could lead to a folder something else reads. */
-function checkOwnerOnly(dir: string, table: string): void {
-  for (const folder of [path.dirname(dir), dir, table]) {
+export function checkOwnerOnly(folders: string[], table?: string): void {
+  for (const folder of [...folders, ...(table ? [table] : [])]) {
     const stat = onDisk(() => fs.lstatSync(folder));
     const ours = process.getuid === undefined || stat.uid === process.getuid();
     const closed = folder === table || (stat.mode & 0o077) === 0; // the table lies inside a closed folder
@@ -149,7 +168,7 @@ function checkModel(spec: LanceStoreSpec, dir: string): void {
 }
 
 /** Our own errors are plain sentences. Of any other only its type is logged: a parser error can repeat stored text. */
-async function safely<T>(reason: string, work: () => Promise<T>): Promise<T> {
+export async function safely<T>(reason: string, work: () => Promise<T>): Promise<T> {
   try { return await work(); } catch (error) {
     if (error instanceof VectorStoreUnavailable) throw error;
     console.warn(`[LanceStore] ${reason}: ${error instanceof Error ? error.name : 'unknown error'}`);

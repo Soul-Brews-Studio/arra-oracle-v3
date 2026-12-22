@@ -15,6 +15,7 @@ export {
 } from './schema.ts';
 export { nodeField } from './content-schema.ts';
 export { oracleTextFingerprint } from './fingerprint-schema.ts';
+export { privateVectorTodo } from './private-vector-schema.ts';
 export { memberBlocks, memberInvites, memberTokens } from './member-schema.ts';
 export { exportJobs } from './export-schema.ts';
 export { activityLog, menuItems, settings, supersedeLog } from './logistics-schema.ts';

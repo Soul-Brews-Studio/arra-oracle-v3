@@ -12,6 +12,7 @@ import type { Database } from 'bun:sqlite';
 import { sql } from 'drizzle-orm';
 import type { DatabaseConnection } from '../db/index.ts';
 import { parseIds } from '../search/pointer-ranking.ts';
+import { vectorsDue } from '../vector/private-todo.ts';
 import { releaseMarksTo } from './duplicate-marks.ts';
 
 /** Every table with one row (or more) per note, and its note id column. The full-text table and the pointer index are below. */
@@ -54,6 +55,7 @@ function removeFromPointers(sqlite: Database, tenant: string, gone: Set<string>)
  */
 export function removeNoteRows(sqlite: Database, ids: string[]): void {
   if (ids.length === 0) return;
+  vectorsDue(sqlite, ids); // a private space's own store opens only with its token: a later run with it removes these vectors (#3436)
   const list = JSON.stringify(ids);
   for (const [table, column] of NOTE_TABLES) {
     if (hasTable(sqlite, table)) sqlite.query(`DELETE FROM ${table} WHERE ${column} IN ${IDS}`).run(list);
