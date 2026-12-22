@@ -39,6 +39,7 @@ for (const spaces of ['relic', undefined]) {
     expect(ids({ space: 'default', limit: 1 })).toEqual(['pub1:entity:0']); // what is left out does not use up the limit
     expect(ids({ space: 'blue' })).toEqual(['open1:entity:k', 'open1']);
     expect(ids({ space: 'relic' }).some((id) => id.startsWith('pub') || id.startsWith('open'))).toBe(false);
+    if (spaces) expect(ids({ space: 'relic' })).toEqual([]); // a private space's own job is not listed either
   });
 }
 

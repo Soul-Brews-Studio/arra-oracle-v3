@@ -6,9 +6,8 @@ import { createApp } from '@/server.ts';
 import { setEnv } from '@tests/_support/env-undo.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 import { pluginDir } from '@tests/plugins/_fixtures.ts';
-import { MASTER, bearer } from './kit.ts';
+import { LOGIN, MASTER, bearer } from './kit.ts';
 
-const LOGIN = { 'x-arra-peer-ip': '127.0.0.1', host: 'box.tailnet-name.ts.net:47778', 'x-forwarded-for': '100.64.0.7', 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' };
 let undo = () => {};
 afterEach(() => undo());
 

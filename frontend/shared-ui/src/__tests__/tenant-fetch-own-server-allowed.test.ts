@@ -4,7 +4,7 @@
  * origin than the page. Studio served by arra itself: tenant-token-by-server.test.ts.
  */
 import { expect, test } from 'bun:test';
-import { API, ask, BOTH, NOTHING, PAGE, pageAt, signIn } from './tenant-fetch-env';
+import { API, ask, BOTH, last, NOTHING, PAGE, pageAt, signIn } from './tenant-fetch-env';
 
 const own = [
   `${API}/api/list`,
@@ -19,6 +19,7 @@ for (const url of own) {
   test(`the arra server's own /api keeps the space name and token: ${JSON.stringify(url)}`, async () => {
     signIn();
     expect(await ask(url)).toEqual(BOTH);
+    expect(last.mark).toBeNull(); // the page is from elsewhere: the mark of this server's own Studio does not ride along
   });
 }
 
