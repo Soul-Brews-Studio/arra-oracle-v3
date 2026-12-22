@@ -1,12 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { and, eq, inArray } from 'drizzle-orm';
-import { createDatabase, oracleDocuments, oracleFts, type DatabaseConnection } from '../db/index.ts';
+import { and, eq } from 'drizzle-orm';
+import { createDatabase, oracleDocuments, type DatabaseConnection } from '../db/index.ts';
 import type { OracleDocument } from '../types.ts';
 import { autoDeriveStructure, projectFromRoot } from './auto-derive.ts';
 import { chunkDocumentForIndexing } from './chunker.ts';
 import { indexableBody, parseFrontmatterTags } from './frontmatter.ts';
+import { removeDocuments } from './remove-documents.ts';
 import { storeDocuments } from './storage.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
 
@@ -65,13 +66,13 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
       const content = readMineContent(file);
       if (!content) {
         skipped++;
-        if (!options.dryRun) deleteStaleMineRows(db, existing, new Set(), tenant);
+        if (!options.dryRun) deleteStaleMineRows({ sqlite, db }, existing, new Set());
         continue;
       }
       const updatedAt = contentVersion(content);
       const nextDocs = chunkDocumentForIndexing(toMineDocument(root, file, content, updatedAt, project));
       const keepIds = new Set(nextDocs.map((doc) => doc.id));
-      if (!options.dryRun) deleteStaleMineRows(db, existing, keepIds, tenant);
+      if (!options.dryRun) deleteStaleMineRows({ sqlite, db }, existing, keepIds);
       const existingVersions = new Map(existing.map((row) => [row.id, row.updatedAt]));
       const changedDocs = nextDocs.filter((doc) => existingVersions.get(doc.id) !== updatedAt);
       if (changedDocs.length === 0) skipped++;
@@ -155,16 +156,9 @@ function existingMineRows(db: OracleDb, source: string, tenant: string): Existin
     .all();
 }
 
-function deleteStaleMineRows(db: OracleDb, rows: ExistingMineRow[], keep: Set<string>, tenant: string): void {
-  const stale = rows.filter((row) => !keep.has(row.id));
-  if (stale.length === 0) return;
-  const ids = stale.map((row) => row.id);
-  db.transaction((tx) => {
-    tx.delete(oracleDocuments)
-      .where(and(inArray(oracleDocuments.id, ids), eq(oracleDocuments.tenantId, tenant), eq(oracleDocuments.createdBy, 'mine')))
-      .run();
-    tx.delete(oracleFts).where(inArray(oracleFts.id, ids)).run();
-  });
+/** `rows` are the caller's own space's mine rows (existingMineRows). */
+function deleteStaleMineRows(conn: Pick<DatabaseConnection, 'sqlite' | 'db'>, rows: ExistingMineRow[], keep: Set<string>): void {
+  removeDocuments(conn, rows.filter((row) => !keep.has(row.id)).map((row) => row.id));
 }
 
 function toMineDocument(root: string, file: string, content: string, version: number, project: string): OracleDocument {
