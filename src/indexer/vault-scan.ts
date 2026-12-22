@@ -15,6 +15,7 @@
 import fs from 'fs';
 import path from 'path';
 import { inferProjectFromPath } from './discovery.ts';
+import { vaultScope } from './vault-scope.ts';
 import { privateSpaceOfProject } from '../middleware/private-spaces.ts';
 
 export interface VaultArea { area: string; files: number; bytes: number }
@@ -158,7 +159,9 @@ function finish(roots: string[], vaults: VaultReport[], indexed: IndexCounts, st
 function* vaultsOf(roots: string[]) {
   const seen = new Set<string>();
   for (const root of roots) {
+    const scope = vaultScope(root);
     for (const vault of findVaults(root)) {
+      if (!scope.reads(vault.psiDir)) continue; // a second name for another vault: it must not stand in for that vault below (#3388)
       let real = vault.psiDir;
       try { real = fs.realpathSync(vault.psiDir); } catch { /* keep the path */ }
       if (seen.has(real)) continue; // the same vault reached from two roots
