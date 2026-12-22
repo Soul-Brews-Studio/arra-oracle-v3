@@ -84,11 +84,11 @@ async function requestJson(path: string, init: RequestInit = {}): Promise<unknow
   let res: Response;
   try { res = await tokenFetch(`${base}${path}`, { ...init, headers }); }
   catch (error) { throw new Error(`Cannot reach ARRA at ${base}: ${error instanceof Error ? error.message : String(error)}`); }
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  const text = await res.text(), data = text ? JSON.parse(text) : null;
   if (!res.ok) {
     const message = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : text;
-    throw new Error(`HTTP ${res.status}${message ? `: ${message}` : ''}`);
+    const unsent = (res.status === 401 || res.status === 403) && !byGuest.getStore() && !isLoopbackBase(base) && !new Headers(headers).has('authorization') ? " Set ARRA_API_TOKEN to that server's master token where maw runs: no other token goes to another machine." : '';
+    throw new Error(`HTTP ${res.status}${message ? `: ${message}` : ''}${unsent}`);
   }
   return data;
 }

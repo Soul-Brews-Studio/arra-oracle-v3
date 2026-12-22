@@ -69,7 +69,8 @@ export async function requestText(path: string, init: RequestInit = {}): Promise
   } catch {
     payload = null;
   }
-  throw new Error(`${path} returned ${response.status}: ${messageFromPayload(payload, text || response.statusText)}`);
+  const unsent = (response.status === 401 || response.status === 403) && !isLoopbackBase(base) && !authHeaders().authorization;
+  throw new Error(`${path} returned ${response.status}: ${messageFromPayload(payload, text || response.statusText)}${unsent ? " Set ARRA_API_TOKEN to that server's master token where maw runs: no other token goes to another machine." : ''}`);
 }
 
 export async function requestJson<T>(path: string): Promise<T> {

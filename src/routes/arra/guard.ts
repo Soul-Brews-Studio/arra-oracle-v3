@@ -15,7 +15,7 @@ import { isLoopbackBase } from '@/arra/loopback-base.ts';
 import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import { isAdminRequest } from '@/connect/identity.ts';
 import { holdsMasterToken } from '@/middleware/all-spaces.ts';
-import { loginWriteRefusal } from '@/server/login-writes.ts';
+import { loginWriteRefusal, runsOrSends } from '@/server/login-writes.ts';
 import { RELAY_HEADERS } from '@/server/store-admin.ts';
 
 /** `tailscale serve` and Funnel connect from loopback and add tailscale-user-* and forwarding headers: the caller is not on this machine (#3388). */
@@ -24,9 +24,12 @@ export function isRelayed(request: Request): boolean {
   return names.some((name) => name.startsWith('tailscale-') || RELAY_HEADERS.includes(name) || name === 'cf-connecting-ip');
 }
 
+/** A read opens to a login as it is, but not one that asks other machines (GET /api/arra/discover is on the list of login-writes.ts). */
+const plainRead = (request: Request): boolean => /^(GET|HEAD|OPTIONS)$/i.test(request.method) && !runsOrSends(request);
+
 /** A write that came through the relay with an admin's login and no token: why it is refused, or null (src/server/login-writes.ts). */
 export function relayedLoginRefusal(request: Request): string | null {
-  if (/^(GET|HEAD|OPTIONS)$/i.test(request.method) || !isRelayed(request) || holdsMasterToken(request.headers) || !isAdminRequest(request)) return null;
+  if (plainRead(request) || !isRelayed(request) || holdsMasterToken(request.headers) || !isAdminRequest(request)) return null;
   return loginWriteRefusal(request);
 }
 
@@ -42,7 +45,7 @@ export function isOwnerRequest(request: Request): boolean {
   if (!(ip === null || isLoopback(ip))) return false;
   if (isRelayed(request)) {
     if (!(holdsMasterToken(request.headers) || isAdminRequest(request))) return false; // a login from another site's page is none (identity.ts)
-    return /^(GET|HEAD|OPTIONS)$/i.test(request.method) || !crossOriginRefusal(request) && !relayedLoginRefusal(request);
+    return plainRead(request) || !crossOriginRefusal(request) && !relayedLoginRefusal(request);
   }
   // DNS rebinding: a page on a rebound name sends its own Host, with no Origin on a same-origin GET. No Host at all = an in-process call.
   // The master Bearer is no ambient credential, a page cannot send it: its holder is the owner on any Host (an /etc/hosts alias of this machine).

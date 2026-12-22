@@ -54,18 +54,28 @@ program that wants to can type both headers. What must not depend on that takes 
 `src/server/login-writes.ts` holds the rule.
 
 `arra-cli` and `maw arra` send `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_KEY` to a server on this machine only. For a server on another machine `maw arra`
-sends `ARRA_API_TOKEN`, and `arra-cli` sends no token: use Studio, `/mcp` or a request with the Bearer there.
+sends `ARRA_API_TOKEN`: set it to that server's master token. `arra-cli` sends no token there and says so when it is refused: run it on that
+machine with `ORACLE_MCP_HTTP_TOKEN` set, or use the Studio it serves, or `/mcp` with the token. A script sends `Authorization: Bearer <master token>`.
 
-### What runs or sends something
+### What runs or sends something, or sets where text is sent
 
-`RUNS_OR_SENDS` in the same file names the routes that run something on the machine or send something out: `POST /api/indexer/reindex`, `start` and
-`vaults/ingest`, `POST /api/vector/index/start`, `POST /api/vault/sync`, `POST /api/plugins/install` and `uninstall`, `POST /api/arra/snapshot/*`,
-`sync`, `share` and `vault`, and `POST /api/send`.
+`RUNS_OR_SENDS` in the same file names, by method and path (all under `/api/`):
+
+- index runs: `POST indexer/reindex`, `indexer/start`, `indexer/vaults/ingest`, `vector/index/start`;
+- plugins, whose code and server start or stop, and whose settings may hold an address: `POST plugins/install`, `uninstall`, `catalog/:name`,
+  `catalog-switch`, `:name/toggle`, `PATCH plugins/:name/state`;
+- vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault`, `arra/join`, `arra/hub`, `GET arra/discover`;
+- the embedding service that note and question text goes to: `PATCH vector/config`, `POST` and `PUT vector/config/:collection`,
+  `POST vector/collections`, `vector/embedders/register`, `vector/providers/test`;
+- `POST send`.
+
+The reranker (`ORACLE_RERANKER_URL`), the language model (`ORACLE_ASK_LLM_URL`), the gateway (`oracle-gateway.json`) and a plugin's proxy target
+(its `targetEnv`) have no route: they are set where the server starts.
 
 | `ARRA_RUNS_TAKE_TOKEN` | A login from Studio's own page | The master token |
 |---|---|---|
-| not set (default) | starts them | starts them |
-| `1` | 403: the sentence names the master token | starts them |
+| not set (default) | opens them | opens them |
+| `1` | 403: the sentence names the master token | opens them |
 
 A plain request with only the login is refused in both. A space's own token still starts a run over that space's own projects, and a server
 without any credential keeps working for the person at the machine.

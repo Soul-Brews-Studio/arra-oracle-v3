@@ -135,7 +135,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | PATCH | `/api/plugins/:name/state` | `{ enabled }` | Enable/disable state. |
 | GET | `/api/mcp/tools` | None. | Core + plugin MCP tools. |
 | GET | `/api/graph` | None. | Knowledge graph data. |
-| GET | `/api/context` | Query context selector. | Context file/metadata. |
+| GET | `/api/context` | `cwd`: a folder, for the owner of the server only. | Project and git state of that folder, else of the server's own. |
 | GET | `/api/file` | `path` | File metadata/content. |
 | GET | `/api/read` | `path` | File text. |
 | GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |

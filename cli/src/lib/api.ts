@@ -31,12 +31,20 @@ export function withMasterBearer(base: string, opts?: RequestInit, ownerOnly = f
   return { ...opts, headers };
 }
 
+/** A refusal by a server on another machine, which gets no token from here: says so on stderr and hands the answer on. */
+export function sayNoTokenSent(base: string, response: Response, opts?: RequestInit): Response {
+  if ((response.status === 401 || response.status === 403) && !isLoopbackBase(base) && !new Headers(opts?.headers).has("authorization")) {
+    console.error(`arra-cli sent no token to ${new URL(base).origin}: it sends the master token to a server on this machine only. Run arra-cli on that machine with ORACLE_MCP_HTTP_TOKEN set, use the Studio it serves, or its /mcp address with the master token.`);
+  }
+  return response;
+}
+
 /** `ownerOnly`: the path is a plugin route that only the owner of the server may call. */
 export async function apiFetch(path: string, opts?: RequestInit, { ownerOnly = false } = {}): Promise<Response> {
   const baseUrl = oracleApiBase();
   const url = `${baseUrl}${path}`;
   try {
-    return await tokenFetch(url, withMasterBearer(baseUrl, opts, ownerOnly));
+    return sayNoTokenSent(baseUrl, await tokenFetch(url, withMasterBearer(baseUrl, opts, ownerOnly)), opts);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(
