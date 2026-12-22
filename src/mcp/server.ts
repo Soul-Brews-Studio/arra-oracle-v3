@@ -20,7 +20,7 @@ import { formatEmbedderDegradedWarning, probeConfiguredEmbedder, readEmbedderRun
 import { resolveInboundToolName, retiredAliasNotice } from './aliases.ts';
 import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
 import { ensureHttpDaemon } from './autostart-http.ts';
-import { pluginMcpToolsFrom } from './plugin-tools.ts'; import { tierMcpTools, tierToolOf, tierToolOff } from './tier-tools.ts';
+import { pluginMcpToolsFrom } from './plugin-tools.ts'; import { noticingTierTools, watchTierTools } from './tier-notify.ts'; import { tierMcpTools, tierToolOf, tierToolOff } from './tier-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
 import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
@@ -42,7 +42,7 @@ export class OracleMCPServer {
   private enabledToolNames: string[] = []; private knowledgeOn = true; // knowledge: the group of the tier-made tools (#3432)
   private explicitDisabledTools = new Set<string>();
   private explicitEnabledTools = new Set<string>();
-  private stopToolGroupsWatch: (() => void) | null = null;
+  private stopToolGroupsWatch: (() => void) | null = null; private stopTierWatch: (() => void) | null = null;
   private embeddedReady: Promise<void> | null = null;
   private proxyReady: Promise<void> | null = null;
   private readonly oracleApiBase: string | null;
@@ -67,7 +67,7 @@ export class OracleMCPServer {
     this.watchToolGroupsIfNeeded(options.toolGroups);
     this.server = new Server(
       { name: MCP_SERVER_NAME, version: this.version },
-      { capabilities: { tools: {} } },
+      { capabilities: { tools: { listChanged: true } } },
     );
     if (!this.oracleApiBase) this.embeddedReady = this.initEmbedded();
     this.setupHandlers();
@@ -212,7 +212,7 @@ export class OracleMCPServer {
         const peer = peerOf(extra), shared = peer ? await sharedTierKeys(peer) : [];
         const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
-        const writes = mayWrite(this.readOnly, extra), proxied = await withWriteAccess(writes, () => proxyToolCall(this.oracleApiBase, toolName, args, tenantId)); // a readOnly tool may still write on request (oracle_search trace)
+        const writes = mayWrite(this.readOnly, extra), proxied = await noticingTierTools(this.oracleApiBase, toolName, () => withWriteAccess(writes, () => proxyToolCall(this.oracleApiBase, toolName, args, tenantId))); // a readOnly tool may still write on request (oracle_search trace)
         if (proxied) return proxied;
         return await runWithTenant(tenantId, () => inMemberSpace(extra, () => withWriteAccess(writes, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() }))))); // a member signs what it writes
       } catch (error) {
@@ -237,7 +237,7 @@ export class OracleMCPServer {
   warmHttpDaemon(): void { this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase).catch(() => {}); }
 
   // Not the warm-up seam: streamable.ts calls connect() inside the daemon, on every /mcp session.
-  async connect(transport: Transport): Promise<void> { await this.server.connect(transport); }
+  async connect(transport: Transport): Promise<void> { await this.server.connect(transport); this.stopTierWatch ??= watchTierTools(this.server); }
 
   async run(): Promise<void> {
     const transport = new StdioServerTransport();
@@ -245,5 +245,5 @@ export class OracleMCPServer {
     console.error('Arra Oracle MCP Server running on stdio (FTS5 mode)');
   }
 
-  async cleanup(): Promise<void> { this.stopToolGroupsWatch?.(); this.unifiedRuntime.close(); this.sqlite?.close(); await this.vectorStore?.close(); }
+  async cleanup(): Promise<void> { this.stopToolGroupsWatch?.(); this.stopTierWatch?.(); this.unifiedRuntime.close(); this.sqlite?.close(); await this.vectorStore?.close(); }
 }

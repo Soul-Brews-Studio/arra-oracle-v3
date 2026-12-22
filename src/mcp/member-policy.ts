@@ -4,6 +4,7 @@
  * when it says `readOnly: true`, so an unclassified tool is refused). The master token and paired oracles pass through untouched.
  */
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
+import { isOffToolTier } from '../tiers/off-tool-tier.ts';
 
 type Extra = { authInfo?: { clientId?: string; extra?: Record<string, unknown> } } | undefined;
 export interface MemberCall { login: string; tenant: string; scope: 'read' | 'write' }
@@ -39,7 +40,8 @@ export function isStoreWideWrite(name: string | undefined, args?: Record<string,
 }
 
 const setsTierTool = (args?: Record<string, unknown>) =>
-  !!args && ('tool' in args || (Array.isArray(args.tiers) && args.tiers.some((tier) => !!tier && typeof tier === 'object' && 'tool' in tier)));
+  !!args && ('tool' in args || (args.enabled === true && isOffToolTier(args.key))
+    || (Array.isArray(args.tiers) && args.tiers.some((tier) => !!tier && typeof tier === 'object' && 'tool' in tier)));
 
 /** A read token neither sees nor runs a tool that is not read-only; no member sees a store-admin tool. */
 export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'readOnly'> & { name?: string }): boolean {

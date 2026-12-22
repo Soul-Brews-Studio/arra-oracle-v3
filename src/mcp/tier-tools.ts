@@ -11,6 +11,8 @@ import { loadTiers } from '../tiers/store.ts';
 import { takenToolNames, tierTools } from '../tiers/tools.ts';
 import type { Tier } from '../tiers/types.ts';
 import { proxyRest } from './http-proxy.ts';
+import { tenantIdFromMcpArgs } from './tenant.ts';
+import { currentTenantId, runWithTenant } from '../middleware/tenant.ts';
 
 /** `listed: false` = no tier serves it now: it is not in tools/list, and a call gets the refusal that says how to fix it. */
 export type TierMcpTool = RuntimeMcpToolManifest & { tierTool: { listed: boolean } };
@@ -31,10 +33,12 @@ export function tierToolOff(name: string, knowledgeOn: boolean, disabled: Readon
   return blocked.has(name) || !knowledgeOn || disabled.has('oracle_learn');
 }
 
-async function currentTierList(base: string | null): Promise<Tier[]> {
+export async function currentTierList(base: string | null): Promise<Tier[]> {
   if (!base) return loadTiers((await import('../db/index.ts')).getSetting);
   try {
-    const { ok, payload } = await proxyRest(base, 'GET', '/api/tiers');
+    // tools/list runs in no tenant: ask as the space this process is pinned to, or a named space's token is refused
+    const space = currentTenantId() ?? tenantIdFromMcpArgs({});
+    const { ok, payload } = await runWithTenant(space, () => proxyRest(base, 'GET', '/api/tiers'));
     const tiers = (payload as { tiers?: Tier[] } | null)?.tiers;
     if (ok && Array.isArray(tiers)) return tiers;
   } catch { /* unreachable: the shipped tools stay listed, and the call answers with why */ }
