@@ -7,7 +7,7 @@ export interface CommandResult {
 }
 
 export interface MigrationStep {
-  name: 'generate' | 'push';
+  name: 'push';
   command: string[];
 }
 
@@ -38,8 +38,8 @@ export interface RunMigrationOptions {
   stderr?: Writer;
 }
 
+/** Not `generate`: its draft goes into the migrations folder and its journal, and the next server start would run it (#3457). */
 export const DRIZZLE_MIGRATION_STEPS: MigrationStep[] = [
-  { name: 'generate', command: ['bunx', 'drizzle-kit', 'generate'] },
   { name: 'push', command: ['bunx', 'drizzle-kit', 'push'] },
 ];
 
@@ -51,7 +51,7 @@ export async function runDrizzleMigrations(
   const stderr = options.stderr ?? writeStderr;
   const steps: MigrationStepResult[] = [];
 
-  // Before the first step: `generate` would already leave a migration behind that the server applies at its next start (#3457).
+  // Before the first step, so that nothing runs without a scratch database (#3457).
   try { drizzleDatabase('push', { ...process.env, ...options.env }); } catch (error) {
     stderr(`[migrate] ${error instanceof Error ? error.message : String(error)}\n`);
     return { ok: false, steps };
@@ -69,7 +69,7 @@ export async function runDrizzleMigrations(
     stdout(`[migrate] ${step.name} complete\n`);
   }
 
-  stdout('[migrate] migrations generated and pushed\n');
+  stdout('[migrate] schema pushed to the scratch database\n');
   return { ok: true, steps };
 }
 
@@ -140,10 +140,9 @@ function printHelp(write: Writer): void {
   write([
     'arra-cli migrate',
     '',
-    'For work on the schema, against a scratch database only (ORACLE_DB_PATH). The server migrates its own database at start.',
-    'Runs in order:',
-    '  1. bunx drizzle-kit generate',
-    '  2. bunx drizzle-kit push',
+    'Tries the schema files on a scratch database in the temp folder (ORACLE_DB_PATH). It writes no migration, and the server',
+    'migrates its own database at start.',
+    'Runs: bunx drizzle-kit push',
     '',
     'Flags:',
     '  --help, -h          show this help',

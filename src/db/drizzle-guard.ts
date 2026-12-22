@@ -1,10 +1,12 @@
 /**
  * Which database drizzle-kit may open (#3457). `push`, `migrate`, `pull` and `studio` open it, and `push` drops what it does not know.
- * So they get a scratch file that someone named on purpose in ORACLE_DB_PATH, never this machine's live data. A schema change
+ * So they get a scratch file: named in ORACLE_DB_PATH and inside the temp folder. A server's data can be anywhere (/srv, /data), and its
+ * shell or .env may export ORACLE_DB_PATH, so a list of live places is not enough. A schema change
  * reaches the live database only as a reviewed migration, which the server applies when it starts (docs/DB-MIGRATIONS.md).
  * Relative imports only: drizzle-kit loads this file without the tsconfig aliases.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathFromDatabaseUrl, realLiveDataDirs } from '../config/data-dir.ts';
 
@@ -31,6 +33,11 @@ export function isLiveDatabase(file: string, liveDirs: string[] = realLiveDataDi
     || (own !== null && own === inode(path.join(dir, 'oracle.db'))));
 }
 
+/** True for a file really inside this machine's temp folder: the only place for a scratch database. */
+function isScratch(file: string): boolean {
+  return [os.tmpdir(), '/tmp'].some((dir) => realFile(file).startsWith(realFile(dir) + path.sep));
+}
+
 /** The database file for `drizzle-kit <command>`. Throws when the command could touch live data. */
 export function drizzleDatabase(command: string | undefined, env: Record<string, string | undefined> = process.env, liveDirs?: string[]): string {
   const named = pathFromDatabaseUrl(env.ORACLE_DB_PATH);
@@ -38,5 +45,6 @@ export function drizzleDatabase(command: string | undefined, env: Record<string,
   const how = 'Name a scratch file: ORACLE_DB_PATH=$(mktemp -d)/oracle.db. The server applies migrations to its own database when it starts (docs/DB-MIGRATIONS.md).';
   if (!named) throw new Error(`drizzle-kit ${command ?? ''} refused: ORACLE_DB_PATH is not set. ${how}`);
   if (isLiveDatabase(named, liveDirs)) throw new Error(`drizzle-kit ${command ?? ''} refused: ORACLE_DB_PATH is this machine's live data. ${how}`);
+  if (!isScratch(named)) throw new Error(`drizzle-kit ${command ?? ''} refused: ORACLE_DB_PATH is not in the temp folder. ${how}`);
   return path.resolve(named);
 }

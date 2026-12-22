@@ -24,7 +24,7 @@ function isolatedEnv(): Record<string, string> {
 }
 
 describe('Drizzle migration runner', () => {
-  test('runs generate then push in order', async () => {
+  test('runs push only: a draft migration is never left behind', async () => {
     const calls: string[][] = [];
     const output: string[] = [];
     const runner: CommandRunner = async (command) => {
@@ -36,13 +36,12 @@ describe('Drizzle migration runner', () => {
 
     expect(result.ok).toBe(true);
     expect(calls).toEqual([
-      ['bunx', 'drizzle-kit', 'generate'],
       ['bunx', 'drizzle-kit', 'push'],
     ]);
-    expect(output.join('')).toContain('[migrate] migrations generated and pushed');
+    expect(output.join('')).toContain('[migrate] schema pushed to the scratch database');
   });
 
-  test('stops before push when generate exits non-zero', async () => {
+  test('reports a push that exits non-zero', async () => {
     const calls: string[][] = [];
     const errors: string[] = [];
     const runner: CommandRunner = async (command) => {
@@ -53,10 +52,10 @@ describe('Drizzle migration runner', () => {
     const result = await runDrizzleMigrations({ env: isolatedEnv(), runner, stdout: () => undefined, stderr: msg => errors.push(msg) });
 
     expect(result.ok).toBe(false);
-    expect(calls).toEqual([['bunx', 'drizzle-kit', 'generate']]);
+    expect(calls).toEqual([['bunx', 'drizzle-kit', 'push']]);
     expect(result.steps[0]?.code).toBe(7);
     expect(errors.join('')).toContain('schema error');
-    expect(errors.join('')).toContain('generate failed with exit code 7');
+    expect(errors.join('')).toContain('push failed with exit code 7');
   });
 
   test('surfaces spawn errors as command failures', async () => {
@@ -93,7 +92,7 @@ describe('Drizzle migration runner', () => {
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('Usage: arra-cli migrate');
-    expect(result.stdout).toContain('run Drizzle migration generate and push');
+    expect(result.stdout).toContain('try the Drizzle schema on a scratch database');
   }, 15_000);
 
   test('migrateCommand returns non-zero for unknown flags without running commands', async () => {

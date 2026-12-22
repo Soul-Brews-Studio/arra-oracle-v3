@@ -11,8 +11,8 @@ Schema changes must flow through `src/db/schema.ts`, generated migrations in
 - `schema`: `./src/db/drizzle-schema.ts` (CLI barrel; excludes FTS5 virtual tables)
 - `out`: `./src/db/migrations`
 - `dialect`: `sqlite`
-- DB path: only a scratch file named in `ORACLE_DB_PATH`. `push`, `migrate`, `pull` and `studio` are refused without it, and
-  refused for this machine's live data dirs (`src/db/drizzle-guard.ts`)
+- DB path: only a scratch file named in `ORACLE_DB_PATH` and inside the temp folder. `push`, `migrate`, `pull` and `studio` are
+  refused without it, and for every other place (`src/db/drizzle-guard.ts`)
 - `tablesFilter`: managed app tables only; FTS5 support stays in migrations.
 
 ## Change workflow
@@ -26,8 +26,9 @@ not know. It is for a scratch database only.
    and the tables the migrations make.
 2. Add the migration: `src/db/migrations/<next number>_<name>.sql` and its entry in `meta/_journal.json`. Additive SQL only.
    `bun db:generate -- --name <name>` can draft it, but the snapshots stop at 0030, so today the draft recreates the whole
-   schema (see the end of this page): keep only the lines of your change, and do not commit the rest.
-   `tests/build/migrations-add-only.test.ts` refuses a migration that drops, renames or remakes a table.
+   schema and drops the tables of the forum and schedule plugins (see the end of this page). It also adds itself to the journal, and
+   the next server start from that folder runs it. Keep only the lines of your change, before you start a server.
+   `tests/build/migrations-add-only.test.ts` refuses a migration that drops, renames or remakes a table or a column, or deletes rows.
 3. Review the SQL before commit. It must be safe for an existing DB and a fresh DB. Do not add runtime raw SQL in `src/db/*` or
    `src/storage/*`.
 4. Check that the migrations replay from empty: `bun test --isolate tests/unit/db/ tests/build/drizzle`.
@@ -38,7 +39,7 @@ not know. It is for a scratch database only.
    bun test --isolate tests/storage/
    ```
 
-To try something by hand, name a scratch file:
+To try something by hand, name a scratch file in the temp folder (`arra-cli migrate` runs the same command):
 
 ```bash
 ORACLE_DB_PATH="$(mktemp -d)/oracle.db" bun db:push
@@ -48,9 +49,9 @@ ORACLE_DB_PATH="$(mktemp -d)/oracle.db" bun db:push
 
 Migrations `0008` through `0017` existed as SQL before matching Drizzle snapshot
 metadata was committed. Migration `0018_volatile_jimmy_woo.sql` is therefore a
-no-op alignment migration: its snapshot records the current schema so future
-`bun db:generate` runs diff from the right baseline, while `SELECT 1;` keeps the
-CLI migrator happy on fresh replay.
+no-op alignment migration: its snapshot recorded the schema of that time, and
+`SELECT 1;` keeps the CLI migrator happy on fresh replay. Later migrations have
+no snapshots after 0030, so `bun db:generate` has no right baseline today.
 
 ## Plugin-owned tables (#3132)
 
@@ -87,5 +88,5 @@ Design and rules: `docs/design/plugin-db.md`.
    drizzle table; only the routes, page and tests left. Nothing for `bun db:push` to propose.
 
 `bun db:generate` note: `meta/` holds snapshots only up to 0030, so a plain `bun db:generate` today emits a
-124-line diff that recreates the schema (checked 2026-12-08, #3132). Do not treat "empty diff" as a gate until a
+124-line diff that recreates the schema (checked 2026-12-08, #3132) and drops tables that left it for a plugin (#3480). Do not treat "empty diff" as a gate until a
 fresh snapshot baseline is committed.

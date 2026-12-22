@@ -40,6 +40,22 @@ test('without a list, the live dirs of this machine are protected', () => {
   for (const dir of realLiveDataDirs()) expect(() => drizzleDatabase('push', { ORACLE_DB_PATH: path.join(dir, 'oracle.db') })).toThrow('live data');
 });
 
+test.each(['/srv/arra/oracle.db', '/data/oracle.db', path.join(process.cwd(), 'oracle.db'), 'oracle.db', '/tmpfoo/oracle.db', `${root}/../../../../../../../../srv/oracle.db`])('only the temp folder holds a scratch database: %s', (file) => {
+  expect(open('push', file)).toThrow('not in the temp folder');
+});
+
+// drizzle.config.ts itself is what drizzle-kit reads: load it as drizzle-kit does, with the command as the first argument.
+test.each([['push', undefined, 'ORACLE_DB_PATH is not set'], ['push', '/srv/arra/oracle.db', 'not in the temp folder'], ['push', path.join(root, 'scratch.db'), ''], ['generate', undefined, '']])(
+  'drizzle.config.ts asks the guard: %s with %p', async (command, file, refusal) => {
+    const loader = path.join(root, 'load.ts');
+    await Bun.write(loader, `const { default: config } = await import(${JSON.stringify(path.resolve('drizzle.config.ts'))}); console.log(config.dbCredentials.url);`);
+    const env = { ...process.env, DATABASE_URL: '/srv/arra/oracle.db' } as Record<string, string | undefined>;
+    if (file) env.ORACLE_DB_PATH = file; else delete env.ORACLE_DB_PATH;
+    const run = Bun.spawnSync([process.execPath, loader, command], { env, stdout: 'pipe', stderr: 'pipe' });
+    if (refusal) { expect(run.exitCode).not.toBe(0); expect(run.stderr.toString()).toContain(refusal); expect(run.stdout.toString()).toBe(''); }
+    else expect([run.exitCode, run.stdout.toString().trim()]).toEqual([0, file ?? ':memory:']);
+  });
+
 test('a command that opens no database is not refused, and gets no live path', () => {
   for (const command of ['generate', 'check']) expect(open(command)()).toBe(':memory:');
 });

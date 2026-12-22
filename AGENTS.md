@@ -110,7 +110,7 @@ lead. **Coders never self-merge.**
 
 - Schema changes go through **Drizzle** (`src/db/schema.ts`) and an additive migration in `src/db/migrations/`; the server
   applies it at start (`docs/DB-MIGRATIONS.md`). Never inline `CREATE TABLE` / `ALTER TABLE` / raw `CREATE INDEX` in code.
-  `db:push` is for a scratch database only; live data is refused.
+  `db:push` is for a scratch database in the temp folder only; any other place is refused.
 
 ## 9. Tech Stack (quick map)
 
