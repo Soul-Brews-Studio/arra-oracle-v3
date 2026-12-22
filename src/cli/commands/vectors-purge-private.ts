@@ -95,6 +95,11 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
         log(report.refused); return report;
       }
       if (mainIds === null || entityIds === null) { report.refused = `${key}: this store cannot list its ids, so private ids cannot be counted`; log(report.refused); return report; }
+      // LanceDB reads an unopenable table as count 0 and lists nothing: an empty store with manifest rows is not "clean"
+      if ((await main.getStats()).count === 0 && manifestRowCount(opts.sqlite, key) > 0) {
+        report.refused = `${key}: the store reads as empty but the manifest still has rows for it; cannot confirm, nothing was changed`;
+        log(report.refused); return report;
+      }
       plans.push({ key, main, entity, mainIds, entityIds });
       report.models.push({ key, main: mainIds.length, entity: entityIds.length });
       log(`${key}: ${mainIds.length} private id(s) in main, ${entityIds.length} in entities`);
@@ -109,8 +114,9 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
     for (const [i, p] of plans.entries()) {
       await deleteBatches(p.main, p.mainIds);
       await deleteBatches(p.entity, p.entityIds);
-      // the listing succeeded, so a private id absent from the store has only a stale manifest row: drop them all
-      const manifest = removeManifestRows(opts.sqlite, p.key, privIds);
+      // drop a private id's manifest row only when the store, listed again after the deletes, confirms it is gone
+      const still = new Set(await listed(() => privateIdsPresent(p.main, privSet, privIds, false), privIds));
+      const manifest = removeManifestRows(opts.sqlite, p.key, privIds.filter((id) => !still.has(id)));
       const jobs = cancelJobs(opts.sqlite, p.key, privIds);
       Object.assign(report.models[i], { deleted: p.mainIds.length + p.entityIds.length, manifest, jobs });
       log(`${p.key}: deleted ${p.mainIds.length + p.entityIds.length} vector id(s), ${manifest} manifest row(s), cancelled ${jobs} job(s)`);
@@ -127,6 +133,10 @@ function chunks<T>(items: T[]): T[][] {
   return out;
 }
 const marks = (n: number) => Array(n).fill('?').join(',');
+
+function manifestRowCount(sqlite: Db, modelKey: string): number {
+  return (sqlite.prepare('SELECT count(*) AS n FROM vector_index_manifest WHERE model_key = ?').get(modelKey) as { n: number }).n;
+}
 
 function removeManifestRows(sqlite: Db, modelKey: string, ids: string[]): number {
   let n = 0;
