@@ -10,6 +10,7 @@ import { legacyFilters, needsPostFilter, singleType, type SearchFilters } from '
 import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 import { fetchPastFilters } from '@/search/vector-filter.ts';
 import type { VectorResult } from './types.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 
 /**
  * `model: "multi"`: every enabled collection (primary first), a down or empty one skipped, the rest fused by
@@ -55,6 +56,8 @@ async function singleVectorSearch(
   model?: string,
   rethrow = false,
 ): Promise<VectorResult[]> {
+  // A private space's question is never embedded for, or searched in, the shared store (#3436): keyword results only.
+  if (isPrivateSpace(currentTenantId())) return [];
   try {
     const type = singleType(filters);
     // A named space checks every hit against oracle_documents (type included): vectors written through host.documents.put
