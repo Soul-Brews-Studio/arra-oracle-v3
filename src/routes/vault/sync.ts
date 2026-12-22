@@ -10,7 +10,7 @@
 
 import { t } from 'elysia';
 import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '@/vault/migrate.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { DEFAULT_TENANT_ID, currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { route } from '../route.ts';
 
@@ -18,15 +18,15 @@ const NAMED_REINDEX_SKIPPED = 'reindex runs from the default space only: the ind
 
 export interface SyncDeps {
   migrate: (opts: MigrateOptions) => MigrateResult;
-  spawnIndexer: (tenantId?: string) => void;
+  spawnIndexer: () => void;
 }
 
 const defaultDeps: SyncDeps = {
   migrate: runMigrate,
-  // #3388: the indexer reads ORACLE_TENANT_ID, so a named space's sync reindexes into that space, never `default`.
-  spawnIndexer: (tenantId) => {
+  // #3388: only the default space starts the reindex, so the child never inherits a server-wide ORACLE_TENANT_ID.
+  spawnIndexer: () => {
     const env: Record<string, string | undefined> = { ...process.env };
-    if (tenantId) env.ORACLE_TENANT_ID = tenantId; else delete env.ORACLE_TENANT_ID;
+    delete env.ORACLE_TENANT_ID;
     Bun.spawn(['bun', 'run', 'src/indexer/cli.ts'], {
       cwd: process.cwd(),
       env,
@@ -55,10 +55,11 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
         let reindexError: string | undefined;
         // The indexer walks the whole vault root and has no project scope, so a named space's reindex would stamp
         // every project's notes with its id. Until the indexer can scope to a space, only the default space starts it.
-        const reindexSkipped = reindex && !dryRun && tenantId ? NAMED_REINDEX_SKIPPED : undefined;
-        if (reindex && !dryRun && !tenantId && result.filesCopied > 0) {
+        const named = !!tenantId && tenantId !== DEFAULT_TENANT_ID; // an explicit 'default' is the default space
+        const reindexSkipped = reindex && !dryRun && named ? NAMED_REINDEX_SKIPPED : undefined;
+        if (reindex && !dryRun && !named && result.filesCopied > 0) {
           try {
-            deps.spawnIndexer(tenantId);
+            deps.spawnIndexer();
             reindexSpawned = true;
           } catch (err) {
             reindexError = err instanceof Error ? err.message : String(err);

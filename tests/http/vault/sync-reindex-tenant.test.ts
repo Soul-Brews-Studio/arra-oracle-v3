@@ -36,8 +36,16 @@ test('a named space\'s sync copies but does not start the reindex', async () => 
   expect(body.reindexSkipped).toContain('default space only');
 });
 
-test('no tenant header spawns with no tenant', async () => {
-  const spawn = mock((_t?: string) => {});
+test('no tenant header starts the reindex', async () => {
+  const spawn = mock(() => {});
   await call(undefined, mock(() => result), spawn);
-  expect(spawn.mock.calls[0]?.[0]).toBeUndefined();
+  expect(spawn).toHaveBeenCalledTimes(1);
+});
+
+test('an explicit default header reindexes like no header', async () => {
+  const spawn = mock(() => {});
+  const res = await call('default', mock(() => result), spawn);
+  const body = await res.json();
+  expect(spawn).toHaveBeenCalledTimes(1);
+  expect(body.reindexSkipped).toBeUndefined();
 });
