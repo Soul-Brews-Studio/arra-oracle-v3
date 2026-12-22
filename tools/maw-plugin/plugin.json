@@ -89,7 +89,7 @@
   ],
   "artifact": {
     "path": "./index.ts",
-    "sha256": "ac4efc890e7fb8e3254dfc124123a654b29d61b953c725a5536bbfda7bb2bae4"
+    "sha256": "35d415d284020ad45ca331a0987eaa1374ae376457aa84f04ffe48275c7b80a1"
   },
   "mcpTools": [
     {

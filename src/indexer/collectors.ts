@@ -45,7 +45,7 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
 
   // 1. Root path
   const sourcePath = path.join(config.repoRoot, `\u03c8/memory/${subdir}`);
-  if (fs.existsSync(sourcePath)) {
+  if (!config.onlyProjects && fs.existsSync(sourcePath)) {
     const files = getAllMarkdownFiles(sourcePath);
     if (files.length === 0) {
       console.log(`Warning: ${sourcePath} exists but contains no .md files`);
@@ -62,8 +62,8 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
   //    so the same loop walks them with no special-casing (#2800, @Anurak112).
   let skippedDupes = 0;
   const projectDirs = [
-    ...discoverProjectPsiDirs(config.repoRoot),
-    ...discoverCrewPsiDirs(config.repoRoot),
+    ...discoverProjectPsiDirs(config.repoRoot, config.onlyProjects),
+    ...(config.onlyProjects ? [] : discoverCrewPsiDirs(config.repoRoot)),
   ];
   for (const projectDir of projectDirs) {
     const projectSubdir = path.join(projectDir, 'memory', subdir);
@@ -131,8 +131,8 @@ export function collectPsiLearn(opts: {
   const documents: OracleDocument[] = [];
   const subPath = config.sourcePaths.learn ?? 'ψ/learn';
   const roots = [
-    path.join(config.repoRoot, subPath),
-    ...discoverProjectPsiDirs(config.repoRoot).map((psiDir) => path.join(psiDir, 'learn')),
+    ...(config.onlyProjects ? [] : [path.join(config.repoRoot, subPath)]),
+    ...discoverProjectPsiDirs(config.repoRoot, config.onlyProjects).map((psiDir) => path.join(psiDir, 'learn')),
   ].filter((dir, index, all) => all.indexOf(dir) === index && fs.existsSync(dir));
 
   let skippedDupes = 0;

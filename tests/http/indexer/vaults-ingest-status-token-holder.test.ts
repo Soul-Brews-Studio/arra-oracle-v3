@@ -15,7 +15,11 @@ const read = (id: string, space: string | undefined, headers: Record<string, str
 test("the holder of clinic's token reads clinic's job from another header; without it, 404", async () => {
   const now = Date.now();
   kit.dbMod.sqlite.prepare("INSERT INTO tenants (id, name, status, created_at, updated_at) VALUES ('clinic', 'Clinic', 'active', ?, ?)").run(now, now);
-  const started = await runWithTenant('clinic', () => kit.post({ projects: ['github.com/acme/two-oracle'], space: 'clinic' }));
+  // started by the admin: the project is not clinic's own, so clinic itself may not pick it (#3388)
+  const started = await runWithTenant('clinic', () => kit.routes.handle(new Request('http://local/api/indexer/vaults/ingest', {
+    method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer master-secret' },
+    body: JSON.stringify({ projects: ['github.com/acme/two-oracle'], space: 'clinic' }),
+  })));
   const { job } = await started.json() as { job: { id: string } };
   await kit.finished(job.id).catch(() => {});
   process.env.ORACLE_TENANT_TOKENS = 'clinic=clinic-secret,cedar=cedar-secret';

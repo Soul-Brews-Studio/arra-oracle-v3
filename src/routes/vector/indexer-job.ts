@@ -83,10 +83,13 @@ export interface IndexJob {
   source?: Exclude<VectorIndexSource, 'auto'>;
   repoRoot?: string;
   models?: string[];
+  /** The space whose request started the job (#3388); a job from before this field reads as the default space's. */
+  space?: string;
 }
 
-/** The one indexing job this process runs, and the job id an operator asked to stop. */
-export const indexer: { job: IndexJob; stopRequestedJobId: string | null } = {
+/** The one indexing job this process runs, and the job id an operator asked to stop. `remote` is the job this server
+ *  started on the vector sidecar and for which space: the sidecar has no spaces of its own. */
+export const indexer: { job: IndexJob; stopRequestedJobId: string | null; remote: { jobId: string; space: string } | null } = {
   job: {
     jobId: '',
     model: '',
@@ -96,6 +99,7 @@ export const indexer: { job: IndexJob; stopRequestedJobId: string | null } = {
     startedAt: 0,
   },
   stopRequestedJobId: null,
+  remote: null,
 };
 
 export const rebuildVectorCollection = localVectorOperations.rebuildCollection.bind(localVectorOperations) as (
@@ -149,6 +153,22 @@ export function jobStatus() {
   const remaining = indexer.job.total - indexer.job.current;
   const eta = docsPerSec > 0 ? Math.ceil(remaining / docsPerSec) : 0;
   return { ...indexer.job, docsPerSec, eta };
+}
+
+const IDLE_VIEW = { jobId: '', model: '', status: 'idle' as IndexJob['status'], current: 0, total: 0, startedAt: 0, docsPerSec: 0, eta: 0 };
+const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+const STATES = ['indexing', 'stopping', 'completed', 'error', 'idle', 'stopped'];
+
+/**
+ * What a caller who is not the store admin sees of a job (#3388): its state and counts when the job is its own space's,
+ * else an idle job (`jobSpace` null: nobody's). Never the model, the source path, the error text or the timing. The other keys keep the response's
+ * shape for Studio and are always empty. `job` may be the sidecar's answer, so nothing in it is trusted to be there.
+ */
+export function spaceJobView(job: unknown, jobSpace: string | null, viewer: string) {
+  const j = (job && typeof job === 'object' ? job : {}) as Record<string, unknown>;
+  if (jobSpace !== viewer) return { ...IDLE_VIEW };
+  const status = (STATES.includes(j.status as string) ? j.status : 'idle') as IndexJob['status'];
+  return { ...IDLE_VIEW, status, current: count(j.current), total: count(j.total) };
 }
 
 /**

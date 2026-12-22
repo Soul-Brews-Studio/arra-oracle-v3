@@ -67,7 +67,8 @@ maw arra search "query" --mode fts --limit 5
 maw arra learn "new project fact" --project my-repo
 maw arra stats
 maw arra health
-maw arra index --project my-repo --path /path/to/vault
+maw arra index                       # reindex the server's own root
+maw arra index --path /path/to/vault # another root (sent as repoRoot with append: needs an admin; adds and updates, never deletes)
 maw arra scan
 maw arra plugins
 maw arra settings
