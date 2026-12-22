@@ -67,16 +67,22 @@ export function setTenantToken(token: string): void {
 }
 
 /**
- * A URL on the arra server's own /api: the page's origin (Studio served by arra, a relative URL) or the configured API
- * host (apiUrl). The tenant token is a secret: a third-party .../api/ URL never gets it, nor the tenant name.
+ * The URL the browser will really fetch, or null when it is not on the arra server's own /api: the page's origin (Studio
+ * served by arra) or the configured API host (apiUrl). The tenant token is a secret, so the answer comes from the
+ * resolved origin only, never from how the string looks: a third-party URL never gets the token, nor the tenant name.
+ * A URL that cannot be resolved, or a page with no http(s) origin, gets neither.
  */
-function toArraApi(url: string): boolean {
-  const relative = !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+function arraApiTarget(url: string): URL | null {
+  const page = typeof window === 'undefined' ? undefined : window.location;
+  const doc = typeof document === 'undefined' ? '' : document.baseURI;
+  const base = /^https?:/i.test(doc ?? '') ? doc : page?.href;
+  if (!base || !page) return null;
   let target: URL;
-  try { target = new URL(url, 'http://same.origin'); } catch { return false; }
-  if (!target.pathname.startsWith('/api/')) return false;
-  if (relative || target.origin === window.location?.origin) return true;
-  try { return target.origin === new URL(apiUrl('/')).origin; } catch { return false; }
+  try { target = new URL(url, base); } catch { return null; }
+  if (target.protocol !== 'http:' && target.protocol !== 'https:') return null;
+  if (target.origin === 'null' || !target.pathname.startsWith('/api/')) return null;
+  if (target.origin === page.origin) return target;
+  try { return target.origin === new URL(apiUrl('/')).origin ? target : null; } catch { return null; }
 }
 
 /** Wrap fetch once so every request to arra's /api carries the tenant header and token (pages need no change). */
@@ -86,12 +92,13 @@ export function installTenantFetch(): void {
   const original = window.fetch.bind(window);
   const wrapped = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (!toArraApi(url)) return original(input, init);
+    const target = arraApiTarget(url);
+    if (!target) return original(input, init);
     const token = getTenantToken();
     let tenant = getTenant();
-    if (/\/api\/(v1\/)?(tenants|arra\/spaces)/.test(url)) tenant = '';
+    if (/^\/api\/(v1\/)?(tenants|arra\/spaces)/.test(target.pathname)) tenant = '';
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    if (tenant === ALL_SPACES && (method !== 'GET' || !ALL_SPACES_READ.test(new URL(url, 'http://x').pathname))) tenant = '';
+    if (tenant === ALL_SPACES && (method !== 'GET' || !ALL_SPACES_READ.test(target.pathname))) tenant = '';
     if (!tenant && !token) return original(input, init);
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     if (headers.has('X-Oracle-Tenant')) { // a page that names its own space keeps it, and still carries the token (#3388)
