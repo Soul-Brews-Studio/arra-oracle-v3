@@ -26,23 +26,30 @@ export const NOTE_TABLES: ReadonlyArray<readonly [table: string, column: string]
 const POINTER_PAGE = 2000;
 const IDS = '(SELECT value FROM json_each(?))';
 
-const hasTable = (sqlite: Database, name: string) =>
+export const hasTable = (sqlite: Database, name: string) =>
   sqlite.query('SELECT 1 FROM sqlite_master WHERE type = \'table\' AND name = ?').get(name) !== null;
 
-/** Take the ids out of every doc_ids list of the space; a list left empty takes its row with it. Other lists are not touched. */
-function removeFromPointers(sqlite: Database, tenant: string, gone: Set<string>): void {
-  const page = sqlite.query('SELECT id, doc_ids FROM oracle_pointer_index WHERE tenant_id = ? AND id > ? ORDER BY id LIMIT ?');
+export interface PointerRow { id: string; doc_ids: string }
+
+/** Take the ids out of these lists; a list left empty takes its row with it. A list that holds none of them is not touched. */
+export function takeFromPointerRows(sqlite: Database, rows: PointerRow[], gone: ReadonlySet<string>): void {
   const drop = sqlite.query('DELETE FROM oracle_pointer_index WHERE id = ?');
   const keep = sqlite.query('UPDATE oracle_pointer_index SET doc_ids = ?, updated_at = ? WHERE id = ?');
   const now = Date.now();
+  for (const row of rows) {
+    const ids = parseIds(row.doc_ids);
+    const left = ids.filter((id) => !gone.has(id));
+    if (left.length === ids.length) continue;
+    if (left.length === 0) drop.run(row.id); else keep.run(JSON.stringify(left), now, row.id);
+  }
+}
+
+/** The same for every list of the space. */
+function removeFromPointers(sqlite: Database, tenant: string, gone: ReadonlySet<string>): void {
+  const page = sqlite.query('SELECT id, doc_ids FROM oracle_pointer_index WHERE tenant_id = ? AND id > ? ORDER BY id LIMIT ?');
   for (let after = ''; ;) {
-    const rows = page.all(tenant, after, POINTER_PAGE) as Array<{ id: string; doc_ids: string }>;
-    for (const row of rows) {
-      const ids = parseIds(row.doc_ids);
-      const left = ids.filter((id) => !gone.has(id));
-      if (left.length === ids.length) continue;
-      if (left.length === 0) drop.run(row.id); else keep.run(JSON.stringify(left), now, row.id);
-    }
+    const rows = page.all(tenant, after, POINTER_PAGE) as PointerRow[];
+    takeFromPointerRows(sqlite, rows, gone);
     if (rows.length < POINTER_PAGE) return;
     after = rows[rows.length - 1]!.id;
   }
