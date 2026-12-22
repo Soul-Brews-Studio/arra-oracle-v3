@@ -5,8 +5,9 @@
  *
  * An error never carries the server's answer: it may repeat the text that was sent.
  */
-import { embedTaskText } from './embeddings.ts';
+import { embedTaskText } from './embed-task-text.ts';
 import { loopbackOrigin, PRIVATE_VECTOR_DIMS } from './private-vector-space.ts';
+import { VectorStoreUnavailable } from './store-unavailable.ts';
 import type { EmbeddingProvider, EmbedType } from './types.ts';
 
 const BATCH = 16;
@@ -19,7 +20,7 @@ export class PrivateEmbedder implements EmbeddingProvider {
 
   constructor(url: string, private readonly model: string, private readonly timeoutMs = TIMEOUT_MS) {
     const origin = loopbackOrigin(url);
-    if (!origin) throw new Error('the private embedder is not a loopback address');
+    if (!origin) throw new VectorStoreUnavailable('the private embedder is not a loopback address');
     this.origin = origin;
   }
 
@@ -34,9 +35,9 @@ export class PrivateEmbedder implements EmbeddingProvider {
   private async batch(input: string[]): Promise<number[][]> {
     const answer = await this.ask(input);
     const vectors = (answer as { embeddings?: unknown } | null)?.embeddings;
-    if (!Array.isArray(vectors) || vectors.length !== input.length) throw new Error('the private embedder gave no usable answer');
+    if (!Array.isArray(vectors) || vectors.length !== input.length) throw new VectorStoreUnavailable('the private embedder gave no usable answer');
     const right = (v: unknown) => Array.isArray(v) && v.length === PRIVATE_VECTOR_DIMS && v.every(Number.isFinite);
-    if (!vectors.every(right)) throw new Error(`the private embedder did not answer with ${PRIVATE_VECTOR_DIMS} dimensions`);
+    if (!vectors.every(right)) throw new VectorStoreUnavailable(`the private embedder did not answer with ${PRIVATE_VECTOR_DIMS} dimensions`);
     return vectors as number[][];
   }
 
@@ -54,6 +55,6 @@ export class PrivateEmbedder implements EmbeddingProvider {
       if (response.ok) return await response.json();
       await response.body?.cancel();
     } catch { /* one plain error below, without the cause */ }
-    throw new Error(`the private embedder did not answer${status ? ` (${status})` : ''}`);
+    throw new VectorStoreUnavailable(`the private embedder did not answer${status ? ` (${status})` : ''}`);
   }
 }

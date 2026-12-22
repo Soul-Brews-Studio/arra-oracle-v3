@@ -17,7 +17,7 @@ import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
 import { syncPluginVectorEngines } from './plugins/vector-engine-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
 import { closeCachedVectorStores } from './vector/factory.ts';
-import { closePrivateStores } from './vector/private-store.ts';
+import { closeLanceStores } from './vector/lance-store.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
 import { preflightVectorRuntime } from './vector/preflight.ts';
 import { drainingResponseFor, isDraining, registerGracefulShutdown, runShutdownSteps, trackRequest } from './lifecycle/shutdown.ts';
@@ -236,7 +236,7 @@ async function shutdown(unifiedPlugins: UnifiedRuntime, unifiedServers: Awaited<
     { name: 'unified-plugin-watcher', run: () => { pluginWatcher.close(); } },
     { name: 'unified-plugins', run: () => unifiedPlugins.stop() },
     { name: 'unified-plugin-servers', run: async () => { await closePluginServers(); await unifiedServers.stop(); } },
-    { name: 'vector-stores', run: () => Promise.all([closeCachedVectorStores(), closePrivateStores()]) },
+    { name: 'vector-stores', run: () => Promise.all([closeCachedVectorStores(), closeLanceStores()]) },
     { name: 'database', run: () => closeDb() },
     ...(ownsPidFile ? [{ name: 'pid-file', run: () => removePidFile() }] : []),
   ], console.warn);

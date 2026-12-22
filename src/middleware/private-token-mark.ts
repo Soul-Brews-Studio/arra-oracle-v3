@@ -31,7 +31,8 @@ export function privateTokenAccepted(spaceId: string): boolean {
 /** For a command with no request: checks `token` like the header, throws when it is wrong, then runs inside the space with the mark. */
 export function runAsOpenedPrivateSpace<T>(spaceId: string, token: string, callback: () => T): T {
   if (!isPrivateSpace(spaceId)) throw new Error('not a private space');
-  const headers = new Headers({ [TENANT_TOKEN_HEADER]: token });
+  let headers: Headers;
+  try { headers = new Headers({ [TENANT_TOKEN_HEADER]: token }); } catch { throw new Error('invalid tenant token'); } // the original error may repeat the token
   validateTenantToken(headers, spaceId);
   return runWithTenant(spaceId, () => withTokenMark(spaceId, headers, callback));
 }
