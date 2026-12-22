@@ -6,8 +6,9 @@ import { afterAll, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import reindexRoute from '@/routes/indexer/reindex.ts';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-reindex-scope-'));
+const root = tempDir('arra-reindex-scope-');
 for (const project of ['github.com/acme/one-oracle', 'github.com/other/their-oracle']) fs.mkdirSync(path.join(root, project, 'ψ', 'memory'), { recursive: true });
 afterAll(() => fs.rmSync(root, { recursive: true }));
 

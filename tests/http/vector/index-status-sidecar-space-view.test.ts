@@ -6,10 +6,11 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createTenantFetch, TENANT_HEADER, TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
 import { MASTER, asMaster } from '@tests/connect/kit.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const KEYS = ['ORACLE_DATA_DIR', 'ORACLE_DB_PATH', 'ORACLE_TENANT_TOKENS', 'ORACLE_MCP_HTTP_TOKEN', 'ORACLE_VECTOR_SERVER', 'VECTOR_URL'] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vidx-sidecar-'));
+const tmp = tempDir('arra-vidx-sidecar-');
 const HOST_PATH = '/srv/host/vault-root';
 let sidecarJob = 'r1';
 const sidecar = Bun.serve({

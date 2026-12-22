@@ -10,10 +10,11 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createTenantFetch, TENANT_HEADER, TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
 import { MASTER, asMaster } from '@tests/connect/kit.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const KEYS = ['ORACLE_DATA_DIR', 'ORACLE_DB_PATH', 'ORACLE_TENANT_TOKENS', 'ORACLE_MCP_HTTP_TOKEN', 'ORACLE_VECTOR_SERVER', 'VECTOR_URL'] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vidx-real-sidecar-'));
+const tmp = tempDir('arra-vidx-real-sidecar-');
 for (const dir of ['home', 'data', 'cwd', 'plugins', 'main']) fs.mkdirSync(path.join(tmp, dir));
 const TOKENS = 'acme=tok-a,blue=tok-b';
 const JOB = { jobId: 'side-1', model: 'bge-m3', status: 'error', current: 3, total: 9, startedAt: 1, error: 'boom', repoRoot: '/srv/host/vault-root', space: 'default' };

@@ -6,8 +6,9 @@ import { afterAll, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import reindexRoute from '@/routes/indexer/reindex.ts';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-reindex-retro-')));
+const root = fs.realpathSync(tempDir('arra-reindex-retro-'));
 const put = (rel: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, '# Retro\n\nnotes'); return f; };
 const own = put('github.com/acme/one-oracle/ψ/memory/retrospectives/2026-12/a.md');
 const foreign = put('github.com/other/their-oracle/ψ/memory/retrospectives/2026-12/b.md');
