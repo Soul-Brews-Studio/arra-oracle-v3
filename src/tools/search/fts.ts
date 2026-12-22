@@ -7,6 +7,7 @@ import { normalizeFtsScore } from './helpers.ts';
 import type { FtsResult, FtsRow } from './types.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
+import { thaiPhraseRank } from '@/search/thai-phrase-rank.ts';
 
 function parseConcepts(value: string | null): string[] {
   try {
@@ -36,10 +37,11 @@ export function searchFts(
   // Named tiers filter inside the query: filtering after LIMIT lets a big tier (learning) fill the pool, so a peer
   // searching the shared tiers got 0 of 7,827 matches on m5 (2026-12-08).
   const tierFilter = tiers?.length ? `AND d.tier IN (${tiers.map(() => '?').join(',')})` : '';
-  const params = [safeQuery, ...(tiers?.length ? tiers : []), ...filtered.params, ...space.params, limit];
+  const rank = thaiPhraseRank(safeQuery); // an exact Thai phrase first
+  const params = [...rank.params, safeQuery, ...(tiers?.length ? tiers : []), ...filtered.params, ...space.params, limit];
 
   return ctx.sqlite.prepare(`
-    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, rank
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, ${rank.sql} AS rank
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     WHERE oracle_fts MATCH ? ${tierFilter} ${filtered.sql} ${tenantFilter}

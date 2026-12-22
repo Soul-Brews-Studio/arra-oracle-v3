@@ -11,14 +11,17 @@
  * inert when the fragments are not adjacent, so recall is unchanged; it only
  * lifts the exact-adjacency doc. Queries with no internally-punctuated chunk
  * are byte-identical to the old OR-only output.
+ *
+ * Thai has no spaces, so a whole question is one phrase and matched only a note with that exact sentence. Each word
+ * of a Thai phrase is ORed in beside it (#3436). A query with no Thai is not touched.
  */
 import { augmentQueryWithAcronyms } from './acronyms.ts';
-import { ftsQueryTerms } from './fts-text.ts';
+import { ftsQueryTerms, thaiWordTerms } from './fts-text.ts';
 
 export interface FtsMatchOptions {
   /** Expand acronyms first (tenant + MCP do; HTTP augments upstream). */
   augment?: boolean;
-  /** Max fragments kept (HTTP 8, tenant/MCP 32). */
+  /** Max terms kept (HTTP 8, tenant/MCP 32). Thai words get only what the fragments leave free. */
   tokenLimit?: number;
   /**
    * True for a term in so many documents that ORing it in only adds noise ("oracle" in an oracle vault: 407,911
@@ -29,6 +32,13 @@ export interface FtsMatchOptions {
 }
 
 const quote = (t: string) => `"${t.replace(/"/g, '""')}"`;
+
+/** The `room` longest words, in their order: how rare a word is cannot be had cheaply, its length can. */
+function longest(words: string[], room: number): string[] {
+  if (words.length <= room) return words;
+  const kept = new Set([...words].sort((a, b) => [...b].length - [...a].length).slice(0, Math.max(0, room)));
+  return words.filter((word) => kept.has(word));
+}
 
 export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): string {
   const { augment = false, tokenLimit = 32 } = opts;
@@ -46,8 +56,12 @@ export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): s
   }
   const capped = tokens.slice(0, tokenLimit);
   if (capped.length === 0) return '';
-  const rare = opts.isCommon ? capped.filter((t) => !opts.isCommon!(t.slice(1, -1))) : capped;
-  const orClause = [...new Set(rare.length ? rare : capped)].join(' OR ');
+  const isRare = (t: string) => !opts.isCommon?.(t.slice(1, -1));
+  // A common Thai word never comes back, even when every word is common: the run's phrase is still searched.
+  const words = longest(thaiWordTerms(tokens).filter(isRare), tokenLimit - capped.length);
+  const terms = [...capped, ...words];
+  const rare = terms.filter(isRare);
+  const orClause = [...new Set(rare.length ? rare : terms)].join(' OR ');
   const phraseClause = [...new Set(phrases)].join(' OR ');
   return phraseClause ? `${phraseClause} OR ${orClause}` : orClause;
 }

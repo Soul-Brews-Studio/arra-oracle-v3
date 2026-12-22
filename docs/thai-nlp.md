@@ -68,11 +68,29 @@ own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
 - **Not an embedding model.** The package has no embedding head. Its per-word states are trained
   for tagging, not similarity. Vectors still come from the configured embedder.
 - **Not a better FTS tokenizer.** arra segments documents and queries the same way and searches a Thai
-  run as a phrase, so `Intl.Segmenter` cuts that look wrong (`บท|เรียน`) still match. Coarser cuts can
+  run as a phrase beside its words, so `Intl.Segmenter` cuts that look wrong (`บท|เรียน`) still match. Coarser cuts can
   lose recall (`เรียน` no longer finds `บทเรียน`), and the model is about 230 times slower.
 - **Not tuned for tech notes.** The NER head was trained on Thai news. On a mixed Thai/English vault it
   read `README` as a place and `serial.log` as an organisation, so only entities with Thai letters
   are linked; arra's own extractor already links Latin names.
+
+## Keyword search for a Thai question
+
+Thai has no spaces, so a whole question is one run. The query is the run as a phrase **or** each of its words
+(`src/search/fts-query.ts`, the same cut as the index):
+
+```
+"ทำไม ใบ เหลือง" OR "ทำไม" OR "ใบ" OR "เหลือง"
+```
+
+- A note that holds the phrase ranks first (`src/search/thai-phrase-rank.ts`). bm25 alone does not do this: a short
+  note with four words scattered scored -16.1, a long note with the exact phrase -3.4.
+- One-character segments are left out. A word in more than 50,000 documents is left out (`common-terms.ts`), also
+  when every word is that common: the phrase is then searched alone.
+- At the term limit (HTTP 8, MCP and tenant 32) the phrase stays and the longest words fill the rest.
+- On 43 made-up notes and 18 questions (`tests/unit/search/fts-thai-recall.test.ts`), the right note was first for
+  0 of 18 with the phrase alone, and for 18 (HTTP) and 17 (MCP, tenant) with the words. Real vaults will do worse.
+- A Thai question about a note written in English is still not found by keyword.
 
 ## Upgrading: rebuild entity keys once
 

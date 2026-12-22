@@ -14,6 +14,8 @@ import { withFtsContent } from '@/search/list-content.ts';
 import { span } from '@/telemetry/otel.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
+import { commonTerms } from '@/search/common-terms.ts';
+import { thaiPhraseRank } from '@/search/thai-phrase-rank.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -36,7 +38,7 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
   const tenantId = currentTenantId();
   if (!tenantId) return null;
 
-  const safeQuery = buildTenantFtsQuery(query);
+  const safeQuery = buildTenantFtsQuery(query, commonTerms(sqlite));
   if (!safeQuery) return { results: [], total: 0, limit, offset, query, mode: 'fts', vectorAvailable: false };
 
   // type, project(s), org and tag, the same clauses as the default search (src/search/filters-sql.ts)
@@ -50,15 +52,16 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
   const params = [safeQuery, ...scoped.params, ...space.params, ...temporalParams];
   // Counted up to FTS_COUNT_CAP through the FTS rowid: the uncapped join read every matching row's text (fts-count.ts).
   const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause}`, params.slice(1), runFtsGet, temporalJoin);
+  const rank = thaiPhraseRank(safeQuery); // an exact Thai phrase first
   const rows = runFtsAll(sqlite.prepare(`
-    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, ${rank.sql} as score
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${temporalJoin}
     WHERE oracle_fts MATCH ? ${typeClause} AND ${space.sql} ${temporalClause}
-    ORDER BY rank
+    ORDER BY score
     LIMIT ? OFFSET ?
-  `), [...params, limit, offset]) as ListRow[];
+  `), [...rank.params, ...params, limit, offset]) as ListRow[];
 
   rows.forEach((row) => logDocumentAccess(row.id, 'search', row.project));
 

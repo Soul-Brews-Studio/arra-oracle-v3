@@ -23,3 +23,20 @@ export function ftsQueryTerms(query: string): string[] {
     .filter((term) => /[\p{L}\p{N}]/u.test(term))
     .map((term) => `"${segmentThaiText(term)}"`);
 }
+
+/**
+ * The words of the Thai phrases among ftsQueryTerms' results, as quoted terms (#3436): the same cut as the index,
+ * because a phrase's spaces are segmentThaiText's. One-character segments (ๆ, a stray letter) say nothing.
+ */
+export function thaiWordTerms(terms: string[]): string[] {
+  const words = terms.filter((term) => /\p{Script=Thai}/u.test(term))
+    .flatMap((term) => term.slice(1, -1).split(' '))
+    .filter((word) => [...word].length > 1)
+    .map((word) => `"${word}"`);
+  return [...new Set(words)].filter((word) => !terms.includes(word));
+}
+
+/** A common-term test that only ever drops Thai terms: for searches that had none before the Thai words (#3436). */
+export function thaiCommonOnly(isCommon?: (term: string) => boolean): ((term: string) => boolean) | undefined {
+  return isCommon && ((term) => /\p{Script=Thai}/u.test(term) && isCommon(term));
+}
