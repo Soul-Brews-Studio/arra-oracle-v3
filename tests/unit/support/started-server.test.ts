@@ -29,3 +29,15 @@ test('a child that never listens, or never gets healthy, is stopped and says wha
 test('closedPort: nothing answers there', async () => {
   await expect(fetch(`http://127.0.0.1:${await closedPort()}`)).rejects.toThrow();
 });
+
+test('a database path of the shell does not reach the child; one the test names does', async () => {
+  const before = process.env.ORACLE_DB_PATH;
+  process.env.ORACLE_DB_PATH = '/made-up/of-the-shell.db';
+  try {
+    const says = child(`console.log('db=' + process.env.ORACLE_DB_PATH); ${serves("new Response('ok')")}`);
+    const [none, named] = await Promise.all([startServer(says), startServer({ ...says, env: { ORACLE_DB_PATH: '/made-up/of-the-test.db' } })]);
+    await Promise.all([none.stop(), named.stop()]);
+    expect(none.output()).toContain('db=undefined');
+    expect(named.output()).toContain('db=/made-up/of-the-test.db');
+  } finally { if (before === undefined) delete process.env.ORACLE_DB_PATH; else process.env.ORACLE_DB_PATH = before; }
+});

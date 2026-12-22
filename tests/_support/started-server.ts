@@ -19,7 +19,7 @@ export interface StartServerOptions {
   /** Default: `bun src/server.ts`. */
   cmd?: string[];
   cwd?: string;
-  /** On top of process.env and ORACLE_PORT=0. */
+  /** On top of process.env without its ORACLE_DB_PATH, and ORACLE_PORT=0. */
   env: Record<string, string | undefined>;
   timeoutMs?: number;
 }
@@ -36,7 +36,8 @@ export interface StartedServer {
 
 /** Starts the server and waits until it said its port and answers /api/health. Throws with its last output when it does not. */
 export async function startServer({ cmd = ['bun', 'src/server.ts'], cwd = REPO_ROOT, env, timeoutMs = 15_000 }: StartServerOptions): Promise<StartedServer> {
-  const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ORACLE_PORT: '0', ...env }, stdout: 'pipe', stderr: 'pipe' });
+  // A database path of the shell never reaches the child: the test names one, or its data dir decides.
+  const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ORACLE_PORT: '0', ORACLE_DB_PATH: undefined, ...env }, stdout: 'pipe', stderr: 'pipe' });
   let text = '';
   const collect = async (stream: ReadableStream<Uint8Array>) => {
     const decoder = new TextDecoder();
