@@ -21,14 +21,14 @@ function within(root: string, candidate: string): boolean {
 }
 
 /** The archive to push: a bare `*.tar.zst` name that really lives in the snapshot folder. */
-export function snapshotFileOrThrow(file: string, dir = dataDir()): string {
+export function snapshotFileOrThrow(file: string, dir = dataDir(), verb = 'push'): string {
   if (file !== path.basename(file) || !file.endsWith('.tar.zst') || file.includes('\0') || file.startsWith('.')) {
-    throw new Error('snapshot push: file must be the name of a .tar.zst snapshot in the snapshots folder');
+    throw new Error(`snapshot ${verb}: file must be the name of a .tar.zst snapshot in the snapshots folder`);
   }
   const full = path.join(snapshotDir(dir), file);
-  if (!fs.existsSync(full)) throw new Error(`snapshot push: no snapshot named ${file}`);
-  if (!within(real(snapshotDir(dir)), real(full))) throw new Error('snapshot push: file must be inside the snapshots folder');
-  if (fs.statSync(full).nlink > 1) throw new Error('snapshot push: a hard-linked snapshot is refused (it may be another file)');
+  if (!fs.existsSync(full)) throw new Error(`snapshot ${verb}: no snapshot named ${file}`);
+  if (!within(real(snapshotDir(dir)), real(full))) throw new Error(`snapshot ${verb}: file must be inside the snapshots folder`);
+  if (fs.statSync(full).nlink > 1) throw new Error(`snapshot ${verb}: a hard-linked snapshot is refused (it may be another file)`);
   return file;
 }
 

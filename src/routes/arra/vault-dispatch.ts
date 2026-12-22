@@ -1,7 +1,7 @@
 /** POST /api/arra/vault: one entry point for the MCP arra_vault tool, { action, ...args } → the vault and search actions. */
 import { route } from '../route.ts';
 import { failed } from './guard.ts';
-import { shareNote, snapshotAction, syncAll } from './vault-actions.ts';
+import { isBareSnapshotName, shareNote, snapshotAction, syncAll } from './vault-actions.ts';
 import { readDoc, searchAction } from './search-actions.ts';
 
 export default route('POST /api/arra/vault', (app, path) => app.post(path, async ({ body, set }) => {
@@ -14,6 +14,8 @@ export default route('POST /api/arra/vault', (app, path) => app.post(path, async
     if (typeof action === 'string' && action.startsWith('snapshot_')) {
       // A folder to push into is the CLI's (POST /api/arra/snapshot/push); this MCP-facing door pushes to a joined hub only.
       if (action === 'snapshot_push' && !String(args.dest ?? '').startsWith('hub:')) return failed(set, 'snapshot_push over MCP/HTTP dispatch needs dest hub:<name>; a folder is the CLI\'s (arra snapshot push <folder>)');
+      const src = String(args.src ?? '');
+      if (action === 'snapshot_pull' && !src.startsWith('hub:') && !isBareSnapshotName(src)) return failed(set, 'snapshot_pull over MCP/HTTP dispatch needs src hub:<name> or the name of a .tar.zst in the snapshots folder; a folder or file is the CLI\'s (arra snapshot pull <path>)');
       const result = await snapshotAction(action.slice('snapshot_'.length), args);
       if (result.ok === false) set.status = 409;
       return result;

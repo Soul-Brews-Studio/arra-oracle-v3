@@ -2,7 +2,9 @@
  * /api/arra share · sync · snapshot — the vault half of #3110 (owner-only); the routes are share.ts, sync.ts, snapshots.ts, snapshot-action.ts, vault-dispatch.ts.
  */
 
+import path from 'path';
 import { t } from 'elysia';
+import { snapshotFileOrThrow } from '@/arra/snapshot-confine.ts';
 import { sqlite } from '@/db/index.ts';
 import { readConfig, readHubs } from '@/arra/state.ts';
 import { listSnapshots } from '@/arra/status.ts';
@@ -42,6 +44,8 @@ export async function shareNote(body: ShareInput) {
   return { ok: true, shared: shareToVault(sqlite, body) };
 }
 
+export const isBareSnapshotName = (src: string) => src === path.basename(src) && src.endsWith('.tar.zst');
+
 export async function snapshotAction(action: string, body: { vault?: string; dest?: string; src?: string; file?: string }) {
   if (action === 'create') return { ok: true, snapshot: createSnapshot(sqlite, { vault: body.vault }) };
   if (action === 'push') {
@@ -51,7 +55,9 @@ export async function snapshotAction(action: string, body: { vault?: string; des
   }
   if (action === 'pull') {
     if (!body.src) throw new Error('snapshot pull needs src (a folder, a .tar.zst file, or hub:<name>)');
+    // a bare name is a snapshot in this node's own snapshots folder; a folder or file path is the CLI route's (vault-dispatch refuses it)
     const result = body.src.startsWith('hub:') ? await pullSnapshotFromHub(body.src)
+      : isBareSnapshotName(body.src) ? applySnapshot(path.join(snapshotDir(), snapshotFileOrThrow(body.src, undefined, 'pull')), undefined, body.vault)
       : body.src.endsWith('.tar.zst') ? applySnapshot(body.src, undefined, body.vault) : pullSnapshotFromDir(body.src, undefined, body.vault);
     return { ok: result.matched, pull: result };
   }
