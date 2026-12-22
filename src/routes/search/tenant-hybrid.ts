@@ -24,6 +24,7 @@ import { isVectorSectionEnabled } from '@/vector/config.ts';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { handleTenantSearch } from './tenant-search.ts';
 
 type TenantAnswer = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
@@ -42,7 +43,7 @@ function vectorBlockedReason(model?: string): string | undefined {
 }
 
 const keywordOnly = (answer: TenantAnswer, reason: string): TenantAnswer =>
-  ({ ...answer, vectorAvailable: false, warning: `${answer.warning}; vector search: ${reason}; keyword results only` });
+  ({ ...answer, vectorAvailable: false, warning: [answer.warning, `vector search: ${reason}`, 'keyword results only'].filter(Boolean).join('; ') });
 
 export async function handleTenantHybridSearch(
   query: string, type = 'all', limit = 10, offset = 0, mode: 'hybrid' | 'fts' | 'vector' = 'hybrid',
@@ -53,7 +54,9 @@ export async function handleTenantHybridSearch(
   const scope = filters ?? legacyFilters(type);
   let blocked: string | undefined;
   if (mode !== 'fts') {
-    if (!isVectorSectionEnabled()) blocked = 'vector search is off';
+    // A private space has no vectors of its own yet (#3436), and its question must not be embedded for, or searched in, the shared store.
+    if (isPrivateSpace(tenantId)) blocked = PRIVATE_SPACE_KEYWORD_ONLY;
+    else if (!isVectorSectionEnabled()) blocked = 'vector search is off';
     else try { blocked = vectorBlockedReason(model); } catch (error) { blocked = error instanceof Error ? error.message : String(error); }
   }
   const keyword = mode === 'vector' && !blocked ? null : handleTenantSearch(query, type, limit, offset, asOfMs, scope) as TenantAnswer | null;
