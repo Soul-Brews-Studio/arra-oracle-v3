@@ -28,6 +28,7 @@ export function snapshotFileOrThrow(file: string, dir = dataDir()): string {
   const full = path.join(snapshotDir(dir), file);
   if (!fs.existsSync(full)) throw new Error(`snapshot push: no snapshot named ${file}`);
   if (!within(real(snapshotDir(dir)), real(full))) throw new Error('snapshot push: file must be inside the snapshots folder');
+  if (fs.statSync(full).nlink > 1) throw new Error('snapshot push: a hard-linked snapshot is refused (it may be another file)');
   return file;
 }
 

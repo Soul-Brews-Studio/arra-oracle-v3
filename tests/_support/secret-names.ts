@@ -7,6 +7,7 @@ export const SECRET = 'STATE-FILE-CONTENT-DO-NOT-SERVE';
 export const SECRET_NAMES: string[] = [
   'mcp-http-token', 'oracle.db', 'backups/oracle.db-wal', 'backups/oracle.db-shm', 'oracle.sqlite', 'serve.sh', 'serve.sh.bak', '.env', '.env.local',
   'host.pem', 'tls.key', 'id_ed25519', 'oracle.db.export-2026-12-21.json', '.netrc', 'credentials', 'deploy-token',
+  '.npmrc', '.pypirc', '.git-credentials', 'client.p12', 'client.pfx', 'kubeconfig',
   'tenants/cedar/custom-menu.json', 'plugins/p/plugin.json', 'backups/oracle.db.bak',
   // inside psi: a state name is still a state file; a symlink out of psi lands back in the data dir; a hard link too
   'ψ/memory/leftover.db', 'ψ/memory/.env', 'ψ/memory/id_ed25519', 'ψ/memory/innocent.md', 'ψ/memory/hardlinked.md',

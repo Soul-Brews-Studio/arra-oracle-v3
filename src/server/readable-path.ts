@@ -23,7 +23,7 @@ const PSI = '\u03c8';
 const STATE_NAMES: RegExp[] = [
   /^mcp-http-token/i, /-token(\.(txt|json|key))?$/i, /\.db(-wal|-shm|-journal)?$/i, /\.sqlite3?(-wal|-shm)?$/i,
   /^serve\.sh/i, /^\.env/i, /\.pem$/i, /\.key$/i, /^id_[a-z0-9]+(\.pub)?$/i, /^oracle\.db\.export-.*\.json$/i,
-  /^\.netrc$/i, /^credentials(\.(json|txt|ini))?$/i,
+  /^\.netrc$/i, /^credentials(\.(json|txt|ini))?$/i, /^\.npmrc$/i, /^\.pypirc$/i, /^\.git-credentials$/i, /\.(p12|pfx)$/i, /^kubeconfig$/i,
 ];
 const STATE_DIRS = ['.config', '.ssh', '.aws', '.gnupg'];
 
