@@ -2,7 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import { getSetting } from '../db/index.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { belongsInVault, ensureFrontmatterProject, isProjectCategory, mapToVaultPath } from './path-mapping.ts';
@@ -91,6 +91,7 @@ function migrate(opts: MigrateOptions): MigrateResult {
     symlinked: [],
   };
   const vaultRealPath = fs.realpathSync(vaultPath);
+  const written: string[] = []; // #3388: only these paths are staged, never `git add -A`
 
   for (const { repoPath, psiDir } of psiRepos) {
     const project = detectProject(repoPath) ?? null;
@@ -139,6 +140,7 @@ function migrate(opts: MigrateOptions): MigrateResult {
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         if (content !== undefined) fs.writeFileSync(dest, content);
         else fs.copyFileSync(fullPath, dest);
+        written.push(path.relative(vaultPath, dest));
       }
       fileCount++;
     }
@@ -158,16 +160,36 @@ function migrate(opts: MigrateOptions): MigrateResult {
 
   if (!dryRun && result.filesCopied > 0) {
     try {
-      execSync('git add -A', { cwd: vaultPath, stdio: 'pipe' });
-      const status = execSync('git status --porcelain', { cwd: vaultPath, encoding: 'utf-8' }).trim();
+      // Paths go through stdin (NUL separated), so a big sync cannot overflow the argument limit.
+      const spec = `${written.join('\0')}\0`;
+      const git = (args: string[], input?: string, literal = true) =>
+        // literal pathspecs: a file named `*` or `[x]` must not match its neighbours (check-ignore rejects the magic)
+        execFileSync('git', args, { cwd: vaultPath, encoding: 'utf-8', stdio: 'pipe', input, env: literal ? { ...process.env, GIT_LITERAL_PATHSPECS: '1' } : process.env });
+      const pathspec = ['--pathspec-from-file=-', '--pathspec-file-nul'];
+      // The vault's .gitignore wins: `git add <ignored path>` exits 1 and would strand the rest of the sync.
+      let ignored = new Set<string>();
+      if (written.length) {
+        try {
+          ignored = new Set(git(['check-ignore', '-z', '--stdin'], spec, false).split('\0').filter(Boolean));
+        } catch (e: any) {
+          if (e?.status !== 1) throw e; // exit 1 = nothing ignored
+        }
+      }
+      const addable = written.filter((f) => !ignored.has(f));
+      if (addable.length) git(['add', ...pathspec], `${addable.join('\0')}\0`);
+      // git may spell a path differently (core.ignorecase, precomposed unicode): compare normalised.
+      let foldCase = false;
+      try { foldCase = git(['config', '--get', 'core.ignorecase']).trim() === 'true'; } catch { /* unset */ }
+      const norm = (f: string) => (foldCase ? f.normalize('NFC').toLowerCase() : f.normalize('NFC'));
+      const ours = new Set(addable.map(norm));
+      const staged = addable.length ? git(['diff', '--cached', '--name-only', '-z']).split('\0').filter((f) => f && ours.has(norm(f))) : [];
+      const status = staged.length > 0;
 
       if (status) {
         const projectList = result.repos.map((r) => r.project).join(', ');
-        execSync(
-          `git commit -m "vault migrate: ${result.repos.length} repos (${result.filesCopied} files)\n\nProjects: ${projectList}"`,
-          { cwd: vaultPath, stdio: 'pipe' },
-        );
-        execSync('git push', { cwd: vaultPath, stdio: 'pipe' });
+        // `commit -- <paths>` commits only what the sync wrote, even if the vault index holds other staged work.
+        git(['commit', '-m', `vault migrate: ${result.repos.length} repos (${result.filesCopied} files)\n\nProjects: ${projectList}`, '--only', ...pathspec], `${staged.join('\0')}\0`);
+        git(['push']);
         console.error('[Vault] Migration committed and pushed');
       }
     } catch (e) {
