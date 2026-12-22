@@ -5,6 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
 import { INTERFACES } from '../federation/interfaces.ts';
 
 /**
@@ -72,6 +73,6 @@ async function auditPeerCall(peer: string, tool: RuntimeMcpToolManifest, args: R
   try {
     const [{ db }, { auditLog }] = await Promise.all([import('../db/index.ts'), import('../storage/audit-log.ts')]);
     const argsHash = createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0, 16);
-    db.insert(auditLog).values({ who: `peer:${peer}`, what: JSON.stringify({ type: 'peer.call', tool: tool.name, interface: tool.implements ?? [], args_sha256: argsHash }), when: Date.now(), requestId: null }).run();
+    db.insert(auditLog).values({ who: `peer:${peer}`, what: JSON.stringify({ type: 'peer.call', tool: tool.name, interface: tool.implements ?? [], args_sha256: argsHash }), when: Date.now(), requestId: null, tenantId: activeTenantId() }).run();
   } catch { /* the audit must never break the call */ }
 }

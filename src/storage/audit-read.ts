@@ -6,7 +6,7 @@
  */
 import type { Database } from 'bun:sqlite';
 
-export type AuditRow = { id: number; who: string; what: string; when: number; request_id: string | null };
+export type AuditRow = { id: number; who: string; what: string; when: number; request_id: string | null; tenant_id?: string | null };
 export type AuditWrite = { op: string; table: string; rows: number };
 export type AuditEntry = {
   requestId: string | null; who: string;
@@ -16,6 +16,8 @@ export type AuditEntry = {
   /** only what a search writes about itself (hit counts, access rows, the search log) */
   bookkeeping: boolean;
   firstId: number; lastId: number;
+  /** the space of the entry's newest row; null for a row from before migration 0061 */
+  tenantId: string | null;
 };
 export type AuditPage = { entries: AuditEntry[]; next: number | null; scanned: number };
 
@@ -39,10 +41,10 @@ export function groupAudit(rows: AuditRow[]): AuditEntry[] {
   const out: AuditEntry[] = [];
   let key = '', counts = new Map<string, AuditWrite>();
   for (const r of rows) {
-    const k = r.request_id ?? `${r.who}|${Math.floor(r.when / 60_000)}`;
+    const k = `${r.tenant_id ?? ''}|${r.request_id ?? `${r.who}|${Math.floor(r.when / 60_000)}`}`; // a request is one space; a minute of system rows is one per space
     if (!out.length || k !== key) {
       key = k; counts = new Map();
-      out.push({ requestId: r.request_id, who: r.who, at: r.when, from: r.when, writes: [], bookkeeping: true, firstId: r.id, lastId: r.id });
+      out.push({ requestId: r.request_id, who: r.who, at: r.when, from: r.when, writes: [], bookkeeping: true, firstId: r.id, lastId: r.id, tenantId: r.tenant_id ?? null });
     }
     const e = out[out.length - 1], w = writeOf(r.what), wk = `${w.op} ${w.table}`;
     const c = counts.get(wk);
@@ -55,15 +57,24 @@ export function groupAudit(rows: AuditRow[]): AuditEntry[] {
 
 const BATCH = 1000, MAX_SCAN = 20_000;
 
-/** One page of entries older than `before` (an id), optionally for one `who`. `next` is the id to pass on. */
-export function readAuditPage(sqlite: Pick<Database, 'prepare'>, opts: { before?: number; who?: string; limit?: number } = {}): AuditPage {
+/** Whose rows a read may see. A named space sees its own only; `all` is an admin's read of every space except the private ones (and the rows from before migration 0061, which carry no space). */
+export type AuditScope = { tenant: string } | { all: true; exceptSpaces?: string[] };
+
+/** One page of entries older than `before` (an id), optionally for one `who`, inside `scope`. `next` is the id to pass on. */
+export function readAuditPage(sqlite: Pick<Database, 'prepare'>, scope: AuditScope, opts: { before?: number; who?: string; limit?: number } = {}): AuditPage {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-  const stmt = sqlite.prepare(`SELECT id, who, what, "when", request_id FROM audit_log
-    WHERE id < ? ${opts.who ? 'AND who = ?' : ''} ORDER BY id DESC LIMIT ${BATCH}`);
+  const excluded = 'all' in scope ? scope.exceptSpaces ?? [] : [];
+  const spaceSql = 'tenant' in scope
+    ? 'AND tenant_id = ?'
+    : excluded.length ? `AND (tenant_id IS NULL OR lower(tenant_id) NOT IN (${excluded.map(() => '?').join(',')}))` : '';
+  const spaceArgs: string[] = 'tenant' in scope ? [scope.tenant] : excluded.map((id) => id.toLowerCase());
+  const stmt = sqlite.prepare(`SELECT id, who, what, "when", request_id, tenant_id FROM audit_log
+    WHERE id < ? ${spaceSql} ${opts.who ? 'AND who = ?' : ''} ORDER BY id DESC LIMIT ${BATCH}`);
   const rows: AuditRow[] = [];
   let cursor = opts.before ?? Number.MAX_SAFE_INTEGER, exhausted = false;
   while (rows.length < MAX_SCAN) {
-    const batch = (opts.who ? stmt.all(cursor, opts.who) : stmt.all(cursor)) as AuditRow[];
+    const args = [cursor, ...spaceArgs, ...(opts.who ? [opts.who] : [])];
+    const batch = stmt.all(...args) as AuditRow[];
     rows.push(...batch);
     if (batch.length < BATCH) { exhausted = true; break; }
     cursor = batch[batch.length - 1].id;

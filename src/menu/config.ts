@@ -1,7 +1,7 @@
 import type { MenuItem } from '../routes/menu/model.ts';
 import { getSetting } from '../db/index.ts';
 import { fetchGistMenu, invalidateGistCache } from './gist.ts';
-import { menuSettingKey, menuSourceStateKey } from './tenant.ts';
+import { menuLegacySettingKey, menuSettingKey, menuSourceStateKey } from './tenant.ts';
 
 export type MenuConfig = {
   items: MenuItem[];
@@ -42,7 +42,8 @@ export function getMenuSource(): MenuSource {
 }
 
 function resolveGistUrl(): string | null {
-  const fromDb = getSetting(menuSettingKey('menu_gist_url'));
+  const legacy = menuLegacySettingKey('menu_gist_url');
+  const fromDb = getSetting(menuSettingKey('menu_gist_url')) ?? (legacy ? getSetting(legacy) : null);
   if (fromDb && fromDb.trim()) return fromDb.trim();
   const fromEnvNew = process.env.ORACLE_MENU_GIST_URL;
   if (fromEnvNew && fromEnvNew.trim()) return fromEnvNew.trim();

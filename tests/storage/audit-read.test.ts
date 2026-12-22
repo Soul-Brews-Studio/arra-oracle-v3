@@ -5,8 +5,9 @@ import { Database } from 'bun:sqlite';
 import { groupAudit, readAuditPage, writeOf, type AuditRow } from '@/storage/audit-read.ts';
 
 const db = new Database(':memory:');
-db.exec(`CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, what TEXT NOT NULL, "when" INTEGER NOT NULL, request_id TEXT);
+db.exec(`CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, what TEXT NOT NULL, "when" INTEGER NOT NULL, request_id TEXT, tenant_id TEXT);
          CREATE INDEX idx_audit_log_who ON audit_log (who);`);
+const ALL = { all: true } as const;
 const add = db.prepare('INSERT INTO audit_log (who, what, "when", request_id) VALUES (?, ?, ?, ?)');
 let t = 1_000_000;
 const search = (req: string) => {
@@ -27,7 +28,7 @@ test('statements: verb and table, never values', () => {
 });
 
 test('one entry per request, newest first, with row counts; a search is bookkeeping, a menu edit is not', () => {
-  const { entries, next } = readAuditPage(db);
+  const { entries, next } = readAuditPage(db, ALL);
   expect(next).toBeNull();
   expect(entries.map((e) => [e.requestId, e.who, e.bookkeeping])).toEqual([
     ['r-search-2', 'http', true], [null, 'system', false], ['r-menu', 'mcp', false], ['r-search-1', 'http', true], ['r-settings', 'http', false],
@@ -39,10 +40,10 @@ test('one entry per request, newest first, with row counts; a search is bookkeep
 });
 
 test('who narrows; pages chain by `next` without skipping or repeating a write', () => {
-  expect(readAuditPage(db, { who: 'mcp' }).entries.map((e) => e.requestId)).toEqual(['r-menu']);
+  expect(readAuditPage(db, ALL, { who: 'mcp' }).entries.map((e) => e.requestId)).toEqual(['r-menu']);
   const seen: string[] = [];
   let before: number | undefined, pages = 0;
-  do { const p = readAuditPage(db, { before, limit: 2 }); seen.push(...p.entries.map((e) => `${e.requestId}`)); before = p.next ?? undefined; pages++; } while (before && pages < 10);
+  do { const p = readAuditPage(db, ALL, { before, limit: 2 }); seen.push(...p.entries.map((e) => `${e.requestId}`)); before = p.next ?? undefined; pages++; } while (before && pages < 10);
   expect(seen).toEqual(['r-search-2', 'null', 'r-menu', 'r-search-1', 'r-settings']);
 });
 

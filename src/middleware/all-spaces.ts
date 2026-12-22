@@ -1,6 +1,6 @@
 /**
  * "Everything" in Studio reads every space (#3299): a request with `X-Oracle-Tenant: *` is answered across every tenant
- * this arra holds, on the read routes that know how (GET /api/search, GET /api/list, GET /api/doc/<id>, GET /api/traces and /api/traces/<id>). This file is the gate, in two steps.
+ * this arra holds, on the read routes that know how (GET /api/search, GET /api/list, GET /api/doc/<id>, GET /api/traces and /api/traces/<id>; GET /api/audit for the store admin only). This file is the gate, in two steps.
  *
  * 1. Fetch layer, `allSpacesRefusal`: the SHAPE of the request only, no credential and no database. Only GET/HEAD on
  *    search, list, doc/<id>, traces and traces/<id>: a write is never all-spaces (400), and any other route (traces/<id>/chain,
@@ -28,7 +28,7 @@ import {
 
 type Env = Record<string, string | undefined>;
 /** The routes that answer across tenants (paths as routed: /api/v1 is rewritten to /api before this layer). */
-const ALL_SPACES_ROUTES = new Set(['/api/search', '/api/list']);
+const ALL_SPACES_ROUTES = new Set(['/api/search', '/api/list', '/api/audit']);
 /** GET /api/doc/<id>: one note by id, so a Feed card from any space opens (the id may hold %23 for '#', or a slash). */
 const ALL_SPACES_DOC = /^\/api\/doc\/[^/]+/;
 /** GET /api/traces and GET /api/traces/<id> (not /chain, /linked-chain): the Traces page under Everything (#3369). */
@@ -96,7 +96,7 @@ export function allSpacesRefusal(request: Request): Response | null {
   }
   const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
   if (!answersAllSpaces(pathname)) {
-    return refuse(400, 'X-Oracle-Tenant: * (all spaces) is answered by GET /api/search, GET /api/list, GET /api/doc/<id> and GET /api/traces[/<id>] only. Pick one space for this route.');
+    return refuse(400, 'X-Oracle-Tenant: * (all spaces) is answered by GET /api/search, GET /api/list, GET /api/doc/<id>, GET /api/traces[/<id>] and GET /api/audit only. Pick one space for this route.');
   }
   if (request.headers.get(LEGACY_TENANT_HEADER)?.trim() || request.headers.get(ORG_HEADER)?.trim()) {
     return refuse(400, 'conflicting tenant headers: X-Oracle-Tenant: * names every space');

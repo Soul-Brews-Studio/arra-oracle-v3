@@ -48,7 +48,7 @@ export function adoptSessionTraces(owner: string, target: string, items: Array<{
   const ids = Object.values(out.moved);
   if (ids.length) {
     const what = JSON.stringify({ action: 'traces.adopt', from: DEFAULT_TENANT_ID, to: target, moved: ids.length, traceIds: ids });
-    db.insert(auditLog).values({ who: owner, what, when: Date.now(), requestId: null }).run();
+    db.insert(auditLog).values({ who: owner, what, when: Date.now(), requestId: null, tenantId: target }).run();
   }
   return out;
 }

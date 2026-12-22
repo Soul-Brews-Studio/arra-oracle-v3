@@ -21,9 +21,10 @@ import { privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { manifestKeyFor, modelKeyHasTenantSep, TENANT_MANIFEST_SEP } from '@/vector/manifest-key.ts';
 import { route } from '../route.ts';
 
-let abortFlag = false;
-export function getAbortFlag() { return abortFlag; }
-export function setAbortFlag(v: boolean) { abortFlag = v; }
+/** One abort flag per space (#3388): a stop in one space never cancels another space's run, and a start never clears another's stop. */
+const abortFlags = new Map<string, boolean>();
+export function getAbortFlag(space: string = activeTenantId()) { return abortFlags.get(space) === true; }
+export function setAbortFlag(v: boolean, space: string = activeTenantId()) { if (v) abortFlags.set(space, true); else abortFlags.delete(space); }
 
 type Models = ReturnType<typeof getEmbeddingModels>;
 type DatabaseConnection = ReturnType<typeof createDatabase>;
@@ -118,7 +119,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
     const store = storeFactory(preset);
     const entityStore = storeFactory({ ...preset, collection: entityCollectionName(preset.collection) });
 
-    abortFlag = false;
+    setAbortFlag(false, tenantId);
 
     const jobId = `idx-${Date.now()}`;
 
@@ -156,7 +157,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
         const applied = await applyVectorIndexPlan(store, plan, {
           batchSize: batch,
           replaceBaseline: previous.size === 0 && docs.length > 0 && others.size === 0 && named === undefined,
-          shouldAbort: () => abortFlag,
+          shouldAbort: () => getAbortFlag(tenantId),
           onProgress: (indexed) => setIndexingStatus(indexDb, config, true, indexed, total),
         });
 
@@ -170,7 +171,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
           const entityApplied = await applyVectorIndexPlan(entityStore, entityPlan, {
             batchSize: batch,
             replaceBaseline: others.size === 0,
-            shouldAbort: () => abortFlag,
+            shouldAbort: () => getAbortFlag(tenantId),
           });
           if (entityApplied.aborted) {
             setIndexingStatus(indexDb, config, false, applied.embedded, total, 'Cancelled by user');
@@ -198,7 +199,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
         writeVectorIndexManifest(indexDb, plan, applied.failedIds);
         if (applied.errors > 0) throw new Error(applied.firstError ?? `${applied.errors} vector batch(es) failed`);
 
-        if (!abortFlag) {
+        if (!getAbortFlag(tenantId)) {
           setIndexingStatus(indexDb, config, false, rows.length, rows.length);
         }
       } catch (e) {
