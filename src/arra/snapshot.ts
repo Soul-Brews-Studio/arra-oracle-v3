@@ -15,6 +15,7 @@ import type { Database } from 'bun:sqlite';
 import fs from 'fs';
 import path from 'path';
 import { headSha } from './git.ts';
+import { snapshotDestOrThrow, snapshotFileOrThrow } from './snapshot-confine.ts';
 import { readConfig, readHubs, dataDir } from './state.ts';
 import { docCountsBySource, embedderInfo, SELF } from './status.ts';
 
@@ -74,10 +75,11 @@ export function readManifest(archive: string): SnapshotManifest {
 }
 
 export function pushSnapshotToDir(destDir: string, file?: string, dir = dataDir()): { file: string; to: string; bytes: number } {
-  const name = file ?? fs.readdirSync(snapshotDir(dir)).filter((f) => f.endsWith('.tar.zst')).sort().pop();
+  const name = file !== undefined ? snapshotFileOrThrow(file, dir) : fs.readdirSync(snapshotDir(dir)).filter((f) => f.endsWith('.tar.zst')).sort().pop();
   if (!name) throw new Error('no snapshot to push: arra snapshot create first');
-  fs.mkdirSync(destDir, { recursive: true });
-  const to = path.join(destDir, name);
+  const safeDest = snapshotDestOrThrow(destDir, dir);
+  fs.mkdirSync(safeDest, { recursive: true });
+  const to = path.join(safeDest, name);
   fs.copyFileSync(path.join(snapshotDir(dir), name), to);
   return { file: name, to, bytes: fs.statSync(to).size };
 }

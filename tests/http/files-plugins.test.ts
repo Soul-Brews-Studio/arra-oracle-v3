@@ -17,7 +17,8 @@ let pluginsOnly: any;
 
 beforeAll(async () => {
   tmp = mkdtempSync(join(realOs.tmpdir(), 'blue-http-'));
-  writeFileSync(join(tmp, 'hello.txt'), 'hello from repo root');
+  mkdirSync(join(tmp, 'ψ'), { recursive: true });
+  writeFileSync(join(tmp, 'ψ', 'hello.txt'), 'hello from repo root');
 
   // plugins.ts captures PLUGIN_DIR at module load via os.homedir(), which
   // bypasses the HOME env var — mock os before dynamic import.
@@ -100,7 +101,7 @@ describe('GET /api/file — security', () => {
 
 describe('GET /api/file — happy path', () => {
   test('reads file inside REPO_ROOT', async () => {
-    const res = await combined.handle(req('/api/file?path=hello.txt'));
+    const res = await combined.handle(req('/api/file?path=%CF%88/hello.txt'));
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('hello from repo root');
   });

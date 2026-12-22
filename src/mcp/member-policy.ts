@@ -29,7 +29,13 @@ export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'rea
   return !member || member.scope === 'write' || tool.readOnly === true;
 }
 
-export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly'>): string | undefined {
+/** Vault actions that read or copy node-level files and send them out: the owner's, never a member's, even with a write token. */
+const OWNER_VAULT_ACTIONS = new Set(['share', 'snapshot_push']);
+
+export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly'>, args?: Record<string, unknown>): string | undefined {
+  if (memberOf(extra) && tool.name === 'oracle_vault' && OWNER_VAULT_ACTIONS.has(String(args?.action))) {
+    return `Error: Tool "oracle_vault" action "${String(args?.action)}" needs the owner of this Oracle; a member token cannot run it.`;
+  }
   if (memberSees(extra, tool)) return undefined;
   if (STORE_ADMIN_TOOLS.has(tool.name)) return `Error: Tool "${tool.name}" is admin only (master token): it changes the shared store, not your space.`;
   return `Error: Tool "${tool.name}" changes data and your token is read-only. Ask a Studio admin to switch it to write (Studio > Connect).`;
