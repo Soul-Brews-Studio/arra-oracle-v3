@@ -58,3 +58,13 @@ test('ARRA_CORS_ORIGINS replaces the default list: a page named there is answere
     expect((await asked(STUDIO))[0]).toBe(STUDIO);
   } finally { delete process.env.ARRA_CORS_ORIGINS; }
 });
+
+test('a list with no usable entry lets nobody in: it does not fall back to the default list', async () => {
+  try {
+    for (const bad of ['*', 'null', 'studio.buildwithoracle.com', '"https://studio.buildwithoracle.com"', ',', 'file:///tmp/a.html, *']) {
+      process.env.ARRA_CORS_ORIGINS = bad;
+      expect([bad, parseCorsOrigins().origins]).toEqual([bad, []]);
+      expect([bad, ...await asked(STUDIO)]).toEqual([bad, null, null, null, null]);
+    }
+  } finally { delete process.env.ARRA_CORS_ORIGINS; }
+});
