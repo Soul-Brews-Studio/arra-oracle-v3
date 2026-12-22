@@ -5,10 +5,14 @@ import { ask, catchUpIdle, embedAnswer, ENV, KEYS, learn, local, meaning, send, 
 import { reindex } from '@tests/_support/private-live-notes.ts';
 import { privateTokenAccepted } from '@/middleware/private-token-mark.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { retryPause } from '@/vector/private-catch-up.ts';
 import { consoleOf } from '@tests/_support/private-store-kit.ts';
 
 afterAll(local.stop);
-afterEach(async () => { await catchUpIdle(); local.answer = embedAnswer; process.env.ORACLE_TENANT_TOKENS = ENV.ORACLE_TENANT_TOKENS; });
+let later = 0;
+retryPause.now = () => Date.now() + later;
+const pauseOver = () => { later += retryPause.maxMs; };
+afterEach(async () => { await catchUpIdle(); pauseOver(); local.answer = embedAnswer; process.env.ORACLE_TENANT_TOKENS = ENV.ORACLE_TENANT_TOKENS; });
 
 test('the embedder is down: the note is saved, search answers by keyword and says why, and the next call writes the vector', async () => {
   local.answer = (input) => new Response(`no: ${input[0]}`, { status: 500 });
@@ -23,6 +27,7 @@ test('the embedder is down: the note is saved, search answers by keyword and say
   expect(body.results.map((hit: { id: string }) => hit.id)).toEqual([id]);
   expect(body.vectorAvailable).toBe(false);
   local.answer = embedAnswer;
+  pauseOver();
   await ask('relic', 'GET', '/api/tiers');
   expect(todo()).toEqual([]);
   expect(await meaning('relic', 'zzz amber')).toEqual([id]);
@@ -31,10 +36,11 @@ test('the embedder is down: the note is saved, search answers by keyword and say
 test('one note the embedder refuses does not hold the others back', async () => {
   local.answer = (input) => (input.some((text) => text.includes('poison')) ? new Response('no', { status: 400 }) : embedAnswer(input, null as never));
   await reindex('relic', { a: 'made-up birds', bad: 'made-up poison', c: 'made-up cloud' });
-  for (let i = 0; i < 5; i++) await ask('relic', 'GET', '/api/tiers');
+  for (let i = 0; i < 5; i++) { pauseOver(); await ask('relic', 'GET', '/api/tiers'); }
   expect((await stored('relic')).map((row) => row.id)).toEqual(expect.arrayContaining(['a', 'c']));
   expect(todo().map((row) => row.id)).toEqual(['bad']);
   local.answer = embedAnswer;
+  pauseOver();
   await ask('relic', 'GET', '/api/tiers');
   expect(todo()).toEqual([]);
 });
@@ -78,7 +84,7 @@ test('a note changed while its old text is being embedded ends with its new mean
   expect(await meaning('cedar', 'zzz gorse')).toEqual([]);
 });
 
-test('a call that ends while a job is failing starts it once more: nobody has to call again', async () => {
+test('a call that ends while a job is failing starts no second try inside the pause; a call after it writes both', async () => {
   let first = true;
   local.answer = async (input, request) => {
     if (!first) return embedAnswer(input, request);
@@ -87,6 +93,10 @@ test('a call that ends while a job is failing starts it once more: nobody has to
     return new Response('no', { status: 500 });
   };
   await learn('cedar', 'A made-up first note about iris');
+  expect(todo().filter((row) => row.space === 'cedar')).toHaveLength(2);
+  pauseOver();
+  await ask('cedar', 'GET', '/api/tiers');
+  await ask('cedar', 'GET', '/api/tiers');
   expect(todo().filter((row) => row.space === 'cedar')).toEqual([]);
 });
 

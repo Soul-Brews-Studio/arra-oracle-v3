@@ -184,7 +184,8 @@ export` skips them.
   notes are found by keyword only; a removed note is never shown.
 - A run without these settings, made before the space has a folder, lists nothing: its new notes have no vector until they
   change.
-- A failure keeps the ids on the list, and the next call with the token tries again. The log says how many wait and why, without text.
+- A failure keeps the ids on the list, and a later call with the token tries again: after 5 seconds, then twice as long for
+  each failure in a row, up to 5 minutes. A restart forgets the pause. The log says how many wait and why, without text.
 - A space that is switched off, or no longer listed, keeps its folder, and changes to its notes stay on the list until it is on again.
 
 **What it does not do yet.** Notes that were there before the space was switched on are not embedded until they change. A store made
