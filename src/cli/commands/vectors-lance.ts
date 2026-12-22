@@ -1,6 +1,8 @@
 /** Arguments of `vectors copy-to-lance` and `vectors compare-lance` (#3458). No default paths: the operator names both stores. */
+import fs from 'node:fs';
 import path from 'node:path';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
+import { modelRecordPath } from '@/vector/lance-folder.ts';
 
 const USAGE = 'usage: vectors copy-to-lance|compare-lance --from <vectors.db> --db <oracle.db> --to <dir> (--private <a,b> | --no-private-spaces) '
   + '[--collection <name>] [--model <collection>=<model>] [--apply]  (copy is a dry run unless --apply; ORACLE_PRIVATE_SPACES counts as --private)';
@@ -37,6 +39,8 @@ export async function lanceCommand(command: 'copy-to-lance' | 'compare-lance', a
     const embedderFor = ({ name }: { name: string }) => {
       const preset = Object.values(getEmbeddingModels()).find((model) => model.collection === name || `${model.collection}_entities` === name);
       if (!preset) throw new Error(`${name}: no configured model embeds this collection; pass --collection to compare another`);
+      const copiedWith = (JSON.parse(fs.readFileSync(modelRecordPath(options.to, name), 'utf8')) as { model?: string }).model;
+      if (preset.model !== copiedWith) throw new Error(`${name}: it was copied as made by ${copiedWith}, the configuration asks ${preset.model}`);
       return createEmbedderForModel(preset);
     };
     return (await runCompare({ ...options, embedderFor, log })).ok ? 0 : 1;
