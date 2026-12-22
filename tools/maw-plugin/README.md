@@ -77,7 +77,7 @@ maw arra menu
 maw arra vector
 maw arra vector-config
 maw arra vector-config --json
-maw arra vector-config set bge-m3 adapter qdrant
+maw arra vector-config set bge-m3 adapter lancedb
 maw arra vector-config reload
 maw arra vector-config test bge-m3
 

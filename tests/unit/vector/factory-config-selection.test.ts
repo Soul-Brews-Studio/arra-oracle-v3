@@ -68,7 +68,7 @@ describe('vector engine/config selection coverage', () => {
     // a moved engine whose plugin is not installed says where it went
     expect(() => applyVectorConfigUpdate(cfg, {
       collections: { bad: { adapter: 'cloudflare-vectorize' as never } },
-    })).toThrow(/moved to plugin arra-vector-cloudflare/);
+    })).toThrow('Unsupported local vector engine');
   });
 
   test('getVectorStoreConfigByModel carries per-collection model/provider/adapter config', async () => {
@@ -84,8 +84,6 @@ describe('vector engine/config selection coverage', () => {
         collection: 'oracle_per_collection',
         model: 'qwen3-embedding',
         provider: 'ollama',
-        qdrantUrl: 'http://qdrant.local:6333',
-        qdrantApiKey: 'secret-key',
       };
       writeVectorConfig(cfg);
 
@@ -98,8 +96,6 @@ describe('vector engine/config selection coverage', () => {
         type: 'qdrant',
         collectionName: 'oracle_per_collection',
         embeddingModel: 'qwen3-embedding',
-        qdrantUrl: 'http://qdrant.local:6333',
-        qdrantApiKey: 'secret-key',
       });
       expect(getVectorStoreConfigByModel('missing-model')).toMatchObject({
         type: DEFAULT_SAFE_VECTOR_ENGINE,

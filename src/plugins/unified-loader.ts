@@ -7,7 +7,6 @@ import { servesVectorSide } from './provides.ts';
 import { unifiedPluginServerRoutes, type UnifiedPluginServer } from './unified-server.ts';
 import { registerPluginExportFormats } from './export-format-init.ts';
 import type { PluginEmbedder } from './embedder-registration.ts';
-import type { PluginVectorEngine } from './vector-engine-registration.ts';
 import { discoverUnifiedPluginManifests, warnUnified, type LoadedUnifiedPlugin } from './unified-discovery.ts';
 import { apiRoute, invoke, type LifecycleSource, type PluginCaller } from './unified-invoke.ts';
 import { dropPluginHealth } from './sdk/health.ts';
@@ -29,8 +28,6 @@ export interface UnifiedLoaderOptions {
   timeoutMs?: number;
   /** Called with the embedder plugins each time the runtime is initialised (boot, reload): the server registers them (embedder-registration.ts). */
   onEmbedders?: (embedders: PluginEmbedder[]) => void;
-  /** Same for plugins that declare `vectorEngines`: the server registers them with the factory (vector-engine-registration.ts). */
-  onVectorEngines?: (engines: PluginVectorEngine[]) => void;
   /** Where plugin-owned tables live (plugin-db.ts). Only src/server.ts passes `migrate: true`; without it nothing is migrated or guarded. */
   db?: PluginDbContext;
   /** Set by the stdio MCP process in ORACLE_API proxy mode (no `db`): a plugin that needs the local database answers this message and never opens it (plugin-db.ts). */
@@ -50,7 +47,6 @@ export interface UnifiedRuntime {
   menu: Array<UnifiedMenuManifest & { plugin: string }>;
   cliSubcommands: Array<UnifiedCliSubcommandManifest & { plugin: string }>;
   servers: UnifiedPluginServer[];
-  vectorEngines: PluginVectorEngine[]; // plugins with `vectorEngines`: registered in front of the vector factory's switch (vector-engine-registration.ts)
   embedders: PluginEmbedder[]; // plugins with `server` + `embedder`: registered as embedding services (embedder-registration.ts)
   /** `maxTimeoutMs` caps the tool's own `timeoutMs` for this call (remote MCP passes 120 s, #3157). */
   callMcpTool: (name: string, args?: unknown, limits?: { maxTimeoutMs?: number }) => Promise<unknown>;
@@ -73,7 +69,6 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   const cliSubcommands: UnifiedRuntime['cliSubcommands'] = [];
   const servers: UnifiedRuntime['servers'] = [];
   const embedders: UnifiedRuntime['embedders'] = [];
-  const vectorEngines: UnifiedRuntime['vectorEngines'] = [];
   const mcpInvokers = new Map<string, { plugin: LoadedUnifiedPlugin; tool: UnifiedMcpToolManifest }>();
   const initialized = new Set<string>();
   const loaded = new Set<string>(); // plugins whose core:plugin-loaded went out and whose core:plugin-destroyed has not
@@ -127,7 +122,6 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     }
     initRan = true;
     options.onEmbedders?.([...embedders]);
-    options.onVectorEngines?.([...vectorEngines]);
   };
   const stop = async (reason: 'shutdown' | 'reload' | 'disabled' = 'shutdown') => {
     for (const plugin of [...plugins].reverse()) {
@@ -151,7 +145,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
   const pluginRegistry = () => pluginRegistryFromLoadedPlugins(plugins, pluginStatuses(), mcpTools);
   const rebuild = (next: LoadedUnifiedPlugin[]) => {
     plugins = next; mcpInvokers.clear(); pluginStatus.clear(); initialized.clear(); toolClash.clear();
-    replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []); replaceAll(vectorEngines, []);
+    replaceAll(routes, []); replaceAll(mcpTools, []); replaceAll(menu, []); replaceAll(cliSubcommands, []); replaceAll(servers, []); replaceAll(embedders, []);
     for (const plugin of plugins) {
       if (!plugin.refused) plugin.refused = degradedDependencyReason(plugin, (dependency) => pluginStatus.get(dependency)); // its dependency's database is not migrated (#3162)
       pluginStatus.set(plugin.manifest.name, plugin.refused ? { name: plugin.manifest.name, status: 'degraded', error: plugin.refused } : checkPluginDb(plugin, options.db, options.dbUnavailable));
@@ -165,7 +159,6 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       for (const proxy of plugin.manifest.proxy) routes.push(createUnifiedProxyRoute(plugin.manifest.name, proxy));
       if (plugin.manifest.server) servers.push({ ...plugin.manifest.server, plugin: plugin.manifest.name, dir: plugin.dir, routePrefix: `/api/plugins/${plugin.manifest.name}/server`, vectorSide: servesVectorSide(plugin.manifest) });
       if (plugin.manifest.server && plugin.manifest.embedder) embedders.push({ plugin: plugin.manifest.name, routePrefix: `/api/plugins/${plugin.manifest.name}/server`, embedder: plugin.manifest.embedder });
-      for (const engine of plugin.manifest.vectorEngines) vectorEngines.push({ plugin: plugin.manifest.name, routePrefix: plugin.manifest.server ? `/api/plugins/${plugin.manifest.name}/server` : undefined, engine });
       for (const item of plugin.manifest.menu) menu.push({ ...item, plugin: plugin.manifest.name });
       for (const command of plugin.manifest.cliSubcommands) cliSubcommands.push({ ...command, plugin: plugin.manifest.name });
     }
@@ -178,7 +171,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     rebuild(sortPluginsByDependencies(await discoverUnifiedPluginManifests(options), { warn: options.warn }));
     if (shouldInit) await init();
   };
-  const runtime: UnifiedRuntime = { pluginCount: 0, dirs: options.dirs ?? defaultUnifiedPluginDirs(), routes, mcpTools, menu, cliSubcommands, servers, vectorEngines, embedders, callMcpTool, pluginStatuses, pluginRegistry, init, reload, stop };
+  const runtime: UnifiedRuntime = { pluginCount: 0, dirs: options.dirs ?? defaultUnifiedPluginDirs(), routes, mcpTools, menu, cliSubcommands, servers, embedders, callMcpTool, pluginStatuses, pluginRegistry, init, reload, stop };
   rebuild(initialPlugins);
   return runtime;
 }

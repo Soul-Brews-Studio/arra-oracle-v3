@@ -7,6 +7,21 @@ type RawVectorConfig = Partial<Omit<VectorServerConfig, 'version' | 'storage'>> 
 
 const VALID_VERSIONS = new Set(['1', '1.0', '2', '2.0', 'legacy']);
 
+/** Settings of retired engines (docs/RETIRED.md). An old file that still holds one loads; the key is dropped. */
+const REMOVED_KEYS = ['qdrantUrl', 'qdrantApiKey', 'cfAccountId', 'cfApiToken', 'pythonVersion'];
+let warnedRemovedKeys = false;
+
+function dropRemovedKeys(collections: VectorServerConfig['collections']): void {
+  const found = new Set<string>();
+  for (const collection of Object.values(record(collections))) {
+    const entry = record(collection);
+    for (const key of REMOVED_KEYS) if (key in entry) { delete entry[key]; found.add(key); }
+  }
+  if (!found.size || warnedRemovedKeys) return;
+  warnedRemovedKeys = true;
+  console.warn(`[VectorConfig] vector-server.json: ignored removed key(s) ${[...found].join(', ')}`);
+}
+
 export function normalizeVectorConfig(raw: unknown, defaults: VectorServerConfig): VectorServerConfig {
   const parsed = record(raw) as RawVectorConfig;
   const { storage: rawStorage, ...rest } = parsed;
@@ -22,6 +37,7 @@ export function normalizeVectorConfig(raw: unknown, defaults: VectorServerConfig
     embeddingEndpoint: parsed.embeddingEndpoint ?? defaults.embeddingEndpoint,
     proxy: parsed.proxy ?? defaults.proxy,
   };
+  dropRemovedKeys(config.collections);
   const storage = normalizeStorage(rawStorage, version.startsWith('2') ? defaults.storage : undefined);
   if (storage) config.storage = storage;
   else delete config.storage;

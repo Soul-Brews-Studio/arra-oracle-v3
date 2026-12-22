@@ -208,9 +208,7 @@ on a hand-copied plugin.
 
 Decided in #3160 (the vector route split decision sheet); nothing moves and nothing is deleted.
 - **All 45 routes in `src/routes/vector/` stay in core.** Indexing, choosing a collection and search are core.
-- **The vector sidecar loads plugin engines** (#3291, `src/vector/sidecar-engines.ts`): once at boot, no `init()`, only
-  the manifest's `enabled` is read, and a sidecar deployment gives an engine an explicit `endpoint`. The limits are
-  written at the top of that file; tests in `tests/unit/vector/sidecar-engines-*.test.ts`.
+- **Vector engines are not a plugin surface** (#3461, `docs/RETIRED.md`): core keeps `sqlite-vec` and `lancedb`.
 - **Cost trio stays** (`GET /api/vector/cost-estimate`, `GET /api/vector/costs`, `POST /api/vector/costs/usage`):
   core Studio screens call them (`VectorIndexCost.tsx`, `VectorFirstRun.tsx`) and they belong to "index and choose a
   collection". A move would need a new plugin repo, a release and a degraded Index card, for no caller gain.
