@@ -4,19 +4,26 @@ import { Glob } from 'bun';
 /** Test files the gate does not run: a path or glob, and why. */
 export const SKIPS: Array<{ path: string; why: string }> = [
   { path: 'tests/integration/docker-compose.test.ts', why: 'needs Docker; the nightly workflow runs it' },
-  { path: 'tests/ui-audit/**', why: 'Playwright, needs a browser: bun run test:ui-audit' },
+  { path: 'tests/ui-audit/*.spec.ts', why: 'Playwright, needs a browser: bun run test:ui-audit' },
   { path: 'tests/e2e/contrast.spec.ts', why: 'Playwright, needs a browser: bun run test:e2e' },
   { path: 'tests/e2e/*.e2e.ts', why: 'Playwright, needs a browser: bun run test:e2e' },
-  { path: 'frontend/e2e/**', why: 'Playwright, needs a browser' },
+  { path: 'frontend/e2e/*.spec.ts', why: 'Playwright; runs nowhere today: no script or workflow starts frontend/playwright.config.ts' },
+  { path: 'tests/unit/integration/mcp.test.ts', why: 'every test waits for MCP_TEST=1: bun run test:integration:mcp' },
+  { path: 'tests/http/core.test.ts', why: 'every test waits for ORACLE_LIVE_CONTRACT=1 and a running server' },
+  { path: 'tests/cli/serve-command.test.ts', why: 'describe.skip: it tests a design that is gone, nothing to run' },
 ];
 
-/** Failures delta has too, by group and full test name. `mayPass`: it depends on the machine. Without it, a known failure that
- *  passes again is red until it is taken off this list, so that a real break of the test is never forgiven. */
-export interface Known { group: string; name: string; why: string; mayPass?: boolean }
+/** Files where every test may be skipped, because it depends on the machine. Anywhere else that is red: nothing was tested. */
+export const MAY_SKIP_ALL: Array<{ file: string; why: string }> = [
+  { file: 'tests/integration/maw-arra-plugin-local-install.test.ts', why: 'no maw here, or this maw refuses the folder' },
+];
+
+/** Failures delta has too, by group, file and full test name. One that does not fail any more is red until it is taken off
+ *  this list, so that a later break of the test is never forgiven. */
+export interface Known { group: string; file: string; name: string; why: string }
 export const KNOWN: Known[] = [
-  { group: 'tests/http/hub/', name: 'core mounts nothing of the door under /api/federation', why: 'hub door mount, open' },
-  { group: 'tests/http/vector/', name: 'a vector export leaves the shared store connected > the cached store still answers after GET /api/vector/export, and after the progress stream', why: 'needs a local Ollama on port 11434', mayPass: true },
-  { group: 'tests/indexer/', name: 'it applies to an existing database: the rows and every other table stay as they were', why: 'the test is wrong, repaired in #3479' },
+  { group: 'tests/http/hub/', file: 'tests/http/hub/door-absent.test.ts', name: 'core mounts nothing of the door under /api/federation', why: 'hub door mount, open' },
+  { group: 'tests/indexer/', file: 'tests/indexer/cross-vault/migration-additive.test.ts', name: 'it applies to an existing database: the rows and every other table stay as they were', why: 'the test is wrong, repaired in #3479' },
 ];
 
 const TEST_FILE = /[._](test|spec|e2e)\.[cm]?[jt]sx?$/;
@@ -52,25 +59,41 @@ export interface Verdict { pass: number; skip: number; known: string[]; red: str
 /** bun itself crashed (SIGTRAP, SIGSEGV): the group is run once more. */
 export const crashed = (run: Run) => run.code === 133 || run.code === 139;
 
+const COLOUR = /\x1b\[[0-9;?]*[A-Za-z]/g;
+/** A count of bun's summary, e.g. ` 2 fail`. The last one: a test may print the same words earlier. */
+const summary = (output: string, word: string) => [...output.matchAll(new RegExp(`^ *(\\d+) ${word}$`, 'gm'))].at(-1)?.[1];
+
 export function judge(run: Run, knownList: Known[] = KNOWN): Verdict {
-  const { group, files, code, output } = run, cases = run.report === null ? [] : readReport(run.report);
-  const red: string[] = [], known: string[] = [];
-  const isKnown = (name: string) => knownList.some((k) => k.group === group && k.name === name);
-  const failed = cases.filter((c) => c.state === 'fail').map((c) => c.name);
+  const { group, files, code } = run, output = run.output.replace(COLOUR, ''), cases = run.report === null ? [] : readReport(run.report);
+  const red: string[] = [], known: string[] = [], mine = knownList.filter((k) => k.group === group);
+  const failed: Array<{ file?: string; name: string }> = cases.filter((c) => c.state === 'fail');
   // Without a report the failures printed before the crash still count.
-  if (run.report === null) failed.push(...[...output.matchAll(/^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/gm)].map(([, name]) => name!));
-  for (const name of failed) (isKnown(name) ? known : red).push(name);
-  if (run.report === null) red.push(`bun wrote no report (code ${code})`);
-  else for (const file of files.filter((f) => !cases.some((c) => c.file === f))) red.push(`${file} ran no test: empty, or it did not load`);
-  const errors = Number(/^ *(\d+) errors?$/m.exec(output)?.[1] ?? 0);
+  if (run.report === null) failed.push(...[...output.matchAll(/^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/gm)].map(([, name]) => ({ name: name! })));
+  for (const { file, name } of failed) (mine.some((k) => k.name === name && (!file || k.file === file)) ? known : red).push(name);
+  const errors = Number(summary(output, 'errors?') ?? 0), fails = summary(output, 'fail');
   if (errors > 0) red.push(`${errors} error(s) outside a test: ${/^error: .*/m.exec(output)?.[0] ?? ''}`);
+  if (/^\s*\[SKIP\]/m.test(output)) red.push('a test printed [SKIP] and counted as passed: use test.skipIf');
+  if (run.report === null) red.push(`bun wrote no report (code ${code})`);
+  else {
+    for (const file of files) {
+      const own = cases.filter((c) => c.file === file);
+      if (!own.length) red.push(`${file} ran no test: empty, or it did not load`);
+      else if (own.every((c) => c.state === 'skip') && !MAY_SKIP_ALL.some((m) => m.file === file)) red.push(`${file}: every test is skipped, nothing was tested`);
+    }
+    // bun's own count holds each failed test and each error outside a test
+    if (fails === undefined) red.push('bun printed no summary');
+    else if (Number(fails) !== failed.length + errors) red.push(`bun counted ${fails} fail, the report holds ${failed.length} and ${errors} error(s)`);
+    for (const k of mine) if (!cases.some((c) => c.state === 'fail' && c.file === k.file && c.name === k.name)) red.push(`does not fail any more (passes, skipped or gone), take it off KNOWN: ${k.name}`);
+  }
   if (code > 1 || (code === 1 && !failed.length && !errors) || (code === 0 && failed.length)) red.push(`bun ended with code ${code} and ${failed.length} failed tests`);
-  for (const k of knownList) if (k.group === group && !k.mayPass && cases.some((c) => c.name === k.name && c.state === 'pass')) red.push(`passes again, take it off KNOWN: ${k.name}`);
-  return { pass: cases.filter((c) => c.state === 'pass').length, skip: cases.filter((c) => c.state === 'skip').length, known, red, skipped: cases.filter((c) => c.state === 'skip').map((c) => c.name) };
+  const count = (state: Case['state']) => cases.filter((c) => c.state === state).length;
+  return { pass: count('pass'), skip: count('skip'), known, red, skipped: cases.filter((c) => c.state === 'skip').map((c) => c.name) };
 }
 
-/** The environment of a group: nothing from the shell that names a database, a server or a space, and a home of its own. */
+/** The environment of a group: nothing from the shell that names a database, a server, a notes folder or a space, a home of its
+ *  own, and no colour (the output is read back). */
 export function gateEnv(shell: Record<string, string | undefined>, box: string): Record<string, string> {
-  const kept = Object.entries(shell).filter(([key, value]) => value !== undefined && !/^(ORACLE|ARRA|NEO_ARRA)_|^(DATABASE_URL|NODE_ENV|MCP_TEST)$/.test(key));
-  return { ...Object.fromEntries(kept) as Record<string, string>, HOME: `${box}/home`, ORACLE_DATA_DIR: `${box}/data`, TMPDIR: `${box}/tmp` };
+  const SHELL_ONLY = /^(ORACLE|ARRA|NEO_ARRA|OLLAMA|XDG)_|^(DATABASE_URL|NODE_ENV|MCP_TEST|FORCE_COLOR|GHQ_ROOT|MAW_PLUGINS_DIR|VECTOR_URL|QDRANT_URL|GITHUB_TOKEN|USERPROFILE)$/;
+  const kept = Object.entries(shell).filter(([key, value]) => value !== undefined && !SHELL_ONLY.test(key));
+  return { ...Object.fromEntries(kept) as Record<string, string>, HOME: `${box}/home`, ORACLE_DATA_DIR: `${box}/data`, ORACLE_REPO_ROOT: `${box}/data`, TMPDIR: `${box}/tmp`, NO_COLOR: '1' };
 }

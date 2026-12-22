@@ -1,17 +1,18 @@
 /**
  * The whole test suite, group by group, one at a time (#3481).
  *
- *   bun scripts/gate.ts                    everything; needs a clean checkout, prints GATE_OK or GATE_RED at the end
+ *   bun scripts/gate.ts                    type checks and everything; needs a clean checkout, ends with GATE_OK or GATE_RED
  *   bun scripts/gate.ts tests/db/ ...      only these groups; ends with PART_OK or PART_RED, which is never a full gate
  *   bun scripts/gate.ts --list             the groups and the named skips, nothing is run
  *
  * The groups come from the files git sees, never from a list kept by hand: a folder is run the day it is added.
  * The rules, the skips and the known failures are in scripts/gate-core.ts.
  */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { crashed, gateEnv, groupFiles, judge, KNOWN, SKIPS, type Run } from './gate-core.ts';
+import { typeChecks } from './gate-types.ts';
 
 const at = process.argv.indexOf('--root'), ROOT = resolve(at > 0 ? process.argv[at + 1]! : join(import.meta.dir, '..'));
 const args = process.argv.slice(2).filter((_, i) => at < 0 || (i !== at - 2 && i !== at - 1));
@@ -21,7 +22,8 @@ const git = (...command: string[]) => {
   if (run.exitCode !== 0) throw new Error(`git ${command[0]} failed: ${run.stderr}`);
   return run.stdout.toString();
 };
-const groups = groupFiles(git('ls-files', '-z', '-c', '-o', '--exclude-standard').split('\0').filter((file) => file && existsSync(join(ROOT, file))));
+const listed = git('ls-files', '-z', '-c', '-o', '--exclude-standard').split('\0').filter(Boolean);
+const groups = groupFiles(listed.filter((file) => existsSync(join(ROOT, file))));
 
 if (args.includes('--list')) {
   for (const [group, files] of groups) console.log(`run  ${group} (${files.length})`);
@@ -29,12 +31,15 @@ if (args.includes('--list')) {
   process.exit(0);
 }
 
-const full = args.length === 0, wanted = full ? [...groups.keys()] : args, started = Date.now();
+// all of the repo and nothing less: started on a folder of it, git lists only that folder
+const full = args.length === 0 && realpathSync(ROOT) === realpathSync(git('rev-parse', '--show-toplevel').trim());
+const wanted = args.length ? args : [...groups.keys()], started = Date.now();
 const box = mkdtempSync(join(tmpdir(), 'arra-gate-'));
 process.on('exit', () => rmSync(box, { recursive: true, force: true }));
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(130));
 
-let pass = 0, fail = 0, known = 0, ran = 0;
+let pass = 0, fail = 0, known = 0, ran = 0, skipped = 0;
+const crashes: string[] = [], left: string[] = [];
 const red = (group: string, what: string) => { fail++; console.log(`  RED   ${group} ${what.slice(0, 260)}`); };
 const commit = git('rev-parse', 'HEAD').trim();
 const dirty = (when: string) => {
@@ -45,11 +50,18 @@ const dirty = (when: string) => {
 
 console.log(`gate ${git('log', '-1', '--format=%h %s').trim().slice(0, 70)}`);
 dirty('at the start');
-for (const name of ['.env', '.env.local', '.env.test', '.env.test.local']) if (existsSync(join(ROOT, name))) red('checkout', `${name} is here: bun gives its values, a database path too, to every test and every process it starts`);
+// bun gives the values of a .env file to every test and every process it starts: nothing is run beside one
+const envFiles = ['.env', '.env.local', '.env.test', '.env.test.local'].filter((name) => existsSync(join(ROOT, name)));
+for (const name of envFiles) red('checkout', `${name} is here: bun would give its values, a database path too, to every test`);
+if (envFiles.length) { console.log(`${full ? 'GATE' : 'PART'}_RED ${fail}`); process.exit(1); }
 if (full) {
-  const tsc = Bun.spawnSync([process.execPath, 'x', 'tsc', '--noEmit'], { cwd: ROOT, env: process.env, stdout: 'inherit', stderr: 'inherit' });
-  console.log(`tsc=${tsc.exitCode}`);
-  if (tsc.exitCode !== 0) red('tsc', `code ${tsc.exitCode}`);
+  for (const file of groupFiles(listed.filter((name) => !existsSync(join(ROOT, name)))).values()) red('checkout', `tracked, but not on disk: ${file.join(' ')}`);
+  const checks = typeChecks(ROOT); left.push(...checks.left);
+  for (const { name, cwd, args: options } of checks.run) {
+    const tsc = Bun.spawnSync([process.execPath, 'x', 'tsc', ...options], { cwd: join(ROOT, cwd), env: process.env, stdout: 'inherit', stderr: 'inherit' });
+    console.log(`${name}=${tsc.exitCode}`);
+    if (tsc.exitCode !== 0) red(name, `code ${tsc.exitCode}`);
+  }
 }
 
 async function runOnce(group: string, files: string[], attempt: number): Promise<Run> {
@@ -75,17 +87,20 @@ for (const group of wanted) {
   let run = await runOnce(group, files, 1);
   if (crashed(run)) {
     console.log(`  CRASH ${group} bun ended with code ${run.code}; the group runs once more`);
-    for (const name of judge({ ...run, code: 1 }).red.filter((what) => !/ran no test|no report|bun ended/.test(what))) red(group, `before the crash: ${name}`);
+    crashes.push(group);
+    for (const name of judge({ ...run, code: 1, report: null }).red.filter((what) => !/^bun (wrote|ended)/.test(what))) red(group, `before the crash: ${name}`);
     run = await runOnce(group, files, 2);
   }
   const result = judge(run);
   for (const name of result.known) console.log(`  KNOWN ${group} ${name}`);
   for (const name of result.skipped) console.log(`  SKIP  ${group} ${name}`);
   for (const what of result.red) red(group, what);
-  pass += result.pass; known += result.known.length;
+  pass += result.pass; skipped += result.skip; known += result.known.length;
   console.log(`${group.padEnd(30)} ${String(files.length).padStart(3)} files ${String(result.pass).padStart(5)} pass ${String(result.skip).padStart(3)} skip ${String(result.red.length + result.known.length).padStart(3)} fail ${String(Math.round((Date.now() - t0) / 1000)).padStart(4)} s`);
 }
 dirty('at the end');
-console.log(`${pass} pass, ${fail + known} fail (${known} known of ${KNOWN.length}), ${ran} groups of ${groups.size}, ${Math.round((Date.now() - started) / 1000)} s, skips: ${SKIPS.map(({ path }) => path).join(' ')}`);
-console.log(`${full ? 'GATE' : 'PART'}_${fail ? `RED ${fail}` : 'OK'}`);
+if (full && !pass) red('gate', 'no test passed: nothing was tested');
+const also = [crashes.length ? `, ${crashes.length} crash(es) run again: ${crashes.join(' ')}` : '', left.length ? `, NOT type checked: ${left.join(', ')}` : ''].join('');
+console.log(`${pass} pass, ${fail + known} fail (${known} known of ${KNOWN.length}), ${skipped} skipped, ${ran} groups of ${groups.size}, ${Math.round((Date.now() - started) / 1000)} s${also}, files not run: ${SKIPS.map(({ path }) => path).join(' ')}`);
+console.log(`${full ? 'GATE' : 'PART'}_${fail ? `RED ${fail}` : 'OK'} (${skipped} skipped${also})`);
 process.exit(fail ? 1 : 0);

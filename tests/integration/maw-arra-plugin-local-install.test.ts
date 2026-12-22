@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isFolderRefusal } from '@tests/_support/maw-refusal.ts';
 
 type Registry = {
   plugin: string;
@@ -47,12 +48,12 @@ function parseRegistry(output: string): Registry {
 
 const pluginDir = join(import.meta.dir, '../../tools/maw-plugin');
 const installed = maw ? run(['plugin', 'install', pluginDir]) : null;
-/** This maw takes the folder for a git address. That is how it should be: maw plugins install from GitHub (owner/repo), and an
- *  install from a local folder is not promised. Only this one refusal skips the test; any other failed install is red. */
-const wantsGitHub = installed !== null && installed.status !== 0 && installed.stderr.includes('git clone failed');
-const why = wantsGitHub ? ' (skipped: this maw installs from GitHub, owner/repo, not from a folder; a folder install is not promised)' : '';
+/** maw installs from a git address; tools/maw-plugin is a subfolder and not a git root, so this maw refuses it. Only that
+ *  refusal, word for word, skips the test: any other failed install is red. */
+const refused = installed !== null && installed.status !== 0 && isFolderRefusal(installed.stderr, pluginDir);
+const why = !maw ? ' (skipped: no maw on PATH)' : refused ? ' (skipped: this maw refuses the plugin folder, it is not a git repository root)' : '';
 
-describe.skipIf(!maw || wantsGitHub)(`maw arra plugin local install integration${why}`, () => {
+describe.skipIf(!maw || refused)(`maw arra plugin local install integration${why}`, () => {
   test('installs local arra plugin and shares one command registry between CLI and menu', async () => {
     const install = expectOk(installed!, 'maw plugin install maw-plugin');
     expect(install).toContain('installed arra@1.0.0');

@@ -52,10 +52,10 @@ test('a run on a made-up repo: green when all is well; red for a failure, a file
   const write = (name: string, body: string) => Bun.write(join(root, 'tests/new', name), body);
   const good = "import { test } from 'bun:test'; test('ok', () => {});\n";
   await write('ไทย ก.test.ts', good);
-  expect(gate(root, 'tests/new/')).toMatchObject({ code: 0, out: expect.stringMatching(/1 pass, 0 fail .*\nPART_OK\n/) });
+  expect(gate(root, 'tests/new/')).toMatchObject({ code: 0, out: expect.stringMatching(/1 pass, 0 fail .*\nPART_OK \(0 skipped\)\n/) });
   for (const body of [good.replace('() => {}', '() => { throw new Error("no"); }'), "import './not-there.ts';\n" + good, '\n', "console.log(' 3 pass\\n 0 fail'); process.exit(0);\n"]) {
     await write('bad.test.ts', body);
-    expect(gate(root, 'tests/new/')).toMatchObject({ code: 1, out: expect.stringMatching(/\nPART_RED \d+\n/) });
+    expect(gate(root, 'tests/new/')).toMatchObject({ code: 1, out: expect.stringMatching(/\nPART_RED \d+ /) });
   }
   expect(gate(root, 'tests/other/').out).toContain('is not a group');
   await write('bad.test.ts', good);
