@@ -11,6 +11,7 @@ import { collectPsiInbox } from './collect-inbox.ts';
 import { collectVaultExtraDocuments } from './collect-vault-extras.ts';
 import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
 import { documentsOfProjects } from './discovery.ts';
+import { logSkipped } from './vault-scope.ts';
 
 /** Collect documents from all source types. `seenContentHashes` is shared so the first collector to claim a hash wins. */
 export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Set<string>): OracleDocument[] {
@@ -32,6 +33,7 @@ export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Se
     ...(own ? [] : collectVaultExtraDocuments(shared)),
     ...(own ? [] : collectSecurityCorpus(shared)),
   ]);
+  logSkipped(config);
   const mine = own ? documentsOfProjects(documents, own, config.repoRoot) : documents;
   // onlyFiles (#3388, a vault ingest for a space's own projects): the same real-path question for a run from one vault.
   const onlyFiles = config.onlyFiles;

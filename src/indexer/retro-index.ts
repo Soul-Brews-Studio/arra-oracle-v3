@@ -20,6 +20,7 @@ import { documentsOfProjects } from './discovery.ts';
 import { parseRetroFile } from './parser.ts';
 import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
 import { storeDocuments } from './storage.ts';
+import { vaultScope } from './vault-scope.ts';
 
 /** `onlyProjects` (#3388): the retrospectives of the project-first vaults it accepts, and none of the root's own. */
 export async function indexRetrospectives(repoRoot: string, onlyProjects?: (project: string) => boolean) {
@@ -67,6 +68,9 @@ export async function indexRetroFile(repoRoot: string, filePath: string) {
   }
   if (!fs.existsSync(resolvedFile)) {
     throw new Error(`Retrospective file not found: ${resolvedFile}`);
+  }
+  if (!vaultScope(resolvedRoot).reads(resolvedFile)) {
+    throw new Error(`Refusing to index a file that is not in this vault: ${resolvedFile}`);
   }
 
   const relPath = path.relative(resolvedRoot, resolvedFile);
