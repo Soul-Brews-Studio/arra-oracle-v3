@@ -1,12 +1,11 @@
 // The cache rule for counts shown by /api/health: never count on the server thread when a worker can.
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { backgroundCached } from '@/db/background-count.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const fileDb = new Database(join(mkdtempSync(join(tmpdir(), 'bg-count-')), 'x.db'));
+const fileDb = new Database(join(tempDir('bg-count-'), 'x.db'));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 function harness(sqlite: Database) {

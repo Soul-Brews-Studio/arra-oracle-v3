@@ -3,12 +3,12 @@
 // itself answers it (the app shell, a real build file). Without a build, or for a path the build does not ship, it is
 // checked like any other read: an HTML GET to /feed/latest or a GET to /x/export.json shows the default token.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultTenantRefusal } from '@/middleware/default-tenant.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const withBuild = mkdtempSync(path.join(tmpdir(), 'arra-plugin-route-dist-'));
+const withBuild = tempDir('arra-plugin-route-dist-');
 mkdirSync(path.join(withBuild, 'assets'));
 for (const file of ['index.html', 'assets/app.js']) writeFileSync(path.join(withBuild, file), 'x');
 const noBuild = path.join(withBuild, 'missing');

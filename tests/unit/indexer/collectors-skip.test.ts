@@ -2,9 +2,9 @@
  *  The first two tests opt back in to clones and links out (#3353 leaves them out by default: walk-own-knowledge.test.ts). */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { getAllMarkdownFiles } from '@/indexer/collectors.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const saved = { clones: process.env.ORACLE_INDEX_LEARN_CLONES, links: process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT };
 beforeAll(() => { process.env.ORACLE_INDEX_LEARN_CLONES = '1'; process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT = '1'; });
@@ -14,7 +14,7 @@ afterAll(() => {
 });
 
 test('skips node_modules and .git, keeps real notes (also via an origin symlink)', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-'));
+  const root = tempDir('walk-');
   const repo = path.join(root, 'repo');
   for (const f of ['README.md', 'docs/guide.md', 'node_modules/pkg/README.md', '.git/info.md']) {
     fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
@@ -29,7 +29,7 @@ test('skips node_modules and .git, keeps real notes (also via an origin symlink)
 });
 
 test('a vault that links to its own repo does not loop (each real dir walked once)', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-loop-'));
+  const root = tempDir('walk-loop-');
   const repo = path.join(root, 'pulse-oracle');
   const learn = path.join(repo, 'ψ', 'learn', 'laris-co', 'pulse-oracle');
   fs.mkdirSync(learn, { recursive: true });
@@ -41,7 +41,7 @@ test('a vault that links to its own repo does not loop (each real dir walked onc
 });
 
 test('a symlink that points at itself is skipped, not fatal (ELOOP)', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-eloop-'));
+  const root = tempDir('walk-eloop-');
   fs.writeFileSync(path.join(root, 'note.md'), '# n');
   fs.symlinkSync(path.join(root, 'self'), path.join(root, 'self')); // self -> self
   expect(getAllMarkdownFiles(root).map((f) => path.basename(f))).toEqual(['note.md']);

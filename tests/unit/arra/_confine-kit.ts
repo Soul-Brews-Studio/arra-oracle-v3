@@ -1,13 +1,13 @@
 // A throwaway node: a data dir with a state file, a connected vault (a git repo), and a psi note outside the data dir.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 export const SECRET = 'STATE-FILE-CONTENT-DO-NOT-SERVE';
 const git = (cwd: string, ...args: string[]) => Bun.spawnSync(['git', ...args], { cwd, stdout: 'pipe', stderr: 'pipe' });
 
 export async function makeNode() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-confine-')));
+  const root = fs.realpathSync(tempDir('arra-confine-'));
   const vault = path.join(root, 'vault'), node = path.join(root, 'node'), notes = path.join(root, 'notes');
   for (const d of [vault, node, path.join(notes, 'ψ/memory')]) fs.mkdirSync(d, { recursive: true });
   git(vault, 'init', '-q', '-b', 'main'); git(vault, 'config', 'user.email', 't@example.com'); git(vault, 'config', 'user.name', 't');

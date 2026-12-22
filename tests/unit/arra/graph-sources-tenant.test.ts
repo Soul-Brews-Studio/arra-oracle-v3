@@ -1,13 +1,11 @@
 /** The default sources list names only the current tenant's origins, never another tenant's (#3383). */
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
 import { runWithTenant } from '@/middleware/tenant.ts';
 import { buildGraph } from '@/arra/graph.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'graph-sources-tenant-'));
+const dir = tempDir('graph-sources-tenant-');
 const db = new Database(':memory:');
 db.run(`CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, type TEXT, source_file TEXT, concepts TEXT, origin TEXT, superseded_by TEXT, indexed_at INTEGER, tenant_id TEXT NOT NULL DEFAULT 'default')`);
 db.run(`CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts)`);

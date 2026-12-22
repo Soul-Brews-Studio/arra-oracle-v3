@@ -1,10 +1,10 @@
 /** checkOssie restates the apache/ossie ontology rules; ossieStatus pairs it with the last real validator run. */
 import { describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { arraOntology } from '@/arra/ontology.ts';
 import { checkOssie, ossieHash, ossieStatus, VALIDATION_FILE } from '@/arra/ossie-check.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 describe('checkOssie', () => {
   test('the arra ontology passes', () => {
@@ -30,7 +30,7 @@ describe('checkOssie', () => {
 });
 
 describe('ossieStatus', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-ossie-status-'));
+  const dir = tempDir('arra-ossie-status-');
   test('no validator run yet', () => {
     const s = ossieStatus(dir);
     expect(s.official).toBeNull();

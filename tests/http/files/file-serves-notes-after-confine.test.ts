@@ -1,14 +1,14 @@
 // The guard against over-blocking: notes under <dataDir>/ψ still read, indexed or not, with and without a project.
 import { beforeAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { askFull, insert } from '@tests/_support/all-spaces-kit.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const data = process.env.ORACLE_DATA_DIR!;
 beforeAll(() => {
   process.env.ORACLE_REPO_ROOT = data;
-  process.env.GHQ_ROOT = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-ghq-')), 'ghq');
+  process.env.GHQ_ROOT = path.join(tempDir('arra-ghq-'), 'ghq');
   fs.mkdirSync(path.join(data, 'ψ/memory'), { recursive: true });
   fs.writeFileSync(path.join(data, 'ψ/memory/self-0.md'), 'INDEXED NOTE');
   fs.writeFileSync(path.join(data, 'ψ/memory/loose.md'), 'UNINDEXED NOTE');
@@ -32,7 +32,7 @@ test('a vault note under the ghq root reads with its project', async () => {
 });
 
 test('a non-ψ file outside the data dir reads only when a document row names it; inside the data dir never', async () => {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-repo-'));
+  const repo = tempDir('arra-repo-');
   fs.mkdirSync(path.join(repo, 'docs'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'docs/corpus.txt'), 'INDEXED NON-PSI');
   fs.writeFileSync(path.join(repo, 'docs/other.txt'), 'UNINDEXED NON-PSI');
