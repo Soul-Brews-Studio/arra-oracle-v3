@@ -3,7 +3,7 @@
  * stores the lowercased id, but an earlier build stored whatever case the request carried: rows of `Blue` next to rows of
  * `blue`. Those rows are not moved; their space reads them through this list instead.
  *
- * Read once per database handle: after the rule no writer adds a spelling, so the list only matters for what was already
+ * Read once per database handle (a read that failed part-way is not kept): after the rule no writer adds a spelling, so the list only matters for what was already
  * there when the process opened the database. Source: every table with a `tenant_id` column (an index that leads with it
  * is walked one seek per distinct id; a table with none is read once) and the tenants table. Settings keys are not a
  * source: a setting saved under another case of the id is not carried over (it may hold a password hash or a vault repo).
@@ -46,7 +46,8 @@ function distinctTenantIds(sqlite: Handle, table: string): string[] {
   return ids;
 }
 
-function readSpellings(sqlite: Handle): Spellings {
+function readSpellings(sqlite: Handle): { spellings: Spellings; complete: boolean } {
+  let complete = true;
   const found = new Map<string, Set<string>>();
   const note = (id: unknown) => {
     if (typeof id !== 'string' || !id) return;
@@ -56,18 +57,25 @@ function readSpellings(sqlite: Handle): Spellings {
     found.get(canonical)!.add(id);
   };
   let tables: string[] = [];
-  try { tables = tablesWithTenantId(sqlite); } catch { /* an empty or unreadable database: no legacy spelling */ }
+  try { tables = tablesWithTenantId(sqlite); } catch { complete = false; /* unreadable now (busy, closed): read again next time */ }
   for (const table of tables) {
-    try { distinctTenantIds(sqlite, table).forEach(note); } catch { /* a table this handle cannot read is skipped */ }
+    try { distinctTenantIds(sqlite, table).forEach(note); } catch { complete = false; /* a table this handle cannot read now is read again next time */ }
   }
-  try { (sqlite.prepare('SELECT id FROM tenants').all() as Array<{ id: string }>).forEach((row) => note(row.id)); } catch { /* no table yet */ }
-  return new Map([...found].map(([canonical, spellings]) => [canonical, [...spellings].sort()]));
+  try { (sqlite.prepare('SELECT id FROM tenants').all() as Array<{ id: string }>).forEach((row) => note(row.id)); } catch (error) {
+    if (!/no such table/i.test(String(error))) complete = false; // no table yet is a full answer; any other failure is not
+  }
+  const spellings = new Map([...found].map(([canonical, spellings]) => [canonical, [...spellings].sort()]));
+  return { spellings, complete };
 }
 
 /** Stored spellings of `canonicalId` other than itself, e.g. `['Blue', 'BLUE']` for `blue`; almost always none. */
 export function legacySpellingsIn(sqlite: Handle, canonicalId: string): string[] {
   let spellings = byHandle.get(sqlite);
-  if (!spellings) byHandle.set(sqlite, spellings = readSpellings(sqlite));
+  if (!spellings) {
+    const read = readSpellings(sqlite);
+    spellings = read.spellings;
+    if (read.complete) byHandle.set(sqlite, spellings); // a read that failed part-way is not kept: old rows would stay hidden until restart
+  }
   return spellings.get(canonicalId) ?? [];
 }
 
