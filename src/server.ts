@@ -59,6 +59,8 @@ import {
   handleVectorStats
 } from './server/handlers.ts';
 
+import { handleRead } from './tools/read.ts';
+
 import {
   handleDashboardSummary,
   handleDashboardActivity,
@@ -582,6 +584,25 @@ app.get('/api/file', async (c) => {
   } catch (e: any) {
     return c.text(e.message, 500);
   }
+});
+
+// Read document by file path or ID (resolves vault/ghq paths server-side)
+app.get('/api/read', async (c) => {
+  const file = c.req.query('file');
+  const id = c.req.query('id');
+  if (!file && !id) {
+    return c.json({ error: 'Provide file or id parameter' }, 400);
+  }
+  const ctx = { db, sqlite, repoRoot: REPO_ROOT } as Pick<ToolContext, 'db' | 'sqlite' | 'repoRoot'>;
+  const result = await handleRead(ctx as ToolContext, {
+    file: file || undefined,
+    id: id || undefined,
+  });
+  const text = result.content[0]?.text || '{}';
+  if (result.isError) {
+    return c.json(JSON.parse(text), 404);
+  }
+  return c.json(JSON.parse(text));
 });
 
 // ============================================================================
