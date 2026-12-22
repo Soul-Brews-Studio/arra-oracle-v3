@@ -1,12 +1,11 @@
 import { t } from 'elysia';
-import { eq } from 'drizzle-orm';
-import { db, tenants } from '@/db/index.ts';
 import { startIngest } from '@/indexer/vault-ingest.ts';
 import { activeTenantId, validateTenantToken, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { notOwnProject, ownsProject } from '@/indexer/own-projects.ts';
 import { storeAdminDenied } from '@/server/store-admin.ts';
-import { ensureDefaultTenant, normalizeTenantId } from '../tenants/model.ts';
+import { ensureDefaultTenant, normalizeTenantId, spaceIsActive, spaceRows } from '../tenants/model.ts';
 import { route } from '../route.ts';
 import { scanRoots } from './vaults.ts';
 
@@ -19,7 +18,8 @@ import { scanRoots } from './vaults.ts';
 export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(path, async ({ body, set, request }) => {
   const active = activeTenantId();
   const asked = body.space?.trim() || active;
-  const space = normalizeTenantId(asked);
+  const named = normalizeTenantId(asked);
+  const space = named && canonicalSpaceId(named); // one spelling per space (#3388): the job is recorded under the id its caller polls with
   if (!space) { set.status = 400; return { ok: false, error: `Not a valid space name: ${asked}` }; }
   // A space named in the BODY is a write the tenant header never vouched for: it shows that space's token, and a private
   // space takes no vault notes whatever the token (#3374).
@@ -36,8 +36,8 @@ export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(
     if (notOwn.length) { set.status = 403; return { ok: false, error: notOwnProject(space), notOwn }; }
   }
   ensureDefaultTenant();
-  const row = db.select().from(tenants).where(eq(tenants.id, space)).get();
-  if (!row || row.status !== 'active') { set.status = 400; return { ok: false, error: `Unknown space: ${space}` }; }
+  // A disable follows the space (#3388): one stored spelling of its id that is not active refuses the ingest, whatever the others say.
+  if (!spaceIsActive(spaceRows(space))) { set.status = 400; return { ok: false, error: `Unknown space: ${space}` }; }
 
   const started = await startIngest({ projects: body.projects, space, roots: scanRoots(), tenant: space === DEFAULT_TENANT_ID ? undefined : space, ownOnly });
   if (!started.ok) { set.status = started.status; const { status: _s, ...rest } = started; return rest; }

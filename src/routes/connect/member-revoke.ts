@@ -11,7 +11,7 @@ export default route('POST /api/connect/members/:id/revoke', (app, path, options
   const member = memberById(params.id, ctx.tenant);
   // an admin revokes any token of the space; a person revokes their own, as the Tailscale login or by holding the token (an invite member has no login)
   const held = liveMemberOfToken(bearerOf(request.headers));
-  const own = !!member && ((!!ctx.identity && member.login === ctx.identity.login) || (held?.id === member.id && held.tenantId === ctx.tenant));
+  const own = !!member && ((!!ctx.identity && member.login === ctx.identity.login) || (held?.id === member.id && held.tenantId.toLowerCase() === ctx.tenant));
   if (!own) { const refused = adminRefusal(ctx, request, set); if (refused) return refused; }
   if (!member) return fail(set, 404, 'No live token with this id in this space.');
   // an admin removing ANOTHER person also blocks that login here, or they could press Connect again; revoking your own never blocks you

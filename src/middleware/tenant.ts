@@ -4,6 +4,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { Elysia } from 'elysia';
 import { eq, type SQL } from 'drizzle-orm';
 import { isPrivateSpace, notPrivateSql } from './private-spaces.ts';
+import { canonicalSpaceId, spaceSql } from './space-id.ts';
+import { tenantDirSegment } from './space-dir.ts';
 
 export const TENANT_HEADER = 'X-Oracle-Tenant';
 export const TENANT_TOKEN_HEADER = 'X-Oracle-Tenant-Token';
@@ -63,12 +65,11 @@ function bearerToken(headers: Headers): string {
 function tokenMapFromEntries(entries: TokenEntry[]): TenantTokenMap {
   const map: TenantTokenMap = {};
   for (const [rawTenant, rawToken] of entries) {
-    const tenant = rawTenant.trim();
+    const tenant = canonicalSpaceId(rawTenant); // one entry per space, whatever case the config spells it in (#3388)
     const token = typeof rawToken === 'string' ? rawToken.trim() : '';
     if (!tenant && !token) continue;
-    if (!tenant || !token || (tenant !== '*' && !isValidTenantId(tenant))) {
-      throw new Error('invalid tenant token config');
-    }
+    if (!tenant || !token || (tenant !== '*' && !isValidTenantId(tenant))) throw new Error('invalid tenant token config');
+    if (Object.hasOwn(map, tenant) && map[tenant] !== token) throw new Error('invalid tenant token config: one space is listed twice');
     map[tenant] = token;
   }
   return map;
@@ -94,9 +95,10 @@ function tenantIdFromApiKey(headers: Headers, apiKeys?: TenantTokenMap): string 
 function tenantIdFromTenantHeaders(headers: Headers): string | undefined {
   let resolved: string | undefined;
   for (const header of TENANT_ID_HEADERS) {
-    const tenant = headers.get(header)?.trim();
-    if (!tenant) continue;
-    if (!isValidTenantId(tenant)) throw new Error('invalid tenant id');
+    const raw = headers.get(header)?.trim();
+    if (!raw) continue;
+    if (!isValidTenantId(raw)) throw new Error('invalid tenant id');
+    const tenant = canonicalSpaceId(raw); // Blue, BLUE and blue are the one space `blue` (#3388)
     if (resolved && resolved !== tenant) throw new Error('conflicting tenant headers');
     resolved = tenant;
   }
@@ -114,8 +116,9 @@ export function tenantIdFromHeaders(headers: Headers): string | undefined {
 
 /** No tenant (no header) is not checked here. Such a request is served as the default tenant (#3313) and must show the
  *  default tenant's token where one is set: the fetch layer checks that (src/middleware/default-tenant.ts, #3316). */
-export function validateTenantToken(headers: Headers, tenantId: string | undefined, tokens = parseTenantTokens()): void {
-  if (!tenantId) return;
+export function validateTenantToken(headers: Headers, rawTenantId: string | undefined, tokens = parseTenantTokens()): void {
+  if (!rawTenantId) return;
+  const tenantId = canonicalSpaceId(rawTenantId); // a stored id in another case answers to its space's own token (#3388)
   // A private space fails closed: only its OWN token entry opens it, never '*' (#3374).
   if (isPrivateSpace(tenantId) && !tokens[tenantId]) throw new Error(`private space "${tenantId}" has no token configured (ORACLE_TENANT_TOKENS)`);
   const expected = tokens[tenantId] ?? tokens['*'];
@@ -171,7 +174,9 @@ export function readTenantId(): string | undefined {
 
 export function tenantSql(alias = 'd'): { clause: string; params: string[] } {
   const tenantId = readTenantId();
-  return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : notPrivateSql(alias);
+  if (!tenantId) return notPrivateSql(alias);
+  const space = spaceSql(`${alias}.tenant_id`, tenantId); // the canonical id, plus spellings an earlier build stored (#3388)
+  return { clause: `AND ${space.sql}`, params: space.params };
 }
 
 export function withTenantWhere(where?: Record<string, any>): Record<string, any> | undefined {
@@ -180,18 +185,20 @@ export function withTenantWhere(where?: Record<string, any>): Record<string, any
 }
 
 function safeTenantSegment(tenantId: string): string {
-  return tenantId.replace(/[^a-zA-Z0-9._:-]/g, '_');
+  return canonicalSpaceId(tenantId).replace(/[^a-z0-9._:-]/g, '_');
 }
 
+/** `<dir>/tenants/<space>/<name>`: one directory per space on every file system (#3388, see space-dir.ts). */
 export function tenantDataPath(basePath: string): string {
   const tenantId = currentTenantId();
   if (!tenantId) return basePath;
-  const root = path.dirname(basePath);
-  return path.join(root, 'tenants', safeTenantSegment(tenantId), path.basename(basePath));
+  const root = path.join(path.dirname(basePath), 'tenants'), name = path.basename(basePath);
+  return path.join(root, tenantDirSegment(root, safeTenantSegment(tenantId), name), name);
 }
 
+/** The one place a tenant context starts: every caller's id (header, token, CLI env, a stored row) becomes canonical here. */
 export function runWithTenant<T>(tenantId: string | undefined, callback: () => T): T {
-  return tenantStore.run({ tenantId }, callback);
+  return tenantStore.run({ tenantId: tenantId ? canonicalSpaceId(tenantId) : undefined }, callback);
 }
 
 export function tenantProjectWhere<T extends ProjectColumn>(table: T): SQL | undefined {

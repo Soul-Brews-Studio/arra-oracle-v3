@@ -6,6 +6,7 @@
 
 import { and, eq, sql } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
+import { spaceIs } from '../db/space-spellings.ts';
 import type { ToolContext, ToolResponse, OracleListInput } from './types.ts';
 import { readTenantId, tenantSql } from '../middleware/tenant.ts';
 import { filterResultsAsOf, parseAsOf } from '../search/bitemporal.ts';
@@ -88,8 +89,8 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
 
   const tenantId = readTenantId();
   const countWhere = type === 'all'
-    ? tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined
-    : tenantId ? and(eq(oracleDocuments.type, type), eq(oracleDocuments.tenantId, tenantId)) : eq(oracleDocuments.type, type);
+    ? tenantId ? spaceIs(oracleDocuments.tenantId, tenantId) : undefined
+    : tenantId ? and(eq(oracleDocuments.type, type), spaceIs(oracleDocuments.tenantId, tenantId)) : eq(oracleDocuments.type, type);
   const countQuery = ctx.db.select({ total: sql<number>`count(*)` }).from(oracleDocuments);
   const countResult = countWhere ? countQuery.where(countWhere).get() : countQuery.get();
   const total = countResult?.total ?? 0;

@@ -28,3 +28,11 @@ test('an invite to an unlisted space still works', async () => {
 test('unset = every space, as before', async () => {
   expect((await call(connect(), 'POST', '/api/connect/token', { headers: { ...asLogin('ann@acme.test'), 'x-oracle-tenant': 'private' }, body: {} })).status).toBe(200);
 });
+
+test('a space listed with a capital letter is the same space (#3388)', async () => {
+  const listed = { ...ENV, ARRA_CONNECT_SPACES: 'Blue, Acme' };
+  for (const space of ['blue', 'Blue', 'ACME']) {
+    expect((await call(connect(listed), 'POST', '/api/connect/token', { headers: { ...asLogin('ann@acme.test'), 'x-oracle-tenant': space }, body: {} })).status).toBe(200);
+  }
+  expect((await call(connect(listed), 'POST', '/api/connect/token', { headers: { ...asLogin('ann@acme.test'), 'x-oracle-tenant': 'cedar' }, body: {} })).status).toBe(403);
+});

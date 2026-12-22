@@ -1,5 +1,6 @@
 import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '../middleware/private-spaces.ts';
+import { canonicalSpaceId } from '../middleware/space-id.ts';
 import { memberTenant } from './member-policy.ts';
 import { peerOf } from './peer-policy.ts';
 
@@ -29,6 +30,9 @@ function explicitTenantArg(args: Record<string, unknown>): string | undefined {
 export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): string | undefined {
   const member = memberTenant(extra);
   if (member) {
+    // #3388: a credential is never carried over to the canonical space. A token an earlier build minted under another case of
+    // the id was minted without that space's own token rule, so it is refused; the member connects again.
+    if (member !== canonicalSpaceId(member)) throw new Error('this member token was issued under an old spelling of its space id: connect again');
     if (isPrivateSpace(member)) throw new Error(PRIVATE_SPACE_REFUSAL(member)); // a member token never opens a private space (#3374)
     return member;
   }
@@ -88,6 +92,6 @@ export function mcpTenantTokenHeaders(tenantId: string | undefined): Record<stri
   if (explicit) return { [TENANT_TOKEN_HEADER]: explicit };
   let tokens: Record<string, string>;
   try { tokens = parseTenantTokens(); } catch { return {}; }
-  const token = tokens[tenantId?.trim() || DEFAULT_TENANT_ID] ?? tokens['*'];
+  const token = tokens[canonicalSpaceId(tenantId ?? '') || DEFAULT_TENANT_ID] ?? tokens['*']; // the map's keys are canonical ids (#3388)
   return token ? { [TENANT_TOKEN_HEADER]: token } : {};
 }

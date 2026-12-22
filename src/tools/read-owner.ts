@@ -11,9 +11,9 @@ import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
  */
 export function fileOwnedElsewhere(sqlite: Database, sourceFile: string, tenantId: string | undefined): boolean {
   const owners = (sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ?')
-    .all(sourceFile) as Array<{ tenant_id: string | null }>).map((r) => r.tenant_id ?? 'default');
+    .all(sourceFile) as Array<{ tenant_id: string | null }>).map((r) => (r.tenant_id ?? 'default').toLowerCase());
   if (!owners.length) return false;
-  if (tenantId) return !owners.includes(tenantId);
+  if (tenantId) return !owners.includes(tenantId.toLowerCase());
   const hidden = privateSpaces();
   return owners.every((o) => hidden.has(o.toLowerCase()));
 }
@@ -69,7 +69,7 @@ export function resolvedFileOwnedElsewhere(
   const linked = hardLinkOwners(sqlite, real, roots);
   if (linked.size) {
     const hiddenSet = privateSpaces();
-    if (tenantId ? !linked.has(tenantId) : [...linked].every((o) => hiddenSet.has(o.toLowerCase()))) return true;
+    if (tenantId ? !linked.has(tenantId.toLowerCase()) : [...linked].every((o) => hiddenSet.has(o.toLowerCase()))) return true;
   }
   if (!forms.length) return false;
   const dirOwner = forms.map(tenantPathOwner).find(Boolean);
@@ -77,16 +77,16 @@ export function resolvedFileOwnedElsewhere(
   if (!tenantId && dirOwner && privateSpaces().has(dirOwner)) return true; // #3388: all-spaces never reads a private tenants dir
   const owners = new Set<string>();
   const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
-  for (const f of forms) for (const r of q.all(f) as Array<{ tenant_id: string | null }>) owners.add(r.tenant_id ?? 'default');
+  for (const f of forms) for (const r of q.all(f) as Array<{ tenant_id: string | null }>) owners.add((r.tenant_id ?? 'default').toLowerCase()); // one spelling per space (#3388)
   if (!owners.size) return false;
   const hidden = privateSpaces();
-  const others = [...owners].filter((o) => (tenantId ? o !== tenantId : hidden.has(o.toLowerCase())));
+  const others = [...owners].filter((o) => (tenantId ? o !== tenantId.toLowerCase() : hidden.has(o.toLowerCase())));
   const mine = spelling(input);
   // Canonical = literally how a row was indexed (case-exact: realpath keeps the caller's case on macOS, so it
   // cannot tell 'x.md' from 'X.md'). Dots and doubled slashes are normalised away first.
   const canonical = !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(mine);
   if (!canonical) return others.length > 0;
-  if (tenantId) return !owners.has(tenantId);
+  if (tenantId) return !owners.has(tenantId.toLowerCase());
   return [...owners].every((o) => hidden.has(o.toLowerCase()));
 }
 
@@ -120,7 +120,7 @@ export function retargetedFileOwnedElsewhere(
   for (const f of canonicalForms(real, roots)) {
     for (const r of q.all(f) as Array<{ tenant_id: string | null }>) {
       const o = r.tenant_id ?? 'default';
-      if (tenantId ? o !== tenantId : hidden.has(o.toLowerCase())) return true;
+      if (tenantId ? o.toLowerCase() !== tenantId.toLowerCase() : hidden.has(o.toLowerCase())) return true;
     }
   }
   return false;
@@ -136,7 +136,7 @@ export function hardLinkOwners(sqlite: Database, real: string, roots: Array<stri
   let st: fs.Stats;
   try { st = fs.statSync(real); } catch { return owners; }
   if (!st.isFile() || st.nlink < 2) return owners;
-  const rows = sqlite.prepare('SELECT DISTINCT source_file, COALESCE(tenant_id, \'default\') AS owner FROM oracle_documents').all() as Array<{ source_file: string; owner: string }>;
+  const rows = sqlite.prepare('SELECT DISTINCT source_file, lower(COALESCE(tenant_id, \'default\')) AS owner FROM oracle_documents').all() as Array<{ source_file: string; owner: string }>;
   const realRoots = roots.filter((r): r is string => !!r);
   for (const row of rows) {
     if (owners.has(row.owner) || path.isAbsolute(row.source_file)) continue;
@@ -170,11 +170,11 @@ export function sourceFileClaimedElsewhere(
 ): boolean {
   const forms = real ? canonicalForms(real, roots, sourceFile) : [spelling(sourceFile)];
   forms.push(spelling(sourceFile));
-  if (real && [...hardLinkOwners(sqlite, real, roots)].some((o) => o !== tenantId)) return true; // #3388
+  if (real && [...hardLinkOwners(sqlite, real, roots)].some((o) => o !== tenantId.toLowerCase())) return true; // #3388
   const dirOwner = forms.map(tenantPathOwner).find(Boolean);
   if (dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
-  const q = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND COALESCE(tenant_id, \'default\') <> ? LIMIT 1');
-  return [...new Set(forms)].some((f) => !!q.get(f, tenantId));
+  const q = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1');
+  return [...new Set(forms)].some((f) => !!q.get(f, tenantId.toLowerCase()));
 }
 
 /**
@@ -190,8 +190,8 @@ export function retargetedLearningRow(
   if (/(^|\/)ψ\/memory\/learnings\//i.test(spelling(row.source_file))) return false;
   const file = spelling(row.source_file);
   if (tenantId) {
-    return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND COALESCE(tenant_id, \'default\') <> ? LIMIT 1')
-      .get(file, tenantId);
+    return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1')
+      .get(file, tenantId.toLowerCase());
   }
   // #3388, all-spaces: the row's own space is no longer known to the caller, so refuse when a PRIVATE space owns a row on the file.
   const hidden = [...privateSpaces()];
