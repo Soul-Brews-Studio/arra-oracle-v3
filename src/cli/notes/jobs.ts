@@ -24,9 +24,9 @@ export interface JobInput { args: NotesArgs; sqlite: Database; dbPath: string; l
 
 /** A string is why the command is refused. */
 export function jobFor({ args, sqlite, dbPath, log }: JobInput): Job | string {
-  const withCache = (pick: Picker) => [...countRows(sqlite, pick), ...countMapCache(sqlite, dbPath, pick)];
+  const withCache = (pick: Picker) => [...countRows(sqlite, pick), ...countMapCache(sqlite, dbPath, pick, args.space)];
   const aboutCache = (pick: Picker) => {
-    if (countMapCache(sqlite, dbPath, pick).length === 0) return;
+    if (countMapCache(sqlite, dbPath, pick, args.space).length === 0) return;
     log('map cache: the server builds a removed file again when the map is next asked for. A build already under way in a');
     log('  running server can still write old entries: a dry run of "notes clean" some minutes later shows whether one did');
   };
@@ -36,7 +36,7 @@ export function jobFor({ args, sqlite, dbPath, log }: JobInput): Job | string {
       count: () => withCache(pick),
       log: { table: 'learn_log', column: 'pattern_preview' },
       holds: (db) => total(countRows(db, pick)),
-      run: async () => { await cleanGoneNotes(sqlite); dropMapCache(sqlite, dbPath, pick); },
+      run: async () => { await cleanGoneNotes(sqlite); dropMapCache(sqlite, dbPath, pick, log); },
       about: () => { printVectors(vectorsLeft(sqlite, pick), 0, log); aboutCache(pick); },
     };
   }
@@ -74,7 +74,7 @@ export function jobFor({ args, sqlite, dbPath, log }: JobInput): Job | string {
     },
     log: { table: 'learn_log', column: 'pattern_preview' },
     holds: (db) => (db.query('SELECT COUNT(*) AS n FROM oracle_documents WHERE id IN (SELECT value FROM json_each(?))').get(JSON.stringify(chosen)) as { n: number }).n,
-    run: async () => { await removeNotes(sqlite, space, chosen); dropMapCache(sqlite, dbPath, pick); },
+    run: async () => { await removeNotes(sqlite, space, chosen); dropMapCache(sqlite, dbPath, pick, log, space); },
     about: () => {
       const lost = successorsLost(sqlite, chosen);
       if (lost.copies > 0) log(`${lost.copies} note(s) marked as copies of these go live again`);

@@ -1,7 +1,6 @@
 /** A consistent copy of a live SQLite file (#3353): VACUUM INTO from a read-only connection. Never touches the source. */
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 /** Row count per table. A table that cannot be counted (a virtual table whose module is missing) is -1 on both sides. */
@@ -21,9 +20,10 @@ export function rowCounts(dbPath: string): Record<string, number> {
 export function vacuumInto(src: string, dest: string): void {
   // A WAL database whose server stopped cleanly has no -wal/-shm, and a read-only open of that cannot create them (and
   // a failed attempt must not leave them behind in the source). With no side files the main file is complete: copy it
-  // aside and vacuum the copy. A live database keeps its side files and is read through them.
+  // aside and vacuum the copy. Beside `dest`, not in the temp directory: a stopped export then leaves it in the folder the
+  // person named and will look at (#3456). A live database keeps its side files and is read through them.
   if (!isWal(src) || fs.existsSync(`${src}-wal`) || fs.existsSync(`${src}-shm`)) return vacuumReadonly(src, dest);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'data-vacuum-'));
+  const dir = fs.mkdtempSync(path.join(path.dirname(dest), 'data-vacuum-'));
   try {
     const copy = path.join(dir, 'copy.db');
     fs.copyFileSync(src, copy);

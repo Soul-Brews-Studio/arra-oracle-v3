@@ -49,11 +49,13 @@ for (const [signal, code] of SIGNALS) {
 test('a folder an earlier run left is named and not deleted', async () => {
   const w = world((s) => seedMany(s, 'n', 2));
   const old = path.join(w.root, 'tmp', 'arra-notes-dry-old');
-  fs.mkdirSync(old, { recursive: true });
+  const export_ = path.join(w.root, 'tmp', 'data-vacuum-old');
+  for (const dir of [old, export_]) fs.mkdirSync(dir, { recursive: true });
   const run = start(w, 'clean');
   const out = await new Response(run.child.stdout).text();
-  expect(out).toContain('1 folder(s) of another notes run');
+  expect(out).toContain('2 folder(s) of another notes run or data export');
   expect(out).toContain(old);
+  expect(out).toContain(export_);
   expect(fs.existsSync(old)).toBe(true);
 });
 

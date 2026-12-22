@@ -28,19 +28,21 @@ index run; for the others it cannot tell.
 2. Take a backup: `bun run src/cli/index.ts data export <new dir> --from <data dir>`.
 3. The same command with `--apply --backup <new dir>`. The backup is checked first and refused when it is not a data export,
    was made from another data dir or more than 24 hours ago, does not match its own manifest, is damaged, or does not hold
-   the same notes with the same text. A note edited since the backup means taking a new one. A bare copy of the database is
+   the same notes with the same text: every note is compared by itself. A note edited since the backup means taking a new one. A bare copy of the database is
    refused: nothing says where it came from.
 4. Read the counts printed after the run. Rows go 500 at a time with a pause between, so a running server keeps working. Before
    `empty-space`, stop whatever writes to that space: a note written during the run stays, is counted, and the exit code is 1.
    A run that was stopped half way is finished by running it again with a new backup. **Keep the first backup too**: only it
    holds the notes already removed. Finish it soon: with more than 500 notes the pointer lists are emptied first, so until
    then the notes that remain are missing from them.
+   If it says that a map file could not be removed, the notes are gone but that file still holds their titles. Make the file
+   removable (it is in `<data dir>/.cache`), then run the same command again with a new backup, or `clean`.
 5. Run the vector index if the output says so (below).
 6. `reclaim`, then `reclaim --apply` with the server stopped. It needs free disk of twice the database size. Until then the
    removed text can still be read from the file's free pages and its full-text index.
 
 Every `--apply` is written to `~/arra-exports/notes-audit.jsonl` (mode 600): who, when, command, space, counts before and
-after, backup, result. A refused one is written too. The "started" line comes before the first change, and without it nothing
+after, backup, result. A refused one is written too, also when it ends in an unexpected error. The "started" line comes before the first change, and without it nothing
 is changed. A "started" line with no "finished" line is a run that was stopped.
 
 ## Undo
@@ -49,12 +51,25 @@ is changed. A "started" line with no "finished" line is a run that was stopped.
 2. Move `oracle.db`, `oracle.db-wal` and `oracle.db-shm` aside, those that are there. An old `-wal` left beside the backup
    would be applied to it and break it.
 3. Copy `<new dir>/oracle.db` into the data dir, then start the server.
+4. If the vector index ran since the backup (step 5 above), search by meaning misses the notes that came back: the restored
+   database says they have vectors, and the store no longer has them. Run this for each model, twice:
+
+   ```
+   bun src/scripts/index-model.ts <model>
+   bun src/scripts/index-model.ts <model>
+   ```
+
+   The first run ends with an error and names the missing chunks. The second one stores them and ends without an error.
 
 ## Copies in the temp directory
 
 While a server writes, a dry run reads a copy of the database in `arra-notes-dry-*` in the temp directory (mode 700). It is
 removed at the end, also after Ctrl-C or a closed terminal, but not after `kill -9`: look for `arra-notes-dry-*` and
-`arra-notes-backup-*` there and delete them. The next run names those it finds and does not delete them.
+`arra-notes-backup-*` there and delete them. `data export` of an older build could leave `data-vacuum-*` there. The next run
+names all of these it finds and does not delete them.
+
+`data export` keeps its working copy in the folder you name. One that was stopped leaves that folder without a `manifest.json`:
+delete the folder, it holds notes.
 
 ## Vectors
 

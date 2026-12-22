@@ -37,12 +37,19 @@ const CASES: Array<[string, (w: World) => string | void, string]> = [
   ['not a database', (w) => { fs.writeFileSync(copyOf(w), 'just some words, long enough to be read as a header'.repeat(100)); reseal(w.backup); }, 'cannot be read'],
   ['damaged in a table nothing here reads', spoilPage, 'damaged (quick_check failed)'],
   ['an edited note', (w) => { w.use((s) => { s.run("UPDATE oracle_documents SET updated_at = 2 WHERE id = 'b'"); }); }, 'a note was changed since the backup'],
+  ['an edit of the same length and date', (w) => editBackup(w, "UPDATE oracle_fts SET content = replace(content, substr(content, 1, 1), '#') WHERE id = 'b'"), 'its text is not in it (1 note(s))'],
+  ['the same in the original text', (w) => editBackup(w, "UPDATE oracle_document_content SET content = '#' || substr(content, 2) WHERE id = 'b'"), 'its text is not in it (1 note(s))'],
+  ['two dates changed by opposite amounts', (w) => editBackup(w, "UPDATE oracle_documents SET updated_at = updated_at + CASE id WHEN 'a' THEN 1 ELSE -1 END WHERE id IN ('a', 'b')"), '(2 note(s))'],
+  ['another path', (w) => editBackup(w, "UPDATE oracle_documents SET source_file = 'other.md' WHERE id = 'b'"), '(1 note(s))'],
+  ['a new "replaced by" mark', (w) => editBackup(w, "UPDATE oracle_documents SET superseded_by = 'a' WHERE id = 'b'"), '(1 note(s))'],
+  ['a learn_log text of the same length', (w) => editBackup(w, "UPDATE learn_log SET pattern_preview = '#' || substr(pattern_preview, 2) WHERE document_id = 'a'"), 'the same learn_log rows'],
+  ['a manifest without its list of files', (w) => editManifest(w.backup, (m) => { delete (m as Partial<typeof m>).files; }), 'not the one its manifest describes'],
   ['notes without their full text', (w) => editBackup(w, 'DELETE FROM oracle_fts'), 'its text is not in it'],
   ['another original text', (w) => editBackup(w, "UPDATE oracle_document_content SET content = 'short' WHERE id = 'b'"), 'its text is not in it'],
   ['another learn_log', (w) => editBackup(w, "UPDATE learn_log SET pattern_preview = 'other' WHERE document_id = 'a'"), 'the same learn_log rows'],
   ['a -wal file beside it', (w) => fs.writeFileSync(`${copyOf(w)}-wal`, 'later'), 'not the one its manifest describes'],
   ['a note short', (w) => editBackup(w, "DELETE FROM oracle_documents WHERE id = 'b'"), 'same number of notes per space'],
-  ['same count, another note', (w) => editBackup(w, "UPDATE oracle_documents SET id = 'other' WHERE id = 'a'"), 'does not hold everything'],
+  ['same count, another note', (w) => editBackup(w, "UPDATE oracle_documents SET id = 'other' WHERE id = 'a'"), '(2 note(s))'],
 ];
 
 for (const [name, spoil, message] of CASES) {
@@ -104,4 +111,11 @@ test('an export taken while the newest edit is only in the -wal file holds that 
   const copy = new Database(copyOf(w), { readonly: true });
   expect(copy.query("SELECT updated_at FROM oracle_documents WHERE id = 'b'").values()).toEqual([[99]]);
   copy.close(); server.close();
+});
+
+test('clean: a backup without the rows that are to go is refused', async () => {
+  const w = world((s) => { seedNote(s, 'a'); seedNote(s, 'gone'); rawDelete(s, 'gone'); });
+  w.takeBackup();
+  editBackup(w, "DELETE FROM oracle_entity_links WHERE document_id = 'gone'");
+  expect((await w.run('clean', '--apply', '--backup', w.backup)).err).toContain('does not hold everything this command would remove');
 });

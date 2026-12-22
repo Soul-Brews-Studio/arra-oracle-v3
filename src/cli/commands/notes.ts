@@ -22,7 +22,9 @@ import { openDryRunDb } from './vectors-dry-run.ts';
 export interface NotesIo { log?: Log; fail?: Log; home?: string }
 interface Run { args: NotesArgs; sqlite: Database; dbPath: string; log: Log; refuse(why: string): number; audit: Audit; ending: Ending }
 /** Set while an --apply is between its two audit lines: writes the second one when a signal ends the run. */
-interface Ending { stopped?: (signal: string) => void }
+interface Ending { stopped?: (signal: string) => void; begun?: true }
+/** The kind of an error only: its message may quote the database. */
+const kindOf = (error: unknown) => (error as { code?: string }).code ?? (error as Error).name;
 
 export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<number> {
   const { log = (line) => console.log(line), fail = (line) => console.error(line), home = process.env.HOME?.trim() || os.homedir() } = io;
@@ -44,7 +46,8 @@ export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<nu
   // Loading the config creates the default data dir, so not when another one is named.
   const at = args.dataDir ? { file: path.join(path.resolve(args.dataDir), 'oracle.db'), dir: resolveDataDir({ env: process.env, home }).dir }
     : await import('@/config.ts').then((config) => ({ file: config.DB_PATH, dir: config.ORACLE_DATA_DIR }));
-  const dbPath = assertNotProductionDb(at.file, at.dir);
+  let dbPath: string;
+  try { dbPath = assertNotProductionDb(at.file, at.dir); } catch (error) { return refuse((error as Error).message, 'the production database guard'); }
   facts.dataDir = path.dirname(dbPath);
   if (!fs.existsSync(dbPath)) return refuse(`database not found: ${dbPath}`);
 
@@ -63,6 +66,9 @@ export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<nu
     if (args.apply) sqlite.run('PRAGMA busy_timeout = 5000');
     const run: Run = { args, sqlite, dbPath, log, refuse, audit, ending };
     return args.command === 'reclaim' ? await reclaim(run) : await change(run);
+  } catch (error) {
+    if (ending.begun) throw error; // recorded() wrote its lines; "nothing changed" would not be true
+    return refuse(`unexpected error (${kindOf(error)})`);
   } finally {
     sqlite?.close();
     cleanup();
@@ -73,10 +79,10 @@ export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<nu
 /** The "started" line, the work, the "finished" line. `work` returns its result; 'done' is the only good one. */
 async function recorded({ refuse, audit, log, ending }: Run, before: unknown, now: () => unknown, work: () => Promise<string>): Promise<number> {
   try { audit.started(before); } catch { return refuse('the audit file cannot be written'); }
+  ending.begun = true;
   ending.stopped = (signal) => { try { audit.finished(before, null, `stopped by ${signal}`); } catch { /* the started line stands alone */ } };
   let result: string;
-  // The kind of error only: its message may quote the database.
-  try { result = await work(); } catch (error) { result = `failed: ${(error as { code?: string }).code ?? (error as Error).name}`; }
+  try { result = await work(); } catch (error) { result = `failed: ${kindOf(error)}`; }
   ending.stopped = undefined;
   let after: unknown = null;
   try { after = now(); } catch { /* the result says that it failed */ }
