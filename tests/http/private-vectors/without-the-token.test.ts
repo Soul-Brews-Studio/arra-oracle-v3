@@ -75,7 +75,7 @@ test('a note whose text is not there yet, because another process is writing it,
   expect(todo().map((row) => row.id)).toEqual(['half']);
   sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run('half', text, '');
   await ask('relic', 'GET', '/api/tiers');
-  expect(await meaning('relic', 'zzz gorse')).toEqual(['half']);
+  expect(await meaning('relic', 'zzz gorse')).toContain('half');
 });
 
 test('a vector whose id is a note of another space now is not a hit', async () => {

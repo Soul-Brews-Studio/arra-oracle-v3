@@ -32,9 +32,10 @@ export function catchUpAfter<T>(tenantId: string | undefined, headers: Headers, 
 
 function startCatchUp(space: string, token: string): void {
   if (running.has(space)) { askedAgain.add(space); return; }
-  const job = outside(() => withTokenMark(undefined, new Headers(), () => catchUp(space, token)))
+  // All of it outside, the end too: what follows a promise keeps the context it was written in.
+  const job = outside(() => withTokenMark(undefined, new Headers(), () => catchUp(space, token)
     .catch((error) => console.warn(`[PrivateVectors] stopped until the next call: ${error instanceof VectorStoreUnavailable ? error.message : errorForLog(error)}`))
-    .finally(() => { running.delete(space); if (askedAgain.delete(space)) startCatchUp(space, token); });
+    .finally(() => { running.delete(space); if (askedAgain.delete(space)) startCatchUp(space, token); })));
   running.set(space, job);
 }
 

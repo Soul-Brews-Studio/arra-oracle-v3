@@ -63,9 +63,10 @@ async function createTable(spec: LanceStoreSpec, rows: Array<Record<string, unkn
   const record = modelRecordPath(spec.dir, spec.collection);
   fs.writeFileSync(`${record}.new`, JSON.stringify({ model: spec.model, dimensions: spec.embedder.dimensions }), { mode: 0o600 });
   fs.renameSync(`${record}.new`, record);
+  fs.rmSync(path.join(spec.dir, `${spec.collection}.lance`), { recursive: true, force: true }); // what a cut-off first write left; `mode: 'overwrite'` would print the folder's path
   const lancedb = await import('@lancedb/lancedb');
   const db = await lancedb.connect(spec.dir);
-  try { (await db.createTable(spec.collection, rows, { mode: 'overwrite' })).close(); } finally { db.close(); }
+  try { (await db.createTable(spec.collection, rows)).close(); } finally { db.close(); }
 }
 
 /** A table without any version is one whose first write was cut off: it holds nothing that can be read. */
