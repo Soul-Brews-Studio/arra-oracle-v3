@@ -1,6 +1,7 @@
 /**
- * #3436: only a question that is ONE Thai run gets its words appended. Every other answer is the same JSON with and
- * without the feature, and a note that says no more than the filler ("does not work") does not pass the note asked for.
+ * #3436, #3455: a question with no Thai run of several words has nothing to append (English, a number, single Thai words):
+ * its answer is the same JSON with and without the feature. Also: a note that says no more than the filler ("does not
+ * work") does not pass the note asked for.
  */
 import { beforeEach, expect, test } from 'bun:test';
 import { SURFACES, control, hub, others, putAll, rawHttp, rawMcp, withoutWords } from '@tests/_support/thai-words-kit.ts';
@@ -22,7 +23,7 @@ for (const [question, first] of [['nginx port 8443 ไม่ทำงาน', 'n
   });
 }
 
-const QUESTIONS = ['nginx port 8443', 'nginx port 8443 ไม่ทำงาน', 'ไม่ทำงาน ต้องทำอย่างไร', 'กรรไกร', 'ไม่ทำงาน8443', 'port-8443', '???', 'กรรไกร สนิม'];
+const QUESTIONS = ['nginx port 8443', 'port conflict on reload', 'nginx กรรไกร', 'กรรไกร', 'port-8443', 'API url', '???', 'กรรไกร สนิม'];
 /** Usage counters move and timers differ; nothing else may. */
 const steady = (body: unknown) => JSON.stringify(body, (key, value) => (key === 'searchTime' ? 0 : value));
 for (const question of QUESTIONS) test(`"${question}" is answered with the same JSON as without the words`, async () => {

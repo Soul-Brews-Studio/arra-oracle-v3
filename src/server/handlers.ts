@@ -52,9 +52,9 @@ const FTS_TOKEN_LIMIT = 8;
  * token, and OR the terms. OR avoids the default implicit-AND behavior that
  * made multi-word recall queries overly strict.
  */
-export function buildFtsQuery(query: string): string {
+export function buildFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
   // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
-  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT });
+  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
@@ -97,7 +97,7 @@ async function handleSearchUntraced(
   type = typeLabel(filters);
   const startTime = Date.now();
   // common terms ("oracle" in 407,911 docs) leave the OR clause when a rarer term is there: src/search/common-terms.ts
-  const ftsQuery = buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonTerms(sqlite) });
+  const ftsQuery = buildFtsQuery(query, commonTerms(sqlite));
   const retrieveDepth = candidatePoolSize(limit);
   if (!ftsQuery) {
     return { results: [], total: 0, limit, offset, query };
