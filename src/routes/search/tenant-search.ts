@@ -76,7 +76,10 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
       score: normalizeRank(row.score),
     })),
     total: count?.total ?? 0,
-    [KEYWORD_COUNT]: count ?? undefined,
+    [KEYWORD_COUNT]: count ? {
+      ...count,
+      within: (sql, more, join = '') => countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause} AND ${sql}`, [...params.slice(1), ...more], runFtsGet, `${temporalJoin} ${join}`),
+    } : undefined,
     offset,
     limit,
     query,

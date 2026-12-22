@@ -13,10 +13,10 @@
 import { sqlite } from '@/db/index.ts';
 import { filterBySpace, type Space } from '@/arra/space.ts';
 import { allSpacesActive, currentTenantId } from '@/middleware/tenant.ts';
-import { filterResultsAsOf } from '@/search/bitemporal.ts';
+import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams, filterResultsAsOf } from '@/search/bitemporal.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
-import { KEYWORD_COUNT, type Counted } from '@/search/keyword-count.ts';
+import { KEYWORD_COUNT, type Counted, type KeywordCount } from '@/search/keyword-count.ts';
 import { projectLabel, withCwdProject, type SearchFilters } from '@/search/filters.ts';
 import { shareNearest } from '@/search/nearest.ts';
 import { oneList } from '@/search/one-list.ts';
@@ -50,6 +50,18 @@ export interface AnswerInput {
   offset: number;
 }
 
+/**
+ * The keyword count of this answer: `space=` and the default space's asOf are applied to the rows after the search (the other
+ * reads have asOf in their SQL already), so the count takes the same two clauses in SQL.
+ */
+function narrowedCount({ space, asOfMs }: AnswerInput, count: KeywordCount | undefined, defaultSpace: boolean) {
+  const inSpace = space ? spaceClause(space) : null;
+  const asOf = defaultSpace ? asOfMs : undefined;
+  if (!count || (!inSpace && !asOf)) return count;
+  const clauses = [inSpace?.sql, asOf ? BI_TEMPORAL_WHERE : undefined].filter(Boolean).join(' AND ');
+  return count.within(clauses, [...(inSpace?.params ?? []), ...(asOf ? biTemporalParams(asOf) : [])], asOf ? BI_TEMPORAL_JOIN : '');
+}
+
 /** One read of the best `depth` rows (`ofFiles`: files, where the list shows one row per file), through the space filter and the tier layer. */
 async function readPool(input: AnswerInput, depth: number, ofFiles = false) {
   const { question, type, mode, model, cwd, filters, space, plan, asOfMs } = input;
@@ -62,11 +74,14 @@ async function readPool(input: AnswerInput, depth: number, ofFiles = false) {
   const inSpace = space ? filterBySpace(sqlite, pool, space) : pool;
   const inTier = tierLayer(input, inSpace);
   const matched = result.total;
+  const keywords = narrowedCount(input, (result as Counted)[KEYWORD_COUNT], !tenantResult);
+  // All spaces with space=: its pages go on through every match of that space, so that is what the count narrows to.
+  const reachable = space && allSpacesActive() ? keywords?.total ?? 0 : matched;
   return {
-    result, tenantResult, inTier, matched,
+    result, tenantResult, inTier, matched, keywords,
     keywordOnly: mode === 'fts' || result.vectorAvailable === false,
-    // A space narrows the count to what it holds; the tier layer only takes away what it removed from the pool.
-    total: space ? inTier.length : Math.max(inTier.length, matched - (pool.length - inTier.length)),
+    // In one space a space= answer is its pool; else the tier layer only takes away what it removed from the pool.
+    total: space && !allSpacesActive() ? inTier.length : Math.max(inTier.length, reachable - (inSpace.length - inTier.length)),
     /** Nothing was cut off: a wider keyword read would hold the same rows. */
     get complete() { return this.keywordOnly && pool.length < depth && matched <= pool.length; },
   };
@@ -142,7 +157,7 @@ export const searchPage = (input: AnswerInput) => shareNearest(WIDEST_POOL, asyn
   }
   // The counting stops at a cap (fts-count.ts): that is about `matched` here, `total` is exact.
   const { totalCapped: _ofTotal, ...rest } = result as typeof result & { totalCapped?: boolean };
-  const count = (whole.result as Counted)[KEYWORD_COUNT];
-  const matched = input.mode === 'vector' ? {} : { matched: count?.total ?? 0, ...(count?.capped ? { matchedCapped: true } : {}) };
+  const { total: found = 0, capped = false } = whole.keywords ?? {};
+  const matched = input.mode === 'vector' ? {} : { matched: found, ...(capped ? { matchedCapped: true } : {}) };
   return { ...rest, results: page(list), total: list.length, ...matched, limit, offset };
 });

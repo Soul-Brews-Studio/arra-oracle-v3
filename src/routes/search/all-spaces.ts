@@ -15,6 +15,7 @@ import { sqlite } from '@/db/index.ts';
 import { notPrivateSql } from '@/middleware/private-spaces.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { countFtsMatches } from '@/search/fts-count.ts';
+import { KEYWORD_COUNT, type Counted } from '@/search/keyword-count.ts';
 import { FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
@@ -28,7 +29,7 @@ import { spaceClause } from './space-list.ts';
 import { excludeClause } from './list-types.ts';
 
 type Row = Record<string, any> & { id: string };
-export type AllSpacesSearchResponse = SearchResponse & { mode: 'fts'; requestedMode: string; vectorAvailable: false; warning?: string; allSpaces: true };
+export type AllSpacesSearchResponse = SearchResponse & Counted & { mode: 'fts'; requestedMode: string; vectorAvailable: false; warning?: string; allSpaces: true };
 
 function temporal(asOfMs?: number) {
   return {
@@ -106,10 +107,11 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
   const time = temporal(asOfMs);
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const params = [safeQuery, ...scoped.params, ...hidden.params, ...time.params];
-  const count = (() => {
-    try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${hidden.clause} ${temporalClause}`, params.slice(1), undefined, time.join); }
+  const countWith = (sql = '1=1', more: unknown[] = [], join = '') => {
+    try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${hidden.clause} ${temporalClause} AND ${sql}`, [...params.slice(1), ...more], undefined, `${time.join} ${join}`); }
     catch { return { total: 0, capped: false }; }
-  })();
+  };
+  const count = countWith();
   const rows = safeAll(`
     SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.tenant_id, d.type, d.source_file, d.concepts, d.project${time.select}, rank AS score
     FROM oracle_fts f
@@ -134,6 +136,7 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
       score: normalizeFtsScore(row.score),
     })) as SearchResponse['results'],
     total: count.total,
+    [KEYWORD_COUNT]: { ...count, within: countWith },
     ...(count.capped ? { totalCapped: true } : {}),
     limit,
     offset,

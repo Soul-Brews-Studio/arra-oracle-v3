@@ -6,6 +6,12 @@
 export const KEYWORD_COUNT = Symbol('keywordCount');
 
 /** `capped`: counting stopped there (fts-count.ts), so `total` is "at least". */
+export interface KeywordCount {
+  total: number;
+  capped: boolean;
+  /** The same count with one more clause over `d` (oracle_documents): `space=` and asOf narrow an answer too. */
+  within: (sql: string, params: unknown[], join?: string) => { total: number; capped: boolean };
+}
 export interface Counted {
-  [KEYWORD_COUNT]?: { total: number; capped: boolean };
+  [KEYWORD_COUNT]?: KeywordCount;
 }

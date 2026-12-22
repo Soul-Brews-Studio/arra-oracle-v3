@@ -228,7 +228,10 @@ async function handleSearchUntraced(
     results,
     total,
     ...(ftsCapped && total === FTS_COUNT_CAP ? { totalCapped: true } : {}),
-    [KEYWORD_COUNT]: { total: ftsTotal, capped: ftsCapped },
+    [KEYWORD_COUNT]: {
+      total: ftsTotal, capped: ftsCapped,
+      within: (sql, params, join) => countFtsMatches(sqlite, ftsQuery, `${projectFilter} AND ${sql}`, [...projectParams, ...params], runFtsGet, join),
+    },
     offset,
     limit,
     mode: requestedMode,
