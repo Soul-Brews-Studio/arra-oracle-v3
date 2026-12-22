@@ -13,6 +13,13 @@
  * space, except for the default space on a server with no other space at all (the single-user exception).
  * The check and the write are one critical section: the adapter's own transaction where it has one (`addDocumentsGuarded` /
  * `deleteDocumentsGuarded`, no lock here), else the one in-process lock of vector-lock.ts.
+ * A claimed note (claimed-notes.ts) is asked for twice more: `last` in that same section, first thing in the transaction or last thing before
+ * a plain write, and `after` when the write is done. The notes are in oracle.db and the vectors are not (vectors.db, a LanceDB directory,
+ * a service), so no transaction covers both. With sqlite-vec the check, the write and the commit run with no `await` between them: nothing
+ * in THIS process can change the note there, another process can. Any other store takes time to write, and a note can be deleted, moved or
+ * made private meanwhile. `after` finds that: the vectors are deleted again and the call throws, so the job is not completed; until then
+ * they were in the store. When that delete fails too, the call says so. A crash in between leaves them, and so does a note that goes
+ * after `after`: removing vectors with their note is not this file's work.
  * A named space is remembered (its `tenants` row) BEFORE its first allowed add of a rowless id, on both paths, so a failed
  * remember throws and writes nothing. On the guarded path the remember must not be a second database write inside the store's
  * transaction, so the same check runs once ahead of it (outside, by id) and again inside, where it decides. A delete, and an
@@ -20,18 +27,17 @@
  */
 import { DEFAULT_TENANT_ID, activeTenantId } from '@/middleware/tenant.ts';
 import { otherSpacesExist, rememberNamedSpace, rememberStampedSpaces, spaceRemembered } from './vector-other-spaces.ts';
+import { noteIdsOf } from '@/indexer/private-docs.ts';
 import { NO_FILTERS } from '@/search/filters.ts';
 import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 import type { StoredGuard } from '@/vector/adapter.ts';
+import { errorForLog } from '@/util/log-text.ts';
 import { SHARED_STORE_LOCK, withStoreLock } from './vector-lock.ts';
 import { stampOf, toStored, wholeStore, type OwnershipReader, type Stored } from './vector-stored.ts';
 
 export { WHOLE_STORE_CAP, wholeStore, type OwnershipReader } from './vector-stored.ts';
-export interface OwnedWrite { kind: 'add' | 'delete'; plain(): Promise<void>; guarded?(guard: StoredGuard): Promise<void> }
+export interface OwnedWrite { kind: 'add' | 'delete'; last?(): void; after?(): { ids: string[]; why: string } | undefined; undo?(ids: string[]): Promise<void>; plain(): Promise<void>; guarded?(guard: StoredGuard): Promise<void> }
 class OtherSpace extends Error { constructor(message: string, readonly spaces: Set<string>) { super(message); } }
-
-/** Chunk (`<id>__chunk_N`) and entity (`<id>:entity:x`) vectors have no row of their own: the document they came from decides. */
-export const baseId = (id: string) => id.replace(/:entity:.*$/s, '').replace(/__chunk_\d+$/, '');
 
 /**
  * Run one write by id as the calling space: every id is checked, then `write` runs, and no other `host.vector` write to the
@@ -45,13 +51,15 @@ export async function writeOwned(store: OwnershipReader, ids: string[], done: st
   const refused = (n: number, spaces = new Set<string>()) => new OtherSpace(`host.vector: ${n} of these ids belong to another space; ${done} (#3388)`, spaces);
   const cannotSay = (n: number) => new Error(`host.vector: this vector store cannot say whose ${n} id(s) with no document row are; ${done} (#3388)`);
   const singleUser = () => tenant === DEFAULT_TENANT_ID && !otherSpacesExist();
+  // Chunk (`<id>__chunk_N`) and entity (`<id>:entity:x`) vectors have no row of their own: with no row the notes they can come from decide (`noteIdsOf`).
   /** The ids with no document row. Throws when a row says an id is another space's. */
   const rowlessOf = (): string[] => {
-    const candidates = [...new Set(unique.flatMap((id) => [id, baseId(id)]))];
-    const foreign = otherTenantIds(sqlite, candidates, tenant);
-    if (foreign.size > 0) throw refused(foreign.size);
-    const withRow = allowedDocIds(sqlite, candidates, undefined, NO_FILTERS);
-    return unique.filter((id) => !withRow.has(id) && !withRow.has(baseId(id)));
+    const candidates = [...new Set(unique.flatMap(noteIdsOf))];
+    const withRow = allowedDocIds(sqlite, candidates, undefined, NO_FILTERS), others = otherTenantIds(sqlite, candidates, tenant);
+    const rowsOf = (id: string) => (withRow.has(id) ? [id] : noteIdsOf(id).filter((one) => withRow.has(one)));
+    const foreign = unique.filter((id) => rowsOf(id).some((one) => others.has(one)));
+    if (foreign.length > 0) throw refused(foreign.length);
+    return unique.filter((id) => rowsOf(id).length === 0);
   };
   /** `stored`: what the store holds under the ids (all of them), or null when nothing could be read (no proof). */
   const judge = (rowless: string[], stored: Stored | null) => {
@@ -75,6 +83,15 @@ export async function writeOwned(store: OwnershipReader, ids: string[], done: st
     return rowless;
   };
   const remember = (rowless: string[]) => { if (write.kind === 'add' && rowless.length > 0) rememberNamedSpace(tenant, sqlite); };
+  const settled = async () => {
+    const left = write.after?.();
+    if (!left) return;
+    try { await write.undo!(left.ids); } catch (error) {
+      console.error(`[host.vector] ${left.ids.length} vector(s) of notes that went or became private during the write could NOT be deleted again: ${errorForLog(error)}`);
+      throw new Error(`host.vector: ${left.why}, BUT the vector just written could not be deleted: remove it by hand (vectors purge-private --apply for a private space)`);
+    }
+    throw new Error(`host.vector: ${left.why}`);
+  };
   try {
     if (write.guarded) { // the adapter's own transaction is the critical section, across processes too: no lock of ours
       if (write.kind === 'add' && !spaceRemembered(tenant, sqlite) && store.getMetadataByIds) {
@@ -82,15 +99,21 @@ export async function writeOwned(store: OwnershipReader, ids: string[], done: st
         remember(await check(async () => toStored(await by(unique), unique)));
       }
       let rowless: string[] = [];
-      await write.guarded((read) => { rowless = rowlessOf(); judge(rowless, toStored(read(unique), unique)); });
+      await write.guarded((read) => { write.last?.(); rowless = rowlessOf(); judge(rowless, toStored(read(unique), unique)); });
       // only a guarded store with no by-id read comes here unremembered: its vectors are committed, so this one logs and does not throw
       try { if (!spaceRemembered(tenant, sqlite)) remember(rowless); } catch (error) { console.warn(`[host.vector] space "${tenant}" could not be remembered after its write: ${error instanceof Error ? error.message : String(error)}`); }
+      await settled();
       return;
     }
     await withStoreLock(SHARED_STORE_LOCK, async () => {
       const by = store.getMetadataByIds?.bind(store);
       remember(await check(async () => (by ? toStored(await by(unique), unique) : wholeStore(store, unique))));
-      await write.plain();
+      write.last?.();
+      if (write.kind === 'add') rowlessOf(); // the read above took time: whose the rows are is asked again, for every write
+      let failed: unknown;
+      try { await write.plain(); } catch (error) { failed = error ?? new Error('host.vector: the write failed'); } // a write that failed can have landed all the same
+      await settled();
+      if (failed) throw failed;
     });
   } catch (error) {
     if (error instanceof OtherSpace) rememberStampedSpaces(error.spaces, sqlite); // outside any store transaction

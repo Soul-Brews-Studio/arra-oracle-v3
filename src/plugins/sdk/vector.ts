@@ -17,12 +17,13 @@
  */
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
 import { assertSharedVectorAllowed } from '@/vector/shared-vector-guard.ts';
+import { workSpace } from '@/middleware/server-work.ts';
 import { activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 import type { StoredGuard } from '@/vector/adapter.ts';
-import { ClaimedNotes, NOTE_PRIVATE } from './claimed-notes.ts';
-import { baseId, writeOwned, type OwnershipReader } from './vector-ownership.ts';
+import { ClaimedNotes, leftIn, NOTE_PRIVATE } from './claimed-notes.ts';
+import { writeOwned, type OwnershipReader } from './vector-ownership.ts';
 import { plainDocuments, plainIds, stamped, type PlainDocument } from './vector-normalise.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
@@ -100,8 +101,8 @@ export function createHostVector(plugin: string, canWrite: boolean, claims = new
     return { store: tenantScopedStore(await b.store(key, models), 'plugin'), embed: (texts) => b.embedder(key, models).embed(texts, 'passage') }; // narrow every answer (#3383, #3388)
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
-  /** Write as the space this runs in. `claimed`: a document that may not be written fails the call, so its job is not completed. */
-  const write = async ({ store, embed }: { store: StoreLike; embed: Embed }, plain: PlainDocument[], claimed: boolean): Promise<void> => {
+  /** Write as the space this runs in. `claimed` (the check of a claimed note, asked again at the write): a document that may not be written fails the call, so its job is not completed. */
+  const write = async ({ store, embed }: { store: StoreLike; embed: Embed }, plain: PlainDocument[], claimed?: () => void): Promise<void> => {
     const { sqlite } = await import('@/db/index.ts');
     const { dropPrivate } = await import('@/indexer/private-docs.ts');
     const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is this space, never the plugin's word (#3388)
@@ -114,6 +115,10 @@ export function createHostVector(plugin: string, canWrite: boolean, claims = new
     if (!guarded && store.name === 'lancedb') await embedAhead(kept, embed); // LanceDB takes a ready vector: no embedding time inside the lock
     await writeOwned(store, kept.map((d) => d.id), 'nothing was written', { // a write by id replaces what is stored under it
       kind: 'add', plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
+      last: claimed, after: () => leftIn(sqlite, kept.map((d) => d.id), tenant, claimed !== undefined), undo: async (ids) => {
+        if (!store.deleteDocuments) throw new Error('this vector store cannot delete single documents');
+        await store.deleteDocuments(ids);
+      },
     });
   };
   const connected = ({ store, embed }: { store: StoreLike; embed: Embed }): HostVectorStore => ({
@@ -133,8 +138,10 @@ export function createHostVector(plugin: string, canWrite: boolean, claims = new
       const dropped = new Set<string>();
       const plain = plainDocuments(documents, 'nothing was written', dropped); // new plain objects: no field or method of the plugin's is kept or called
       if (dropped.size) console.warn(`[host.vector] ${plugin}: metadata values that are not a string, number or boolean were not stored (keys: ${[...dropped].slice(0, 20).join(', ')})`);
-      for (const [space, docs] of claims.bySpace(sqlite, plain, baseId)) { // one write per space, so a refusal in a later one leaves the earlier ones written
-        const run = () => write({ store, embed }, docs, space !== undefined);
+      const askedIn = workSpace();
+      for (const [space, docs] of claims.bySpace(sqlite, plain)) { // one write per space, so a refusal in a later one leaves the earlier ones written
+        const claimed = space === undefined ? undefined : () => claims.stillIn(sqlite, docs.map((d) => d.id), space, askedIn);
+        const run = () => write({ store, embed }, docs, claimed);
         await (space === undefined || space === activeTenantId() ? run() : runWithTenant(space, run));
       }
     },

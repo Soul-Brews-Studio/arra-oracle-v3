@@ -10,7 +10,7 @@ test('the note moved to another space after the claim: the job fails and the nex
   kit.note('c1', 'cedar'); kit.job('jc', 'c1');
   kit.note('m1', 'maple');
   await workBatch(newHost(), () => kit.run("UPDATE oracle_documents SET tenant_id = 'maple' WHERE id = 'c1'"));
-  expect(kit.row('jc')).toMatchObject({ status: 'error', error: 'the note is not in the space it was in when the job was claimed: nothing was read or written' });
+  expect(kit.row('jc')).toMatchObject({ status: 'error', error: 'the note is not in the space it was in when the job was claimed: no text is given and no vector is kept' });
   expect(kit.row('jc').error).not.toMatch(NAMES);
   expect(kit.stored.size).toBe(0);
   kit.run('UPDATE indexing_jobs SET finished_at = 1');

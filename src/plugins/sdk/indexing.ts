@@ -17,6 +17,7 @@
  * see; a claimed note it may not give throws, so the worker fails the job instead of completing it with no vector.
  */
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
+import { workSpace } from '@/middleware/server-work.ts';
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteIsClaimed, noteSpace, withoutPrivateNotes } from './claimed-notes.ts';
 import { configuredVectorModels } from './vector.ts';
@@ -55,8 +56,8 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false, claims =
       claims.hold(sqlite, claimed);
       return claimed;
     },
-    complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); claims.release(jobId); return jobs.markJobDone(sqlite, jobId, claimedAt); },
-    fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); claims.release(jobId); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },
+    complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); claims.release(jobId, claimedAt); return jobs.markJobDone(sqlite, jobId, claimedAt); },
+    fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); claims.release(jobId, claimedAt); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },
     prune: async (keepMs) => { write(); const ms = wholeMs(keepMs, 'prune', 'keepMs'); const { sqlite, jobs } = await core(); return jobs.pruneFinishedJobs(sqlite, Date.now(), ms); },
     list: async (filter = {}) => {
       const limit = filter.limit ?? 100;
@@ -71,7 +72,8 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false, claims =
       const space = noteSpace(sqlite, docId);
       if (space === undefined) return null; // gone
       if (claims.spaceOf(sqlite, docId) === undefined && space !== activeTenantId()) { // no tenant = the default tenant (#3313, #3328), never every tenant
-        if (canWrite && noteIsClaimed(sqlite, docId)) throw new Error(NOTE_ELSEWHERE); // a worker would take null for "gone" and complete the job
+        // A worker would take null for "gone" and complete the job. A request that names a space is told nothing about a note that is not its own, unless it was given the id by its own claim.
+        if (claims.claimedInside(docId) || (canWrite && workSpace() === '' && noteIsClaimed(sqlite, docId))) throw new Error(NOTE_ELSEWHERE);
         return null;
       }
       if (isPrivateSpace(space)) throw new Error(NOTE_PRIVATE); // this is the text a job embeds, and a private note has no job (#3383)

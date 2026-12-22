@@ -24,6 +24,7 @@ test('an ended job stays ended, also when a worker writes over its reason', asyn
   await host.indexing!.fail('jp', 'something else');
   kit.run('UPDATE indexing_jobs SET finished_at = 1');
   expect(await host.indexing!.claim('m', 10)).toEqual([]);
+  expect(kit.row('jp')).toEqual({ ...ENDED, error: 'something else' }); // not even taken and ended once more
 });
 
 test('the list shows that a job is private, and not whose or which note', async () => {

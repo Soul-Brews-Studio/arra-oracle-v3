@@ -18,7 +18,7 @@ test('a claim is not lent: not to a second host, not to a request in a space tha
   await host.indexing!.claim('m');
   expect(await host.indexing!.docText('c1')).toBe('words of c1');
   expect(await newHost([]).indexing!.docText('c1')).toBeNull();
-  await expect(runWithTenant('maple', () => host.indexing!.docText('c1'))).rejects.toThrow('holds no claim');
+  expect(await runWithTenant('maple', () => host.indexing!.docText('c1'))).toBeNull(); // not "it is there, but not for you"
   await expect(runWithTenant('maple', () => vectorOf(host, 'c1'))).rejects.toThrow('belong to another space');
   expect(kit.stored.size).toBe(0);
 });
