@@ -1,7 +1,7 @@
 /**
  * Private spaces never reach the shared vector store (#3383). A private space (ORACLE_PRIVATE_SPACES) is keyword-only:
  * its documents get no embedding, because the one shared store has no per-space wall. Every helper here is a no-op
- * (no SQL) when no space is private. Entity sidecar ids (`<doc id>:entity:<n>`) are judged by their base document.
+ * (no SQL) when no space is private. An id is judged by its own row; one with no row by every note it can be a part of (`noteIdsOf`).
  */
 import type Database from 'bun:sqlite';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
@@ -21,28 +21,60 @@ export function privateTenantWrite(): boolean {
   return privateSpaces().size > 0 && isPrivateSpace(tenantIdForWrite());
 }
 
-/** The document id an embedding id stands for: an entity sidecar id points at its base document. */
-export function baseDocId(id: string): string {
-  const at = id.indexOf(':entity:');
-  return at === -1 ? id : id.slice(0, at);
+const ENTITY = ':entity:';
+export const MAX_ID_LENGTH = 2048;
+export const MAX_ID_PARTS = 16;
+
+/** Too long, or too many chunk and entity parts, to be a real id. Cutting one with thousands of markers held the server for seconds. */
+export const strangeId = (id: string): boolean => id.length > MAX_ID_LENGTH || (id.match(/:entity(?=:)|__chunk_(?=\d)/g)?.length ?? 0) > MAX_ID_PARTS;
+
+/**
+ * Every note an id can belong to, the closest (longest) first: the id itself, then what is left without an entity part
+ * (`<note>:entity:<key>`) or a chunk part (`<note>__chunk_<n>`). A note's OWN id may hold `:entity:` too, so an id is cut at every
+ * marker, not only at the first. An id with a row of its own IS that note: ask for the others only when it has none.
+ * A strange id (`strangeId`) is not cut: whoever asks something about it takes the safe answer.
+ */
+export function noteIdsOf(id: string): string[] {
+  if (strangeId(id)) return [id];
+  const found = new Set([id]);
+  for (const one of found) { // a set grows while it is walked: every shorter id is cut again
+    for (let at = one.lastIndexOf(ENTITY); at > 0; at = one.lastIndexOf(ENTITY, at - 1)) found.add(one.slice(0, at));
+    const whole = one.replace(/__chunk_\d+$/, '');
+    if (whole) found.add(whole);
+  }
+  return [...found].sort((a, b) => b.length - a.length);
 }
 
-/** Of these ids (document or entity ids), the ones whose document lives in a private space. */
+/** Of these ids (document, chunk or entity ids), the ones that are a private space's: by the id's own row, and with no such row when ANY note it can belong to is private, or when it is a strange id. */
 export function privateDocIds(sqlite: Db, ids: string[]): Set<string> {
-  const priv = privateIdsLower();
+  const priv = new Set(privateIdsLower());
   const out = new Set<string>();
-  if (priv.length === 0 || ids.length === 0) return out;
-  const bases = [...new Set(ids.map(baseDocId))];
-  const hidden = new Set<string>();
-  for (let i = 0; i < bases.length; i += CHUNK) {
-    const slice = bases.slice(i, i + CHUNK);
-    const rows = sqlite.prepare(
-      `SELECT id FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')}) AND lower(tenant_id) IN (${priv.map(() => '?').join(',')})`,
-    ).all(...slice, ...priv) as Array<{ id: string }>;
-    for (const row of rows) hidden.add(row.id);
+  if (priv.size === 0 || ids.length === 0) return out;
+  const asked = [...new Set(ids.flatMap(noteIdsOf))];
+  const hidden = new Map<string, boolean>();
+  for (let i = 0; i < asked.length; i += CHUNK) {
+    const slice = asked.slice(i, i + CHUNK);
+    const rows = sqlite.prepare(`SELECT id, lower(tenant_id) AS space FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')})`)
+      .all(...slice) as Array<{ id: string; space: string | null }>;
+    for (const row of rows) hidden.set(row.id, priv.has(row.space ?? ''));
   }
-  for (const id of ids) if (hidden.has(baseDocId(id))) out.add(id);
+  for (const id of ids) if (hidden.get(id) ?? (strangeId(id) || noteIdsOf(id).some((one) => hidden.get(one)))) out.add(id);
   return out;
+}
+
+/**
+ * Of these ids, the ones with no row of their own, asked only while a space is private: nobody can say any more whose they were, so
+ * they are treated as a private note's and not shown. There is no text to embed for them either.
+ */
+export function rowlessIds(sqlite: Db, ids: string[]): Set<string> {
+  if (privateIdsLower().length === 0) return new Set();
+  const gone = new Set(ids);
+  const all = [...gone];
+  for (let i = 0; i < all.length; i += CHUNK) {
+    const slice = all.slice(i, i + CHUNK);
+    for (const row of sqlite.prepare(`SELECT id FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')})`).all(...slice) as Array<{ id: string }>) gone.delete(row.id);
+  }
+  return gone;
 }
 
 /** Drop the docs that belong to a private space, by their document row or by a private tenant in their metadata. */

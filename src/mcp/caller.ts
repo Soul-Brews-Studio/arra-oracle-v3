@@ -7,7 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { memberOf } from './member-policy.ts';
 
 type Extra = Parameters<typeof memberOf>[0];
-const store = new AsyncLocalStorage<string>();
+const store = new AsyncLocalStorage<string | undefined>();
 
 /** The signature for a call: the member's display name and login, else undefined. */
 export function callerOf(extra: Extra): string | undefined {
@@ -23,5 +23,8 @@ export function withCaller<T>(extra: Extra, fn: () => T): T {
   const caller = callerOf(extra);
   return caller ? store.run(caller, fn) : fn();
 }
+
+/** For work that outlives the call it was started in. */
+export const withoutCaller = <T>(fn: () => T): T => store.run(undefined, fn);
 
 export const currentCaller = (): string | undefined => store.getStore();

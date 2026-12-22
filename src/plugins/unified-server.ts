@@ -3,6 +3,7 @@ import type { UnifiedServerManifest } from './unified-manifest.ts';
 import { pluginServersEnabled, serverCommand } from './server-guard.ts';
 import { health, waitForHealth, type HealthResult } from './server-health.ts';
 import { PrivateSpaceSharedVectorRefused, requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
+import { inNoSpace } from '../middleware/server-work.ts';
 
 export { sweepLeftoverPluginServers } from './server-sweep.ts';
 
@@ -135,7 +136,7 @@ async function ensureServer(config: UnifiedPluginServer): Promise<ServerSuccess 
   // Two requests at once used to spawn two processes and keep only the second in `running`: the first was never stopped (#3155).
   const pending = starting.get(config.plugin);
   if (pending) return pending;
-  const start = startServer(config).finally(() => { starting.delete(config.plugin); });
+  const start = inNoSpace(() => startServer(config)).finally(() => { starting.delete(config.plugin); });
   starting.set(config.plugin, start);
   return start;
 }
