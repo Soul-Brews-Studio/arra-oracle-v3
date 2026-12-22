@@ -1,6 +1,7 @@
-import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
+import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, runWithTenant, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '../middleware/private-spaces.ts';
 import { canonicalSpaceId } from '../middleware/space-id.ts';
+import { withTokenMark } from '../middleware/private-token-mark.ts';
 import { memberTenant } from './member-policy.ts';
 import { peerOf } from './peer-policy.ts';
 
@@ -53,6 +54,14 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
     validateTenantToken(new Headers({ [TENANT_TOKEN_HEADER]: given }), tenant);
   } else if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
   return tenant;
+}
+
+/** Runs a call in the space mcpCallTenant chose. The token mark (#3436) is for a caller that showed the token itself: never a member or a paired oracle. */
+export function runInCallSpace<T>(extra: Extra, tenant: string | undefined, callback: () => T): T {
+  const raw = extra?.requestInfo?.headers, given = process.env.ORACLE_TENANT_TOKEN?.trim();
+  const own = raw ? toHeaders(raw) : new Headers(given ? { [TENANT_TOKEN_HEADER]: given } : {});
+  const headers = memberTenant(extra) || peerOf(extra) ? new Headers() : own;
+  return runWithTenant(tenant, () => withTokenMark(tenant, headers, callback));
 }
 
 function toHeaders(raw: McpHeaders | undefined): Headers {

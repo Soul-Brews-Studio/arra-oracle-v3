@@ -22,7 +22,7 @@ import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
 import { ensureHttpDaemon } from './autostart-http.ts';
 import { pluginMcpToolsFrom } from './plugin-tools.ts'; import { tierMcpTools, tierToolOf, tierToolOff } from './tier-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
-import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
+import { mcpCallTenant, runInCallSpace, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberSees } from './member-policy.ts'; import { memberCallRefusal, inMemberSpace } from './space-create.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
@@ -214,7 +214,7 @@ export class OracleMCPServer {
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
         const writes = mayWrite(this.readOnly, extra), proxied = await withWriteAccess(writes, () => proxyToolCall(this.oracleApiBase, toolName, args, tenantId)); // a readOnly tool may still write on request (oracle_search trace)
         if (proxied) return proxied;
-        return await runWithTenant(tenantId, () => inMemberSpace(extra, () => withWriteAccess(writes, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() }))))); // a member signs what it writes
+        return await runInCallSpace(extra, tenantId, () => inMemberSpace(extra, () => withWriteAccess(writes, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() }))))); // a member signs what it writes
       } catch (error) {
         return errorResponse(`Error: ${error instanceof Error ? error.message : String(error)}`);
       }
