@@ -7,16 +7,21 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { eq, sql } from 'drizzle-orm';
 import { db, searchLog, documentAccess, learnLog, oracleDocuments } from '../db/index.ts';
+import { loggedResults } from './search-log-results.ts';
 import type { SearchResult } from './types.ts';
+import { currentDbRequestId } from '../middleware/db-context.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { errorForLog } from '../util/log-text.ts';
 
+/** The caller names the mode: only a known one is printed. */
+const MODES = new Set(['hybrid', 'fts', 'vector']);
 const quiet = new AsyncLocalStorage<true>();
 
 /** Runs a search nobody is shown (it only measures the full list): no row in search_log or document_access, no usage count. */
 export const unlogged = <T>(run: () => T): T => quiet.run(true, run);
 
 /**
- * Log search query with full details
+ * One search_log row: the question (read only inside its own space), the ids it returned, counts and timing.
  */
 export function logSearch(
   query: string,
@@ -29,16 +34,6 @@ export function logSearch(
 ) {
   if (quiet.getStore()) return;
   try {
-    // Every returned id (up to 50) so "returned, then read" can be matched; a snippet only for the top 5.
-    const resultsJson = results.length > 0
-      ? JSON.stringify(results.slice(0, 50).map((r, i) => ({
-          id: r.id,
-          type: r.type,
-          score: r.score,
-          ...(i < 5 ? { snippet: r.content?.substring(0, 100) } : {}),
-        })))
-      : null;
-
     db.insert(searchLog).values({
       query,
       type,
@@ -48,24 +43,12 @@ export function logSearch(
       createdAt: Date.now(),
       tenantId: tenantIdForWrite(),
       project: project || null,
-      results: resultsJson,
+      results: loggedResults(results),
     }).run();
 
-    // Comprehensive console logging
-    console.error(`\n${'='.repeat(60)}`);
-    console.error(`[SEARCH] ${new Date().toISOString()}`);
-    if (project) console.error(`  Project: ${project}`);
-    console.error(`  Query: "${query}"`);
-    console.error(`  Type: ${type} | Mode: ${mode}`);
-    console.error(`  Results: ${resultsCount} in ${searchTimeMs}ms`);
-
-    if (results.length > 0) {
-      console.error(`  Top Results:`);
-      results.slice(0, 5).forEach((r, i) => {
-        console.error(`    ${i + 1}. [${r.type}] score=${r.score || 'N/A'} id=${r.id}`);
-        console.error(`       ${r.content?.substring(0, 80)}...`);
-      });
-    }
+    // The console is a file outside every space: the length of the question, never its words, nor a note's.
+    console.error(`[SEARCH] ${new Date().toISOString()} request=${currentDbRequestId() ?? '-'} space=${tenantIdForWrite()} mode=${MODES.has(mode) ? mode : 'other'} query=${query.length} chars → ${resultsCount} results in ${searchTimeMs}ms`);
+    results.slice(0, 5).forEach((r, i) => console.error(`    ${i + 1}. [${r.type}] score=${r.score || 'N/A'} id=${r.id}`));
 
     // Log any unexpected fields
     if (results.length > 0) {
@@ -81,9 +64,8 @@ export function logSearch(
         console.error(`  [UNKNOWN FIELDS]: ${unknownFields.join(', ')}`);
       }
     }
-    console.error(`${'='.repeat(60)}\n`);
   } catch (e) {
-    console.error('Failed to log search:', e);
+    console.error('Failed to log search:', errorForLog(e));
   }
 }
 
@@ -108,12 +90,12 @@ export function logDocumentAccess(documentId: string, accessType: string, projec
       project: project || null,
     }).run();
   } catch (e) {
-    console.error('Failed to log access:', e);
+    console.error('Failed to log access:', errorForLog(e));
   }
   try {
     bumpDocumentUsage(documentId);
   } catch (e) {
-    console.error('Failed to bump document usage:', e);
+    console.error('Failed to bump document usage:', errorForLog(e));
   }
 }
 
@@ -132,6 +114,6 @@ export function logLearning(documentId: string, patternPreview: string, source: 
       project: project || null,
     }).run();
   } catch (e) {
-    console.error('Failed to log learning:', e);
+    console.error('Failed to log learning:', errorForLog(e));
   }
 }

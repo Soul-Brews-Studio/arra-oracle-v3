@@ -4,6 +4,7 @@
  */
 import { callerMayWrite, READ_ONLY_TRACE_ERROR } from '@/mcp/write-access.ts';
 import { saveSearchTrace, wantsTrace } from '@/trace/from-search.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 export type SearchTraceAnswer = { traceId?: string; traceError?: string };
 
@@ -19,7 +20,7 @@ export function searchTraceAnswer(
     return { traceId: saveSearchTrace(query, results, { ...extra, sessionId: input.sessionId }).traceId };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error('[MCP:SEARCH] Failed to save trace:', message);
+    console.error('[MCP:SEARCH] Failed to save trace:', errorForLog(error));
     return { traceError: message };
   }
 }

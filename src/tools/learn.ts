@@ -45,6 +45,7 @@ import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { learnTier } from '../tiers/learn.ts';
 import { errorDetails } from './learn-errors.ts';
+import { errorForLog } from '../util/log-text.ts';
 import { nodeInputProperties, prepareNode } from '../content-types/learn.ts';
 import { nodeFieldWriter } from '../content-types/node.ts';
 
@@ -236,7 +237,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
       // Never block ingest on the queue — same posture as the inline path.
       embeddingStatus = 'failed';
       embeddingError = errorDetails(err);
-      console.warn(`[oracle_learn] enqueue failed: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[oracle_learn] enqueue failed: ${errorForLog(err)}`);
     }
   } else {
     try {
@@ -259,7 +260,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     } catch (err) {
       embeddingStatus = 'failed';
       embeddingError = errorDetails(err);
-      console.warn(`[oracle_learn] vector embedding failed for ${id}: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[oracle_learn] vector embedding failed: ${errorForLog(err)}`);
       console.warn(`[oracle_learn] document still searchable via FTS5; run 'bun src/scripts/index-model.ts <model>' later to backfill vectors`);
     }
   }

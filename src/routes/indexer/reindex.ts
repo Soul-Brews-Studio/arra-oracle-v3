@@ -4,6 +4,7 @@ import { indexRetrospectives, indexRetroFile } from '@/indexer/retro-index.ts';
 import { ownVaultOfRetro, ownVaults, reindexOwnProjects, type OwnFilter } from '@/indexer/own-projects.ts';
 import { DEFAULT_TENANT_ID, activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { storeAdminDenied } from '@/server/store-admin.ts';
+import { errorForLog } from '@/util/log-text.ts';
 import { route } from '../route.ts';
 
 type ReindexResult =
@@ -81,7 +82,7 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
       .catch((err) => {
         const message = err instanceof Error ? err.message : String(err);
         // An own-projects run names no host path: the indexer's messages can carry one, so they stay in the server log.
-        if (ownOnly) console.error(`[Indexer] own-project reindex for space ${jobKey} failed:`, message);
+        if (ownOnly) console.error(`[Indexer] own-project reindex for space ${jobKey} failed:`, errorForLog(err));
         return { ok: false as const, jobId, status: 'error' as const, ...where, error: ownOnly && message !== NEEDS_FILE ? 'Reindex failed' : message };
       })
       .finally(() => {

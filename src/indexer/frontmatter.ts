@@ -82,7 +82,7 @@ export function parseFrontmatterDocType(content: string, keys: string[], fallbac
   if (!warnedTypes.has(raw)) {
     warnedTypes.add(raw);
     console.warn(
-      `[indexer] unknown document type "${raw}" — using "${fallback}" instead. ` +
+      `[indexer] unknown document type (${raw.length} chars) — using "${fallback}" instead. ` +
       'Add it to ORACLE_DOC_TYPES in src/indexer/frontmatter.ts, or every document of this type ' +
       'will be demoted on every reindex.',
     );

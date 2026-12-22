@@ -17,7 +17,7 @@ const warned = new Set<string>();
 function warnUnknown(key: string, sourceFile: string): void {
   if (warned.has(key)) return;
   warned.add(key);
-  console.warn(`[tiers] unknown tier "${key}" in ${sourceFile}: filed under "${UNKNOWN_TIER}". Add the tier or fix the note.`);
+  console.warn(`[tiers] unknown tier (${key.length} chars) in ${sourceFile}: filed under "${UNKNOWN_TIER}". Add the tier or fix the note.`);
 }
 
 /** Test hook: forget which unknown keys were already warned about. */

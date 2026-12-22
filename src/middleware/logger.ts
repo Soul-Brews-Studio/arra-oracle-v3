@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
+import { withoutQuery } from '../util/log-text.ts';
 
 export { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
 
@@ -60,7 +61,7 @@ function redactHeaders(headers: Headers): Record<string, string> {
   const redacted: Record<string, string> = {};
   headers.forEach((value, key) => {
     const normalized = key.toLowerCase();
-    redacted[normalized] = sensitiveHeaders.has(normalized) ? REDACTED : value;
+    redacted[normalized] = sensitiveHeaders.has(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
   });
   return redacted;
 }

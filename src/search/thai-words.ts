@@ -21,6 +21,7 @@ import { ftsQueryTerms } from './fts-text.ts';
 import { onePerSourceFile } from './one-per-file.ts';
 import { parseConcepts } from './query.ts';
 import { isoTimestamp } from './timestamp.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 const MAX_WORDS = 8;
 /** The best words-only notes read per search, whatever the page: so their number, and the total, is the same on every page. */
@@ -105,7 +106,7 @@ export function thaiWordHits(sqlite: Database, match: string | null, request: Wo
       WHERE oracle_fts MATCH ? AND ${where}
       ORDER BY rank LIMIT ?`).all(match, ...params, WORDS_POOL) as Row[];
   } catch (error) {
-    console.warn('[FTS5] the word search of a Thai question failed:', error instanceof Error ? error.message : String(error));
+    console.warn('[FTS5] the word search of a Thai question failed:', errorForLog(error));
     return [];
   }
   rows.sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : 1));

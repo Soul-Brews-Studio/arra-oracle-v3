@@ -1,6 +1,7 @@
 import { unlinkTenantTraces } from '@/trace/tenant-scope.ts';
 import { traceIdParam, unlinkQuery } from './model.ts';
 import { route } from '../route.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 export default route('DELETE /api/traces/:id/link', (app, path) => app.delete(path, async ({ params, query, set }) => {
   try {
@@ -16,7 +17,7 @@ export default route('DELETE /api/traces/:id/link', (app, path) => app.delete(pa
     }
     return result;
   } catch (err) {
-    console.error('Unlink traces error:', err);
+    console.error('Unlink traces error:', errorForLog(err));
     set.status = 500;
     return { error: 'Failed to unlink traces' };
   }

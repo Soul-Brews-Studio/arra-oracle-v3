@@ -39,6 +39,7 @@ import { defaultSpaceSql, filterSql } from '../search/filters-sql.ts';
 import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
+import { errorForLog } from '../util/log-text.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 const FTS_TOKEN_LIMIT = 8;
@@ -61,7 +62,7 @@ function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T 
   try {
     return stmt.get(...args);
   } catch (error) {
-    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', error instanceof Error ? error.message : String(error));
+    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', errorForLog(error));
     return null;
   }
 }
@@ -70,7 +71,7 @@ function runFtsAll<T>(stmt: { all: (...args: any[]) => T[] }, args: unknown[]): 
   try {
     return stmt.all(...args);
   } catch (error) {
-    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', error instanceof Error ? error.message : String(error));
+    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', errorForLog(error));
     return [];
   }
 }
@@ -197,7 +198,7 @@ async function handleSearchUntraced(
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      console.error('[Vector Search Error]', msg);
+      console.error('[Vector Search Error]', errorForLog(error));
       if (!warning) warning = `Vector search error: ${msg}`;
     }
   }
