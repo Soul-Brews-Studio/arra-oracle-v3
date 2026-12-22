@@ -2,7 +2,7 @@
 // part of the name; only a whole segment `.` or `..` is not.
 import { expect, test } from 'bun:test';
 import path from 'node:path';
-import { beside, learn, projectOf, vault } from './_learn-vault-kit.ts';
+import { rest, learn, projectOf, vault } from './_learn-vault-kit.ts';
 
 const KEPT: Array<[string, string | null]> = [
   ['owner/repo', 'github.com/owner/repo'],
@@ -22,12 +22,12 @@ const KEPT: Array<[string, string | null]> = [
 ];
 
 test.each(KEPT)('project %p is stored as %p in its own folder', async (project, stored) => {
-  const before = beside();
+  const before = rest();
   const { isError, out } = await learn({ project });
   expect(isError).toBe(false);
   expect(path.dirname(out.file!)).toBe(path.join(vault, stored ?? '_universal', 'ψ', 'memory', 'learnings'));
   expect(projectOf(out.id!)).toBe(stored);
-  expect(beside()).toEqual(before);
+  expect(rest()).toEqual(before);
 });
 
 test('a project derived from `source` keeps its folder too', async () => {

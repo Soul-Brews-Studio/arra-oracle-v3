@@ -2,7 +2,7 @@
 // name. Named by the caller: a tool error, nothing written. Derived from `source`: dropped, the note has no project.
 import { expect, test } from 'bun:test';
 import path from 'node:path';
-import { beside, learn, projectOf, rowCount, vault, vaultFiles } from './_learn-vault-kit.ts';
+import { rest, learn, projectOf, rowCount, vault, vaultFiles } from './_learn-vault-kit.ts';
 
 const LONG = 'r'.repeat(300);
 const NAMED: Array<[string, string]> = [
@@ -16,13 +16,13 @@ const NAMED: Array<[string, string]> = [
 ];
 
 test.each(NAMED)('named with %s: a tool error, nothing written', async (_label, project) => {
-  const before = beside();
+  const before = rest();
   const files = vaultFiles();
   const rows = rowCount();
   const { isError, out } = await learn({ project });
   expect(isError).toBe(true);
   expect(out.error).toContain('Invalid project');
-  expect(beside()).toEqual(before);
+  expect(rest()).toEqual(before);
   expect(vaultFiles()).toEqual(files);
   expect(rowCount()).toBe(rows);
 });
@@ -35,10 +35,10 @@ const DERIVED: Array<[string, string]> = [
 ];
 
 test.each(DERIVED)('derived with %s: dropped, the note has no project', async (_label, source) => {
-  const before = beside();
+  const before = rest();
   const { isError, out } = await learn({ source });
   expect(isError).toBe(false);
-  expect(beside()).toEqual(before);
+  expect(rest()).toEqual(before);
   expect(path.dirname(out.file!)).toBe(path.join(vault, '_universal', 'ψ', 'memory', 'learnings'));
   expect(projectOf(out.id!)).toBeNull();
 });

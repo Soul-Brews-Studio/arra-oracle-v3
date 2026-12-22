@@ -1,5 +1,5 @@
 // oracle_learn and oracle_handoff in vault mode, on disk: a temp vault root with a parent that the tests list before and
-// after (nothing may appear beside the vault), a temp HOME, a temp data dir and a temp database.
+// after (a refused name writes nothing), a temp HOME, a temp data dir and a temp database.
 import { mock } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,8 +39,8 @@ export function tree(dir: string, skip?: string): string[] {
   return out;
 }
 
-/** What sits beside the vault: the vault's parent without the vault itself, and the repo root. */
-export const beside = () => ({ outer: tree(outer, vault), repo: tree(repo), top: fs.readdirSync(root).sort() });
+/** Everything the kit made except the vault: a refused name writes nothing, so this stays as it was. */
+export const rest = () => ({ outer: tree(outer, vault), repo: tree(repo), top: fs.readdirSync(root).sort() });
 export const vaultFiles = () => tree(vault).filter((rel) => rel.endsWith('.md'));
 export const rowCount = () => (dbMod.sqlite.prepare('SELECT COUNT(*) AS n FROM oracle_documents').get() as { n: number }).n;
 export const projectOf = (id: string) => (dbMod.sqlite.prepare('SELECT project FROM oracle_documents WHERE id = ?').get(id) as { project: string | null }).project;

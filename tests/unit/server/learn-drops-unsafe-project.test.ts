@@ -20,12 +20,12 @@ const { handleLearn } = await import('@/server/handlers.ts');
 const projectOf = (id: string) => (dbMod.sqlite.prepare('SELECT project FROM oracle_documents WHERE id = ?').get(id) as { project: string | null }).project;
 
 test.each(['../..', 'github.com/../..', 'own\\er/repo', 'owner/re\u0000po', 'a//b', `owner/${'r'.repeat(300)}`])('a project that is not a project name (case %#) is dropped', (project) => {
-  const beside = fs.readdirSync(root).sort();
+  const around = fs.readdirSync(root).sort();
   const made = handleLearn(`a server learning ${Math.random()}`, 'a source', [], undefined, project);
   expect(made.success).toBe(true);
   expect(projectOf(made.id)).toBeNull();
   expect(fs.readFileSync(path.join(repoRoot, made.file), 'utf-8')).not.toContain('project:');
-  expect(fs.readdirSync(root).sort()).toEqual(beside);
+  expect(fs.readdirSync(root).sort()).toEqual(around);
 });
 
 test('a plain project is stored lowercased', () => {

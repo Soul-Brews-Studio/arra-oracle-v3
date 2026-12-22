@@ -28,7 +28,7 @@ async function note(body: Record<string, unknown>) {
   return { status: res.status, body: await res.json() as any };
 }
 const rows = () => (dbMod.sqlite.prepare('SELECT COUNT(*) AS n FROM oracle_documents').get() as { n: number }).n;
-const state = () => ({ rows: rows(), files: fs.readdirSync(path.join(repoRoot, 'ψ/memory/learnings')).sort(), beside: fs.readdirSync(root).sort() });
+const state = () => ({ rows: rows(), files: fs.readdirSync(path.join(repoRoot, 'ψ/memory/learnings')).sort(), around: fs.readdirSync(root).sort() });
 
 const UNSAFE = ['../..', 'github.com/../..', 'own\\er/repo', 'owner/re\u0000po', 'a//b', `owner/${'r'.repeat(300)}`];
 
