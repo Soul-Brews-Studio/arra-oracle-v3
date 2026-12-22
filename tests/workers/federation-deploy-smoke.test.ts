@@ -20,6 +20,7 @@ function runWranglerDryRun() {
     encoding: 'utf8',
     env: {
       ...process.env,
+      ORACLE_DB_PATH: '',
       CI: '1',
       NO_COLOR: '1',
       WRANGLER_SEND_METRICS: 'false',

@@ -18,7 +18,7 @@ const snapshot = (dir: string) => fs.readdirSync(dir).sort().map((f) => {
 
 async function run(data: string, tmp: string, ...flags: string[]) {
   const env = { ...process.env, ORACLE_DATA_DIR: data, TMPDIR: tmp } as Record<string, string | undefined>;
-  for (const k of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH']) delete env[k];
+  for (const k of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH']) env[k] = ''; // emptied, not deleted: a .env fills in what is missing
   const child = Bun.spawn([process.execPath, 'run', 'src/cli/index.ts', 'vectors', 'manifest-orphans', ...flags], { env, stdout: 'pipe', stderr: 'pipe' });
   const [out, err] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
   return { code: await child.exited, out, err };

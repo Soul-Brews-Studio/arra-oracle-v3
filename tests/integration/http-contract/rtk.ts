@@ -94,7 +94,7 @@ export async function startHttpContractServer(options: ContractServerOptions): P
   options.prepareEnv?.(smoke);
 
   const port = await freePort();
-  const env = { ...process.env, ...smoke.env, ORACLE_PORT: String(port) };
+  const env = { ...process.env, ORACLE_DB_PATH: '', ...smoke.env, ORACLE_PORT: String(port) };
   const proc = Bun.spawn(['bun', 'src/server.ts'], { cwd: REPO_ROOT, env, stdout: 'pipe', stderr: 'pipe' });
   const stdout = new Response(proc.stdout).text();
   const stderr = new Response(proc.stderr).text();
