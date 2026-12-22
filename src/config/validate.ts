@@ -1,6 +1,5 @@
 import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Value } from '@sinclair/typebox/value';
 import {
   ARRA_ENV_VALUES,
@@ -15,7 +14,7 @@ import {
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
-import { resolveDataDir } from './data-dir.ts';
+import { pathFromDatabaseUrl, resolveDataDir } from './data-dir.ts';
 import { vectorDbEnvProblem } from '../vector/engine-registry.ts';
 import { privateVectorWarnings } from '../vector/private-vector-space.ts';
 
@@ -195,17 +194,6 @@ function nearestExistingDir(start: string): string {
     dir = next;
   }
   return dir;
-}
-
-function pathFromDatabaseUrl(value?: string): string {
-  value = value?.trim();
-  if (!filled(value)) return '';
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'file:') return fileURLToPath(url);
-    if (url.protocol === 'sqlite:' || url.protocol === 'sqlite3:') return decodeURIComponent(url.pathname || url.host);
-  } catch { return value; }
-  return value;
 }
 
 const homeDir = (env: RuntimeEnv): string => firstFilled(env.HOME, env.USERPROFILE);

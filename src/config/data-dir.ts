@@ -6,6 +6,7 @@
  */
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ORACLE_DATA_DIR_NAME, ORACLE_DATA_DIR_NAME_V3 } from '../const.ts';
 
 export interface DataDirInput {
@@ -19,6 +20,17 @@ export function resolveDataDir({ env, home }: DataDirInput): DataDir {
   const fromEnv = env.ORACLE_DATA_DIR?.trim();
   if (fromEnv) return { dir: fromEnv, source: 'env' };
   return { dir: path.join(home, ORACLE_DATA_DIR_NAME), source: 'v2-default' };
+}
+
+/** DATABASE_URL as a file path: a file:, sqlite: or sqlite3: URL, or a plain path. Empty when it is not set. */
+export function pathFromDatabaseUrl(value?: string): string {
+  const text = value?.trim() ?? '';
+  try {
+    const url = new URL(text);
+    if (url.protocol === 'file:') return fileURLToPath(url);
+    if (url.protocol === 'sqlite:' || url.protocol === 'sqlite3:') return decodeURIComponent(url.pathname || url.host);
+  } catch { /* a plain path */ }
+  return text;
 }
 
 /** Both live names, v2 then v3. */

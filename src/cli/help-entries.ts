@@ -164,10 +164,10 @@ export const BUILTIN_HELP: CliHelpEntry[] = [
   },
   {
     command: "migrate",
-    help: "run Drizzle migration generate and push",
+    help: "try the Drizzle schema on a scratch database (drizzle-kit push)",
     usage: "arra-cli migrate",
     flags: ["--help", "-h"],
-    examples: ["arra-cli migrate"],
+    examples: ["ORACLE_DB_PATH=/tmp/scratch.db arra-cli migrate"],
   },
   {
     command: "seed",
