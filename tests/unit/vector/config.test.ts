@@ -124,7 +124,6 @@ describe('local vector engine selection', () => {
           collection: 'oracle_fast_nomic',
           model: 'nomic-embed-text',
           provider: 'ollama',
-          qdrantUrl: 'http://localhost:6333',
         },
       },
     });
@@ -135,7 +134,6 @@ describe('local vector engine selection', () => {
       collection: 'oracle_fast_nomic',
       model: 'nomic-embed-text',
       provider: 'ollama',
-      qdrantUrl: 'http://localhost:6333',
     });
   });
 });
