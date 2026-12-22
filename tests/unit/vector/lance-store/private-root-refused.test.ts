@@ -64,8 +64,8 @@ test('a shared folder may be readable by others, and may be a link to another pl
 });
 
 test('the private root of another data dir, in any case', async () => {
-  for (const name of ['private-vectors', 'Private-Vectors']) {
-    const other = path.join(data, `old-${name[0]}`, name, 'relic');
+  for (const [i, name] of ['private-vectors', 'Private-Vectors'].entries()) {
+    const other = path.join(data, `old-${i}`, name, 'relic');
     await seedStore(other, [{ id: 'n2', text: 'made-up cedar' }]);
     await refused(other);
   }
