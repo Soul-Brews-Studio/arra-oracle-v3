@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { crashed, gateEnv, groupFiles, judge, KNOWN, SKIPS, type Run, whyFailed } from './gate-core.ts';
+import { ownPackages, saysWhich } from './gate-packages.ts';
 import { typeChecks } from './gate-types.ts';
 
 const at = process.argv.indexOf('--root'), ROOT = resolve(at > 0 ? process.argv[at + 1]! : join(import.meta.dir, '..'));
@@ -54,6 +55,9 @@ dirty('at the start');
 const envFiles = ['.env', '.env.local', '.env.test', '.env.test.local'].filter((name) => existsSync(join(ROOT, name)));
 for (const name of envFiles) red('checkout', `${name} is here: bun would give its values, a database path too, to every test`);
 if (envFiles.length) { console.log(`${full ? 'GATE' : 'PART'}_RED ${fail}`); process.exit(1); }
+// a part without the Studio does not use them
+const packages = full || wanted.some((group) => group.startsWith('frontend/')) ? ownPackages(ROOT) : [];
+for (const own of packages) if (!own.ok) red(own.user, `is tested with another copy, not with ${own.own} of this checkout: ${saysWhich(own, ROOT)}`);
 if (full) {
   for (const file of groupFiles(listed.filter((name) => !existsSync(join(ROOT, name)))).values()) red('checkout', `tracked, but not on disk: ${file.join(' ')}`);
   const checks = typeChecks(ROOT, listed); left.push(...checks.left);
@@ -101,6 +105,7 @@ for (const group of wanted) {
 }
 dirty('at the end');
 if (full && !pass) red('gate', 'no test passed: nothing was tested');
+for (const own of packages) console.log(`tested with ${saysWhich(own, ROOT)}${own.ok ? '' : ', NOT the one of this checkout'}`);
 const also = [crashes.length ? `, ${crashes.length} crash(es) run again: ${crashes.join(' ')}` : '', left.length ? `, NOT type checked: ${left.join(', ')}` : ''].join('');
 console.log(`${pass} pass, ${fail + known} fail (${known} known of ${KNOWN.length}), ${skipped} skipped, ${ran} groups of ${groups.size}, ${Math.round((Date.now() - started) / 1000)} s${also}, files not run: ${SKIPS.map(({ path }) => path).join(' ')}`);
 console.log(`${full ? 'GATE' : 'PART'}_${fail ? `RED ${fail}` : 'OK'} (${skipped} skipped${also})`);
