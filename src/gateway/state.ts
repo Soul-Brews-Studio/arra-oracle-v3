@@ -22,6 +22,14 @@ function keepMcpLocal(routes: CompiledRoute[]): CompiledRoute[] {
   return [...compileRoutes([{ match: '/mcp/**', service: 'local' }]), ...routes];
 }
 
+/** A path that is /mcp or below it once decoded, with doubled slashes collapsed and case dropped: a misspelt /mcp carries the same call. */
+export function isMcpPath(pathname: string): boolean {
+  let path = pathname;
+  try { path = decodeURIComponent(pathname); } catch { return true; } // unreadable: keep it home
+  path = path.replace(/\/+/g, '/').toLowerCase();
+  return path === '/mcp' || path.startsWith('/mcp/');
+}
+
 export function createGatewayState(config: GatewayConfig): GatewayState {
   const compiled = keepMcpLocal(compileRoutes(config.routes));
   const hooks = loadHooks(config.hooks);

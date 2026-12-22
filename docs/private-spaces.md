@@ -108,7 +108,9 @@ The host refuses these for a private space:
 - The shared vector store.
 - The remote vector service.
 - The reranker.
-- A plugin's LLM call (`host.llm`, sent to `ORACLE_ASK_LLM_URL`). `host.llm.available()` is false.
+- A plugin's LLM call (`host.llm`, sent to `ORACLE_ASK_LLM_URL`). `host.llm.available()` is false. This covers calls made while
+  serving the private space. A plugin's background job (started at load or by a timer) runs without a space, so it must
+  skip private spaces itself.
 - The server route (`/api/plugins/<name>/server/*`) of an embedder plugin or a vector-engine plugin.
 
 The gateway does not proxy a request whose headers name a private space. While any space is private, the gateway does

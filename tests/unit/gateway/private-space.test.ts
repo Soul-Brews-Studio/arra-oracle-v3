@@ -45,6 +45,8 @@ test('a route that matches /mcp is off for /mcp while a space is private, whatev
     const app = gateway(match);
     for (const path of ['/mcp', '/mcp/']) expect([match, path, await ask(app, path, undefined, call)]).toEqual([match, path, { from: 'local', sent: 0 }]);
   }
+  // A misspelt /mcp is no route of the local server, but its call must not leave either.
+  for (const path of ['//mcp', '/%6dcp', '/MCP', '/mcp%2Ftools']) expect([path, (await ask(gateway('/**'), path, undefined, call)).sent]).toEqual([path, 0]);
   expect(await ask(gateway('/**'), '/api/search?q=kite')).toEqual({ from: 'remote', sent: 1 });
 });
 

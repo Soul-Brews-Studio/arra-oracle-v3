@@ -87,4 +87,7 @@ test('a space that is not private reaches the shared store with oracle_search (t
   const found = await call(asSpace('library'), 'oracle_search', { query: 'kite' });
   expect(found.isError, found.text).toBeUndefined();
   expect(calls).toContain('query');
+  const saved = await call(asSpace('library'), 'oracle_learn', { pattern: 'the amber kite climbs at noon' });
+  expect(saved.isError, saved.text).toBeUndefined();
+  expect(calls).toContain('addDocuments');
 });

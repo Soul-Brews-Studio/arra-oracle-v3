@@ -6,7 +6,8 @@
  * so core never imports from a plugin. Same env names as before: `ORACLE_ASK_LLM` (1, true or yes) and `ORACLE_ASK_LLM_URL`.
  *
  * A private space's question and excerpts are never sent to that endpoint (#3436). The check is at the fetch, when the
- * client is CALLED, so a client built outside the space, or a caller added later, is covered too.
+ * client is CALLED, so a client built outside the space is covered too. It reads the space of the request being served:
+ * a plugin's background job runs without a space and must skip private spaces itself.
  */
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
