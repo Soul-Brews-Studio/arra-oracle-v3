@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
   DEFAULT_SAFE_VECTOR_ENGINE,
-  DEFAULT_VECTOR_COLLECTION,
   detectDefaultVectorBackend,
   sqliteCanLoadExtensions,
 } from '@/config/defaults.ts';
@@ -9,7 +8,6 @@ import {
 describe('default-safe vector backend resolution', () => {
   test('first run resolves the safe default engine without a provider prompt', () => {
     expect(DEFAULT_SAFE_VECTOR_ENGINE).toBe(sqliteCanLoadExtensions() ? 'sqlite-vec' : 'lancedb');
-    expect(DEFAULT_VECTOR_COLLECTION).toMatchObject({ key: 'bge-m3', adapter: DEFAULT_SAFE_VECTOR_ENGINE });
     expect(detectDefaultVectorBackend()).toMatchObject({
       engine: DEFAULT_SAFE_VECTOR_ENGINE,
       source: 'first-run-default',

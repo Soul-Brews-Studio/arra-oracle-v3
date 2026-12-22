@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { DB_PATH, CHROMADB_DIR } from '../config.ts';
+import { DB_PATH } from '../config.ts';
 import { getVaultPsiRoot } from '../vault/handler.ts';
 import type { IndexerConfig } from '../types.ts';
 import { OracleIndexer } from './index.ts';
@@ -35,7 +35,6 @@ export function createIndexerConfig(repoRootOverride = process.env.ORACLE_REPO_R
   return {
     repoRoot: resolveRepoRoot(repoRootOverride),
     dbPath: DB_PATH,
-    chromaPath: CHROMADB_DIR,
     sourcePaths: {
       resonance: '\u03c8/memory/resonance',
       learnings: '\u03c8/memory/learnings',

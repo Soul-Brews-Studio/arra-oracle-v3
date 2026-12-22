@@ -129,7 +129,6 @@ export interface IndexerConfig {
   /** Set: keep only the documents whose file (absolute path) it accepts (#3388, by real path: src/indexer/real-project.ts). */
   onlyFiles?: (file: string) => boolean;
   dbPath: string;
-  chromaPath: string;
   sourcePaths: {
     resonance: string;
     learnings: string;
