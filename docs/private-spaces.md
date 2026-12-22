@@ -34,10 +34,15 @@ Two environment variables, both set in the SERVER environment only:
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 - Every index run, an admin's and `bun run index` too, reads only what really lies in its vault, and a private space's
-  vault only for that space's own run (`src/indexer/vault-scope.ts`). A project's `ψ` is read in its own directory or in a
-  vault repo under the root where it keeps its `<host>/<owner>/<repo>/ψ` name (`vault migrate --symlink`); the root's own
-  `ψ` may be a link. The run logs how many paths it left out. `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` follows links out of a
-  vault again, never into a private space's vault. Rows from earlier runs are kept.
+  vault only for that space's own run (`src/indexer/vault-scope.ts`). A project's `ψ` is read
+  where it really keeps its `<host>/<owner>/<repo>/ψ` name: its own directory, a vault repo (`vault migrate --symlink`) or
+  a checkout outside the root; the root's own `ψ` may be a link. Names are compared without case and Unicode form. The run
+  logs how many paths it left out. `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` follows links out of a vault again, never into a
+  private space's vault. A row from an earlier run goes when its file is gone from disk.
+  Rows indexed earlier under a linked second name of a vault stay until they are removed by hand.
+  Not recognised as private: text of the project outside its `ψ` (its `docs/`, say), and the `ψ` of a worktree inside it.
+  Any repo named like a private space counts as that space's: with `relic` private, `github.com/acme/relic` is in no other
+  space's run, `acme`'s own included.
   This check does not cover whose space the notes go to: an admin's run in a named space without a path, and the CLI with
   `ORACLE_TENANT_ID`, still index the whole root into that space (minus private vaults), on purpose (#3422).
 

@@ -1,4 +1,4 @@
-// #3388: a project's ψ is read where it is that project's own: its directory under the root, or its place in a vault repo there.
+// #3388: a project's ψ is read where it keeps that project's name: its own directory, a vault repo, or a checkout elsewhere.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { vaultScope } from '@/indexer/vault-scope.ts';
 import { linkRoot, restoreLinkEnv } from './kit.ts';
@@ -21,20 +21,29 @@ const world = () => {
   return { k, reads: (project: string) => scope.reads(k.at(`root/github.com/acme/${project}/ψ/${NOTE}`)), scope };
 };
 
-test('its own directory, and its place in a vault repo under the root', () => {
+test('its own directory, its place in a vault repo, and its checkout outside the root', () => {
   const { reads, scope } = world();
-  expect([reads('real'), reads('kept')]).toEqual([true, true]);
+  expect([reads('real'), reads('kept'), reads('far')]).toEqual([true, true, true]);
   expect(scope.skipped.size).toBe(0);
 });
 
 test('not another place', () => {
   const { reads, scope } = world();
-  expect([reads('alias'), reads('dir'), reads('far')]).toEqual([false, false, false]);
-  expect(scope.skipped.size).toBe(3);
+  expect([reads('alias'), reads('dir')]).toEqual([false, false]);
+  expect(scope.skipped.size).toBe(2);
 });
 
 test('a path that does not exist, or is not under the root, is not read', () => {
   const { k, reads, scope } = world();
   expect(reads('missing')).toBe(false);
   expect(scope.reads(k.at(`away/github.com/acme/far/ψ/${NOTE}`))).toBe(false);
+});
+
+test('a name shorter than host/org/repo must be under the root too', () => {
+  const k = linkRoot('scope-short-');
+  k.put(`away/plain/ψ/${NOTE}`);
+  k.put(`root/near/ψ/${NOTE}`);
+  k.link('root/plain/ψ', 'away/plain/ψ');
+  const scope = vaultScope(k.at('root'));
+  expect([scope.reads(k.at(`root/near/ψ/${NOTE}`)), scope.reads(k.at(`root/plain/ψ/${NOTE}`))]).toEqual([true, false]);
 });

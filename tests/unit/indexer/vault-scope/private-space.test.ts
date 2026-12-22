@@ -43,3 +43,13 @@ test("the space's own run reads it, in any spelling of the id", () => {
     expect(k.rel(runWithTenant(space, () => getAllMarkdownFiles(k.at(OWN))))).toEqual([`${OWN}/kept.md`]);
   }
 });
+
+test("the vault's own name counts as well as its real place", () => {
+  process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT = '1';
+  const k = linkRoot('scope-private-name-');
+  k.put('store/memory/learnings/kept.md');
+  k.link('github.com/relic/p/ψ', 'store');
+  const read = () => k.rel(getAllMarkdownFiles(k.at('github.com/relic/p/ψ/memory/learnings')));
+  expect(read()).toEqual([]);
+  expect(runWithTenant('relic', read)).toEqual(['github.com/relic/p/ψ/memory/learnings/kept.md']);
+});

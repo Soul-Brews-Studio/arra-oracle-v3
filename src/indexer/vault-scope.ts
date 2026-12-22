@@ -3,8 +3,8 @@
  *
  * 1. It really lies in its vault. The vault of a path is the first ψ below the root the run was started for; the path's real
  *    location must be inside that ψ's real location, from the directory a walk starts at on. The root's own ψ may itself be a
- *    link: it is what the run was pointed at. A project's ψ ({host}/{org}/{repo}/ψ) must really be under the root and still be
- *    named {host}/{org}/{repo}/ψ there: its own directory, or its place in a vault repo (`vault migrate --symlink`).
+ *    link: it is what the run was pointed at. A project's ψ ({host}/{org}/{repo}/ψ) must still be named {host}/{org}/{repo}/ψ
+ *    where it really is: its own directory, its place in a vault repo (`vault migrate --symlink`), or its checkout elsewhere.
  *    ORACLE_INDEX_FOLLOW_LINKS_OUT=1 turns this half off.
  * 2. It is not a private space's, unless the run is that space's own. Judged by name and by real location; no flag turns it off.
  *
@@ -25,19 +25,23 @@ export interface VaultScope {
 }
 
 const PSI = 'ψ';
+/** One spelling for a name, as a disk that ignores case and Unicode form (NFC, NFD) sees it. Every comparison of names below uses it. */
+const fold = (name: string) => name.normalize('NFC').toLowerCase();
+const isPsi = (segment: string) => fold(segment) === PSI;
 const realOf = (p: string): string | null => { try { return fs.realpathSync(p); } catch { return null; } };
 const within = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith(path.sep) ? parent : parent + path.sep);
-const sameSpelling = (segments: string[]) => segments.join('/').normalize('NFC').toLowerCase();
+const spelling = (segments: string[]) => fold(segments.join('/'));
 
 const followLinksOut = () => ['1', 'true', 'on', 'yes'].includes((process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT ?? '').trim().toLowerCase());
 
-/** True when an absolute path is in the vault ({host}/{org}/{repo}/ψ) or the ψ/tenants/<id> of a private space other than `space`. */
+/** True when an absolute path is in the vault ({host}/{org}/{repo}/ψ) or the ψ/tenants/<id> of a private space other than `space` (folded). */
 function inOtherPrivateSpace(absolute: string, space: string): boolean {
-  const segments = absolute.split(path.sep);
+  const privateList = fold(process.env.ORACLE_PRIVATE_SPACES ?? '');
+  const segments = fold(absolute).split(path.sep);
   return segments.some((segment, i) => {
     if (segment !== PSI) return false;
-    const owners = hostProjectsOfPath(segments.slice(Math.max(0, i - 3), i).join('/')).map((project) => privateSpaceOfProject(project));
-    if (segments[i + 1] === 'tenants' && isPrivateSpace(segments[i + 2])) owners.push(segments[i + 2]!.toLowerCase());
+    const owners = hostProjectsOfPath(segments.slice(Math.max(0, i - 3), i).join('/')).map((project) => privateSpaceOfProject(project, privateList));
+    if (segments[i + 1] === 'tenants' && isPrivateSpace(segments[i + 2], privateList)) owners.push(segments[i + 2]!);
     return owners.some((owner) => owner !== undefined && owner !== space);
   });
 }
@@ -49,7 +53,7 @@ export function vaultScope(root: string): VaultScope {
 
   /** The real location the path (its segments below the root) must be inside, or null when its ψ is not in its own place. */
   function vaultOf(segments: string[]): string | null {
-    const at = segments.indexOf(PSI);
+    const at = segments.findIndex(isPsi);
     const name = segments.slice(0, at + 1); // [] when no ψ is in the path: the root itself is the vault
     const key = name.join('/');
     const known = vaults.get(key);
@@ -58,7 +62,9 @@ export function vaultScope(root: string): VaultScope {
     if (real !== null && at > 0) {
       const realBase = realOf(base);
       const place = real.split(path.sep).slice(-name.length);
-      if (realBase === null || !within(real, realBase) || sameSpelling(place) !== sameSpelling(name)) real = null;
+      // A shorter name than host/org/repo/ψ says too little about whose it is: that one must be under the root as well.
+      const placed = at >= 3 || (realBase !== null && within(real, realBase));
+      if (!placed || spelling(place) !== spelling(name)) real = null;
     }
     vaults.set(key, real);
     return real;
@@ -66,7 +72,7 @@ export function vaultScope(root: string): VaultScope {
 
   function allowed(target: string, real: string): boolean {
     if (privateSpaces().size > 0) {
-      const space = activeTenantId().trim().toLowerCase();
+      const space = fold(activeTenantId().trim());
       if (inOtherPrivateSpace(target, space) || inOtherPrivateSpace(real, space)) return false;
     }
     if (followLinksOut()) return true;
@@ -96,6 +102,18 @@ export function runScope(config: IndexerConfig): VaultScope {
   let scope = ofRun.get(config);
   if (!scope) ofRun.set(config, scope = vaultScope(config.repoRoot));
   return scope;
+}
+
+const PROJECT_VAULT = /^(?:github\.com|gitlab\.com|bitbucket\.org)\/[^/]+\/[^/]+\/ψ\//;
+
+/** The project vaults ({host}/{org}/{repo}/ψ/, as a stored source path starts) this run left something out of. */
+export function leftOutVaults(config: IndexerConfig): Set<string> {
+  const vaults = new Set<string>();
+  for (const target of runScope(config).skipped) {
+    const vault = `${path.relative(path.resolve(config.repoRoot), target).split(path.sep).join('/')}/`.match(PROJECT_VAULT);
+    if (vault) vaults.add(vault[0]);
+  }
+  return vaults;
 }
 
 export function logSkipped(config: IndexerConfig): void {

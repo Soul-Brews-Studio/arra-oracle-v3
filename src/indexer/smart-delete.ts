@@ -14,6 +14,7 @@ import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { removeDocumentPointers } from '../search/pointer-index.ts';
 import { releaseMarksTo } from './duplicate-marks.ts';
 import type { IndexerConfig, OracleDocument } from '../types.ts';
+import { leftOutVaults } from './vault-scope.ts';
 
 export interface SmartDeleteArgs {
   db: BunSQLiteDatabase<typeof schema>;
@@ -45,30 +46,41 @@ export function smartDeleteStaleDocs({ db, sqlite, config, project, tenantId, in
     indexDocuments.map(doc => (doc.project ?? project)?.toLowerCase() ?? null),
   );
 
-  const allIndexerDocs = db.select({
+  const ownedDocs = db.select({
     id: oracleDocuments.id,
     sourceFile: oracleDocuments.sourceFile,
     project: oracleDocuments.project,
   })
     .from(oracleDocuments)
     .where(indexerOwnedWhere)
-    .all()
-    // Trade-off: rows for a project this run no longer emits are never reclaimed
-    // (they leak as staleness). That is deliberate — leaking a stale row is
-    // recoverable, deleting another repo's index is not.
-    .filter(d => runProjects.has(d.project ?? null));
+    .all();
+  // Trade-off: rows for a project this run no longer emits are never reclaimed
+  // (they leak as staleness). That is deliberate — leaking a stale row is
+  // recoverable, deleting another repo's index is not.
+  const allIndexerDocs = ownedDocs.filter(d => runProjects.has(d.project ?? null));
 
-  const idsToDelete = allIndexerDocs
+  const goneIds = (docs: typeof ownedDocs) => docs
     .filter(d => !fs.existsSync(path.join(config.repoRoot, d.sourceFile)))
     .map(d => d.id);
+  const idsToDelete = goneIds(allIndexerDocs);
+
+  // Rows from the project vaults this run left out (vault-scope.ts, #3388): the run emits nothing for them, yet it saw the
+  // vault under this root, so a row whose file is gone goes as before. A row whose file is still there stays.
+  const leftOut = leftOutVaults(config);
+  const leftOutDocs = leftOut.size === 0 ? [] : ownedDocs.filter(d =>
+    !runProjects.has(d.project ?? null) && leftOut.has(`${d.sourceFile.split('/').slice(0, 4).join('/')}/`));
+  const leftOutGone = goneIds(leftOutDocs);
 
   // Safety: if smart-delete would drop more than half of existing indexer
   // docs, we're almost certainly running from the wrong repoRoot — the docs
   // on disk at this repoRoot just don't match what's in the DB. Abort rather
   // than wiping historical data. Set ORACLE_FORCE_REINDEX=1 to override.
   const forceFlag = process.env.ORACLE_FORCE_REINDEX === '1';
+  // Left-out rows count in the total, as they did when the run still emitted them, but they never stop a run by themselves.
+  const tooManyInAll = !forceFlag &&
+    idsToDelete.length + leftOutGone.length > (allIndexerDocs.length + leftOutDocs.length) / 2;
   if (
-    !forceFlag &&
+    tooManyInAll &&
     allIndexerDocs.length > 0 &&
     idsToDelete.length / allIndexerDocs.length > 0.5
   ) {
@@ -77,6 +89,11 @@ export function smartDeleteStaleDocs({ db, sqlite, config, project, tenantId, in
       `repoRoot="${config.repoRoot}" likely doesn't match the source files this DB was built from. ` +
       `Set ORACLE_REPO_ROOT to the correct path, or ORACLE_FORCE_REINDEX=1 to override.`
     );
+  }
+
+  if (!tooManyInAll) idsToDelete.push(...leftOutGone);
+  else if (leftOutGone.length > 0) {
+    console.warn(`Smart delete: kept ${leftOutGone.length} stale docs of vaults this run left out (>50%). Set ORACLE_FORCE_REINDEX=1 to remove them.`);
   }
 
   console.log(`Smart delete: ${idsToDelete.length} stale docs (preserving oracle_learn)`);
