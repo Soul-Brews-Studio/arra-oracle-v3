@@ -165,7 +165,7 @@ When `ARRA_API_TOKEN` is set, protected `/api/*` calls need
 | --- | --- |
 | `bun run server` | Start the Elysia HTTP API. |
 | `bun run index` | Run the indexer CLI. |
-| `ORACLE_DB_PATH=/tmp/scratch.db arra-cli migrate` | Try the Drizzle schema on a scratch database in the temp folder. Any other place is refused. |
+| `ORACLE_DB_PATH=/tmp/scratch.db bun cli/src/cli.ts migrate` | Try the Drizzle schema on a scratch database in the temp folder. Any other place is refused. |
 | `bunx tsc --noEmit` | Required build/type gate. |
 | `bun test tests/docs` | Scoped docs contract tests. |
 

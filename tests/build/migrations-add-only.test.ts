@@ -19,7 +19,7 @@ function problems(files: Array<{ tag: string; sql: string }>): string[] {
   const madeBy = new Map<string, string>(), found: string[] = [];
   const statement = /\b(CREATE\s+(?:VIRTUAL\s+)?TABLE(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)\s+[`"'[]?(\w+)|\bALTER\s+TABLE\s+[`"'[]?(\w+)[`"'\]]?\s+(RENAME|DROP)\b|\bDELETE\s+FROM\s+[`"'[]?(\w+)/gi;
   for (const { tag, sql } of files) {
-    for (const [, verb, table, altered, how, emptied] of sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(TRIGGER, ' ').matchAll(statement)) {
+    for (const [, verb, table, altered, how, emptied] of sql.replace(/--> statement-breakpoint/g, ';').replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(TRIGGER, ' ').matchAll(statement)) {
       if (emptied) found.push(`${tag}: deletes from ${emptied}`);
       else if (altered) found.push(`${tag}: ${how!.toLowerCase()} in ${altered}`);
       else if (/^DROP/i.test(verb!)) found.push(`${tag}: drops ${table}`);
@@ -52,6 +52,7 @@ test.each([
   ['a renamed column', 'ALTER TABLE settings RENAME COLUMN a TO b;', 'rename in settings'],
   ['a renamed table', 'ALTER TABLE settings RENAME TO old_settings;', 'rename in settings'],
   ['deleted rows', 'DELETE FROM `settings` WHERE 1;', 'deletes from settings'],
+  ['a dropped table between two triggers without a closing semicolon', 'CREATE TRIGGER a AFTER DELETE ON x BEGIN SELECT 1; END--> statement-breakpoint\nDROP TABLE tenants;--> statement-breakpoint\nCREATE TRIGGER b AFTER DELETE ON x BEGIN SELECT 1; END;', 'drops tenants'],
   ['deleted rows after a trigger', 'CREATE TRIGGER t AFTER DELETE ON tenants BEGIN\n  DELETE FROM settings;\nEND;\nDELETE FROM tenants;', 'deletes from tenants'],
   ['the rebuild drizzle writes for a changed column', 'CREATE TABLE `__new_tenants` (id text);\nDROP TABLE `tenants`;\nALTER TABLE `__new_tenants` RENAME TO `tenants`;', 'drops tenants'],
 ])('refused: %s', (_name, sql, message) => {

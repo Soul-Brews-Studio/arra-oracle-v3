@@ -39,10 +39,10 @@ not know. It is for a scratch database only.
    bun test --isolate tests/storage/
    ```
 
-To try something by hand, name a scratch file in the temp folder (`arra-cli migrate` runs the same command):
+To try something by hand, name a scratch file in the temp folder (from the repo: an installed `arra-cli` may be older):
 
 ```bash
-ORACLE_DB_PATH="$(mktemp -d)/oracle.db" arra-cli migrate      # runs drizzle-kit push
+ORACLE_DB_PATH="$(mktemp -d)/oracle.db" bun cli/src/cli.ts migrate      # runs drizzle-kit push
 ```
 
 There is no short command for `push`, `migrate`, `pull` or `studio`; only `db:generate` is left in `package.json`.
