@@ -34,6 +34,25 @@ Two environment variables, both set in the SERVER environment only:
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 
+## Plugin vectors (`host.vector`)
+
+The vector store is one store for every space, so a plugin's write by id is checked against who owns that id.
+
+- Every vector a plugin writes is stamped with the calling space: `tenant_id` is the space of the request, `default`
+  when the request names none. A `tenant_id` the plugin puts in the metadata itself is replaced, never kept.
+- `addDocuments` and `deleteDocuments` are refused when one of the ids is another space's (its document row, or the
+  stored stamp of a vector that has no document row). The check and the write are one step: two spaces that write
+  the same new id at the same moment get one winner and one refusal. This holds inside one server process; sqlite-vec
+  also holds it across processes (its write transaction), LanceDB and the proxy store do not.
+- A store that cannot read one id back (the proxy store) cannot say whose a vector without a document row is. Such a
+  write or delete is refused for every space, the default one too, with `this vector store cannot say whose ...`.
+  Two cases still pass: a server with no named space at all (no per-space token or API key, no private space, no
+  space but `default` in the database), and a store small enough to be read whole (up to 1000 rows through the
+  proxy export). Vectors of indexed documents are not affected: their document row says whose they are.
+- `vectors manifest-orphans` counts a removed model whose own key holds an `@` (`embed@v2`) apart from a space's old
+  `<model>@<space>` rows. It is listed under its full key and moved to the backup table only by `--model <full key>
+  --apply`. Nothing is deleted.
+
 ## Why it fails closed
 
 A space that is private but has no token would otherwise be open to anyone who knows its id. With no entry of its own

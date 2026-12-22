@@ -7,17 +7,18 @@
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
  * Write by id (#3388, vector-ownership.ts): `addDocuments` and `deleteDocuments` refuse an id another space owns (its row, or the stored
- * stamp of a rowless vector); `compact` is the host's (no space header).
+ * stamp of a rowless vector), and the check and the write are one critical section per collection; `compact` is the host's (no space header).
  * Tenant rule (#3383, #3388): answers drop a hit another tenant or a private space owns (its document row, or a tenant tag in the
  * vector's metadata). A vector with no document row (`memory:<id>`) belongs to the space its metadata `tenant_id` names; an unstamped
- * one is the default space's. `addDocuments` under a named space stamps `tenant_id` when the plugin did not.
+ * one is the default space's. `addDocuments` always stamps `tenant_id` with the calling space (`default` with no header): a
+ * `tenant_id` the plugin put in the metadata is never kept.
  */
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
-import { tenantOfMetadata } from '@/search/default-tenant-hits.ts';
+import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
-import { assertOwnVectorIds, type OwnershipReader } from './vector-ownership.ts';
+import type { StoredGuard } from '@/vector/adapter.ts';
+import { writeOwned, type OwnershipReader } from './vector-ownership.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -32,6 +33,8 @@ type StoreLike = OwnershipReader & {
   queryById?(id: string, nResults?: number): Promise<HostVectorHits>;
   addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number>; vector?: number[] }>): Promise<void>;
   deleteDocuments?(ids: string[]): Promise<void>;
+  addDocumentsGuarded?(docs: Array<{ id: string; document: string; metadata: Record<string, string | number>; vector?: number[] }>, guard: StoredGuard): Promise<void>;
+  deleteDocumentsGuarded?(ids: string[], guard: StoredGuard): Promise<void>;
   ensureCollection?(): Promise<void>;
   compact?(): Promise<{ before?: number; after?: number }>;
 };
@@ -75,12 +78,12 @@ function whereFilter(hits: HostVectorHits, where: Record<string, string | number
 }
 
 export function createHostVector(plugin: string, canWrite: boolean): HostVector {
-  const open = async (model?: string): Promise<{ store: StoreLike; key: string }> => {
+  const open = async (model?: string): Promise<{ store: StoreLike; lock: string }> => {
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
-    return { store: tenantScopedStore(await b.store(key, models), 'plugin'), key }; // narrow every answer (#3383, #3388)
+    return { store: tenantScopedStore(await b.store(key, models), 'plugin'), lock: models[key].collection || key }; // narrow every answer (#3383, #3388)
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
-  const connected = (store: StoreLike): HostVectorStore => ({
+  const connected = ({ store, lock }: { store: StoreLike; lock: string }): HostVectorStore => ({
     query: (query, limit, where) => store.query(query, limit, where),
     queryById: async (id, limit, opts) => {
       if (typeof id !== 'string' || !id) throw new Error('host.vector.queryById needs a document id');
@@ -94,17 +97,21 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');
-      const tenant = currentTenantId(); // a named space's vectors say whose they are: a rowless one is read back only by that space (#3388)
-      const stamped = tenant ? documents.map((d) => (tenantOfMetadata(d.metadata) === tenant ? d : { ...d, metadata: { ...d.metadata, tenant_id: tenant } })) : documents;
-      const kept = dropPrivate(sqlite, stamped);
-      await assertOwnVectorIds(store, kept.map((d) => d.id), 'nothing was written'); // a write by id replaces what is stored under it
-      if (kept.length > 0) await store.addDocuments(kept);
+      const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is the caller's space, never the plugin's word (#3388)
+      // a document the plugin itself tags with a private space is dropped first (#3383); then the plugin's tag is replaced
+      const kept = dropPrivate(sqlite, documents).map((d) => ({ ...d, metadata: { ...d.metadata, tenant_id: tenant } }));
+      const guarded = store.addDocumentsGuarded;
+      await writeOwned(lock, store, kept.map((d) => d.id), 'nothing was written', { // a write by id replaces what is stored under it
+        plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
+      });
     },
     deleteDocuments: async (ids) => {
       if (!canWrite) throw refuse();
       if (!store.deleteDocuments) throw new Error('host.vector: this vector store cannot delete single documents');
-      await assertOwnVectorIds(store, ids, 'nothing was deleted'); // the store is shared by every space (#3388)
-      await store.deleteDocuments(ids);
+      const plain = store.deleteDocuments, guarded = store.deleteDocumentsGuarded;
+      await writeOwned(lock, store, ids, 'nothing was deleted', { // the store is shared by every space (#3388)
+        plain: () => plain(ids), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(ids, guard) } : {}),
+      });
     },
     compact: async () => {
       if (!canWrite) throw refuse();
@@ -123,6 +130,6 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const b = await backend(); const models = b.models();
       return b.embedder(resolveKey(opts?.model, models), models).embed(texts, opts?.type);
     },
-    connect: async (model) => connected((await open(model)).store),
+    connect: async (model) => connected(await open(model)),
   };
 }
