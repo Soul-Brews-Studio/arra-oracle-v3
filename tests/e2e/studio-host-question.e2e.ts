@@ -207,6 +207,23 @@ test('two things to know after each other: OK has the focus each time, and Enter
   await expect(page.locator('#tea')).toHaveText('tea from home');
 });
 
+test('the space picker says what the requests carry: another tab chooses, and the default space can be picked again', async ({ page, context }) => {
+  await page.goto(`${home.baseUrl}/tea`);
+  const tab = await context.newPage();
+  await tab.goto(`${home.baseUrl}/tea`);
+  const chip = page.locator('[data-space-picker] button').first();
+  for (const [tenant, name] of [['*', 'Everything'], ['acme', 'acme']]) {
+    await tab.evaluate((value) => localStorage.setItem(`arra-tenant@${location.origin}`, value!), tenant);
+    await expect(chip).toHaveAccessibleName(`Space: ${name}`);
+    const [request] = await Promise.all([page.waitForRequest(/api\/list\?picker/), page.evaluate(() => { void fetch('/api/list?picker=1'); })]);
+    expect(request.headers()['x-oracle-tenant']).toBe(tenant);
+  }
+  await chip.click();
+  await page.getByRole('option', { name: 'Default space' }).click();
+  await expect.poll(() => tab.evaluate(() => localStorage.getItem(`arra-tenant@${location.origin}`))).toBeNull();
+  await expect(page.getByLabel('Space: This machine').first()).toBeVisible();
+});
+
 test('a full storage, and a blocked one: Studio starts and says so; a yes that cannot be kept changes nothing', async ({ page, browser }) => {
   await page.goto(`${home.baseUrl}/tea?host=${encodeURIComponent(otherUrl)}`);
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
