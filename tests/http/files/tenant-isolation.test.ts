@@ -21,13 +21,13 @@ let filesRouter: { handle: (request: Request) => Response | Promise<Response> };
 
 beforeAll(async () => {
   fs.mkdirSync(repoA, { recursive: true });
-  fs.mkdirSync(repoB, { recursive: true });
-  fs.writeFileSync(path.join(repoB, 'secret.md'), 'tenant-b secret', 'utf-8');
+  fs.mkdirSync(path.join(repoB, 'ψ'), { recursive: true });
+  fs.writeFileSync(path.join(repoB, 'ψ', 'secret.md'), 'tenant-b secret', 'utf-8');
   Bun.spawnSync(['git', 'init'], { cwd: repoA, stdout: 'pipe', stderr: 'pipe' });
   Bun.spawnSync(['git', 'init'], { cwd: repoB, stdout: 'pipe', stderr: 'pipe' });
   process.env.GHQ_ROOT = ghqRoot;
   process.env.ORACLE_REPO_ROOT = repoA;
-  process.env.ORACLE_DATA_DIR = tempRoot;
+  process.env.ORACLE_DATA_DIR = path.join(tempRoot, 'data'); // beside the ghq root, as in production: a ghq checkout inside the data dir is not served
   process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
 
   const dbModule = await import('@/db/index.ts');
@@ -90,8 +90,8 @@ describe('files routes tenant isolation', () => {
   });
 
   test('GET /api/file blocks cross-tenant project reads', async () => {
-    const denied = await request(tenantA, '/api/file?project=github.com/tenant-b/repo&path=secret.md');
-    const allowed = await request(tenantB, '/api/file?project=github.com/tenant-b/repo&path=secret.md');
+    const denied = await request(tenantA, '/api/file?project=github.com/tenant-b/repo&path=%CF%88/secret.md');
+    const allowed = await request(tenantB, '/api/file?project=github.com/tenant-b/repo&path=%CF%88/secret.md');
 
     expect(denied.status).toBe(404);
     expect(allowed.status).toBe(200);

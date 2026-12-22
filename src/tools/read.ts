@@ -12,6 +12,7 @@ import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
 import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { isReadablePath } from '../server/readable-path.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
 async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts').getVaultPsiRoot> {
@@ -188,13 +189,12 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;
   if (tenantId && pathTenant && pathTenant !== tenantId) return notFound(id || sourceFile || 'file');
   if (!id && sourceFile && fileOwnedElsewhere(ctx.sqlite, sourceFile, tenantId)) return notFound(sourceFile);
-
   const ghqRoot = detectGhqRoot(ctx.repoRoot);
   const resolvedPath = await resolveFilePath(sourceFile!, ctx.repoRoot, ghqRoot);
-
-  // File found on disk
-  if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot)) {
-    const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs this root
+  // File found on disk: inside the read rule (src/server/readable-path.ts), then not owned by another space (#3383)
+  const indexed = (rel: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(rel);
+  if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
+    const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs it
     const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
     if (!id && resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');
