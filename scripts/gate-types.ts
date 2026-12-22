@@ -1,18 +1,28 @@
 /** The type checks of a full gate: those of `bun run build` (root and cli) and those of the frontend build (#3481). */
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 export interface TypeCheck { name: string; cwd: string; args: string[] }
 
-/** `left`: a check that cannot run here, said on the result line. */
-export function typeChecks(root: string): { run: TypeCheck[]; left: string[] } {
-  const run: TypeCheck[] = [{ name: 'tsc', cwd: '.', args: ['--noEmit'] }], left: string[] = [];
-  if (existsSync(join(root, 'cli/tsconfig.json'))) run.push({ name: 'tsc cli', cwd: '.', args: ['--noEmit', '-p', 'cli'] });
+const TSCONFIG = /(^|\/)tsconfig[^/]*\.json$/;
+
+/** `left`: what is not type checked, said on the result line: every tsconfig of `files` that no check uses, and a check that
+ *  cannot run here. `missing`: why such a check cannot run; a run with it is not complete. */
+export function typeChecks(root: string, files: string[] = []): { run: TypeCheck[]; left: string[]; missing?: string } {
+  const run: TypeCheck[] = [{ name: 'tsc', cwd: '.', args: ['--noEmit'] }], used = new Set(['tsconfig.json']);
+  const left = () => files.filter((file) => TSCONFIG.test(file) && !used.has(file) && existsSync(join(root, file))).sort();
+  if (existsSync(join(root, 'cli/tsconfig.json'))) { run.push({ name: 'tsc cli', cwd: '.', args: ['--noEmit', '-p', 'cli'] }); used.add('cli/tsconfig.json'); }
   const config = join(root, 'frontend/tsconfig.json');
-  if (!existsSync(config)) return { run, left };
-  if (!existsSync(join(root, 'frontend/node_modules'))) return { run, left: ['tsc frontend (no frontend/node_modules)'] };
+  if (!existsSync(config)) return { run, left: left() };
   // `tsc -b` of the frontend build, one project at a time: -b would leave build info in node_modules and skip by it next time
-  const projects = [...readFileSync(config, 'utf8').matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(([, path]) => path!);
-  for (const project of projects.length ? projects : ['tsconfig.json']) run.push({ name: `tsc frontend ${project.replace('./', '')}`, cwd: 'frontend', args: ['--noEmit', '-p', project] });
-  return { run, left };
+  const referenced = [...readFileSync(config, 'utf8').matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(([, path]) => path!);
+  const projects = referenced.length ? referenced : ['tsconfig.json'];
+  used.add('frontend/tsconfig.json');
+  for (const project of projects) used.add(posix.join('frontend', project.endsWith('.json') ? project : `${project}/tsconfig.json`));
+  if (!existsSync(join(root, 'frontend/node_modules'))) {
+    const missing = 'the frontend packages are missing (no frontend/node_modules), so the Studio is not type checked: bun install --cwd frontend';
+    return { run, left: ['tsc frontend', ...left()], missing };
+  }
+  for (const project of projects) run.push({ name: `tsc frontend ${project.replace('./', '')}`, cwd: 'frontend', args: ['--noEmit', '-p', project] });
+  return { run, left: left() };
 }
