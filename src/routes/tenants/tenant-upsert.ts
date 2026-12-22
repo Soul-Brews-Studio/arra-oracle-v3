@@ -16,10 +16,12 @@ export default route('POST /api/tenants', (app, path) => app.post(path, ({ body,
     set.status = 404;
     return { error: 'Tenant not found' };
   }
+  // No status in the body keeps what the space has: a rename must not lift a disable. A new space starts active.
+  const kept = spaceRows(id).some((stored) => stored.status !== 'active') ? 'disabled' as const : 'active' as const;
   const row = {
     id,
     name: input.name?.trim() || id,
-    status: input.status ?? 'active',
+    status: input.status ?? kept,
     createdAt: now(),
     updatedAt: now(),
   };
