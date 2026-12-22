@@ -11,11 +11,11 @@ for (const mode of ['hybrid', 'vector', 'fts']) {
   });
 }
 
-test('the store is asked again, wider, when its nearest hits belong to another space', async () => {
+test('the store is asked wide enough to get past the 60 nearest hits, which belong to another space', async () => {
   control.asked.length = 0;
   const { body } = await search('library', 'q=wombat&mode=vector&limit=5');
   expect(body.results.map((r) => r.id)).toContain('lib-meaning');
-  expect(Math.max(...control.asked)).toBeGreaterThan(control.asked[0]!);
+  expect(Math.max(...control.asked)).toBeGreaterThan(60);
 });
 
 test('the other space sees its own notes and not the library\'s', async () => {
