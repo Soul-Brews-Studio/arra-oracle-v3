@@ -27,6 +27,7 @@ not know. It is for a scratch database only.
 2. Add the migration: `src/db/migrations/<next number>_<name>.sql` and its entry in `meta/_journal.json`. Additive SQL only.
    `bun db:generate -- --name <name>` can draft it, but the snapshots stop at 0030, so today the draft recreates the whole
    schema (see the end of this page): keep only the lines of your change, and do not commit the rest.
+   `tests/build/migrations-add-only.test.ts` refuses a migration that drops, renames or remakes a table.
 3. Review the SQL before commit. It must be safe for an existing DB and a fresh DB. Do not add runtime raw SQL in `src/db/*` or
    `src/storage/*`.
 4. Check that the migrations replay from empty: `bun test --isolate tests/unit/db/ tests/build/drizzle`.
