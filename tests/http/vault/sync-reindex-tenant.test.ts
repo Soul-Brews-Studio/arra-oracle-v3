@@ -1,4 +1,4 @@
-/** #3388: a named space's sync reindexes into that space. */
+/** #3388: a named space's sync does not start the whole-vault reindex; the default space's does. */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -26,11 +26,14 @@ function call(tenant: string | undefined, migrate: any, spawnIndexer: any) {
   }));
 }
 
-test('reindex is spawned for the caller\'s tenant', async () => {
+test('a named space\'s sync copies but does not start the reindex', async () => {
   const spawn = mock((_t?: string) => {});
   const res = await call('tenant-a', mock(() => result), spawn);
   expect(res.status).toBe(200);
-  expect(spawn).toHaveBeenCalledWith('tenant-a');
+  const body = await res.json();
+  expect(spawn).not.toHaveBeenCalled();
+  expect(body.reindex).toBe(false);
+  expect(body.reindexSkipped).toContain('default space only');
 });
 
 test('no tenant header spawns with no tenant', async () => {

@@ -14,6 +14,8 @@ import { currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { route } from '../route.ts';
 
+const NAMED_REINDEX_SKIPPED = 'reindex runs from the default space only: the indexer would index every project into this space';
+
 export interface SyncDeps {
   migrate: (opts: MigrateOptions) => MigrateResult;
   spawnIndexer: (tenantId?: string) => void;
@@ -51,7 +53,10 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
 
         let reindexSpawned = false;
         let reindexError: string | undefined;
-        if (reindex && !dryRun && result.filesCopied > 0) {
+        // The indexer walks the whole vault root and has no project scope, so a named space's reindex would stamp
+        // every project's notes with its id. Until the indexer can scope to a space, only the default space starts it.
+        const reindexSkipped = reindex && !dryRun && tenantId ? NAMED_REINDEX_SKIPPED : undefined;
+        if (reindex && !dryRun && !tenantId && result.filesCopied > 0) {
           try {
             deps.spawnIndexer(tenantId);
             reindexSpawned = true;
@@ -65,6 +70,7 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
           dryRun,
           reindex: reindexSpawned,
           reindexError,
+          reindexSkipped,
           tenant: tenantId ? { id: tenantId, scope: 'vault_project' } : undefined,
           migrate: result,
         };
