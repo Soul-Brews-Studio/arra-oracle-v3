@@ -31,7 +31,7 @@ const NOT_MANAGED = [
 ];
 const INTERNAL = /^(sqlite_|__drizzle_|oracle_fts($|_))/;
 
-// No index is excused. drizzle-kit push recreates idx_trace_owned_session and idx_indexing_jobs_pending, _next and
+// One index is excused, by name: MIGRATION_ONLY_INDEXES below. drizzle-kit push recreates idx_trace_owned_session and idx_indexing_jobs_pending, _next and
 // _error although both sides hold the same index (a drizzle-kit quirk); this comparison does not use drizzle-kit.
 
 /** One spelling for SQL written by hand, by drizzle-kit and by drizzle: no quotes, table prefixes or spacing. */
@@ -109,6 +109,15 @@ export function declared(): Shape {
   }
   return shape;
 }
+
+/**
+ * Indexes that exist in the migrations only, as "table.index", with what the migrations must make. Each is taken out of the
+ * comparison; everything else is still compared. menu_items_path_studio_unique (migration 0014): an expression index, which
+ * drizzle-kit 0.31 push cannot emit.
+ */
+export const MIGRATION_ONLY_INDEXES: Record<string, Table['indexes'][string]> = {
+  'menu_items.menu_items_path_studio_unique': { unique: true, on: "path,coalesce(studio,'')", where: null },
+};
 
 /** One part of every table, keyed by table name, so a failure names the table. */
 export const part = <K extends keyof Table>(shape: Shape, key: K) =>

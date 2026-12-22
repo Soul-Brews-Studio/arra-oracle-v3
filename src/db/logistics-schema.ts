@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { sqliteTable, text, integer, index, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 // ============================================================================
 // Supersede Log (Issue #18) - Audit trail for "Nothing is Deleted"
@@ -89,8 +89,7 @@ export const menuItems = sqliteTable('menu_items', {
   index('idx_menu_group').on(table.groupKey, table.position),
   index('idx_menu_deleted_at').on(table.deletedAt),
   index('idx_menu_path_studio').on(table.path, table.studio),
-  // Migration 0014: one row per path and studio, a NULL studio included. SQLite refuses a table prefix here.
-  // Two pieces on purpose: drizzle-kit 0.31 joins index columns with ',' and splits them on ',' again, so one
-  // expression holding a comma comes back as two halves in backticks, which SQLite rejects. Keep the split.
-  uniqueIndex('menu_items_path_studio_unique').on(table.path, sql`COALESCE(studio`, sql` '')`),
+  // Not declared: the unique index menu_items_path_studio_unique on (path, COALESCE(studio, '')). It lives in migration 0014 only.
+  // drizzle-kit 0.31 push loses it either way: undeclared, its rebuild of this table drops the index; declared, it writes the
+  // expression as column names. Both pushes stop half way (#3480), so push runs on scratch files only.
 ]);
