@@ -8,6 +8,7 @@ import { resolveVectorUrl } from '@/config.ts';
 import { similarAllowed, tenantFilterSimilar } from './proxy-tenant.ts';
 import { SimilarQuery } from './model.ts';
 import { route } from '../route.ts';
+import { sharedVectorRefusal } from '@/vector/shared-vector-guard.ts';
 
 const currentProxy = () => createVectorProxy(resolveVectorUrl());
 
@@ -20,6 +21,9 @@ export default route('GET /api/similar', (app, path) => app.get(path,
     }
     const limit = Math.min(50, Math.max(1, parseInt(query.limit ?? '5')));
     const model = query.model;
+
+    const refusal = sharedVectorRefusal('similar'); // a private space has no vectors in the shared store (#3436)
+    if (refusal) { set.status = 400; return { error: refusal.message, results: [], docId: id }; }
 
     // VECTOR_URL set → proxy. On failure, fall through to 503.
     const proxy = currentProxy();

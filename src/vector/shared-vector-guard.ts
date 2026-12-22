@@ -63,14 +63,17 @@ export function guardSharedStore<T extends object>(store: T): T {
   });
 }
 
-export function guardSharedEmbedder(embedder: EmbeddingProvider): EmbeddingProvider {
-  return {
-    get name() { return embedder.name; },
-    get dimensions() { return embedder.dimensions; },
-    resolveDimensions: embedder.resolveDimensions?.bind(embedder),
-    async embed(texts, type) {
-      assertSharedVectorAllowed('embed');
-      return embedder.embed(texts, type);
+/** Every other property of the embedder passes through unchanged; only `embed`, the call that carries text, is checked. */
+export function guardSharedEmbedder<T extends EmbeddingProvider>(embedder: T): T {
+  return new Proxy(embedder, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      if (typeof value !== 'function') return value;
+      if (prop !== 'embed') return value.bind(target);
+      return (...args: unknown[]) => {
+        const refusal = sharedVectorRefusal('embed');
+        return refusal ? Promise.reject(refusal) : value.apply(target, args);
+      };
     },
-  };
+  });
 }
