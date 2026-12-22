@@ -1,5 +1,5 @@
 // #3388: reads of an unknown space stay as before, also when the read is a POST. A tier dry run
-// answers 200 for a caller who is not an admin, a verify report for the owner; the same routes with the body that writes are 403. Nothing is stored.
+// answers 200 for a caller who is not an admin, a verify report for the owner only; the same routes with the body that writes are 403. Nothing is stored.
 import { expect, test } from 'bun:test';
 import { asSpace, bearer, mount, secret } from '@tests/_support/space-create-kit.ts';
 
@@ -9,11 +9,11 @@ const gate = (res: { status: number; json: any }) => res.status === 403 && Strin
 
 const REPORTS = [{ check: true }, {}, { check: true, type: 'learning' }];
 for (const body of REPORTS) {
-  test(`POST /api/v1/verify ${JSON.stringify(body)} under an unknown space: the owner's report, for anyone else the owner rule's 401`, async () => {
+  test(`POST /api/v1/verify ${JSON.stringify(body)} under an unknown space: the owner's report, for anyone else the space rule's 403`, async () => {
     const own = await server.ask('POST', '/api/v1/verify', { ...ghost, ...bearer(token) }, body);
     expect(own.status, own.text).toBe(200);
     const other = await server.ask('POST', '/api/v1/verify', ghost, body);
-    expect([other.status, gate(other)], other.text).toEqual([401, false]);
+    expect(gate(other), other.text).toBe(true);
   });
 }
 

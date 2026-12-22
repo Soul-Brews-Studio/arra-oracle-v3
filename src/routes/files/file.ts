@@ -18,7 +18,7 @@ import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
 import { projectAllowedForTenant } from './tenant.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
-import { privateSpaceOwns } from '@/tools/file-owner.ts';
+import { postedOnAnothersFile, privateSpaceOwns } from '@/tools/file-owner.ts';
 import { resolvedFileOwnedElsewhere } from '@/tools/read-owner.ts';
 import { route } from '../route.ts';
 
@@ -29,7 +29,7 @@ function ownedElsewhere(input: string, file: string, roots: string[]): boolean {
   let real = file;
   try { real = fs.realpathSync(file); } catch { /* not on disk */ }
   const tenant = readTenantId();
-  return privateSpaceOwns(sqlite, input, real, roots, tenant) || resolvedFileOwnedElsewhere(sqlite, input, real, roots, tenant);
+  return privateSpaceOwns(sqlite, input, real, roots, tenant) || postedOnAnothersFile(sqlite, input, real, roots, tenant) || resolvedFileOwnedElsewhere(sqlite, input, real, roots, tenant);
 }
 
 /** null when the folder is not on disk: such a root is no root, so nothing is read in it. */

@@ -1,10 +1,14 @@
 /**
- * Whose file is it? Asked with the real file, for every row that names it: a row says who named a file, never whose the file is,
- * so an answer here does not depend on who wrote the row or when.
+ * Whose file is it? Asked with the real file, for every row that names it.
+ *   - A private space owns a file by its folder or project, and by a row that is not the indexer's. A row the indexer wrote because it walked
+ *     the server's folders for that space does not take a note from a space that has a row of its own there.
+ *   - A row somebody posted (POST /api/doc) is no right to a file another space has a row on. Nor is a learning, for a write, whose id does
+ *     not name its file: PUT /api/learn/:id can change where one points.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
+import { NAMED_BY_CALLER } from '../server/indexed-source.ts';
 import { privateSpaces } from '../middleware/private-spaces.ts';
 import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
 import { canonicalForms, hardLinkOwners, sourceFileClaimedElsewhere, tenantPathOwner } from './read-owner.ts';
@@ -20,11 +24,40 @@ const under = (dir: string | null, file: string) => !!dir && file.startsWith(dir
 const inProjectOf = (form: string, ids: ReadonlySet<string>) =>
   hostProjectsOfPath(form).some((project) => project.toLowerCase().split('/').some((segment) => ids.has(segment)));
 
+const INDEXERS = new Set<string | null>(['indexer', 'retro_indexer']);
+/** What the caller's own rows on the file are worth, best first; `none` when it has no row there. */
+type Standing = 'own' | 'pointed' | 'posted' | 'none';
+interface OwnRow { id: string; type: string | null; created_by: string | null; source_file: string }
+
+/** A learning's id is made from its file's name (`learning_<name>`, the indexer's `learning_<path>` and `learning_<path>_<n>`), with the space in front or not. */
+function idNamesFile({ id, source_file }: OwnRow): boolean {
+  const name = path.posix.basename(fold(source_file)).replace(/\.[^.]*$/, ''), bare = `/${fold(id).replace(/^[^:]*:/, '').replace(/__chunk_\d+$/, '')}`;
+  return [bare, bare.replace(/_(sub_)?\d+$/, '')].some((one) => one.endsWith(`/${name}`) || one.endsWith(`_${name}`));
+}
+/** An id the indexer took from the note's own frontmatter, or made from a hash of its path, says nothing about the name. */
+const indexerNamedIt = ({ id, created_by }: OwnRow) => INDEXERS.has(created_by) && !/^([^:]*:)?learning_(?!(psi_learn|psi_inbox|vault_extra)_)/i.test(id);
+
+/** `caller` undefined = every space that is not private. */
+function standing(sqlite: Database, names: string[], caller: string | undefined): Standing {
+  const hidden = [...privateSpaces()], spaces = caller ? [caller.toLowerCase()] : hidden;
+  const marks = (list: unknown[]) => list.map(() => '?').join(',');
+  const rows = sqlite.prepare(`SELECT id, type, created_by, source_file FROM oracle_documents WHERE source_file COLLATE NOCASE IN (${marks(names)})
+    AND lower(COALESCE(tenant_id, 'default')) ${caller ? '' : 'NOT '}IN (${marks(spaces)})`).all(...names, ...spaces) as OwnRow[];
+  const worth = (row: OwnRow): Standing => row.created_by === NAMED_BY_CALLER ? 'posted' : row.type !== 'learning' || idNamesFile(row) || indexerNamedIt(row) ? 'own' : 'pointed';
+  const found = new Set(rows.map(worth));
+  return (['own', 'pointed', 'posted'] as const).find((s) => found.has(s)) ?? 'none';
+}
+const namesOf = (input: string, real: string | null, roots: Roots) => [...new Set([input, path.posix.normalize(input), ...(real ? canonicalForms(real, roots, input) : [])])];
+
+/** For a read by path: the caller has only posted rows on the file, and another space has a row on it. */
+export const postedOnAnothersFile = (sqlite: Database, input: string, real: string, roots: Roots, caller: string | undefined): boolean =>
+  !!caller && standing(sqlite, namesOf(input, real, roots), caller) === 'posted' && sourceFileClaimedElsewhere(sqlite, input, real, roots, caller);
+
 /**
  * True when a private space other than the caller owns the file: by its folder (`ψ/tenants/<id>/`, a project of that name), by a row of its
- * own on the file under any spelling, by a row whose file is really this one through a linked folder, or by a hard link. `real` is null when
- * there is no file on disk: then the path as written is judged. `roots[0]` is the server's own root: its own ψ is the default space's,
- * whatever repository it lies in.
+ * own on the file under any spelling (one the indexer wrote yields to the caller's own row), by a row whose file is really this one through
+ * a linked folder, or by a hard link. `real` is null when there is no file on disk: then the path as written is judged. `roots[0]` is the
+ * server's own root: its own ψ is the default space's, whatever repository it lies in.
  */
 export function privateSpaceOwns(sqlite: Database, input: string, real: string | null, roots: Roots, caller: string | undefined): boolean {
   const ids = new Set([...privateSpaces()].filter((id) => id !== caller?.toLowerCase()));
@@ -37,25 +70,31 @@ export function privateSpaceOwns(sqlite: Database, input: string, real: string |
 
   const names = new Set(forms.map(fold));
   const base = file ? path.posix.basename(fold(file)) : null;
-  const rows = sqlite.prepare(`SELECT DISTINCT source_file FROM oracle_documents WHERE lower(tenant_id) IN (${[...ids].map(() => '?').join(',')})`)
-    .all(...ids) as Array<{ source_file: string }>;
-  for (const { source_file } of rows) {
+  const rows = sqlite.prepare(`SELECT DISTINCT source_file, created_by FROM oracle_documents WHERE lower(tenant_id) IN (${[...ids].map(() => '?').join(',')})`)
+    .all(...ids) as Array<{ source_file: string; created_by: string | null }>;
+  let walked = false;
+  for (const { source_file, created_by } of rows) {
+    if (walked && INDEXERS.has(created_by)) continue;
     const name = fold(source_file);
-    if (names.has(name)) return true;
     // the same file under a linked folder's name: only a row with the same file name is looked up on disk
-    if (file && path.posix.basename(name) === base && roots.some((root) => !!root && realOf(path.resolve(root, source_file)) === file)) return true;
+    if (!names.has(name) && !(file && path.posix.basename(name) === base && roots.some((root) => !!root && realOf(path.resolve(root, source_file)) === file))) continue;
+    if (!INDEXERS.has(created_by)) return true;
+    walked = true;
   }
-  return !!file && [...hardLinkOwners(sqlite, file, roots)].some((owner) => ids.has(owner));
+  if (file && [...hardLinkOwners(sqlite, file, roots)].some((owner) => ids.has(owner))) return true;
+  return walked && standing(sqlite, namesOf(input, file, roots), caller) !== 'own';
 }
 
 /**
- * May `tenantId` not change this file? True when another space has a row on it or it lies in another space's folder. A file in the
- * caller's own folder stays the caller's, whoever else names it.
+ * May `tenantId` not change this file? True when it lies in another space's folder, when it has another name that is another space's (a hard
+ * link), or when another space has a row on it and the caller none of its own. A file in the caller's own folder stays the caller's.
  */
 export function fileOfAnotherSpace(sqlite: Database, sourceFile: string, real: string | null, roots: Roots, tenantId: string): boolean {
   if (privateSpaceOwns(sqlite, sourceFile, real, roots, tenantId)) return true;
   const own = tenantId.toLowerCase();
   const forms = real ? canonicalForms(real, roots) : [sourceFile];
   const ownFolder = forms.some((form) => tenantPathOwner(form) === own) || (privateSpaces().has(own) && forms.some((form) => inProjectOf(form, new Set([own]))));
-  return !ownFolder && sourceFileClaimedElsewhere(sqlite, sourceFile, real, roots, tenantId);
+  if (ownFolder) return false;
+  if (forms.some((form) => tenantPathOwner(form)) || (real && [...hardLinkOwners(sqlite, real, roots)].some((owner) => owner !== own))) return true;
+  return standing(sqlite, namesOf(sourceFile, real, roots), tenantId) !== 'own' && sourceFileClaimedElsewhere(sqlite, sourceFile, real, roots, tenantId);
 }

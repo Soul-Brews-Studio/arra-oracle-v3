@@ -19,6 +19,7 @@ beforeAll(async () => {
   fs.symlinkSync(join(code, 'ψ/memory/learnings/real'), join(code, 'ψ/linked'));
   fs.linkSync(join(code, PRIVATE['by a hard link']), join(code, 'ψ/memory/learnings/other-name.md'));
   put('ψ/memory/learnings/own.md', '# Own\n\nown note\n');
+  for (const name of ['theirs', 'theirs2']) put(`ψ/memory/learnings/${name}.md`, '# Theirs\n\nacme note\n');
   put('ψ/memory/learnings/shared.md', '# Shared\n\nshared note\n');
   for (const name of ['corpus', 'unsigned', 'owner', 'posted', 'learned', 'turned']) put(`docs/${name}.txt`, `file of ${name}`);
   await beforeTheServer(async (sqlite) => {
@@ -26,10 +27,12 @@ beforeAll(async () => {
       { id: 'r1', space: 'relic', by: 'oracle_learn', file: PRIVATE['by its row'] },
       { id: 'r2', space: 'relic', by: 'oracle_learn', file: 'ψ/linked/by-link.md' },
       { id: 'r3', space: 'relic', by: 'oracle_learn', file: 'ψ/memory/learnings/other-name.md' },
-      { id: 'r4', space: 'relic', by: 'indexer', type: 'doc', file: PRIVATE['outside ψ, by its row'] },
+      { id: 'r4', space: 'relic', by: 'mine', type: 'doc', file: PRIVATE['outside ψ, by its row'] },
       ...Object.values(PRIVATE).flatMap((file, i) => WRITERS.map((by, j) => ({ id: `old-${i}-${j}`, file, by, type: j % 2 ? 'learning' : 'doc', body: `copy of ${SECRET}` }))),
       { id: 'own', by: 'oracle_learn', file: 'ψ/memory/learnings/own.md' }, { id: 'own-posted', by: 'import-obsidian', type: 'doc', file: 'ψ/memory/learnings/own.md' },
       { id: 'shared', by: 'indexer', file: 'ψ/memory/learnings/shared.md' }, { id: 'shared-acme', space: 'acme', by: 'indexer', file: 'ψ/memory/learnings/shared.md' },
+      { id: 'theirs', space: 'acme', by: 'oracle_learn', file: 'ψ/memory/learnings/theirs.md' }, { id: 'on-theirs', by: 'import-obsidian', type: 'doc', file: 'ψ/memory/learnings/theirs.md' },
+      { id: 'pointed', by: 'oracle_learn', file: 'ψ/memory/learnings/theirs2.md' }, { id: 'theirs2', space: 'acme', by: 'oracle_learn', file: 'ψ/memory/learnings/theirs2.md' },
       { id: 'corpus', by: 'indexer', type: 'security-corpus', file: 'docs/corpus.txt' }, { id: 'unsigned', by: null, type: 'doc', file: 'docs/unsigned.txt' },
       { id: 'owner', by: 'import-obsidian:owner', file: 'docs/owner.txt' }, { id: 'posted', by: 'import-obsidian', type: 'doc', file: 'docs/posted.txt' },
       { id: 'learned', by: 'oracle_learn', file: 'docs/learned.txt' }, { id: 'turned', by: 'indexer', file: 'docs/turned.txt' },
@@ -91,10 +94,30 @@ test('outside ψ a file is a document when the indexer or the owner wrote its ro
   expect((await ask('GET', 'read?id=posted')).text).toContain('text of posted'); // its own stored text still answers
 });
 
-test("a file two open spaces hold is moved by neither; the caller's own note is moved", async () => {
-  const shared = text('ψ/memory/learnings/shared.md');
-  expect((await ask('POST', 'tiers/move', master, { source_file: 'ψ/memory/learnings/shared.md', tier: 'archive' })).status).toBe(404);
-  expect(text('ψ/memory/learnings/shared.md')).toBe(shared);
+test("a posted row opens no other space's note, by path or by id, and moves none; nor does a learning pointed at one", async () => {
+  const file = 'ψ/memory/learnings/theirs.md', q = encodeURIComponent(file), before = [text(file), text('ψ/memory/learnings/theirs2.md')];
+  for (const path of [`read?file=${q}`, `file?path=${q}`, 'read?id=on-theirs', `read?id=on-theirs&file=${q}`]) for (const headers of [{}, master]) {
+    const { status, text: got } = await ask('GET', path, headers);
+    expect([path, status, got.includes('acme note')]).toEqual([path, 404, false]);
+  }
+  const acme = OTHERS['a named space with its token']!;
+  for (const path of [`read?file=${q}`, `file?path=${q}`, 'read?id=theirs']) expect([path, (await ask('GET', path, acme)).text.includes('acme note')]).toEqual([path, true]);
+  for (const source_file of [file, 'ψ/memory/learnings/theirs2.md']) {
+    const { status, text: said } = await ask('POST', 'tiers/move', master, { source_file, tier: 'archive' });
+    expect([status, said.includes('no note of its own to move')]).toEqual([404, true]);
+  }
+  expect((await ask('PUT', 'learn/pointed', {}, { tier: 'archive' })).status).toBe(404);
+  expect([text(file), text('ψ/memory/learnings/theirs2.md')]).toEqual(before);
+});
+
+test("a note two open spaces hold is moved and brought back by each, on its own row; the caller's own note is moved", async () => {
+  const acme = OTHERS['a named space with its token']!, tiers = () => rows<{ tier: string }>("SELECT tier FROM oracle_documents WHERE id IN ('shared', 'shared-acme') ORDER BY id").map((row) => row.tier);
+  for (const [headers, during] of [[acme, ['learning', 'archive']], [{}, ['archive', 'learning']]] as const) {
+    expect((await ask('POST', 'tiers/move', headers, { source_file: 'ψ/memory/learnings/shared.md', tier: 'archive' })).status).toBe(200);
+    expect(tiers()).toEqual([...during]);
+    expect((await ask('POST', 'tiers/move', headers, { source_file: 'ψ/memory/learnings/shared.md', tier: 'learning' })).status).toBe(200);
+    expect(tiers()).toEqual(['learning', 'learning']);
+  }
   expect((await ask('POST', 'tiers/move', {}, { source_file: 'ψ/memory/learnings/own.md', tier: 'archive' })).status).toBe(200);
   expect(rows<{ tier: string }>("SELECT tier FROM oracle_documents WHERE id = 'own'")).toEqual([{ tier: 'archive' }]);
 });

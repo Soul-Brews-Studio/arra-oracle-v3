@@ -38,7 +38,7 @@ function writeAtomic(file: string, text: string): void {
 }
 
 const unknownFile = (sourceFile: string): MoveResult & { ok: false } =>
-  ({ ok: false, status: 404, error: `no indexed document with source_file "${sourceFile}"` });
+  ({ ok: false, status: 404, error: `this space has no note of its own to move at source_file "${sourceFile}"` });
 
 /** The answer when the caller's space may not move this file, else null: it has no row on it, or the file is another space's (the same answer). */
 export function moveRefusal(sqlite: Database, sourceFile: string, vaultRoot: string): (MoveResult & { ok: false }) | null {

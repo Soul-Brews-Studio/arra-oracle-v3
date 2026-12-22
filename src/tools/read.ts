@@ -13,7 +13,7 @@ import { projectMatchesTenant } from '../middleware/tenant-project.ts';
 import { notPrivateSql } from '../middleware/private-spaces.ts';
 import { noteRead } from './read-log.ts';
 import { fileOwnedElsewhere, privateFileForAllSpaces, resolvedFileOwnedElsewhere, retargetedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
-import { privateSpaceOwns } from './file-owner.ts';
+import { postedOnAnothersFile, privateSpaceOwns } from './file-owner.ts';
 import { countsAsIndexed, NAMED_BY_CALLER } from '../server/indexed-source.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import { isReadablePath } from '../server/readable-path.ts';
@@ -194,6 +194,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   const indexed = (rel: string) => countsAsIndexed(ctx.sqlite, rel);
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
     if (!tenantId && privateFileForAllSpaces(sourceFile!, resolvedPath, roots, [project, fileProject])) return notFound(sourceFile!);
+    if (!id && postedOnAnothersFile(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)) return notFound(sourceFile!);
     if (judgeResolved && (resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)
       || (!!id && retargetedFileOwnedElsewhere(ctx.sqlite, resolvedPath, roots, tenantId)))) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');

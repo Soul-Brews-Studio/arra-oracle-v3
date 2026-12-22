@@ -140,7 +140,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/read` | `path` | File text. |
 | GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |
 | PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
-| POST | `/api/doc` | Document body. `source_file`: a note under `ψ/memory/`, or left out (`imported/<id>.md`); any other relative path takes the owner. Never a file of another space. | Created doc. |
+| POST | `/api/doc` | Document body. `source_file`: a note under `ψ/memory/`, a new `.md` path under `imported/`, or left out (`imported/<id>.md`); any other relative path takes the owner. Never a file of another space. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |
 
 `/api/canvas/plugins`, `/api/canvas/plugins/:id`, `/api/canvas/registry`, `/api/plugins/canvas` and `/api/plugins/canvas/:id` are not core routes: the installed plugin `canvas` ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) answers them, and `GET /api/plugins?kind=canvas` stays core's.
