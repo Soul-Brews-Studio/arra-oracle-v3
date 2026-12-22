@@ -25,7 +25,7 @@ function seedConfig() {
       collection: 'oracle_knowledge_phase2',
       model: 'nomic-embed-text',
       provider: 'remote',
-      adapter: 'qdrant',
+      adapter: 'lancedb',
     },
   };
   writeVectorConfig(config, configPath(dataDir));
@@ -70,7 +70,7 @@ describe('src vector-config command get/set', () => {
     expect(keyPayload).toMatchObject({
       source: 'file',
       key: 'phase2',
-      config: { model: 'nomic-embed-text', adapter: 'qdrant' },
+      config: { model: 'nomic-embed-text', adapter: 'lancedb' },
     });
 
     const byCollection = await run(['get', 'oracle_knowledge_bge_m3', '--json']);
@@ -87,7 +87,7 @@ describe('src vector-config command get/set', () => {
       'set',
       'phase2',
       '--adapter',
-      'turbovec',
+      'proxy',
       '--url',
       'http://turbo.test',
       '--enabled',
@@ -99,7 +99,7 @@ describe('src vector-config command get/set', () => {
 
     expect(flags.code).toBe(0);
     expect(written.collections.phase2).toMatchObject({
-      adapter: 'turbovec',
+      adapter: 'proxy',
       endpoint: 'http://turbo.test',
       enabled: false,
       primary: true,

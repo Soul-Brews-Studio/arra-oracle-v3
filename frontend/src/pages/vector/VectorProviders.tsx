@@ -81,7 +81,7 @@ export function VectorProviders() {
       </Card>
       <Card label="Storage services" title="Service registry">
         <div className="grid gap-2 sm:grid-cols-2">
-          <Field label="Name"><input className={UI.input} placeholder="turbovec" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="Name"><input className={UI.input} placeholder="remote-store" value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label="Endpoint"><input className={UI.input} placeholder="http://127.0.0.1:8787" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} /></Field>
         </div>
         <button type="button" className={`${UI.btnPrimary} mt-3`} disabled={!name.trim() || !endpoint.trim() || Boolean(busy)}

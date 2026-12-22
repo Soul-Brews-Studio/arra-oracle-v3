@@ -55,7 +55,6 @@ describe('/api/vector/config', () => {
             collection: 'oracle_fast_nomic',
             model: 'nomic-embed-text',
             provider: 'ollama',
-            qdrantUrl: 'http://localhost:6333',
           },
         },
       }),
@@ -88,7 +87,6 @@ describe('/api/vector/config', () => {
       type: 'qdrant',
       embeddingModel: 'nomic-embed-text',
       collectionName: 'oracle_fast_nomic',
-      qdrantUrl: 'http://localhost:6333',
     });
   });
 });

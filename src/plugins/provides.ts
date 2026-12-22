@@ -19,6 +19,7 @@ export interface ProvidesSource {
   cliSubcommands?: unknown[];
   pages?: unknown;
   embedder?: unknown;
+  /** Retired (#3461), still read: an old engine plugin's server route stays refused to a private space. */
   vectorEngines?: unknown;
 }
 

@@ -1,6 +1,6 @@
 export type { VectorDocument, VectorQueryResult, VectorStoreAdapter } from './adapter.ts';
 import type { EmbedderName } from './embedder-moved.ts';
-import type { BuiltinVectorEngine } from './engine-names.ts';
+import type { BuiltinVectorEngine } from './engine-registry.ts';
 
 export type EmbedType = 'query' | 'passage';
 
@@ -41,7 +41,7 @@ export interface EmbedderConfig {
   queryService?: string;
 }
 
-/** A built-in engine, or the name of one a plugin registers (engine-registry.ts, `isKnownVectorEngine`). */
+/** A built-in engine, or the name of one core code registers (engine-registry.ts, `isKnownVectorEngine`). */
 export type VectorDBType = BuiltinVectorEngine | (string & {});
 /** The embedding backends core builds. Three cloud backends left for plugins (#3125): embedder-moved.ts has their names. */
 export type EmbeddingProviderType =

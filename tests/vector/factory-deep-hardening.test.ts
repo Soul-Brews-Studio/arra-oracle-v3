@@ -23,13 +23,11 @@ test('vector factory treats blank ORACLE_VECTOR_DB as unset', () => {
   expect(store.name).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
 });
 
-test('vector factory hands a moved engine (qdrant) the plugin to install, whatever its model-level config says', () => {
+test('vector factory refuses a retired engine (qdrant) by name', () => {
   expect(() => createVectorStoreForModel({
     collection: 'qdrant_docs',
     model: 'qdrant-model',
     adapter: 'qdrant',
-    qdrantUrl: ' http://qdrant.local ',
-    qdrantApiKey: ' secret ',
     embedder: { backend: 'none' },
-  })).toThrow(/vector engine "qdrant" moved to plugin arra-vector-qdrant/);
+  })).toThrow(/unknown vector engine "qdrant"/);
 });
