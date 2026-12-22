@@ -14,7 +14,7 @@ The first line of every run is `database: <real path> (from <where that path cam
 | `remove --space <id> [--ids-file <file>] [<id> ...]` | the listed notes. One id of another space refuses the whole list |
 | `strip-snippets` | the note text in old `search_log.results` rows, in every space. Ids, types and scores stay |
 | `reclaim` | nothing: `VACUUM` gives the free pages back to the disk |
-| `restore --from <export dir>` | the way back: the whole database, **every space**, becomes what the export holds ([Undo](#undo)) |
+| `restore --from <export dir>` | the way back: the whole database, **every space**, becomes what the export holds (see Undo below) |
 
 A removal also changes notes you did not name: a note marked as a copy of a removed one goes live again, and an older note
 replaced by a removed one stays marked as replaced. A plugin table that refers to notes loses or unlinks its rows, and is
