@@ -1,13 +1,13 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
-import { CLOSE_WAIT_MS, counted, InFlight } from '../lance-inflight.ts';
+import { CLOSE_WAIT_MS, counted, InFlight, StoreClosing } from '../lance-inflight.ts';
 import { allEmbeddings, allMetadata, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 import { compactTable, listIdsByPrefixIn, maybeRunVersionCleanup, runningCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
 export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
 
 const DELETE_CHUNK = 500;
 /** What works on the handle: a close waits for these. */
-const HANDLE_METHODS = ['connect', 'ensureCollection', 'deleteCollection', 'deleteDocuments', 'cleanupVersions', 'compact', 'addDocuments', 'replaceDocuments',
+export const HANDLE_METHODS = ['connect', 'ensureCollection', 'deleteCollection', 'deleteDocuments', 'cleanupVersions', 'compact', 'addDocuments', 'replaceDocuments',
   'query', 'queryById', 'queryByVector', 'getStatsStrict', 'listIdsByPrefix', 'getAllEmbeddings', 'getAllMetadata', 'getMetadataByIds'];
 
 export class LanceDBAdapter implements VectorStoreAdapter {
@@ -16,7 +16,6 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   private table: any = null;
 
   private readonly inFlight = new InFlight();
-  private closing = false;
   /** How long a close waits for the work on the handle before it leaves it open. */
   closeWaitMs = CLOSE_WAIT_MS;
 
@@ -27,30 +26,21 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async connect(): Promise<void> {
     if (this.db) return;
 
-    this.closing = false;
     const lancedb = await import('@lancedb/lancedb');
     this.db = await lancedb.connect(this.dbPath);
     console.log('[LanceDB] Connected to local DB');
   }
 
-  /** Waits for the work on the handle, a running version cleanup too; no new cleanup starts from here on. */
+  /** Closes when nothing is at work on the handle, a running version cleanup too; work that comes meanwhile waits (lance-inflight.ts). */
   async close(): Promise<void> {
-    this.closing = true;
-    if (!(await this.inFlight.idle(this.closeWaitMs))) {
-      console.warn(`[LanceDB] ${this.collectionName} is still working after ${this.closeWaitMs} ms: left open, closed when it is done`);
-      void this.inFlight.idle().then(() => (this.closing ? this.close() : undefined));
-      return;
-    }
-    try {
-      if (this.table && typeof this.table.close === 'function') this.table.close();
-    } catch {}
-    // Close the native connection too: without it handles and caches lived until GC (BL-503: 853 connects vs 424 closes).
-    try {
-      if (this.db && typeof this.db.close === 'function' && this.db.isOpen?.() !== false) this.db.close();
-    } catch {}
-    this.db = null;
-    this.table = null;
-    console.error('[LanceDB] Closed');
+    const closed = await this.inFlight.close(() => {
+      try { this.table?.close?.(); } catch {}
+      // Close the native connection too: without it handles and caches lived until GC (BL-503: 853 connects vs 424 closes).
+      try { if (this.db?.isOpen?.() !== false) this.db?.close?.(); } catch {}
+      this.db = this.table = null;
+      console.error('[LanceDB] Closed');
+    }, this.closeWaitMs);
+    if (!closed) console.warn(`[LanceDB] ${this.collectionName} is still working after ${this.closeWaitMs} ms: left open, closed when it is done`);
   }
 
   async ensureCollection(): Promise<void> {
@@ -87,7 +77,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async deleteCollection(): Promise<void> {
-    if (!this.db) throw new Error('LanceDB not connected');
+    await this.connect(); // a close may have come between the caller's connect and this
     await runningCleanup(this.cleanupKey, this.closeWaitMs); // a table is not dropped under its own cleanup
 
     try {
@@ -134,7 +124,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
   /** Run cleanupVersions if this table has not been cleaned within the interval. */
   maybeCleanupVersions(): Promise<boolean> {
-    if (this.closing) return Promise.resolve(false);
+    if (this.inFlight.isClosing) return Promise.resolve(false);
     return maybeRunVersionCleanup(this.cleanupKey, () => this.cleanupVersions());
   }
 
@@ -210,7 +200,10 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async getStats(): Promise<{ count: number }> {
-    try { return await this.getStatsStrict(); } catch { return { count: 0 }; }
+    try { return await this.getStatsStrict(); } catch (error) {
+      if (error instanceof StoreClosing) throw error; // never 0 for a store that could not be asked
+      return { count: 0 };
+    }
   }
 
   /** Like getStats, but an open error other than "no such table" throws instead of reading as 0 (purge must not take 0 for clean). */
@@ -231,15 +224,13 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {
-    if (!this.table) return { ids: [], documents: [], embeddings: [], metadatas: [] };
-    await this.checkoutLatest();
-    return allEmbeddings(this.table, limit);
+    const table = await this.openTableIfExists(); // a handle a close has just dropped is opened again: never read as empty
+    return table ? allEmbeddings(table, limit) : { ids: [], documents: [], embeddings: [], metadatas: [] };
   }
 
   async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
-    if (!this.table) return { ids: [], metadatas: [] };
-    await this.checkoutLatest();
-    return allMetadata(this.table, limit);
+    const table = await this.openTableIfExists();
+    return table ? allMetadata(table, limit) : { ids: [], metadatas: [] };
   }
 
   async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {

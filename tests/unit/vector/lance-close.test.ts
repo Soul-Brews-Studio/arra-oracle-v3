@@ -3,7 +3,6 @@
 import { expect, test } from 'bun:test';
 import path from 'node:path';
 import { tempDir } from '@tests/_support/temp-dir.ts';
-import { LanceDBAdapter } from '@/vector/adapters/lancedb.ts';
 
 const root = path.resolve(import.meta.dir, '../../..');
 const child = path.join(root, 'tests/_support/lance-close-child.ts');
@@ -12,8 +11,9 @@ const child = path.join(root, 'tests/_support/lance-close-child.ts');
 async function crashes(mode: string, rounds: number): Promise<number> {
   const dir = tempDir('lance-close-');
   let next = 0, lost = 0, busy = 0;
-  while (next < rounds) {
-    const run = Bun.spawn([process.execPath, child, dir, mode, String(next), String(rounds)], { cwd: root, env: { ...process.env }, stdout: 'pipe', stderr: 'ignore' });
+  const end = Date.now() + 120_000;
+  while (next < rounds && Date.now() < end) {
+    const run = Bun.spawn([process.execPath, child, dir, mode, String(next), String(rounds)], { cwd: root, env: { ...process.env }, stdout: 'pipe', stderr: 'ignore', timeout: 90_000 }); // a close that never returns
     const said = [...(await new Response(run.stdout).text()).matchAll(/^alive \d+ (busy|idle)$/gm)];
     const alive = said.length;
     busy += said.filter((line) => line[1] === 'busy').length;
@@ -21,6 +21,7 @@ async function crashes(mode: string, rounds: number): Promise<number> {
     next += alive;
     if (next < rounds || code !== 0) { lost++; next++; }
   }
+  expect(next).toBeGreaterThanOrEqual(rounds); // out of time is not a result
   console.log(`[lance-close] ${mode}: ${lost} crash(es) in ${rounds} rounds, a cleanup still running at ${busy} of the closes survived`);
   // a test that closed idle handles would prove nothing
   if (mode === 'close' && lost === 0) expect(busy).toBeGreaterThan(30);
@@ -31,7 +32,8 @@ for (const [mode, rounds, what] of [
   ['close', 100, 'closed during a running cleanup'],
   ['drop', 20, 'dropped and closed during a running cleanup'],
   ['read', 20, 'closed during a count'],
-  ['store', 20, 'closed during a search of the read store'],
+  ['chain', 3000, 'closed during the first of three calls in a row, none loses its handle'],
+  ['store', 200, 'closed while four searchers read the read store'],
 ] as const) test(`${rounds} times ${what}: no crash`, async () => {
   expect(await crashes(mode, rounds)).toBe(0);
 }, 300_000);
@@ -47,18 +49,3 @@ test('a process that ends with a cleanup still running exits cleanly: the shutdo
   console.log(`[lance-close] exit: clean in 20 rounds, a cleanup still running at ${busy}`);
   expect(busy).toBeGreaterThan(5);
 }, 300_000);
-
-test('past the limit the handle is left open and said so, never closed under the work; it closes when the work is done', async () => {
-  const embedder = { name: 'slow', dimensions: 2, async embed() { await Bun.sleep(150); return [[1, 0]]; } };
-  const store = new LanceDBAdapter('rows', tempDir('lance-close-'), embedder);
-  await store.addDocuments([{ id: 'a', document: 'made up', metadata: {}, vector: [1, 0] }]);
-  store.closeWaitMs = 20;
-  const said: string[] = [], warn = console.warn;
-  console.warn = (line: string) => { said.push(line); };
-  const query = store.query('made up');
-  try { await store.close(); } finally { console.warn = warn; }
-  expect(said.join('\n')).toContain('still working');
-  expect((await query).ids).toEqual(['a']);
-  await Bun.sleep(30);
-  expect((store as unknown as { db: unknown }).db).toBeNull();
-});

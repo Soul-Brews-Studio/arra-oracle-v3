@@ -1,5 +1,12 @@
 type SignalName = 'SIGTERM' | 'SIGINT';
 
+/**
+ * How long a shutdown waits for the vector stores before it goes on to the database. A service manager kills after its own
+ * limit (launchd's ExitTimeOut, read as 5 s for the live service), and the SQLite close must not wait behind a store: 1 s
+ * leaves the rest of that for everything else. The request drain before it has its own limit (10 s, not changed here).
+ */
+export const SHUTDOWN_STORE_WAIT_MS = 1_000;
+
 type ShutdownStep = { name: string; run: () => void | Promise<void> };
 
 export interface ShutdownOptions {

@@ -149,8 +149,8 @@ export const localVectorOperations: VectorOperations = {
           engines.push({ key, model: preset.model, collection: preset.collection, ok: false, error: unavailable });
           return;
         }
-        const store = await ensureVectorStoreConnected(key);
-        await withYieldingTimeout(store.getStats(), timeoutMs);
+        // one limit for both: a busy or closing store makes a connect wait as well
+        await withYieldingTimeout(ensureVectorStoreConnected(key).then((store) => store.getStats()), timeoutMs);
         engines.push({ key, model: preset.model, collection: preset.collection, ok: true });
       } catch (error) {
         engines.push({ key, model: preset.model, collection: preset.collection, ok: false, error: error instanceof Error ? error.message : String(error) });

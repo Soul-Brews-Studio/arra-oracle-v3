@@ -147,8 +147,9 @@ export async function readVectorBackendHealth(): Promise<VectorBackendHealth> {
           collectionName: preset.collection,
         });
       if (unavailable) throw new Error(unavailable);
-      const store = await span('vector.connect', () => ensureVectorStoreConnected(key), { model: key });
-      const stats = await span('vector.stats', () => withYieldingTimeout(store.getStats(), timeout), { model: key });
+      const connected = () => span('vector.connect', () => ensureVectorStoreConnected(key), { model: key });
+      // one limit for both: a busy or closing store makes a connect wait as well
+      const stats = await withYieldingTimeout(connected().then((store) => span('vector.stats', () => store.getStats(), { model: key })), timeout);
       return {
         key,
         model: preset.model,

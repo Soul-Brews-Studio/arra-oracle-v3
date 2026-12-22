@@ -36,7 +36,7 @@ export interface LanceStore {
 }
 
 type Handle = { db: Connection; table: Table };
-type Opened = { identity: string; handle: Promise<Handle>; work: InFlight };
+type Opened = { identity: string; handle: Promise<Handle>; open?: Handle; work: InFlight };
 const opened = new Map<string, Opened>();
 
 /** No path in it, so a collection cannot name a folder elsewhere. */
@@ -81,8 +81,9 @@ async function withTable<T>(spec: LanceStoreSpec, privateAllowed: boolean, work:
   let entry = opened.get(key);
   if (entry?.identity !== identity) {
     if (entry) void closeQuietly(entry);
-    entry = { identity, handle: safely('the vector store could not be opened', () => open(dir, spec.collection)), work: new InFlight() };
-    opened.set(key, entry);
+    const made = { identity, work: new InFlight() } as Opened; // the opening is work too: no close comes before its end
+    made.handle = made.work.run(() => safely('the vector store could not be opened', async () => (made.open = await open(dir, spec.collection))));
+    opened.set(key, (entry = made));
   }
   const held = entry;
   try {
@@ -163,10 +164,8 @@ async function safely<T>(reason: string, work: () => Promise<T>): Promise<T> {
 }
 
 async function closeQuietly(entry: Opened): Promise<void> {
-  if (!(await entry.work.idle(CLOSE_WAIT_MS))) {
-    console.warn(`[LanceStore] still working after ${CLOSE_WAIT_MS} ms: left open, closed when it is done`);
-    void entry.work.idle().then(() => closeQuietly(entry));
-    return;
-  }
-  try { const { db, table } = await entry.handle; table.close(); db.close(); } catch { /* it never opened */ }
+  const closed = await entry.work.close(() => {
+    try { entry.open?.table.close(); entry.open?.db.close(); } catch { /* it was closed already */ }
+  }, CLOSE_WAIT_MS);
+  if (!closed) console.warn(`[LanceStore] still working after ${CLOSE_WAIT_MS} ms: left open, closed when it is done`);
 }

@@ -104,8 +104,8 @@ export async function inspectCollection(
   let store: ReturnType<typeof createVectorStoreForModel> | undefined;
   try {
     store = runWithTenant(undefined, () => createVectorStoreForModel(preset)); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
-    await withYieldingTimeout(store.connect(), timeout);
-    const stats = await withYieldingTimeout(store.getStats(), timeout);
+    const opened = store;
+    const stats = await withYieldingTimeout(opened.connect().then(() => opened.getStats()), timeout); // one limit for both
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
       adapter,
@@ -119,7 +119,7 @@ export async function inspectCollection(
       error: e instanceof Error ? e.message : String(e),
     };
   } finally {
-    await store?.close().catch(() => undefined);
+    void store?.close().catch(() => undefined); // a busy store is closed when it is done: the answer does not wait
   }
 }
 

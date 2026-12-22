@@ -16,8 +16,7 @@ import { startCoreListeners } from './plugins/core-listeners.ts';
 import { doorListeners } from './arra/door-listeners.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
-import { closeCachedVectorStores } from './vector/factory.ts';
-import { closeLanceStores } from './vector/lance-store.ts';
+import { closeStoresForShutdown } from './lifecycle/shutdown-stores.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
 import { drainingResponseFor, isDraining, registerGracefulShutdown, runShutdownSteps, trackRequest } from './lifecycle/shutdown.ts';
 import { PUBLIC_ENDPOINTS, apiRootResponse } from './routes/meta/endpoints.ts';
@@ -232,7 +231,7 @@ async function shutdown(unifiedPlugins: UnifiedRuntime, unifiedServers: Awaited<
     { name: 'unified-plugin-watcher', run: () => { pluginWatcher.close(); } },
     { name: 'unified-plugins', run: () => unifiedPlugins.stop() },
     { name: 'unified-plugin-servers', run: async () => { await closePluginServers(); await unifiedServers.stop(); } },
-    { name: 'vector-stores', run: () => Promise.all([closeCachedVectorStores(), closeLanceStores()]) },
+    { name: 'vector-stores', run: () => closeStoresForShutdown() },
     { name: 'database', run: () => closeDb() },
     ...(ownsPidFile ? [{ name: 'pid-file', run: () => removePidFile() }] : []),
   ], console.warn);

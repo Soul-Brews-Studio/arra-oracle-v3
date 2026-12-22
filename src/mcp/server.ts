@@ -27,7 +27,7 @@ import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberSees } from './member-policy.ts'; import { memberCallRefusal, inMemberSpace } from './space-create.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
 import { movedToolAnswer } from './moved-tool.ts'; export type { OracleMCPServerOptions } from './server-options.ts';
-import { errorForLog } from '../util/log-text.ts';
+import { errorForLog } from '../util/log-text.ts'; import { SHUTDOWN_STORE_WAIT_MS } from '../lifecycle/shutdown.ts'; import { within } from '../vector/lance-inflight.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
 export class OracleMCPServer {
   private server: Server;
@@ -246,5 +246,5 @@ export class OracleMCPServer {
     console.error('Arra Oracle MCP Server running on stdio (FTS5 mode)');
   }
 
-  async cleanup(): Promise<void> { this.stopToolGroupsWatch?.(); this.stopTierWatch?.(); this.unifiedRuntime.close(); this.sqlite?.close(); await this.vectorStore?.close(); }
+  async cleanup(): Promise<void> { this.stopToolGroupsWatch?.(); this.stopTierWatch?.(); this.unifiedRuntime.close(); this.sqlite?.close(); await within(this.vectorStore?.close() ?? Promise.resolve(), SHUTDOWN_STORE_WAIT_MS); }
 }
