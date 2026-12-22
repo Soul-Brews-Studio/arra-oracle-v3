@@ -3,6 +3,7 @@
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { notesCommand } from '@/cli/commands/notes.ts';
+import { DUP_REASON } from '@/indexer/duplicate-marks.ts';
 import { notes, pointer, seedMany, seedNote, tablesHolding, world } from './_kit.ts';
 
 /** The second writer runs at the line "backup checked": after the check, before the first delete. */
@@ -54,4 +55,14 @@ test('empty-space, several batches: the edited note keeps its text and its point
     expect([pointer(s, 'default', 'shared'), pointer(s, 'default', 'own-n1100')]).toEqual([['n1100'], ['n1100']]);
     expect(pointer(s, 'default', 'own-n5')).toBeNull();
   });
+});
+
+test('a chosen copy that an earlier batch releases is still removed: the removal changed it, nobody else did', async () => {
+  const w = world((s) => {
+    seedMany(s, 'n', 600);
+    s.query("UPDATE oracle_documents SET superseded_by = 'n0', superseded_at = 1, superseded_reason = ? WHERE id = 'n599'").run(DUP_REASON);
+  });
+  const done = await w.apply('empty-space', '--space', 'default');
+  expect([done.code, done.err]).toEqual([0, '']);
+  expect(w.use(notes)).toEqual([]);
 });

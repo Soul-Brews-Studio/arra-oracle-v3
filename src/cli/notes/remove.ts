@@ -69,17 +69,24 @@ export async function removeNotes(sqlite: Database, space: string, ids: string[]
   }
   const still = sqlite.query('SELECT id FROM oracle_documents WHERE tenant_id = ? AND id IN (SELECT value FROM json_each(?))');
   let changed = 0;
+  // Removing a note releases its marked copies, which writes their rows. A chosen copy of a later batch must not count as changed
+  // for that: where it matched the backup just before, what it is just after is what the backup stands for.
+  const expected = kept && new Map(kept), chosen = JSON.stringify(ids);
+  const copiesOf = sqlite.query('SELECT id FROM oracle_documents WHERE superseded_reason = ? AND superseded_by IN (SELECT value FROM json_each(?)) AND id IN (SELECT value FROM json_each(?))');
+  const unchanged = (notes: string[]) => { const now = noteHashes(sqlite, notes); return notes.filter((id) => now.get(id) === expected!.get(id)); };
   for (let i = 0; i < ids.length; i += batch) {
     sqlite.transaction(() => {
       let mine = (still.all(space, JSON.stringify(ids.slice(i, i + batch))) as Array<{ id: string }>).map((row) => row.id);
-      if (kept) {
-        const now = noteHashes(sqlite, mine), same = mine.filter((id) => now.get(id) === kept.get(id));
+      if (expected) {
+        const same = unchanged(mine);
         changed += mine.length - same.length;
         mine = same;
       }
+      const copies = expected ? unchanged((copiesOf.all(DUP_REASON, JSON.stringify(mine), chosen) as Array<{ id: string }>).map((row) => row.id).filter((id) => !mine.includes(id))) : [];
       // One batch: the lists of every space lose the ids here; removeDocuments reads only those of the note's own space.
       if (lists && !batched) for (const page of pointerPages(sqlite)) takeFromPointerRows(sqlite, page, new Set(mine));
       removeDocuments({ sqlite, db }, mine);
+      if (copies.length > 0) for (const [id, hash] of noteHashes(sqlite, copies)) expected!.set(id, hash);
     }).immediate();
     await pause();
   }
