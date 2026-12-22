@@ -28,6 +28,7 @@ import { createSpaMiddleware } from './spa.ts';
 import { createTenantFetch, createTenantMiddleware } from './tenant.ts';
 import { allSpacesRefusal } from './all-spaces.ts';
 import { createDefaultTenantFetch } from './default-tenant.ts';
+import { createSpaceCreateFetch } from './space-create.ts';
 import { createRequestTimeoutFetch } from './timeout.ts';
 import { createRoutedPathFetch } from './routed-path.ts';
 import { createTelemetry, fetchLayer, MIDDLEWARE, mw } from './switches.ts';
@@ -67,6 +68,7 @@ export const FETCH_WRAPS: Record<string, (next: FetchHandler) => FetchHandler> =
   'api-versioned': createApiVersionedFetch,
   // X-Oracle-Tenant: * gate (#3299); a no-tenant request shows the default tenant's token where one is set (#3316)
   'tenant-fetch': (next) => createDefaultTenantFetch(createTenantFetch(next, (request) => allSpacesRefusal(request))),
+  'space-create': createSpaceCreateFetch, // a write under an unknown space is an admin's (#3388)
   'db-context': createDbContextFetch,
 };
 

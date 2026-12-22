@@ -25,6 +25,9 @@ export function isPrivateSpace(id: string | undefined, raw?: string): boolean {
   return privateSpaces(raw).has(id.trim().toLowerCase()); // tenants/RELIC and tenants/relic are one directory on macOS (#3383)
 }
 
+/** Why a private space's search answers by keyword alone (#3436): its question is never embedded for, or searched in, the shared store. */
+export const PRIVATE_SPACE_KEYWORD_ONLY = 'a private space is not searched in the shared vector store';
+
 export const PRIVATE_SPACE_REFUSAL = (id: string): string => `"${id}" is a private space: it takes no invite, token or vault ingest through this route`;
 
 /** `AND lower(<alias>.tenant_id) NOT IN (?,..)` for an all-spaces read, or no clause when no space is private. */

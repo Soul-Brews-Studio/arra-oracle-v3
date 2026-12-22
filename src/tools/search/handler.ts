@@ -25,6 +25,7 @@ import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
 import { searchTraceAnswer } from './trace.ts';
+import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
 
 let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
@@ -68,6 +69,11 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     effectiveMode = 'fts';
     vectorAvailable = false;
     warning = `Vector search degraded: ${ctx.vectorReason ?? 'embedder unavailable'}. Using FTS5 only.`;
+  }
+  if (requestedMode !== 'fts' && isPrivateSpace(searchTenant)) {
+    effectiveMode = 'fts';
+    vectorAvailable = false;
+    warning = `Vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}. Using FTS5 only.`;
   }
 
   const tierPlan = planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value);
