@@ -68,7 +68,7 @@ own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
 - **Not an embedding model.** The package has no embedding head. Its per-word states are trained
   for tagging, not similarity. Vectors still come from the configured embedder.
 - **Not a better FTS tokenizer.** arra segments documents and queries the same way and searches a Thai
-  run as a phrase beside its words, so `Intl.Segmenter` cuts that look wrong (`บท|เรียน`) still match. Coarser cuts can
+  run as a phrase, so `Intl.Segmenter` cuts that look wrong (`บท|เรียน`) still match. Coarser cuts can
   lose recall (`เรียน` no longer finds `บทเรียน`), and the model is about 230 times slower.
 - **Not tuned for tech notes.** The NER head was trained on Thai news. On a mixed Thai/English vault it
   read `README` as a place and `serial.log` as an organisation, so only entities with Thai letters
@@ -76,15 +76,23 @@ own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
 
 ## Keyword search for a Thai question
 
-Thai has no spaces, so a whole question is one run. The query is the run as a phrase **or** each of its words
+Thai has no spaces, so a whole question is often one run. When the question is one Thai run of several words and
+nothing else, the query is the run as a phrase **or** each of its words
 (`src/search/fts-query.ts`, the same cut as the index):
 
 ```
 "ทำไม ใบ เหลือง" OR "ทำไม" OR "ใบ" OR "เหลือง"
 ```
 
-- A note that holds the phrase ranks first (`src/search/thai-phrase-rank.ts`). bm25 alone does not do this: a short
-  note with four words scattered scored -16.1, a long note with the exact phrase -3.4.
+- For such a question, notes that hold the whole phrase come first, best bm25 first, then notes that hold the words
+  (`src/search/thai-phrase-first.ts`). This is so in the default space, the MCP tool and a named space. It is a second
+  query, the phrase alone, with the same filters. bm25 alone does not do it: a short note with four words scattered
+  scored -16.1, a long note with the exact phrase -3.4.
+- An all-spaces search and hub search use the words too, but their order is bm25 alone, so there a short note with the
+  words can come above a longer one with the phrase.
+- Any other question (English, a number, or a second run beside the Thai) is searched as before: each run as a phrase,
+  no words, bm25 order. In `nginx port 8443 ไม่ทำงาน` the words of `ไม่ทำงาน` put every note that says "does not work"
+  above the note about nginx. So a long Thai run beside another term still needs its exact words in a note.
 - One-character segments are left out. A word in more than 50,000 documents is left out (`common-terms.ts`), also
   when every word is that common: the phrase is then searched alone.
 - At the term limit (HTTP 8, MCP and tenant 32) the phrase stays and the longest words fill the rest.

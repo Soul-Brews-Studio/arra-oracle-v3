@@ -1,47 +1,40 @@
 /**
- * #3436: the typed Thai words, in their order, still rank first. bm25 alone does not do it: the short note that only
- * holds the words outscores the long note that holds the phrase. Checked on HTTP, MCP, tenant and all-spaces search.
+ * #3436: a question that is one Thai run puts the note holding it word for word first, scored highest. bm25 alone does
+ * not do it: the short note that only holds the words outscores the long note that holds the phrase.
  */
 import { expect, test } from 'bun:test';
-import path from 'node:path';
-import { tempDir } from '@tests/_support/temp-dir.ts';
+import { SPACE, SURFACES, putBoth, sqlite } from '@tests/_support/thai-search-kit.ts';
+const { handleAllSpacesSearch } = await import('@/routes/search/all-spaces.ts');
+const { buildFtsQuery, combineSearchResults, handleSearch } = await import('@/server/handlers.ts');
 
-const dir = tempDir('thai-phrase-');
-process.env.ORACLE_DATA_DIR = dir;
-process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
+const QUESTION = 'ล้างแอร์ห้องนอน';
+putBoth({
+  scattered: 'นอน ห้อง แอร์ ล้าง',
+  exact: `จดไว้ว่าล้างแอร์ห้องนอนเมื่อวันเสาร์ ${'แล้วก็ซื้อของเข้าบ้านอีกหลายอย่างตามรายการ '.repeat(10)}`,
+  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`other${i}`, `บันทึกเรื่องสวนครัวลำดับ ${i}`])),
+});
 
-const QUERY = 'ล้างแอร์ห้องนอน';
-const EXACT = `จดไว้ว่าล้างแอร์ห้องนอนเมื่อวันเสาร์ ${'แล้วก็ซื้อของเข้าบ้านอีกหลายอย่างตามรายการ '.repeat(10)}`;
-const SCATTERED = 'นอน ห้อง แอร์ ล้าง';
+test('bm25 alone puts the scattered note first, so the fixture tests something', () => {
+  const rows = sqlite.prepare('SELECT id FROM oracle_fts WHERE oracle_fts MATCH ? ORDER BY rank').all(buildFtsQuery(QUESTION)) as Array<{ id: string }>;
+  expect(rows[0].id).toContain('scattered');
+});
 
-test('the note holding the exact Thai phrase is first and scored highest', async () => {
-  const { sqlite } = await import('@/db/index.ts');
-  const { ftsContent } = await import('@/search/fts-write.ts');
-  const { runWithTenant } = await import('@/middleware/tenant.ts');
-  const { handleSearch } = await import('@/server/handlers.ts');
-  const { searchFts, mapFtsResults } = await import('@/tools/search/fts.ts');
-  const { sanitizeFtsQuery } = await import('@/tools/search/helpers.ts');
-  const { handleTenantSearch } = await import('@/routes/search/tenant-search.ts');
-  const { handleAllSpacesSearch } = await import('@/routes/search/all-spaces.ts');
-  const put = (id: string, tenant: string, text: string) => {
-    sqlite.prepare(`INSERT INTO oracle_documents (id, type, source_file, concepts, created_at, updated_at, indexed_at, tenant_id)
-      VALUES (?, 'learning', ?, '[]', 1, 1, 1, ?)`).run(id, `${id}.md`, tenant);
-    sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, ftsContent(sqlite, id, text), '');
-  };
-  for (const tenant of ['default', 'home']) {
-    put(`${tenant}-scattered`, tenant, SCATTERED);
-    put(`${tenant}-exact`, tenant, EXACT);
-    for (let i = 0; i < 10; i++) put(`${tenant}-other${i}`, tenant, `บันทึกเรื่องสวนครัวลำดับ ${i}`);
-  }
+for (const [name, ask] of SURFACES) test(`${name}: the exact phrase is first and scored highest`, async () => {
+  const { ids, hits, total } = await ask(QUESTION);
+  expect(ids).toEqual(['exact', 'scattered']);
+  expect(hits[0].score).toBeGreaterThan(hits[1].score);
+  expect(total).toBe(2);
+});
 
-  type Hit = { id: string; score?: number };
-  const http = (await handleSearch(QUERY, 'all', 10, 0, 'fts')).results as Hit[];
-  const mcp = mapFtsResults(searchFts({ sqlite } as never, sanitizeFtsQuery(QUERY), 'all', 10, null));
-  const tenant = runWithTenant('home', () => handleTenantSearch(QUERY, 'all', 10, 0))!.results as Hit[];
-  const all = handleAllSpacesSearch(QUERY, 'fts').results as Hit[];
-  for (const hits of [http, mcp, tenant]) {
-    expect(hits.map((h) => h.id.split('-')[1])).toEqual(['exact', 'scattered']);
-    expect(hits[0].score!).toBeGreaterThan(hits[1].score!);
-  }
-  expect(all.map((h) => h.id.split('-')[1])).toEqual(['exact', 'exact', 'scattered', 'scattered']);
+test('a hybrid merge keeps it first when meaning search adds other notes', async () => {
+  const words = (await handleSearch(QUESTION, 'all', 10, 0, 'fts')).results;
+  const vector = ['other1', 'other2'].map((id) => ({ ...words[0], id, source: 'vector' as const, score: 0.6 }));
+  const merged = combineSearchResults(words, vector).map((hit) => hit.id);
+  expect(merged[0]).toBe('exact');
+  expect(merged.indexOf('exact')).toBeLessThan(merged.indexOf('scattered'));
+});
+
+test('an all-spaces search finds both notes of every space; its order is bm25 alone', () => {
+  const ids = handleAllSpacesSearch(QUESTION, 'fts').results.map((hit) => hit.id).sort();
+  expect(ids).toEqual(['exact', `${SPACE}:exact`, `${SPACE}:scattered`, 'scattered'].sort());
 });

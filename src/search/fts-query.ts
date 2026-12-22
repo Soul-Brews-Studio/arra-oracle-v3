@@ -12,11 +12,13 @@
  * lifts the exact-adjacency doc. Queries with no internally-punctuated chunk
  * are byte-identical to the old OR-only output.
  *
- * Thai has no spaces, so a whole question is one phrase and matched only a note with that exact sentence. Each word
- * of a Thai phrase is ORed in beside it (#3436). A query with no Thai is not touched.
+ * Thai has no spaces, so a whole question is one phrase and matched only a note with that exact sentence. When the
+ * question is one Thai run, each of its words is ORed in beside the phrase (#3436). Every other query is not touched:
+ * in "nginx port 8443 ไม่ทำงาน" the words of the filler run counted three times in bm25 (phrase and both words) and put
+ * any note that says "ไม่ทำงาน" above the note about nginx.
  */
 import { augmentQueryWithAcronyms } from './acronyms.ts';
-import { ftsQueryTerms, thaiWordTerms } from './fts-text.ts';
+import { ftsQueryTerms, soleThaiPhrase, thaiWordTerms } from './fts-text.ts';
 
 export interface FtsMatchOptions {
   /** Expand acronyms first (tenant + MCP do; HTTP augments upstream). */
@@ -58,7 +60,8 @@ export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): s
   if (capped.length === 0) return '';
   const isRare = (t: string) => !opts.isCommon?.(t.slice(1, -1));
   // A common Thai word never comes back, even when every word is common: the run's phrase is still searched.
-  const words = longest(thaiWordTerms(tokens).filter(isRare), tokenLimit - capped.length);
+  const run = soleThaiPhrase(source);
+  const words = run ? longest(thaiWordTerms(run).filter(isRare), tokenLimit - capped.length) : [];
   const terms = [...capped, ...words];
   const rare = terms.filter(isRare);
   const orClause = [...new Set(rare.length ? rare : terms)].join(' OR ');

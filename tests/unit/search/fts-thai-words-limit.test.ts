@@ -26,3 +26,10 @@ test('when every word is common only the phrase is searched: the query never get
   const isCommon = (term: string) => !term.includes(' ');
   expect(buildFtsMatchQuery(QUESTION, { isCommon })).toBe(PHRASE);
 });
+
+test('a question that only contains a Thai run is built as before: no words, and no common Thai term dropped', () => {
+  const isCommon = () => true;
+  expect(buildFtsMatchQuery('nginx port 8443 ไม่ทำงาน')).toBe('"nginx" OR "port" OR "8443" OR "ไม่ ทำงาน"');
+  expect(buildFtsMatchQuery('ตู้ปลา ต้องทำอย่างไร')).toBe('"ตู้ ปลา" OR "ต้อง ทำ อย่างไร"');
+  expect(buildTenantFtsQuery('ทำไม nginx', isCommon)).toBe('"ทำไม" OR "nginx"');
+});

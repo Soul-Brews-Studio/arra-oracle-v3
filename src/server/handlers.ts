@@ -31,8 +31,8 @@ import { FTS_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lo
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
-import { thaiPhraseRank } from '../search/thai-phrase-rank.ts';
-import { thaiCommonOnly } from '../search/fts-text.ts';
+import { commonThaiWords } from '../search/fts-text.ts';
+import { thaiPhraseFirst } from '../search/thai-phrase-first.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
@@ -66,7 +66,7 @@ const FTS_TOKEN_LIMIT = 8;
  */
 export function buildFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
   // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
-  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: thaiCommonOnly(isCommon) });
+  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonThaiWords(query, isCommon) });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
@@ -165,16 +165,15 @@ async function handleSearchUntraced(
   if (effectiveMode !== 'vector') {
     ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
 
-    const rank = thaiPhraseRank(ftsQuery); // an exact Thai phrase first
     const stmt = sqlite.prepare(`
-      SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, ${rank.sql} as score
+      SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
       FROM oracle_fts f
       JOIN oracle_documents d ON f.id = d.id
       WHERE oracle_fts MATCH ? AND ${projectFilter}
-      ORDER BY score
+      ORDER BY rank
       LIMIT ?
     `);
-    ftsResults = runFtsAll<any>(stmt, [...rank.params, ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
+    ftsResults = thaiPhraseFirst(query, ftsQuery, retrieveDepth, 0, 'score', (match, depth) => runFtsAll<any>(stmt, [match, ...projectParams, depth])).map((row: any) => ({
       id: row.id,
       type: row.type,
       content: row.content,

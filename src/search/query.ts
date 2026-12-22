@@ -1,5 +1,5 @@
 import { buildFtsMatchQuery } from './fts-query.ts';
-import { thaiCommonOnly } from './fts-text.ts';
+import { commonThaiWords } from './fts-text.ts';
 
 export type SearchMode = 'hybrid' | 'fts' | 'vector';
 
@@ -44,5 +44,5 @@ export function parseConcepts(value: unknown): string[] {
 }
 
 export function buildTenantFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
-  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT, isCommon: thaiCommonOnly(isCommon) });
+  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonThaiWords(query, isCommon) });
 }

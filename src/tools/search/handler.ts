@@ -81,7 +81,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let ftsRawResults: ReturnType<typeof searchFts> = [];
   if (effectiveMode !== 'vector' && safeQuery) {
     try {
-      ftsRawResults = searchFts(ctx, safeQuery, filters, retrieveDepth, resolvedProject, ftsTiers);
+      ftsRawResults = searchFts(ctx, safeQuery, filters, retrieveDepth, resolvedProject, ftsTiers, query);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       warning = `FTS5 keyword search unavailable: ${errorMessage}`;

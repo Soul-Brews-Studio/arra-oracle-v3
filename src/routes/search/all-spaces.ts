@@ -21,7 +21,6 @@ import { filterSql } from '@/search/filters-sql.ts';
 import { withFtsContent } from '@/search/list-content.ts';
 import { buildTenantFtsQuery, parseConcepts } from '@/search/query.ts';
 import { commonTerms } from '@/search/common-terms.ts';
-import { thaiPhraseRank } from '@/search/thai-phrase-rank.ts';
 import { isoTimestamp } from '@/search/timestamp.ts';
 import { normalizeFtsScore } from '@/tools/search/helpers.ts';
 import type { SearchResponse } from '@/server/types.ts';
@@ -112,16 +111,15 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
     try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${hidden.clause} ${temporalClause}`, params.slice(1), undefined, time.join); }
     catch { return { total: 0, capped: false }; }
   })();
-  const rank = thaiPhraseRank(safeQuery); // an exact Thai phrase first
   const rows = safeAll(`
-    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.tenant_id, d.type, d.source_file, d.concepts, d.project${time.select}, ${rank.sql} AS score
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.tenant_id, d.type, d.source_file, d.concepts, d.project${time.select}, rank AS score
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${time.join}
     WHERE oracle_fts MATCH ? ${scoped.sql} ${hidden.clause} ${temporalClause}
-    ORDER BY score, d.tenant_id, f.id
+    ORDER BY rank, d.tenant_id, f.id
     LIMIT ? OFFSET ?
-  `, [...rank.params, ...params, limit, offset]);
+  `, [...params, limit, offset]);
 
   return {
     results: rows.map((row) => ({

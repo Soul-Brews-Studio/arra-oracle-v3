@@ -15,7 +15,7 @@ import { span } from '@/telemetry/otel.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
 import { commonTerms } from '@/search/common-terms.ts';
-import { thaiPhraseRank } from '@/search/thai-phrase-rank.ts';
+import { thaiPhraseFirst } from '@/search/thai-phrase-first.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -49,19 +49,19 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
   const temporalParams = asOfMs ? biTemporalParams(asOfMs) : [];
   const space = spaceSql('d.tenant_id', tenantId); // the canonical id, plus spellings an earlier build stored (#3388)
-  const params = [safeQuery, ...scoped.params, ...space.params, ...temporalParams];
+  const params = [...scoped.params, ...space.params, ...temporalParams];
   // Counted up to FTS_COUNT_CAP through the FTS rowid: the uncapped join read every matching row's text (fts-count.ts).
-  const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause}`, params.slice(1), runFtsGet, temporalJoin);
-  const rank = thaiPhraseRank(safeQuery); // an exact Thai phrase first
-  const rows = runFtsAll(sqlite.prepare(`
-    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, ${rank.sql} as score
+  const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause}`, params, runFtsGet, temporalJoin);
+  const stmt = sqlite.prepare(`
+    SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${temporalJoin}
     WHERE oracle_fts MATCH ? ${typeClause} AND ${space.sql} ${temporalClause}
-    ORDER BY score
+    ORDER BY rank
     LIMIT ? OFFSET ?
-  `), [...rank.params, ...params, limit, offset]) as ListRow[];
+  `);
+  const rows = thaiPhraseFirst(query, safeQuery, limit, offset, 'score', (match, n, skip) => runFtsAll<any>(stmt, [match, ...params, n, skip])) as ListRow[];
 
   rows.forEach((row) => logDocumentAccess(row.id, 'search', row.project));
 

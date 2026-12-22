@@ -13,7 +13,6 @@
 import type { Database } from 'bun:sqlite';
 import { handleSearch } from '../server/handlers.ts';
 import { buildFtsQuery } from '../server/handlers.ts';
-import { thaiPhraseRank } from '../search/thai-phrase-rank.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { isExpired, readHubs } from './state.ts';
 import { embedderInfo, SELF, sourceOf } from './status.ts';
@@ -50,15 +49,14 @@ async function selfGroup(sqlite: Database, query: string, limit: number): Promis
 }
 
 function hubGroups(sqlite: Database, query: string, limit: number): Group[] {
-  const fts = buildFtsQuery(query, commonTerms(sqlite)); // common Thai words only (#3436)
+  const fts = buildFtsQuery(query, commonTerms(sqlite)); // the words of one Thai run; order and score stay plain bm25 (#3436)
   if (!fts) return [];
   const tenant = tenantSql('d'); // the request's tenant, else default (#3313): hub rows of other tenants stay out
-  const order = thaiPhraseRank(fts); // an exact Thai phrase first
   const rows = sqlite.query(`
     SELECT d.id, d.origin, d.source_file, ${FTS_MATCH_CONTENT} AS content, bm25(oracle_fts) AS rank
       FROM oracle_fts f JOIN oracle_documents d ON d.id = f.id
      WHERE oracle_fts MATCH ? AND d.origin LIKE 'hub:%' AND d.superseded_by IS NULL ${tenant.clause}
-     ORDER BY ${order.sql} LIMIT ?`).all(fts, ...tenant.params, ...order.params, limit * 20) as Array<{ id: string; origin: string; source_file: string; content: string; rank: number }>;
+     ORDER BY rank LIMIT ?`).all(fts, ...tenant.params, limit * 20) as Array<{ id: string; origin: string; source_file: string; content: string; rank: number }>;
   const groups = new Map<string, Hit[]>();
   for (const row of rows) {
     const hits = groups.get(row.origin) ?? [];

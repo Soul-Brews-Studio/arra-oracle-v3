@@ -3,11 +3,10 @@ import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { buildFtsMatchQuery } from '@/search/fts-query.ts';
 import { segmentThaiText } from '@/search/fts-text.ts';
-import { thaiPhraseRank } from '@/search/thai-phrase-rank.ts';
 
 const QUERIES = [
   '"ปลูกผักสวนครัว"', 'ปลูกผัก"สวนครัว', 'NEAR(ปลูกผัก สวนครัว, 2)', 'ปลูกผัก AND NOT สวนครัว OR', 'ปลูกผัก* ^สวนครัว',
-  'content:ปลูกผัก', '((ปลูกผักสวนครัว', '-ปลูกผัก + สวนครัว', "ปลูกผัก'สวนครัว;--", 'ปลูกผักๆ ฯลฯ ๑๒ ฿', '<b>ปลูกผัก</b>',
+  'content:ปลูกผัก', '((ปลูกผักสวนครัว', '-ปลูกผัก + สวนครัว', "ปลูกผัก'สวนครัว;--", 'ปลูกผักๆ', 'ปลูกผัก ๆ ฯลฯ ๑๒ ฿', '<b>ปลูกผัก</b>',
 ];
 
 test('Thai queries with FTS5 syntax in them run against FTS5 and find the note', () => {
@@ -19,9 +18,8 @@ test('Thai queries with FTS5 syntax in them run against FTS5 and find the note',
       const match = buildFtsMatchQuery(query);
       // only quoted terms joined by OR: nothing of the query is left outside a quote
       expect(match.replace(/"[^"]*"/g, 'T')).toMatch(/^T( OR T)*$/);
-      const rank = thaiPhraseRank(match);
-      const rows = db.query(`SELECT f.id, ${rank.sql} AS score FROM oracle_fts f WHERE oracle_fts MATCH ? ORDER BY score`)
-        .all(...rank.params, match) as Array<{ id: string }>;
+      const rows = db.query(`SELECT id FROM oracle_fts WHERE oracle_fts MATCH ? ORDER BY rank`)
+        .all(match) as Array<{ id: string }>;
       expect(rows.map((r) => r.id)).toEqual(['garden']);
     }
   } finally { db.close(); }
