@@ -27,7 +27,7 @@ function cachedOnWorker<T>(kind: CountKind, tenantId?: string, arg?: string, ttl
   const e = entry;
   if (Date.now() - e.at >= ttlMs && !e.next) {
     e.next = countOnWorker<T>(kind, sqlite, tenantId, arg)
-      .then((value) => { e.value = value; e.at = e.born = Date.now(); if (cache.get(key) === e) keep?.(value, e); return value; })
+      .then((value) => { e.value = value; e.at = e.born = Date.now(); keep?.(value, e); return value; })
       .finally(() => { e.next = undefined; });
     // A failed recount leaves the old value in place; only a caller with nothing cached sees the error.
     if (e.value !== undefined) e.next.catch(() => {});
@@ -56,7 +56,7 @@ export function sourceInventory(tenantId: string): Promise<Record<string, number
 // The globe moves slowly and costs a 52 MB rebuild, so it is kept for 30 minutes, as the old in-process cache did.
 const MAP3D_TTL_MS = 30 * 60 * 1000;
 
-// Notes were removed by this process: forget the map, and a build still running keeps nothing (its entry is not the cached one).
+// Notes were removed by this process: forget the map, and a build still running is not written (`wanted` below).
 onMap3dStale((dbFile, tenantId) => {
   if (path.resolve(dbFile) === path.resolve(sqlite.filename)) cache.delete(keyOf('map3dBody', tenantId));
 });
