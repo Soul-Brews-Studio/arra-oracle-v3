@@ -19,13 +19,16 @@ export function keywordPoolSql(filterSql: string, perFile: boolean): string {
     return `SELECT ${COLUMNS}, rank AS score FROM oracle_fts f JOIN oracle_documents d ON f.id = d.id
       WHERE oracle_fts MATCH ? AND ${filterSql} ORDER BY rank LIMIT ?`;
   }
-  // A bare column next to MIN() comes from the row that holds the minimum: the best part of the file.
+  // `ranked` is ordered by rank alone: FTS5 then walks its own ranking and stops at the limit. A second sort key or a window
+  // function there joins and sorts every match first (400,000 matches: 256 ms instead of 159). A bare column next to MIN() comes from the row that holds the minimum: the best part of the file.
   return `WITH ranked AS MATERIALIZED (
-      SELECT f.rowid AS part, rank AS score, ROW_NUMBER() OVER (ORDER BY rank, f.rowid) - 1 AS place, d.id, d.source_file FROM oracle_fts f
+      SELECT f.rowid AS part, rank AS score, d.id, d.source_file FROM oracle_fts f
       JOIN oracle_fts_content c ON c.id = f.rowid JOIN oracle_documents d ON d.id = c.c0
-      WHERE oracle_fts MATCH ? AND ${filterSql} ORDER BY rank, f.rowid LIMIT ${RANKED_PARTS}
+      WHERE oracle_fts MATCH ? AND ${filterSql} ORDER BY rank LIMIT ${RANKED_PARTS}
+    ), placed AS (
+      SELECT *, ROW_NUMBER() OVER (ORDER BY score, part) - 1 AS place FROM ranked
     ), best AS (
-      SELECT part, score, MIN(place) AS place FROM ranked GROUP BY COALESCE(NULLIF(source_file, ''), 'id:' || id) ORDER BY place LIMIT ?
+      SELECT part, score, MIN(place) AS place FROM placed GROUP BY COALESCE(NULLIF(source_file, ''), 'id:' || id) ORDER BY place LIMIT ?
     )
     SELECT ${COLUMNS}, best.score, best.place FROM best JOIN oracle_fts f ON f.rowid = best.part JOIN oracle_documents d ON d.id = f.id
     ORDER BY best.place`;
