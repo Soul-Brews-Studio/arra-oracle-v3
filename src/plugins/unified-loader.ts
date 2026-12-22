@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { type UnifiedCliSubcommandManifest, type UnifiedMcpToolManifest, type UnifiedMenuManifest } from './unified-manifest.ts';
 import { degradedDependencyReason, sortPluginsByDependencies } from './dependency-resolver.ts';
 import { pluginRegistryFromLoadedPlugins, type LoadedPluginRegistryEntry } from './registry.ts';
+import { inNoSpace } from '../middleware/server-work.ts';
 import { createUnifiedProxyRoute } from './proxy-surface.ts';
 import { servesVectorSide } from './provides.ts';
 import { unifiedPluginServerRoutes, type UnifiedPluginServer } from './unified-server.ts';
@@ -15,7 +16,6 @@ import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts'
 import { mcpToolNameClash, reservedMcpToolNames, setPluginMcpToolNames } from './reserved-tools.ts';
 import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
 import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
-import { inNoSpace } from '../middleware/server-work.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
 

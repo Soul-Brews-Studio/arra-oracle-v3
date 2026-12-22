@@ -2,8 +2,8 @@ import { Elysia } from 'elysia';
 import type { UnifiedServerManifest } from './unified-manifest.ts';
 import { pluginServersEnabled, serverCommand } from './server-guard.ts';
 import { health, waitForHealth, type HealthResult } from './server-health.ts';
-import { inNoSpace } from '../middleware/server-work.ts';
 import { PrivateSpaceSharedVectorRefused, requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
+import { inNoSpace } from '../middleware/server-work.ts';
 
 export { sweepLeftoverPluginServers } from './server-sweep.ts';
 

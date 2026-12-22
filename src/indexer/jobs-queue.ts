@@ -5,8 +5,6 @@
  */
 import type { Database } from 'bun:sqlite';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
-import { PRIVATE_NOTE_JOB } from './jobs-claim.ts';
-import { privateDocIds } from './private-docs.ts';
 
 export interface IndexingJobRow {
   id: string;
@@ -34,12 +32,6 @@ export function listJobs(conn: Database, { status, modelKey, limit }: JobFilter)
     `SELECT id, doc_id, model_key, collection, status, attempts, created_at, claimed_at, finished_at, error
      FROM indexing_jobs ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`,
   ).all(...params);
-}
-
-/** The rows as a plugin may show them: a job of a private space's note keeps its place and its state, not the note's id or an error that may repeat it. */
-export function withoutPrivateNotes(conn: Database, rows: IndexingJobRow[]): IndexingJobRow[] {
-  const hidden = privateDocIds(conn, rows.map((row) => row.doc_id));
-  return hidden.size === 0 ? rows : rows.map((row) => (hidden.has(row.doc_id) ? { ...row, doc_id: '(private)', error: row.error && PRIVATE_NOTE_JOB } : row));
 }
 
 /**

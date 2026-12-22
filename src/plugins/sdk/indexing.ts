@@ -18,7 +18,7 @@
  */
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
-import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteIsClaimed, noteSpace } from './claimed-notes.ts';
+import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteIsClaimed, noteSpace, withoutPrivateNotes } from './claimed-notes.ts';
 import { configuredVectorModels } from './vector.ts';
 import type { HostIndexed, HostIndexing } from './types.ts';
 
@@ -62,7 +62,7 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false, claims =
       const limit = filter.limit ?? 100;
       if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('host.indexing.list: limit must be an integer from 1 to 1000');
       const { sqlite, reads } = await core();
-      return reads.withoutPrivateNotes(sqlite, reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit }));
+      return withoutPrivateNotes(sqlite, reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit }));
     },
     depth: async (modelKey) => { const { sqlite, reads } = await core(); return reads.queueDepth(sqlite, modelKey); },
     docText: async (docId) => {

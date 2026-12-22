@@ -18,6 +18,9 @@ import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 import { workSpace } from '@/middleware/server-work.ts';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import type { ClaimedJob } from '@/indexer/jobs.ts';
+import { PRIVATE_NOTE_JOB } from '@/indexer/jobs-claim.ts';
+import { privateDocIds } from '@/indexer/private-docs.ts';
+import type { HostIndexingRow } from './types.ts';
 
 export const NOTE_PRIVATE = 'the note is in a private space: no text and no vector for the shared store';
 export const NOTE_MOVED = 'the note is not in the space it was in when the job was claimed: nothing was read or written';
@@ -35,6 +38,12 @@ export function noteSpace(sqlite: Database, docId: string): string | undefined {
 /** Does any worker hold a job of this note now? */
 export const noteIsClaimed = (sqlite: Database, docId: string): boolean =>
   sqlite.query("SELECT 1 FROM indexing_jobs WHERE doc_id = ? AND status = 'claimed'").get(docId) !== null;
+
+/** The rows as a plugin may show them: a job of a private space's note keeps its place and its state, not the note's id or an error that may repeat it. */
+export function withoutPrivateNotes(sqlite: Database, rows: HostIndexingRow[]): HostIndexingRow[] {
+  const hidden = privateDocIds(sqlite, rows.map((row) => row.doc_id));
+  return hidden.size === 0 ? rows : rows.map((row) => (hidden.has(row.doc_id) ? { ...row, doc_id: '(private)', error: row.error && PRIVATE_NOTE_JOB } : row));
+}
 
 export class ClaimedNotes {
   private readonly held = new Map<string, { docId: string; claimedAt: number; space: string | undefined; askedIn: string }>();
