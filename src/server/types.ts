@@ -43,19 +43,6 @@ export interface SearchResponse {
   warnings?: string[];
 }
 
-export interface StatsResponse {
-  total: number;
-  by_type: Record<string, number>;
-  concepts: {
-    total: number;
-    top: Array<{ name: string; count: number }>;
-  };
-  last_indexed: string | null;
-  is_stale: boolean;
-  fts_status: string;
-  chroma_status: string;
-}
-
 export interface GraphResponse {
   nodes: Array<{
     id: string;

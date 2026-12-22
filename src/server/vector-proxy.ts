@@ -22,6 +22,7 @@
  *   const proxy = createVectorProxy(VECTOR_URL);
  *   if (!proxy) { ...local adapter path... }
  */
+import { assertSharedVectorAllowed } from '@/vector/shared-vector-guard.ts';
 import type { SearchResponse } from './types.ts';
 
 const TIMEOUT_MS = 15_000;
@@ -132,6 +133,7 @@ export function createVectorProxy(baseUrl: string | undefined | null): VectorPro
 
   async function fetchJson<T>(pathAndQuery: string, timeoutMs = TIMEOUT_MS): Promise<T | null> {
     const url = `${base}${pathAndQuery}`;
+    assertSharedVectorAllowed('remote vector service'); // a private space's question does not leave for the shared vector service (#3436)
     try {
       const res = await fetch(url, {
         method: 'GET',

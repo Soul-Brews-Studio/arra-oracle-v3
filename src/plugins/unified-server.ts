@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import type { UnifiedServerManifest } from './unified-manifest.ts';
 import { pluginServersEnabled, serverCommand } from './server-guard.ts';
 import { health, waitForHealth, type HealthResult } from './server-health.ts';
+import { PrivateSpaceSharedVectorRefused, requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
 
 export { sweepLeftoverPluginServers } from './server-sweep.ts';
 
@@ -11,6 +12,8 @@ export interface UnifiedPluginServer extends UnifiedServerManifest {
   plugin: string;
   dir: string;
   routePrefix: string;
+  /** An embedder or vector-engine plugin (servesVectorSide): no private space reaches its server route. */
+  vectorSide?: boolean;
 }
 
 interface RunningServer {
@@ -212,6 +215,11 @@ export function unifiedPluginServerRoutes(servers: UnifiedPluginServer[]) {
       const p = params as { name: string; '*': string };
       const config = configs.get(p.name);
       if (!config) return sendFailure(set, failure(p.name, 404, 'plugin server not found'));
+      if (config.vectorSide && requestNamesPrivateSpace(request)) { // before the spawn: nothing is started, nothing is sent (#3436)
+        const refused = new PrivateSpaceSharedVectorRefused('plugin server');
+        set.status = refused.status;
+        return { ok: false, plugin: p.name, error: refused.message, code: refused.code };
+      }
       const result = await ensureServer(config);
       if (!result.ok) return sendFailure(set, result);
 

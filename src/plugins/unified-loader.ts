@@ -3,6 +3,7 @@ import { type UnifiedCliSubcommandManifest, type UnifiedMcpToolManifest, type Un
 import { degradedDependencyReason, sortPluginsByDependencies } from './dependency-resolver.ts';
 import { pluginRegistryFromLoadedPlugins, type LoadedPluginRegistryEntry } from './registry.ts';
 import { createUnifiedProxyRoute } from './proxy-surface.ts';
+import { servesVectorSide } from './provides.ts';
 import { unifiedPluginServerRoutes, type UnifiedPluginServer } from './unified-server.ts';
 import { registerPluginExportFormats } from './export-format-init.ts';
 import type { PluginEmbedder } from './embedder-registration.ts';
@@ -162,7 +163,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       }
       for (const route of plugin.manifest.apiRoutes) routes.push(apiRoute(plugin, route, timeoutMs, callPlugin));
       for (const proxy of plugin.manifest.proxy) routes.push(createUnifiedProxyRoute(plugin.manifest.name, proxy));
-      if (plugin.manifest.server) servers.push({ ...plugin.manifest.server, plugin: plugin.manifest.name, dir: plugin.dir, routePrefix: `/api/plugins/${plugin.manifest.name}/server` });
+      if (plugin.manifest.server) servers.push({ ...plugin.manifest.server, plugin: plugin.manifest.name, dir: plugin.dir, routePrefix: `/api/plugins/${plugin.manifest.name}/server`, vectorSide: servesVectorSide(plugin.manifest) });
       if (plugin.manifest.server && plugin.manifest.embedder) embedders.push({ plugin: plugin.manifest.name, routePrefix: `/api/plugins/${plugin.manifest.name}/server`, embedder: plugin.manifest.embedder });
       for (const engine of plugin.manifest.vectorEngines) vectorEngines.push({ plugin: plugin.manifest.name, routePrefix: plugin.manifest.server ? `/api/plugins/${plugin.manifest.name}/server` : undefined, engine });
       for (const item of plugin.manifest.menu) menu.push({ ...item, plugin: plugin.manifest.name });

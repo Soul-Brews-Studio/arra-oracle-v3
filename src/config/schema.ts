@@ -82,8 +82,6 @@ export const KNOWN_ENV_KEYS = [
   'ORACLE_INDEX_SECURITY_CORPUS',
   'ORACLE_SOURCE_MAPPINGS',
   'ORACLE_BACKUP_KEEP',
-  'INDEXER_HOST',
-  'INDEXER_PORT',
   'ARRA_HUGINN_CAPTURE',
   'ORACLE_HUGINN_CAPTURE',
   'ARRA_HUGINN_SWEEP_DIRS',
@@ -122,13 +120,6 @@ export const EMBEDDER_VALUES = [
   'ollama-local',
 ] as const;
 
-/** What core builds itself. qdrant, chroma, cloudflare-vectorize and turbovec are engine plugins (#3143); ORACLE_VECTOR_DB may name one (src/vector/engine-known.ts). */
-export const VECTOR_DB_VALUES = [
-  'sqlite-vec',
-  'lancedb',
-  'proxy',
-] as const;
-
 export const VECTOR_FALLBACK_VALUES = ['fts5', 'cache', 'fail', 'empty', 'error'] as const;
 export const ARRA_ENV_VALUES = ['development', 'staging', 'production'] as const;
 
@@ -161,7 +152,6 @@ export const INTEGER_ENV_KEYS = [
   'ARRA_PLUGIN_PROXY_TIMEOUT_MS',
   'ARRA_PLUGIN_PORT',
   'ORACLE_BACKUP_KEEP',
-  'INDEXER_PORT',
   'ARRA_HUGINN_SWEEP_LOOKBACK_HOURS',
   'ARRA_HUGINN_SWEEP_MAX_FILES',
   'ARRA_RATE_LIMIT_TOKENS_PER_WINDOW',
@@ -169,7 +159,7 @@ export const INTEGER_ENV_KEYS = [
   'ARRA_RATE_LIMIT_BURST',
 ] as const;
 
-export const PORT_ENV_KEYS = ['PORT', 'ORACLE_PORT', 'VECTOR_PORT', 'ARRA_PLUGIN_PORT', 'INDEXER_PORT'] as const;
+export const PORT_ENV_KEYS = ['PORT', 'ORACLE_PORT', 'VECTOR_PORT', 'ARRA_PLUGIN_PORT'] as const;
 
 export const URL_ENV_KEYS = [
   'VECTOR_URL',

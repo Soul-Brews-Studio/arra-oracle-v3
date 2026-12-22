@@ -4,7 +4,6 @@ import {
   VECTOR_PROXY_PROTOCOL_VERSION,
   requireVectorProxyContract,
   resolveVectorProxyContract,
-  vectorProxyRouteUrls,
 } from '@/vector/proxy-contract.ts';
 
 const emptyEnv: Record<string, string | undefined> = {};
@@ -13,7 +12,6 @@ describe('vector proxy contract', () => {
   test('resolves backend to separate vector server endpoint from explicit config', () => {
     const contract = resolveVectorProxyContract({
       endpoint: ' https://vectors.example.test/root/ ',
-      backend: 'qdrant',
       collectionName: 'oracle_knowledge',
       timeoutMs: 20_500.8,
       env: emptyEnv,
@@ -22,12 +20,10 @@ describe('vector proxy contract', () => {
     expect(contract).toMatchObject({
       protocol: VECTOR_PROXY_PROTOCOL_VERSION,
       baseUrl: 'https://vectors.example.test/root',
-      backend: 'qdrant',
       collectionName: 'oracle_knowledge',
       timeoutMs: 20_500,
       healthTimeoutMs: 5_000,
     });
-    expect(vectorProxyRouteUrls(contract!).query).toBe('https://vectors.example.test/root/vectors/query');
   });
 
   test('uses env aliases and strips credentials/fragments from endpoint', () => {

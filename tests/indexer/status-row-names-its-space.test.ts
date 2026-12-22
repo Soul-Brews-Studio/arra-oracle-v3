@@ -25,7 +25,7 @@ afterAll(() => {
 test('a named space run leaves its own name on the status row', async () => {
   const dbPath = process.env.ORACLE_DB_PATH!;
   const indexer = new OracleIndexer({
-    repoRoot, dbPath, chromaPath: path.join(dataDir, 'chroma'),
+    repoRoot, dbPath,
     sourcePaths: { resonance: 'ψ/memory/resonance', learnings: 'ψ/memory/learnings', retrospectives: 'ψ/memory/retrospectives', distillations: 'ψ/memory/distillations', learn: 'ψ/learn' },
   });
   try { await runWithTenant('clinic', () => indexer.index({ append: true, backup: false })); } finally { await indexer.close(); }
