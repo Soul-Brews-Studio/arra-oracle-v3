@@ -43,6 +43,10 @@ curl -sfS "${ARRA_URL}/api/v1/search?q=runbook&mode=fts&limit=5"
 ```
 
 Then open Simple Mode at `http://localhost:47778/simple` (use your `ARRA_PORT` if you changed it).
+The image sets `ORACLE_HOST=0.0.0.0` (a source run binds `127.0.0.1`), and `-p` publishes the port on every
+host interface with no login by default: use `-p 127.0.0.1:47778:47778` on a laptop, or set `ARRA_API_TOKEN`.
+Data is `HOME=/data` in the volume. The `:http` and `:stdio` tags are built from `alpha` only (no `:latest`).
+Network, tokens, ψ-only reads, embedder and backup: [Run the Docker image](docs/DOCKER-OPERATE.md).
 `arra mine` is safe to re-run: unchanged files are skipped. Port busy, other notes folder, stop and
 restart, grounded answers with `/api/v1/ask`: see [Getting started](docs/getting-started.md).
 
@@ -57,6 +61,9 @@ claude mcp add arra-oracle -- docker run --rm -i \
   ghcr.io/soul-brews-studio/arra-oracle-v3:stdio
 ```
 
+The stdio image opens `/data/oracle.db` itself (embedded mode) and listens on no port. Two processes on one
+volume means two writers on one SQLite file: with the HTTP server running, add `-e ORACLE_API=http://host.docker.internal:47778`
+to route through it (and `-e ARRA_API_TOKEN` with the server's token, if it has one).
 The tool list is in [docs/mcp-tools.md](docs/mcp-tools.md).
 
 ## Studio
@@ -133,7 +140,7 @@ Work targets `alpha` (or `delta` when the maintainer says so); never push or mer
 ## More docs
 
 - [Getting started](docs/getting-started.md): quick start step by step, stop and restart, MCP clients, hub and passkeys, what ships, architecture
-- [10-minute Docker quickstart](docs/QUICKSTART-10MIN.md) · [Docker MCP Toolkit](docs/DOCKER-MCP-TOOLKIT.md)
+- [10-minute Docker quickstart](docs/QUICKSTART-10MIN.md) · [Run the Docker image](docs/DOCKER-OPERATE.md) · [Docker MCP Toolkit](docs/DOCKER-MCP-TOOLKIT.md)
 - [HTTP API reference](docs/API-REFERENCE-INDEX.md) · [Plugin quickstart](docs/plugin-quickstart.md)
 - [Vault + hub](docs/vault-hub.md) · [Graph and ontology](docs/arra-graph-ontology.md)
 - [DigitalOcean Docker deploy](docs/DEPLOY-DIGITALOCEAN.md) · [Vercel Studio deploy](docs/deploy-vercel.md)
