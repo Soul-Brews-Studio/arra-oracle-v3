@@ -60,3 +60,28 @@ test('many small batches; a note written again between two batches keeps its row
     seedSideRows(s, 'g24', 'default');
   }
 });
+
+test('a note written between the read of a batch and its delete keeps its rows', async () => {
+  const w = world((s) => { seedNote(s, 'back'); seedNote(s, 'gone'); rawDelete(s, 'back', 'gone'); });
+  const { Database } = await import('bun:sqlite');
+  const server = new Database(w.dbPath), mine = new Database(w.dbPath);
+  const query = mine.query.bind(mine);
+  let written = false;
+  // The first read of left-over rows is the moment the server stores the note again.
+  mine.query = ((sql: string) => {
+    const statement = query(sql);
+    if (!/^SELECT rowid AS r FROM oracle_entity_links/.test(sql)) return statement;
+    return { all: (...args: number[]) => {
+      const rows = statement.all(...args);
+      if (!written) server.run("INSERT INTO oracle_documents (id, tenant_id, type, source_file, concepts, created_at, updated_at, indexed_at) VALUES ('back', 'default', 'learning', 'b.md', '[]', 1, 1, 1)");
+      written = true;
+      return rows;
+    } };
+  }) as typeof mine.query;
+  try {
+    await cleanGoneNotes(mine);
+    expect(written).toBe(true);
+    expect(tablesHolding(server, 'back')).toContain('oracle_entity_links');
+    expect(tablesHolding(server, 'gone')).toEqual([]);
+  } finally { server.close(); mine.close(); }
+});
