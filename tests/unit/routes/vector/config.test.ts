@@ -69,7 +69,7 @@ describe('/api/vector/config', () => {
     expect(body.state.ready).toBe(false);
     expect(body.state.recommendedAction).toBe('POST /api/vector/index/start');
     expect(body.config.collections['bge-m3'].adapter).toBe('sqlite-vec');
-    expect(body.config.vectorProxyUrl).toBe('https://vectors.example.test/api-root');
+    expect(body.config.vectorProxyUrl).toBeUndefined(); // a retired key loads and is dropped
     expect(body.config.collections.fast).toMatchObject({
       adapter: 'qdrant',
       collection: 'oracle_fast_nomic',

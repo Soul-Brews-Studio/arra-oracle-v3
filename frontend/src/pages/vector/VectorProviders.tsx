@@ -1,10 +1,8 @@
-// Embedding providers (detect + probe) and the vector service registry (register/test/remove).
+// Embedding providers (detect + probe).
 import { useEffect, useState } from 'react';
-import { askConfirm, UI } from '@ui-oracle/shared-ui';
-import {
-  getProviders, getServices, registerService, testProvider, testService, unregisterService,
-} from '../../api/vector';
-import { errorText, type VectorProvider, type VectorService } from './lib/types';
+import { UI } from '@ui-oracle/shared-ui';
+import { getProviders, testProvider } from '../../api/vector';
+import { errorText, type VectorProvider } from './lib/types';
 import { Card, Field, Notice, Pill } from './ui';
 
 function providerDetail(p: VectorProvider): string {
@@ -14,19 +12,15 @@ function providerDetail(p: VectorProvider): string {
 
 export function VectorProviders() {
   const [providers, setProviders] = useState<VectorProvider[]>([]);
-  const [services, setServices] = useState<VectorService[]>([]);
   const [selected, setSelected] = useState('ollama');
-  const [name, setName] = useState('');
-  const [endpoint, setEndpoint] = useState('');
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   async function load() {
     try {
-      const [p, s] = await Promise.all([getProviders(), getServices()]);
+      const p = await getProviders();
       setProviders(p);
-      setServices(s);
       setSelected((cur) => (p.some((x) => x.type === cur) ? cur : p[0]?.type ?? cur));
     } catch (cause) {
       setError(errorText(cause));
@@ -46,11 +40,6 @@ export function VectorProviders() {
     } finally {
       setBusy('');
     }
-  }
-
-  async function remove(svc: string) {
-    if (!(await askConfirm({ title: `Unregister vector service "${svc}"?`, confirm: 'Remove', danger: true }))) return;
-    void act(`remove:${svc}`, () => unregisterService(svc), () => `Removed ${svc} service.`);
   }
 
   const available = providers.filter((p) => p.available).length;
@@ -79,42 +68,9 @@ export function VectorProviders() {
           {busy.startsWith('provider:') ? 'Testing…' : `Test ${selected}`}
         </button>
       </Card>
-      <Card label="Storage services" title="Service registry">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Field label="Name"><input className={UI.input} placeholder="remote-store" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="Endpoint"><input className={UI.input} placeholder="http://127.0.0.1:8787" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} /></Field>
-        </div>
-        <button type="button" className={`${UI.btnPrimary} mt-3`} disabled={!name.trim() || !endpoint.trim() || Boolean(busy)}
-          onClick={() => void act('register', () => registerService({ name: name.trim(), type: 'proxy', endpoint: endpoint.trim() }),
-            () => `Registered ${name.trim()} service.`)}>
-          {busy === 'register' ? 'Registering…' : 'Register proxy service'}
-        </button>
-        <div className="mt-4 grid gap-2">
-          {services.map((s) => (
-            <div key={s.name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-secondary p-3 text-sm">
-              <div className="min-w-0">
-                <span className="font-medium text-text-primary">{s.name}</span>
-                <span className="block text-xs text-text-muted [overflow-wrap:anywhere]">{s.type} · {s.endpoint ?? 'builtin'} · {s.health?.status ?? 'unknown'}</span>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" className={UI.btn} disabled={Boolean(busy)}
-                  onClick={() => void act(`service:${s.name}`, () => testService(s.name), (r) => `${s.name} service health: ${r.status}.`)}>
-                  {busy === `service:${s.name}` ? 'Testing…' : 'Test'}
-                </button>
-                {s.type !== 'builtin' && (
-                  <button type="button" className={UI.btnDanger} disabled={Boolean(busy)} onClick={() => void remove(s.name)}>
-                    {busy === `remove:${s.name}` ? 'Removing…' : 'Remove'}
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-          {!services.length && <p className="text-sm text-text-muted">No vector services registered.</p>}
-        </div>
-      </Card>
       {(message || error) && (
         <div className="lg:col-span-2">
-          {error ? <Notice tone="err" title="Provider/service request failed.">{error}</Notice> : <Notice tone="ok">{message}</Notice>}
+          {error ? <Notice tone="err" title="Provider request failed.">{error}</Notice> : <Notice tone="ok">{message}</Notice>}
         </div>
       )}
     </div>

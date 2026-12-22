@@ -9,7 +9,7 @@ import type { EmbedderRow, EmbedderTest } from '../pages/vector/lib/embedders';
 import type {
   VectorCostEstimate, VectorCostTracking, VectorHealthResponse, VectorIndexModelsResponse,
   VectorIndexStartResponse, VectorIndexStatusResponse, VectorProvider, VectorProviderTestResult,
-  VectorSearchParams, VectorSearchResponse, VectorService, VectorServiceHealth, VectorStatsResponse,
+  VectorSearchParams, VectorSearchResponse, VectorStatsResponse,
 } from '../pages/vector/lib/types';
 
 export type VectorFetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -117,21 +117,12 @@ export function testVectorCollection(key: string) {
   );
 }
 
-// ── Providers + services ────────────────────────────────────────────
+// ── Providers ────────────────────────────────────────────────────────
 export async function getProviders(): Promise<VectorProvider[]> {
   return (await v1Json<{ providers?: VectorProvider[] }>('/vector/providers')).providers ?? [];
 }
 export const testProvider = (provider: string) =>
   v1Json<VectorProviderTestResult>('/vector/providers/test', post({ provider, text: 'oracle studio vector setup' }));
-export async function getServices(): Promise<VectorService[]> {
-  return (await v1Json<{ services?: VectorService[] }>('/vector/services')).services ?? [];
-}
-export const registerService = (service: VectorService) => v1Json('/vector/services/register', post(service));
-export const unregisterService = (name: string) =>
-  v1Json(`/vector/services/${encodeURIComponent(name)}`, { method: 'DELETE' });
-export const testService = (name: string) =>
-  v1Json<VectorServiceHealth>(`/vector/services/${encodeURIComponent(name)}/test`, post());
-
 // ── Embedding services (the embedder registry, docs/design/embedder-contract.md) ──
 export async function getEmbedders(): Promise<EmbedderRow[]> {
   return (await v1Json<{ embedders?: EmbedderRow[] }>('/vector/embedders')).embedders ?? [];

@@ -2,16 +2,6 @@ import { afterEach, beforeEach } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Elysia } from 'elysia';
-import { proxyVectorSidecarRequest } from '@/vector/proxy-manifest.ts';
-import type { VectorProxyManifest } from '@/vector/config.ts';
-
-export const manifest: VectorProxyManifest = {
-  path: '/api/vector-db',
-  targetEnv: 'TEST_VECTOR_DB_URL',
-  stripPrefix: true,
-  methods: ['GET', 'POST'],
-};
 
 const servers: ReturnType<typeof Bun.serve>[] = [];
 const tmpDirs: string[] = [];
@@ -36,13 +26,6 @@ export function startServer(handler: (req: Request) => Response | Promise<Respon
   const server = Bun.serve({ port: 0, fetch: handler });
   servers.push(server);
   return `http://127.0.0.1:${server.port}`;
-}
-
-export function proxyApp(target?: string, manifests = [manifest]) {
-  const env: NodeJS.ProcessEnv = target ? { TEST_VECTOR_DB_URL: target } : {};
-  return new Elysia()
-    .onRequest(({ request }) => proxyVectorSidecarRequest(request, manifests, env))
-    .get('/api/health', () => ({ ok: true }));
 }
 
 export async function json(res: Response) {
