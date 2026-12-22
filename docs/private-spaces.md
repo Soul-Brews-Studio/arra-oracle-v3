@@ -185,8 +185,11 @@ export` skips them.
 - A failure keeps the ids on the list, and the next call with the token tries again. The log says how many wait and why, without text.
 - A space that is switched off, or no longer listed, keeps its folder, and changes to its notes stay on the list until it is on again.
 
-**What it does not do yet.** Notes that were there before the space was switched on are not embedded until they change. A store made
-with another model is refused, not rebuilt.
+**Notes from before.** Notes that were there before the space was switched on are not embedded until they change, or until a person runs
+`private-store fill`. That command, moving old rows out of the shared store, backup and restore are in
+[private-store-commands.md](private-store-commands.md).
+
+**What it does not do yet.** A store made with another model is refused, not rebuilt.
 
 A folder of a shared LanceDB store is refused by the same opener when its group or others can write it, because they could place a link
 in it.
