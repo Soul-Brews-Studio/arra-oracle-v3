@@ -1,22 +1,26 @@
+import fs from 'fs';
 import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
-import { realLocation, within } from '@/util/dir-inside.ts';
+import { nameTaken, realLocation, within } from '@/util/dir-inside.ts';
+import { hasControlCharacter } from '@/util/plain-text.ts';
 
 const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 
 export const INVALID_LEARNING_ID = 'Invalid learning id';
 export const INVALID_LEARNING_SOURCE_FILE = 'Invalid learning sourceFile';
 
-export function safeLearningId(id: string): boolean {
-  return /^[A-Za-z0-9._:-]{1,160}$/.test(id);
-}
+export const LEARNINGS_FOLDER_UNUSABLE = 'The notes folder ψ/memory/learnings of this server is not a folder inside its ψ/memory: no note can be written until that is put right';
 
-const CONTROL = /[\u0000-\u001f\u007f]/;
+/** A chosen id: letters, digits and `._:-`, never a dot first (its file is `<id>.md`, and a note's name has no leading dot). */
+export function safeLearningId(id: string): boolean {
+  return /^[A-Za-z0-9_:-][A-Za-z0-9._:-]{0,159}$/.test(id);
+}
 
 /** A `sourceFile` as it is stored: relative, slashes one way, dots resolved. null when it is not a relative path. */
 export function safeLearningSourceFile(sourceFile: string): string | null {
+  if (hasControlCharacter(sourceFile)) return null; // the value as it arrived, ends included
   const trimmed = sourceFile.trim();
-  if (!trimmed || CONTROL.test(trimmed)) return null;
+  if (!trimmed) return null;
   const normalized = path.posix.normalize(trimmed.replaceAll('\\', '/'));
   if (path.posix.isAbsolute(normalized) || normalized === '.' || normalized === '..') return null;
   if (normalized.startsWith('../')) return null;
@@ -49,4 +53,36 @@ export function learningSourcePath(sourceFile: string): string | null {
   if (!notes || !real || !psi || notes !== path.join(psi, 'memory')) return null;
   if (real === notes || !within(notes, real)) return null;
   return path.relative(notes, real).split(path.sep).some((part) => part.startsWith('.')) ? null : filePath;
+}
+
+/** Can the server's own default folder hold a note? False when `ψ/memory/learnings` does not pass the note rule itself. */
+export function learningsFolderUsable(): boolean {
+  return learningSourcePath('ψ/memory/learnings/a-note.md') !== null;
+}
+
+const NOT_A_PLACE = new Set(['ENOTDIR', 'ENAMETOOLONG', 'EEXIST', 'EISDIR']);
+
+/**
+ * Write a new note, never over anything: 'exists' when the name is taken (a file, a link), 'invalid' when the name is
+ * not a note's or cannot be one on this file system (a part that is too long, a folder that is a file).
+ */
+export function writeLearningFile(sourceFile: string, content: string): 'written' | 'exists' | 'invalid' {
+  const filePath = learningSourcePath(sourceFile);
+  if (!filePath) return 'invalid';
+  if (nameTaken(filePath)) return 'exists';
+  const code = (error: unknown) => (error as { code?: string }).code ?? '';
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  } catch (error) {
+    if (NOT_A_PLACE.has(code(error))) return 'invalid';
+    throw error;
+  }
+  try {
+    fs.writeFileSync(filePath, content, { encoding: 'utf-8', flag: 'wx' });
+  } catch (error) {
+    if (code(error) === 'EEXIST') return 'exists';
+    if (NOT_A_PLACE.has(code(error))) return 'invalid';
+    throw error;
+  }
+  return 'written';
 }

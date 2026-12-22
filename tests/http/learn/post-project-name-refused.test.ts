@@ -1,5 +1,6 @@
 // POST /api/learn: a `project` that is not a project name is 400 before anything is written: no row, no log line, no
-// file. The route stores the caller's value lowercased and derives nothing from `source`, so a source is never a project.
+// file. A line break or another control character counts wherever it is, also first or last. The route derives nothing
+// from `source`, so a source is never a project.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +8,8 @@ import { dbMod, postLearn, repoRoot } from './_tenant-kit.ts';
 
 const count = (table: string) => (dbMod.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 const files = () => fs.readdirSync(path.join(repoRoot, 'ψ/memory/learnings')).sort();
-const REFUSED = ['../..', 'github.com/../..', '..', './x', 'owner/..', 'own\\er/repo', 'owner/re\u0000po', 'owner/re\npo', 'a//b', '/owner/repo', 'owner/repo/', `owner/${'r'.repeat(300)}`];
+const REFUSED = ['../..', 'github.com/../..', '..', './x', 'owner/..', 'own\\er/repo', 'owner/re\u0000po', 'owner/re\npo', 'a//b', `owner/${'r'.repeat(300)}`,
+  'a/b\n', '\na/b', 'a/b\r\n\t', '\ta/b', 'a/b\u0085', '\u2028a/b', 'a/b\u2029', 'a/\u2028b', '/tmp/../x', 'https://github.com/../up/'];
 
 test.each(REFUSED)('a project that is not a project name (case %#) is 400 and nothing is stored', async (project) => {
   const before = { docs: count('oracle_documents'), log: count('learn_log'), files: files(), around: fs.readdirSync(path.dirname(repoRoot)).sort() };

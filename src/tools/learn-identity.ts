@@ -8,7 +8,7 @@ import type { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '@/config.ts';
-import { dirInside } from '@/util/dir-inside.ts';
+import { dirInside, nameTaken } from '@/util/dir-inside.ts';
 import { INVALID_LEARNING_ID, INVALID_LEARNING_SOURCE_FILE, learningRealLocation, learningSourcePath, safeLearningId, safeLearningSourceFile } from '@/routes/learn/safety.ts';
 import { sourceFileClaimedElsewhere } from './read-owner.ts';
 
@@ -40,15 +40,17 @@ export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId:
   if (wantedId !== undefined && rowExists(id)) throw new Error(`File already exists: ${path.basename(rel)}`);
   // #3383: a file another space has a row on is taken, said the way an existing file is
   if (sourceFile !== undefined && claimed(rel)) throw new Error(`File already exists: ${path.basename(rel)}`);
-  if (fs.existsSync(filePath)) throw new Error(`File already exists: ${path.basename(rel)}`);
+  if (nameTaken(filePath)) throw new Error(`File already exists: ${path.basename(rel)}`);
   return { id, sourceFileRel: rel, filePath, createdBy };
 }
+
+export type LearnLocation = { id: string; filePath: string; sourceFileRel: string };
 
 /**
  * Where a learning with no chosen identity goes: the vault's project folder, else core's canonical ψ/memory/learnings,
  * under the first `<date>_<slug>[-N]` that is free as a file there and, with `idTaken`, as an id (one key for every folder).
  */
-export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: string; dateStr: string; slug: string; idTaken?: (id: string) => boolean }): { id: string; filePath: string; sourceFileRel: string } {
+export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: string; dateStr: string; slug: string; idTaken?: (id: string) => boolean }): LearnLocation {
   const dir = o.vaultRoot
     ? dirInside(o.vaultRoot, o.projectDir, 'ψ', 'memory', 'learnings') // the project's folder, only inside the vault (throws before the mkdir)
     // Write to canonical REPO_ROOT, not ctx.repoRoot (the MCP server's cwd): the dashboard's /api/file resolves source_file
@@ -57,7 +59,7 @@ export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: 
   fs.mkdirSync(dir, { recursive: true });
   // Suffix instead of throwing: two learnings a day sharing a slug is ordinary, and certain for non-ASCII patterns, which all
   // fall back to the same 'learning' slug. The caller is an AI that does not retry. Mirrors routes/learn/crud.ts. (#2819)
-  const free = (tail: string) => !fs.existsSync(path.join(dir, `${o.dateStr}_${tail}.md`)) && !o.idTaken?.(`learning_${o.dateStr}_${tail}`);
+  const free = (tail: string) => !nameTaken(path.join(dir, `${o.dateStr}_${tail}.md`)) && !o.idTaken?.(`learning_${o.dateStr}_${tail}`);
   let tail = o.slug;
   for (let suffix = 2; !free(tail) && suffix <= 500; suffix += 1) tail = `${o.slug}-${suffix}`;
   if (!free(tail)) tail = `${o.slug}-${Date.now()}`;
@@ -67,4 +69,25 @@ export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: 
     filePath: path.join(dir, filename),
     sourceFileRel: o.vaultRoot ? `${o.projectDir}/ψ/memory/learnings/${filename}` : `ψ/memory/learnings/${filename}`,
   };
+}
+
+const WRITE_TRIES = 20;
+
+/**
+ * The note's one write, never over anything: the file is created by this call or the call fails. When the name was taken
+ * since it was picked (a file, a link, another writer), `next` gives the next free place and the text is rendered again
+ * for its id; with no `next` (the caller chose the name) it is `File already exists`.
+ */
+export function writeLearnNote(first: LearnLocation, render: (id: string) => string, next?: () => LearnLocation): LearnLocation & { text: string } {
+  for (let where = first, tries = 1; ; tries += 1) {
+    const text = render(where.id);
+    try {
+      fs.writeFileSync(where.filePath, text, { encoding: 'utf-8', flag: 'wx' });
+      return { ...where, text };
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'EEXIST') throw error;
+      if (!next || tries >= WRITE_TRIES) throw new Error(`File already exists: ${path.basename(where.filePath)}`);
+      where = next();
+    }
+  }
 }

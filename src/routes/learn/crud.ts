@@ -1,8 +1,6 @@
 import { t } from 'elysia';
 import { and, eq } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import fs from 'fs';
-import path from 'path';
 import { db, learnLog, oracleDocuments, sqlite } from '@/db/index.ts';
 import { activeTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
 import { announceCoreEvent } from '@/plugins/sdk/events.ts';
@@ -13,10 +11,14 @@ import { indexableBody } from '@/indexer/frontmatter.ts';
 import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
+  LEARNINGS_FOLDER_UNUSABLE,
   learningSourcePath,
+  learningsFolderUsable,
   safeLearningId,
   safeLearningSourceFile,
+  writeLearningFile,
 } from './safety.ts';
+import { nameTaken } from '@/util/dir-inside.ts';
 import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { tenantDocumentError } from '@/routes/supersede/model.ts';
@@ -64,19 +66,6 @@ export const UpdateBody = t.Object({
   supersededReason: t.Optional(t.Nullable(t.String())),
   tier: t.Optional(t.String()),
 });
-function writeLearningFile(sourceFile: string, content: string): boolean {
-  const filePath = learningSourcePath(sourceFile);
-  if (!filePath) throw new Error(INVALID_LEARNING_SOURCE_FILE);
-  if (fs.existsSync(filePath)) return false;
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  try {
-    fs.writeFileSync(filePath, content, { encoding: 'utf-8', flag: 'wx' });
-  } catch (error) {
-    if ((error as { code?: string }).code === 'EEXIST') return false;
-    throw error;
-  }
-  return true;
-}
 function ftsContent(id: string): string | null {
   return (sqlite.prepare(FTS_CONTENT_BY_ID).get(id) as { content: string } | null)?.content ?? null;
 }
@@ -103,7 +92,7 @@ function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile
     const sourceFile = requestedSourceFile ?? `ψ/memory/learnings/${date}_${tail}.md`;
     if (db.select({ id: oracleDocuments.id }).from(oracleDocuments).where(eq(oracleDocuments.id, id)).get()) continue;
     const filePath = learningSourcePath(sourceFile);
-    if (requestedSourceFile || (filePath && !fs.existsSync(filePath))) return { id, sourceFile };
+    if (requestedSourceFile || (filePath && !nameTaken(filePath))) return { id, sourceFile };
   }
   return null;
 }
@@ -127,6 +116,8 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   if (requestedSourceFile === null) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
   if (requestedSourceFile && sourceFileTaken(requestedSourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
   if (requestedSourceFile && !learningSourcePath(requestedSourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } }; // a note under ψ/memory
+  // the server's own folder is judged once, before any name is tried: a folder that cannot hold a note is said so
+  if (!requestedSourceFile && !learningsFolderUsable()) return { status: 500, body: { error: LEARNINGS_FOLDER_UNUSABLE } };
   const now = Date.now();
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
@@ -137,9 +128,9 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     return { status: 409, body: { error: 'Learning id unavailable' } };
   }
   const content = learningContent(pattern, concepts, body.source, body.tier || undefined);
-  if (!writeLearningFile(identity.sourceFile, content)) {
-    return { status: 409, body: { error: 'Learning sourceFile already exists' } };
-  }
+  const written = writeLearningFile(identity.sourceFile, content);
+  if (written === 'invalid') return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
+  if (written === 'exists') return { status: 409, body: { error: 'Learning sourceFile already exists' } };
   const tenantId = tenantIdForWrite();
   db.insert(oracleDocuments).values({
     id: identity.id,
@@ -186,7 +177,7 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
   if (!project.ok) return { status: 400, body: { error: project.error } };
   const now = Date.now();
   const set: Partial<LearnDoc> = { updatedAt: now, indexedAt: now };
-  if (body.sourceFile !== undefined) {
+  if (body.sourceFile !== undefined && body.sourceFile !== existing.sourceFile) { // the row's own value sent back changes nothing
     const sourceFile = safeLearningSourceFile(body.sourceFile);
     if (!sourceFile) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
     if (sourceFileTaken(sourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };

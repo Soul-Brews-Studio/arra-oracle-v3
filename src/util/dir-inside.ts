@@ -30,6 +30,11 @@ export function realLocation(target: string): string | null {
   }
 }
 
+/** Is there anything at `target`, a link that leads nowhere included? A name that is taken is never written over. */
+export function nameTaken(target: string): boolean {
+  try { fs.lstatSync(target); return true; } catch { return false; }
+}
+
 /** `root/...segments` as an absolute path, or a throw (OUTSIDE_ROOT) when it is not the root or under it. Creates nothing. */
 export function dirInside(root: string, ...segments: string[]): string {
   if (!root || segments.some((segment) => typeof segment !== 'string' || segment.includes('\0'))) throw new Error(OUTSIDE_ROOT);

@@ -13,7 +13,7 @@ import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
-import { defaultLearnLocation, identityFileClaimed, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
+import { defaultLearnLocation, identityFileClaimed, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
 import { explicitProject, extractProjectFromSource, INVALID_PROJECT, normalizeProject, projectNameOrNull } from './project-name.ts';
 import { OUTSIDE_ROOT } from '../util/dir-inside.ts';
 
@@ -89,10 +89,6 @@ export const learnToolDef = {
 export { normalizeProject, extractProjectFromSource };
 export { errorDetails };
 
-// ============================================================================
-// Handler
-// ============================================================================
-
 /** `identity` is for the plugin SDK (`host.documents.learn`): oracle_learn over MCP never sets it. */
 export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, identity?: LearnIdentity): Promise<ToolResponse> {
   // Null-guard: MCP clients sometimes call with no args. Show usage instead of crashing.
@@ -160,12 +156,13 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`, rowExists,
     (rel) => identityFileClaimed(ctx.sqlite, rel, tenantIdForWrite()));
   let id: string, filePath: string, sourceFileRel: string;
+  const place = { vaultRoot, projectDir, dateStr, slug, idTaken: rowExists };
   if (custom?.id) {
     ({ id, filePath, sourceFileRel } = custom);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   } else {
     try {
-      ({ id, filePath, sourceFileRel } = defaultLearnLocation({ vaultRoot, projectDir, dateStr, slug, idTaken: rowExists }));
+      ({ id, filePath, sourceFileRel } = defaultLearnLocation(place));
     } catch (error) {
       if (!(error instanceof Error) || error.message !== OUTSIDE_ROOT) throw error;
       return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: INVALID_PROJECT }, null, 2) }], isError: true };
@@ -178,11 +175,11 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   if (!tier.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: tier.error }, null, 2) }], isError: true };
   const node = prepareNode(input);
   if (!node.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: node.error }, null, 2) }], isError: true };
-  const frontmatter = buildLearningMarkdown({
+  const render = (noteId: string) => buildLearningMarkdown({
     tier: input.tier || undefined,
     type: node.node.type,
     extra: [...node.node.lines, ['ingested_by', custom?.createdBy ?? currentCaller() ?? 'oracle_learn']], // who wrote the note down: the plugin, else the member calling, else this tool
-    id,
+    id: noteId,
     pattern,
     title,
     concepts: conceptsList,
@@ -191,7 +188,10 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     project,
   });
 
-  fs.writeFileSync(filePath, frontmatter, 'utf-8');
+  // an exclusive write: a name taken since it was picked gives the next free one, never a write over what is there
+  const written = writeLearnNote({ id, filePath, sourceFileRel }, render, custom?.id ? undefined : () => defaultLearnLocation(place));
+  ({ id, filePath, sourceFileRel } = written);
+  const frontmatter = written.text;
 
   ctx.db.insert(oracleDocuments).values({
     id,
