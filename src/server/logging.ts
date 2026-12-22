@@ -4,10 +4,16 @@
  * Refactored to use Drizzle ORM for type-safe queries.
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { eq, sql } from 'drizzle-orm';
 import { db, searchLog, documentAccess, learnLog, oracleDocuments } from '../db/index.ts';
 import type { SearchResult } from './types.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
+
+const quiet = new AsyncLocalStorage<true>();
+
+/** Runs a search nobody is shown (it only measures the full list): no row in search_log or document_access, no usage count. */
+export const unlogged = <T>(run: () => T): T => quiet.run(true, run);
 
 /**
  * Log search query with full details
@@ -21,6 +27,7 @@ export function logSearch(
   results: SearchResult[] = [],
   project?: string
 ) {
+  if (quiet.getStore()) return;
   try {
     // Every returned id (up to 50) so "returned, then read" can be matched; a snippet only for the top 5.
     const resultsJson = results.length > 0
@@ -91,6 +98,7 @@ export function bumpDocumentUsage(documentId: string, now = Date.now()) {
 }
 
 export function logDocumentAccess(documentId: string, accessType: string, project?: string) {
+  if (quiet.getStore()) return;
   try {
     db.insert(documentAccess).values({
       documentId,

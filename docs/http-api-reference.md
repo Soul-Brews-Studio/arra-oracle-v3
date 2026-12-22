@@ -96,10 +96,6 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/vector/providers` | None. | Detected embedding providers. |
 | POST | `/api/vector/providers/test` | `{ provider, model?, text? }` | Probe vector dimensions/status. |
 | GET | `/api/vector/cost-estimate` | `docs?, tokensPerDoc?, provider?, model?, collection?` | Token/cost estimate + recommendation. |
-| GET | `/api/vector/services` | None. | Registered proxy/vector services + health. |
-| POST | `/api/vector/services/register` | `{ name, type, endpoint, ... }` | Service registration. |
-| POST | `/api/vector/services/:name/test` | `name` path. | Service health probe. |
-| DELETE | `/api/vector/services/:name` | `name` path. | Service removal. |
 | GET | `/api/vector/index/models` | None. | Available vector models/counts. |
 | GET | `/api/vector/models` | None. | Model registry alias. |
 | POST | `/api/vector/index/start` | `{ model?, batchSize? }` | `{ jobId, status, model, batchSize }` |

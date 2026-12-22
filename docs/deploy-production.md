@@ -49,8 +49,6 @@ export ARRA_API_TOKEN="$(openssl rand -hex 32)"
 export ORACLE_DATA_DIR="$HOME/.arra-oracle"
 
 maw arra serve --port 47778
-# optional, if vector search is split out:
-# bun run vector:proxy
 ```
 
 Verify the local backend before adding Cloudflare:

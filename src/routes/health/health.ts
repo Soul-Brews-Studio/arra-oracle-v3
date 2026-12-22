@@ -5,7 +5,6 @@ import { scanPlugins } from '../plugins/model.ts';
 import { readVectorBackendHealth } from '@/vector/health.ts';
 import { getEmbedderRuntimeStatus, readEmbedderRuntimeStatus, resolveEmbeddingProviderSelection, type EmbedderRuntimeStatus } from '@/vector/embedder-config.ts';
 import { getVectorRuntimeStatus, type VectorRuntimeStatus } from '@/vector/runtime-status.ts';
-import { readVectorServerHealth, type VectorServerHealth } from './vector-server.ts';
 import { memoryConfidenceRerankConfig } from '@/search/memory-rerank-config.ts';
 import { mcpTools } from '@/tools/mcp-manifest.ts';
 import type { UnifiedPluginStatus } from '@/plugins/unified-loader.ts';
@@ -42,7 +41,6 @@ export interface HealthEndpointOptions {
   isDraining?: () => boolean;
   uptimeSeconds?: () => number;
   vectorHealth?: () => Promise<VectorHealth>;
-  vectorServerHealth?: () => Promise<VectorServerHealth>;
   pluginStatuses?: () => UnifiedPluginStatus[] | Promise<UnifiedPluginStatus[]>;
   embeddingProviders?: EmbeddingProviderProbe;
   embeddingProviderSelection?: EmbeddingProviderSelection;
@@ -96,8 +94,7 @@ async function readPluginStatuses(read?: () => UnifiedPluginStatus[] | Promise<U
   catch (error) { return [{ name: 'plugin-status', status: 'degraded', error: errorMessage(error) }]; }
 }
 
-function vectorAvailable(runtime: ReturnType<typeof getVectorRuntimeStatus>, vector: VectorHealth, vectorServer: VectorServerHealth): boolean {
-  if (vectorServer.configured || runtime.vectorMode === 'proxied') return vectorServer.status === 'ok';
+function vectorAvailable(runtime: ReturnType<typeof getVectorRuntimeStatus>, vector: VectorHealth): boolean {
   if (runtime.vectorMode === 'disabled') return false;
   return vector.status !== 'down';
 }
@@ -118,11 +115,6 @@ function injectedEmbedderStatus(options: HealthEndpointOptions): EmbedderRuntime
 /** The plugins' own sections: bounded (250 ms for a first answer, cached after) and never throws. */
 async function readContributedHealth(read: () => Promise<Record<string, unknown>> = readPluginHealth): Promise<Record<string, unknown>> {
   try { return await read(); } catch { return {}; }
-}
-
-async function readSafeVectorServerHealth(read = readVectorServerHealth): Promise<VectorServerHealth> {
-  try { return await read(); }
-  catch (error) { return { configured: true, status: 'down', error: errorMessage(error) }; }
 }
 
 function installedPluginCount(): number {
@@ -147,7 +139,6 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
     const vector = await span('health.vector', () => readVectorStatus(options.vectorHealth));
     const pluginItems = await span('health.plugins', () => readPluginStatuses(options.pluginStatuses));
     const contributed = await span('health.pluginHealth', () => readContributedHealth(options.pluginHealth));
-    const vectorServer = await span('health.vectorServer', () => readSafeVectorServerHealth(options.vectorServerHealth));
     const pluginCount = options.pluginCount ?? (pluginItems.length || span('health.scanPlugins', () => installedPluginCount()));
     const pluginStatus = pluginItems.some((plugin) => plugin.status === 'degraded') ? 'degraded' : 'ok';
     const toolCount = mcpTools.length + (options.pluginMcpToolCount ?? 0);
@@ -156,11 +147,11 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
       : getVectorRuntimeStatus());
     const embedderStatus = await span('health.embedder', () => readHealthEmbedderStatus(options));
     const serviceUptime = Math.round(uptimeSeconds * 1000) / 1000;
-    const vectorIsAvailable = embedderStatus.status === 'degraded' ? false : vectorAvailable(vectorRuntime, vector, vectorServer);
+    const vectorIsAvailable = embedderStatus.status === 'degraded' ? false : vectorAvailable(vectorRuntime, vector);
     const vectorStatus = vector.status === 'down' ? 'down' : embedderStatus.status === 'degraded' ? 'degraded' : vector.status;
     const entityCoverage = options.entityCoverage?.() ?? span('health.entityCoverage', () => cachedEntityCoverageStats());
     const subsystems = await span('health.subsystems', () => buildHealthSubsystems({
-      dbStatus, vector, vectorServer, vectorRuntime, pluginStatus, pluginCount,
+      dbStatus, vector, vectorRuntime, pluginStatus, pluginCount,
       toolCount, uptimeSeconds: serviceUptime, embeddingProviders: options.embeddingProviders,
       embeddingProviderSelection: options.embeddingProviderSelection, embedderStatus, entityCoverage,
     }));
@@ -169,7 +160,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
     const registry = (options.extensions ?? sharedExtensions)();
     const parts = span('health.extensions', () => registry.invoke('health.collect'));
     return mergeSections({
-      status: healthRollupStatus(dbStatus, pluginStatus, vector, vectorServer, vectorRuntime),
+      status: healthRollupStatus(dbStatus, pluginStatus, vector, vectorRuntime),
       healthStatus, state: healthStatus, checked_at: new Date().toISOString(),
       server: MCP_SERVER_NAME,
       version: pkg.version,
@@ -192,7 +183,6 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
       uptimeSecondsBreakdown: { seconds: serviceUptime },
       dbCheck: { ...dbStatus, path: DB_PATH },
       vector,
-      vectorServer,
       memory: { fanoutReranking: memoryConfidenceRerankConfig() },
       entities: { coverage: entityCoverage },
       mcp: { toolCount }, middleware: middlewareSwitches(),

@@ -14,7 +14,6 @@ describe('config env validation', () => {
     const warnings: string[] = [];
     const result = validateEnv({ env: { HOME: '/tmp/arra-home' }, warn: (message) => warnings.push(message) });
     expect(result.warnings).toContain('ORACLE_PORT/PORT is unset; using 47778.');
-    expect(result.warnings).toContain('VECTOR_URL is unset; using local vector adapter.');
     expect(warnings).toContain('[Config] ORACLE_PORT/PORT is unset; using 47778.');
   });
 
@@ -39,7 +38,6 @@ describe('config env validation', () => {
         LOG_FORMAT: ' JSON ',
         PORT: ' 0 ',
         ORACLE_GATEWAY_HOT_RELOAD: ' on ',
-        VECTOR_URL: ' https://vectors.example.test ',
         DATABASE_URL: ' file:///tmp/arra-edge.db ',
       },
       emitOptionalWarnings: false,
@@ -69,11 +67,6 @@ describe('config env validation', () => {
       .toThrow(/ORACLE_VECTOR_DB_PATH must be a directory/);
   });
 
-  test('requires connection settings for remote vector backends', () => {
-    expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_VECTOR_DB: 'proxy' }, emitOptionalWarnings: false }))
-      .toThrow(/Proxy vector DB requires ORACLE_PROXY_VECTOR_URL/);
-  });
-
   test('requires provider credentials for remote embedding backends', () => {
     expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_EMBEDDER: 'remote' }, emitOptionalWarnings: false }))
       .toThrow(/Remote embedder requires ORACLE_EMBEDDER_URL or ORACLE_REMOTE_EMBEDDING_URL/);
@@ -92,10 +85,6 @@ describe('config env validation', () => {
   });
 
   test('rejects non-http remote service URLs clearly', () => {
-    expect(() => validateEnv({
-      env: { HOME: '/tmp/arra-home', ORACLE_VECTOR_DB: 'proxy', ORACLE_PROXY_VECTOR_URL: 'ftp://vectors' },
-      emitOptionalWarnings: false,
-    })).toThrow(/ORACLE_PROXY_VECTOR_URL must be a valid http\(s\) URL/);
     expect(() => validateEnv({
       env: { HOME: '/tmp/arra-home', ORACLE_HTTP_URL: 'file:///tmp/oracle.sock' },
       emitOptionalWarnings: false,

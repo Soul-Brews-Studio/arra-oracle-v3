@@ -11,7 +11,7 @@ import path from 'path';
 import { and, eq, sql } from 'drizzle-orm';
 import { db, sqlite, oracleDocuments, indexingStatus } from '../db/index.ts';
 import { indexingVisible } from '../indexer/status.ts';
-import { REPO_ROOT, VECTOR_URL } from '../config.ts';
+import { REPO_ROOT } from '../config.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 import { logSearch, logDocumentAccess, logLearning } from './logging.ts';
@@ -22,12 +22,11 @@ import { localVectorOperations } from './vector-operations.ts';
 import { detectProject } from './project-detect.ts';
 import { projectNameOrNull } from '../tools/project-name.ts';
 import { coerceConcepts } from '../tools/learn.ts';
-import { createVectorProxy } from './vector-proxy.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
@@ -35,22 +34,12 @@ import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
-import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
-import { hasWhoSaid } from '../search/who-said.ts';
-import { allowedDocIds, defaultSpaceSql, filterSql, otherTenantIds } from '../search/filters-sql.ts';
+import { legacyFilters, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
+import { defaultSpaceSql, filterSql } from '../search/filters-sql.ts';
 import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
-import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
-import { tenantFilterHits } from '../routes/vector/tenant-filter-hits.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
-
-// Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
-// unset, this is null and the local vector adapter runs in-process (legacy
-// behavior). When set, the vector leg of hybrid/vector search proxies to the
-// remote service; on remote failure we fall back to FTS5-only.
-const vectorProxy = createVectorProxy(VECTOR_URL);
-
 
 const FTS_TOKEN_LIMIT = 8;
 
@@ -121,7 +110,7 @@ async function handleSearchUntraced(
   let vectorDisabledReason: string | undefined;
   let vectorIndexMissingReason: string | undefined;
   let vectorSectionDisabled = false;
-  if (mode !== 'fts' && !vectorProxy) {
+  if (mode !== 'fts') {
     // multi asks every enabled collection (#3176): FTS-only only when none of them can answer; one that cannot is skipped by the search.
     const modelsToCheck = model === 'multi' ? selectVectorSearchModelKeys('multi', getEmbeddingModels()) : [model];
     const reasons = modelsToCheck.map((modelKey) => {
@@ -186,43 +175,12 @@ async function handleSearchUntraced(
 
   // Vector search (skip if fts-only mode)
   let vectorResults: SearchResult[] = [];
-  let remoteVectorTotal: number | undefined;
   let multiModels: Awaited<ReturnType<typeof localVectorOperations.search>>['models']; // model=multi: what each collection did
-  // Tracks whether the vector leg succeeded. Stays `true` when mode === 'fts'
-  // (vector wasn't asked for), flips to `false` if the proxy is enabled and
-  // the remote call failed — clients use this to render a "vector down" hint
-  // while still getting FTS5 results.
+  // Tracks whether the vector leg can run. Stays `true` when mode === 'fts' (vector wasn't asked for).
   let vectorAvailable = !vectorSectionDisabled && !vectorDisabledReason && !vectorIndexMissingReason;
   if (privateKeywordOnly) vectorAvailable = false;
 
-  // VECTOR_URL set → route the vector leg through the remote service.
-  // FTS5 always runs locally above. If the proxy fails we return whatever FTS5
-  // produced and set vectorAvailable: false (per VECTOR_FALLBACK = 'fts5').
-  if (effectiveMode !== 'fts' && vectorProxy) {
-    const remote = await vectorProxy.search({
-      q: query,
-      type: singleType(filters),
-      limit: needsPostFilter(filters) && filters.projects.length !== 1 ? Math.min(retrieveDepth * 3, MAX_FILTERED_FETCH) : retrieveDepth,
-      offset: 0,
-      mode: 'vector',
-      project: filters.projects.length === 1 ? filters.projects[0] : undefined,
-      cwd: filters.projects.length || filters.orgs.length ? undefined : cwd,
-      model,
-    });
-    if (remote) {
-      // The remote service knows one project and one type; every filter is checked here, against the local rows.
-      const remoteHits = remote.results || [];
-      const remoteCovers = !filters.orgs.length && !filters.tags.length && !hasWhoSaid(filters) && filters.types.length <= 1 && filters.projects.length <= 1;
-      const keep = !remoteCovers ? allowedDocIds(sqlite, remoteHits.map((r) => r.id), undefined, filters) : null;
-      const foreign = otherTenantIds(sqlite, remoteHits.map((r) => r.id), activeTenantId()); // no header = default tenant (#3313)
-      vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).filter((r) => !foreign.has(r.id));
-      vectorResults = tenantFilterHits(vectorResults, (r) => r.id).slice(0, retrieveDepth); // a named space keeps only what it owns (#3388)
-      if (typeof remote.total === 'number') remoteVectorTotal = spaceVectorCount(remote.total);
-    } else {
-      vectorAvailable = false;
-      warning = 'Vector proxy unavailable — FTS5-only results';
-    }
-  } else if (effectiveMode !== 'fts') {
+  if (effectiveMode !== 'fts') {
     try {
       const vector = await localVectorOperations.search({
         query,
@@ -249,9 +207,7 @@ async function handleSearchUntraced(
   // For vector-only mode, ftsTotal is 0 and combined.length is just top-N,
   // so use the vector collection count as the total for accurate display
   let total = Math.max(ftsTotal, combined.length);
-  if (requestedMode === 'vector' && vectorProxy && remoteVectorTotal !== undefined) {
-    total = remoteVectorTotal;
-  } else if (requestedMode === 'vector' && vectorResults.length > 0) {
+  if (requestedMode === 'vector' && vectorResults.length > 0) {
     try {
       const client = await ensureVectorStoreConnected(model && EMBEDDING_MODELS[model] ? model : undefined);
       const stats = await client.getStats();

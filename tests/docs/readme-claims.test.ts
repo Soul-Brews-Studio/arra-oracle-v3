@@ -13,7 +13,7 @@ const envKeys = [
   'ARRA_PLUGIN_HOT_RELOAD', 'NODE_ENV', 'ORACLE_DATA_DIR', 'ORACLE_DB_PATH',
   'ORACLE_EMBEDDER', 'ORACLE_FILE_WATCHER', 'ORACLE_GATEWAY_HOT_RELOAD',
   'ORACLE_REPO_ROOT', 'ORACLE_TOOL_GROUPS_HOT_RELOAD',
-  'ORACLE_VECTOR_HEALTH_TIMEOUT', 'VECTOR_URL',
+  'ORACLE_VECTOR_HEALTH_TIMEOUT',
 ] as const;
 const originalEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
 let scratch = '';
@@ -61,7 +61,6 @@ beforeAll(async () => {
     ORACLE_REPO_ROOT: repo,
     ORACLE_TOOL_GROUPS_HOT_RELOAD: '0',
     ORACLE_VECTOR_HEALTH_TIMEOUT: '1000',
-    VECTOR_URL: '',
   });
 
   const db = await import('@/db/index.ts');
@@ -76,7 +75,7 @@ beforeAll(async () => {
   coreMcpToolNames = [...mcpToolByName.keys()];
 
   const runtime = emptyRuntime();
-  const app = createApp({ unifiedPlugins: runtime, dataDir, vectorUrl: '' });
+  const app = createApp({ unifiedPlugins: runtime, dataDir });
   routeCount = app.routes.length;
   apiRouteCount = app.routes.filter((route) => route.path.startsWith('/api')).length;
   routeKeys = new Set(app.routes.map((route) => routeKey(route.method, route.path)));
