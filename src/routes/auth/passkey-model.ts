@@ -14,15 +14,17 @@
 import { checkSetupCode, listPasskeys } from '@/auth/passkey-store.ts';
 import { PasskeyError } from '@/auth/passkey.ts';
 import { isLoopbackBase } from '@/arra/loopback-base.ts';
+import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import { peerIp } from '@/arra/net.ts';
 import { getScopedSetting } from '@/db/scoped-settings.ts';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 
 export const detail = (summary: string) => ({ tags: ['auth'], menu: { group: 'hidden' as const }, summary });
 
-/** A request from this machine that no proxy forwarded: the owner at the keyboard. */
+/** A request from this machine that no proxy forwarded and no other site's page sent: the owner at the keyboard. */
 export function isDirectLocal(server: any, request: Request): boolean {
   if (request.headers.get('x-forwarded-for') || request.headers.get('tailscale-user-login')) return false;
+  if (crossOriginRefusal(request)) return false; // a page from another origin, open in this machine's browser, is not the owner
   const host = request.headers.get('host')?.trim();
   if (host && !isLoopbackBase(`http://${host}`)) return false; // DNS rebinding: a page's own name, not localhost (#3388)
   let ip = peerIp(request) ?? '';

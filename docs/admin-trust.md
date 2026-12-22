@@ -29,7 +29,8 @@ answers "may this caller change the whole store?" for every route below.
 
 Why passkeys: the file is one per store, and a passkey sign-in gives a session in whichever space the request names. A session
 is per space (a named space may set its own password), so it no longer proves ownership. Enrolling takes a live setup code (only
-handed to a direct localhost request), an admin, or (password auth off) the owner's own machine. Reading the list and the whole
+handed to a direct localhost request that no other site's page sent), an admin, or (password auth off) the owner's own machine,
+again not through a page from another origin. A code typed by hand works from any Studio. Reading the list and the whole
 login ceremony (`login/options`, `login/verify`) are unchanged.
 
 `POST /api/settings/` is the exception: it writes the password, auth switch and locale of the space the request names, so a named

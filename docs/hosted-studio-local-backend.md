@@ -55,6 +55,9 @@ Access-Control-Allow-Origin: https://god.buildwithoracle.com
 Access-Control-Allow-Private-Network: true
 ```
 
-Operators can still override defaults with `ARRA_CORS_ORIGINS`,
-`ORACLE_CORS_ORIGIN`, or `CORS_ORIGIN`; include the hosted Studio origin when
-using custom values.
+The allowed origins are an exact list: the defaults in `src/middleware/cors.ts`
+(the hosted Studio and Feed origins and the local dev ports), with no wildcard
+and no subdomain rule. Operators replace the list with `ARRA_CORS_ORIGINS`
+(comma separated; legacy `ORACLE_CORS_ORIGIN`, `CORS_ORIGIN`); include the
+hosted Studio origin when using custom values. An allowed origin may send
+credentials and read answers, so name only origins you run.
