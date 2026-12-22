@@ -73,7 +73,8 @@ function openUrl(url: string): void {
 }
 
 export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
-  const token = env.ARRA_API_TOKEN?.trim();
+  const loopback = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?(\/|$)/i.test(resolveBaseUrl(env)); // ORACLE_MCP_HTTP_TOKEN (last resort, store-admin gate) goes to loopback only (#3383)
+  const token = env.ARRA_API_TOKEN?.trim() || env.ARRA_API_KEY?.trim() || (loopback ? env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

@@ -1,0 +1,77 @@
+/**
+ * Who may administer the shared store (#3383): register embedders, change the vector config, start or stop an index run,
+ * export every tenant's text. One decision, reused by the vector, indexer, MCP and tenant routes.
+ *
+ *   1. The master token as Bearer (ORACLE_MCP_HTTP_TOKEN, ARRA_API_TOKEN, ARRA_API_KEY): allowed. Not ambient, so no cross-site check.
+ *   2. A Tailscale login in ARRA_ADMIN_LOGINS: allowed, but a write must not be cross-site (the login rides on every browser request).
+ *   3. A member, peer, tenant-API-key or tenant-token credential: 403. It belongs to one space, never to the store.
+ *   4. No credential configured at all (open local mode): allowed for a loopback caller with no tailnet login. A tailnet login coming
+ *      through `tailscale serve` is a 403 naming it, never a silent pass.
+ *   5. Otherwise 401 (no identity, no bearer) or 403.
+ */
+import { crossOriginRefusal } from '@/connect/cross-site.ts';
+import { adminLogins, bearerOf, isAdminRequest, tailscaleIdentity } from '@/connect/identity.ts';
+import { isLoopback } from '@/arra/net.ts';
+import { configuredMcpHttpToken } from '@/mcp/http-auth.ts';
+import { holdsMasterToken, pinnedCredential } from '@/middleware/all-spaces.ts';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
+import { TENANT_TOKEN_HEADER, parseTenantApiKeys, parseTenantTokens } from '@/middleware/tenant.ts';
+
+type Env = Record<string, string | undefined>;
+export type StoreAdminDenial = { status: 401 | 403; error: string };
+
+const SAFE_METHODS = /^(GET|HEAD|OPTIONS)$/;
+const FOREIGN_PROXY_HEADERS = ['cf-connecting-ip', 'cf-ray'];
+/** tailscale serve and Funnel relay a remote caller from loopback and add these; a direct local curl or Vite's dev proxy does not. */
+const RELAY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'forwarded'];
+const deny = (status: 401 | 403, error: string): StoreAdminDenial => ({ status, error });
+
+function configured(read: () => unknown): boolean {
+  try { return Object.keys(read() as object).length > 0; } catch { return true; /* unreadable config: treat as set, fail closed */ }
+}
+
+/** True when this server holds no credential of any kind: nothing is there to tell an owner from anyone else. */
+export function noCredentialsConfigured(env: Env = process.env): boolean {
+  return !configuredMcpHttpToken(env)
+    && !env.ARRA_API_KEY?.trim()
+    && adminLogins(env).length === 0
+    && !configured(() => parseTenantTokens(env.ORACLE_TENANT_TOKENS ?? ''))
+    && !configured(() => parseTenantApiKeys(env.ORACLE_TENANT_API_KEYS ?? ''))
+    && privateSpaces(env.ORACLE_PRIVATE_SPACES ?? '').size === 0;
+}
+
+/** Open local mode: nothing configured, and the caller is on this machine with no tailnet login, no Cloudflare hop and no relay (tailscale serve / Funnel). */
+function openLocal(request: Request, env: Env): boolean {
+  if (!noCredentialsConfigured(env)) return false;
+  const h = request.headers;
+  const peer = h.get('x-arra-peer-ip')?.trim();
+  if (peer && !isLoopback(peer)) return false;
+  if (h.get('tailscale-user-login')?.trim()) return false;
+  return ![...FOREIGN_PROXY_HEADERS, ...RELAY_HEADERS].some((name) => h.has(name));
+}
+
+/** Null when this request may administer the store; else the status and message to answer with. */
+export function storeAdminDenied(request: Request, env: Env = process.env): StoreAdminDenial | null {
+  const headers = request.headers;
+  if (holdsMasterToken(headers, env)) return null;
+  if (isAdminRequest(request, env)) {
+    const cross = SAFE_METHODS.test(request.method.toUpperCase()) ? null : crossOriginRefusal(request);
+    return cross ? deny(403, cross) : null;
+  }
+  const pinned = pinnedCredential(headers);
+  if (pinned || headers.get(TENANT_TOKEN_HEADER)?.trim()) {
+    return deny(403, `Admins only: ${pinned ?? 'a tenant token'} belongs to one space, not to the shared store. Send the master token.`);
+  }
+  if (openLocal(request, env)) {
+    // No credential to tell the owner from a web page the owner has open: a write must not be cross-site.
+    const cross = SAFE_METHODS.test(request.method.toUpperCase()) ? null : crossOriginRefusal(request);
+    return cross ? deny(403, cross) : null;
+  }
+  const who = tailscaleIdentity(headers, env);
+  if (!who && !bearerOf(headers)) return deny(401, 'Admins only. Send the master token as a Bearer, or sign in through Tailscale as an admin.');
+  if (who) {
+    const note = noCredentialsConfigured(env) ? ' (no admin is configured here: set ARRA_ADMIN_LOGINS or ORACLE_MCP_HTTP_TOKEN)' : '';
+    return deny(403, `Admins only: ${who.login} is not listed in ARRA_ADMIN_LOGINS${note}.`);
+  }
+  return deny(403, 'Admins only: this credential is not the master token.');
+}

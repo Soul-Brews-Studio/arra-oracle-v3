@@ -20,6 +20,7 @@ import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
 import { vectorProxyEndpoint } from './routes/vector/proxy.ts';
 import vectorRoutes from './routes/vector/routes.gen.ts';
 import { createVectorProxyServer } from './vector/proxy-server.ts';
+import { sidecarHostname } from './vector/sidecar-host.ts';
 import { registerSidecarVectorEngines } from './vector/sidecar-engines.ts';
 import searchRoute from './routes/search/search.ts';
 
@@ -74,5 +75,6 @@ console.log(`
 
 export default {
   port: PORT,
+  hostname: sidecarHostname(), // loopback unless VECTOR_HOST says otherwise: the sidecar has no login (#3383)
   fetch: app.fetch,
 };

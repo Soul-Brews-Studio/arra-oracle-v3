@@ -2,6 +2,7 @@
 import { t } from 'elysia';
 import { DEFAULT_TENANT_ID, tenantIdFor } from '@/middleware/tenant.ts';
 import { bearerOf, identityOf, isAdminRequest, type Identity } from '@/connect/identity.ts';
+import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import type { MemberRow } from '@/connect/store.ts';
 
 export interface ConnectOptions { env?: Record<string, string | undefined> }
@@ -16,17 +17,8 @@ export const ScopeBody = t.Object({ scope: t.Union([t.Literal('read'), t.Literal
  * this host, or when the body is not JSON (a form or text/plain post is "simple": it is sent with no CORS preflight). Null when it is fine.
  */
 export function crossSiteRefusal(request: Request): string | null {
-  const site = request.headers.get('sec-fetch-site');
-  const origin = request.headers.get('origin');
-  if (site) {
-    if (site !== 'same-origin' && site !== 'none') return `Refused: this request came from another site (${site}).`;
-  } else if (origin) {
-    const host = request.headers.get('host') ?? new URL(request.url).host;
-    const allowed = [host, request.headers.get('x-forwarded-host')].filter(Boolean);
-    let from = '';
-    try { from = new URL(origin).host; } catch { /* Origin: null (a sandboxed frame) */ }
-    if (!from || !allowed.includes(from)) return 'Refused: this request came from another origin.';
-  }
+  const origin = crossOriginRefusal(request);
+  if (origin) return origin;
   const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
   if (type !== 'application/json') return 'Refused: send the request as application/json.';
   return null;
