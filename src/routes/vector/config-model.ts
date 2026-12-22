@@ -36,7 +36,7 @@ export const createSchema = t.Object({
 
 export const configPatchKeys = new Set([
   'version', 'host', 'port', 'collections', 'dataPath', 'engine',
-  'embedder', 'embeddingEndpoint', 'enabled', 'fanout', 'storage', 'proxy', 'vectorProxyUrl',
+  'embedder', 'embeddingEndpoint', 'enabled', 'fanout', 'storage',
 ]);
 
 export const configPatchSchema = t.Object({
@@ -51,8 +51,6 @@ export const configPatchSchema = t.Object({
   enabled: t.Optional(t.Boolean()),
   fanout: t.Optional(t.Any()),
   storage: t.Optional(t.Record(t.String(), t.Unknown())),
-  proxy: t.Optional(t.Array(t.Unknown())),
-  vectorProxyUrl: t.Optional(t.String()),
 }, { additionalProperties: true });
 
 export async function readCollectionHealth(config: VectorServerConfig) {

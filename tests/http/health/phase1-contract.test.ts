@@ -24,7 +24,6 @@ test('GET /api/health keeps HTTP 200 and shaped health contract when checks thro
       embeddingProviderSelection: { provider: 'ollama' as const, source: 'env' as const, explicit: true },
       dbPing: () => { throw new Error('sqlite busy'); },
       vectorHealth: async () => { throw new Error('vector offline'); },
-      vectorServerHealth: async () => { throw new Error('proxy offline'); },
       pluginStatuses: () => { throw new Error('plugin scan failed'); },
       embeddingProviders: async () => { throw new Error('ollama timeout'); },
     });
@@ -38,7 +37,6 @@ test('GET /api/health keeps HTTP 200 and shaped health contract when checks thro
     expect(['healthy', 'starting', 'degraded', 'down']).toContain(body.healthStatus);
     expect(body.dbCheck).toMatchObject({ status: 'error', error: 'sqlite busy' });
     expect(body.vector).toMatchObject({ status: 'down', error: 'vector offline' });
-    expect(body.vectorServer).toMatchObject({ status: 'down', error: 'proxy offline' });
     expect(body.plugins.items[0]).toMatchObject({ status: 'degraded', error: 'plugin scan failed' });
     expect(body.subsystems.db).toEqual(body.subsystems.database);
     expect(body.subsystems.plugin).toEqual(body.subsystems.plugins);

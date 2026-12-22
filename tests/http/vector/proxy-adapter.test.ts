@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import type { VectorDocument } from '@/vector/types.ts';
 import { ProxyVectorAdapter } from '@/vector/adapters/proxy.ts';
 import { createVectorStore } from '@/vector/factory.ts';
-import { vectorServiceUrl } from '@/vector/service-registry.ts';
+import { buildVectorProxyUrl as vectorServiceUrl } from '@/vector/proxy-protocol.ts';
 
 const requests: Array<{ method: string; path: string; body?: unknown }> = [];
 

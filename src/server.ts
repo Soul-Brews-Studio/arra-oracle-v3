@@ -3,7 +3,8 @@ import { pingSocket, upgradePingSocket } from './routes/health/ping-ws.ts';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { configure, writePidFile, removePidFile } from './process-manager/index.ts';
-import { PORT, ORACLE_DATA_DIR, VECTOR_URL } from './config.ts';
+import { PORT, ORACLE_DATA_DIR } from './config.ts';
+import { getVectorRuntimeStatus } from './vector/runtime-status.ts';
 import { MCP_SERVER_NAME } from './const.ts';
 import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts';
 import { seedMenuItems, type HasRoutes as SeedHasRoutes } from './db/seeders/menu-seeder.ts';
@@ -17,7 +18,6 @@ import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
 import { closeCachedVectorStores } from './vector/factory.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
-import { preflightVectorRuntime } from './vector/preflight.ts';
 import { drainingResponseFor, isDraining, registerGracefulShutdown, runShutdownSteps, trackRequest } from './lifecycle/shutdown.ts';
 import { PUBLIC_ENDPOINTS, apiRootResponse } from './routes/meta/endpoints.ts';
 import { resolveServerHostname } from './server-host.ts';
@@ -66,7 +66,6 @@ export interface CreateAppOptions {
   unifiedPlugins: UnifiedRuntime;
   runtimeRef?: UnifiedRuntimeRef<UnifiedRuntime>;
   dataDir?: string;
-  vectorUrl?: string;
 }
 
 // GMT+7 (Asia/Bangkok) ISO timestamp — the fleet's primary time zone.
@@ -85,9 +84,9 @@ function rootCounts(): { documents: number | null; ftsIndexed: number | null; in
   } catch { return { documents: null, ftsIndexed: null, indexing }; }
 }
 
-export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR, vectorUrl = VECTOR_URL }: CreateAppOptions) {
+export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR }: CreateAppOptions) {
   const app = useMiddlewareChain(new Elysia()) // order: src/middleware/switches.ts MIDDLEWARE
-    .use(gatewayPlugin(dataDir, vectorUrl || undefined))
+    .use(gatewayPlugin(dataDir))
     .get('/swagger', () => Response.redirect('/api/docs', 308), { detail: { hide: true } })
     .get('/swagger/json', () => Response.redirect('/api/docs/json', 308), { detail: { hide: true } })
     .get('/api/openapi.json', () => Response.redirect('/api/docs/json', 308), { detail: { hide: true } })
@@ -111,7 +110,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
       config: {
         port: Number(PORT),
         dataDir,
-        vector: vectorUrl ? `proxy:${vectorUrl}` : 'local',
+        vector: 'local',
       },
       runtime: { bun: Bun.version },
       generatedAt: gmt7Now(),
@@ -159,8 +158,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const startupConfig = validateStartupEnv();
   warnIfLegacyDataDir();
   resetIndexerStatus();
-  const vectorPreflight = await preflightVectorRuntime({ warn: (message) => console.warn(message) });
-  console.log('[Vector] mode:', vectorPreflight.vectorUrl ? 'proxy → ' + vectorPreflight.vectorUrl : vectorPreflight.vectorMode);
+  console.log('[Vector] mode:', getVectorRuntimeStatus().vectorMode);
   void warmEmbeddingProviderDetection().catch((error) => console.warn('[Vector] embedding provider auto-detect failed:', error instanceof Error ? error.message : String(error)));
   logBusyTimeout();
   const ownsPidFile = options.writePidFile !== false;
@@ -222,7 +220,7 @@ async function seedMenus(app: any, unifiedPlugins: UnifiedRuntime): Promise<void
 
 async function announceStartup(app: any, startupConfig: ReturnType<typeof validateStartupEnv>): Promise<void> {
   const dbStatus = () => readStartupDbStatus(() => db.select({ key: settings.key }).from(settings).limit(1).all());
-  const middleware = runtimeMiddleware({ gatewayEnabled: Boolean(VECTOR_URL) || process.env.ORACLE_GATEWAY_HOT_RELOAD !== '0' });
+  const middleware = runtimeMiddleware({ gatewayEnabled: process.env.ORACLE_GATEWAY_HOT_RELOAD !== '0' });
   printStartupBanner({ version: pkg.version, port: Number(PORT), profile: startupConfig.profile.env, middleware, dbStatus: dbStatus() });
   await runStartupSelfTest({ checks: createStartupSelfTest({ dbPing: dbStatus, healthFetch: () => app.fetch(new Request(`http://127.0.0.1:${PORT}/api/health`)) }) });
 }

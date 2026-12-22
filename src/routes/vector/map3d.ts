@@ -1,7 +1,7 @@
 /**
  * GET /api/map3d — DB/FTS-backed 3D document globe.
  *
- * This endpoint intentionally stays local even when VECTOR_URL is set so the
+ * This endpoint reads the local corpus so the
  * memory map reflects the full SQLite/FTS corpus, not a partial vector index.
  */
 

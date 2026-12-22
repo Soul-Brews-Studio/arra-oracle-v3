@@ -84,20 +84,6 @@ test('a request that names a private space is known before the space is in conte
   expect(named({})).toBe(false);
 });
 
-test('the remote vector client sends nothing for a private space', async () => {
-  const { createVectorProxy } = await import('@/server/vector-proxy.ts');
-  const realFetch = globalThis.fetch; let sent = 0;
-  globalThis.fetch = (async () => { sent++; return Response.json({ results: [] }); }) as any;
-  try {
-    const remote = createVectorProxy('http://vector.example')!;
-    const ask = () => remote.search({ q: 'kite', limit: 3, offset: 0, mode: 'vector' } as any);
-    expect(await runWithTenant('vault-a', ask).then(() => 'answered', (e) => isSharedVectorRefusal(e))).toBe(true);
-    expect(sent).toBe(0);
-    await runWithTenant('library', ask);
-    expect(sent).toBe(1);
-  } finally { globalThis.fetch = realFetch; }
-});
-
 test('a plugin asking the host for vectors is refused in a private space, also with a replaced backend', async () => {
   const sdk = await import('@/plugins/sdk/vector.ts');
   const reached: string[] = [];

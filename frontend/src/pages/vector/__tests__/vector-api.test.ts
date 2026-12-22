@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
-  getIndexModels, getVectorHealth, registerService, setVectorFetch, unregisterService, unwrapEnvelope,
+  getIndexModels, getVectorHealth, setVectorFetch, unwrapEnvelope,
   updateVectorCollection, vectorSearchPath, type VectorFetch,
 } from '../../../api/vector';
 
@@ -38,16 +38,6 @@ describe('vector API client', () => {
     expect(calls[0].url.endsWith('/api/v1/vector/config/qwen3')).toBe(true);
     expect(calls[0].init?.method).toBe('PUT');
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ primary: true });
-  });
-
-  test('service register POSTs, unregister DELETEs', async () => {
-    stub(() => json({ success: true, data: {} }));
-    await registerService({ name: 'turbovec', type: 'proxy', endpoint: 'http://127.0.0.1:8787' });
-    await unregisterService('turbovec');
-    expect(calls.map((c) => [c.url.replace(/^.*\/api\/v1/, ''), c.init?.method])).toEqual([
-      ['/vector/services/register', 'POST'],
-      ['/vector/services/turbovec', 'DELETE'],
-    ]);
   });
 
   test('search path skips empty params', () => {

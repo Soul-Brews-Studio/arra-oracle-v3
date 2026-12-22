@@ -93,8 +93,7 @@ beforeAll(async () => {
   vectorConfig.writeVectorConfig(config, vectorConfig.configPath(root));
 
   const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
-  const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
-  const app = new Elysia().use(vectorProxyEndpoint).use(vectorRoutes);
+  const app = new Elysia().use(vectorRoutes);
   api = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -119,10 +118,6 @@ test('Vector Section v2 closes out auto-detect, proxy, Studio UI, and polish pat
   const providers = await json('/api/v1/vector/providers');
   expect(providers.status).toBe(200);
   expect(providers.body.providers).toContainEqual(expect.objectContaining({ type: 'ollama', status: 'available' }));
-
-  const service = await json('/api/v1/vector/services/turbovec-closeout/test', { method: 'POST' });
-  expect(service.status).toBe(200);
-  expect(service.body).toMatchObject({ name: 'turbovec-closeout', status: 'up', success: true });
 
   const collection = await json('/api/v1/vector/config/proxy/test', { method: 'POST' });
   expect(collection.status).toBe(200);

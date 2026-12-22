@@ -6,7 +6,6 @@ import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.t
 
 const options = {
   vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: 'x' }),
-  vectorServerHealth: async () => ({ configured: false, status: 'ok' }),
   embedderRuntime: async () => ({ status: 'ok', provider: 'none' }),
   entityCoverage: () => ({ docsIndexed: 1, docsLinked: 1, ratio: 1 }),
   pluginStatuses: () => [],
