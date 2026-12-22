@@ -8,7 +8,9 @@
  *      to a vault: a link out of ψ to a data-dir file resolves back into the data dir and is refused);
  *   2. state/secret file names are never readable, wherever they sit (STATE_NAMES);
  *   3. state directories (~/.config, ~/.ssh, ...) are never readable;
- *   4. the path must be notes: a ψ segment in the requested or the real path, or an indexed document's source_file.
+ *   4. a path with a `.git` segment (requested or real) is never readable, and a requested path with a `..` segment is not
+ *      judged at all (it would name one place and be tested as another);
+ *   5. the path must be notes: a ψ segment in the requested or the real path, or an indexed document's source_file.
  *      Every legitimate caller (Studio DocDetail, the read CLI plugin, maw) passes a document's source_file.
  */
 import fs from 'fs';
@@ -50,18 +52,23 @@ export interface ReadableOptions {
 export function isReadablePath(resolved: string, opts: ReadableOptions = {}): boolean {
   const target = real(resolved);
   if (!target) return false;
+  const segments = (p: string) => p.split(/[\\/]+/);
+  const requested = opts.requested ?? '';
+  const asked = segments(requested);
+  if (asked.includes('..') || asked.includes('.git') || segments(target).includes('.git') || segments(resolved).includes('.git')) return false;
   if (STATE_NAMES.some((re) => re.test(path.basename(target))) || STATE_NAMES.some((re) => re.test(path.basename(resolved)))) return false;
-  const home = real(os.homedir()) ?? os.homedir();
+  const homeDir = process.env.HOME?.trim() || os.homedir(); // os.homedir() caches $HOME on first call
+  const home = real(homeDir) ?? homeDir;
   if (STATE_DIRS.some((d) => within(path.join(home, d), target))) return false;
 
   for (const dir of dataDirs()) {
     if (!within(dir, target)) continue;
     const psi = real(path.join(dir, PSI));
     if (!psi || !within(psi, target)) return false;
+    // a hard link to a state file has a note's name and a real path inside psi: a note has one name
+    try { if (fs.statSync(target).nlink > 1) return false; } catch { return false; }
   }
 
-  const requested = opts.requested ?? '';
-  const segments = (p: string) => p.split(/[\\/]+/);
-  if (segments(requested).includes(PSI) || segments(target).includes(PSI)) return true;
+  if (segments(path.normalize(requested)).includes(PSI) || segments(target).includes(PSI)) return true;
   return !!requested && !!opts.indexed?.(requested);
 }
