@@ -20,6 +20,7 @@ import {
 import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { tenantDocumentError } from '@/routes/supersede/model.ts';
+import { SOURCE_FILE_OTHER_SPACE, sourceFileTaken } from './claim.ts';
 import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
@@ -121,6 +122,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   if (body.id !== undefined && !safeLearningId(body.id)) return { status: 400, body: { error: INVALID_LEARNING_ID } };
   const requestedSourceFile = body.sourceFile === undefined ? undefined : safeLearningSourceFile(body.sourceFile);
   if (requestedSourceFile === null) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
+  if (requestedSourceFile && sourceFileTaken(requestedSourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
   const now = Date.now();
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
@@ -181,6 +183,7 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
   if (body.sourceFile !== undefined) {
     const sourceFile = safeLearningSourceFile(body.sourceFile);
     if (!sourceFile) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
+    if (sourceFileTaken(sourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
     set.sourceFile = sourceFile;
   }
   if (body.concepts !== undefined) set.concepts = JSON.stringify(conceptsFrom(body.concepts));

@@ -10,7 +10,7 @@ import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
-import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, sameSourceFile, tenantPathOwner } from './read-owner.ts';
+import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -167,12 +167,13 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   // ID lookup: resolve source_file from DB
   if (id) {
     const row = tenantId
-      ? ctx.sqlite.prepare('SELECT source_file, project FROM oracle_documents WHERE id = ? AND tenant_id = ?')
-        .get(id, tenantId) as { source_file: string; project: string | null } | null
-      : ctx.sqlite.prepare('SELECT source_file, project FROM oracle_documents WHERE id = ?')
-        .get(id) as { source_file: string; project: string | null } | null;
+      ? ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ? AND tenant_id = ?')
+        .get(id, tenantId) as { source_file: string; project: string | null; type: string | null } | null
+      : ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ?')
+        .get(id) as { source_file: string; project: string | null; type: string | null } | null;
 
     if (!row) return notFound(id);
+    if (tenantId && retargetedLearningRow(ctx.sqlite, row, tenantId)) return notFound(id); // #3383
     // The id's own row decides the file; file= may only repeat it (#3383).
     if (file && !sameSourceFile(file, row.source_file, ctx.repoRoot)) return notFound(file);
     sourceFile = row.source_file;

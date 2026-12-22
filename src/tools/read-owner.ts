@@ -88,3 +88,36 @@ export function sameSourceFile(a: string, b: string, repoRoot: string): boolean 
   const rel = (p: string) => key(path.isAbsolute(p) ? path.relative(repoRoot, p) : p);
   return rel(a) === rel(b);
 }
+
+/**
+ * #3383: may `tenantId` point one of its rows at `sourceFile`? Not when ANY other tenant (or private space) already
+ * has a row on that file, under any spelling (dots, doubled slashes, case), nor when the path sits under another
+ * tenant's ψ/tenants/<id>/. Stricter than a read on purpose: a read lets an owner through when owners are mixed,
+ * a claim must not create the mix. `real` is the file on disk, if it exists, so a spelling the caller invented
+ * (a symlink, a hard-link-free alias, another case) resolves to the form the indexer used.
+ */
+export function sourceFileClaimedElsewhere(
+  sqlite: Database, sourceFile: string, real: string | null, roots: Array<string | null | undefined>, tenantId: string,
+): boolean {
+  const forms = real ? canonicalForms(real, roots, sourceFile) : [spelling(sourceFile)];
+  forms.push(spelling(sourceFile));
+  const dirOwner = forms.map(tenantPathOwner).find(Boolean);
+  if (dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
+  const q = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND COALESCE(tenant_id, \'default\') <> ? LIMIT 1');
+  return [...new Set(forms)].some((f) => !!q.get(f, tenantId));
+}
+
+/**
+ * #3383, defence in depth for a read by id: a learning's own file lives under ψ/memory/learnings/ and is written by
+ * its creator, so no other tenant ever has a row on it. A learning row on a file OUTSIDE that folder which another
+ * tenant also owns was pointed there (PUT /api/learn/:id before the writers were fixed), and its id must not serve
+ * the other space's file. Indexer rows are not touched: they are not learnings outside that folder, or are unshared.
+ */
+export function retargetedLearningRow(
+  sqlite: Database, row: { source_file: string; type?: string | null }, tenantId: string,
+): boolean {
+  if (row.type !== 'learning') return false;
+  if (/(^|\/)ψ\/memory\/learnings\//i.test(spelling(row.source_file))) return false;
+  return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND COALESCE(tenant_id, \'default\') <> ? LIMIT 1')
+    .get(spelling(row.source_file), tenantId);
+}
