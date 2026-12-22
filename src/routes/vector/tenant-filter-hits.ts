@@ -25,7 +25,7 @@ function privateIds(ids: string[]): Set<string> {
   for (let i = 0; i < ids.length; i += 500) {
     const slice = ids.slice(i, i + 500);
     const rows = sqlite.prepare(
-      `SELECT id FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')}) AND tenant_id IN (${priv.map(() => '?').join(',')})`,
+      `SELECT id FROM oracle_documents WHERE id IN (${slice.map(() => '?').join(',')}) AND lower(tenant_id) IN (${priv.map(() => '?').join(',')})`,
     ).all(...slice, ...priv) as Array<{ id: string }>;
     for (const row of rows) out.add(row.id);
   }

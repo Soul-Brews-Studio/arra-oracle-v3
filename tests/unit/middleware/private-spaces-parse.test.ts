@@ -22,5 +22,5 @@ test("'default' and '*' can never be private, and warn once", () => {
 
 test('notPrivateSql builds the exclusion, or nothing', () => {
   expect(notPrivateSql('d', '')).toEqual({ clause: '', params: [] });
-  expect(notPrivateSql('d', 'relic,vault')).toEqual({ clause: 'AND d.tenant_id NOT IN (?,?)', params: ['relic', 'vault'] });
+  expect(notPrivateSql('d', 'relic,vault')).toEqual({ clause: 'AND lower(d.tenant_id) NOT IN (?,?)', params: ['relic', 'vault'] });
 });
