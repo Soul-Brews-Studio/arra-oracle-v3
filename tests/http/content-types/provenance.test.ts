@@ -17,7 +17,7 @@ test('GET /api/documents/:id/provenance returns the provenance columns, the type
   expect(body).toMatchObject({ id, type: 'decision', type_known: true, own_fields: ['decided_by', 'status', 'replaces'] });
   expect(body.provenance).toEqual({
     source_kind: 'file', source_ref: 'ψ/memory/learnings/p.md', project: null, room: 'general', machine: body.provenance.machine,
-    said_by: 'nat', posted_by: 'boy', ingested_by: 'indexer', said_at: '2026-12-01T00:00:00.000Z', ingested_at: body.provenance.ingested_at, valid_from: null,
+    said_by: 'nat', posted_by: 'boy', ingested_by: 'indexer', said_at: '2026-12-01', ingested_at: body.provenance.ingested_at, valid_from: null,
   });
   expect(typeof body.provenance.machine).toBe('string');
   expect(body.provenance.ingested_at).toMatch(/^\d{4}-\d\d-\d\dT/);

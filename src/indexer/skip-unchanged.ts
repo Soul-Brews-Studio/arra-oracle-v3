@@ -19,6 +19,7 @@
  */
 
 import type { Database } from 'bun:sqlite';
+import { saidAtMs } from '../content-types/said-at.ts';
 import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { ftsContentIn } from '../search/fts-lookup.ts';
 import type { OracleDocument } from '../types.ts';
@@ -45,7 +46,7 @@ export interface RunPlan {
 interface StoredRow {
   id: string; index_hash: string | null; tier: string; type: string; source_file: string; concepts: string;
   project: string | null; created_by: string | null; said_by: string | null; posted_by: string | null;
-  said_at: number | null; room: string | null; updated_at: number; superseded_reason: string | null;
+  said_at: number | string | null; room: string | null; updated_at: number; superseded_reason: string | null;
 }
 
 const SLICE = 500;
@@ -82,7 +83,7 @@ function legacyRowMatches(row: StoredRow, doc: OracleDocument, stored: string | 
   if (row.type !== doc.type || row.source_file !== doc.source_file || row.concepts !== JSON.stringify(doc.concepts)) return false;
   if (row.project !== effectiveProject(doc, ctx.project)) return false;
   if ((row.said_by ?? null) !== (node?.said_by ?? null) || (row.posted_by ?? null) !== (node?.posted_by ?? null)) return false;
-  if ((row.room ?? null) !== (node?.room ?? null) || (row.said_at ?? null) !== (node?.said_at ?? null)) return false;
+  if ((row.room ?? null) !== (node?.room ?? null) || saidAtMs(row.said_at) !== saidAtMs(node?.said_at)) return false;
   if (node?.ingested_by && row.created_by !== node.ingested_by) return false;
   return !isFileTime(doc.updated_at, ctx.runStart) || row.updated_at === doc.updated_at;
 }

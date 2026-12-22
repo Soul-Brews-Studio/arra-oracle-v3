@@ -31,7 +31,15 @@ function pathMatches(rule: RateLimitRule, pathname: string): boolean {
   return typeof rule.path === 'string' ? pathname === rule.path : rule.path.test(pathname);
 }
 
+// A tier's own tool saves a note too (#3432): it counts as POST /api/learn, one bucket for every verb.
+const TIER_TOOL_PATH = /^\/api\/tiers\/tool\/[^/]+$/;
+
 function canonicalApiPath(pathname: string): string {
+  const path = unversionedApiPath(pathname);
+  return TIER_TOOL_PATH.test(path) ? '/api/learn' : path;
+}
+
+function unversionedApiPath(pathname: string): string {
   const versionedRoot = `/api/${API_VERSION}`;
   if (pathname === versionedRoot) return '/api';
   return pathname.startsWith(`${versionedRoot}/`) ? `/api${pathname.slice(versionedRoot.length)}` : pathname;

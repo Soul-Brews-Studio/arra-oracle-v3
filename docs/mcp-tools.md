@@ -64,6 +64,18 @@ subtractive, and the block list wins where both name the same tool.
 | `oracle_supersede` | Mark old doc as superseded by newer one. "Nothing is Deleted" — old preserved, just marked. |
 | `oracle_research_note` | Store a Thor Stormforge research/dev artifact as searchable learning memory. |
 
+## Tier-made tools
+
+A memory tier can bring its own tool: `tool: {verb, description}` on the tier gives `oracle_<verb>`, which saves a note
+into that tier (the `oracle_learn` writer, tier fixed). The default example is **`oracle_remember`** ("remember this" /
+"จำไว้"), from tier `memory`; `oracle_learn` stays for patterns and lessons from work. These tools are not part of the
+built-in count. Input: `text`, `said_by` (required unless the tier says optional), `posted_by?`, `said_at?`, `room?`,
+`concepts?`, `project?`, `source?`, `type?` and `fields?` (as `oracle_learn` takes them; the tool's tier wins over the
+type's default tier). A date-only `said_at` stays a date. The answer echoes `tier`, `type`, `said_by`, `said_at`. `said_by` is what the caller said, not proof of identity. They are write tools in
+group `knowledge`. Rules: [memory-tiers/SPEC.md](./memory-tiers/SPEC.md). Tier `memory` and content type `memory` are
+separate lists. Only an admin can add or change a tier's `tool`. A tier-made tool is off whenever `oracle_learn` is,
+can also be switched off by its own name, and `ORACLE_ENABLED_TOOLS` must name it to serve it.
+
 ## Session (2 tools)
 
 | Tool | Description |
@@ -139,7 +151,7 @@ background or anonymous auto-approval is not allowed.
 ## Read-Only Mode
 
 When `ORACLE_READ_ONLY=true` or `--read-only`, write tools are disabled:
-- `oracle_learn`, `oracle_research_note`, `oracle_trace`, `oracle_trace_distill`, `oracle_supersede`, `oracle_handoff`, `oracle_mcp_call`
+- `oracle_learn`, every tier-made tool (`oracle_remember`), `oracle_research_note`, `oracle_trace`, `oracle_trace_distill`, `oracle_supersede`, `oracle_handoff`, `oracle_mcp_call`
 
 ## Installation
 

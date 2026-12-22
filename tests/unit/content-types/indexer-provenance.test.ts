@@ -13,7 +13,7 @@ test('indexing a note of a known type fills the provenance columns and node_fiel
   const row = rowOf(h, id);
   expect(row).toMatchObject({
     type: 'decision', tier: 'resonance', source_kind: 'file', said_by: 'nat', posted_by: 'boy', room: 'general',
-    said_at: Date.parse('2026-12-01'), machine: os.hostname().split('.')[0], created_by: 'indexer', source_file: 'ψ/memory/learnings/2026-12-20_decision.md',
+    said_at: '2026-12-01', machine: os.hostname().split('.')[0], created_by: 'indexer', source_file: 'ψ/memory/learnings/2026-12-20_decision.md',
   });
   expect(fieldsOf(h, id)).toEqual([
     { field: 'decided_by', delta: 0, value_text: 'nat', value_num: null },
