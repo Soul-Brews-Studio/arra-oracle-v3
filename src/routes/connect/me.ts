@@ -1,4 +1,5 @@
 import { tokensOfLogin } from '@/connect/store.ts';
+import { storeAdminDenied } from '@/server/store-admin.ts';
 import { route } from '../route.ts';
 import { contextOf, fail, publicToken, type ConnectOptions } from './model.ts';
 
@@ -8,6 +9,10 @@ export default route('GET /api/connect/me', (app, path, options: ConnectOptions 
   return {
     identity: ctx.identity ? { login: ctx.identity.login, name: ctx.identity.name } : null,
     isAdmin: ctx.admin,
+    // Would a store-wide WRITE from this caller pass (src/server/store-admin.ts)? Asked as a POST with this request's own headers, so a page
+    // on another origin (the hosted Studio, the Vite dev port) is told false: its writes are refused as cross-site. Studio shows its admin
+    // controls on this alone (#3388). `isAdmin` above says who the caller is, not what this page may do.
+    storeAdmin: storeAdminDenied(request, options.env ?? process.env, 'POST') === null,
     tenant: ctx.tenant,
     tokens: ctx.identity ? tokensOfLogin(ctx.identity.login, ctx.tenant).map(publicToken) : [],
   };

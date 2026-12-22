@@ -11,6 +11,8 @@ import { DEFAULT_INDEX_NAME, envListSet, INDEXES_FILE, indexesFilePath } from '.
 
 /** Environment variable names the API accepts: upper case, so a pasted token (mixed case) is not mistaken for one. */
 const API_ENV_NAME = /^[A-Z_][A-Z0-9_]{0,99}$/;
+/** A server credential must never be named as an index's bearer: the next fetch would send its value to the index's host. */
+export const SERVER_CREDENTIAL_ENV = /^(ORACLE_|ARRA_API|ARRA_ADMIN|ARRA_MCP|ARRA_TENANT)|MCP|MASTER|ADMIN|SECRET_KEY/;
 export const INDEX_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const ENV_OVERRIDE_MESSAGE = `ORACLE_PLUGIN_INDEX is set and overrides ${INDEXES_FILE}: unset it to manage indexes here`;
 export type Failure = { ok: false; status: 400 | 404 | 409; error: string };
@@ -70,6 +72,7 @@ export function checkNewIndex(body: unknown): { ok: true; index: FileIndex & { n
   if (url.username || url.password || url.search || url.hash) return fail(400, 'url must not carry credentials, a query or a fragment: put a token in an environment variable and name it with tokenEnv');
   const tokenEnv = body.tokenEnv === undefined || body.tokenEnv === null || body.tokenEnv === '' ? '' : body.tokenEnv;
   if (tokenEnv !== '' && (typeof tokenEnv !== 'string' || !API_ENV_NAME.test(tokenEnv))) return fail(400, 'tokenEnv must be the NAME of an environment variable (upper case letters, digits, underscore), never the token itself');
+  if (tokenEnv !== '' && SERVER_CREDENTIAL_ENV.test(tokenEnv)) return fail(400, 'tokenEnv names a server credential (ORACLE_*, ARRA_API*, ARRA_ADMIN*, ARRA_MCP*, ARRA_TENANT*, *MCP*, *MASTER*, *ADMIN*, *SECRET_KEY*); use a variable of its own for the index, e.g. FLEET_INDEX_TOKEN');
   return { ok: true, index: { name, url: url.href, ...(tokenEnv ? { tokenEnv } : {}) } };
 }
 

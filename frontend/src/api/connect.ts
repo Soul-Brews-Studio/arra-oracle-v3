@@ -5,7 +5,7 @@ export type ConnectScope = 'read' | 'write';
 export interface ConnectToken { id: string; created_at: number; last_used_at: number | null; scope: ConnectScope; revoked: boolean }
 /** `blocked`: an admin removed this login from the space (an admin's revoke of another person does it); Connect is refused until unblocked. */
 export interface ConnectMember extends ConnectToken { login: string; name: string; created_by: string; blocked?: boolean }
-export interface ConnectMe { identity: { login: string; name: string } | null; isAdmin: boolean; tenant: string; tokens: ConnectToken[] }
+export interface ConnectMe { identity: { login: string; name: string } | null; isAdmin: boolean; storeAdmin?: boolean; tenant: string; tokens: ConnectToken[] }
 export interface MintedToken { token: string; id: string; login: string; tenant: string; mcpPath: string; scope: ConnectScope }
 export interface CreatedInvite { code: string; url: string; scope: ConnectScope; tenant: string; expiresAt: number }
 

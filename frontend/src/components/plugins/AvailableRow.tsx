@@ -13,11 +13,13 @@ import { NeedBadge } from './StatusBadge';
  */
 const CHIP = 'rounded border border-border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap text-text-secondary';
 
-export function AvailableRow({ plugin, listed, catalog, busy, onInstall }: {
+export function AvailableRow({ plugin, listed, catalog, busy, admin, onInstall }: {
   plugin: AvailablePlugin;
   listed: AvailablePlugin[];
   catalog: Known;
   busy: boolean;
+  /** Install changes the whole store: only an admin sees the button (#3388). */
+  admin: boolean;
   onInstall: () => void;
 }) {
   const t = useT();
@@ -50,14 +52,14 @@ export function AvailableRow({ plugin, listed, catalog, busy, onInstall }: {
           ? <p data-unlisted className="mt-1 text-xs text-warning">{t('plugins.available.unlisted', { name: plugin.name, names: unlisted.join(', ') })}</p>
           : adds.length > 0 && <p data-adds className="mt-1 text-xs text-text-secondary">{t('plugins.available.adds', { name: plugin.name, names: adds.join(', ') })}</p>}
       </div>
-      <button
+      {admin && <button
         type="button"
         disabled={busy}
         onClick={onInstall}
         className="shrink-0 rounded-lg border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-medium text-text-primary hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
       >
         {busy ? t('plugins.available.installing') : t('plugins.available.install')}
-      </button>
+      </button>}
     </li>
   );
 }
