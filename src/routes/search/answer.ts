@@ -5,8 +5,10 @@
  * page was cut from another order: some notes came twice and others never. Now no pool depends on the offset:
  *   relevance     page 1 comes from the pool of 4 x limit rows, as it always did; the rest of the widest pool follows it
  *   newest, tier  the widest pool, sorted
- * The widest pool is the best WIDEST_POOL rows: what matches past it is counted in `total` and is on no page. All spaces is
- * one SQL query and goes on past it: each next WIDEST_POOL rows pass the tier layer by themselves and follow in turn.
+ * The widest pool is the best WIDEST_POOL rows: what matches past it is on no page. `total` is the length of the list, so a
+ * client can page to every row it counts; `matched` is how many parts of notes the keywords match, before the list keeps one
+ * row per file. All spaces is one SQL query and goes on past the pool: each next WIDEST_POOL rows pass the tier layer by
+ * themselves and follow in turn, and its `total` still counts the matches.
  */
 import { sqlite } from '@/db/index.ts';
 import { filterBySpace, type Space } from '@/arra/space.ts';
@@ -129,8 +131,13 @@ export const searchPage = (input: AnswerInput) => shareNearest(WIDEST_POOL, asyn
     first, whole: inTime(whole.inTier), words, onePerFile: !tenantResult,
     order: relevance ? (rows) => [...boost(input, rows.slice(0, gap)), ...boost(input, rows.slice(gap))] : undefined,
   });
-  // What matches past the widest pool. An as-of read of the default space counts only what it lists.
-  const further = asOfMs && !tenantResult ? 0 : whole.total - whole.inTier.length;
-  const reached = allSpacesActive() && whole.matched > WIDEST_POOL ? furtherBlocks(input, list) : list;
-  return { ...result, results: reached.slice(offset, offset + limit) as unknown as typeof result.results, total: list.length + further, limit, offset };
+  const page = (rows: Rows) => rows.slice(offset, offset + limit) as unknown as typeof result.results;
+  if (allSpacesActive()) {
+    const reached = whole.matched > WIDEST_POOL ? furtherBlocks(input, list) : list;
+    return { ...result, results: page(reached), total: list.length + whole.total - whole.inTier.length, limit, offset };
+  }
+  // The counting stops at a cap (fts-count.ts): that is about `matched` here, `total` is exact.
+  const { totalCapped, ...rest } = result as typeof result & { totalCapped?: boolean };
+  const matched = input.mode === 'vector' ? {} : { matched: whole.matched, ...(totalCapped ? { matchedCapped: true } : {}) };
+  return { ...rest, results: page(list), total: list.length, ...matched, limit, offset };
 });

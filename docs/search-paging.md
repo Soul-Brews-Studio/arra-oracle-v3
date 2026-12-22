@@ -25,8 +25,16 @@ It is the widest pool, not every match in the database:
   next 200, and so on. They do not sort all matches at once.
 
 So with more matches than that, `sort=newest` is the newest of the best matches, and a newer note that matches worse than the
-200th is on no page. `GET /api/search` still counts it: `total` can be larger than what the pages hold (it is an estimate then,
-because hidden notes past the pool are not looked at). `oracle_search` counts only what its pages hold.
+200th is on no page.
+
+## What the numbers mean
+
+- **`total`** is the number of rows the pages hold, so a client can page to every row it counts. All spaces is the exception: past
+  200 matches it counts the matches, and hidden notes further down are not taken off.
+- **`matched`** (`GET /api/search`, one space, not `mode=vector`) is how many parts of notes the search matched, for "46 notes from
+  314 matching parts". It is larger than `total` when a file has several matching parts, because the list keeps the best one per
+  file, when a tier or a filter hides rows, and when parts past the best 200 match. With `matchedCapped: true` it is "at least".
+  A note that only the words of a Thai question find is in `total` and not in `matched`.
 
 ## Cost
 
