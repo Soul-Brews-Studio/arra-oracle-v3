@@ -8,7 +8,7 @@ export const tenants = sqliteTable('tenants', {
 }, (table) => [index('idx_tenants_status').on(table.status)]);
 export const oracleDocuments = sqliteTable('oracle_documents', {
   id: text('id').primaryKey(),
-  tenantId: text('tenant_id').default('default').notNull().references(() => tenants.id),
+  tenantId: text('tenant_id').default('default').notNull(), // no foreign key: migration 0022
   type: text('type').notNull(),
   sourceFile: text('source_file').notNull(),
   concepts: text('concepts').notNull(),
@@ -107,6 +107,8 @@ export const oracleMemories = sqliteTable('oracle_memories', {
   index('idx_memory_tenant_created').on(table.tenantId, table.createdAt),
   index('idx_memory_tenant_valid_time').on(table.tenantId, table.validFrom, table.validTo),
   index('idx_memory_tenant_tier_heat').on(table.tenantId, table.tier, table.heatScore),
+  index('idx_memory_superseded_by').on(table.supersededBy), // migration 0036
+  index('idx_memory_tenant_superseded').on(table.tenantId, table.supersededAt), // migration 0034
 ]);
 export const indexingStatus = sqliteTable('indexing_status', {
   id: integer('id').primaryKey(),
