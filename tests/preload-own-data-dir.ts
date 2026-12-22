@@ -20,6 +20,7 @@ for (const name of Object.keys(process.env)) if ((WHERE.test(name) || ALSO.has(n
 // these are emptied also when the shell has none
 for (const name of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH', 'ORACLE_HTTP_URL', 'ORACLE_API', 'NEO_ARRA_API']) process.env[name] = '';
 
+process.env.ARRA_TEST_PRELOAD = '1'; // children inherit it (src/config/test-preload-guard.ts)
 process.env.NODE_ENV = 'test'; // `db` is in memory only under test
 process.env.HOME = tempDir('arra-test-home-');
 if (process.env.USERPROFILE) process.env.USERPROFILE = process.env.HOME;

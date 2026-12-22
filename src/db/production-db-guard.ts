@@ -29,7 +29,7 @@ function real(target: string): string {
 }
 
 /** True when `candidate` resolves to `dir` itself or anything beneath it. */
-function isInside(dir: string, candidate: string): boolean {
+export function isInside(dir: string, candidate: string): boolean {
   const rel = path.relative(real(dir), real(candidate));
   // '' means the same path. A '..' prefix or an absolute result means outside — which also
   // rules out the `/foo` vs `/foobar` prefix trap that a plain startsWith() would fall into.

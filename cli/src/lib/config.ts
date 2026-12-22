@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, parse } from "node:path";
-import { assertTestPreload } from "../../../src/config/test-preload-guard.ts";
+import { assertTestPreload, assertTestTarget } from "../../../src/config/test-preload-guard.ts";
 
 export const DEFAULT_ORACLE_API = "http://localhost:47778";
 
@@ -155,10 +155,11 @@ function targetUrl(targets: Record<string, string>, name: string | undefined): s
 }
 
 export function resolveOracleApiBase(options: { at?: string; cwd?: string; env?: NodeJS.ProcessEnv } = {}): ResolvedApiBase {
+  assertTestPreload(); // before any name of the shell is read: they and the default are real servers
+  assertTestTarget();
   const env = options.env ?? process.env;
   if (env.ORACLE_API?.trim()) return { url: normalizeApiBase(env.ORACLE_API), source: "ORACLE_API" };
   const sources = loadConfigSources({ cwd: options.cwd, env });
-  assertTestPreload(); // the default is a real server
   const targets = mergedTargets(sources);
   const at = options.at ?? env.ARRA_AT ?? parseAtFlag();
   if (at?.trim()) {
