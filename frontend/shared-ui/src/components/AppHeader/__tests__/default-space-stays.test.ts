@@ -26,9 +26,9 @@ test('a server that lists its spaces: that list', async () => {
 });
 
 test('the default space is what is chosen with no tenant, and it is there to go back to from another one', () => {
-  expect([currentSpaceId('', 'all', false), currentSpaceId('', 'hub:cedar', false), currentSpaceId('acme', 'all', false), currentSpaceId('*', 'all', false)])
+  expect([currentSpaceId('', 'all'), currentSpaceId('', 'hub:cedar'), currentSpaceId('acme', 'all'), currentSpaceId('*', 'all')])
     .toEqual(['tenant:', 'hub:cedar', 'tenant:acme', 'all']);
-  expect([currentSpaceId('', 'all', true), currentSpaceId('', 'self', true)]).toEqual(['all', 'self']);
+  expect(currentSpaceId('', 'self')).toBe('self');
 });
 
 test('the list draws it without a made-up count, and the line under it', async () => {
@@ -42,9 +42,9 @@ test('the list draws it without a made-up count, and the line under it', async (
 
 test('a space chosen earlier that the server does not list now: it is named, marked, and the default space is another choice', async () => {
   answers(refused(), refused());
-  const { spaces, listed } = await pickerSpaces();
+  const { spaces } = await pickerSpaces();
   for (const [tenant, space, id, label] of [['', 'hub:cedar', 'hub:cedar', 'cedar'], ['willow', 'all', 'tenant:willow', 'willow'], ['', 'self', 'self', 'This machine']] as const) {
-    const current = currentSpaceId(tenant, space, listed);
+    const current = currentSpaceId(tenant, space);
     const options = buildSpaceOptions(spaces, [], 'Everything', current);
     expect(options.find((o) => o.id === current)).toMatchObject({ id, label, unconfirmed: true });
     expect(options.filter((o) => o.id === 'tenant:' && o.id !== current)).toHaveLength(1);
@@ -63,8 +63,7 @@ test('picking the default space changes what the requests carry', async () => {
   g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } };
   g.window = { dispatchEvent: () => true, location: { reload: () => { reloads += 1; } } };
   expect(spaceParam()).toBe('&space=hub%3Acedar');
-  const options = buildSpaceOptions([], [], 'Everything', 'hub:cedar');
-  pickSpace('tenant:', options.find((o) => o.id === 'hub:cedar'));
+  pickSpace('tenant:');
   expect([spaceParam(), reloads]).toEqual(['', 1]);
   g.localStorage = real;
   delete g.window;

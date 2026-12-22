@@ -44,7 +44,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const navigate = useNavTo();
   // a page row goes there; an action row (#mode, #layout) flips the setting
   const pick = (path: string) => {
-    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length), spaces.options.find((o) => o.id === spaces.currentId)); return; }
+    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length)); return; }
     if (isAction(path)) { if (path === '#mode') setStudioMode(studioMode === 'advanced' ? 'oracle' : 'advanced'); else setLayout(layout === 'sidebar' ? 'header' : 'sidebar'); }
     else navigate(path);
     onClose();
