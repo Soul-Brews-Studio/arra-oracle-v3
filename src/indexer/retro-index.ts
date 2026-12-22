@@ -30,7 +30,6 @@ export async function indexRetrospectives(repoRoot: string, onlyProjects?: (proj
       repoRoot: resolvedRoot,
       onlyProjects,
       dbPath: DB_PATH,
-      chromaPath: '',
       sourcePaths: {
         resonance: 'ψ/memory/resonance',
         learnings: 'ψ/memory/learnings',

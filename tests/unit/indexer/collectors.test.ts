@@ -34,7 +34,6 @@ describe('getAllMarkdownFiles', () => {
         config: {
           repoRoot: tmp,
           dbPath: ':memory:',
-          chromaPath: '',
           sourcePaths: {
             resonance: 'ψ/memory/resonance',
             learnings: 'ψ/memory/learnings',
@@ -71,7 +70,6 @@ describe('collectPsiInbox', () => {
         config: {
           repoRoot: tmp,
           dbPath: ':memory:',
-          chromaPath: '',
           sourcePaths: {
             resonance: 'ψ/memory/resonance',
             learnings: 'ψ/memory/learnings',
