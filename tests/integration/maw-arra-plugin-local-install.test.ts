@@ -1,10 +1,9 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { cpSync, mkdirSync, realpathSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isFolderRefusal } from '@tests/_support/maw-refusal.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 type Registry = {
   plugin: string;
@@ -17,7 +16,8 @@ type Registry = {
 type Handler = (ctx: { source?: string; args?: string[] | Record<string, unknown> }) => Promise<{ ok: boolean; output?: string; error?: string }>;
 
 const maw = spawnSync('sh', ['-c', 'command -v maw'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } }).stdout.trim();
-const root = mkdtempSync(join(tmpdir(), 'maw-arra-local-install-'));
+const root = realpathSync(tempDir('maw-arra-local-install-'));
+// The whole environment of maw: nothing of the shell (a MAW_HOME, a plugin folder) reaches it, so it writes under `root` only.
 const env = {
   PATH: process.env.PATH ?? '',
   HOME: join(root, 'home'),
@@ -30,8 +30,6 @@ const env = {
 mkdirSync(env.HOME, { recursive: true });
 mkdirSync(env.XDG_CONFIG_HOME, { recursive: true });
 mkdirSync(env.XDG_DATA_HOME, { recursive: true });
-
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function run(args: string[]) {
   return spawnSync(maw, args, { cwd: root, env, encoding: 'utf8' });
@@ -46,19 +44,30 @@ function parseRegistry(output: string): Registry {
   return JSON.parse(output) as Registry;
 }
 
-const pluginDir = join(import.meta.dir, '../../tools/maw-plugin');
-const installed = maw ? run(['plugin', 'install', pluginDir]) : null;
-/** maw installs from a git address; tools/maw-plugin is a subfolder and not a git root, so this maw refuses it. Only that
- *  refusal, word for word, skips the test: any other failed install is red. */
-const refused = installed !== null && installed.status !== 0 && isFolderRefusal(installed.stderr, pluginDir);
-const why = !maw ? ' (skipped: no maw on PATH)' : refused ? ' (skipped: this maw refuses the plugin folder, it is not a git repository root)' : '';
+/** maw installs from a git repository root and tools/maw-plugin is a folder of one: a copy of it becomes a repository of
+ *  its own, under `root`. */
+function ownRepository() {
+  const dir = join(root, 'maw-plugin');
+  cpSync(join(import.meta.dir, '../../tools/maw-plugin'), dir, { recursive: true, filter: (path) => !path.endsWith('node_modules') });
+  const git = (...args: string[]) => {
+    const done = spawnSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@x', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, env, encoding: 'utf8' });
+    expect(done.status, `git ${args[0]}: ${done.stderr}`).toBe(0);
+    return done.stdout.trim();
+  };
+  git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'plugin');
+  return { dir, commit: git('rev-parse', 'HEAD') };
+}
 
-describe.skipIf(!maw || refused)(`maw arra plugin local install integration${why}`, () => {
+describe.skipIf(!maw)(`maw arra plugin local install integration${maw ? '' : ' (skipped: no maw on PATH)'}`, () => {
   test('installs local arra plugin and shares one command registry between CLI and menu', async () => {
-    const install = expectOk(installed!, 'maw plugin install maw-plugin');
-    expect(install).toContain('installed arra@1.0.0');
+    const { dir, commit } = ownRepository();
+    const install = expectOk(run(['plugin', 'install', dir]), 'maw plugin install');
+    // one maw names the version it installed, the other the commit
+    expect([`installed arra@1.0.0`, `installed arra ${commit}`].filter((line) => install.includes(line)), install).toHaveLength(1);
 
     const installedEntry = join(env.HOME, '.maw', 'plugins', 'arra', 'index.ts');
+    // a real file of this run, not a link to the repo or to a plugin folder of the machine
+    expect(realpathSync(installedEntry)).toStartWith(`${root}${sep}`);
     const mod = await import(`${pathToFileURL(installedEntry).href}?${Date.now()}`) as { default: Handler };
     const cliResult = await mod.default({ source: 'cli', args: ['commands'] });
     const menuResult = await mod.default({ source: 'menu', args: {} });

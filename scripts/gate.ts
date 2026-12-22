@@ -56,7 +56,8 @@ for (const name of envFiles) red('checkout', `${name} is here: bun would give it
 if (envFiles.length) { console.log(`${full ? 'GATE' : 'PART'}_RED ${fail}`); process.exit(1); }
 if (full) {
   for (const file of groupFiles(listed.filter((name) => !existsSync(join(ROOT, name)))).values()) red('checkout', `tracked, but not on disk: ${file.join(' ')}`);
-  const checks = typeChecks(ROOT); left.push(...checks.left);
+  const checks = typeChecks(ROOT, listed); left.push(...checks.left);
+  if (checks.missing) red('tsc frontend', checks.missing);
   for (const { name, cwd, args: options } of checks.run) {
     const tsc = Bun.spawnSync([process.execPath, 'x', 'tsc', ...options], { cwd: join(ROOT, cwd), env: process.env, stdout: 'inherit', stderr: 'inherit' });
     console.log(`${name}=${tsc.exitCode}`);
