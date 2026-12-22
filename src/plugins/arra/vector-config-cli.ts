@@ -1,4 +1,5 @@
-import { isLoopbackBase } from "@/arra/loopback-base.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { isLoopbackBase, tokenFetch } from "@/arra/loopback-base.ts";
 type CliResult = { ok: boolean; output?: string; error?: string };
 const VECTOR_ENDPOINT = "/api/v1/vector/config";
 
@@ -33,6 +34,9 @@ function clean(args: string[]): string[] {
   );
 }
 
+/** Set while an HTTP or MCP caller asks: this process's own token is for the person at the command line, never lent to somebody else. */
+const withoutToken = new AsyncLocalStorage<boolean>();
+
 async function request(
   path: string,
   method = "GET",
@@ -42,13 +46,13 @@ async function request(
   const headers: Record<string, string> = {};
   // The master token, for the store-admin gate (#3383). Never printed.
   const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || process.env.ORACLE_MCP_HTTP_TOKEN?.trim();
-  if (token && isLoopbackBase(apiBase())) headers.authorization = `Bearer ${token}`;
+  if (token && !withoutToken.getStore() && isLoopbackBase(apiBase())) headers.authorization = `Bearer ${token}`;
   if (body !== undefined) {
     headers["content-type"] = "application/json";
     init.body = JSON.stringify(body);
   }
   if (Object.keys(headers).length) init.headers = headers;
-  const response = await fetch(`${apiBase()}${path}`, init);
+  const response = await tokenFetch(`${apiBase()}${path}`, init);
   if (!response.ok)
     throw new Error(
       `${method} ${path} failed: HTTP ${response.status} ${await response.text()}`,
@@ -157,7 +161,10 @@ async function readOne(sub: string, rest: string[]): Promise<CliResult> {
   return { ok: true, output: wantsJson(rest) ? json(body) : formatCollection(payload, key) };
 }
 
-export async function vectorConfigCli(args: string[]): Promise<CliResult> {
+/** `lendToken: false` for every caller but the command line: the request then goes out as nobody's, and the server's gate answers it. */
+export const vectorConfigCli = (args: string[], lendToken = true): Promise<CliResult> => withoutToken.run(!lendToken, () => run(args));
+
+async function run(args: string[]): Promise<CliResult> {
   try {
     const [raw = "list", ...rest] = args;
     const sub = raw.toLowerCase();

@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
+import { join } from 'node:path'; import { AsyncLocalStorage } from 'node:async_hooks';
 import { apiArgsToCliArgs } from './api.ts';
 import { resolveServePort, runServe, type ServeDeps } from './serve.ts';
-import { LOCAL_CLI_HELP, resolveLocalCliName, runLocalCli } from './local-cli.ts';
+import { LOCAL_CLI_HELP, resolveLocalCliName, runLocalCli, withoutTokens } from './local-cli.ts';
 import { runVectorConfig, VECTOR_CONFIG_HELP } from './vector-config.ts';
-import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts';
+import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts'; import { isLoopbackBase, tokenFetch } from './loopback-base.ts';
 type InvokeContext = { source?: string; args?: string[] | Record<string, unknown>; writer?: (...args: unknown[]) => void };
 type InvokeResult = { ok: boolean; output?: string; error?: string };
 type Requester = (path: string, init?: RequestInit) => Promise<unknown>;
@@ -72,8 +72,8 @@ function openUrl(url: string): void {
   spawn(cmd, [url], { detached: true, stdio: 'ignore' }).unref();
 }
 
-export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
-  const loopback = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?(\/|$)/i.test(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
+const byGuest = new AsyncLocalStorage<boolean>(); export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> { if (byGuest.getStore()) return {}; // an HTTP or MCP caller: the token is the command line's, never lent
+  const loopback = isLoopbackBase(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
   const token = env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
@@ -82,7 +82,7 @@ async function requestJson(path: string, init: RequestInit = {}): Promise<unknow
   const headers = { ...(init.body ? { 'content-type': 'application/json' } : {}), ...authHeaders(), ...(init.headers as Record<string, string> | undefined) };
   const base = resolveBaseUrl();
   let res: Response;
-  try { res = await fetch(`${base}${path}`, { ...init, headers }); }
+  try { res = await tokenFetch(`${base}${path}`, { ...init, headers }); }
   catch (error) { throw new Error(`Cannot reach ARRA at ${base}: ${error instanceof Error ? error.message : String(error)}`); }
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
@@ -223,7 +223,7 @@ export async function runArra(args: string[], request: Requester = requestJson, 
   if (sub === 'studio') return runStudio(parsed, runner, env);
   if (sub === 'mcp_call') return runMcpCall(args.slice(1), env);
   if (sub === 'serve' || sub === 'server') return runServe(parsed, runner, env, serveDeps);
-  if (resolveLocalCliName(sub)) return runLocalCli(sub, args.slice(1), runner, env);
+  if (resolveLocalCliName(sub)) return runLocalCli(sub, args.slice(1), runner, byGuest.getStore() ? withoutTokens(env) : env);
   if (sub === 'vector_config') return runVectorConfig(parsed, request, authHeaders);
   const spec = COMMANDS[sub];
   if (!spec) return usage();
@@ -241,7 +241,7 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
   const args = apiArgsToCliArgs(ctx.args);
   if (ctx.source === 'mcp' && args.length && !MCP_COMMANDS.has(key(args[0]))) return { ok: false, error: 'MCP surface exposes read-only commands only' };
   if (ctx.source !== 'cli' && args.length === 0) return registryPayload(ctx.source);
-  const result = await runArra(args);
+  const result = await byGuest.run(ctx.source !== 'cli', () => runArra(args));
   if (ctx.source === 'cli' && ctx.writer && result.ok && result.output) {
     ctx.writer(result.output);
     return { ok: true };

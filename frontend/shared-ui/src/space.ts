@@ -91,6 +91,10 @@ function arraApiTarget(url: string): { url: URL; server: string } | null {
   return devServer ? { url: target, server: homeOrigin } : null;
 }
 
+/** Says that Studio's own code asks, plugin pages with a plain fetch included; a picture or a link in a note cannot say it (src/connect/cross-site.ts).
+ *  Only to the page's own origin, the one place where a login counts: elsewhere it would cost every read a preflight. */
+const STUDIO_FETCH = ['X-Requested-With', 'arra-studio'] as const;
+
 /** Wrap fetch once so every request to arra's /api carries the tenant header and token (pages need no change). */
 export function installTenantFetch(): void {
   if (typeof window === 'undefined' || (window as { __arraTenantFetch?: boolean }).__arraTenantFetch) return;
@@ -106,8 +110,10 @@ export function installTenantFetch(): void {
     if (/^\/api\/(v1\/)?(tenants|arra\/spaces)/.test(target.pathname)) tenant = '';
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     if (tenant === ALL_SPACES && (method !== 'GET' || !ALL_SPACES_READ.test(target.pathname))) tenant = '';
-    if (!tenant && !token) return original(input, init);
+    const ownPage = target.origin === window.location.origin;
+    if (!tenant && !token && !ownPage) return original(input, init);
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (ownPage) headers.set(...STUDIO_FETCH);
     if (headers.has('X-Oracle-Tenant')) { // a page that names its own space keeps it, and still carries the token (#3388)
       if (token && !headers.has('X-Oracle-Tenant-Token')) headers.set('X-Oracle-Tenant-Token', token);
       return original(input, { ...init, headers });

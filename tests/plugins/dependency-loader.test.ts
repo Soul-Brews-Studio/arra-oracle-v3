@@ -21,23 +21,23 @@ const entry = (log: string, extra = '') => `
 const surfaces = (name: string) => ({
   lifecycle: { init: 'init' },
   mcpTools: [{ name: `${name}_go`, description: 't', inputSchema: {}, handler: 'go' }],
-  apiRoutes: [{ path: `/api/${name}`, methods: ['GET'], handler: 'go' }],
+  apiRoutes: [{ path: `/api/${name}`, methods: ['GET'], handler: 'go', masterOnly: false }],
   menu: [{ label: name, path: `/${name}`, section: 'workspace' }],
 });
 const inits = (log: string) => { try { return readFileSync(log, 'utf8').trim().split('\n'); } catch { return []; } };
 
-describe('a plugin that depends on a core built-in (views -> viz-data)', () => {
+describe('a plugin that depends on a core built-in (zz-views -> viz-data)', () => {
   test('loads clean: no warning, status ok, its surfaces mounted', async () => {
     const { dir, log } = fresh();
-    pluginDir(dir, 'views', { depends: ['viz-data'], ...surfaces('views') }, entry(log));
+    pluginDir(dir, 'zz-views', { depends: ['viz-data'], ...surfaces('views') }, entry(log));
     const warnings: string[] = [];
     const runtime = await loadUnifiedPlugins({ dirs: [dir], warn: (m) => warnings.push(m) });
     await runtime.init();
     expect(warnings).toEqual([]);
-    expect(runtime.pluginStatuses()).toEqual([{ name: 'views', status: 'ok' }]);
+    expect(runtime.pluginStatuses()).toEqual([{ name: 'zz-views', status: 'ok' }]);
     expect(runtime.mcpTools.map((t) => t.name)).toEqual(['views_go']);
     expect(runtime.routes).toHaveLength(1);
-    expect(inits(log)).toEqual(['views']);
+    expect(inits(log)).toEqual(['zz-views']);
   });
 });
 

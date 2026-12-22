@@ -5,12 +5,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
+import { ownRoute } from '@/plugins/route-owner.ts';
 import { createApp } from '@/server.ts';
 
 const runtime = (routes: unknown[] = []) => ({ pluginCount: routes.length, routes, mcpTools: [], menu: [], cliSubcommands: [], servers: [],
   callMcpTool: async () => ({}), pluginStatuses: () => [], pluginRegistry: () => [], init: async () => {}, reload: async () => {}, stop: async () => {} }) as any;
 // What arra-federation does to the shared prefix: its mesh paths, nothing of the door's.
-const meshPlugin = () => new Elysia().get('/api/federation/status', () => ({ mesh: true })).get('/api/federation/mesh/nodes', () => ({ mesh: true }));
+const meshPlugin = () => ownRoute(new Elysia().get('/api/federation/status', () => ({ mesh: true })).get('/api/federation/mesh/nodes', () => ({ mesh: true })),
+  () => ({ plugin: 'arra-federation', isOn: () => true, masterOnly: false }));
 const NINE = [['GET', '/api/federation/hub'], ['POST', '/api/federation/join'], ['POST', '/api/federation/share'], ['GET', '/api/federation/vault'],
   ['GET', '/api/federation/search?q=a'], ['GET', '/api/federation/doc/x'], ['GET', '/api/federation/snapshots'],
   ['GET', '/api/federation/snapshots/lancedb-m-abcdef0.tar.zst'], ['PUT', '/api/federation/snapshots/lancedb-m-abcdef0.tar.zst']] as const;

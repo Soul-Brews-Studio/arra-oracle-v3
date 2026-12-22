@@ -52,8 +52,7 @@ export function scanPluginDirs(baseDirs: string[]): InstalledPlugin[] {
       if (!existsSync(join(dir, 'plugin.json')) || !isContainedPluginPath(base, dir)) continue;
       const plugin = readInstalled(dir);
       if (!plugin) continue;
-      const prev = byName.get(plugin.def.name);
-      if (!prev || (!prev.manifestEnabled && plugin.manifestEnabled)) byName.set(plugin.def.name, plugin);
+      if (!byName.has(plugin.def.name)) byName.set(plugin.def.name, plugin); // the first copy, on or off, as the loader takes it
     }
   }
   return [...byName.values()].sort((a, b) => a.def.name.localeCompare(b.def.name));

@@ -6,6 +6,7 @@ import { embedTaskText } from './embed-task-text.ts';
 import { KNOWN_DIMS } from './known-dims.ts';
 import { guardSharedEmbedder } from './shared-vector-guard.ts';
 import { errorForLog } from '../util/log-text.ts';
+import { tokenFetch } from '../arra/loopback-base.ts';
 export type FallbackEvent = { from: string; to?: string; error: string };
 export type EmbeddingProviderOptions = { url?: string; dimensions?: number; fallbackChain?: EmbeddingProviderType[]; fallback?: EmbeddingProviderType };
 export class ChromaDBInternalEmbeddings implements EmbeddingProvider {
@@ -58,7 +59,7 @@ export class OllamaEmbeddings implements EmbeddingProvider {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
       try {
-        const response = await fetch(`${this.baseUrl}/api/embed`, {
+        const response = await tokenFetch(`${this.baseUrl}/api/embed`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

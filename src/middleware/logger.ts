@@ -30,7 +30,10 @@ export type RequestLogEntry = {
   correlationId: string;
   headers: Record<string, string>;
   sandbox: string;
+  caller?: string; // X-Oracle-Caller, a label anybody can send (util/log-text.ts callerLabel)
 };
+/** What a line is made of: a plugin call (plugins/call-log.ts) has no headers to show. */
+export type LogLine = Omit<RequestLogEntry, 'event' | 'headers'> & { event: string; headers?: Record<string, string> };
 
 export const REQUEST_LOG_FORMATS = ['nginx', 'json', 'short'] as const;
 export type RequestLogFormat = (typeof REQUEST_LOG_FORMATS)[number];
@@ -92,7 +95,8 @@ function shortCorrelationId(correlationId: string): string {
   return correlationId.slice(0, 8);
 }
 
-export function formatRequestLog(entry: RequestLogEntry, format: RequestLogFormat): string {
+export function formatRequestLog(entry: LogLine, format: RequestLogFormat): string {
+  const caller = entry.caller ? [`caller=${entry.caller}`] : [];
   if (format === 'nginx') {
     return [
       entry.method,
@@ -101,6 +105,7 @@ export function formatRequestLog(entry: RequestLogEntry, format: RequestLogForma
       formatDurationMs(entry.durationMs),
       `[${shortCorrelationId(entry.correlationId)}]`,
       `[${entry.sandbox}]`,
+      ...caller,
     ].join(' ');
   }
 
@@ -110,6 +115,7 @@ export function formatRequestLog(entry: RequestLogEntry, format: RequestLogForma
       entry.method,
       entry.path,
       `${Math.max(0, Math.round(entry.durationMs))}ms`,
+      ...caller,
     ].join(' ');
   }
 

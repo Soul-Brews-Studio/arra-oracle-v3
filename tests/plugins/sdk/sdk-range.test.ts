@@ -9,7 +9,7 @@ import { pluginDir } from '../_fixtures.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'arra-sdk-range-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
-const tool = (name: string) => ({ mcpTools: [{ name, description: 't', inputSchema: {}, handler: 'run' }], apiRoutes: [{ path: `/api/${name}`, handler: 'run' }] });
+const tool = (name: string) => ({ mcpTools: [{ name, description: 't', inputSchema: {}, handler: 'run' }], apiRoutes: [{ path: `/api/${name}`, handler: 'run', masterOnly: false }] });
 const run = 'export function run(ctx) { return { ok: true, body: { sdk: ctx.host.sdk.version } }; }\n';
 
 describe('sdk range', () => {

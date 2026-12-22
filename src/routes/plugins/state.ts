@@ -13,7 +13,7 @@ export default route('PATCH /api/plugins/:name/state', (app, path) => app.patch(
       set.status = 404;
       return { error: 'plugin manifest not found', name: sanitizePluginName(params.name) };
     }
-    forgetPluginChoice(result.name, 'enabled'); // plugin.json decides again (src/catalog/state.ts)
+    if (!result.byChoice) forgetPluginChoice(result.name, 'enabled'); // plugin.json decides again (src/catalog/state.ts)
     forgetInstalledScan();
     return {
       ok: true,

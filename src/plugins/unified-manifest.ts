@@ -1,3 +1,4 @@
+import { assertMasterOnlySpelling } from './master-only-spelling.ts';
 import type { ServerPluginTier } from '../server/plugin/types.ts';
 import { assertInterfaceIds } from '../federation/interface.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
@@ -30,6 +31,7 @@ export interface UnifiedMcpToolManifest {
   timeoutMs?: number;
   /** Federation interfaces this tool implements, e.g. ["arra.search/1"] (src/federation/interfaces.ts). Sent in tools/list as _meta["arra/implements"]. */
   implements?: string[];
+  masterOnly?: boolean; // as on apiRoutes: no member token and no paired oracle sees or calls it
 }
 
 export interface UnifiedApiRouteManifest {
@@ -39,12 +41,14 @@ export interface UnifiedApiRouteManifest {
   timeoutMs?: number; // as on mcpTools
   /** The handler gets the body's bytes untouched (`ctx.rawBody`), whatever the content type; core parses nothing. See src/plugins/raw-body.ts. */
   rawBody?: boolean;
+  masterOnly?: boolean; // only the owner of this server may call it (src/plugins/master-only.ts)
 }
 
 export interface UnifiedProxyManifest {
   path: string;
   targetEnv: string;
   stripPrefix?: boolean;
+  masterOnly?: boolean; // as on apiRoutes
   methods?: UnifiedHttpMethod[];
 }
 
@@ -54,6 +58,7 @@ export interface UnifiedServerManifest {
   env?: Record<string, string>;
   healthPath?: string;
   autostart?: boolean;
+  masterOnly?: boolean; // as on apiRoutes
 }
 
 export type PublicUnifiedServerManifest = Omit<UnifiedServerManifest, 'env'>;
@@ -97,7 +102,7 @@ export interface UnifiedPluginManifest {
   cliSubcommands?: UnifiedCliSubcommandManifest[];
   exportFormats?: UnifiedExportFormatManifest[];
   db?: UnifiedDbManifest; // the plugin's own tables and migrations (db-manifest.ts, plugin-db.ts)
-  api?: { path: string; methods?: UnifiedHttpMethod[] };
+  api?: { path: string; methods?: UnifiedHttpMethod[]; masterOnly?: boolean };
   lifecycle?: UnifiedLifecycleManifest;
   seedMenu?: boolean;
   cli?: { command: string; help: string; handler?: string };
@@ -121,6 +126,7 @@ const TOOL_RE = /^[a-z][a-z0-9_]*$/;
 
 export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedPluginManifest {
   if (!isRecord(raw)) throw new Error('manifest must be a JSON object');
+  assertMasterOnlySpelling(raw);
   const manifest = raw as unknown as UnifiedPluginManifest;
 
   if (!manifest.name || !NAME_RE.test(manifest.name)) {
@@ -134,7 +140,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
   const depends = parseDepends(manifest.depends);
 
   const apiRoutes = [...asArray(manifest.apiRoutes)];
-  if (manifest.api) apiRoutes.push({ path: manifest.api.path, methods: manifest.api.methods, handler: 'default' });
+  if (manifest.api) apiRoutes.push({ path: manifest.api.path, methods: manifest.api.methods, handler: 'default', masterOnly: manifest.api.masterOnly });
 
   const cliSubcommands = [...asArray(manifest.cliSubcommands)];
   if (manifest.cli) cliSubcommands.push({ command: manifest.cli.command, help: manifest.cli.help, handler: manifest.cli.handler ?? 'default' });
@@ -152,7 +158,7 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertOptionalBoolean(tool.readOnly, `mcpTools.${tool.name}.readOnly`);
     assertOptionalBoolean(tool.enabled, `mcpTools.${tool.name}.enabled`);
     assertOptionalBoolean(tool.enabledByDefault, `mcpTools.${tool.name}.enabledByDefault`);
-    assertOptionalBoolean(tool.remote, `mcpTools.${tool.name}.remote`);
+    assertOptionalBoolean(tool.remote, `mcpTools.${tool.name}.remote`); assertOptionalBoolean(tool.masterOnly, `mcpTools.${tool.name}.masterOnly`);
     validateTimeoutMs(tool.timeoutMs, `mcpTools.${tool.name}.timeoutMs`);
     assertInterfaceIds(tool.implements, `mcpTools.${tool.name}.implements`);
   }
@@ -161,19 +167,19 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     assertMethods(route.methods, 'apiRoutes.methods');
     assertOptionalHandler(route.handler, 'apiRoutes.handler');
     validateTimeoutMs(route.timeoutMs, `apiRoutes.${route.path}.timeoutMs`);
-    validateRawBody(route);
+    validateRawBody(route); assertOptionalBoolean(route.masterOnly, 'apiRoutes.masterOnly');
   }
   for (const item of proxy) {
     assertAbsolutePath(item.path, 'proxy.path');
     if (!isNonBlankString(item.targetEnv)) throw new Error('proxy.targetEnv must be a string');
-    assertMethods(item.methods, 'proxy.methods');
+    assertMethods(item.methods, 'proxy.methods'); assertOptionalBoolean(item.masterOnly, 'proxy.masterOnly');
   }
   if (manifest.server) {
     if (!isNonBlankString(manifest.server.command)) throw new Error('server.command must be a string');
     assertStringArray(manifest.server.args, 'server.args');
     assertStringRecord(manifest.server.env, 'server.env');
     if (manifest.server.healthPath !== undefined) assertAbsolutePath(manifest.server.healthPath, 'server.healthPath');
-    assertOptionalBoolean(manifest.server.autostart, 'server.autostart');
+    assertOptionalBoolean(manifest.server.autostart, 'server.autostart'); assertOptionalBoolean(manifest.server.masterOnly, 'server.masterOnly');
   }
   validateEmbedderManifest(manifest.embedder); validateDbManifest(manifest.db, manifest.name);
   validateHostManifest(manifest.host); validateI18nManifest(manifest.i18n);
