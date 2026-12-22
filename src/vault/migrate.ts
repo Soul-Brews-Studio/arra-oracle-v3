@@ -8,7 +8,8 @@ import { detectProject } from '../server/project-detect.ts';
 import { belongsInVault, ensureFrontmatterProject, isProjectCategory, mapToVaultPath } from './path-mapping.ts';
 import { walkFiles } from './discovery.ts';
 import { ghqListPaths } from './ghq.ts';
-import { isPrivateSpace, privateSpaces } from '../middleware/private-spaces.ts';
+import { isPrivateSpace, privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
+import { projectMatchesTenant } from '../middleware/tenant-project.ts';
 
 function resolveVaultPath(repo: string): string {
   const [first] = ghqListPaths(repo);
@@ -47,14 +48,6 @@ interface MigrateResult {
   repos: RepoInfo[];
   skipped: string[];
   symlinked: string[];
-}
-
-function projectMatchesTenant(project: string, tenantId: string): boolean {
-  const tenant = tenantId.trim().toLowerCase();
-  const normalizedProject = project.trim().toLowerCase();
-  if (!tenant) return true;
-  if (normalizedProject === tenant) return true;
-  return normalizedProject.split(/[\\/]+/).filter(Boolean).includes(tenant);
 }
 
 function findPsiRepos(): Array<{ repoPath: string; psiDir: string }> {
@@ -101,7 +94,8 @@ function migrate(opts: MigrateOptions): MigrateResult {
     }
     if (tenantId && !projectMatchesTenant(project, tenantId)) continue;
     // #3383: the vault is shared; a repo matching ANY private space (other than the caller's own exact id) is never swept in.
-    if ([...privateSpaces()].some((id) => id !== tenantId?.toLowerCase() && projectMatchesTenant(project, id))) {
+    // Fail closed on purpose: any path segment naming a private space counts (privateSpaceOfProject), not just the owner.
+    if ([...privateSpaces()].some((id) => id !== tenantId?.toLowerCase() && privateSpaceOfProject(project, id))) {
       result.skipped.push(`${repoPath} (private space)`);
       if (!tenantId) result.reposFound--;
       continue;

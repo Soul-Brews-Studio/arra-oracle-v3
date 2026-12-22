@@ -1,4 +1,4 @@
-/** #3383: tenant 'github.com' matches the private relic repo but is not the private id: the repo is skipped. */
+/** #3383, #3388: tenant 'github.com' is host-like (matches no project) and never gets the private relic repo. */
 import { afterAll, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
@@ -29,5 +29,5 @@ afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 test("tenant 'github.com' does not get the private relic repo", () => {
   const r = migrate({ dryRun: true, tenantId: 'github.com' });
   expect(r.repos.some((x) => x.project.includes('relic'))).toBe(false);
-  expect(r.skipped.some((s) => s.endsWith('(private space)') && s.includes('relic'))).toBe(true);
+  expect(r.repos).toEqual([]); // #3388: a host is not an owner, so the sweep is empty rather than every github.com repo
 });
