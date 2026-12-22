@@ -1,5 +1,6 @@
 // The private-space mark (#3436) in a real /mcp tool call: the caller that showed the space's token has it, a member or a
 // paired oracle never does. The fetch layer sits in front, as on the server; the tool's handler reports what it sees.
+import '@tests/_support/own-database.ts'; // first: this file empties the member tables
 import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
 import { FETCH_WRAPS } from '@/middleware/chain.ts';
 import { privateTokenAccepted } from '@/middleware/private-token-mark.ts';
