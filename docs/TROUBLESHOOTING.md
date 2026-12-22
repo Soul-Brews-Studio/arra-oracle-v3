@@ -124,14 +124,12 @@ is enabled.
 
 ## Vector search is unavailable or empty
 
-Symptoms: `/api/vector/health` is degraded/down, semantic results are empty, or a
-vector sidecar proxy returns 502/503.
+Symptoms: `/api/vector/health` is degraded/down, or semantic results are empty.
 
 - Check `/api/vector/health` and `/api/vector/config`.
 - Use FTS/search routes while vector adapters are offline.
 - Re-run indexing after imports, adapter switches, or collection config changes.
-- Confirm vector sidecar env such as `VECTOR_URL`, `VECTOR_DB_URL`, `QDRANT_URL`,
-  or `ORACLE_VECTOR_DB` matches the selected adapter.
+- Confirm `ORACLE_VECTOR_DB`, when set, is `lancedb` or `sqlite-vec`.
 
 ```bash
 curl -sf http://localhost:47778/api/vector/health

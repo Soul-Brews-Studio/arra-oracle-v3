@@ -22,7 +22,7 @@ export interface VectorStoreConfig extends EmbeddingChoice {
 }
 export interface EmbeddingModelConfig {
   collection: string; model: string; adapter?: VectorDBType; dataPath?: string; embedder?: EmbedderConfig;
-  provider?: string; endpoint?: string; // accepted in old files; neither built-in engine reads it
+  provider?: string;
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
   const selection = embeddingSelection(config);
