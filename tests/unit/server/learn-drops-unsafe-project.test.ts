@@ -1,5 +1,6 @@
 // handleLearn (the server-side writer behind trace distill and session capture): its project comes from a stored row or
-// the working directory, so a value that is not a project name is dropped. The learning is written with no project.
+// the working directory, so a value that may not be a project is dropped and the learning is written with no project.
+// A value that may be one is stored as this writer always stored it: lowercased.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +29,7 @@ test.each(['../..', 'github.com/../..', 'own\\er/repo', 'owner/re\u0000po', 'a//
   expect(fs.readdirSync(root).sort()).toEqual(around);
 });
 
-test('a plain project is stored lowercased', () => {
-  const made = handleLearn('a server learning with a project', 'a source', [], undefined, 'github.com/Owner/Repo');
-  expect(projectOf(made.id)).toBe('github.com/owner/repo');
+test.each(['github.com/Owner/Repo', 'Owner/Repo', '/Users/n/Code/github.com/O/R', 'https://github.com/O/R/', 'my-project'])('project %p is stored as given, lowercased', (project) => {
+  const made = handleLearn(`a server learning for ${project}`, 'a source', [], undefined, project);
+  expect(projectOf(made.id)).toBe(project.toLowerCase());
 });

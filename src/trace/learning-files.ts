@@ -33,7 +33,7 @@ function yamlSafe(value: string): string {
 
 /** One file per learning: the first free `<date>_trace-<slug>[-N].md`, never a file that is already there. */
 function createLearningFile(text: string, traceProject: string | null, traceQuery: string): string {
-  const project = projectNameOrNull(traceProject); // a value that is not a project name is left out of the file
+  const project = projectNameOrNull(traceProject); // a value that may not be a project is left out of the file
   const dateStr = dateStamp();
   const dir = join(REPO_ROOT, 'ψ/memory/learnings');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });

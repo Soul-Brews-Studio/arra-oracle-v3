@@ -577,7 +577,7 @@ export function handleLearn(
   project?: string,
   cwd?: string
 ) {
-  const resolvedProject = projectNameOrNull(project ?? detectProject(cwd))?.toLowerCase() ?? null; // a value that is not a project name is dropped
+  const resolvedProject = projectNameOrNull(project ?? detectProject(cwd))?.toLowerCase() ?? null; // a value that may not be a project is dropped; one that may is stored as sent, lowercased
   const d = new Date();
   const dateStr = dateSlug(d);
 

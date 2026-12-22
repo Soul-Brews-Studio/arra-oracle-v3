@@ -1,5 +1,5 @@
 // A project name holds no control character, also not first or last: every reader of a project judges the value as it
-// arrived. Spaces around a name are not part of it: the trimmed name is what a reader returns.
+// arrived. Spaces around a name are not part of it.
 import { expect, test } from 'bun:test';
 import { explicitProject, isProjectName, namedProject, projectNameOrNull, storedProject } from '@/tools/project-name.ts';
 
@@ -13,9 +13,16 @@ test.each(ENDS)('a control character at an end or inside (case %#) is not a proj
   expect(namedProject(value).ok).toBe(false);
 });
 
-test('spaces around a name are read off: the trimmed name is returned', () => {
+test('spaces around a name are not stored', () => {
   expect(projectNameOrNull('  github.com/a/b ')).toBe('github.com/a/b');
   expect(storedProject(' my-project ')).toEqual({ ok: true, project: 'my-project' });
-  expect(storedProject(' Owner/Repo ')).toEqual({ ok: true, project: 'github.com/owner/repo' });
-  expect(explicitProject(' Owner/Repo ')).toEqual({ ok: true, project: 'github.com/owner/repo' });
+  expect(storedProject(' Owner/Repo ')).toEqual({ ok: true, project: 'owner/repo' });
+  expect(explicitProject('github.com/Owner/Repo ')).toEqual({ ok: true, project: 'github.com/owner/repo' });
+});
+
+test('a value of control characters only is refused, not read as blank', () => {
+  for (const value of ['\n', '\t', '\u2028', ' \r\n ']) {
+    expect(storedProject(value).ok).toBe(false);
+    expect(explicitProject(value).ok).toBe(false);
+  }
 });

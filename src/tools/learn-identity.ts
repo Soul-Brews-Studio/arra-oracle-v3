@@ -9,8 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '@/config.ts';
 import { dirInside, nameTaken } from '@/util/dir-inside.ts';
-import { INVALID_LEARNING_ID, INVALID_LEARNING_SOURCE_FILE, learningRealLocation, learningSourcePath, safeLearningId, safeLearningSourceFile } from '@/routes/learn/safety.ts';
+import { INVALID_LEARNING_ID, INVALID_LEARNING_SOURCE_FILE, learningRealLocation, learningSourcePath, ownLearningPath, safeLearningId, safeLearningSourceFile } from '@/routes/learn/safety.ts';
 import { sourceFileClaimedElsewhere } from './read-owner.ts';
+
+export const PROJECT_FOLDER_LEAVES_VAULT = "The project's folder in the vault is a link that leaves the vault: no note is written there";
 
 export interface LearnIdentity { id?: string; sourceFile?: string; createdBy?: string }
 /** `id`, `sourceFileRel` and `filePath` come together (the caller chose an id or a file) or not at all (only a created_by). */
@@ -34,7 +36,7 @@ export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId:
   if (wantedId === undefined && sourceFile === undefined) return { createdBy };
   const id = wantedId ?? newId();
   const rel = sourceFile === undefined ? `ψ/memory/learnings/${id}.md` : typeof sourceFile === 'string' ? safeLearningSourceFile(sourceFile) : null;
-  const filePath = rel ? learningSourcePath(rel) : null;
+  const filePath = !rel ? null : sourceFile === undefined ? ownLearningPath(rel) : learningSourcePath(rel); // only a file the caller names is judged
   if (!rel || !filePath) throw new Error(INVALID_LEARNING_SOURCE_FILE);
   // core's session summary says the same thing ("File already exists: <name>.md"); a caller maps it to its 409
   if (wantedId !== undefined && rowExists(id)) throw new Error(`File already exists: ${path.basename(rel)}`);

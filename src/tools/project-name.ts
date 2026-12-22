@@ -10,6 +10,9 @@
  * Two outcomes, by where the value came from:
  *   - the caller named it (`project`): a value that is not a name is an error to the caller;
  *   - it was derived (from `source`, from the working directory, from a stored row): it is dropped, never an error.
+ *
+ * The rule decides only whether a value is taken. What a writer stores for a value it takes is what it always stored:
+ * the HTTP writers the value as sent, lowercased; oracle_learn the `github.com/owner/repo` form.
  */
 import { hasControlCharacter } from '../util/plain-text.ts';
 
@@ -26,38 +29,35 @@ export function isProjectName(value: unknown): value is string {
   return name.replace(SCHEME, '').split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
 }
 
-/** A derived value: itself (trimmed) when it is a project name, else null (dropped). */
-export function projectNameOrNull(value: string | null | undefined): string | null {
-  return isProjectName(value) ? value.trim() : null;
-}
-
 export type ProjectResult<T> = { ok: true; project: T } | { ok: false; error: string };
-type Named = { ok: true; project: string | null; plain: string | null } | { ok: false; error: string };
-const NONE: Named = { ok: true, project: null, plain: null };
-const INVALID: Named = { ok: false, error: INVALID_PROJECT };
+const INVALID = { ok: false as const, error: INVALID_PROJECT };
 
 /**
- * The one reading of a `project` a caller named, for oracle_learn and for the HTTP writers. Normalise first, then judge
- * the result: a form normalizeProject knows (`owner/repo`, `github.com/owner/repo`, a GitHub URL, a local path with the
- * host in it) is `project`, as `github.com/owner/repo`. Any other form is `plain`: trimmed, without the `/` a local
- * path starts or ends with, lowercased. Both must be project names; a control character anywhere is an error.
+ * The one decision, for every writer: may this value be a note's `project`? The value itself (trimmed, without the `/`
+ * a local path starts or ends with) must be a project name, and so must the form normalizeProject reads from it. Every
+ * documented form passes: `owner/repo`, `github.com/owner/repo`, a URL, a local path, a bare name. null, undefined and a
+ * blank value name no project and pass. What is stored is each writer's own business (below).
  */
-export function namedProject(input: unknown): Named {
-  if (input === undefined || input === null) return NONE;
+export function namedProject(input: unknown): ProjectResult<null> {
+  if (input === undefined || input === null) return { ok: true, project: null };
   if (typeof input !== 'string' || hasControlCharacter(input)) return INVALID;
   const text = input.trim();
-  const normalized = normalizeProject(text);
-  if (normalized) return isProjectName(normalized) ? { ok: true, project: normalized, plain: null } : INVALID;
   const plain = text.replace(/^\/+|\/+$/g, '');
-  if (plain === '') return NONE;
-  return isProjectName(plain) ? { ok: true, project: null, plain: plain.toLowerCase() } : INVALID;
+  if (plain === '') return { ok: true, project: null };
+  if (!isProjectName(plain)) return INVALID;
+  const normalized = normalizeProject(text);
+  return normalized && !isProjectName(normalized) ? INVALID : { ok: true, project: null };
 }
 
-/** The `project` of an HTTP body, as it is stored: the normalised form, else the plain name. undefined, null and blank stay what they are. */
+/** A value that was not named by the caller of this write (derived, or read from a stored row): itself, trimmed, when it may be a project; else null (dropped, never an error). */
+export function projectNameOrNull(value: string | null | undefined): string | null {
+  return typeof value === 'string' && namedProject(value).ok ? value.trim() || null : null;
+}
+
+/** The `project` of an HTTP body, as it is stored: the value as sent, trimmed and lowercased; a blank one is null. undefined stays undefined. */
 export function storedProject(value: string | null | undefined): ProjectResult<string | null | undefined> {
-  if (value === undefined || value === null || value.trim() === '') return { ok: true, project: value };
-  const named = namedProject(value);
-  return named.ok ? { ok: true, project: named.project ?? named.plain } : named;
+  if (value === undefined || value === null) return { ok: true, project: value };
+  return namedProject(value).ok ? { ok: true, project: value.trim().toLowerCase() || null } : INVALID;
 }
 
 /**
@@ -107,11 +107,11 @@ export function extractProjectFromSource(source?: string): string | null {
 }
 
 /**
- * The `project` argument of oracle_learn: the normalised form of namedProject. A plain form (a bare name, a local path
- * with no host in it) names no project here, as before, and the project is then derived; it is still an error when it
- * is not a project name.
+ * The `project` argument of oracle_learn, as it is stored: the form normalizeProject reads from the value as sent
+ * (`github.com/owner/repo`). A value it reads nothing from (a bare name, a local path with no host in it) names no
+ * project here and the project is then derived. A value that may not be a project is an error.
  */
 export function explicitProject(input: unknown): ProjectResult<string | null> {
-  const named = namedProject(input);
-  return named.ok ? { ok: true, project: named.project } : named;
+  if (!namedProject(input).ok) return INVALID;
+  return { ok: true, project: typeof input === 'string' ? projectNameOrNull(normalizeProject(input)) : null };
 }

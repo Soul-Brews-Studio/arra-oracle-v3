@@ -11,9 +11,8 @@ import { indexableBody } from '@/indexer/frontmatter.ts';
 import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
-  LEARNINGS_FOLDER_UNUSABLE,
   learningSourcePath,
-  learningsFolderUsable,
+  ownLearningPath,
   safeLearningId,
   safeLearningSourceFile,
   writeLearningFile,
@@ -91,8 +90,7 @@ function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile
     const id = `learning_${date}_${tail}`;
     const sourceFile = requestedSourceFile ?? `ψ/memory/learnings/${date}_${tail}.md`;
     if (db.select({ id: oracleDocuments.id }).from(oracleDocuments).where(eq(oracleDocuments.id, id)).get()) continue;
-    const filePath = learningSourcePath(sourceFile);
-    if (requestedSourceFile || (filePath && !nameTaken(filePath))) return { id, sourceFile };
+    if (requestedSourceFile || !nameTaken(ownLearningPath(sourceFile))) return { id, sourceFile }; // the default folder as the operator made it
   }
   return null;
 }
@@ -116,8 +114,6 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   if (requestedSourceFile === null) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
   if (requestedSourceFile && sourceFileTaken(requestedSourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
   if (requestedSourceFile && !learningSourcePath(requestedSourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } }; // a note under ψ/memory
-  // the server's own folder is judged once, before any name is tried: a folder that cannot hold a note is said so
-  if (!requestedSourceFile && !learningsFolderUsable()) return { status: 500, body: { error: LEARNINGS_FOLDER_UNUSABLE } };
   const now = Date.now();
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
@@ -128,7 +124,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     return { status: 409, body: { error: 'Learning id unavailable' } };
   }
   const content = learningContent(pattern, concepts, body.source, body.tier || undefined);
-  const written = writeLearningFile(identity.sourceFile, content);
+  const written = writeLearningFile(identity.sourceFile, content, !requestedSourceFile);
   if (written === 'invalid') return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
   if (written === 'exists') return { status: 409, body: { error: 'Learning sourceFile already exists' } };
   const tenantId = tenantIdForWrite();
@@ -173,8 +169,9 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
     const error = tenantDocumentError({ oldId: id, newId: body.supersededBy });
     if (error) return { status: 400, body: { error } }; // a successor in another tenant is not found here (#3383)
   }
-  const project = storedProject(body.project);
-  if (!project.ok) return { status: 400, body: { error: project.error } };
+  const sameProject = body.project === existing.project; // the row's own value sent back changes nothing, whatever it is
+  const project = sameProject ? null : storedProject(body.project);
+  if (project && !project.ok) return { status: 400, body: { error: project.error } };
   const now = Date.now();
   const set: Partial<LearnDoc> = { updatedAt: now, indexedAt: now };
   if (body.sourceFile !== undefined && body.sourceFile !== existing.sourceFile) { // the row's own value sent back changes nothing
@@ -186,7 +183,7 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
   }
   if (body.concepts !== undefined) set.concepts = JSON.stringify(conceptsFrom(body.concepts));
   if (body.origin !== undefined) set.origin = body.origin;
-  if (body.project !== undefined) set.project = project.project ?? null;
+  if (project?.ok && body.project !== undefined) set.project = project.project ?? null;
   if (body.supersededBy !== undefined) set.supersededBy = body.supersededBy;
   if (body.supersededReason !== undefined) set.supersededReason = body.supersededReason;
   const nextConcepts = body.concepts === undefined ? conceptsFrom(existing.concepts) : conceptsFrom(body.concepts);

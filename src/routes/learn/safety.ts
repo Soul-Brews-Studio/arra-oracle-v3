@@ -9,8 +9,6 @@ const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 export const INVALID_LEARNING_ID = 'Invalid learning id';
 export const INVALID_LEARNING_SOURCE_FILE = 'Invalid learning sourceFile';
 
-export const LEARNINGS_FOLDER_UNUSABLE = 'The notes folder ψ/memory/learnings of this server is not a folder inside its ψ/memory: no note can be written until that is put right';
-
 /** A chosen id: letters, digits and `._:-`, never a dot first (its file is `<id>.md`, and a note's name has no leading dot). */
 export function safeLearningId(id: string): boolean {
   return /^[A-Za-z0-9_:-][A-Za-z0-9._:-]{0,159}$/.test(id);
@@ -55,19 +53,24 @@ export function learningSourcePath(sourceFile: string): string | null {
   return path.relative(notes, real).split(path.sep).some((part) => part.startsWith('.')) ? null : filePath;
 }
 
-/** Can the server's own default folder hold a note? False when `ψ/memory/learnings` does not pass the note rule itself. */
-export function learningsFolderUsable(): boolean {
-  return learningSourcePath('ψ/memory/learnings/a-note.md') !== null;
+/**
+ * The file of a name the server made itself (`ψ/memory/learnings/<date>_<slug>.md`, `<id>.md`): the default folder is
+ * the operator's own, a link included, and is written to as it is. Only a `sourceFile` the caller names is judged by
+ * where it really is (learningSourcePath).
+ */
+export function ownLearningPath(sourceFile: string): string {
+  return path.resolve(repoRoot(), sourceFile);
 }
 
 const NOT_A_PLACE = new Set(['ENOTDIR', 'ENAMETOOLONG', 'EEXIST', 'EISDIR']);
 
 /**
  * Write a new note, never over anything: 'exists' when the name is taken (a file, a link), 'invalid' when the name is
- * not a note's or cannot be one on this file system (a part that is too long, a folder that is a file).
+ * not a note's or cannot be one on this file system (a part that is too long, a folder that is a file). `own` is a name
+ * the server made in its default folder (ownLearningPath); any other name is the caller's and is judged as one.
  */
-export function writeLearningFile(sourceFile: string, content: string): 'written' | 'exists' | 'invalid' {
-  const filePath = learningSourcePath(sourceFile);
+export function writeLearningFile(sourceFile: string, content: string, own = false): 'written' | 'exists' | 'invalid' {
+  const filePath = own ? ownLearningPath(sourceFile) : learningSourcePath(sourceFile);
   if (!filePath) return 'invalid';
   if (nameTaken(filePath)) return 'exists';
   const code = (error: unknown) => (error as { code?: string }).code ?? '';

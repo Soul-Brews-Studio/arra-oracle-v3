@@ -49,6 +49,12 @@ export const OUTSIDE = [
   { id: 'plugin_library_tide-1', sourceFile: 'plugin/library/tide-1', createdBy: 'plugin:library' },
 ] as const;
 
+/**
+ * A project-memory note as the indexer stores it: the id is `learning_` plus the note's whole path, slashes included
+ * (tests/unit/indexer/project-memory-note-second-run-same-row.test.ts runs the indexer and finds this id).
+ */
+export const SLASHED = { id: 'learning_github.com/acme/widgets/ψ/memory/learnings/2026-12-01_gear-train', sourceFile: 'github.com/acme/widgets/ψ/memory/learnings/2026-12-01_gear-train.md', createdBy: 'indexer', project: 'github.com/acme/widgets' } as const;
+
 type Routes = { handle(request: Request): Response | Promise<Response> };
 /** A route folder behind the tenant fetch layer: `call('PUT', '/api/learn/x', body)` answers `{ status, body }`. */
 export function routesOf(routes: Routes) {
@@ -56,7 +62,8 @@ export function routesOf(routes: Routes) {
   return async (method: string, route: string, body?: unknown, headers: Record<string, string> = {}) => {
     const init: RequestInit = body === undefined ? { method, headers } : { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) };
     const res = await handler(new Request(`http://local${encodeURI(route)}`, init));
-    return { status: res.status, body: await res.json() as any };
+    const text = await res.text();
+    try { return { status: res.status, body: JSON.parse(text) as any }; } catch { return { status: res.status, body: text as any }; } // a path no route has answers plain text
   };
 }
 

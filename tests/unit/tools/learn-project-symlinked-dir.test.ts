@@ -1,5 +1,6 @@
 // oracle_learn (vault mode): a link inside the vault that leads out of it, sitting where the project's folder would be,
-// is refused. Nothing is written through it.
+// is refused, and the error says the folder leaves the vault: the name itself is a fine project name. Nothing is
+// written through it.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,9 @@ test.each(['owner/linked', 'linkedowner/repo', 'owner/dangling'])('a project fol
   const { isError, out } = await learn({ project });
   expect(isError).toBe(true);
   expect(out.success).toBe(false);
+  expect(out.error).toContain('leaves the vault');
+  expect(out.error).not.toContain('Invalid project');
+  expect(out.error).not.toContain(outer);
   expect(tree(elsewhere)).toEqual([]);
   expect(fs.existsSync(path.join(outer, 'not-there'))).toBe(false);
   expect(rowCount()).toBe(rows);

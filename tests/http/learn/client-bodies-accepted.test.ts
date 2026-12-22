@@ -1,8 +1,9 @@
 // The other clients of POST /api/learn, each with the body its own code builds: the MCP proxy (oracle_learn), the
 // worker MCP, the arra CLI and the maw plugin. None of them names a file, so each note lands on the default path under
-// ψ/memory/learnings.
+// ψ/memory/learnings: the file is there with the lesson in it, and the row holds what the client sent.
 import { afterAll, expect, test } from 'bun:test';
-import { routesOf, row } from '@tests/_support/note-writers-kit.ts';
+import { read, routesOf, row, textOf } from '@tests/_support/note-writers-kit.ts';
+import { proxyRequestFromEntry, workerMcpToolEntries } from '../../../workers/mcp/src/tools.ts';
 
 const { default: learnRoutes } = await import('@/routes/learn/routes.gen.ts');
 const { proxyRequestForTool } = await import('@/mcp/http-proxy.ts');
@@ -31,13 +32,21 @@ test('the oracle_learn arguments, mapped by the MCP proxy, are stored', async ()
   const res = await call(mapped.method, mapped.path, mapped.body, { 'x-arra-client': 'mcp' });
   expect(res.status, JSON.stringify(res.body)).toBe(200);
   expect(res.body.file).toMatch(NOTE);
-  expect(row(res.body.id)).toMatchObject({ project: 'acme/widgets', tier: 'learning', created_by: 'oracle_learn' });
+  expect(row(res.body.id)).toMatchObject({ type: 'learning', source_file: res.body.file, project: 'acme/widgets', concepts: '["writers"]', tier: 'learning', created_by: 'oracle_learn', tenant_id: 'default' });
+  expect(read(res.body.file)).toContain('A lesson from an agent.');
+  expect(textOf(res.body.id)).toContain('A lesson from an agent.');
 });
 
-test('the worker MCP body (pattern, source, concepts, project, cwd) is stored', async () => {
-  const res = await call('POST', '/api/learn', { pattern: 'A lesson from the worker.', source: 'worker', concepts: ['writers'], project: 'github.com/acme/widgets', cwd: '/work/acme/widgets' });
+test('the worker MCP body, built by the worker\'s own code, is stored', async () => {
+  const entry = workerMcpToolEntries.find((tool) => tool.name === 'oracle_learn')!;
+  const request = proxyRequestFromEntry(entry, { pattern: 'A lesson from the worker.', source: 'worker', concepts: ['writers'], project: 'github.com/Acme/Widgets', cwd: '/work/acme/widgets' })!;
+  expect(request).toMatchObject({ method: 'POST', path: '/api/learn' });
+  expect(Object.keys(request.body as object).sort()).toEqual(['concepts', 'cwd', 'pattern', 'project', 'source']);
+  const res = await call(request.method!, request.path, request.body);
   expect(res.status, JSON.stringify(res.body)).toBe(200);
   expect(res.body.file).toMatch(NOTE);
+  expect(row(res.body.id)).toMatchObject({ type: 'learning', source_file: res.body.file, project: 'github.com/acme/widgets', concepts: '["writers"]', created_by: 'oracle_learn', tenant_id: 'default' });
+  expect(read(res.body.file)).toContain('A lesson from the worker.');
 });
 
 test('arra-cli learn is stored', async () => {
@@ -48,11 +57,15 @@ test('arra-cli learn is stored', async () => {
   expect(sent.url).toBe('http://arra.test/api/learn');
   expect(Object.keys(sent.body).sort()).toEqual(['concepts', 'pattern', 'source']);
   const id = result.output!.match(/Learned: (\S+)/)![1];
-  expect(row(id)?.source_file).toMatch(NOTE);
+  const stored = row(id)!;
+  expect(stored).toMatchObject({ type: 'learning', project: null, concepts: '["writers","cli"]', created_by: 'oracle_learn', tenant_id: 'default' });
+  expect(stored.source_file).toMatch(NOTE);
+  expect(read(stored.source_file)).toContain('A lesson from the CLI.');
+  expect(textOf(id)).toContain('A lesson from the CLI.');
 });
 
 test('maw arra learn is stored', async () => {
-  const { runArra } = await import('../../../tools/maw-plugin/index.ts');
+  const { runArra } = await import('@tools/maw-plugin/index.ts');
   let stored: any;
   const result = await runArra(['learn', 'A lesson from maw.', '--project', 'demo', '--concepts', 'writers,maw'], async (path, init) => {
     const res = await call(init?.method ?? 'GET', path, JSON.parse(String(init?.body)));
@@ -61,5 +74,6 @@ test('maw arra learn is stored', async () => {
   });
   expect(result.ok, JSON.stringify(result)).toBe(true);
   expect(stored.file).toMatch(NOTE);
-  expect(row(stored.id)).toMatchObject({ project: 'demo' });
+  expect(row(stored.id)).toMatchObject({ type: 'learning', source_file: stored.file, project: 'demo', concepts: '["writers","maw"]', created_by: 'oracle_learn', tenant_id: 'default' });
+  expect(read(stored.file)).toContain('A lesson from maw.');
 });

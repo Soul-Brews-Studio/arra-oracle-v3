@@ -24,7 +24,7 @@ test('a second run after the file changed updates the same row', async () => {
   const rows = rowsOf(FILE);
   expect(rows.map((r) => r.id)).toEqual([before.id]);
   expect(rowCount()).toBe(total);
-  expect(rows[0]).toMatchObject({ source_file: FILE, created_by: 'indexer', superseded_by: null });
+  expect(rows[0]).toMatchObject({ source_file: FILE, created_by: 'indexer', tenant_id: before.tenant_id, superseded_by: null });
   expect(textOf(before.id)).toContain('five stages');
   expect(textOf(before.id)).not.toContain('four stages');
 });

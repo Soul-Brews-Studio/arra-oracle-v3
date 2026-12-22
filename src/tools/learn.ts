@@ -13,8 +13,8 @@ import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
-import { defaultLearnLocation, identityFileClaimed, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
-import { explicitProject, extractProjectFromSource, INVALID_PROJECT, normalizeProject, projectNameOrNull } from './project-name.ts';
+import { defaultLearnLocation, identityFileClaimed, PROJECT_FOLDER_LEAVES_VAULT, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
+import { explicitProject, extractProjectFromSource, normalizeProject, projectNameOrNull } from './project-name.ts';
 import { OUTSIDE_ROOT } from '../util/dir-inside.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
@@ -165,7 +165,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
       ({ id, filePath, sourceFileRel } = defaultLearnLocation(place));
     } catch (error) {
       if (!(error instanceof Error) || error.message !== OUTSIDE_ROOT) throw error;
-      return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: INVALID_PROJECT }, null, 2) }], isError: true };
+      return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: PROJECT_FOLDER_LEAVES_VAULT }, null, 2) }], isError: true };
     }
   }
   const title = pattern.split('\n')[0].substring(0, 80);

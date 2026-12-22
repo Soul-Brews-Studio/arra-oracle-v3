@@ -1,5 +1,5 @@
-// POST /api/research/note: `repo` and `project` are read the way POST /api/learn reads a project. A GitHub URL with a
-// trailing slash and a local path are taken and stored as `github.com/owner/repo`.
+// POST /api/research/note: `repo` and `project` are judged the way POST /api/learn judges a project and stored the same
+// way: the value as sent, lowercased. A GitHub URL with a trailing slash and a local path are taken.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,9 +29,15 @@ async function note(body: Record<string, unknown>) {
 }
 const projectOf = (id: string) => (dbMod.sqlite.prepare('SELECT project FROM oracle_documents WHERE id = ?').get(id) as { project: string | null }).project;
 
-test.each([{ repo: 'https://github.com/A/B/' }, { repo: '/Users/n/Code/github.com/A/B' }, { project: '/home/n/ghq/github.com/A/B/' }, { repo: 'A/B' }])(
-  'a repo or project in a documented form (case %#) is 200 and stored as github.com/a/b', async (input) => {
+test.each([{ repo: 'https://github.com/A/B/' }, { repo: '/Users/n/Code/github.com/A/B' }, { project: '/home/n/ghq/github.com/A/B/' }, { repo: 'A/B' }, { project: 'github.com/A/B' }, { repo: 'my-project' }])(
+  'a repo or project in a documented form (case %#) is 200 and stored as sent, lowercased', async (input) => {
     const res = await note(input);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(projectOf(res.body.id)).toBe('github.com/a/b');
+    expect(projectOf(res.body.id)).toBe(String(Object.values(input)[0]).toLowerCase());
   });
+
+test('a project named beside a repo is the one stored', async () => {
+  const res = await note({ repo: 'A/B', project: 'C/D' });
+  expect(res.status, JSON.stringify(res.body)).toBe(200);
+  expect(projectOf(res.body.id)).toBe('c/d');
+});

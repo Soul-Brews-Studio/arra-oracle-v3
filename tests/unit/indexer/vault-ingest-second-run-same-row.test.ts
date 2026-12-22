@@ -34,5 +34,7 @@ test('a second ingest after the file changed updates the same row', async () => 
   expect(await ingest()).toMatchObject({ status: 'done', results: [{ project: PROJECT, ok: true }] });
   expect(rowsOf(FILE).map((r) => r.id)).toEqual([before.id]);
   expect(rowCount()).toBe(total);
+  expect(rowsOf(FILE)[0]).toMatchObject({ created_by: 'indexer', tenant_id: before.tenant_id });
+  expect(before.tenant_id).toBe('default');
   expect(textOf(before.id)).toContain('five stages');
 });

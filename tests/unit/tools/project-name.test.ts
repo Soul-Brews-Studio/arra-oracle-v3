@@ -10,20 +10,24 @@ const NOT_NAMES = ['', '   ', '.', '..', '../..', 'a/./b', 'a/../b', 'owner/..',
 test.each(NAMES)('%p is a project name', (value) => { expect(isProjectName(value)).toBe(true); });
 test.each(NOT_NAMES)('case %# is not a project name', (value) => { expect(isProjectName(value)).toBe(false); });
 
-test('a derived value is itself or nothing', () => {
+test('a derived value is itself, trimmed, or nothing', () => {
   expect(projectNameOrNull('github.com/owner/repo')).toBe('github.com/owner/repo');
-  for (const value of ['github.com/../..', 'a\\b', '', null, undefined]) expect(projectNameOrNull(value)).toBeNull();
+  expect(projectNameOrNull('/Users/n/Code/github.com/O/R')).toBe('/Users/n/Code/github.com/O/R');
+  for (const value of ['github.com/../..', 'a\\b', '', '  ', null, undefined]) expect(projectNameOrNull(value)).toBeNull();
 });
 
-test('a stored value is lowercased; nothing given stays nothing; anything else is an error', () => {
+test('an HTTP value is stored as sent, trimmed and lowercased; a blank one is null; nothing given stays nothing', () => {
   expect(storedProject('GitHub.com/Owner/Repo')).toEqual({ ok: true, project: 'github.com/owner/repo' });
+  expect(storedProject('Owner/Repo')).toEqual({ ok: true, project: 'owner/repo' });
+  expect(storedProject('https://github.com/Owner/Repo/')).toEqual({ ok: true, project: 'https://github.com/owner/repo/' });
+  expect(storedProject('github.com/Owner')).toEqual({ ok: true, project: 'github.com/owner' });
   expect(storedProject(undefined)).toEqual({ ok: true, project: undefined });
   expect(storedProject(null)).toEqual({ ok: true, project: null });
-  expect(storedProject('')).toEqual({ ok: true, project: '' });
+  for (const blank of ['', '   ']) expect(storedProject(blank)).toEqual({ ok: true, project: null });
   expect(storedProject('a/../b').ok).toBe(false);
 });
 
-test('a named project: a known form is normalised, an unknown plain form names none, the rest is an error', () => {
+test('an oracle_learn value: a known form is stored as github.com/owner/repo, an unknown plain form names none, the rest is an error', () => {
   expect(explicitProject('Owner/Repo')).toEqual({ ok: true, project: 'github.com/owner/repo' });
   expect(explicitProject('/Users/someone/Code/github.com/owner/repo/src')).toEqual({ ok: true, project: 'github.com/owner/repo' });
   for (const value of [undefined, null, '', 'my-project', 'gitlab.com/x/y', '/some/local/path/', '/']) expect(explicitProject(value)).toEqual({ ok: true, project: null });
