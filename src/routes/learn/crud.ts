@@ -1,8 +1,6 @@
 import { t } from 'elysia';
 import { and, eq } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import fs from 'fs';
-import path from 'path';
 import { db, learnLog, oracleDocuments, sqlite } from '@/db/index.ts';
 import { activeTenantId, tenantIdForWrite } from '@/middleware/tenant.ts';
 import { announceCoreEvent } from '@/plugins/sdk/events.ts';
@@ -14,14 +12,18 @@ import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
   learningSourcePath,
+  ownLearningPath,
   safeLearningId,
   safeLearningSourceFile,
+  writeLearningFile,
 } from './safety.ts';
+import { nameTaken } from '@/util/dir-inside.ts';
 import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { tenantDocumentError } from '@/routes/supersede/model.ts';
 import { SOURCE_FILE_OTHER_SPACE, sourceFileTaken } from './claim.ts';
 import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
+import { storedProject } from '@/tools/project-name.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),
@@ -63,19 +65,6 @@ export const UpdateBody = t.Object({
   supersededReason: t.Optional(t.Nullable(t.String())),
   tier: t.Optional(t.String()),
 });
-function writeLearningFile(sourceFile: string, content: string): boolean {
-  const filePath = learningSourcePath(sourceFile);
-  if (!filePath) throw new Error(INVALID_LEARNING_SOURCE_FILE);
-  if (fs.existsSync(filePath)) return false;
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  try {
-    fs.writeFileSync(filePath, content, { encoding: 'utf-8', flag: 'wx' });
-  } catch (error) {
-    if ((error as { code?: string }).code === 'EEXIST') return false;
-    throw error;
-  }
-  return true;
-}
 function ftsContent(id: string): string | null {
   return (sqlite.prepare(FTS_CONTENT_BY_ID).get(id) as { content: string } | null)?.content ?? null;
 }
@@ -101,8 +90,7 @@ function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile
     const id = `learning_${date}_${tail}`;
     const sourceFile = requestedSourceFile ?? `ψ/memory/learnings/${date}_${tail}.md`;
     if (db.select({ id: oracleDocuments.id }).from(oracleDocuments).where(eq(oracleDocuments.id, id)).get()) continue;
-    const filePath = learningSourcePath(sourceFile);
-    if (requestedSourceFile || (filePath && !fs.existsSync(filePath))) return { id, sourceFile };
+    if (requestedSourceFile || !nameTaken(ownLearningPath(sourceFile))) return { id, sourceFile }; // the default folder as the operator made it
   }
   return null;
 }
@@ -120,9 +108,12 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   const refused = createTierRefusal(body.tier, agent);
   if (refused) return refused;
   if (body.id !== undefined && !safeLearningId(body.id)) return { status: 400, body: { error: INVALID_LEARNING_ID } };
+  const project = storedProject(body.project); // a project that is not a project name is refused before anything is written
+  if (!project.ok) return { status: 400, body: { error: project.error } };
   const requestedSourceFile = body.sourceFile === undefined ? undefined : safeLearningSourceFile(body.sourceFile);
   if (requestedSourceFile === null) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
   if (requestedSourceFile && sourceFileTaken(requestedSourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
+  if (requestedSourceFile && !learningSourcePath(requestedSourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } }; // a note under ψ/memory
   const now = Date.now();
   const concepts = conceptsFrom(body.concepts);
   const identity = nextIdentity(pattern, body.id, requestedSourceFile);
@@ -133,9 +124,9 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     return { status: 409, body: { error: 'Learning id unavailable' } };
   }
   const content = learningContent(pattern, concepts, body.source, body.tier || undefined);
-  if (!writeLearningFile(identity.sourceFile, content)) {
-    return { status: 409, body: { error: 'Learning sourceFile already exists' } };
-  }
+  const written = writeLearningFile(identity.sourceFile, content, !requestedSourceFile);
+  if (written === 'invalid') return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
+  if (written === 'exists') return { status: 409, body: { error: 'Learning sourceFile already exists' } };
   const tenantId = tenantIdForWrite();
   db.insert(oracleDocuments).values({
     id: identity.id,
@@ -147,7 +138,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     updatedAt: now,
     indexedAt: now,
     origin: body.origin ?? null,
-    project: body.project?.toLowerCase() ?? null,
+    project: project.project ?? null,
     createdBy: 'oracle_learn',
     ...(body.tier ? { tier: body.tier } : {}),
   }).run();
@@ -164,7 +155,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     source: body.source ?? 'Oracle Learn',
     concepts: JSON.stringify(concepts),
     createdAt: now,
-    project: body.project?.toLowerCase() ?? null,
+    project: project.project ?? null,
   }).run();
   announceCoreEvent('core:document-learned', { id: identity.id, file: identity.sourceFile, pattern, source: body.source, project: body.project }); // host.events (#3133)
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
@@ -178,17 +169,21 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
     const error = tenantDocumentError({ oldId: id, newId: body.supersededBy });
     if (error) return { status: 400, body: { error } }; // a successor in another tenant is not found here (#3383)
   }
+  const sameProject = body.project === existing.project; // the row's own value sent back changes nothing, whatever it is
+  const project = sameProject ? null : storedProject(body.project);
+  if (project && !project.ok) return { status: 400, body: { error: project.error } };
   const now = Date.now();
   const set: Partial<LearnDoc> = { updatedAt: now, indexedAt: now };
-  if (body.sourceFile !== undefined) {
+  if (body.sourceFile !== undefined && body.sourceFile !== existing.sourceFile) { // the row's own value sent back changes nothing
     const sourceFile = safeLearningSourceFile(body.sourceFile);
     if (!sourceFile) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
     if (sourceFileTaken(sourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
+    if (!learningSourcePath(sourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
     set.sourceFile = sourceFile;
   }
   if (body.concepts !== undefined) set.concepts = JSON.stringify(conceptsFrom(body.concepts));
   if (body.origin !== undefined) set.origin = body.origin;
-  if (body.project !== undefined) set.project = body.project?.toLowerCase() ?? null;
+  if (project?.ok && body.project !== undefined) set.project = project.project ?? null;
   if (body.supersededBy !== undefined) set.supersededBy = body.supersededBy;
   if (body.supersededReason !== undefined) set.supersededReason = body.supersededReason;
   const nextConcepts = body.concepts === undefined ? conceptsFrom(existing.concepts) : conceptsFrom(body.concepts);

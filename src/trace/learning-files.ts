@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
-import { dirname, join } from 'path';
+import { join } from 'path';
 import { REPO_ROOT } from '../config.ts';
 import { slugifySnippet } from '../util/slug.ts';
+import { uniqueTail } from '../learn/markdown.ts';
+import { projectNameOrNull } from '../tools/project-name.ts';
 
 function isLearningFilePath(learning: string): boolean {
   return learning.startsWith('ψ/') || learning.includes('/memory/learnings/');
@@ -29,15 +31,16 @@ function yamlSafe(value: string): string {
   return JSON.stringify(value).replace(/^"|"$/g, '');
 }
 
-function createLearningFile(text: string, project: string | null, traceQuery: string): string {
+/** One file per learning: the first free `<date>_trace-<slug>[-N].md`, never a file that is already there. */
+function createLearningFile(text: string, traceProject: string | null, traceQuery: string): string {
+  const project = projectNameOrNull(traceProject); // a value that may not be a project is left out of the file
   const dateStr = dateStamp();
-  const filename = `${dateStr}_trace-${traceSnippetSlug(text)}.md`;
-  const relativePath = `ψ/memory/learnings/${filename}`;
-  const fullPath = join(REPO_ROOT, relativePath);
-  const title = text.slice(0, 80).trim() || 'Trace learning';
-
-  const dir = dirname(fullPath);
+  const dir = join(REPO_ROOT, 'ψ/memory/learnings');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const filename = `${dateStr}_${uniqueTail(dir, dateStr, `trace-${traceSnippetSlug(text)}`)}.md`;
+  const relativePath = `ψ/memory/learnings/${filename}`;
+  const fullPath = join(dir, filename);
+  const title = text.slice(0, 80).trim() || 'Trace learning';
 
   const content = `---
 title: ${yamlSafe(title)}
@@ -45,7 +48,7 @@ tags: [trace-learning${project ? `, ${project.split('/').pop()}` : ''}]
 created: ${dateStr}
 source: Trace discovery
 project: ${project || 'unknown'}
-trace_query: "${traceQuery.replace(/"/g, '\\"')}"
+trace_query: "${yamlSafe(traceQuery)}"
 ---
 
 # ${title}
@@ -57,7 +60,7 @@ ${text}
 ${project ? `*Source project: ${project}*` : ''}
 `;
 
-  writeFileSync(fullPath, content, 'utf-8');
+  writeFileSync(fullPath, content, { encoding: 'utf-8', flag: 'wx' });
   return relativePath;
 }
 
