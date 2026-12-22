@@ -50,6 +50,7 @@ describe("HTTP contract: auth / settings", () => {
         ...process.env,
         ORACLE_PORT: String(PORT),
         ORACLE_DATA_DIR: dataDir,
+        ORACLE_DB_PATH: path.join(dataDir, 'oracle.db'),
         ORACLE_CHROMA_TIMEOUT: "3000",
       },
     });

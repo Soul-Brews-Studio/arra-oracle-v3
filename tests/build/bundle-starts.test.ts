@@ -19,7 +19,7 @@ test('bun build src/server.ts starts and listens', async () => {
   let data: string | undefined;
   let proc: ReturnType<typeof Bun.spawn> | undefined;
   try {
-    const build = Bun.spawnSync(['bun', 'build', 'src/server.ts', '--target', 'bun', '--outdir', out], { cwd: ROOT });
+    const build = Bun.spawnSync(['bun', 'build', 'src/server.ts', '--target', 'bun', '--outdir', out], { cwd: ROOT, env: { ...process.env } });
     expect(build.exitCode, build.stderr.toString()).toBe(0);
 
     data = mkdtempSync(join(tmpdir(), 'arra-bundle-data-'));

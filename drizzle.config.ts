@@ -1,11 +1,8 @@
 import { defineConfig } from 'drizzle-kit';
-import os from 'os';
-import path from 'path';
-import { resolveDataDir } from './src/config/data-dir.ts';
+import { drizzleDatabase } from './src/db/drizzle-guard.ts';
 
-// The database the server opens: one resolver for both (#3457)
-const DB_PATH = process.env.ORACLE_DB_PATH?.trim()
-  || path.join(resolveDataDir({ env: process.env, home: os.homedir() }).dir, 'oracle.db');
+// Not the server's database: a command that opens one needs a scratch file in ORACLE_DB_PATH, and live data is refused (#3457).
+const DB_PATH = drizzleDatabase(process.argv[2]);
 
 export default defineConfig({
   dialect: 'sqlite',

@@ -120,7 +120,7 @@ query at the *start* of a task, not after repeating the mistake.
 | N2 | Must not enlarge `oracle.db` materially | The indexer **backs up the entire file before every run** — measured `oracle.db.backup-*` at ~92 MB. At 2.7 GB every reindex copies 2.7 GB |
 | N3 | Must not place session rows where smart-delete can reach them | Issue #2996: reconciliation over `oracle_documents` is not project-scoped. A separate file puts 1M turns outside that blast radius permanently |
 | N4 | Must not invent a second supersession mechanism | One already exists — reuse it (§5) |
-| N5 | Must not use raw SQL DDL in application code | CLAUDE.md: Drizzle + `bun db:push` only |
+| N5 | Must not use raw SQL DDL in application code | CLAUDE.md: Drizzle schema + a migration |
 
 ---
 

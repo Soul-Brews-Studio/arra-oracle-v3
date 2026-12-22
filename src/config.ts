@@ -11,8 +11,10 @@ import { fileURLToPath } from 'url';
 import * as C from './const.ts';
 import { applyProfileDefaultsToProcessEnv } from './config/profiles.ts';
 import { validateEnv } from './config/validate.ts';
-import { resolveDataDir } from './config/data-dir.ts';
+import { pathFromDatabaseUrl, resolveDataDir } from './config/data-dir.ts';
+import { assertTestPreload, assertTestTarget } from './config/test-preload-guard.ts';
 
+assertTestPreload();
 applyProfileDefaultsToProcessEnv();
 validateEnv({ emitOptionalWarnings: false });
 
@@ -30,21 +32,6 @@ if (!home) throw new Error('HOME environment variable not set — cannot resolve
 export const HOME_DIR = home;
 
 // Core paths
-function pathFromDatabaseUrl(value?: string): string {
-  value = value?.trim();
-  if (!value) return '';
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'file:') return fileURLToPath(url);
-    if (url.protocol === 'sqlite:' || url.protocol === 'sqlite3:') {
-      return decodeURIComponent(url.pathname || url.host);
-    }
-  } catch {
-    return value;
-  }
-  return value;
-}
-
 export const PORT = parseInt(String(envText('ORACLE_PORT') || envText('PORT') || C.ORACLE_DEFAULT_PORT), 10);
 /**
  * The user's real data directory, independent of any env override.
@@ -57,6 +44,7 @@ export const PORT = parseInt(String(envText('ORACLE_PORT') || envText('PORT') ||
 export const DEFAULT_ORACLE_DATA_DIR = resolveDataDir({ env: {}, home: HOME_DIR }).dir;
 export const ORACLE_DATA_DIR = envText('ORACLE_DATA_DIR') || DEFAULT_ORACLE_DATA_DIR;
 export const DB_PATH = envText('ORACLE_DB_PATH') || pathFromDatabaseUrl(envText('DATABASE_URL')) || path.join(ORACLE_DATA_DIR, C.ORACLE_DB_FILE);
+assertTestTarget(DB_PATH);
 
 // REPO_ROOT: where ψ/ lives.
 // Priority:
