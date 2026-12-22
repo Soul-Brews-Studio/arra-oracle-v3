@@ -35,6 +35,27 @@ test('the MCP search leg returns nothing by meaning for a private space and neve
   expect(control.asked).toEqual([]);
 });
 
+for (const [mode, model] of [['hybrid', undefined], ['vector', undefined], ['hybrid', 'multi']] as const) {
+  test(`the MCP search tool (${mode}${model ? ', ' + model : ''}) in a private space: keyword hits, vectorAvailable false, the reason is said`, async () => {
+    const { handleSearch } = await import('@/tools/search.ts');
+    const { runWithTenant } = await import('@/middleware/tenant.ts');
+    control.asked.length = 0;
+    const store = { query: async () => { control.asked.push(-1); return { ids: [], distances: [], documents: [], metadatas: [] }; }, getStats: async () => { control.asked.push(-2); return { count: 0 }; } };
+    const ctx = { sqlite, db: (await import('@/db/index.ts')).db, vectorStore: store, vectorStatus: 'connected', repoRoot: '/nonexistent', version: 'test' } as any;
+    const res = await runWithTenant('vault-a', () => handleSearch(ctx, { query: 'kite', mode, ...(model ? { model } : {}) } as any));
+    const body = JSON.parse(res.content[0].text!);
+    expect(body.results.map((r: { id: string }) => r.id)).toEqual(['vault-a-kite']);
+    expect(body.metadata.vectorAvailable).toBe(false);
+    expect(JSON.stringify(body)).toContain('a private space is not searched in the shared vector store');
+    expect(control.asked).toEqual([]);
+  });
+}
+
+test('a punctuation-only question in a private space gets a clean reason', async () => {
+  const { body } = await search('vault-a', 'q=%3F%3F&mode=vector');
+  expect(body.warning ?? '').not.toContain('undefined');
+});
+
 test('a space that is not private is still searched by meaning', async () => {
   control.asked.length = 0;
   const { body } = await search('library', 'q=wombat&limit=5');

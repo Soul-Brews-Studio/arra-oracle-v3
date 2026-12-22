@@ -43,6 +43,8 @@ export async function vectorSearch(
   project: string | null = null,
   outcomes: ModelOutcome[] = [],
 ): Promise<VectorResult[]> {
+  // A private space's question is never embedded for, or searched in, the shared store (#3436); no collection is opened either.
+  if (isPrivateSpace(currentTenantId())) return [];
   const filters = typeof scope === 'string' ? legacyFilters(scope, project) : scope;
   if (model === 'multi') return multiVectorSearch(ctx, query, filters, limit, outcomes);
   return singleVectorSearch(ctx, query, filters, limit, model);
@@ -56,8 +58,7 @@ async function singleVectorSearch(
   model?: string,
   rethrow = false,
 ): Promise<VectorResult[]> {
-  // A private space's question is never embedded for, or searched in, the shared store (#3436): keyword results only.
-  if (isPrivateSpace(currentTenantId())) return [];
+  if (isPrivateSpace(currentTenantId())) return []; // the backstop for callers that skip vectorSearch()
   try {
     const type = singleType(filters);
     // A named space checks every hit against oracle_documents (type included): vectors written through host.documents.put

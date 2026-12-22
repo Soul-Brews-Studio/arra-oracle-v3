@@ -24,7 +24,7 @@ import { isVectorSectionEnabled } from '@/vector/config.ts';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
-import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { handleTenantSearch } from './tenant-search.ts';
 
 type TenantAnswer = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
@@ -42,11 +42,8 @@ function vectorBlockedReason(model?: string): string | undefined {
   return reasons[0];
 }
 
-/** Why a private space's search answers by keyword alone. */
-export const PRIVATE_SPACE_KEYWORD_ONLY = 'a private space is not searched in the shared vector store';
-
 const keywordOnly = (answer: TenantAnswer, reason: string): TenantAnswer =>
-  ({ ...answer, vectorAvailable: false, warning: `${answer.warning}; vector search: ${reason}; keyword results only` });
+  ({ ...answer, vectorAvailable: false, warning: [answer.warning, `vector search: ${reason}`, 'keyword results only'].filter(Boolean).join('; ') });
 
 export async function handleTenantHybridSearch(
   query: string, type = 'all', limit = 10, offset = 0, mode: 'hybrid' | 'fts' | 'vector' = 'hybrid',
