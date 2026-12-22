@@ -14,7 +14,7 @@ function tenantTraceWhere(traceId: string): SQL {
 function readTraceWhere(traceId: string): SQL {
   const tenant = readTenantId();
   const hidden = privateSpaces(); // all-spaces never reads a private space (#3374)
-  if (tenant === undefined && hidden.size) return and(eq(traceLog.traceId, traceId), notInArray(traceLog.tenantId, [...hidden])) as SQL;
+  if (tenant === undefined && hidden.size) return and(eq(traceLog.traceId, traceId), notInArray(sql`lower(${traceLog.tenantId})`, [...hidden])) as SQL;
   return (tenant === undefined ? eq(traceLog.traceId, traceId) : and(eq(traceLog.traceId, traceId), eq(traceLog.tenantId, tenant))) as SQL;
 }
 
@@ -49,7 +49,7 @@ export function listTenantTraces(input: ListTracesInput): ListTracesResult {
   const offset = Math.max(0, Number.isFinite(input.offset) ? input.offset! : 0);
   const tenant = readTenantId();
   const conditions: SQL[] = tenant === undefined ? [] : [eq(traceLog.tenantId, tenant)];
-  if (tenant === undefined && privateSpaces().size) conditions.push(notInArray(traceLog.tenantId, [...privateSpaces()]));
+  if (tenant === undefined && privateSpaces().size) conditions.push(notInArray(sql`lower(${traceLog.tenantId})`, [...privateSpaces()]));
   if (input.query) conditions.push(like(traceLog.query, `%${input.query}%`));
   if (input.project) conditions.push(eq(traceLog.project, input.project));
   if (input.status) conditions.push(eq(traceLog.status, input.status));

@@ -100,7 +100,7 @@ function migrate(opts: MigrateOptions): MigrateResult {
     }
     if (tenantId && !projectMatchesTenant(project, tenantId)) continue;
     // #3383: the vault is shared; a repo matching ANY private space (other than the caller's own exact id) is never swept in.
-    if ([...privateSpaces()].some((id) => id !== tenantId && projectMatchesTenant(project, id))) {
+    if ([...privateSpaces()].some((id) => id !== tenantId?.toLowerCase() && projectMatchesTenant(project, id))) {
       result.skipped.push(`${repoPath} (private space)`);
       if (!tenantId) result.reposFound--;
       continue;

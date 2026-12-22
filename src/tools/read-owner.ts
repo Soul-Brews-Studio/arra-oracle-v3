@@ -14,7 +14,7 @@ export function fileOwnedElsewhere(sqlite: Database, sourceFile: string, tenantI
   if (!owners.length) return false;
   if (tenantId) return !owners.includes(tenantId);
   const hidden = privateSpaces();
-  return owners.every((o) => hidden.has(o));
+  return owners.every((o) => hidden.has(o.toLowerCase()));
 }
 
 /** The tenant named by a ψ/tenants/<id>/ segment pair, after dots are resolved and case is folded; else null. */
@@ -73,14 +73,14 @@ export function resolvedFileOwnedElsewhere(
   for (const f of forms) for (const r of q.all(f) as Array<{ tenant_id: string | null }>) owners.add(r.tenant_id ?? 'default');
   if (!owners.size) return false;
   const hidden = privateSpaces();
-  const others = [...owners].filter((o) => (tenantId ? o !== tenantId : hidden.has(o)));
+  const others = [...owners].filter((o) => (tenantId ? o !== tenantId : hidden.has(o.toLowerCase())));
   const mine = spelling(input);
   // Canonical = literally how a row was indexed (case-exact: realpath keeps the caller's case on macOS, so it
   // cannot tell 'x.md' from 'X.md'). Dots and doubled slashes are normalised away first.
   const canonical = !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(mine);
   if (!canonical) return others.length > 0;
   if (tenantId) return !owners.has(tenantId);
-  return [...owners].every((o) => hidden.has(o));
+  return [...owners].every((o) => hidden.has(o.toLowerCase()));
 }
 
 /** Do two spellings (relative or absolute under the repo root) name the same file? */
