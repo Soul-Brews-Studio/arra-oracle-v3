@@ -16,7 +16,9 @@ frontend/e2e/ | Playwright, needs a browser'
 
 # Failures delta has too: the start of the test name | reason. Everything else is red.
 KNOWN='core mounts nothing of the door under /api/federation | hub door mount, open
-a vector export leaves the shared store connected | needs a local Ollama on port 11434'
+a vector export leaves the shared store connected | needs a local Ollama on port 11434
+maw arra plugin local install integration | the installed maw cannot install from a folder; decision open in #3481
+it applies to an existing database: the rows and every other table stay as they were | the test is wrong, repaired in #3479'
 
 names() { echo "$1" | sed 's/ | .*//'; }
 files() { git ls-files -co --exclude-standard -- "${@:-.}" | grep -E '\.(test|spec)\.tsx?$' | sort; }
@@ -45,7 +47,8 @@ while IFS= read -r group; do
   [ $# -gt 0 ] || { echo "$group  RED no test files"; reds=$((reds + 1)); continue; }
   for try in 1 2; do
     HOME="$box/home" ORACLE_DATA_DIR="$box/data" TMPDIR="$box/tmp" "$BUN" test --isolate "$@" > "$log" 2>&1 < /dev/null; code=$?
-    [ $code = 133 ] || break # 133 is bun crashing, not a test failing: once more
+    case $code in 133|139) ;; *) break;; esac # bun itself crashed (SIGTRAP, SIGSEGV), no test failed: once more, and say so
+    echo "  CRASH $group bun ended with code $code, try $try"
   done
   count() { grep -aE "^ *[0-9]+ $1\$" "$log" | tail -1 | tr -dc 0-9; }
   p=$(count pass); s=$(count skip); f=$(count fail); e=$(grep -aE '^ *[0-9]+ errors?$' "$log" | tail -1 | tr -dc 0-9); pass=$((pass + ${p:-0})); new=0; known=0

@@ -32,8 +32,9 @@ describe('P0 onboarding E2E', () => {
     const system = await fetchJson('/api/v1/settings/system');
     expectJson(system.response);
     expect(system.body.storage).toMatchObject({ dbPath: app.dbPath, repoRoot: app.repoRoot });
-    // A new server writes its own vector-server.json: the settings come from its data folder and start without an embedder.
-    expect(system.body.embedder).toMatchObject({ source: join(app.dataDir, 'vector-server.json'), backend: 'none' });
+    // The server writes its vector-server.json shortly after it starts: the answer names the defaults before that, the file after.
+    expect(system.body.embedder).toMatchObject({ backend: 'none' });
+    expect(['defaults', join(app.dataDir, 'vector-server.json')]).toContain((system.body.embedder as JsonRecord).source as string);
     const primary = collections(system.body).find((item) => item.key === 'bge-m3');
     expect(primary).toMatchObject({ provider: 'ollama', primary: true });
     expect(['sqlite-vec', 'lancedb']).toContain(primary?.adapter);
