@@ -57,7 +57,7 @@ for (const name of envFiles) red('checkout', `${name} is here: bun would give it
 if (envFiles.length) { console.log(`${full ? 'GATE' : 'PART'}_RED ${fail}`); process.exit(1); }
 // a part without the Studio does not use them
 const packages = full || wanted.some((group) => group.startsWith('frontend/')) ? ownPackages(ROOT) : [];
-for (const own of packages) if (!own.ok) red(own.user, `is tested with another copy, not with ${own.own} of this checkout: ${saysWhich(own, ROOT)}`);
+for (const own of packages) if (!own.ok) red(own.user, saysWhich(own, ROOT));
 if (full) {
   for (const file of groupFiles(listed.filter((name) => !existsSync(join(ROOT, name)))).values()) red('checkout', `tracked, but not on disk: ${file.join(' ')}`);
   const checks = typeChecks(ROOT, listed); left.push(...checks.left);
@@ -105,7 +105,7 @@ for (const group of wanted) {
 }
 dirty('at the end');
 if (full && !pass) red('gate', 'no test passed: nothing was tested');
-for (const own of packages) console.log(`tested with ${saysWhich(own, ROOT)}${own.ok ? '' : ', NOT the one of this checkout'}`);
+for (const own of packages) console.log(saysWhich(own, ROOT));
 const also = [crashes.length ? `, ${crashes.length} crash(es) run again: ${crashes.join(' ')}` : '', left.length ? `, NOT type checked: ${left.join(', ')}` : ''].join('');
 console.log(`${pass} pass, ${fail + known} fail (${known} known of ${KNOWN.length}), ${skipped} skipped, ${ran} groups of ${groups.size}, ${Math.round((Date.now() - started) / 1000)} s${also}, files not run: ${SKIPS.map(({ path }) => path).join(' ')}`);
 console.log(`${full ? 'GATE' : 'PART'}_${fail ? `RED ${fail}` : 'OK'} (${skipped} skipped${also})`);
