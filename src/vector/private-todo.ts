@@ -13,18 +13,31 @@ import { sql, type SQL } from 'drizzle-orm';
 import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core';
 import fs from 'node:fs';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
-import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { isPrivateSpace, privateSpaces } from '@/middleware/private-spaces.ts';
 import { FTS_ORIGINAL_C1 } from '@/search/fts-lookup.ts';
+import { errorForLog } from '@/util/log-text.ts';
 import type { FtsWriter } from '@/search/fts-write.ts';
 import { listedSpaces, privateVectorRoot } from './private-vector-space.ts';
 
 const dialect = new SQLiteSyncDialect();
 
-/** The private spaces that are listed, and any space that has a folder: one switched off for a while catches up later. */
+let saidUnlisted = false;
+
+/**
+ * The private spaces that are listed, and any space that has a folder: one switched off for a while catches up later.
+ * This runs inside every note write and removal, so it never throws: a root that cannot be listed may hold any private
+ * space's folder, and then every private space is followed, so that no removal is lost.
+ */
 function spacesToFollow(): string[] {
-  const root = privateVectorRoot(process.env);
-  const kept = fs.existsSync(root) ? fs.readdirSync(root) : [];
-  return [...new Set([...listedSpaces(process.env).filter((id) => isPrivateSpace(id)), ...kept.map(canonicalSpaceId)])];
+  let kept: string[] = [];
+  try { kept = fs.readdirSync(privateVectorRoot(process.env)).map(canonicalSpaceId); } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      kept = [...privateSpaces()];
+      if (!saidUnlisted) console.warn(`[PrivateVectors] the folder of the private stores cannot be listed, so every private space is followed: ${errorForLog(error)}`);
+      saidUnlisted = true;
+    }
+  }
+  return [...new Set([...listedSpaces(process.env).filter((id) => isPrivateSpace(id)), ...kept])];
 }
 
 /** Call it while the note rows are there: the row says which space the note is in. */
