@@ -52,13 +52,14 @@ test('whatever the lists answered, the chip names what a request carries', () =>
   }
 });
 
-test('a row is picked unless the requests carry exactly that', () => {
+// The page loaded with nothing chosen. A choice made since then, as another tab does it, is on the chip but not in the page's lists: picking it loads them.
+test('a row is picked unless the page loaded with exactly that and the requests still carry it', () => {
   const rows: Array<[string, string, string]> = [['all', '*', 'all'], ['tenant:', '', 'all'], ['tenant:willow', 'willow', 'all'], ['hub:cedar', '', 'hub:cedar'], ['self', '', 'self']];
   for (const [id, tenant, chosen] of rows) for (const before of [['', 'all'], ['*', 'all'], ['willow', 'all'], ['willow', 'hub:cedar'], ['', 'hub:cedar'], ['', 'self']] as const) {
     choose(...before);
     reloads = 0;
     pickSpace(id);
-    expect([id, before, space.getTenant(), space.getSpace(), reloads]).toEqual([id, before, tenant, chosen, before[0] === tenant && before[1] === chosen ? 0 : 1]);
+    expect([id, before, space.getTenant(), space.getSpace(), reloads]).toEqual([id, before, tenant, chosen, id === 'tenant:' && before[0] === '' && before[1] === 'all' ? 0 : 1]);
   }
 });
 
