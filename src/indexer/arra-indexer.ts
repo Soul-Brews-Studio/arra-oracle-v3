@@ -2,7 +2,7 @@ import type Database from 'bun:sqlite';
 import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
-import type { EnqueuedJob } from './jobs.ts';
+import { isPrivateDoc, type EnqueuedJob } from './jobs.ts';
 
 const { indexingJobs } = schema;
 const RANDOM_SUFFIX_LENGTH = 6;
@@ -167,11 +167,9 @@ export function cmdStatus(deps: CliDeps, args: ParsedArgs): number {
 
 export function cmdEnqueue(deps: CliDeps, args: ParsedArgs): number {
   const docId = args.positional[0];
-  if (!docId) {
-    deps.err('error: doc_id required\n');
-    return 1;
-  }
+  if (!docId) { deps.err('error: doc_id required\n'); return 1; }
   const modelKey = typeof args.flags.model === 'string' ? args.flags.model : undefined;
+  if (isPrivateDoc(deps.db, docId)) { deps.err(`error: '${docId}' is in a private space: keyword search only, no vector job (#3383)\n`); return 1; }
   const jobs = enqueueJobs(deps, docId, modelKey);
   if (jobs.length === 0) {
     if (modelKey) {

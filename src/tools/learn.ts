@@ -12,7 +12,7 @@ import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factor
 import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
-import { tenantIdForWrite } from '../middleware/tenant.ts'; import { currentCaller } from '../mcp/caller.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
 import { sourceFileClaimedElsewhere } from './read-owner.ts';
 import { defaultLearnLocation, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
 
@@ -265,7 +265,9 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   let embeddingStatus: 'ok' | 'skipped' | 'failed' | 'enqueued' = 'skipped';
   let embeddingError: ReturnType<typeof errorDetails> | undefined;
   const enqueue = process.env.ORACLE_INDEXER_ENQUEUE === '1' ? await loadEnqueue() : null;
-  if (enqueue) {
+  if (privateTenantWrite()) {
+    embeddingStatus = 'skipped'; // a private space is keyword-only: the shared vector store has no per-space wall (#3383)
+  } else if (enqueue) {
     try {
       enqueue(ctx.sqlite, { docId: id, models: getEmbeddingModels() });
       embeddingStatus = 'enqueued';
@@ -289,6 +291,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
           source_file: sourceFileRel,
           project: project || '',
           concepts: conceptsList.join(','),
+          tenant_id: tenantIdForWrite(),
         },
       }]);
       embeddingStatus = 'ok';

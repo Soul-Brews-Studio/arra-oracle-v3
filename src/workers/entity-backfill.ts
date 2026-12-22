@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { privateDocIds } from '../indexer/private-docs.ts';
 import { entityLinksForDocument, replaceEntityLinks } from '../search/entity-ranking.ts';
 import { replaceDocumentPointers } from '../search/pointer-index.ts';
 import { readEntityCoverageStats, type EntityCoverageStats } from '../search/entity-coverage.ts';
@@ -80,7 +81,9 @@ async function plan(sqlite: Database, input: EntityBackfillOptions, limit: numbe
   const docs = loadDocs(sqlite, input.limit ?? limit, tenantId);
   const links = existingLinkKeys(sqlite, docs.map((doc) => doc.id), tenantId);
   const linkDocs = docs.filter((doc) => !sameSet(entityKeys(sqlite, doc), links.get(doc.id) ?? new Set()));
-  const sidecars = await sidecarPlans(docs, input, entityScanLimit, tenantId);
+  // Private spaces are keyword-only (#3383): their entity links are SQL and get repaired, but nothing reaches a vector store.
+  const hidden = privateDocIds(sqlite, docs.map((doc) => doc.id));
+  const sidecars = await sidecarPlans(docs.filter((doc) => !hidden.has(doc.id)), input, entityScanLimit, tenantId);
   return { docs, linkDocs, sidecars, coverage: readEntityCoverageStats(sqlite, tenantId) };
 }
 
@@ -133,7 +136,7 @@ async function applyPlan(sqlite: Database, planned: Plan, input: EntityBackfillO
 }
 
 function loadDocs(sqlite: Database, limit: number, tenantId?: string): IndexedDoc[] {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
+  const where = tenantId ? 'WHERE d.tenant_id = ?' : 'WHERE 1 = 1';
   return sqlite.query<IndexedDoc, any[]>(`
     SELECT d.id, d.tenant_id AS tenantId, d.type, d.source_file AS sourceFile,
       d.concepts, d.project, GROUP_CONCAT(f.content, '\n') AS content

@@ -19,6 +19,8 @@ import { and, asc, count, eq, lt } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { indexingJobs } from '../db/schema.ts';
+import { privateDocIds } from './private-docs.ts';
+import { privateSpaces } from '../middleware/private-spaces.ts';
 
 export interface EnqueueOptions {
   docId: string;
@@ -57,6 +59,13 @@ function asDrizzle(conn: JobsDb): BunSQLiteDatabase<typeof schema> {
   return drizzle(conn as Database, { schema });
 }
 
+/** True when the document (or the document an entity id points at) lives in a private space. One lookup, and only when a space is private. */
+export function isPrivateDoc(conn: JobsDb, docId: string): boolean {
+  if (privateSpaces().size === 0) return false;
+  const sqlite = ('$client' in conn ? (conn as { $client: Database }).$client : conn) as Database;
+  try { return privateDocIds(sqlite, [docId]).size > 0; } catch { return false; } // no documents table: nothing to look up
+}
+
 /**
  * Insert one or more job rows. Returns the rows that were inserted.
  *
@@ -72,6 +81,7 @@ export function enqueueIndexJob(conn: JobsDb, opts: EnqueueOptions): EnqueuedJob
     : Object.entries(opts.models).map(([key, { collection }]) => ({ key, collection }));
 
   if (targets.length === 0) return [];
+  if (isPrivateDoc(conn, opts.docId)) return []; // a private space is keyword-only (#3383): its text never reaches the shared store
 
   const db = asDrizzle(conn);
 

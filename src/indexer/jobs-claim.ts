@@ -14,6 +14,7 @@
 import type Database from 'bun:sqlite';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { EnqueuedJob } from './jobs.ts';
+import { privateDocIds } from './private-docs.ts';
 
 /** Lease length: a `claimed` job older than this is assumed orphaned (worker died). */
 export const LEASE_MS = 10 * 60_000;
@@ -88,13 +89,31 @@ export function claimJobs(
   if (!Number.isInteger(n) || n < 1) return [];
   const db = raw(conn);
   db.query(SWEEP_SQL).run(...sweepArgs(modelKey, now, leaseMs));
-  const rows = db.query<ClaimRow, Array<string | number>>(CLAIM_SQL).all(...claimArgs(modelKey, n, now, leaseMs));
-  return rows
+  const claim = (limit: number) => db.query<ClaimRow, Array<string | number>>(CLAIM_SQL).all(...claimArgs(modelKey, limit, now, leaseMs));
+  const rows = claim(n);
+  const kept = dropPrivateJobs(db, rows, now);
+  // The backstop cancelled some: claim once more so public jobs are not delayed a poll interval (#3383).
+  if (kept.length < rows.length && rows.length === n) kept.push(...dropPrivateJobs(db, claim(n - kept.length), now));
+  return kept
     .sort((a, b) => a.created_at - b.created_at)
     .map((row) => ({
       id: row.id, docId: row.doc_id, modelKey: row.model_key, collection: row.collection,
       claimedAt: row.claimed_at, attempts: row.attempts,
     }));
+}
+
+/** Backstop (#3383): a job for a private document (queued before the space was private, or by a path that forgot) is cancelled, not handed out. */
+function dropPrivateJobs(db: Database, rows: ClaimRow[], now: number): ClaimRow[] {
+  if (rows.length === 0) return rows;
+  let hidden: Set<string>;
+  try { hidden = privateDocIds(db, rows.map((r) => r.doc_id)); } catch { return rows; }
+  if (hidden.size === 0) return rows;
+  const cancel = db.query("UPDATE indexing_jobs SET status = 'error', error = ?, finished_at = ? WHERE id = ?");
+  const kept: ClaimRow[] = [];
+  for (const row of rows) {
+    if (hidden.has(row.doc_id)) cancel.run(CANCELLED, now, row.id); else kept.push(row);
+  }
+  return kept;
 }
 
 /** One job: `claimJobs` with n = 1. Returns null when nothing is runnable for that model. */

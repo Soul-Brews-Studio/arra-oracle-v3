@@ -63,6 +63,7 @@ export async function runStart(sqlite: Database, opts: {
   stores?: { main: VectorDocument[]; entities: VectorDocument[] };
   withoutDelete?: boolean;
   factoryTenants?: Array<string | undefined>;
+  headers?: Record<string, string>;
   models?: Record<string, unknown>;
   model?: string;
 } = {}) {
@@ -81,7 +82,7 @@ export async function runStart(sqlite: Database, opts: {
   }));
   const res = await createTenantFetch((request) => app.handle(request))(new Request('http://local/api/indexer/start', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(opts.tenant ? { [TENANT_HEADER]: opts.tenant } : {}) },
+    headers: { 'content-type': 'application/json', ...(opts.tenant ? { [TENANT_HEADER]: opts.tenant } : {}), ...opts.headers },
     body: JSON.stringify({ model: opts.model ?? 'nomic', batchSize: 10 }),
   }));
   const body = await res.json() as Record<string, any>;

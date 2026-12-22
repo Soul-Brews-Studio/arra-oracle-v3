@@ -9,6 +9,7 @@
  * Tenant rule (#3383): answers drop a hit another tenant or a private space owns (its document row, or a tenant tag in the
  * vector's metadata); a vector with no document row (`memory:<id>`) is the plugin's own and stays.
  */
+import { privateTenantWrite } from '@/indexer/private-docs.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
@@ -83,8 +84,12 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
     },
     addDocuments: async (documents) => {
       if (!canWrite) throw refuse();
+      if (privateTenantWrite()) throw new Error('private space is keyword-only: no vectors (#3383)');
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
-      await store.addDocuments(documents);
+      const { sqlite } = await import('@/db/index.ts');
+      const { dropPrivate } = await import('@/indexer/private-docs.ts');
+      const kept = dropPrivate(sqlite, documents);
+      if (kept.length > 0) await store.addDocuments(kept);
     },
     deleteDocuments: async (ids) => {
       if (!canWrite) throw refuse();
