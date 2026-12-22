@@ -41,7 +41,7 @@ const TENANT_KEY = 'arra-tenant';
  * page names the trace's own space in X-Oracle-Tenant, and that header is kept.
  */
 export const ALL_SPACES = '*';
-const ALL_SPACES_READ = /\/api\/(v1\/)?((search|list|traces)|doc\/[^/]+|traces\/[^/]+)$/;
+const ALL_SPACES_READ = /\/api\/(v1\/)?((search|list|traces|audit)|doc\/[^/]+|traces\/[^/]+)$/;
 
 export function getTenant(): string {
   try { return localStorage.getItem(TENANT_KEY) || ''; } catch { return ''; }
@@ -94,7 +94,10 @@ export function installTenantFetch(): void {
     if (tenant === ALL_SPACES && (method !== 'GET' || !ALL_SPACES_READ.test(new URL(url, 'http://x').pathname))) tenant = '';
     if (!tenant && !token) return original(input, init);
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-    if (headers.has('X-Oracle-Tenant')) return original(input, init); // a page that names its own space keeps it
+    if (headers.has('X-Oracle-Tenant')) { // a page that names its own space keeps it, and still carries the token (#3388)
+      if (token && !headers.has('X-Oracle-Tenant-Token')) headers.set('X-Oracle-Tenant-Token', token);
+      return original(input, { ...init, headers });
+    }
     if (tenant) headers.set('X-Oracle-Tenant', tenant);
     if (token) headers.set('X-Oracle-Tenant-Token', token);
     return original(input, { ...init, headers });

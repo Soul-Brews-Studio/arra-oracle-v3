@@ -47,7 +47,7 @@ export function Vaults() {
       while (job.status === 'running') {
         setMessage(t('vaults.msg.progress', { done: job.completed, total: job.projects.length }));
         await new Promise((r) => setTimeout(r, 1500));
-        job = await loadIngest(job.id);
+        job = await loadIngest(job.id, job.space);
       }
       const failed = job.results.filter((r) => !r.ok).length;
       setMessage(failed ? t('vaults.msg.failed', { n: failed }) : t('vaults.msg.done', { n: job.results.length }));

@@ -17,7 +17,7 @@ export function tenantIndexerDb() {
     CREATE TABLE indexing_status (
       id INTEGER PRIMARY KEY, is_indexing INTEGER DEFAULT 0 NOT NULL,
       progress_current INTEGER DEFAULT 0, progress_total INTEGER DEFAULT 0,
-      started_at INTEGER, completed_at INTEGER, error TEXT, repo_root TEXT
+      started_at INTEGER, completed_at INTEGER, error TEXT, repo_root TEXT, tenant_id TEXT
     );
     CREATE TABLE vector_index_manifest (
       id TEXT PRIMARY KEY, chunk_id TEXT NOT NULL, source_file TEXT NOT NULL,

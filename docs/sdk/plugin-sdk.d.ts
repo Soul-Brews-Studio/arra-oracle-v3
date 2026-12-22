@@ -22,6 +22,13 @@ export interface HostPlugin { name: string; version: string; dir: string; /** wr
 export interface HostConfig { /** manifest `config` overlaid with what the Plugins page or oracle_plugin_set saved; read at call time */ get(): Record<string, unknown> }
 export interface HostLog { info(msg: string, fields?: object): void; warn(msg: string, fields?: object): void; error(msg: string, fields?: object): void }
 
+/**
+ * Raw SQL on core's own database. It is NOT tenant-scoped: `all`/`get`/`run` see every row of every space, and a private space's
+ * rows too (`ORACLE_PRIVATE_SPACES`; the all-spaces gates and `host.documents` skip them, a raw statement does not). A plugin is
+ * trusted code, so this is a contract and not a sandbox. Add the clause yourself on any table that has a `tenant_id` column:
+ * `host.tenant.where(alias)` gives `AND <alias>.tenant_id = ?` for the active space, and never copy, log or return a row of a
+ * space the request did not name. Prefer `host.documents` (scoped by core) over `host.db` for notes.
+ */
 export interface HostDb {
   all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
   get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | null;

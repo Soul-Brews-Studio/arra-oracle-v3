@@ -23,6 +23,7 @@ import { drainingResponseFor, isDraining, registerGracefulShutdown, runShutdownS
 import { PUBLIC_ENDPOINTS, apiRootResponse } from './routes/meta/endpoints.ts';
 import { resolveServerHostname } from './server-host.ts';
 import { validateStartupEnv } from './config/validate.ts';
+import { indexingFlag } from './indexer/status.ts';
 import { warnIfLegacyDataDir } from './config/legacy-datadir-warn.ts';
 import { printStartupBanner } from './lifecycle/banner.ts';
 import { createStartupSelfTest, runStartupSelfTest } from './lifecycle/self-test.ts';
@@ -78,10 +79,7 @@ function gmt7Now(): string {
 // It ran `COUNT(*) FROM oracle_fts` on the server thread on every GET /: the 18-72 s shape. Until the first count
 // lands, and on a blank instance with no tables yet, the two numbers are null (never a 500).
 function rootCounts(): { documents: number | null; ftsIndexed: number | null; indexing: boolean | null } {
-  const indexing = (() => {
-    try { return ((sqlite.prepare('SELECT is_indexing AS c FROM indexing_status LIMIT 1').get() as { c: number } | undefined)?.c ?? 0) === 1; }
-    catch { return null; }
-  })();
+  const indexing = indexingFlag(sqlite);
   try {
     const counts = cachedFtsCounts();
     return counts.counting ? { documents: null, ftsIndexed: null, indexing } : { documents: counts.documents, ftsIndexed: counts.indexed, indexing };

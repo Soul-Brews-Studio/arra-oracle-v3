@@ -5,8 +5,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-await import('@/config.ts');
-
 const scratch = mkdtempSync(join(tmpdir(), 'old-studio-endpoints-'));
 const originalEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
@@ -23,6 +21,7 @@ process.env.ORACLE_VECTOR_DB = 'sqlite-vec';
 delete process.env.ARRA_API_KEY;
 delete process.env.ARRA_API_TOKEN;
 
+await import('@/config.ts'); // after the env above, so DB_PATH is the scratch one, never the real home's
 const dbModule = await import('@/db/index.ts');
 dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 
@@ -170,7 +169,7 @@ CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE indexing_status (
       id INTEGER PRIMARY KEY, is_indexing INTEGER DEFAULT 0 NOT NULL,
       progress_current INTEGER DEFAULT 0, progress_total INTEGER DEFAULT 0,
-      started_at INTEGER, completed_at INTEGER, error TEXT, repo_root TEXT
+      started_at INTEGER, completed_at INTEGER, error TEXT, repo_root TEXT, tenant_id TEXT
     );
     INSERT INTO indexing_status (id, is_indexing) VALUES (1, 0);
   `);

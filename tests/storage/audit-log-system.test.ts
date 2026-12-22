@@ -7,7 +7,7 @@ import { runWithDbRequestContext } from '@/middleware/db-context.ts';
 
 function harness(includeSystem?: boolean) {
   const sqlite = new Database(':memory:');
-  sqlite.run('CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, what TEXT NOT NULL, "when" INTEGER NOT NULL, request_id TEXT)');
+  sqlite.run('CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, what TEXT NOT NULL, "when" INTEGER NOT NULL, request_id TEXT, tenant_id TEXT)');
   const db = drizzle(sqlite, { schema: { auditLog } });
   return { observe: createAuditLogObserver(db, { includeSystem, now: () => 1 }), rows: () => db.select().from(auditLog).all() };
 }

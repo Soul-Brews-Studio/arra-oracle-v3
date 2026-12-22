@@ -5,6 +5,7 @@
  * object (stored as JSON), at most 16 KiB. The write goes through core's connection, so it is core's table and core's
  * indexes; a plugin never needs `host.db` write on `audit_log` (it would be refused: not a table the plugin owns).
  */
+import { activeTenantId } from '@/middleware/tenant.ts';
 import type { HostAudit } from './types.ts';
 
 export const MAX_AUDIT_WHAT = 16 * 1024;
@@ -16,7 +17,7 @@ export function createHostAudit(plugin: string): HostAudit {
       if (!what) throw new Error('host.audit.write needs a non-empty "what" (a string or an object)');
       if (what.length > MAX_AUDIT_WHAT) throw new Error(`host.audit.write: "what" is ${what.length} characters, the limit is ${MAX_AUDIT_WHAT}`);
       const [{ db }, { auditLog }] = await Promise.all([import('@/db/index.ts'), import('@/storage/audit-log.ts')]);
-      const row = db.insert(auditLog).values({ who: `plugin:${plugin}`, what, when: Date.now(), requestId: event.requestId ?? null }).returning({ id: auditLog.id }).get();
+      const row = db.insert(auditLog).values({ who: `plugin:${plugin}`, what, when: Date.now(), requestId: event.requestId ?? null, tenantId: activeTenantId() }).returning({ id: auditLog.id }).get();
       return { id: row.id };
     },
   };

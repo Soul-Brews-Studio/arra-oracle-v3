@@ -78,7 +78,7 @@ export class OracleIndexer {
     this.seenContentHashes.clear();
     const runStart = Date.now(); // a time at or after it on a chunk is a parse-time stamp, not the file's (index-hash.ts)
 
-    setIndexingStatus(this.db, this.config, true, 0, 100);
+    setIndexingStatus(this.db, this.config, true, 0, 100, undefined, tenantId);
     if (options.backup !== false) backupDatabase(this.sqlite, this.config);
 
     // Safety: verify the source directory layout exists. If ψ/memory/ is
@@ -160,7 +160,7 @@ export class OracleIndexer {
     }
     await stampHashes(this.sqlite, plan.hashes, clean);
 
-    setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length);
+    setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length, undefined, tenantId);
     console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5): ${writtenDocuments.length} written, ${plan.unchanged} unchanged, ${plan.adopted} adopted (hash stamped only), ${plan.tierUpdated} tier-only updates`);
     if (rekeyed > 0) console.log(`Re-keyed ${rekeyed} old-shape retro row(s): superseded by the row that carries the path`);
     if (superseded > 0) console.log(`Superseded ${superseded} stale document ids from reindexed sources`);

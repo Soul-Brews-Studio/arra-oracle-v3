@@ -2,6 +2,8 @@ import { DB_PATH } from '@/config.ts';
 import { Database } from 'bun:sqlite';
 import { route } from '../route.ts';
 import { withBusyTimeout } from '@/db/busy-timeout.ts';
+import { indexingVisible } from '@/indexer/status.ts';
+import { activeTenantId, allSpacesActive } from '@/middleware/tenant.ts';
 
 export default route('GET /api/indexer/progress', (app, path) => app.get(path, async ({ set }) => {
   set.headers['Content-Type'] = 'text/event-stream';
@@ -9,6 +11,8 @@ export default route('GET /api/indexer/progress', (app, path) => app.get(path, a
   set.headers['Connection'] = 'keep-alive';
 
   const encoder = new TextEncoder();
+  // Read the caller's space now: the stream below runs after the handler returns.
+  const viewer = activeTenantId(), all = allSpacesActive();
 
   return new Response(
     new ReadableStream({
@@ -26,7 +30,7 @@ export default route('GET /api/indexer/progress', (app, path) => app.get(path, a
         while (!done) {
           try {
             const row = sqlite.prepare(
-              'SELECT is_indexing, progress_current, progress_total, error, started_at, completed_at FROM indexing_status WHERE id = 1'
+              'SELECT is_indexing, progress_current, progress_total, error, started_at, completed_at, tenant_id FROM indexing_status WHERE id = 1'
             ).get() as {
               is_indexing: number;
               progress_current: number;
@@ -34,9 +38,11 @@ export default route('GET /api/indexer/progress', (app, path) => app.get(path, a
               error: string | null;
               started_at: number | null;
               completed_at: number | null;
+              tenant_id: string | null;
             } | null;
 
-            if (!row) {
+            // Another space's run is not this space's to watch (#3388): it reads as idle.
+            if (!row || !indexingVisible(row.tenant_id, viewer, all)) {
               controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'idle', current: 0, total: 0 })}\n\n`));
               done = true;
               break;
@@ -75,6 +81,8 @@ export default route('GET /api/indexer/progress', (app, path) => app.get(path, a
 
             await new Promise(r => setTimeout(r, 500));
           } catch {
+            // A database from before migration 0062 has no tenant_id: it shows no run to anyone (never another space's).
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'idle', current: 0, total: 0 })}\n\n`));
             done = true;
           }
         }

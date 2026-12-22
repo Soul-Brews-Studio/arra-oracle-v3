@@ -27,12 +27,21 @@ export type IngestStart =
   | { ok: true; job: IngestJob }
   | { ok: false; status: 400 | 409; error: string; unknown?: string[]; job?: IngestJob };
 
+/** The 409 for a busy server: it names the running job only to the space that owns it (#3388). */
+function busy(running: IngestJob, space: string): IngestStart {
+  return { ok: false, status: 409, error: 'An ingest is already running', ...(running.space === space ? { job: running } : {}) };
+}
+
 /** backup: true for the first vault of a job only: one database backup per ingest, not one per vault (400 vaults = 400 copies). */
 type Indexer = (repoRoot: string, backup: boolean) => Promise<unknown>;
 const jobs = new Map<string, IngestJob>();
 let running: IngestJob | null = null;
 
-export const getIngestJob = (id: string): IngestJob | undefined => jobs.get(id);
+/** A job is seen by the space it ingests into; `viewer` null is an admin, who sees every job (#3388). A foreign job reads as missing. */
+export function getIngestJob(id: string, viewer: string | null = null): IngestJob | undefined {
+  const job = jobs.get(id);
+  return job && (viewer === null || job.space === viewer) ? job : undefined;
+}
 export const runningIngest = (): IngestJob | null => running;
 export function resetIngestForTests() { jobs.clear(); running = null; }
 
@@ -43,11 +52,11 @@ export async function startIngest(
   opts: { projects: string[]; space: string; roots: string[]; tenant: string | undefined },
   index: Indexer = indexVault,
 ): Promise<IngestStart> {
-  if (running) return { ok: false, status: 409, error: 'An ingest is already running', job: running };
+  if (running) return busy(running, opts.space);
   const projects = [...new Set(opts.projects)];
   if (projects.length === 0) return { ok: false, status: 400, error: 'Pick at least one vault' };
   const scan = await scanVaultsAsync(opts.roots);
-  if (running) return { ok: false, status: 409, error: 'An ingest is already running', job: running };
+  if (running) return busy(running, opts.space);
   const byProject = new Map(scan.vaults.map((v) => [v.project, v]));
   const unknown = projects.filter((p) => !byProject.has(p));
   if (unknown.length) return { ok: false, status: 400, error: 'Not a vault this server found under its own roots', unknown };
