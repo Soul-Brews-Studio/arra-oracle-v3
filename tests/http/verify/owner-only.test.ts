@@ -30,7 +30,7 @@ const START = [{ id: 'removed', superseded_by: '_vault_removed' }, { id: 'replac
 
 test('anyone but the owner: no report and no mark', async () => {
   for (const [who, headers] of Object.entries({ ...OTHERS, 'a member token': member, 'a private space with its token': relic })) {
-    for (const [method, path, body] of [['GET', 'verify'], ['GET', 'verify?check=false'], ['POST', 'verify', {}], ['POST', 'verify', { check: false }], ['POST', 'verify', { check: 'x' }], ['POST', 'verify/', { check: false }]] as const) {
+    for (const [method, path, body] of [['GET', 'verify'], ['GET', 'verify?check=false'], ['HEAD', 'verify?check=false'], ['POST', 'verify', {}], ['POST', 'verify', { check: false }], ['POST', 'verify', { check: 'x' }], ['POST', 'verify/', { check: false }]] as const) {
       const { status, text } = await ask(method, path, headers, body);
       expect([who, method, path, [400, 401, 403].includes(status), /only reports|\.md/.test(text)]).toEqual([who, method, path, true, false]);
     }
@@ -38,12 +38,14 @@ test('anyone but the owner: no report and no mark', async () => {
   expect(marks()).toEqual(START);
 });
 
-test('a GET of the owner reports, and never writes', async () => {
+test('a GET or a HEAD of the owner reports, and never writes', async () => {
   for (const headers of [master, admin]) {
     const report = JSON.parse((await ask('GET', 'verify', headers)).text);
     expect(report.orphaned.sort()).toEqual(['ψ/memory/learnings/2026/gone.md', 'ψ/memory/learnings/gone.md']);
     expect(report.untracked).toEqual(['ψ/inbox/loose.md']);
     expect((await ask('GET', 'verify?check=false', headers)).status).toBe(400);
+    expect((await ask('HEAD', 'verify?check=false', headers)).status).toBe(400);
+    expect((await ask('HEAD', 'verify', headers)).status).toBe(200);
   }
   expect(marks()).toEqual(START);
 });
