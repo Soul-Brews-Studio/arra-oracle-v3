@@ -1,7 +1,7 @@
 // No shape of id gets a private note out: not its id, not its text, not a vector (#3436). A note's own id may hold the entity marker.
 import { expect, test } from 'bun:test';
 import { MAX_ATTEMPTS } from '@/indexer/jobs.ts';
-import { newHost, useNotes, workBatch } from './_kit.ts';
+import { newHost, ownersList, useNotes, workBatch } from './_kit.ts';
 
 const kit = useNotes();
 const PRIVATE_NOTES = ['pn', 'qn:entity:b', 'wn__chunk_0', 'en:entity:', 'xn:entity'];
@@ -17,13 +17,13 @@ test.each([...PRIVATE_IDS, ...NO_ROW])('%s: not handed out, not listed, no text,
   kit.note('open', 'default'); kit.job('j1', id); kit.job('j2', 'open');
   process.env.ORACLE_PRIVATE_SPACES = 'Birch';
   const host = newHost();
-  expect((await host.indexing!.list()).map((row) => row.doc_id)).toEqual(['open', NO_ROW.includes(id) ? '(gone)' : '(private)']);
+  expect((await ownersList(host)).map((row) => row.doc_id)).toEqual(['open', NO_ROW.includes(id) ? '(gone)' : '(private)']);
   expect(await workBatch(host)).toEqual(['words of open']);
   expect(kit.row('j1')).toEqual({ status: 'error', attempts: MAX_ATTEMPTS, error: NO_ROW.includes(id) ? 'gone: the note is no longer there' : 'private space: keyword search only, no vector' });
   expect(await host.indexing!.docText(id)).toBeNull();
   if (!NO_ROW.includes(id)) await (await host.vector!.connect('m')).addDocuments([{ id, document: 'x', metadata: {}, vector: [1] }]).catch(() => {});
   expect([...kit.stored.keys()]).toEqual(['open']);
-  expect(JSON.stringify(await host.indexing!.list())).not.toMatch(ANY);
+  expect(JSON.stringify([await ownersList(host), await host.indexing!.list()])).not.toMatch(ANY);
 });
 
 test('an open note whose own id looks like a part of a private one keeps its job, its text and its vector', async () => {

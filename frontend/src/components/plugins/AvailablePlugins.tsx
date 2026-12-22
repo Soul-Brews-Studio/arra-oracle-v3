@@ -51,6 +51,7 @@ export function AvailablePlugins({ provides, onPick, onNote, onError }: {
       {answer.warnings.map((warning) => <p key={warning} role="status" className="mb-2 text-xs text-amber-300">{warning}</p>)}
       {answer.indexes && <IndexStatus indexes={answer.indexes} onChanged={reload} onNote={onNote} onError={onError} />}
       <ProvidesFilter values={providesValues(answer.plugins)} counts={counts} total={answer.plugins.length} picked={provides} onPick={onPick} />
+      {admin && shown.length > 0 && <p data-trust className="mb-2 text-xs text-text-secondary">{t('plugins.available.trust')}</p>}
       {shown.length ? (
         <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
           {shown.map((plugin) => <AvailableRow key={plugin.name} plugin={plugin} listed={answer.plugins} catalog={catalog} busy={busy === plugin.name} admin={admin} onInstall={() => void install(plugin)} />)}

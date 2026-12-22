@@ -134,6 +134,7 @@
   "plugins.available.installing": "Installing…",
   "plugins.available.loading": "Loading the plugin index…",
   "plugins.available.notInstalled": "not installed",
+  "plugins.available.trust": "A plugin runs with this server's rights, and its page is trusted like Studio itself: install only what you trust.",
   "plugins.available.unlisted": "Not installed and in no plugin index: {names}. The server will refuse to install {name}.",
   "plugins.filter.all": "all",
   "plugins.filter.label": "Filter by what a plugin provides",

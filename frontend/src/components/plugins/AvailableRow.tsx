@@ -54,6 +54,7 @@ export function AvailableRow({ plugin, listed, catalog, busy, admin, onInstall }
       </div>
       {admin && <button
         type="button"
+        title={t('plugins.available.trust')}
         disabled={busy}
         onClick={onInstall}
         className="shrink-0 rounded-lg border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-medium text-text-primary hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"

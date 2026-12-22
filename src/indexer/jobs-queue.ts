@@ -4,6 +4,7 @@
  * writes (enqueue, claim, done, error, prune); `host.indexing` (src/plugins/sdk/indexing.ts) calls both.
  */
 import type { Database } from 'bun:sqlite';
+import { jobFilter } from './jobs-shown.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 
 export interface IndexingJobRow {
@@ -19,19 +20,25 @@ export interface IndexingJobRow {
   error: string | null;
 }
 
-export interface JobFilter { status?: string; modelKey?: string; limit: number }
+export interface JobFilter { status?: string; modelKey?: string; limit: number; /** The space asked for: only jobs of its notes. */ space?: string }
 
-/** Newest first, optionally one status and one model: the rows `GET /jobs` answered. */
-export function listJobs(conn: Database, { status, modelKey, limit }: JobFilter): IndexingJobRow[] {
+/** Newest first, optionally one status and one model: the rows `GET /jobs` answered, of the notes the caller may see (jobs-shown.ts). */
+export function listJobs(conn: Database, { status, modelKey, limit, space }: JobFilter): IndexingJobRow[] {
   const where: string[] = [];
   const params: Array<string | number> = [];
   if (status) { where.push('status = ?'); params.push(status); }
   if (modelKey) { where.push('model_key = ?'); params.push(modelKey); }
-  params.push(limit);
-  return conn.query<IndexingJobRow, Array<string | number>>(
+  const shown = jobFilter(conn, space);
+  const statement = conn.prepare<IndexingJobRow, Array<string | number>>(
     `SELECT id, doc_id, model_key, collection, status, attempts, created_at, claimed_at, finished_at, error
      FROM indexing_jobs ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`,
-  ).all(...params);
+  );
+  try {
+    if (!shown) return statement.all(...params, limit);
+    const rows: IndexingJobRow[] = [];
+    if (limit > 0) for (const row of statement.iterate(...params, -1)) if (shown(row.doc_id) && rows.push(row) >= limit) break; // what is left out does not use up the limit
+    return rows;
+  } finally { statement.finalize(); }
 }
 
 /**

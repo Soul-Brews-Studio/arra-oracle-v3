@@ -7,12 +7,12 @@
  * `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/index.json`, accepts a bearer token (a fine-grained or
  * classic personal access token with read access to the repo).
  */
+import { askDirectly, isLoopbackBase } from '@/arra/loopback-base.ts';
 import { parseIndexEntries, type IndexEntry } from './index-parse.ts';
 
 const FETCH_TIMEOUT_MS = 5000;
 const MAX_BYTES = 1_000_000;
 const MAX_REDIRECTS = 3;
-const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 /** `text` with every copy of the secret masked. */
 export const mask = (value: string, secret?: string): string => (secret ? value.split(secret).join('***') : value);
@@ -20,9 +20,10 @@ export const mask = (value: string, secret?: string): string => (secret ? value.
 export async function fetchIndex(url: string, token?: string): Promise<{ entries: IndexEntry[]; skipped: number }> {
   if (!/^https?:\/\//i.test(url)) throw new Error('a plugin index URL must be an http(s) URL');
   const origin = new URL(url).origin;
-  if (token && !url.toLowerCase().startsWith('https:') && !LOOPBACK.has(new URL(url).hostname)) {
+  if (token && !url.toLowerCase().startsWith('https:') && !isLoopbackBase(url)) {
     throw new Error('refusing to send a token over plain http');
   }
+  if (token) askDirectly(url); // an index on this machine: the token does not go to the proxy of this process
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const headers: Record<string, string> = { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) };
   let current = url;

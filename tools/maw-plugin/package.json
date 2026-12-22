@@ -12,6 +12,7 @@
     "index.ts",
     "api.ts",
     "local-cli.ts",
+    "loopback-base.ts",
     "mcp-client.ts",
     "server.ts",
     "serve.ts",

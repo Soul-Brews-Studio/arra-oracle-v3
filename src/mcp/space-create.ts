@@ -13,6 +13,7 @@ import { unknownSpaceReason } from '../middleware/space-create.ts';
 import { withNewSpaceRefused } from '../middleware/space-create-context.ts';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
 import { memberOf, memberRefusal } from './member-policy.ts';
+import { ownerToolRefusal } from './owner-tools.ts';
 
 type Extra = Parameters<typeof memberOf>[0];
 
@@ -22,9 +23,9 @@ export function memberSpaceReason(extra: Extra, reason: typeof unknownSpaceReaso
   return member ? reason(member.tenant) : null;
 }
 
-/** The member rules (src/mcp/member-policy.ts), then: a tool that is not read-only is refused in a space that does not exist. */
-export function memberCallRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly'>, args?: Record<string, unknown>): string | undefined {
-  const refused = memberRefusal(extra, tool, args);
+/** The owner's tools (owner-tools.ts), the member rules (src/mcp/member-policy.ts), then: a tool that is not read-only is refused in a space that does not exist. */
+export function memberCallRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly' | 'masterOnly'>, args?: Record<string, unknown>): string | undefined {
+  const refused = ownerToolRefusal(extra, tool, args) ?? memberRefusal(extra, tool, args);
   if (refused || tool.readOnly === true) return refused;
   const reason = memberSpaceReason(extra);
   return reason ? `Error: Tool "${tool.name}" changes data: ${reason}.` : undefined;

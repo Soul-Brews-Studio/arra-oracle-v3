@@ -2,7 +2,7 @@ import { Elysia } from 'elysia';
 import { formatRequestLog, startupRequestLogFormat, type RequestLogFormat } from './logger.ts';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
 import { requestIdFor } from './correlation.ts';
-import { isSecretHeader, pathForLog, withoutQuery } from '../util/log-text.ts';
+import { CALLER_HEADER, callerLabel, isSecretHeader, pathForLog, withoutQuery } from '../util/log-text.ts';
 
 export type StructuredRequestLogEntry = {
   event: 'http_request';
@@ -14,6 +14,7 @@ export type StructuredRequestLogEntry = {
   correlationId: string;
   headers: Record<string, string>;
   sandbox: string;
+  caller?: string;
 };
 
 type RequestMeta = {
@@ -53,7 +54,8 @@ function redactHeaders(headers: Headers): Record<string, string> {
   const redacted: Record<string, string> = {};
   headers.forEach((value, key) => {
     const normalized = key.toLowerCase();
-    redacted[normalized] = isSecretHeader(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
+    if (normalized === CALLER_HEADER) redacted[normalized] = callerLabel(headers)!;
+    else redacted[normalized] = isSecretHeader(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
   });
   return redacted;
 }
@@ -107,6 +109,7 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
         correlationId: requestMeta?.correlationId ?? requestCorrelationId(request),
         headers: requestMeta?.headers ?? redactHeaders(request.headers),
         sandbox: requestMeta?.sandbox ?? sandboxLabel(),
+        ...(callerLabel(request.headers) && { caller: callerLabel(request.headers) }), // a switched-off plugin's 404 is core's line
       });
       meta.delete(request);
     });

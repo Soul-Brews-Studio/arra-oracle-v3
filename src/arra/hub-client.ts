@@ -7,6 +7,7 @@
 import type { Database } from 'bun:sqlite';
 import fs from 'fs';
 import path from 'path';
+import { tokenFetch } from './loopback-base.ts';
 import { isPrivateIp } from './net.ts';
 import { dataDir, readConfig, readHubs, writeHubs, type JoinedHub } from './state.ts';
 import { indexVaultFiles, type VaultFile } from './vault-index.ts';
@@ -32,7 +33,7 @@ export function assertPrivateHost(url: string): void {
 export async function hubFetch(hub: Pick<JoinedHub, 'url' | 'token'> | { url: string; token?: string }, p: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if ('token' in hub && hub.token) headers.set('authorization', `Bearer ${hub.token}`);
-  return fetch(`${hub.url}/api/v1/federation${p}`, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  return tokenFetch(`${hub.url}/api/v1/federation${p}`, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) }, true);
 }
 
 async function json<T>(res: Response): Promise<T> {

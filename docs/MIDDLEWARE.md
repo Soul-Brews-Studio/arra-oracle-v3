@@ -75,6 +75,8 @@ Registered by `createApp()` in this order:
 
 1. `createRequestLoggingMiddleware` (`src/middleware/request-logger.ts`)
    - Structured request log, redacts `authorization` and `proxy-authorization`.
+   - A call a plugin answers never gets here; `src/plugins/call-log.ts` writes the same line for it (route, server, proxy, tool, plugin to plugin), with the declared path (`:id`) and no query.
+   - `X-Oracle-Caller: nightly-check` ends the line with `caller=nightly-check`. It is a label anybody can send: it gives no right and nothing decides by it. 1 to 32 letters, digits, `.`, `_`, `:`, `-`; anything else is written as `caller=invalid`.
 2. `createCorrelationMiddleware` (`src/middleware/correlation.ts`)
    - Adds `X-Request-Id`, `X-Response-Time`, and `x-correlation-id`.
 3. `createTenantMiddleware` (`src/middleware/tenant.ts`)

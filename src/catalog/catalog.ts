@@ -9,8 +9,8 @@ import { needText } from '../plugins/dependency-spec.ts';
 import { neededBy } from './dependents.ts';
 import { installedPlugins } from './installed.ts';
 import { resolveCatalog } from './resolve.ts';
-import { forgetPluginChoice, readPluginState, savePluginChoice } from './state.ts';
-import type { CatalogPlugin } from './types.ts';
+import { forgetPluginChoice, savePluginChoice, savedChoices, savedSwitch } from './state.ts';
+import type { CatalogPlugin, PluginStateMap } from './types.ts';
 
 type ExtensionStateLike = { name: string; state: 'on' | 'off' | 'failed'; why?: string };
 let extensionStates: () => ExtensionStateLike[] = () => [];
@@ -29,9 +29,15 @@ function extensionOff(states: ExtensionStateLike[], ext: string): string | undef
   return `extension ${ext} is ${s.state}: ${s.why ?? 'no reason given'}`;
 }
 
+/** What was chosen; when that cannot be read, everything that can be off is off, as savedSwitch says it to the loader. */
+function choicesFor(installed: ReturnType<typeof installedPlugins>): PluginStateMap {
+  const others = () => [...BUILTIN_PLUGINS.filter((plugin) => !plugin.required), ...installed.map((plugin) => plugin.def)];
+  return savedChoices() ?? Object.fromEntries(others().map(({ name }) => [name, { enabled: false }]));
+}
+
 export function readCatalog(): CatalogPlugin[] {
-  const states = extensionStates();
-  const list = resolveCatalog({ builtin: BUILTIN_PLUGINS, installed: installedPlugins(), saved: readPluginState(), extensionOff: (ext) => extensionOff(states, ext) });
+  const states = extensionStates(), installed = installedPlugins();
+  const list = resolveCatalog({ builtin: BUILTIN_PLUGINS, installed, saved: choicesFor(installed), extensionOff: (ext) => extensionOff(states, ext) });
   for (const plugin of list) {
     const owned = (plugin.extensions ?? []).flatMap((ext) => states.filter((s) => s.name === ext));
     if (!owned.length) continue;
@@ -44,7 +50,8 @@ export function readCatalog(): CatalogPlugin[] {
 
 /** For the extension registry at start: why an extension is off because its plugin is, or undefined. */
 export function extensionSwitch(): (extension: string) => string | undefined {
-  const catalog = resolveCatalog({ builtin: BUILTIN_PLUGINS, installed: installedPlugins(), saved: readPluginState() });
+  const installed = installedPlugins();
+  const catalog = resolveCatalog({ builtin: BUILTIN_PLUGINS, installed, saved: choicesFor(installed) });
   return (extension) => {
     const owner = catalog.find((plugin) => plugin.extensions?.includes(extension));
     return owner && !owner.enabled ? `${SWITCH_REASON}${owner.name} is off (${owner.why})` : undefined;
@@ -54,7 +61,7 @@ export function extensionSwitch(): (extension: string) => string | undefined {
 /** For the unified loader: is this installed plugin on? The choice saved here, else its plugin.json. */
 export function pluginSwitch(name: string, manifestEnabled: boolean): boolean {
   if (BUILTIN_PLUGINS.some((plugin) => plugin.name === name && plugin.required)) return true;
-  return readPluginState()[name]?.enabled ?? manifestEnabled;
+  return savedSwitch(name, manifestEnabled);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

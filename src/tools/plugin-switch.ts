@@ -4,6 +4,7 @@
  * forwards it. One plugin with settings or reset stays oracle_plugin_set.
  */
 import type { ToolResponse } from './types.ts';
+import { servedRuntimeOptions } from '../plugins/served-runtime.ts';
 
 type Handle = { handle(request: Request): Promise<Response> };
 let routes: Handle | null = null;
@@ -11,7 +12,7 @@ let routes: Handle | null = null;
 async function switchApi(): Promise<Handle> {
   if (!routes) {
     const [{ Elysia }, route] = await Promise.all([import('elysia'), import('../routes/plugins/catalog-switch.ts')]);
-    routes = new Elysia().use(route.default);
+    routes = new Elysia().use(route.default.with(servedRuntimeOptions));
   }
   return routes;
 }

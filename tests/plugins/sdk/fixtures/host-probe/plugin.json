@@ -32,7 +32,8 @@
       "methods": [
         "GET"
       ],
-      "handler": "probe"
+      "handler": "probe",
+      "masterOnly": false
     },
     {
       "path": "/api/plugins/host-probe/sleep",
@@ -40,7 +41,8 @@
         "GET"
       ],
       "handler": "sleep",
-      "timeoutMs": 30000
+      "timeoutMs": 30000,
+      "masterOnly": false
     }
   ],
   "mcpTools": [

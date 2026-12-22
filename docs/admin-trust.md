@@ -44,6 +44,45 @@ member token (read or write scope): `oracle_plugin_index` (not `list`), `oracle_
 sees them (no federation interface). An index's `tokenEnv` may not name a server credential (`ORACLE_*`, `ARRA_API*`,
 `ARRA_ADMIN*`, `ARRA_MCP*`, `ARRA_TENANT*`, or anything with MCP, MASTER, ADMIN or SECRET_KEY in it), when it is added and when the index loads.
 
+## Plugin routes for the owner only
+
+Some plugin routes are for the owner of the server: `src/plugins/master-only.ts` lists them by method and path, and a plugin marks its own with `"masterOnly": true`. Of the plugins we publish every route, a `GET` too, every plugin server and every tool is closed unless `src/plugins/open-routes.ts` names it as open with the reason. The lists go by path, by tool name and by the handler a tool shares with a closed route, so a copy of such a plugin under another name keeps them closed. A copy with other paths (its own `/api/plugins/<name>/` prefix, say), other tool names or a server of its own is a plugin core does not know, and says `"masterOnly": true` itself where that is meant: a plugin core does not know follows its own `plugin.json`, a route that says nothing is open, and the log names it at load. What "we publish" is a list of names in that file, held against the manifests by a test: a published plugin with nothing said about a route is closed and the log names that too. A plugin we publish after this version of arra was made is, to this version, one it does not know. `masterOnlyFailure` (`src/plugins/route-guard.ts`) guards reads as well as writes:
+
+- The master token (point 1 above) opens all of them. Open local mode does not count: with no master token on the server nobody gets
+  anything done here, and the refusal says to set `ORACLE_MCP_HTTP_TOKEN`.
+- A login of `ARRA_ADMIN_LOGINS` opens these reads, by name (`LOGIN_READS`), and no others: `GET /api/plugins/skills/list`, `get`, `file`, `search`;
+  `GET /api/plugins/signal/status`; `GET /api/plugins/oracle-dig` (needs oracle-dig 1.1.1); `GET /api/indexer-daemon/jobs`; `GET /api/memory/stats`.
+  They answer for the space the request names, and for the default space when it names none; a private or token-protected space wants its own token as well.
+  The skills belong to no space. The session pages (`/api/lens/*`), the fleet log (`/api/fleet-log/*`) and Signal's messages take the token. A route that is
+  not named takes the token, also one a plugin marks itself. The request must come from a page of this Studio: `Sec-Fetch-Site: same-origin`, or an
+  `Origin` or `Referer` of this `Host`, and it carries `X-Requested-With: arra-studio`, which Studio's own fetch adds: a picture or a
+  link in a note somebody else wrote is same-origin as well, and cannot say it. A Studio page loaded before the update gets a 403 that says to reload.
+- Why the line is there: "The trust boundary" below. A login may show what is recorded; it is not the key to a command. Studio sends no token, so its buttons
+  for these acts (Skills: add, remove; Signal: messages, pairing code, join, what it offers, ask all, unpair) answer with that sentence: use the command line or MCP.
+- On a machine where not every program is trusted, leave `ARRA_ADMIN_LOGINS` empty.
+- **An installed plugin's page is trusted like Studio.** Install only a plugin you trust like Studio itself; the install step says so (Studio, the command line, `oracle_plugin_install`).
+- Everything under `/api/export` takes the token, also a read. Studio's Export page therefore shows that sentence; export with `arra export` or the maw plugin where the token is set. `ORACLE_MCP_HTTP_TOKEN` is sent to a server on this machine only; `ARRA_API_TOKEN` goes to the server you name.
+- `POST /api/ask` and `oracle_ask` take the token: they use the language model the owner set up. Studio's Ask
+  page therefore shows that sentence; `arra-cli ask` sends the token where it is set and the server is on this machine.
+- With `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` (or `ARRA_API_KEY`) both set, `ORACLE_MCP_HTTP_TOKEN` opens these routes by itself. Of
+  core's own `/api/*` routes it then opens two reads, `GET /api/vector/export` and `GET /api/vector/export/formats`, which the export plugin asks for with the token it was given. `ARRA_API_TOKEN` opens none of these plugin routes.
+- Over `/mcp` a member and a paired oracle neither see nor call the tools that do the same (`src/mcp/owner-tools.ts`).
+- What costs the owner money: switch on `ORACLE_INDEXER_ENQUEUE` with a paid embedder, or `ORACLE_CONSOLIDATION_LLM`, only where you trust everybody who may save a note.
+
+## After the update
+
+What to set, and what looks different:
+
+- **Signal's helpers**: give `bin/chat-channel.ts` and `bin/chat-bridge.ts` the master token in `ARRA_TOKEN` where they start; without it they get a 401 and no message reaches the agent. With two tokens on the server that is the value of `ORACLE_MCP_HTTP_TOKEN`, not of `ARRA_API_TOKEN`. `chat-channel` says so on stderr only. Where the shell has a proxy, also set `NO_PROXY=127.0.0.1,localhost`.
+- **Scripts, monitors and curl calls**: send `Authorization: Bearer <master token>` to every route in "Plugin routes for the owner only". Reads: `/api/watcher/status`, the `status` routes of relic and the vector plugins, `/api/memory/stats`, `/api/memory/recall`, `search`, `fanout`, `tiers` and `morning-tape`, `/api/fleet-log/*`, `/api/lens/*`, `/api/plugins/skills/*`, `/api/plugins/signal/*`, `/api/plugins/oracle-dig`, `/api/indexer-daemon/jobs` and `events`, `/api/export/*`. Writes: `/api/ask`, `/api/export/*`, `/api/watcher/start` and `stop`, `/api/indexer-daemon/index` and `drain`, relic `adopt` and the two `sync` routes, skills `add` and `remove`, signal `pair`, `unpair`, `fed` and `chat/send`, `POST /api/plugins/oracle-dig`.
+- **Up or down**: `/api/health` needs no token. `/api/indexer-daemon/health` and `/api/memory/worker` need none where neither `ARRA_API_TOKEN` nor `ARRA_API_KEY` is set; else send that one, as to every `/api` route.
+- **Studio with an admin login**: Skills, Dig, the status of Signal and the counts of Memory show for a login of `ARRA_ADMIN_LOGINS` through `tailscale serve`. Set it, or these pages show a refusal. A token alone does not open them, since Studio sends none; and once any credential is set, Studio's settings, switches and installs need that login as well ("Who is an admin", point 3).
+- **Studio, what needs the token**: Sessions (the list, one session, the search), Fleet Log, Signal's messages, Ask, Export, the memory list with its search, and the buttons named above. The page says that it needs the master token. Use `arra-cli ask`, `arra export`, the command line or an MCP client (`oracle_session_list`, `oracle_session_get`, `oracle_session_search` for the sessions). The Memory page shows "Memories 0" beside the refusal: nothing is lost, the list was not read.
+- **A Studio from another origin** (a hosted one, or the Vite port) does not open the login reads: open the Studio the server serves itself. Reload a page that was open during the update.
+- **Dig**: update the plugin to 1.1.1; Studio's Dig page needs it.
+- **Members and paired oracles**: `oracle_ask`, `oracle_skills` and the other tools for the owner are not in their list over `/mcp`; the owner's client has them.
+- **The maw plugins**: install `tools/maw-plugin` and `tools/maw-plugin-arra` again; their version number did not change.
+
 ## Creating a space is an admin act (#3388)
 
 A space exists on a server when it has an `ORACLE_TENANT_TOKENS` entry, an `ORACLE_TENANT_API_KEYS` entry, an `ORACLE_PRIVATE_SPACES`
@@ -113,7 +152,7 @@ A write is not cross-site when `Sec-Fetch-Site` is `same-origin` or `none`, or, 
 
 A Studio served from another origin can read a box, but a Tailscale login does not count there: `identity` is null, `isAdmin` is false,
 and what only an admin or the owner may read is refused through `tailscale serve` (`/api/arra/*`, `/api/connect/members`, the vector
-export, the audit across all spaces). The space picker then offers the default space. The store-wide admin controls are hidden there,
+export, the audit across all spaces, the plugin routes for the owner). The space picker then offers the default space. The store-wide admin controls are hidden there,
 and the writes behind this gate are refused. To install plugins, change settings or switch tools, open the Studio the box serves itself. A master token in `Authorization` is not
 ambient and is not subject to the cross-site check, but Studio sends no Bearer.
 
@@ -180,7 +219,7 @@ other header, and some proxies rewrite it to the backend address anyway. On a bo
 ## The `ARRA_API_TOKEN` layer
 
 When `ARRA_API_TOKEN` is set, `src/server/api-token-auth.ts` runs before every route: all of `/api/*` (and every plugin route)
-except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer. Nothing else passes: no Bearer, or a wrong one, is a 401
+except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer. Nothing else passes (but for `ORACLE_MCP_HTTP_TOKEN` on the owner-only plugin routes and the two vector export reads above): no Bearer, or a wrong one, is a 401
 whatever login header, `Host` or peer the request has.
 
 `ARRA_ADMIN_LOGINS` does not apply here. It applies to the store-admin gate (`storeAdminDenied`) and the other admin checks
@@ -195,8 +234,11 @@ on such a server answer 401 except the open roots; use the CLI or MCP with the t
 
 ## Clients
 
-`tools/maw-plugin` and `tools/maw-plugin-arra` send `ARRA_API_KEY` and `ORACLE_MCP_HTTP_TOKEN` only to a loopback base
-(`localhost`, `127.x`, `[::1]`); `ARRA_API_TOKEN` still goes wherever `ORACLE_API` points.
+`tools/maw-plugin` and `tools/maw-plugin-arra` send `ARRA_API_KEY` and `ORACLE_MCP_HTTP_TOKEN` only to a server on this machine
+(`localhost`, `127.x`, `[::1]`); `ARRA_API_TOKEN` still goes wherever `ORACLE_API` points. `arra-cli` sends any of the three to a server on this machine only.
+
+A request of these clients that carries a token to a server on this machine does not go through the proxy of the shell (`HTTP_PROXY` and the like): the client adds that host to `NO_PROXY` for
+its own process, and every process that runs plugins (the server, the stdio MCP server, `arra-cli`) does so at start. It follows a redirect on the same server only (`tokenFetch`, `src/arra/loopback-base.ts`).
 
 ## Open question for the lead: Studio on localhost once any credential is set
 

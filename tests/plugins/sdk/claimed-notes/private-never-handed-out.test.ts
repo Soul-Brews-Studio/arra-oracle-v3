@@ -1,7 +1,7 @@
 // A private space's note never reaches the shared vector store or the embedder through the job queue (#3383, #3436).
 import { expect, test } from 'bun:test';
 import { MAX_ATTEMPTS } from '@/indexer/jobs.ts';
-import { newHost, useNotes, workBatch } from './_kit.ts';
+import { newHost, ownersList, useNotes, workBatch } from './_kit.ts';
 
 const kit = useNotes();
 const ENDED = { status: 'error', attempts: MAX_ATTEMPTS, error: 'private space: keyword search only, no vector' };
@@ -31,9 +31,10 @@ test('the list shows that a job is private, and not whose or which note', async 
   kit.note('p1', 'cedar'); kit.job('jp', 'p1'); kit.job('jq', 'p1:entity:0');
   kit.run("UPDATE indexing_jobs SET status = 'error', error = 'Refusing to store p1' WHERE id = 'jp'");
   process.env.ORACLE_PRIVATE_SPACES = 'cedar';
-  const rows = await newHost().indexing!.list();
+  const rows = await ownersList(newHost());
   expect(rows.map(({ id, doc_id, error }) => ({ id, doc_id, error }))).toEqual([
     { id: 'jq', doc_id: '(private)', error: null }, { id: 'jp', doc_id: '(private)', error: ENDED.error },
   ]);
   expect(JSON.stringify(rows)).not.toMatch(/p1|cedar/);
+  expect(await newHost().indexing!.list()).toEqual([]); // for anybody else it is the list of the default space
 });

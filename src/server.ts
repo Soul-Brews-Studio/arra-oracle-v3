@@ -10,7 +10,7 @@ import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts';
 import { seedMenuItems, type HasRoutes as SeedHasRoutes } from './db/seeders/menu-seeder.ts';
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItems } from './plugins/unified-loader.ts';
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
-import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
+import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts'; import { setServedRuntime } from './plugins/served-runtime.ts';
 import { closePluginServers, startUnifiedPluginServers, sweepLeftoverPluginServers } from './plugins/unified-server.ts';
 import { startCoreListeners } from './plugins/core-listeners.ts';
 import { doorListeners } from './arra/door-listeners.ts';
@@ -52,6 +52,8 @@ import { tierRoutes as tiersRoutes } from './routes/tiers/index.ts'; import cont
 import { map3dBody } from './db/cached-inventory.ts';
 import { cachedFtsCounts } from './db/fts-counts.ts'; import { startTailnetProbe } from './runtime/machine.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
+import { asOwner } from './plugins/standing.ts';
+import { askThisMachineDirectly } from './arra/loopback-base.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
 import pkg from '../package.json' with { type: 'json' };
@@ -153,6 +155,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Ret
 }
 
 export async function createStartedApp(options: StartServerOptions = {}): Promise<ServerSpec> {
+  askThisMachineDirectly(); // before a plugin asks this server, or arra a plugin's process: not through HTTP_PROXY
   const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
   wireCatalog(pluginDirs); // first: the plugin switch decides which extensions, jobs and plugins start (src/catalog)
   const startupConfig = validateStartupEnv();
@@ -166,7 +169,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
     configure({ dataDir: ORACLE_DATA_DIR, pidFileName: 'oracle-http.pid' });
     writePidFile({ pid: process.pid, port: Number(PORT), startedAt: new Date().toISOString(), name: 'oracle-http' });
   }
-  extensions().startJobs({ sqlite }); // background jobs belong to extensions: src/extensions/
+  asOwner(() => extensions().startJobs({ sqlite })); // nobody asks for them (standing.ts); background jobs belong to extensions: src/extensions/
   registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
   const pluginWarn = (message: string) => console.warn(message);
@@ -177,6 +180,7 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
   const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
+  setServedRuntime(runtimeRef); // the plugin MCP tools reload it too, as the REST routes do
   sweepLeftoverPluginServers(unifiedPlugins.servers, pluginWarn); // reports servers an earlier run left behind; never kills
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
   const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb,

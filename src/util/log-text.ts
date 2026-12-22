@@ -57,6 +57,14 @@ export const withoutQuery = (url: string): string => url.replace(/[?#].*$/s, '')
 /** A header whose value opens something (a bearer, a space's token, an API key, a cookie), by its name. */
 export const isSecretHeader = (name: string): boolean => /authorization|token|cookie|secret|password|api-?key/i.test(name);
 
+/** Any caller may name itself with this header, so our own checks can be told from others in the log. A label only: it gives no right and nothing decides by it. */
+export const CALLER_HEADER = 'x-oracle-caller';
+/** The label for the log line, `invalid` for anything but 1 to 32 letters, digits and `._:-` (never the text itself), undefined without the header. */
+export function callerLabel(headers: Headers): string | undefined {
+  const given = headers.get(CALLER_HEADER);
+  return given === null ? undefined : /^[A-Za-z0-9._:-]{1,32}$/.test(given) ? given : 'invalid';
+}
+
 /** A note on the console: a short hash of its id, because an id is made of the note's first words. The real ids are in search_log. */
 export const noteRef = (id: string): string => `note:${createHash('sha256').update(id).digest('hex').slice(0, 12)}`;
 
@@ -67,5 +75,5 @@ const refOf = (segment: string): string => { try { return noteRef(decodeURICompo
 /** A request path without note ids: the id of a note route, and elsewhere every part that is encoded or long, is printed as its hash. */
 export function pathForLog(pathname: string): string {
   const path = withoutQuery(pathname).replace(NOTE_PATH, (_all, route: string, id: string) => route + refOf(id));
-  return path.split('/').map((part) => (UUID.test(part) || part.startsWith('note:') || (part.length <= 30 && !part.includes('%')) ? part : refOf(part))).join('/');
+  return path.split('/').map((part) => (UUID.test(part) || /^note:[0-9a-f]{12}$/.test(part) || (part.length <= 30 && !part.includes('%')) ? part : refOf(part))).join('/');
 }
