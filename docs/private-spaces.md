@@ -38,6 +38,8 @@ Two environment variables, both set in the SERVER environment only:
   vault repo under the root where it keeps its `<host>/<owner>/<repo>/ψ` name (`vault migrate --symlink`); the root's own
   `ψ` may be a link. The run logs how many paths it left out. `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` follows links out of a
   vault again, never into a private space's vault. Rows from earlier runs are kept.
+  This check does not cover whose space the notes go to: an admin's run in a named space without a path, and the CLI with
+  `ORACLE_TENANT_ID`, still index the whole root into that space (minus private vaults), on purpose (#3422).
 
 ## How a space comes to exist
 
