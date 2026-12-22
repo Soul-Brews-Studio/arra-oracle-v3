@@ -7,8 +7,9 @@ was run in Docker. The list of what still needs a real Docker run is at the end.
 ## Images
 
 [`.github/workflows/docker-publish.yml`] builds on a push to **`alpha`** (paths: `Dockerfile`,
-`deploy/docker/**`, `package.json`, `bun.lock`, `bin/`, `cli/`, `src/`) and on manual dispatch. It never
-builds `delta` or `main`, and it publishes no version tag and no `:latest`.
+`deploy/docker/**`, `package.json`, `bun.lock`, `bin/`, `cli/`, `src/`) and on manual dispatch. Automatic builds
+come only from pushes to `alpha`; a manual run publishes the same tags from whichever ref it is run on
+(the tags do not depend on the ref). It publishes no version tag and no `:latest`.
 
 | Tag | Dockerfile target | What it is |
 | --- | --- | --- |
@@ -53,7 +54,7 @@ it with `-e NAME` from your shell or `--env-file`.
 
 | Variable | Effect |
 | --- | --- |
-| `ARRA_API_TOKEN` | When set, every `/api/*` path except `/api/health`, `/api/docs` and `/api/connect` needs `Authorization: Bearer <token>` [`server/api-token-auth.ts`]. It is also a master token. |
+| `ARRA_API_TOKEN` | When set, every `/api/*` path except `/api/health`, `/api/docs` and `/api/connect` needs `Authorization: Bearer <token>` [`server/api-token-auth.ts`]. It is the master token only when `ORACLE_MCP_HTTP_TOKEN` is unset; if both are set, `ARRA_API_TOKEN` opens `/api/*` but admin routes want the `ORACLE_MCP_HTTP_TOKEN` value [`mcp/http-auth.ts`, `middleware/all-spaces.ts`]. |
 | `ORACLE_MCP_HTTP_TOKEN` | Bearer token for the MCP HTTP endpoint; it is read first, `ARRA_API_TOKEN` second [`mcp/http-auth.ts`]. It is a master token too. |
 | `ARRA_ADMIN_LOGINS` | Comma list of Tailscale logins that count as admin [`connect/identity.ts`]. Admin routes (vector config, index runs, store export, Connect admin) need the master token or one of these logins [`server/store-admin.ts`]. |
 | `ORACLE_TENANT_TOKENS` | One token per space: `space=token,other=token`, or a JSON object [`middleware/tenant.ts`]. |
@@ -63,12 +64,15 @@ it with `-e NAME` from your shell or `--env-file`.
 
 With no token configured the server is open: that is the local default, and a container on a public
 address needs `ARRA_API_TOKEN` or a firewall. Admin routes on an open server answer only a loopback
-caller [`server/store-admin.ts`].
+caller [`server/store-admin.ts`]. In Docker that means nobody: a request from the host through `-p`
+arrives from the Docker bridge or VM gateway, not `127.0.0.1` (the server stamps the socket peer in
+`x-arra-peer-ip`), so an open container refuses vector config, index runs and store export from the host.
+To administer a container, set `ARRA_API_TOKEN` or `ORACLE_MCP_HTTP_TOKEN` and send it as the bearer.
 
 ## What the container can read
 
 Reads by path (`GET /api/file`, `GET /api/read`, the `oracle_read` tool) are confined to notes (`server/readable-path.ts`). Inside the data dir only `<dataDir>/ψ` is readable.
-State and secret names (`*.db`, `*token*`, `.env*`, `*.pem`...), `.git`, `~/.ssh` and `..` paths are
+State and secret names (`*.db`, `mcp-http-token*` and `*-token`, `*-token.txt|json|key`, `.env*`, `*.pem`...), `.git`, `~/.ssh` and `..` paths are
 refused. The path needs a `ψ` segment or must be an indexed document's `source_file`.
 
 `arra mine <dir>` is not a read by path. The CLI walks the folder itself (`.md`, `.mdx`, `.txt`; dot
@@ -129,4 +133,8 @@ WAL file.
   `/restore` on Linux; on Docker Desktop it usually can. If not, `chown` the folder or add `--user`.
 - That `data export` finds `/data` and `vacuumInto` works on a live volume with a stopped container.
 - That the published `:http` and `:stdio` images are current with `alpha` (read the workflow, not the registry).
+- That the `ask` plugin installs in the image: a plugin install runs `git clone` [`catalog/install-fs.ts`]
+  and the runtime image (`oven/bun:1-slim`) installs no `git`, so it most likely fails there.
+- That the host reaches an open container's admin routes (it should not, see above) and that a
+  user-defined network with the container name resolves between the two containers.
 - That `HEALTHCHECK` reports healthy and `host.docker.internal` resolves on your Docker host.

@@ -110,16 +110,20 @@ docker run -d --name arra-http \
   ghcr.io/soul-brews-studio/arra-oracle-v3:http
 ```
 
-Then set this in the catalog env block:
+Then set this in the catalog env block. A `127.0.0.1`-only publish is not reachable through
+`host.docker.internal` (it reaches the bridge, not host loopback; on Linux it also needs
+`--add-host=host.docker.internal:host-gateway`), so the safe route is a shared user network: add
+`--network arra-net --name arra-http` to the command above after `docker network create arra-net`,
+run the stdio container on `arra-net` too, and use the container name:
 
 ```yaml
 - name: ORACLE_API
-  value: "http://host.docker.internal:47778"
+  value: "http://arra-http:47778"
 ```
 
 If the HTTP server has a token, give the stdio container `ARRA_API_TOKEN` with the same value
 (`-e ARRA_API_TOKEN`); the proxy sends it as the bearer to whatever `ORACLE_API` names. It sends
 `ORACLE_MCP_HTTP_TOKEN` only to a loopback address, so that variable does not help across
-`host.docker.internal` (`src/mcp/http-proxy.ts`).
+containers (`src/mcp/http-proxy.ts`).
 
 If `ORACLE_API=embedded`, the stdio container opens `/data/oracle.db` directly. That is fine for Docker MCP Toolkit's single-container usage; use HTTP writer mode when multiple MCP processes share the same SQLite database.

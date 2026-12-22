@@ -85,17 +85,20 @@ droplet, put TLS in front (a reverse proxy, or Tailscale) or use an SSH tunnel.
 
 ```bash
 export ORACLE_API="http://$DROPLET_IP"        # port 80 with the script; http://$DROPLET_IP:47778 for the manual run
-arra health                                   # the CLI sends ARRA_API_TOKEN as the bearer when it is set
+arra health                                   # /api/health is open; see the note below for protected commands
 ```
 
 Named targets live in `.arra/config.json` (project) or the global config file, not in a command:
 `{"targets": {"test": "http://<droplet-ip>"}, "default": "test"}`; then `arra --at test health`.
 `arra config use <name>` sets the global default and `arra config show` prints the resolved target.
-Plain `curl` works too:
+The CLI sends `ARRA_API_TOKEN` only to a loopback base [`cli/src/lib/api.ts`, #3383], so against the
+droplet's public IP every protected command gets 401. Use `curl` with the bearer, or the tunnel below.
+Plain `curl` works:
 
 ```bash
 curl -sf -H "Authorization: Bearer $ARRA_API_TOKEN" "$ORACLE_API/api/stats"
 ```
 
-If the CLI will not reach the node, tunnel instead: `ssh -L 47778:127.0.0.1:47778 root@"$DROPLET_IP"`
-needs the manual run (the container must publish 47778), then `ORACLE_API=http://127.0.0.1:47778 arra health`.
+To use the CLI with the token, tunnel so the base is loopback: `ssh -L 47778:127.0.0.1:80 root@"$DROPLET_IP"`
+(the script publishes `-p 80:47778` on all droplet interfaces, loopback included; use `:47778` for the manual run),
+then `ORACLE_API=http://127.0.0.1:47778 arra stats`.

@@ -45,7 +45,7 @@ curl -sfS "${ARRA_URL}/api/v1/search?q=runbook&mode=fts&limit=5"
 Then open Simple Mode at `http://localhost:47778/simple` (use your `ARRA_PORT` if you changed it).
 The image sets `ORACLE_HOST=0.0.0.0` (a source run binds `127.0.0.1`), and `-p` publishes the port on every
 host interface with no login by default: use `-p 127.0.0.1:47778:47778` on a laptop, or set `ARRA_API_TOKEN`.
-Data is `HOME=/data` in the volume. The `:http` and `:stdio` tags are built from `alpha` only (no `:latest`).
+Data is `HOME=/data` in the volume. The `:http` and `:stdio` tags are built automatically from pushes to `alpha` only (a manual run publishes whatever ref it runs on); there is no `:latest`.
 Network, tokens, ψ-only reads, embedder and backup: [Run the Docker image](docs/DOCKER-OPERATE.md).
 `arra mine` is safe to re-run: unchanged files are skipped. Port busy, other notes folder, stop and
 restart, grounded answers with `/api/v1/ask`: see [Getting started](docs/getting-started.md).
@@ -62,8 +62,10 @@ claude mcp add arra-oracle -- docker run --rm -i \
 ```
 
 The stdio image opens `/data/oracle.db` itself (embedded mode) and listens on no port. Two processes on one
-volume means two writers on one SQLite file: with the HTTP server running, add `-e ORACLE_API=http://host.docker.internal:47778`
-to route through it (and `-e ARRA_API_TOKEN` with the server's token, if it has one).
+volume means two writers on one SQLite file: with the HTTP server running, route through it: put both containers on one network
+(`docker network create arra-net`, run the HTTP container with `--network arra-net --name arra-http`) and add
+`--network arra-net -e ORACLE_API=http://arra-http:47778` (plus `-e ARRA_API_TOKEN` with the server's token, if it has one).
+`host.docker.internal` does not reach a `127.0.0.1`-only publish, and on Linux it needs `--add-host`.
 The tool list is in [docs/mcp-tools.md](docs/mcp-tools.md).
 
 ## Studio

@@ -81,7 +81,9 @@ arra mine ~/notes
 
 ## 4. Ask a grounded question
 
-`/api/v1/ask` comes with the `ask` plugin. Install it once (Studio, Plugins, Available tab,
+`/api/v1/ask` comes with the `ask` plugin. **Not confirmed in the image:** installing a plugin runs
+`git clone` [`catalog/install-fs.ts`] and the runtime image (`oven/bun:1-slim`) has no `git`, so this step
+may fail there; if it does, run the server from a source checkout instead. Install it once (Studio, Plugins, Available tab,
 or `curl -X POST "${ARRA_URL}/api/plugins/install" -H 'content-type: application/json'
 -d '{"source":"Soul-Brews-Studio/arra-ask","enable":true}'`; add the bearer header if you set a token).
 
