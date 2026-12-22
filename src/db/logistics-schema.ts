@@ -90,5 +90,7 @@ export const menuItems = sqliteTable('menu_items', {
   index('idx_menu_deleted_at').on(table.deletedAt),
   index('idx_menu_path_studio').on(table.path, table.studio),
   // Migration 0014: one row per path and studio, a NULL studio included. SQLite refuses a table prefix here.
-  uniqueIndex('menu_items_path_studio_unique').on(table.path, sql`COALESCE(studio, '')`),
+  // Two pieces on purpose: drizzle-kit 0.31 joins index columns with ',' and splits them on ',' again, so one
+  // expression holding a comma comes back as two halves in backticks, which SQLite rejects. Keep the split.
+  uniqueIndex('menu_items_path_studio_unique').on(table.path, sql`COALESCE(studio`, sql` '')`),
 ]);
