@@ -17,7 +17,7 @@ export async function searchByEmbedding(table: any, embedding: number[], limit: 
 
 /** The nearest neighbours of a stored document (by its own vector, read with a filter query, not a vector search). */
 export async function searchNearId(table: any, id: string, nResults: number): Promise<any[]> {
-  const rows = await table.query().where(`id = '${id}'`).limit(1).toArray();
+  const rows = await table.query().where(`id = '${id.replaceAll("'", "''")}'`).limit(1).toArray();
   if (rows.length === 0) throw new Error(`No embedding found for document: ${id}`);
   const results = await table.search(Array.from(rows[0].vector)).distanceType('cosine').limit(nResults + 1).toArray();
   return results.filter((r: any) => r.id !== id).slice(0, nResults);
