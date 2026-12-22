@@ -10,6 +10,8 @@ import { Elysia } from 'elysia';
 import fs from 'fs';
 import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
+import { sqlite } from '@/db/index.ts';
+import { isReadablePath } from '@/server/readable-path.ts';
 import { getVaultPsiRoot } from '@/vault/handler.ts';
 import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
@@ -17,6 +19,16 @@ import { projectAllowedForTenant } from './tenant.ts';
 import { route } from '../route.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
+
+const isIndexed = (sourceFile: string): boolean => {
+  try { return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(sourceFile); } catch { return false; }
+};
+
+/** The file's text when it is a note this route may serve (src/server/readable-path.ts), else null: the caller answers 404. */
+function serve(target: string, requested: string): Response | null {
+  if (!isReadablePath(target, { requested, indexed: isIndexed })) return null;
+  return new Response(fs.readFileSync(fs.realpathSync(target), 'utf-8'));
+}
 
 export default route('GET /api/file', (app, routePath) => app.get(routePath,
   ({ query, set }) => {
@@ -83,7 +95,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       }
 
       if (fs.existsSync(fullPath)) {
-        return new Response(fs.readFileSync(fullPath, 'utf-8'));
+        return serve(fullPath, filePath) ?? new Response('File not found', { status: 404 });
       }
 
       // Fallback: some files carry a project frontmatter tag but physically
@@ -96,7 +108,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
           pathWithinRoot(realRepoRoot, realRepoFullPath) &&
           fs.existsSync(repoFullPath)
         ) {
-          return new Response(fs.readFileSync(repoFullPath, 'utf-8'));
+          return serve(repoFullPath, filePath) ?? new Response('File not found', { status: 404 });
         }
       }
 
@@ -109,7 +121,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
           pathWithinRoot(realVaultRoot, realVaultPath) &&
           fs.existsSync(vaultFullPath)
         ) {
-          return new Response(fs.readFileSync(vaultFullPath, 'utf-8'));
+          return serve(vaultFullPath, filePath) ?? new Response('File not found', { status: 404 });
         }
       }
 

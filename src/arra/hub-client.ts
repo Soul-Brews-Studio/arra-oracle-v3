@@ -10,7 +10,8 @@ import path from 'path';
 import { isPrivateIp } from './net.ts';
 import { dataDir, readConfig, readHubs, writeHubs, type JoinedHub } from './state.ts';
 import { indexVaultFiles, type VaultFile } from './vault-index.ts';
-import { snapshotDir, snapshotName, currentKey, applySnapshot, type PullResult } from './snapshot.ts';
+import { snapshotFileOrThrow } from './snapshot-confine.ts';
+import { snapshotDir, snapshotName, currentKey, applySnapshot, isCommitId, type PullResult } from './snapshot.ts';
 
 const TIMEOUT_MS = Number(process.env.ARRA_HUB_TIMEOUT_MS ?? 4000);
 
@@ -75,6 +76,7 @@ export async function syncHub(sqlite: Database, hub: JoinedHub, models?: Record<
   try {
     const r = await json<{ name: string; sha: string | null; files: VaultFile[] }>(await hubFetch(hub, '/vault'));
     const report = indexVaultFiles(sqlite, hub.name, r.files, { models });
+    if (r.sha != null && !isCommitId(r.sha)) throw new Error('hub said a sha that is not a commit id');
     touchHub(hub.name, { lastSyncAt: new Date().toISOString(), lastSyncSha: r.sha ?? undefined });
     return { vault: `hub:${hub.name}`, sha: r.sha, pulled: 'ff' as const, ...report };
   } catch (error) {
@@ -97,8 +99,9 @@ export async function readFromHub(name: string, id: string) {
 }
 
 export async function pushSnapshotToHub(name: string, file?: string, dir = dataDir()) {
+  const checked = file !== undefined ? snapshotFileOrThrow(file, dir) : undefined;
   const hub = findHub(name);
-  const pick = file ?? fs.readdirSync(snapshotDir(dir)).filter((f) => f.endsWith('.tar.zst')).sort().pop();
+  const pick = checked ?? fs.readdirSync(snapshotDir(dir)).filter((f) => f.endsWith('.tar.zst')).sort().pop();
   if (!pick) throw new Error('no snapshot to push: arra snapshot create first');
   const bytes = fs.readFileSync(path.join(snapshotDir(dir), pick));
   await json(await hubFetch(hub, `/snapshots/${encodeURIComponent(pick)}`, { method: 'PUT', body: bytes }));

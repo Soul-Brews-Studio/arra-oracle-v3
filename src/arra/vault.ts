@@ -15,6 +15,7 @@ import { git, gitOrThrow, hasUpstream, headSha } from './git.ts';
 import { readConfig, type VaultRef } from './state.ts';
 import { indexVaultFiles, readVaultFiles, type IndexReport } from './vault-index.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { isReadablePath } from '../server/readable-path.ts';
 import { readTenantId } from '../middleware/tenant.ts';
 
 export interface ShareInput { id?: string; file?: string; text?: string; title?: string; vault?: string; concepts?: string[] }
@@ -45,6 +46,8 @@ export function noteFrom(sqlite: Database, input: ShareInput): { title: string; 
   if (input.file) {
     const abs = path.resolve(input.file);
     if (!fs.existsSync(abs)) throw new Error(`file not found: ${abs}`);
+    // a note to share is a psi note: never the data dir's own files, never a state file (same rule as oracle_read)
+    if (!isReadablePath(abs, { requested: abs })) throw new Error('share: file must be a note inside a psi folder; nothing was read');
     const body = fs.readFileSync(abs, 'utf-8').replace(/^---\n[\s\S]*?\n---\n/, '').trim();
     return { title: input.title?.trim() || path.basename(abs, '.md'), body, concepts: input.concepts ?? [], originId: null };
   }

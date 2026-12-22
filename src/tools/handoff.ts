@@ -9,6 +9,7 @@ import path from 'path';
 import fs from 'fs';
 import { detectProject } from '../server/project-detect.ts';
 import { slugifyTitle } from '../util/slug.ts';
+import { containedHandoffFile } from '../knowledge/handoff.ts';
 import type { ToolContext, ToolResponse, OracleHandoffInput } from './types.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -97,7 +98,8 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
   // Derived from the content only when the caller gave no slug — the `||` chain is
   // load-bearing and unchanged. The rule itself now lives in src/util/slug.ts, so a
   // Thai handoff keeps its title instead of falling through to 'handoff'.
-  const slug = slugInput || slugifyTitle(content, 50) || 'handoff';
+  // A caller's slug is sanitised too (as POST /api/handoff does): it names a file, never a path.
+  const slug = (slugInput && slugifyTitle(String(slugInput), 80)) || slugifyTitle(content, 50) || 'handoff';
 
   const filename = `${dateStr}_${timeStr}_${slug}.md`;
 
@@ -120,7 +122,7 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
   }
 
   fs.mkdirSync(dirPath, { recursive: true });
-  fs.writeFileSync(path.join(dirPath, filename), content, 'utf-8');
+  fs.writeFileSync(containedHandoffFile(dirPath, filename), content, 'utf-8');
 
   console.error(`[MCP:HANDOFF] Written: ${sourceFileRel}`);
 
