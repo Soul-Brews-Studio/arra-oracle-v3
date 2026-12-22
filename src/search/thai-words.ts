@@ -1,11 +1,11 @@
 /**
- * The words of a question that is one Thai run (#3436).
+ * The words of the Thai runs in a question (#3436, #3455).
  *
- * Thai has no spaces, so a whole question is one phrase and finds only a note with that exact sentence. For such a
- * question a second keyword search asks for its WORDS, and the notes it finds are appended after the surface's own
- * answer, when that answer has finished all its fusing, boosting, folding and sorting. So the answer without the words
- * is always the first part of the list, and no later step can move a words-only note into it. Any other question
- * (`thaiWordsMatch` is null) takes no part of this.
+ * Thai has no spaces, so a run of it is searched as one phrase and finds only a note with that exact text. So a second
+ * keyword search asks for the WORDS of every Thai run, also beside English words, and the notes only it finds are appended
+ * after the surface's own answer, when that answer has finished all its fusing, boosting, folding and sorting. So the
+ * answer without the words is always the first part of the list, and no later step can move a words-only note into it.
+ * A question with no Thai run of several words (`thaiWordsMatch` is null) takes no part of this.
  */
 import type { Database } from 'bun:sqlite';
 import { currentTenantId } from '../middleware/tenant.ts';
@@ -26,28 +26,24 @@ const MAX_WORDS = 8;
 /** The best words-only notes read per search, whatever the page: so their number, and the total, is the same on every page. */
 export const WORDS_POOL = 100;
 
-/** The quoted phrase of a question that is ONE Thai run of several words, else null: English, a number or a second run make it null. */
-export function soleThaiPhrase(query: string): string | null {
-  const terms = ftsQueryTerms(query);
-  return terms.length === 1 && /^"\p{Script=Thai}+( \p{Script=Thai}+)+"$/u.test(terms[0]) ? terms[0] : null;
-}
-
 /**
- * The MATCH text for notes that hold a word of the question but not the whole phrase (the first search has those), or
- * null when there is nothing to add. One-character segments and words in very many documents say nothing. The longest
- * words are asked first, because the common test is one count query per new word and a pasted page has hundreds.
+ * The MATCH text for notes that hold a word of a Thai run in the question and that the first search did not match, or null
+ * when there is nothing to add. `searched` is the first search's own MATCH text: a word it asks for by itself adds nothing,
+ * and its matches are left out, so no note is counted twice in a total. One-character segments and words in very many
+ * documents say nothing. The longest words are asked first, because the common test is one count query per new word and a
+ * pasted page has hundreds.
  */
-export function thaiWordsMatch(query: string, isCommon: (term: string) => boolean): string | null {
-  const phrase = soleThaiPhrase(query);
-  if (!phrase) return null;
-  const words = [...new Set(phrase.slice(1, -1).split(' '))].filter((word) => [...word].length > 1);
+export function thaiWordsMatch(query: string, isCommon: (term: string) => boolean, searched: string): string | null {
+  const runs = ftsQueryTerms(query).filter((term) => /^"\p{Script=Thai}/u.test(term));
+  const words = [...new Set(runs.flatMap((run) => run.slice(1, -1).split(' ')))]
+    .filter((word) => [...word].length > 1 && !searched.includes(`"${word}"`));
   const kept = new Set<string>();
   for (const word of [...words].sort((a, b) => [...b].length - [...a].length)) {
     if (kept.size >= MAX_WORDS) break;
     if (!isCommon(word)) kept.add(word);
   }
   if (!kept.size) return null;
-  return `(${words.filter((word) => kept.has(word)).map((word) => `"${word}"`).join(' OR ')}) NOT ${phrase}`;
+  return `(${words.filter((word) => kept.has(word)).map((word) => `"${word}"`).join(' OR ')}) NOT (${searched})`;
 }
 
 export interface WordsRequest {

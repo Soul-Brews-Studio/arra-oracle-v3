@@ -76,13 +76,15 @@ own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
 
 ## Search for a Thai question
 
-Thai has no spaces, so a whole question is often one run, and a run is searched as one phrase: it finds only a note with
-that exact sentence. So when the **whole** question is one Thai run of several words, a second keyword search asks for its
-words (`src/search/thai-words.ts`):
+Thai has no spaces, so a question, or its Thai part, is often one run, and a run is searched as one phrase: it finds only a
+note with that exact text. So a second keyword search asks for the **words** of every Thai run in the question, also when it
+holds English words, a number or several runs (`src/search/thai-words.ts`). For `ร้าน coffee หยุดวันจันทร์`:
 
 ```
-("ทำไม" OR "ใบ" OR "เหลือง") NOT "ทำไม ใบ เหลือง"
+("หยุด" OR "วัน" OR "จันทร์") NOT ("ร้าน" OR "coffee" OR "หยุด วัน จันทร์")
 ```
+
+The part after NOT is what the first search asked for: its matches are in the first list or counted there already.
 
 - **The rule:** the answer of the search as it was is finished first (fusion, tiers, folding, sorting, entity links,
   reranker), and the notes that hold only words are put after its last note. They never move, replace or rescore a note of
@@ -104,14 +106,19 @@ words (`src/search/thai-words.ts`):
 - More matches than the widest pool are counted in `total` but not reached by paging, as before. While meaning search fills
   the pool, the words come only after those hits, so they show mostly in keyword mode, in small spaces, and when meaning
   finds little.
-- All spaces: when more than 200 notes hold the exact phrase, no words are appended.
-- Any other question (English, a number, or a second run beside the Thai) is searched exactly as before. So a long Thai run
-  beside another term still needs its exact words in a note.
+- All spaces: when the first search matches more than 200 notes, no words are appended.
+- A question with no Thai run of several words (English, a number, single Thai words) is searched exactly as before.
+- **Mixed questions:** the first search also finds every note with the English word, and those stay on top. So a common English
+  word can put many notes before the ones the Thai words find, and past page 1. A note that holds the English word is never
+  appended, even when its Thai words fit better.
 - At most the eight longest words are asked. One-character segments are left out, and so is a word in more than 50,000
   documents (`common-terms.ts`). That count is over all spaces, so someone in a named space who holds a note with the word
   can learn that it is in more than 50,000 documents in all; no text, id or space name is shown. This is accepted.
 - On 43 made-up notes and 18 questions (`tests/http/search/thai-words/recall.test.ts`, keyword mode), the right note was found
   for 0 of 18 before; now it is first for 17 (18 in a hub's list) and in the top 3 for 18. Real vaults will do worse.
+- On 20 made-up notes and 8 questions with an English word (`mixed-recall.test.ts`, keyword mode), the right note was in the top 5
+  for 2 of 8 before and is now for 8; it was first for 1 and is now for 3, because notes with the English word come first.
+- Cost: one more keyword query, and one capped count per word not seen in the last 10 minutes.
 - A Thai question about a note written in English is still not found by keyword.
 
 ## Upgrading: rebuild entity keys once
