@@ -1,21 +1,17 @@
-import { VECTOR_PROXY_PROTOCOL_VERSION, VECTOR_PROXY_ROUTES, buildVectorProxyUrl } from './proxy-protocol.ts';
+import { VECTOR_PROXY_PROTOCOL_VERSION, VECTOR_PROXY_ROUTES } from './proxy-protocol.ts';
 export { VECTOR_PROXY_PROTOCOL_VERSION } from './proxy-protocol.ts';
-import type { VectorDBType } from './types.ts';
 
 export const VECTOR_PROXY_ENV_KEYS = ['ORACLE_PROXY_VECTOR_URL', 'VECTOR_DB_URL'] as const;
 export const VECTOR_PROXY_TIMEOUT_ENV = 'ORACLE_PROXY_VECTOR_TIMEOUT_MS';
 export const VECTOR_PROXY_DEFAULT_TIMEOUT_MS = 15_000;
 export const VECTOR_PROXY_HEALTH_TIMEOUT_MS = 5_000;
-export const VECTOR_PROXY_LOCAL_BACKENDS = ['lancedb', 'qdrant', 'turbovec'] as const;
 
 export type VectorProxyEnvKey = typeof VECTOR_PROXY_ENV_KEYS[number];
-export type VectorProxyLocalBackend = typeof VECTOR_PROXY_LOCAL_BACKENDS[number];
 
 export interface VectorProxyContract {
   protocol: typeof VECTOR_PROXY_PROTOCOL_VERSION;
   baseUrl: string;
   routes: typeof VECTOR_PROXY_ROUTES;
-  backend?: VectorProxyLocalBackend;
   collectionName?: string;
   timeoutMs: number;
   healthTimeoutMs: number;
@@ -25,7 +21,6 @@ export interface VectorProxyConfigInput {
   endpoint?: string;
   env?: Record<string, string | undefined>;
   collectionName?: string;
-  backend?: VectorDBType | string;
   timeoutMs?: number;
 }
 
@@ -37,17 +32,10 @@ export function resolveVectorProxyContract(input: VectorProxyConfigInput = {}): 
     protocol: VECTOR_PROXY_PROTOCOL_VERSION,
     baseUrl: endpoint,
     routes: VECTOR_PROXY_ROUTES,
-    backend: normalizeLocalBackend(input.backend),
     collectionName: clean(input.collectionName),
     timeoutMs: positiveInt(input.timeoutMs ?? numberEnv(env[VECTOR_PROXY_TIMEOUT_ENV]), VECTOR_PROXY_DEFAULT_TIMEOUT_MS),
     healthTimeoutMs: VECTOR_PROXY_HEALTH_TIMEOUT_MS,
   };
-}
-
-export function vectorProxyRouteUrls(contract: Pick<VectorProxyContract, 'baseUrl'>): Record<keyof typeof VECTOR_PROXY_ROUTES, string> {
-  return Object.fromEntries(
-    Object.entries(VECTOR_PROXY_ROUTES).map(([name, route]) => [name, buildVectorProxyUrl(contract.baseUrl, route)]),
-  ) as Record<keyof typeof VECTOR_PROXY_ROUTES, string>;
 }
 
 export function requireVectorProxyContract(input: VectorProxyConfigInput = {}): VectorProxyContract {
@@ -77,13 +65,6 @@ function normalizeHttpUrl(value: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function normalizeLocalBackend(value: string | undefined): VectorProxyLocalBackend | undefined {
-  const backend = clean(value)?.toLowerCase();
-  return VECTOR_PROXY_LOCAL_BACKENDS.includes(backend as VectorProxyLocalBackend)
-    ? backend as VectorProxyLocalBackend
-    : undefined;
 }
 
 function numberEnv(value: string | undefined): number | undefined {

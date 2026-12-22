@@ -62,7 +62,6 @@ function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
       const contract = requireVectorProxyContract({
         endpoint: config.proxyEndpoint,
         collectionName,
-        backend: config.type,
       });
       return new ProxyVectorAdapter(collectionName, contract.baseUrl, contract.timeoutMs);
     }

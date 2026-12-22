@@ -34,7 +34,7 @@ function vault(files: Record<string, string>) {
   process.env.ORACLE_DATA_DIR = dataDir;
   process.env.ORACLE_DB_PATH = dbPath;
   const config: IndexerConfig = {
-    repoRoot, dbPath, chromaPath: path.join(dataDir, 'chroma'),
+    repoRoot, dbPath,
     sourcePaths: { resonance: 'ψ/memory/resonance', learnings: 'ψ/memory/learnings', retrospectives: 'ψ/memory/retrospectives', distillations: 'ψ/memory/distillations', learn: 'ψ/learn' },
   };
   return { repoRoot, dbPath, config };
