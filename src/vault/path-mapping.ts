@@ -84,29 +84,6 @@ export function mapToVaultPath(relativePath: string, project: string | null): st
 }
 
 /**
- * Reverse: map a vault path back to local ψ/ path.
- * Strips {project}/ prefix to get the local relative path.
- */
-export function mapFromVaultPath(vaultRelativePath: string, project: string): string | null {
-  const safeVaultPath = normalizeVaultRelativePath(vaultRelativePath);
-  const safeProject = normalizeVaultRelativePath(project, 'project');
-  // Check project prefix: {project}/ψ/... → ψ/...
-  const prefix = `${safeProject}/`;
-  if (safeVaultPath.startsWith(prefix)) {
-    return safeVaultPath.slice(prefix.length);
-  }
-
-  // Universal categories — keep as-is
-  for (const category of UNIVERSAL_CATEGORIES) {
-    if (safeVaultPath.startsWith(category)) {
-      return safeVaultPath;
-    }
-  }
-
-  return null; // Not a recognized path for this project
-}
-
-/**
  * Ensure markdown file has project: field in frontmatter.
  * If frontmatter exists but has no project:, inject it.
  * If no frontmatter, add one with just project:.

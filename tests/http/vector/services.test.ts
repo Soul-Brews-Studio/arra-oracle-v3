@@ -11,7 +11,7 @@ import {
   type HealthStatus,
   type RegisteredVectorService,
   type VectorServiceRegistryClient,
-} from '@/vector/registry.ts';
+} from '@/vector/service-registry.ts';
 
 class FakeRegistry implements VectorServiceRegistryClient {
   services = new Map<string, RegisteredVectorService>([
