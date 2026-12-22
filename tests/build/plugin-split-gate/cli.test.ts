@@ -6,7 +6,7 @@ import { lines, plugin } from './fixture.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const gate = (...args: string[]) => {
-  const p = Bun.spawnSync(['bun', 'scripts/plugin-split-gate.ts', ...args], { cwd: join(import.meta.dir, '..', '..', '..'), stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawnSync(['bun', 'scripts/plugin-split-gate.ts', ...args], { cwd: join(import.meta.dir, '..', '..', '..'), env: { ...process.env }, stdout: 'pipe', stderr: 'pipe' });
   return { code: p.exitCode, out: p.stdout.toString(), err: p.stderr.toString() };
 };
 
