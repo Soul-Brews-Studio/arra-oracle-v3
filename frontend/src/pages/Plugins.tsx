@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeader, PageShell, useT, ZEBRA_ROW } from '@ui-oracle/shared-ui';
+import { useIsAdmin } from '../hooks/useIsAdmin';
 import { TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
 import { changeOrForce } from '../plugins/needed';
 import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
@@ -16,7 +17,7 @@ import { providesValues, withProvides } from '../plugins/available';
  */
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap';
 
-function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: boolean; onToggle: () => void }) {
+export function PluginRow({ plugin, busy, onToggle, admin = true }: { plugin: CatalogPlugin; busy: boolean; onToggle: () => void; admin?: boolean }) {
   const t = useT();
   const tabs = plugin.menu?.length ?? 0;
   const settings = Object.keys(plugin.config).length;
@@ -41,6 +42,8 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
       </span>
       {plugin.required ? (
         <span className="w-20 shrink-0 text-right text-xs text-text-muted" title={plugin.why}>{t('plugins.row.required')}</span>
+      ) : !admin ? (
+        <span data-admin-only className="w-20 shrink-0 text-right text-xs text-text-muted">{plugin.enabled ? t('common.on') : t('common.off')}</span>
       ) : (
         <button
           type="button"
@@ -63,6 +66,7 @@ export function Plugins() {
   const tierLabel: Record<Tier, string> = { core: t('plugins.tier.core'), standard: t('plugins.tier.standard'), extra: t('plugins.tier.extra') };
   const tierNote: Record<Tier, string> = { core: t('plugins.tierNote.core'), standard: t('plugins.tierNote.standard'), extra: t('plugins.tierNote.extra') };
   const catalog = useCatalog();
+  const admin = useIsAdmin();
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<ReactNode>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,7 +140,7 @@ export function Plugins() {
             </h2>
             <p className="mb-2 mt-1 text-xs text-text-muted">{tierNote[tier]}</p>
             <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
-              {list.map((plugin) => <PluginRow key={plugin.name} plugin={plugin} busy={busy === plugin.name} onToggle={() => void toggle(plugin)} />)}
+              {list.map((plugin) => <PluginRow key={plugin.name} plugin={plugin} admin={admin} busy={busy === plugin.name} onToggle={() => void toggle(plugin)} />)}
             </ul>
           </section>
         );

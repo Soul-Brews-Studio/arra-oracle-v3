@@ -22,6 +22,21 @@ export const memberTenant = (extra: Extra): string | undefined => memberOf(extra
 /** Tools that administer the SHARED store (embedders, collection config): no member token sees or runs them, whatever its scope (#3383). */
 export const STORE_ADMIN_TOOLS: ReadonlySet<string> = new Set(['oracle_vector_set', 'oracle_vector_test']);
 
+/**
+ * Tools that write store-wide state (the plugin set, the search indexes, the MCP tool switch, #3388): no member token runs their write
+ * side, whatever its scope. `list` and plain reads stay open. They call the route files in-process, so the HTTP gate never sees them.
+ */
+const SET_WRITES = ['enabled', 'config', 'reset'];
+const ALWAYS_ADMIN = new Set(['oracle_plugin_install', 'oracle_plugin_uninstall', 'oracle_plugin_switch']);
+export function isStoreWideWrite(name: string | undefined, args?: Record<string, unknown>): boolean {
+  if (!name) return false;
+  if (ALWAYS_ADMIN.has(name)) return true;
+  if (name === 'oracle_plugin_index') return args?.action !== 'list';
+  if (name === 'oracle_tools') return args?.action !== 'list';
+  if (name === 'oracle_plugin_set') return SET_WRITES.some((key) => !!args && key in args);
+  return false;
+}
+
 /** A read token neither sees nor runs a tool that is not read-only; no member sees a store-admin tool. */
 export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'readOnly'> & { name?: string }): boolean {
   const member = memberOf(extra);
@@ -36,6 +51,7 @@ export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, '
   if (memberOf(extra) && tool.name === 'oracle_vault' && OWNER_VAULT_ACTIONS.has(String(args?.action))) {
     return `Error: Tool "oracle_vault" action "${String(args?.action)}" needs the owner of this Oracle; a member token cannot run it.`;
   }
+  if (memberOf(extra) && isStoreWideWrite(tool.name, args)) return `Error: Tool "${tool.name}" changes the whole store (plugins, indexes, MCP tools) and needs the master token; a member token cannot run it.`;
   if (memberSees(extra, tool)) return undefined;
   if (STORE_ADMIN_TOOLS.has(tool.name)) return `Error: Tool "${tool.name}" is admin only (master token): it changes the shared store, not your space.`;
   return `Error: Tool "${tool.name}" changes data and your token is read-only. Ask a Studio admin to switch it to write (Studio > Connect).`;

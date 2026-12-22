@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { REPO_ROOT } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
+import { getVaultPsiRoot } from '@/vault/discovery.ts';
 import { sourceFileClaimedElsewhere } from '@/tools/read-owner.ts';
 import { learningSourcePath } from './safety.ts';
 
@@ -16,5 +17,8 @@ export function sourceFileTaken(sourceFile: string): boolean {
   let real: string | null = null;
   try { real = filePath ? fs.realpathSync.native(filePath) : null; } catch { /* no file yet */ }
   const root = process.env.ORACLE_REPO_ROOT || REPO_ROOT;
-  return sourceFileClaimedElsewhere(sqlite, sourceFile, real, [root], activeTenantId());
+  let vault: string | null = null;
+  try { const v = getVaultPsiRoot(); vault = 'path' in v ? v.path : null; } catch { /* no vault */ }
+  // The same roots a read judges by (#3388): a link to a file indexed under the vault or ghq root is found too.
+  return sourceFileClaimedElsewhere(sqlite, sourceFile, real, [root, process.env.GHQ_ROOT, vault], activeTenantId());
 }

@@ -1,8 +1,8 @@
 // A real plugin folder for the remote-MCP tests (#3157): loaded by the real loader, so plugin.json rules apply.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadUnifiedPlugins, type UnifiedLoaderOptions } from '@/plugins/unified-loader.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 export type FixtureTool = Record<string, unknown> & { name: string };
 
@@ -13,7 +13,7 @@ export async function slow() { await new Promise((resolve) => setTimeout(resolve
 
 /** `manifest`: more plugin.json fields (`enabled: false`, `depends`). */
 export function pluginFixture(plugin: string, tools: FixtureTool[], manifest: Record<string, unknown> = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'arra-remote-mcp-'));
+  const root = tempDir('arra-remote-mcp-');
   const dir = join(root, plugin);
   mkdirSync(dir);
   writeFileSync(join(dir, 'index.ts'), HANDLERS);

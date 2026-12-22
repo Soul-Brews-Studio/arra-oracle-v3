@@ -21,6 +21,7 @@ import Database from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
 import type { ToolContext } from '@/tools/types.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const FULL_SCHEMA = `
 CREATE TABLE oracle_documents (
@@ -71,7 +72,7 @@ interface Harness {
 }
 
 function makeHarness(): Harness {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-learn-m5-'));
+  const tmpRoot = tempDir('arra-learn-m5-');
   const sqlite = new Database(':memory:');
   sqlite.exec(FULL_SCHEMA);
   const db = drizzle(sqlite, { schema });
@@ -94,7 +95,7 @@ function cleanupHarness(h: Harness): void {
 
 // Top-level: stable tmp dir, set as ORACLE_REPO_ROOT BEFORE the dynamic
 // import below — main's REPO_ROOT is module-frozen at first import.
-const SHARED_REPO_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-learn-m5-root-'));
+const SHARED_REPO_ROOT = tempDir('arra-learn-m5-root-');
 process.env.ORACLE_REPO_ROOT = SHARED_REPO_ROOT;
 process.env.ORACLE_EMBEDDER = 'none';
 process.env.ORACLE_EMBEDDING_PROVIDER = 'none';
@@ -233,10 +234,9 @@ describe('handleLearn — M5 enqueue branch', () => {
   });
 });
 
-// Best-effort cleanup of the shared root on process exit (tests share it,
-// so we can't rm in afterEach — but we don't want the dir to leak forever).
+// The shared root is a tempDir: removed when this file ends. (It used to be removed here, on process exit, which
+// never ran under bun test: one dir was left per run.)
 process.on('exit', () => {
-  try { fs.rmSync(SHARED_REPO_ROOT, { recursive: true, force: true }); } catch {}
   if (ORIGINAL_REPO_ROOT) process.env.ORACLE_REPO_ROOT = ORIGINAL_REPO_ROOT;
   if (ORIGINAL_EMBEDDER) process.env.ORACLE_EMBEDDER = ORIGINAL_EMBEDDER;
   else delete process.env.ORACLE_EMBEDDER;

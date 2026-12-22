@@ -1,11 +1,9 @@
 // Every stdout line of the stdio MCP entry must be a JSON-RPC frame (4e7bda5f, mdes-innova, PR #2929).
 import { expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 test('src/index.ts keeps stdout JSON-RPC only', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'mcp-stdout-'));
+  const dir = tempDir('mcp-stdout-');
   const proc = Bun.spawn(['bun', 'src/index.ts'], {
     stdin: 'pipe', stdout: 'pipe', stderr: 'ignore',
     env: { ...process.env, ORACLE_DATA_DIR: dir, ORACLE_REPO_ROOT: dir },

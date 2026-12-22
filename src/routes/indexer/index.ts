@@ -4,6 +4,7 @@
 // reindex and scan without a path stay in the caller's own space and stay open.
 import { Elysia } from 'elysia';
 import { storeAdminDenied } from '@/server/store-admin.ts';
+import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
 import routes from './routes.gen.ts';
 
 const ALWAYS = /^\/api\/indexer\/(start|stop)\/?$/;
@@ -53,9 +54,7 @@ export function createIndexerApi(env?: Record<string, string | undefined>, inner
     .onRequest(async ({ request, set }) => {
       if (!(await needsIndexerAdmin(request))) return;
       const denied = storeAdminDenied(request, env ?? process.env);
-      if (!denied) return;
-      set.status = denied.status;
-      return { error: denied.error };
+      if (denied) return denyStoreAdmin(request, set, denied);
     })
     .use(inner as never);
 }

@@ -1,9 +1,8 @@
 // Traces in two spaces, behind the real tenant-fetch layer (it carries the X-Oracle-Tenant: * gate, #3369).
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'arra-traces-kit-'));
+const root = tempDir('arra-traces-kit-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 process.env.ORACLE_REPO_ROOT = root; // a distill writes its learning file here, never into the checkout

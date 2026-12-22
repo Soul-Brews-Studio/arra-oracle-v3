@@ -12,35 +12,42 @@ are intentionally omitted because current source uses profile keys and
 
 ```ts
 fetch(request) => drainingResponseFor(request)
-  ?? trackRequest(() => createRequestTimeoutFetch(
-    createRequestDedupFetch(
-      createApiVersionedFetch(
-        createTenantFetch(
-          createDbContextFetch((request) => app.fetch(request))
+  ?? trackRequest(() => createRoutedPathFetch(
+    createRequestTimeoutFetch(
+      createRequestDedupFetch(
+        createApiVersionedFetch(
+          createTenantFetch(
+            createDbContextFetch((request) => app.fetch(request))
+          )
         )
       )
     )
   )(request))
 ```
 
+The list in `src/middleware/switches.ts` is the order; `wrapFetchChain` (`src/middleware/chain.ts`) builds the wrappers from it.
+
 Order:
 
 1. `drainingResponseFor` / `trackRequest` (`src/lifecycle/shutdown.ts`)
    - Short-circuits during graceful shutdown and tracks in-flight requests.
-2. `createRequestTimeoutFetch` (`src/middleware/timeout.ts`)
+2. `createRoutedPathFetch` (`src/middleware/routed-path.ts`)
+   - Outermost wrapper, cannot be switched off. Answers 400 unless the path the router will match is the path the gates read
+     (`new URL(request.url).pathname`); also refuses a URL that does not parse or carries a user or password.
+3. `createRequestTimeoutFetch` (`src/middleware/timeout.ts`)
    - Config: `ARRA_REQUEST_TIMEOUT_MS`, default `30000`.
-3. `createRequestDedupFetch` (`src/middleware/dedup.ts`)
-   - Coalesces `GET`/`HEAD` by URL plus auth, cookie, range, accept, and tenant headers.
-4. `createApiVersionedFetch` (`src/middleware/api-version.ts`)
+4. `createRequestDedupFetch` (`src/middleware/dedup.ts`)
+   - Coalesces identical concurrent `GET`/`HEAD`: the key is the URL plus every request header.
+5. `createApiVersionedFetch` (`src/middleware/api-version.ts`)
    - Rewrites `/api/v1/*` internally to `/api/*`; redirects unversioned API callers to `/api/v1/*` except the exact infrastructure path `/api/health`.
    - Temporary compatibility: hosted legacy Studio/Feed origins are allowed to call old unversioned API paths directly; localhost and CLI callers still receive 308 redirects.
-5. `createTenantFetch` (`src/middleware/tenant.ts`)
+6. `createTenantFetch` (`src/middleware/tenant.ts`)
    - Config: `ORACLE_TENANT_TOKENS`, `ORACLE_TENANT_API_KEYS`, `ORACLE_PRIVATE_SPACES` (a space only its own token opens, left out of every all-spaces read: `docs/private-spaces.md`).
    - Headers: `X-Oracle-Tenant`, `X-Oracle-Tenant-Token`; aliases `X-Tenant-ID`, `X-Org-Id`, `X-API-Key`.
    - `X-Oracle-Tenant: *` (all spaces), `src/middleware/all-spaces.ts`: here `allSpacesRefusal` checks the shape only (GET search/list, 400 otherwise) and marks the request; who may read every space (`allSpacesDenied`, 403) is decided in the two handlers, after api-key-auth and api-token.
-6. `createDbContextFetch` (`src/middleware/db-context.ts`)
+7. `createDbContextFetch` (`src/middleware/db-context.ts`)
    - Stores request id context for DB tracing.
-7. `app.fetch` (Elysia app below).
+8. `app.fetch` (Elysia app below).
 
 ## Elysia app pipeline
 
@@ -55,6 +62,8 @@ Registered by `createApp()` in this order:
    - Then `createParamDecodeMiddleware` (`src/middleware/param-decode.ts`) finishes decoding route params: Elysia leaves `%2F` and the other reserved escapes encoded, so an id with a slash never matched.
 4. `createPrivateNetworkPreflightMiddleware` then `createCorsMiddleware` (`src/middleware/cors.ts`)
    - Config: `ARRA_CORS_ORIGINS`, legacy `ORACLE_CORS_ORIGIN`, `CORS_ORIGIN`.
+   - The store-admin gates answer in `onRequest`, which the CORS `afterHandle` hook never sees: their 401/403 gets the same headers
+     from `denyStoreAdmin` (`src/server/store-admin-gate.ts`), for allow-listed origins only (`docs/admin-trust.md`).
 5. `createApiVersionHeaderMiddleware` (`src/middleware/api-version.ts`)
    - Adds `X-API-Version: v1`.
 6. `createSecurityHeadersMiddleware` (`src/middleware/security-headers.ts`)

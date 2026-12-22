@@ -3,14 +3,14 @@
 // that stays inside the vault is. ORACLE_INDEX_LEARN_CLONES=1 / ORACLE_INDEX_FOLLOW_LINKS_OUT=1 bring each back.
 import { afterEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { getAllMarkdownFiles } from '@/indexer/collectors.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 afterEach(() => { delete process.env.ORACLE_INDEX_LEARN_CLONES; delete process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT; });
 
 function vault() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-own-'));
+  const root = tempDir('walk-own-');
   const put = (rel: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, '# x'); };
   put('repo/ψ/learn/acme/lib/2026-12-01/1200_ARCH.md');
   put('repo/ψ/learn/acme/lib/origin/README.md');           // a copied clone

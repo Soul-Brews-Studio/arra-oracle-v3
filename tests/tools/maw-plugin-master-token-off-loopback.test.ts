@@ -23,3 +23,15 @@ test('userinfo and look-alike hosts are not loopback', () => {
   }
   expect(Object.values(mawAuth({ ORACLE_MCP_HTTP_TOKEN: 'mcp', ORACLE_API: 'http://[::1]:47778' }))).toEqual(['Bearer mcp']);
 });
+
+// #3388: ARRA_API_KEY is a store-admin credential too (src/middleware/all-spaces.ts), so it goes to loopback only; ARRA_API_TOKEN keeps its reach.
+for (const [name, auth] of [['maw-plugin', (e: Record<string, string>) => mawAuth(e)], ['maw-plugin-arra', (e: Record<string, string>) => arraAuth(e)]] as const) {
+  test(`${name}: ARRA_API_KEY is not sent to a non-loopback ORACLE_API`, () => {
+    expect(auth({ ARRA_API_KEY: 'key', ORACLE_API: 'https://m5.ts.net' })).toEqual({});
+    expect(auth({ ARRA_API_KEY: 'key', ORACLE_API: 'http://localhost.evil.com:1' })).toEqual({});
+  });
+  test(`${name}: ARRA_API_KEY still goes to loopback, and ARRA_API_TOKEN wins`, () => {
+    expect(Object.values(auth({ ARRA_API_KEY: 'key', ORACLE_API: 'http://127.0.0.1:47778' }))).toEqual(['Bearer key']);
+    expect(Object.values(auth({ ARRA_API_KEY: 'key', ARRA_API_TOKEN: 'tok', ORACLE_API: 'https://m5.ts.net' }))).toEqual(['Bearer tok']);
+  });
+}

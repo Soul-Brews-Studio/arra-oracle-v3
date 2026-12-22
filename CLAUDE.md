@@ -57,6 +57,9 @@ Updated 2026-04-19. These override anything below that conflicts.
   is no exclusion list to hide a directory in. Its sibling `tests/build/ci-tier-contract.test.ts`
   fails if a group loses its trailing slash, a tier drops `--isolate`, a retry widens beyond
   exit 133, Rust returns to either tier, or the nightly gains a PR trigger.
+- **Temp dirs: `tempDir('name-')` from `@tests/_support/temp-dir.ts`**, not `mkdtempSync`. A `bunfig.toml` preload removes them when the
+  test file ends, also when a test fails (leftovers reached 18 GB on one machine). `tests/build/temp-dirs-removed.test.ts` caps the
+  files that still call `mkdtemp` themselves and refuses cleanup in a `process.on('exit')` listener, which `bun test` never runs.
 - HTTP contract tests are fetch-based against a spawned Elysia server (see `tests/unit/integration/http.test.ts` pattern).
 - ⚠️ **Exit 133 is bun crashing, not a test failing.** `bun test --isolate tests/http/` (290
   files) crashes intermittently on bun 1.3.14 — ~1 run in 4 on macOS, no single file at fault

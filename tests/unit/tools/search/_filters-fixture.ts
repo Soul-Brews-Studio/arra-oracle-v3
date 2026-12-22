@@ -1,13 +1,12 @@
 /** oracle_search over the filter corpus (tests/_support/search-filters-seed.ts) in a temp database; the vector store is a fake that honours `k` and `where`. */
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createDatabase } from '@/db/index.ts';
 import { handleSearch } from '@/tools/search.ts';
 import type { ToolContext } from '@/tools/types.ts';
 import { SEED, ids, seedDocuments, writeOwnerTypes, type SeedDoc } from '@tests/_support/search-filters-seed.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-filters-'));
+const dir = tempDir('mcp-filters-');
 process.env.ORACLE_DATA_DIR = dir;
 writeOwnerTypes(dir);
 const conn = createDatabase(path.join(dir, 'oracle.db'));

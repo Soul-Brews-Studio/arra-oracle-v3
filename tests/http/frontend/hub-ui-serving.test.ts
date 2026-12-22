@@ -1,17 +1,17 @@
 /** The arra hub UI (#3110) is a Studio route: /hub gets the one Studio shell, and a stray hub.html is never used. */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSpaMiddleware } from '@/middleware/spa.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 let app: Elysia;
 let distDir: string;
 const html = (path: string) => app.handle(new Request(`http://local${path}`, { headers: { accept: 'text/html' } }));
 
 beforeAll(() => {
-  distDir = mkdtempSync(join(tmpdir(), 'hub-ui-dist-'));
+  distDir = tempDir('hub-ui-dist-');
   writeFileSync(join(distDir, 'index.html'), '<title>Arra</title>');
   writeFileSync(join(distDir, 'hub.html'), '<title>old separate hub app</title>');
   mkdirSync(join(distDir, 'plugins'));

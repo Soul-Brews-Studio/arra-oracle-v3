@@ -1,18 +1,17 @@
 /** One default vector engine, and an unknown engine is an error (it used to start Chroma silently). */
 import { afterEach, expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createVectorStore } from '@/vector/factory.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 import { localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const saved = process.env.ORACLE_VECTOR_DB;
 afterEach(() => { if (saved === undefined) delete process.env.ORACLE_VECTOR_DB; else process.env.ORACLE_VECTOR_DB = saved; });
 
 test('no type and no env: the factory uses the app default engine', () => {
   delete process.env.ORACLE_VECTOR_DB;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vdef-'));
+  const dir = tempDir('vdef-');
   const store = createVectorStore({ collectionName: 'c', dataPath: path.join(dir, 'vectors.db'), embeddingProvider: 'none' as never });
   expect(store.name).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
 });

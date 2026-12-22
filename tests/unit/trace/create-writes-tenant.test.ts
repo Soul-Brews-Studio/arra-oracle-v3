@@ -1,10 +1,9 @@
 // createTrace stamps the active tenant (chain search and the MCP tools call it directly, #3369).
 import { expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'trace-tenant-'));
+const root = tempDir('trace-tenant-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = join(root, 'oracle.db');
 const { db, traceLog, resetDefaultDatabaseForTests } = await import('@/db/index.ts');

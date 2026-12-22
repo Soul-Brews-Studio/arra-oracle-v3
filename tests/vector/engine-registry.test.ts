@@ -1,11 +1,10 @@
 /** The registry in front of the factory's switch (#3133): registered engines are built first, built-ins keep their case. */
 import { afterEach, describe, expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createVectorStore } from '@/vector/factory.ts';
 import { getVectorEngine, listVectorEngines, registerVectorEngine, unregisterVectorEngine } from '@/vector/engine-registry.ts';
 import { BUILTIN_VECTOR_ENGINES } from '@/vector/engine-names.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const fake = (name: string) => ({ name, connect: async () => {}, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} }) as never; // the factory guards every engine it builds (#3143), so a fake has what the guard wraps
 afterEach(() => { for (const engine of listVectorEngines()) unregisterVectorEngine(engine.name); delete process.env.ORACLE_VECTOR_DB; });
@@ -34,7 +33,7 @@ describe('vector engine registry', () => {
   });
 
   test('a built-in still goes through its switch case', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vreg-'));
+    const dir = tempDir('vreg-');
     const store = createVectorStore({ type: 'sqlite-vec', collectionName: 'c', dataPath: path.join(dir, 'v.db'), embeddingProvider: 'none' as never });
     expect(store.name).toBe('sqlite-vec');
   });

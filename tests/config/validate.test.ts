@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigValidationError, validateEnv } from '@/config/validate.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 describe('config env validation', () => {
   test('throws a clear error when required path env is missing', () => {
@@ -56,13 +56,13 @@ describe('config env validation', () => {
   });
 
   test('rejects directory database paths with a clear message', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'arra-config-db-'));
+    const dir = tempDir('arra-config-db-');
     expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_DB_PATH: dir }, emitOptionalWarnings: false }))
       .toThrow(/ORACLE_DB_PATH\/DATABASE_URL must be a file path/);
   });
 
   test('rejects file paths for LanceDB vector storage', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'arra-config-vector-'));
+    const dir = tempDir('arra-config-vector-');
     const file = join(dir, 'not-a-dir');
     writeFileSync(file, 'x');
     expect(() => validateEnv({ env: { HOME: '/tmp/arra-home', ORACLE_VECTOR_DB: 'lancedb', ORACLE_VECTOR_DB_PATH: file }, emitOptionalWarnings: false }))

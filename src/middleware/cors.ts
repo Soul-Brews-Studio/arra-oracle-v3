@@ -118,10 +118,14 @@ function appendVary(headers: MutableHeaders, value: string): void {
   if (!parts.includes(value.toLowerCase())) headers.Vary = `${currentValue}, ${value}`;
 }
 
-function applyCorsHeaders(
+/**
+ * Puts the CORS headers on an answer when the request's Origin is on the allow-list; nothing otherwise. Exported for the hooks that answer
+ * in onRequest (the store-admin gate): the afterHandle and error hooks below never see those answers.
+ */
+export function applyCorsHeaders(
   headers: MutableHeaders,
   request: Request,
-  policy: CorsPolicy,
+  policy: CorsPolicy = parseCorsOrigins(),
 ): boolean {
   const origin = allowedCorsOrigin(request.headers.get('origin'), policy);
   const allowedHeaders = allowedRequestHeaders(request);

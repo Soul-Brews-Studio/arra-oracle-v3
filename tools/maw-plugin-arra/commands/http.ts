@@ -34,9 +34,9 @@ export function resolveApiBase(env: Record<string, string | undefined> = process
 }
 
 export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
-  // ORACLE_MCP_HTTP_TOKEN is the last resort for the store-admin gate and goes to loopback only (#3383)
+  // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN (the store-admin credentials) go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
   const loopback = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?(\/|$)/i.test(resolveApiBase(env));
-  const token = env.ARRA_API_TOKEN?.trim() || env.ARRA_API_KEY?.trim() || (loopback ? env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+  const token = env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
