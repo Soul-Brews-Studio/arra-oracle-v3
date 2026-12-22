@@ -50,13 +50,17 @@ afterEach(async () => {
 });
 
 describe('LanceDB version growth', () => {
-  it('deleteDocuments commits one version for many ids', async () => {
+  it('deleteDocuments commits one delete for many ids and leaves no old version behind', async () => {
     await adapter.addDocuments(Array.from({ length: 20 }, (_, i) => doc(`d-${i}`)));
-    const before = versionFiles();
+    const table = (adapter as unknown as { table: { delete(filter: string): Promise<unknown> } }).table;
+    const real = table.delete.bind(table);
+    let commits = 0;
+    table.delete = (filter) => { commits++; return real(filter); };
 
     await adapter.deleteDocuments(Array.from({ length: 20 }, (_, i) => `d-${i}`).concat("o'missing"));
 
-    expect(versionFiles() - before).toBe(1);
+    expect(commits).toBe(1);
+    expect(versionFiles()).toBeLessThanOrEqual(2); // pruned in the same step (#3458)
     expect((await adapter.getStats()).count).toBe(0);
   });
 

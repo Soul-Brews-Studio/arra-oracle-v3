@@ -2,6 +2,14 @@
  * Read queries of the LanceDB adapter, as functions over an open table. Split out of lancedb.ts when the BL-503 port (#3211)
  * pushed it past the 250-line rule; the adapter keeps connection, checkout and write logic, these only read.
  */
+import type { VectorQueryResult } from '../types.ts';
+
+export function rowsToQueryResult(rows: any[]): VectorQueryResult {
+  return {
+    ids: rows.map((r: any) => r.id), documents: rows.map((r: any) => r.text),
+    distances: rows.map((r: any) => r._distance ?? 0), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
+  };
+}
 
 /** Vector search for a query embedding, with an optional metadata filter. Metadata is stored as a Utf8 JSON string and LanceDB's
  * json_extract needs LargeBinary, so the filter runs in JS over 3x the rows. */
@@ -38,6 +46,11 @@ export async function allMetadata(table: any, limit: number): Promise<{ ids: str
   return { ids: rows.map((r: any) => r.id), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
 }
 
+/** Text that is not JSON is null, never {}: the store cannot say whose row it is, and an empty stamp would hand it to the default space (#3458). */
+function parsedOrNull(text: unknown): unknown {
+  try { return JSON.parse(String(text ?? '')); } catch { return null; }
+}
+
 /** Ids + metadata of exactly these ids (the ones stored), no vectors and no text. Chunked so the filter string stays bounded. */
 export async function metadataByIds(table: any, ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {
   const rows: any[] = [];
@@ -45,5 +58,5 @@ export async function metadataByIds(table: any, ids: string[]): Promise<{ ids: s
     const list = ids.slice(i, i + 500).map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
     rows.push(...await table.query().where(`id IN (${list})`).select(['id', 'metadata']).toArray());
   }
-  return { ids: rows.map((r: any) => String(r.id)), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
+  return { ids: rows.map((r: any) => String(r.id)), metadatas: rows.map((r: any) => parsedOrNull(r.metadata)) };
 }

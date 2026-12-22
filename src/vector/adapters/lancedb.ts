@@ -1,18 +1,43 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
+import type { StoredGuard } from '../adapter.ts';
+import { assertSharedFolder } from '../lance-folder.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
-import { allEmbeddings, allMetadata, metadataByIds, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+import { createEmpty, isLocalStore, lastById, removeRows, replaceRows, upsertRows, writeLocked } from './lancedb-write.ts';
+import { allEmbeddings, allMetadata, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 
 import { listIdsByPrefixIn, maybeRunVersionCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
 export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
-
-const DELETE_CHUNK = 500;
 
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
   private db: any = null;
   private table: any = null;
 
-  constructor(private collectionName: string, private dbPath: string, private embedder: EmbeddingProvider) {}
+  constructor(private collectionName: string, private dbPath: string, private embedder: EmbeddingProvider) {
+    // No folder, no lock across processes: host.vector then keeps its own lock, as before.
+    if (!isLocalStore(dbPath)) { this.addDocumentsGuarded = undefined; this.deleteDocumentsGuarded = undefined; }
+  }
+
+  private assertFolder(): void { if (isLocalStore(this.dbPath)) assertSharedFolder(this.dbPath, this.collectionName); }
+
+  /** Every change of the table goes through here: the lock of the store's folder, then the newest version. */
+  private async write<T>(work: () => Promise<T>): Promise<T> {
+    if (!this.table) await this.ensureCollection();
+    return writeLocked(this.dbPath, async () => {
+      this.assertFolder();
+      await this.checkoutLatest();
+      return work();
+    });
+  }
+
+  /** A read at the newest version. Another process may prune the one it began on: then it is asked once more. */
+  private async reading<T>(read: (table: any) => Promise<T>): Promise<T> {
+    await this.checkoutLatest();
+    try { return await read(this.table); } catch {
+      this.table = await this.db.openTable(this.collectionName);
+      return read(this.table);
+    }
+  }
 
   async connect(): Promise<void> {
     if (this.db) return;
@@ -38,19 +63,15 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
   async ensureCollection(): Promise<void> {
     if (!this.db) await this.connect();
+    this.assertFolder();
 
-    const tableNames = await this.db.tableNames();
-    if (tableNames.includes(this.collectionName)) {
+    const exists = async () => (await this.db.tableNames()).includes(this.collectionName);
+    if (await exists()) {
       this.table = await this.db.openTable(this.collectionName);
     } else {
-      const dims = this.embedder.dimensions;
-      this.table = await this.db.createTable(this.collectionName, [{
-        id: '__init__',
-        text: '',
-        metadata: '{}',
-        vector: new Array(dims).fill(0),
-      }]);
-      await this.table.delete('id = "__init__"');
+      await writeLocked(this.dbPath, async () => { // another process may be making it right now
+        this.table = await exists() ? await this.db.openTable(this.collectionName) : await createEmpty(this.db, this.collectionName, this.embedder.dimensions);
+      });
     }
 
     try {
@@ -73,18 +94,11 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     }
   }
 
-  private rowsToQueryResult(rows: any[]): VectorQueryResult {
-    return {
-      ids: rows.map((r: any) => r.id), documents: rows.map((r: any) => r.text),
-      distances: rows.map((r: any) => r._distance ?? 0), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
-    };
-  }
-
   async deleteCollection(): Promise<void> {
     if (!this.db) throw new Error('LanceDB not connected');
 
     try {
-      await this.db.dropTable(this.collectionName);
+      await writeLocked(this.dbPath, () => this.db.dropTable(this.collectionName));
       this.table = null;
       console.error('[LanceDB] Vector collection deleted');
     } catch (e) {
@@ -92,19 +106,16 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     }
   }
 
-  async deleteDocuments(ids: string[]): Promise<void> {
+  /** Removed rows leave the disk too: the old versions are pruned in the same locked step (lancedb-write.ts). */
+  async deleteDocuments(ids: string[], guard?: StoredGuard): Promise<void> {
     if (ids.length === 0) return;
-    if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
-    // One commit per chunk, not per id: each delete is a new table version, and a
-    // per-id loop is what grew the entity sidecar to ~200k versions (BL-503).
-    for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
-      const list = ids.slice(i, i + DELETE_CHUNK).map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
-      await this.table.delete(`id IN (${list})`);
-    }
+    await this.write(() => removeRows(this.table, ids, guard));
     console.error(`[LanceDB] Deleted ${ids.length} documents`);
-    void this.maybeCleanupVersions();
   }
+
+  /** The same writes with the caller's check run under the store's lock, over what is stored then (#3388, #3458). */
+  addDocumentsGuarded?(docs: VectorDocument[], guard: StoredGuard): Promise<void> { return this.addDocuments(docs, guard); }
+  deleteDocumentsGuarded?(ids: string[], guard: StoredGuard): Promise<void> { return this.deleteDocuments(ids, guard); }
 
   private get cleanupKey(): string { return `${this.dbPath}::${this.collectionName}`; }
 
@@ -114,6 +125,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       if (!this.db) await this.connect();
       const names: string[] = await this.db.tableNames();
       if (!names.includes(this.collectionName)) return null;
+      this.assertFolder();
       this.table = await this.db.openTable(this.collectionName);
     }
     await this.checkoutLatest();
@@ -122,7 +134,8 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
   /** Prune table versions older than `olderThanMs` (and compact); never throws (lancedb-versions.ts). */
   cleanupVersions(olderThanMs = versionCleanupConfig().olderThanMs): Promise<boolean> {
-    return runVersionCleanup(this.cleanupKey, this.collectionName, () => this.openTableIfExists(), olderThanMs);
+    return writeLocked(this.dbPath, () => runVersionCleanup(this.cleanupKey, this.collectionName, () => this.openTableIfExists(), olderThanMs))
+      .catch(() => false); // never into the write that asked for it
   }
 
   /** Run cleanupVersions if this table has not been cleaned within the interval. */
@@ -132,22 +145,21 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
   /** `table.optimize()`: merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, so a sibling process's open handle stays valid. */
   async compact(): Promise<{ before?: number; after?: number }> {
-    if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
-    const fragments = async (): Promise<number | undefined> => {
-      try { return (await this.table.stats())?.fragmentStats?.numFragments; } catch { return undefined; }
-    };
-    const before = await fragments();
-    await this.table.optimize();
-    return { before, after: await fragments() };
+    return this.write(async () => {
+      const fragments = async (): Promise<number | undefined> => {
+        try { return (await this.table.stats())?.fragmentStats?.numFragments; } catch { return undefined; }
+      };
+      const before = await fragments();
+      await this.table.optimize();
+      return { before, after: await fragments() };
+    });
   }
 
-  async addDocuments(docs: VectorDocument[]): Promise<void> {
+  async addDocuments(docs: VectorDocument[], guard?: StoredGuard): Promise<void> {
     if (docs.length === 0) return;
     if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
 
-    const { rows, reused } = await buildLanceRows(docs, this.embedder);
+    const { rows, reused } = await buildLanceRows(lastById(docs), this.embedder); // embedded before the lock
 
     // `table.add` APPENDS, so re-indexing one document left a second row with the same id
     // and both were returned by search — one deployment grew 3,325 → 3,953 rows while trying
@@ -160,50 +172,32 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     // Fix by @DUMPDUMPY (#2796), adopted here in preference to the delete-then-add this PR
     // originally used at the daemon level — it is atomic, and it fixes every caller of
     // addDocuments rather than only the daemon.
-    await this.table
-      .mergeInsert('id')
-      .whenMatchedUpdateAll()
-      .whenNotMatchedInsertAll()
-      .execute(rows);
-    console.error(`[LanceDB] Upserted ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
+    await this.write(() => upsertRows(this.table, rows, guard));
+    console.error(`[LanceDB] Upserted ${rows.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
     void this.maybeCleanupVersions();
   }
 
   async replaceDocuments(docs: VectorDocument[]): Promise<void> {
     if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
-
-    if (docs.length === 0) {
-      await this.table.delete('id IS NOT NULL');
-      console.error('[LanceDB] Replaced collection with 0 documents');
-      return;
-    }
-
-    const { rows, reused } = await buildLanceRows(docs, this.embedder);
-
-    await this.table.add(rows, { mode: 'overwrite' });
+    const { rows, reused } = docs.length ? await buildLanceRows(docs, this.embedder) : { rows: [], reused: 0 };
+    await this.write(() => replaceRows(this.table, rows));
     console.error(`[LanceDB] Replaced collection with ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
-    void this.maybeCleanupVersions();
   }
 
   async query(text: string, limit: number = 10, where?: Record<string, any>): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');
-    return this.rowsToQueryResult(await searchByEmbedding(this.table, queryEmbedding, limit, where));
+    return rowsToQueryResult(await this.reading((table) => searchByEmbedding(table, queryEmbedding, limit, where)));
   }
 
   async queryById(id: string, nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
-    return this.rowsToQueryResult(await searchNearId(this.table, id, nResults));
+    return rowsToQueryResult(await this.reading((table) => searchNearId(table, id, nResults)));
   }
 
   async queryByVector(vector: number[], nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
-    await this.checkoutLatest();
-    const results = await this.table.search(vector).distanceType('cosine').limit(nResults).toArray();
-    return this.rowsToQueryResult(results);
+    return rowsToQueryResult(await this.reading((table) => table.search(vector).distanceType('cosine').limit(nResults).toArray()));
   }
 
   async getStats(): Promise<{ count: number }> {
@@ -227,16 +221,15 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     return table ? listIdsByPrefixIn(table, prefixes) : [];
   }
 
+  /** A filled collection is never read as empty because nothing had opened it yet (purge-private and export trust this). */
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {
-    if (!this.table) return { ids: [], documents: [], embeddings: [], metadatas: [] };
-    await this.checkoutLatest();
-    return allEmbeddings(this.table, limit);
+    if (!this.db || !(await this.openTableIfExists())) return { ids: [], documents: [], embeddings: [], metadatas: [] };
+    return this.reading((table) => allEmbeddings(table, limit));
   }
 
   async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
-    if (!this.table) return { ids: [], metadatas: [] };
-    await this.checkoutLatest();
-    return allMetadata(this.table, limit);
+    if (!this.db || !(await this.openTableIfExists())) return { ids: [], metadatas: [] };
+    return this.reading((table) => allMetadata(table, limit));
   }
 
   async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {

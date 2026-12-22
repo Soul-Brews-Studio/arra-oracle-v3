@@ -1,10 +1,11 @@
 /** LanceDBAdapter.compact() (#3185): optimize() on the live table, fragment counts read around it. */
 import { describe, expect, test } from 'bun:test';
 import { LanceDBAdapter } from '@/vector/adapters/lancedb.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 describe('LanceDBAdapter.compact', () => {
   test('runs table.optimize() and reports the fragment count before and after', async () => {
-    const adapter = new LanceDBAdapter('c', '/nonexistent', { embed: async () => [], name: 'x', dimensions: 1 } as never);
+    const adapter = new LanceDBAdapter('c', tempDir('lance-compact-'), { embed: async () => [], name: 'x', dimensions: 1 } as never);
     let fragments = 4935; const order: string[] = [];
     // A connected adapter has both handles; checkoutLatest() returns early without `db` (the guard is older than this test).
     (adapter as unknown as { db: unknown }).db = {};
