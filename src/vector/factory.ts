@@ -4,11 +4,9 @@ import type { VectorStoreAdapter } from './adapter.ts';
 import type { EmbedderConfig, VectorDBType, EmbeddingProvider } from './types.ts';
 import { SqliteVecAdapter } from './adapters/sqlite-vec.ts';
 import { LanceDBAdapter } from './adapters/lancedb.ts';
-import { ProxyVectorAdapter } from './adapters/proxy.ts';
-import { requireVectorProxyContract } from './proxy-contract.ts';
 import { observeEmbeddingProvider, resolveEmbeddingModel } from './embedder-config.ts';
 import { embeddingChoiceFromPreset, embeddingSelection, resolveEmbedder, type EmbeddingChoice } from './embedder-resolver.ts';
-import { type loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
+import { type loadVectorConfig, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
 import { loadActiveVectorConfig, primaryModelKey } from './primary-model.ts';
 import { currentTenantId, runWithTenant, tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
@@ -21,11 +19,10 @@ export interface VectorStoreConfig extends EmbeddingChoice {
   type?: VectorDBType;
   collectionName?: string;
   dataPath?: string;
-  proxyEndpoint?: string;
 }
 export interface EmbeddingModelConfig {
   collection: string; model: string; adapter?: VectorDBType; dataPath?: string; embedder?: EmbedderConfig;
-  provider?: string; endpoint?: string;
+  provider?: string; endpoint?: string; // accepted in old files; neither built-in engine reads it
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
   const selection = embeddingSelection(config);
@@ -39,7 +36,7 @@ function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
   const registered = getVectorEngine(type); // registered by core code (engine-registry.ts); the built-ins stay in the switch
   if (registered) { // guarded like a built-in: a collection written with model A is not queried with model B (#3143)
     const embedder = createConfiguredEmbedder(config);
-    return guardVectorStore(registered.create({ name: type, collectionName, config: { ...config, type } }), type, collectionName, embedder, clean(config.proxyEndpoint), config.embeddingModel);
+    return guardVectorStore(registered.create({ name: type, collectionName, config: { ...config, type } }), type, collectionName, embedder, undefined, config.embeddingModel);
   }
   switch (type) {
     case 'sqlite-vec': {
@@ -51,13 +48,6 @@ function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
       const dbPath = tenantDataPath(clean(config.dataPath) || clean(process.env.ORACLE_VECTOR_DB_PATH) || LANCEDB_DIR);
       const embedder = createConfiguredEmbedder(config);
       return guardVectorStore(new LanceDBAdapter(collectionName, dbPath, embedder), type, collectionName, embedder, dbPath, config.embeddingModel);
-    }
-    case 'proxy': {
-      const contract = requireVectorProxyContract({
-        endpoint: config.proxyEndpoint,
-        collectionName,
-      });
-      return new ProxyVectorAdapter(collectionName, contract.baseUrl, contract.timeoutMs);
     }
     default:
       throw new Error(unknownVectorEngineMessage(type));
@@ -83,13 +73,10 @@ export function getEmbeddingModels(
   if (cfg && fallbackFromFallbackCollections.length > 0) {
     const modelMap: Record<string, EmbeddingModelConfig> = {};
     for (const col of fallbackFromFallbackCollections) {
-      const serviceName = col.service;
-      const storageService = serviceName ? cfg.storage?.services[serviceName] : undefined;
       modelMap[col.collection] = {
         collection: col.collection,
         model: col.model,
-        adapter: storageService?.type === 'proxy' ? 'proxy' : col.adapter,
-        endpoint: resolveServiceEndpoint(cfg, serviceName),
+        adapter: col.adapter,
       };
     }
     return modelMap;
@@ -125,7 +112,6 @@ function vectorStoreConfigFromPreset(preset: EmbeddingModelConfig): VectorStoreC
     type: preset.adapter || 'lancedb',
     collectionName: preset.collection,
     ...embeddingChoiceFromPreset(preset),
-    proxyEndpoint: preset.endpoint,
     ...(preset.dataPath && { dataPath: preset.dataPath }),
   };
 }

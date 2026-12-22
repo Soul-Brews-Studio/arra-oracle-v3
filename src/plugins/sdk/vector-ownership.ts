@@ -8,7 +8,7 @@
  *     metadata that cannot be read (vector-stored.ts: 'unknown') = cannot say, and is refused like "no proof" below;
  *   - an id that is not stored yet is free: the caller creates it.
  * The stored stamps are read for EVERY call: by id where the store can (sqlite-vec, LanceDB), else the store is read WHOLE,
- * once per call, when it can prove it gave every row (`wholeStore`, the proxy store). Only a store that can give neither
+ * once per call, when it can prove it gave every row (`wholeStore`). Only a store that can give neither
  * ("no proof": no export, a failed or slow export, 1000 rows or more) is written unread; then a rowless id is refused for every
  * space, except for the default space on a server with no other space at all (the single-user exception).
  * The check and the write are one critical section: the adapter's own transaction where it has one (`addDocumentsGuarded` /

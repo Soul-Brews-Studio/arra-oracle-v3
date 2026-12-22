@@ -52,7 +52,7 @@ export function generateDefaultConfig(): VectorServerConfig {
   return {
     version: '1.0',
     enabled: false,
-    host: '0.0.0.0', // not used to bind: the sidecar listens on VECTOR_HOST (default 127.0.0.1, #3383)
+    host: '0.0.0.0', // unused since the sidecar went; kept so old files round-trip
     port: 8081,
     collections: {
       'bge-m3': {

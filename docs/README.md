@@ -72,7 +72,6 @@ is linked here; keep new docs in the right section when adding files.
 | [MCP-FROM-OPENAPI.md](./MCP-FROM-OPENAPI.md) | Generate MCP tools from OpenAPI route metadata. |
 | [MIDDLEWARE.md](./MIDDLEWARE.md) | HTTP middleware order and request lifecycle. |
 | [DB-MIGRATIONS.md](./DB-MIGRATIONS.md) | Drizzle migration workflow. |
-| [CLOUD-VECTOR-PROXY.md](./CLOUD-VECTOR-PROXY.md) | Cloud vector proxy runbook. |
 | [vector-runtime.md](./vector-runtime.md) | Vector runtime mode reference. |
 | [openapi.json](./openapi.json) | Machine-readable OpenAPI export. |
 

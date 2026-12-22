@@ -70,10 +70,4 @@ describe('a lancedb / sqlite-vec config with no engine plugin installed', () => 
     expect(Object.values(body.config.collections).every((c) => c.adapter === 'lancedb')).toBe(true);
   });
 
-  test('the sidecar builds its store from the same environment', async () => {
-    const { createVectorProxyServer } = await import('@/vector/proxy-server.ts');
-    process.env.ORACLE_VECTOR_DB = 'lancedb';
-    try { expect(() => createVectorProxyServer({ collectionName: 'oracle_bge_m3' })).not.toThrow(); }
-    finally { delete process.env.ORACLE_VECTOR_DB; }
-  });
 });

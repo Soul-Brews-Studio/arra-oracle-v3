@@ -1,16 +1,16 @@
 # Deploy topologies for the modular backend (#2227)
 
 Use this guide to choose how to deploy Arra Oracle after the backend is split
-into clear layers: edge hosts, the `maw arra` backend plugin, a separate vector
-server, and pluggable MCP tools.
+into clear layers: edge hosts, the `maw arra` backend plugin (with its in-process
+vector store), and pluggable MCP tools.
 
 ## Quick decision table
 
 | Topology | Components | Use when | Avoid when | Primary knobs |
 | --- | --- | --- | --- | --- |
-| All-local | Studio dev server, `maw arra serve`, local DB, local or sidecar vector server, stdio MCP. | You need privacy, offline work, fast development, or a single-operator machine. | You need a public Studio/MCP URL or remote team access. | `maw arra serve`, `bun run vector:proxy`, `ORACLE_DATA_DIR`. |
-| CF Workers edge + local backend | `workers/studio` static/API proxy, `workers/mcp`, optional `workers/federation`, local backend through a tunnel, vector sidecar near backend. | You want a public edge URL while keeping the brain/data on your machine or LAN. | You cannot keep a tunnel online or need all state to live at the edge. | `ORACLE_ORIGIN_URL`, `ORACLE_URL`, `ORACLE_MCP_URL`, `TUNNEL_URL`, `FEDERATION_TOKEN`. |
-| Vercel frontend + backend URL | Vercel hosts `frontend/dist`; `api/proxy.ts` forwards `/api/*` to `ORACLE_URL`; backend/vector stay elsewhere. | Your team already uses Vercel and only needs Studio web hosting plus API proxying. | You need remote MCP on the same host or a private backend that Vercel cannot reach. | `vercel.json`, `ORACLE_URL`, Vercel env vars. |
+| All-local | Studio dev server, `maw arra serve`, local DB, stdio MCP. | You need privacy, offline work, fast development, or a single-operator machine. | You need a public Studio/MCP URL or remote team access. | `maw arra serve`, `ORACLE_DATA_DIR`. |
+| CF Workers edge + local backend | `workers/studio` static/API proxy, `workers/mcp`, optional `workers/federation`, local backend through a tunnel. | You want a public edge URL while keeping the brain/data on your machine or LAN. | You cannot keep a tunnel online or need all state to live at the edge. | `ORACLE_ORIGIN_URL`, `ORACLE_URL`, `ORACLE_MCP_URL`, `TUNNEL_URL`, `FEDERATION_TOKEN`. |
+| Vercel frontend + backend URL | Vercel hosts `frontend/dist`; `api/proxy.ts` forwards `/api/*` to `ORACLE_URL`; the backend stays elsewhere. | Your team already uses Vercel and only needs Studio web hosting plus API proxying. | You need remote MCP on the same host or a private backend that Vercel cannot reach. | `vercel.json`, `ORACLE_URL`, Vercel env vars. |
 | Canvas subdomain Worker | `workers/canvas` (`ui-canvas-oracle-studio`) serves `canvas.buildwithoracle.com` and proxies non-canvas `/api/*` to Studio/backend. | You need standalone canvas plugin URLs while Studio remains in `frontend/`. | You need the whole Studio shell or local DB/vector work at the edge. | `workers/canvas/wrangler.toml`, `ORACLE_API_BASE`. |
 | Federation tunnel | `workers/federation` signs and relays selected coordination routes to a cloudflared/local tunnel. | You need remote maw/session coordination without exposing the whole backend. | You need full Studio, full REST API, or vector traffic through the federation proxy. | `TUNNEL_URL`, `FEDERATION_TOKEN`, `/api/send`, `/api/sessions`. |
 
@@ -20,12 +20,12 @@ server, and pluggable MCP tools.
 public clients
   -> edge host (Cloudflare Workers, Vercel, Canvas Worker, or none)
   -> maw arra backend plugin (REST, auth, tenants, plugin runtime)
-  -> vector server sidecar (LanceDB, sqlite-vec, proxy protocol; Qdrant and TurboVec through their engine plugins)
+     (vector store in process: sqlite-vec or LanceDB)
   -> MCP/plugin packages (core + community tools)
 ```
 
-The edge host is replaceable. The backend plugin is the product brain. The
-vector server owns heavy search/indexing. MCP tools remain installable plugin
+The edge host is replaceable. The backend plugin is the product brain and owns
+search and indexing. MCP tools remain installable plugin
 surfaces, not hardcoded edge routes.
 
 ## Topology details
@@ -37,7 +37,6 @@ Everything runs on one workstation or LAN host.
 
 ```bash
 maw arra serve --port 47778
-bun run vector:proxy              # optional separate vector sidecar
 cd frontend && bun run dev        # optional Studio during development
 ```
 
@@ -52,8 +51,6 @@ Operational notes:
 
 - Keep `ORACLE_DATA_DIR` on durable storage.
 - Use stdio MCP or local HTTP (`http://127.0.0.1:47778`) for clients.
-- If you split vector search out, point the backend at the sidecar with
-  `ORACLE_PROXY_VECTOR_URL` or the durable vector proxy config.
 
 ### 2. CF Workers edge + local backend
 
@@ -63,7 +60,6 @@ backend URL or a tunnel. The production origin contract is `ORACLE_ORIGIN_URL` p
 
 ```bash
 maw arra serve --port 47778
-bun run vector:proxy
 cloudflared tunnel --url http://127.0.0.1:47778
 ```
 
@@ -161,13 +157,11 @@ Operational notes:
 ## Promotion path
 
 1. Start all-local until `/api/health`, MCP tools, and vector search are green.
-2. Split vector into `bun run vector:proxy` when indexing becomes heavy or needs
-   a separate host.
-3. Add Vercel or Cloudflare Workers for public Studio access; for Workers, set the `ORACLE_ORIGIN_URL` secret first.
-4. Add `workers/canvas` when canvas needs the `canvas.buildwithoracle.com` custom domain.
-5. Add the Cloudflare MCP worker for remote MCP clients.
-6. Add federation tunnel only for signed coordination routes.
+2. Add Vercel or Cloudflare Workers for public Studio access; for Workers, set the `ORACLE_ORIGIN_URL` secret first.
+3. Add `workers/canvas` when canvas needs the `canvas.buildwithoracle.com` custom domain.
+4. Add the Cloudflare MCP worker for remote MCP clients.
+5. Add federation tunnel only for signed coordination routes.
 
 Each step should preserve the same backend contracts: authenticated HTTP to the
-backend, explicit tenant headers, `/vectors/*` for vector sidecars, and plugin
+backend, explicit tenant headers, and plugin
 surfaces loaded through unified-loader.
