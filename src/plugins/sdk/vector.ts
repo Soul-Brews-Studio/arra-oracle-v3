@@ -107,6 +107,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
     addDocuments: async (documents) => {
       if (!canWrite) throw refuse();
       if (privateTenantWrite()) throw new Error('private space is keyword-only: no vectors (#3383)');
+      (await import('@/middleware/space-create-context.ts')).assertSpaceTakesWrite('host.vector.addDocuments'); // a new space is made by an admin (#3388)
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');

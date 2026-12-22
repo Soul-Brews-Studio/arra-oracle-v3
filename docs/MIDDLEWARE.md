@@ -17,7 +17,9 @@ fetch(request) => drainingResponseFor(request)
       createRequestDedupFetch(
         createApiVersionedFetch(
           createTenantFetch(
-            createDbContextFetch((request) => app.fetch(request))
+            createSpaceCreateFetch(
+              createDbContextFetch((request) => app.fetch(request))
+            )
           )
         )
       )
@@ -46,9 +48,28 @@ Order:
    - One spelling per space (#3388): an id is compared and stored lowercased, so `Blue`, `BLUE` and `blue` are the space `blue`, with one token entry, one directory under `tenants/` and one set of rows. The answer's `X-Oracle-Tenant` header carries the lowercased id. Two config entries for one space with different tokens are refused. Rows an earlier build stored under another case are not moved: search, list, read by id, traces, menu items and the audit log read them for their space (`src/db/space-spellings.ts`, read once per process). Not carried over, on purpose: settings, sign-in sessions, member tokens and unused invite links saved under another case (save, sign in, connect or invite again). Two things do follow the space, because dropping them would open it: a login an admin removed (`src/connect/blocks.ts` compares lowercased), and a sign-in lock turned on under another case, which stays on with its password until the space saves a lock setting of its own (`src/db/inherited-gate.ts`; two old cases that both turned a lock on leave the space locked until it is saved again (sign in with an enrolled passkey, which a store admin can enrol, and save a new password; the master token alone does not open a locked space's settings); the default space takes none from `Default`). `ARRA_CONNECT_SPACES` is read lowercased like the token maps. Still compared in the stored case: counts, edits and re-index of old-case rows (they are listed and found, not counted or changed), so a re-index of such a space adds lowercased rows beside the old ones.
    - Headers: `X-Oracle-Tenant`, `X-Oracle-Tenant-Token`; aliases `X-Tenant-ID`, `X-Org-Id`, `X-API-Key`.
    - `X-Oracle-Tenant: *` (all spaces), `src/middleware/all-spaces.ts`: here `allSpacesRefusal` checks the shape only (GET search/list, 400 otherwise) and marks the request; who may read every space (`allSpacesDenied`, 403) is decided in the two handlers, after api-key-auth and api-token.
-7. `createDbContextFetch` (`src/middleware/db-context.ts`)
+7. `createSpaceCreateFetch` (`src/middleware/space-create.ts`, list name `space-create`, cannot be switched off)
+   - Creating a space is an admin act (#3388). A write (any method but `GET`, `HEAD`, `OPTIONS`) whose space is not `default` and is not
+     one this server knows (`src/middleware/named-spaces.ts`: an `ORACLE_TENANT_TOKENS` entry, an `ORACLE_TENANT_API_KEYS` entry, a
+     `tenants` row, an `ORACLE_PRIVATE_SPACES` entry) is answered 403 `space "<id>" does not exist on this server; an admin creates it`,
+     unless the caller is a store admin (`docs/admin-trust.md`). Reads of an unknown space stay 200 and empty and create no row.
+   - Fails closed: when the list cannot be read in full (a token or key config that does not parse, a `tenants` table that cannot be
+     read), every non-admin write under a named space is 403.
+   - It answers before the app layer and puts the CORS headers of an allow-listed origin on the 403 itself (same function as the cors
+     middleware). A request that `api-key-auth`, `api-token` or the bearer check of `/mcp` answers 401 anyway is let on, so a caller
+     with no credential gets the same 401 for every space id.
+   - Let on as reads: the POSTs that only read, sign-in and sign-out, and an invite being used (`src/middleware/space-create-reads.ts`,
+     exact paths, the body decides where it must).
+   - Every request it lets on for a non-admin under an unknown space (a `GET` too) runs inside a mark
+     (`src/middleware/space-create-context.ts`); the plugin host refuses to store under that space, so a plugin route that stores on
+     `GET` makes no space.
+   - A refusal is logged (one line: method, path, space id, reason, no body) and capped at 60 a minute per socket address, then
+     429 (`src/middleware/space-create-refused.ts`): this layer answers before the app's request logger and rate limiter.
+   - On `/mcp` a member token or a paired oracle's token is let through here (the header names nothing for them); a member's own
+     space is checked per tool call in `src/mcp/space-create.ts`.
+8. `createDbContextFetch` (`src/middleware/db-context.ts`)
    - Stores request id context for DB tracing.
-8. `app.fetch` (Elysia app below).
+9. `app.fetch` (Elysia app below).
 
 ## Elysia app pipeline
 

@@ -32,6 +32,9 @@ async function toolContext(): Promise<ToolContext> {
   };
 }
 
+/** A store under a space this server does not know, from a caller who is not an admin, throws (#3388, src/middleware/space-create-context.ts). */
+const takesWrite = async (call: string) => (await import('@/middleware/space-create-context.ts')).assertSpaceTakesWrite(`host.documents.${call}`);
+
 /** What a tool said, as the value a plugin wants. */
 export function unwrapTool(response: ToolResponse): unknown {
   const text = response.content.map((part) => part.text).join('\n');
@@ -55,6 +58,7 @@ export function createHostDocuments(allowed: DocumentsNeeds, plugin = 'plugin'):
   if (allowed.list) documents.list = async (opts) => unwrapTool(await (await import('@/tools/list.ts')).handleList(await toolContext(), (opts ?? {}) as never));
   if (allowed.learn) {
     documents.learn = async (input) => {
+      await takesWrite('learn');
       const { id, sourceFile, createdBy, ...learning } = input;
       const response = await (await import('@/tools/learn.ts')).handleLearn(await toolContext(), learning, { id, sourceFile, createdBy });
       const result = unwrapTool(response);
@@ -67,7 +71,7 @@ export function createHostDocuments(allowed: DocumentsNeeds, plugin = 'plugin'):
       unwrapTool(await (await import('@/tools/supersede.ts')).handleSupersede(await toolContext(), { oldId: id, newId: by, reason }));
   }
   if (allowed.bumpUsage) documents.bumpUsage = bumpUsage;
-  if (allowed.index) documents.index = async (file, opts) => (await import('./documents-index.ts')).indexLearnFile(file, opts);
+  if (allowed.index) documents.index = async (file, opts) => { await takesWrite('index'); return (await import('./documents-index.ts')).indexLearnFile(file, opts); };
   // SDK 0.2.9: a plugin's own documents with a type of its own (documents-put.ts), ids namespaced by the plugin's name
   if (allowed.put) documents.put = async (docs, opts) => (await import('./documents-put.ts')).putPluginDocuments(plugin, docs, opts);
   if (allowed.retrieve) {
