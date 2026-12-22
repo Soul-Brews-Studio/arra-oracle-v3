@@ -20,7 +20,7 @@ import { tenantSql } from '../middleware/tenant.ts';
 import { getSetting } from '../db/index.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { NO_FILTERS } from '../search/filters.ts';
-import { appendWordHits, thaiWordHits, thaiWordsMatch, type WordHit } from '../search/thai-words.ts';
+import { thaiWordHits, thaiWordsMatch, wordsAfter, type WordHit } from '../search/thai-words.ts';
 import { planTierSearch } from '../tiers/search.ts';
 import { loadTiers } from '../tiers/store.ts';
 
@@ -80,7 +80,7 @@ function addThaiWords(sqlite: Database, groups: Group[], query: string, scope: S
   const add = (source: string, ranking: string, hits: WordHit[], onePerFile = false) => {
     const group = groups.find((g) => g.source === source) ?? { source, ranking, results: [] };
     const words = hits.map((h): Hit => ({ n: 0, id: h.id, title: titleOf(h.content, h.source_file), score: h.score, snippet: snippetOf(h.content), source_file: h.source_file }));
-    const { page } = appendWordHits(group.results, group.results, words, 0, limit, onePerFile);
+    const page = [...group.results, ...wordsAfter(group.results, words, onePerFile)].slice(0, limit);
     group.results = page.map((hit, i) => ({ ...hit, n: i + 1, score: Number(hit.score.toFixed(4)) }));
     if (page.length && !groups.includes(group)) groups.push(group);
   };

@@ -10,7 +10,7 @@ import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
 import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact-summary.ts';
 import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
 import { commonTerms } from '@/search/common-terms.ts';
-import { appendWordHits, thaiWordHits, thaiWordsMatch } from '@/search/thai-words.ts';
+import { restOf, thaiWordHits, thaiWordsMatch, wordsAfter } from '@/search/thai-words.ts';
 import { VECTOR_URL } from '@/config.ts';
 import { spaceClause } from './space-list.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
@@ -123,9 +123,9 @@ export default route('GET /api/search', (app, path) => app.get(path,
       const keywordOnly = mode === 'fts' || result.vectorAvailable === false;
       return {
         result, tenantResult, inTier, total, matched, keywordOnly,
-        // Nothing was cut off: the widest pool, or a keyword answer smaller than its pool.
-        complete: depth === WIDEST_POOL || (keywordOnly && pool.length < depth && matched <= pool.length),
-        inTime: () => (asOf.value && !tenantResult ? filterResultsAsOf(sqlite, inTier as Array<Record<string, unknown>>, asOf.value) as Pool : inTier),
+        /** A pool of `rows` would have held the same: a keyword answer smaller than that. */
+        fits: (rows: number) => keywordOnly && pool.length < rows && matched <= pool.length,
+        inTime: (rows: Pool = inTier) => (asOf.value && !tenantResult ? filterResultsAsOf(sqlite, rows as Array<Record<string, unknown>>, asOf.value) as Pool : rows),
       };
     };
     /** The notes that hold only words of a one-run Thai question (src/search/thai-words.ts); none when keywords were not searched. */
@@ -152,10 +152,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
           tenantResult.results as unknown as Parameters<typeof logSearch>[5], projectLabel(filters) ?? undefined);
       }
       const words = thaiWords(augmentedQ, base);
-      // An as-of read of the default space filters after the cut, which leaves holes in its pages; with more notes to
-      // append behind them the filter goes first, so the pages join up.
-      const listed = words.length ? base.inTime() : inTier;
-      result.results = listed.slice(offset, offset + limit) as unknown as typeof result.results;
+      result.results = inTier.slice(offset, offset + limit) as unknown as typeof result.results;
       result.limit = limit; // the page the caller asked for, not the wider one fetched
       result.offset = offset;
       result.total = base.total;
@@ -169,11 +166,19 @@ export default route('GET /api/search', (app, path) => app.get(path,
       }
       result.results = rerankByEntityLinks(sqlite, result.results, augmentedQ, currentTenantId());
       if (words.length) {
-        // Where the first list ends, and its total, must not depend on the page: read it whole when this page's pool was cut.
-        const whole = base.complete ? base : await unlogged(() => firstList(WIDEST_POOL));
-        const joined = appendWordHits(result.results as Pool, whole.inTime(), words, offset, limit, !tenantResult);
-        result.results = joined.page as unknown as typeof result.results;
-        result.total = (asOf.value && !tenantResult ? whole.inTime().length : whole.total) + joined.added;
+        // Each page above is sorted and boosted inside its own pool, so pages can repeat or skip a note. With notes to append,
+        // all pages of one limit are cut from ONE list: page 1 as it is, the rest of the widest pool, then the words.
+        const read = async (depth: number) => (depth === fetchLimit || base.fits(Math.min(depth, fetchLimit)) ? base : unlogged(() => firstList(depth)));
+        const boost = (rows: Pool) => rerankByEntityLinks(sqlite, rows as Array<{ id: string }>, augmentedQ, currentTenantId()) as Pool;
+        const whole = await read(WIDEST_POOL);
+        const start = await read(Math.min(limit * 4, WIDEST_POOL));
+        const first = offset === 0 ? result.results as Pool : boost(start.inTime(start.inTier.slice(0, limit)));
+        const rest = restOf(first, whole.inTime(), !tenantResult);
+        const after = wordsAfter([...first, ...rest], words as Pool, !tenantResult);
+        const cut = (rows: Pool, before: number) => rows.slice(Math.max(0, offset - before), Math.max(0, offset + limit - before));
+        result.results = [...cut(first, 0), ...boost(cut(rest, first.length)), ...cut(after, first.length + rest.length)] as unknown as typeof result.results;
+        const counted = asOf.value && !tenantResult ? 0 : whole.total - whole.inTier.length; // matches past the widest pool
+        result.total = counted + first.length + rest.length + after.length;
       }
       attachSupersedeStatus(sqlite, result.results as unknown as Array<Record<string, unknown>>);
       const warnings = [

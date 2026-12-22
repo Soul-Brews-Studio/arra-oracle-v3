@@ -68,6 +68,17 @@ export interface WordHit {
 }
 type Row = Record<string, any> & { id: string; rank: number };
 
+/**
+ * What applyTierSearch will drop, dropped inside the query: after its LIMIT, a hidden tier with many matches (archive, dream)
+ * would fill the pool and leave the notes the caller may see out. A superseded note stays while it leads to its successor.
+ */
+function tierSql(plan: TierSearchPlan): { sql: string; params: string[] } {
+  const params = [...(plan.explicit ? plan.allowed ?? [] : plan.excluded)];
+  const inTiers = params.length ? `d.tier ${plan.explicit ? '' : 'NOT '}IN (${params.map(() => '?').join(',')})` : plan.explicit ? '0' : '1';
+  const superseded = plan.supersededAsked || (!plan.explicit && plan.fold);
+  return { sql: superseded ? `d.superseded_by IS NOT NULL OR ${inTiers}` : inTiers, params };
+}
+
 /** The words-only notes the request may see, best bm25 first, equal ranks by id (or in the order `sort` asks for). */
 export function thaiWordHits(sqlite: Database, match: string | null, request: WordsRequest): WordHit[] {
   if (!match) return [];
@@ -77,10 +88,10 @@ export function thaiWordHits(sqlite: Database, match: string | null, request: Wo
   const space = everySpace ? { sql: `1=1 ${hidden.clause}`, params: hidden.params }
     : tenant && tenant !== 'default' ? spaceSql('d.tenant_id', tenant) : defaultSpaceSql('d');
   const scoped = filterSql(filters, 'd');
-  const tiers = plan.explicit && !plan.supersededAsked ? [...(plan.allowed ?? [])] : [];
-  const where = [space.sql, ...(only ? [only.sql] : []), ...(tiers.length ? [`d.tier IN (${tiers.map(() => '?').join(',')})`] : []),
+  const tiers = tierSql(plan);
+  const where = [space.sql, ...(only ? [only.sql] : []), tiers.sql,
     ...(asOfMs ? [BI_TEMPORAL_WHERE] : [])].map((clause) => `(${clause})`).join(' AND ') + scoped.sql;
-  const params = [...space.params, ...(only?.params ?? []), ...tiers, ...(asOfMs ? biTemporalParams(asOfMs) : []), ...scoped.params];
+  const params = [...space.params, ...(only?.params ?? []), ...tiers.params, ...(asOfMs ? biTemporalParams(asOfMs) : []), ...scoped.params];
   const join = asOfMs ? BI_TEMPORAL_JOIN : '';
   const owner = (row: Row) => ({ project: row.project, origin: row.origin, ...(everySpace ? { tenant: row.tenant_id } : {}) });
 
@@ -116,22 +127,22 @@ export function thaiWordHits(sqlite: Database, match: string | null, request: Wo
 
 type Listed = { id?: string; score?: number };
 
+/** The rows of `more` that `list` does not hold yet, by id and, on a surface that shows one result per file, by file. */
+export function restOf<T extends Listed>(list: T[], more: T[], onePerFile = false): T[] {
+  const known = new Set(list.map((hit) => hit.id));
+  const rest = more.filter((hit) => !known.has(hit.id));
+  if (!onePerFile) return rest;
+  const kept = new Set<T>(onePerSourceFile([...list, ...rest]));
+  return rest.filter((hit) => kept.has(hit));
+}
+
 /**
- * One page of `whole` followed by the words-only notes. `whole` is the surface's finished answer without the words;
- * `page` is its own cut of it, kept as it is. The appended part starts where `whole` ends, so a page over the end holds
- * the last notes of the one and the first of the other. Its scores are put below the lowest score of `whole`, for a client
- * that sorts by score.
+ * The words-only notes that come after `list`, the surface's finished answer without them. Their scores are put below the
+ * lowest score of `list`, for a client that sorts by score; after an empty list they keep their own.
  */
-export function appendWordHits<T extends Listed>(page: T[], whole: T[], words: Array<T & { id: string }>, offset: number, limit: number, onePerFile = false): { page: T[]; added: number } {
-  const known = new Set(whole.map((hit) => hit.id));
-  let own = words.filter((hit) => !known.has(hit.id));
-  if (onePerFile) { const kept = new Set<T>(onePerSourceFile([...whole, ...own])); own = own.filter((hit) => kept.has(hit)); }
-  const floor = Math.min(...[...whole, ...page].map((hit) => hit.score ?? 0)); // Infinity when there is no first part
-  const lowered = own.map((hit) => (Number.isFinite(floor) ? { ...hit, score: floor * (hit.score ?? 0) / 2 } : hit));
-  // The page was cut from a smaller pool than `whole`: when hidden notes left it short, the rest of its share comes from `whole`.
-  const shown = new Set(page.map((hit) => hit.id));
-  const share = Math.max(0, Math.min(limit, whole.length - offset) - page.length);
-  const rest = whole.slice(offset, offset + limit).filter((hit) => !shown.has(hit.id)).slice(0, share);
-  const next = lowered.slice(Math.max(0, offset - whole.length), Math.max(0, offset + limit - whole.length));
-  return { page: [...page, ...rest, ...next].slice(0, limit), added: own.length };
+export function wordsAfter<T extends Listed>(list: T[], words: T[], onePerFile = false): T[] {
+  const own = restOf(list, words, onePerFile);
+  if (!list.length) return own;
+  const floor = Math.min(...list.map((hit) => hit.score ?? 0));
+  return own.map((hit) => ({ ...hit, score: floor * (hit.score ?? 0) / 2 }));
 }
