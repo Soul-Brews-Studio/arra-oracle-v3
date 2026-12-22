@@ -182,7 +182,7 @@ function knownTool(tool: string, source: string): boolean {
   if (ALL_TOOL_NAMES.has(tool)) return true;
   // Through the once-guard: this is reached from loadToolGroupConfig, which the
   // watcher polls at 10Hz, so an unguarded console.error here is ~864k lines/day.
-  warnOnce(`unknown:${source}:${tool}`, `[ToolGroups] ${source}: unknown tool "${tool}" — ignored`);
+  warnOnce(`unknown:${source}:${tool}`, `[ToolGroups] ${source}: unknown tool "${tool}" — ignored (a tier's own tool is still matched by name)`);
   return false;
 }
 
@@ -208,7 +208,7 @@ export function getDisabledTools(config: ToolGroupConfig): Set<string> {
   }
   for (const t of config.disabled_tools ?? []) {
     const tool = normalizeToolName(t);
-    if (!ALL_TOOL_NAMES.has(tool)) { console.error(`[ToolGroups] disabled_tools: unknown tool "${t}" — ignored`); continue; }
+    if (!ALL_TOOL_NAMES.has(tool)) { console.error(`[ToolGroups] disabled_tools: unknown tool "${t}" — ignored (a tier's own tool is still matched by name)`); continue; }
     disabled.add(tool);
   }
   for (const t of config.enabled_tools ?? []) {

@@ -70,7 +70,7 @@ test('a tier that was deleted from the list stops catching notes', () => {
 });
 
 test('equal-specificity rules fall back to ladder order', () => {
-  const list: Tier[] = [{ ...tiers[2], from: ['ψ/memory/**'], order: 1 }, { ...tiers[3], from: ['ψ/memory/**'], order: 0 }, tiers[10]];
+  const list: Tier[] = [{ ...tiers[3], from: ['ψ/memory/**'], order: 1 }, { ...tiers[4], from: ['ψ/memory/**'], order: 0 }, tiers[11]];
   expect(at({}, {}, list)).toBe('retro');
 });
 

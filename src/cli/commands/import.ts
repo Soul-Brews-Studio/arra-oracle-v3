@@ -1,5 +1,6 @@
 import { readFile } from "fs/promises";
 import { createDatabase, oracleDocuments, type DatabaseConnection } from "@/db/index.ts";
+import { isDateOnly } from "@/content-types/said-at.ts";
 
 export interface DataImportOptions {
   format: "json";
@@ -107,7 +108,8 @@ function parseDocument(value: unknown): OracleDocumentInsert {
     previousTier: optionalString(row, "previousTier"),
     archivedAt: optionalNumber(row, "archivedAt"),
     saidBy: optionalString(row, "saidBy"), postedBy: optionalString(row, "postedBy"), machine: optionalString(row, "machine"),
-    saidAt: optionalNumber(row, "saidAt"), room: optionalString(row, "room"), sourceKind: optionalString(row, "sourceKind"), // exports from before 0055 have none
+    saidAt: typeof row.saidAt === "string" && isDateOnly(row.saidAt) ? row.saidAt : optionalNumber(row, "saidAt"), // a date with no time is text (#3432)
+    room: optionalString(row, "room"), sourceKind: optionalString(row, "sourceKind"), // exports from before 0055 have none
   };
 }
 

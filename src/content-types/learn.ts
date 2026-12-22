@@ -1,6 +1,7 @@
 import { coerceField } from './coerce.ts';
 import { loadRegistry } from './registry.ts';
 import { machineName, nodeFieldRows, ownFields, type NodeFieldRow, type NodeHint } from './node.ts';
+import { isDateOnly, type SaidAt } from './said-at.ts';
 
 export interface NodeInput { type?: unknown; fields?: unknown; said_by?: unknown; posted_by?: unknown; room?: unknown; said_at?: unknown }
 
@@ -10,7 +11,7 @@ export interface PreparedNode {
   /** Extra frontmatter lines, in order: provenance first, then the type's own fields. */
   lines: Array<[string, string]>;
   /** The oracle_documents provenance columns of the new row. */
-  columns: { saidBy: string | null; postedBy: string | null; saidAt: number | null; room: string | null; machine: string; sourceKind: 'file' };
+  columns: { saidBy: string | null; postedBy: string | null; saidAt: SaidAt | null; room: string | null; machine: string; sourceKind: 'file' };
   /** The node_field rows of the new row. */
   rows: NodeFieldRow[];
 }
@@ -48,10 +49,12 @@ export function prepareNode(input: NodeInput, dir?: string): { ok: true; node: P
     lines.push([key, scalar(value)]);
   }
   if (input.said_at !== undefined && input.said_at !== null && input.said_at !== '') {
-    const ms = typeof input.said_at === 'number' ? input.said_at : Date.parse(String(input.said_at));
-    if (!Number.isFinite(ms)) return { ok: false, error: `said_at is not a date: ${JSON.stringify(input.said_at)}` };
-    columns.saidAt = ms;
-    lines.push(['said_at', new Date(ms).toISOString()]);
+    const text = String(input.said_at).trim();
+    const ms = typeof input.said_at === 'number' ? input.said_at : Date.parse(text);
+    if (!Number.isFinite(ms) || (/^\d{4}-\d{2}-\d{2}$/.test(text) && !isDateOnly(text))) return { ok: false, error: `said_at is not a date: ${JSON.stringify(input.said_at)}` };
+    const saidAt: SaidAt = isDateOnly(text) ? text : ms; // a date with no time stays a date
+    columns.saidAt = saidAt;
+    lines.push(['said_at', typeof saidAt === 'string' ? saidAt : new Date(saidAt).toISOString()]);
   }
 
   const given = input.fields;
@@ -82,5 +85,5 @@ export const nodeInputProperties = {
   said_by: { type: 'string', description: 'Who said it (a person). Written to the frontmatter and the row.' },
   posted_by: { type: 'string', description: 'Who put it here, when that is not who said it.' },
   room: { type: 'string', description: 'The room or channel it was said in.' },
-  said_at: { type: 'string', description: 'When it was said (ISO date or datetime), not when it was written down.' },
+  said_at: { type: 'string', description: 'When it was said (ISO date or datetime), not when it was written down. A date with no time (2026-12-22) is kept as a date.' },
 };
