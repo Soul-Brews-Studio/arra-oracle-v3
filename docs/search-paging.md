@@ -18,8 +18,10 @@ Notes found only by the words of a Thai question come last (`docs/thai-nlp.md`).
 
 It is the widest pool, not every match in the database:
 
-- **`GET /api/search`, one space:** the best 200 rows of the fused keyword and meaning search, less the ones a hidden tier,
-  a folded superseded note or a filter takes away. In a named space the keyword and the meaning search give up to 200 each.
+- **`GET /api/search`, one space:** the best 200 rows of the fused keyword and meaning search, less the ones a hidden tier, a
+  folded superseded note or a filter takes away. The default space shows one row per file, so there the keyword search gives
+  the best 200 files, found among the best 10,000 matching parts. In a named space the keyword and the meaning search give up
+  to 200 parts each.
 - **`oracle_search`:** the best 100 of each search (`ORACLE_RETRIEVE_DEPTH`), or `limit` when that is more.
 - **All spaces:** the pages go on past 200, up to offset 10,000. `newest` and `tier` sort the best 200 matches, then the
   next 200, and so on. They do not sort all matches at once.
@@ -33,7 +35,7 @@ So with more matches than that, `sort=newest` is the newest of the best matches,
   200 matches it counts the matches, and hidden notes further down are not taken off.
 - **`matched`** (`GET /api/search`, one space, not `mode=vector`) is how many parts of notes the search matched, for "46 notes from
   314 matching parts". It is larger than `total` when a file has several matching parts, because the list keeps the best one per
-  file, when a tier or a filter hides rows, and when parts past the best 200 match. With `matchedCapped: true` it is "at least".
+  file, when a tier or a filter hides rows, and when more matches than the pool holds. With `matchedCapped: true` it is "at least".
   A note that only the words of a Thai question find is in `total` and not in `matched`.
 
 ## Cost

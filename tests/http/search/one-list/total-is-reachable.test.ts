@@ -36,8 +36,8 @@ test.each([undefined, 'cedar'])('several parts of one file, space %s', async (sp
 
 test('more matching parts than the widest pool', async () => {
   const { rows, totals, matched } = await walk('saxifrage', undefined, '&mode=fts');
-  expect(rows).toBeLessThan(30);
-  expect(totals).toEqual([rows]);
+  expect(rows).toBe(30); // the pool holds the best 200 files, not the best 200 parts
+  expect(totals).toEqual([30]);
   expect(matched).toEqual([300]);
 });
 

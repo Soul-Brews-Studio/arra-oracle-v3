@@ -19,6 +19,7 @@ import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
 import { projectLabel, withCwdProject, type SearchFilters } from '@/search/filters.ts';
 import { shareNearest } from '@/search/nearest.ts';
 import { oneList } from '@/search/one-list.ts';
+import { oneChunkPerFile } from '@/search/one-per-file.ts';
 import { buildTenantFtsQuery, type SearchMode } from '@/search/query.ts';
 import { restOf, thaiWordHits, thaiWordsMatch } from '@/search/thai-words.ts';
 import { buildFtsQuery, handleSearch } from '@/server/handlers.ts';
@@ -48,14 +49,14 @@ export interface AnswerInput {
   offset: number;
 }
 
-/** One read of the best `depth` rows, through the space filter and the tier layer. */
-async function readPool(input: AnswerInput, depth: number) {
+/** One read of the best `depth` rows (`ofFiles`: files, where the list shows one row per file), through the space filter and the tier layer. */
+async function readPool(input: AnswerInput, depth: number, ofFiles = false) {
   const { question, type, mode, model, cwd, filters, space, plan, asOfMs } = input;
   const named = plan.explicit && !plan.supersededAsked ? [...(plan.allowed ?? [])] : null;
   // X-Oracle-Tenant: * (Studio's Everything, #3299): keyword search over every tenant, each hit with its tenant.
   const tenantResult = allSpacesActive() ? handleAllSpacesSearch(question, mode, type, depth, 0, asOfMs, filters)
     : await handleTenantHybridSearch(question, type, depth, 0, mode, asOfMs, filters, model);
-  const result = tenantResult ?? await handleSearch(question, type, depth, 0, mode, undefined, cwd, model, named, filters);
+  const result = tenantResult ?? await handleSearch(question, type, depth, 0, mode, undefined, cwd, model, named, filters, ofFiles);
   const pool = result.results as unknown as Rows;
   const inSpace = space ? filterBySpace(sqlite, pool, space) : pool;
   const inTier = tierLayer(input, inSpace);
@@ -120,7 +121,8 @@ export const searchPage = (input: AnswerInput) => shareNearest(WIDEST_POOL, asyn
     logSearch(input.asked, input.type, tenantResult.mode, tenantResult.total, Date.now() - started,
       tenantResult.results as unknown as Parameters<typeof logSearch>[5], projectLabel(input.filters) ?? undefined);
   }
-  const whole = depth === WIDEST_POOL || start.complete ? start : await unlogged(() => readPool(input, WIDEST_POOL));
+  const ofFiles = !tenantResult && input.mode !== 'vector' && oneChunkPerFile();
+  const whole = start.complete || (depth === WIDEST_POOL && !ofFiles) ? start : await unlogged(() => readPool(input, WIDEST_POOL, ofFiles));
   // The default space's as-of filter; the other reads have it in their SQL.
   const inTime = (rows: Rows): Rows => (asOfMs && !tenantResult ? filterResultsAsOf(sqlite, rows as Array<Record<string, unknown>>, asOfMs) as Rows : rows);
   const words = thaiWords(input, whole);

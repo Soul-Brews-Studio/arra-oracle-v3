@@ -26,7 +26,8 @@ import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
+import { keywordPoolSql } from '../search/keyword-pool.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
@@ -91,6 +92,7 @@ async function handleSearchUntraced(
   model?: string,    // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
   tiers: readonly string[] | null = null, // named tiers: filtered inside the FTS query, not after its LIMIT
   searchFilters?: SearchFilters, // type(s), project(s), org, tag (src/search/filters.ts); replaces `type` and `project` when given
+  poolOfFiles = false, // the keyword matches are the best part of each of the best files, not the best parts
 ): Promise<SearchResponse & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
   // Auto-detect project from cwd when neither a project nor an org is given
   const filters = withCwdProject(searchFilters ?? legacyFilters(type, project), detectProject(cwd));
@@ -154,14 +156,7 @@ async function handleSearchUntraced(
   if (effectiveMode !== 'vector') {
     ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
 
-    const stmt = sqlite.prepare(`
-      SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
-      FROM oracle_fts f
-      JOIN oracle_documents d ON f.id = d.id
-      WHERE oracle_fts MATCH ? AND ${projectFilter}
-      ORDER BY rank
-      LIMIT ?
-    `);
+    const stmt = sqlite.prepare(keywordPoolSql(projectFilter, poolOfFiles));
     ftsResults = runFtsAll<any>(stmt, [ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
       id: row.id,
       type: row.type,
@@ -170,7 +165,8 @@ async function handleSearchUntraced(
       concepts: JSON.parse(row.concepts || '[]'),
       project: row.project,
       source: 'fts' as const,
-      score: normalizeRank(row.score)
+      score: normalizeRank(row.score),
+      ...(poolOfFiles ? { place: row.place } : {}),
     }));
   }
 
@@ -257,16 +253,18 @@ const normalizeRank = normalizeFtsScore;
  */
 export function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
   const seen = new Map<string, SearchResult>();
+  // a pool of files says where each part stood among all parts (keyword-pool.ts)
+  const places = new Map(fts.map((r, index) => [r.id, (r as { place?: number }).place ?? index]));
 
   const addScore = (base: number | undefined, rank: number, scoreWeight: number, rankWeight: number) => {
     const score = Math.max(0, Math.min(1, base ?? 0));
     return score * scoreWeight + (1 / (rank + 1)) * rankWeight;
   };
 
-  fts.forEach((r, index) => {
+  fts.forEach(({ place: _place, ...r }: SearchResult & { place?: number }) => {
     seen.set(r.id, {
       ...r,
-      score: addScore(r.score, index, 0.7, 0.3),
+      score: addScore(r.score, places.get(r.id)!, 0.7, 0.3),
     });
   });
 
