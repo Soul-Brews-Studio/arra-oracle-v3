@@ -11,7 +11,6 @@ import {
   OPTIONAL_DEFAULTS,
   PORT_ENV_KEYS,
   URL_ENV_KEYS,
-  VECTOR_FALLBACK_VALUES,
   type RuntimeEnv,
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
@@ -131,7 +130,6 @@ function validateEnums(env: RuntimeEnv, issues: string[]): void {
   checkEnum(env, issues, ['ARRA_ENV'], ARRA_ENV_VALUES);
   checkEnum(env, issues, ['ORACLE_EMBEDDER', 'ORACLE_EMBEDDER_BACKEND', 'ORACLE_EMBEDDING_PROVIDER', 'EMBEDDER_TYPE'], EMBEDDER_VALUES);
   issues.push(...[vectorDbEnvProblem(env.ORACLE_VECTOR_DB)].filter((issue): issue is string => !!issue));
-  checkEnum(env, issues, ['VECTOR_FALLBACK'], VECTOR_FALLBACK_VALUES);
   checkEnum(env, issues, ['LOG_FORMAT'], ['nginx', 'json', 'short'] as const);
 }
 
@@ -166,7 +164,6 @@ function validateRuntimePaths(env: RuntimeEnv, issues: string[]): void {
 }
 function validateVectorConnectionConfig(env: RuntimeEnv, issues: string[]): void {
   const type = (env.ORACLE_VECTOR_DB?.trim() || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase();
-  if (type === 'proxy' && !filled(env.ORACLE_PROXY_VECTOR_URL)) issues.push('Proxy vector DB requires ORACLE_PROXY_VECTOR_URL.');
   if (type === 'lancedb' || type === 'sqlite-vec') {
     const dataDir = envDataDir(env);
     const base = firstFilled(env.ORACLE_VECTOR_DB_PATH, resolve(dataDir, type === 'lancedb' ? 'lancedb' : 'vectors.db'));

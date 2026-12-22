@@ -26,7 +26,7 @@ import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
@@ -35,7 +35,7 @@ import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
 import { legacyFilters, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
-import { defaultSpaceSql, filterSql, otherTenantIds } from '../search/filters-sql.ts';
+import { defaultSpaceSql, filterSql } from '../search/filters-sql.ts';
 import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';

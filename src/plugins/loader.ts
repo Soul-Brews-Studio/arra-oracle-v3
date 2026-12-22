@@ -61,7 +61,7 @@ async function loadHttpPlugin(plugin: LoadedPlugin): Promise<void> {
     try {
       const res = await fetch(healthUrl, { signal: AbortSignal.timeout(2000) });
       if (res.ok) {
-        // The process answers, but nothing mounts createSidecarProxy, so its routes 404 (#2913).
+        // The process answers, but nothing proxies to it, so its routes 404 (#2913).
         plugin.status = 'degraded';
         plugin.error = UNROUTED_HTTP;
         return;

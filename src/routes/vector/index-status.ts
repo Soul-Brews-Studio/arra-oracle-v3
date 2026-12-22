@@ -4,11 +4,7 @@ import { storeAdminDenied } from '@/server/store-admin.ts';
 import { route } from '../route.ts';
 import { indexer, jobStatus, spaceJobView } from './indexer-job.ts';
 
-/** `wholeIndexJob`: the vector sidecar's own copy of the route (src/vector-server.ts). The sidecar has no login and no spaces. */
-export interface IndexStatusOptions { wholeIndexJob?: boolean }
-
-export default route('GET /api/vector/index/status', (app, path, options: IndexStatusOptions = {}) => app.get(path, async ({ request }) => {
-  if (options.wholeIndexJob) return jobStatus();
+export default route('GET /api/vector/index/status', (app, path) => app.get(path, async ({ request }) => {
   const admin = storeAdminDenied(request) === null;
   const viewer = activeTenantId();
   return admin ? jobStatus() : spaceJobView(indexer.job, indexer.job.space ?? DEFAULT_TENANT_ID, viewer);

@@ -8,7 +8,7 @@ const usage = [
   '       maw arra vector-config remove|set-primary|test <collection>',
   '       maw arra vector-config reload',
 ].join('\n');
-const adapters = new Set(['sqlite-vec', 'lancedb', 'proxy']);
+const adapters = new Set(['sqlite-vec', 'lancedb']);
 const switchableAdapters = new Set(['sqlite-vec', 'lancedb']);
 const updateFields = new Set(['adapter', 'model', 'provider', 'service', 'endpoint', 'enabled', 'primary', 'embedder']);
 const createFields = new Set([...updateFields, 'collection']);
