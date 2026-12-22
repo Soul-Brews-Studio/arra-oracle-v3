@@ -57,6 +57,17 @@ export function runVersionCleanup(key: string, name: string, openTable: () => Pr
   return run;
 }
 
+/** Waits for a cleanup of this table that any adapter of this process has running; throws when it takes past the limit. */
+export async function runningCleanup(key: string, limitMs: number): Promise<void> {
+  const pending = cleanupInFlight.get(key);
+  if (!pending) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<'late'>((resolve) => { timer = setTimeout(resolve, limitMs, 'late'); });
+  const first = await Promise.race([pending, late]);
+  clearTimeout(timer);
+  if (first === 'late') throw new Error(`a version cleanup is still running after ${limitMs} ms; nothing was deleted`);
+}
+
 /** Run `cleanup` if this table has not been cleaned within the interval (and none is running). */
 export async function maybeRunVersionCleanup(key: string, cleanup: () => Promise<boolean>): Promise<boolean> {
   const { intervalMs } = versionCleanupConfig();
@@ -80,4 +91,13 @@ export async function listIdsByPrefixIn(table: any, prefixes: string[]): Promise
     }
   }
   return [...out];
+}
+
+export async function compactTable(table: any): Promise<{ before?: number; after?: number }> {
+  const fragments = async (): Promise<number | undefined> => {
+    try { return (await table.stats())?.fragmentStats?.numFragments; } catch { return undefined; }
+  };
+  const before = await fragments();
+  await table.optimize();
+  return { before, after: await fragments() };
 }
