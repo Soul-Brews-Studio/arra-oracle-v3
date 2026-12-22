@@ -63,6 +63,8 @@ Order:
    - Every request it lets on for a non-admin under an unknown space (a `GET` too) runs inside a mark
      (`src/middleware/space-create-context.ts`); the plugin host refuses to store under that space, so a plugin route that stores on
      `GET` makes no space.
+   - A refusal is logged (one line: method, path, space id, reason, no body) and capped at 60 a minute per socket address, then
+     429 (`src/middleware/space-create-refused.ts`): this layer answers before the app's request logger and rate limiter.
    - On `/mcp` a member token or a paired oracle's token is let through here (the header names nothing for them); a member's own
      space is checked per tool call in `src/mcp/space-create.ts`.
 8. `createDbContextFetch` (`src/middleware/db-context.ts`)

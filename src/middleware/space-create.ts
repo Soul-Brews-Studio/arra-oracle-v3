@@ -28,6 +28,7 @@ import { applyCorsHeaders } from './cors.ts';
 import { isNamedSpace, namedSpaces, type NamedSpaces } from './named-spaces.ts';
 import { withNewSpaceRefused } from './space-create-context.ts';
 import { postOnlyReads } from './space-create-reads.ts';
+import { refusedWrite } from './space-create-refused.ts';
 import { middlewareEnabled } from './switches.ts';
 import { DEFAULT_TENANT_ID, allSpacesActive, currentTenantId } from './tenant.ts';
 
@@ -112,6 +113,7 @@ export function createSpaceCreateFetch(next: FetchHandler): FetchHandler {
     if (!reason) return next(request);
     const marked = () => withNewSpaceRefused(space!, reason, () => next(request));
     if (SAFE_METHODS.test(request.method) || authAnswersFirst(request)) return marked();
-    return postOnlyReads(request).then((reads) => (reads ? marked() : forbidden(request, reason)));
+    // A refusal is logged and counted per caller (space-create-refused.ts): probing is visible and bounded.
+    return postOnlyReads(request).then((reads) => (reads ? marked() : refusedWrite(request, space!, reason, () => forbidden(request, reason))));
   };
 }

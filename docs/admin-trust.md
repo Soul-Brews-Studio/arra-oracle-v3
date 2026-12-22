@@ -80,7 +80,9 @@ fetch chain):
 - The 403 comes from the fetch layer, before the app layer, and carries the CORS headers of an allow-listed origin. A caller with
   no credential does not learn from it which ids exist: where `api-key-auth`, `api-token` or the bearer check of `/mcp` answers 401
   anyway, the gate lets the request on and that 401 is the same for every id. The 403 is for a caller the server would otherwise
-  serve: an open path, an open server, or a credential that is not an admin's. It is not rate limited (the limiter is in the app layer).
+  serve: an open path, an open server, or a credential that is not an admin's. Each 403 leaves one log line (method, path, space id,
+  reason; never the body) and counts against a cap of 60 refusals a minute per socket address, then 429 with `Retry-After`
+  (`src/middleware/space-create-refused.ts`); the app's own limiter and request log sit after this layer.
 - The list of POSTs that only read is exact paths (`src/middleware/space-create-reads.ts`); the body is read (up to 64 KB, JSON only)
   where it decides, and any doubt is a 403. Every other method but `GET`, `HEAD`, `OPTIONS` counts as a write, also when the route
   happens to change nothing. A plugin's own `POST` route is always a write here, whatever its body asks for (`POST /api/plugins/arra`).
