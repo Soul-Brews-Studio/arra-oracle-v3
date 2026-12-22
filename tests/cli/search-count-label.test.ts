@@ -24,9 +24,10 @@ async function lines(body: Record<string, unknown>): Promise<string[]> {
 }
 
 test.each([
-  [{ total: 46, matched: 314 }, '46 notes from 314 matching parts'],
-  [{ total: 200, matched: 10000, matchedCapped: true }, '200 notes from 10,000+ matching parts'],
+  [{ total: 46, matched: 314 }, '46 results · 314 matching parts'],
+  [{ total: 200, matched: 10000, matchedCapped: true }, '200 results · 10,000+ matching parts'],
   [{ total: 46, matched: 46 }, '46 results'],
+  [{ total: 1 }, '1 result'],
   [{ total: 10000, totalCapped: true }, '10,000+ results'],
 ])('%o', async (body, words) => {
   expect(await lines(body)).toEqual([`Found ${words} for "fern":`, `Found ${words} for "fern":`]);

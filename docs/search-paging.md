@@ -30,17 +30,21 @@ It is the widest pool, not every match in the database:
 So with more matches than that, `sort=newest` is the newest of the best matches, and a newer note that matches worse than the
 200th is on no page.
 
+With `asOf` in the default space, the filter runs after page 1 is cut. A page by relevance that it leaves short is filled from the
+wider pool, so better-scoring rows can take a filled place and move a row further down.
+
 ## What the numbers mean
 
 - **`total`** is the number of rows the pages hold, so a client can page to every row it counts. All spaces is the exception: past
-  200 matches it counts the matches, and hidden notes further down are not taken off.
+  200 matches it counts the matches (with `space=`, those of that space), and hidden notes further down are not taken off.
 - **`matched`** (`GET /api/search`, one space, not `mode=vector`) is how many parts of notes the keywords match. The neighbours
   that meaning search adds are not in it, so a word in no note gives `matched: 0` while a hybrid search still answers. It is larger
   than `total` when a file has several matching parts (the default space keeps the best one per file), when a tier or a filter
   hides rows, and when more matches than the pool holds. With `matchedCapped: true` it is "at least" (counting stops at 10,000).
-  A note that only the words of a Thai question find is in `total` and not in `matched`.
-- Studio (Search page, command palette) and `arra-cli search` say "46 notes from 314 matching parts" when `matched` is larger
-  than `total`, and "46 results" otherwise. A plus means "at least".
+  A note that only the words of a Thai question find is in `total` and not in `matched`. `space=` and `asOf` narrow it as they
+  narrow the answer.
+- Studio (Search page, command palette) and `arra-cli search` say "36 results · 300 matching parts" when `matched` is larger
+  than `total`, and "36 results" otherwise: the two count different things. A plus means "at least".
 
 ## Cost
 
