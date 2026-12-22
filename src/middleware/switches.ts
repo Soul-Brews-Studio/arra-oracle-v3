@@ -15,6 +15,7 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'dedup', layer: 'fetch', what: 'one in-flight GET shared by identical concurrent GETs' },
   { name: 'api-versioned', layer: 'fetch', what: '/api/v1/* rewrite', required: 'routing: /api/v1 paths would 404' },
   { name: 'tenant-fetch', layer: 'fetch', what: 'tenant context per request', required: 'tenant isolation' },
+  { name: 'space-create', layer: 'fetch', what: 'answers 403 to a write under a space this server does not know, unless an admin sent it', required: 'tenant isolation: a new space is made by an admin' },
   { name: 'db-context', layer: 'fetch', what: 'per-tenant database per request', required: 'tenant isolation' },
   { name: 'request-logger', layer: 'app', what: 'one log line per request with its time' },
   { name: 'correlation', layer: 'app', what: 'X-Correlation-Id on every response' },
