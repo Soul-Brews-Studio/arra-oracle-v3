@@ -7,8 +7,7 @@ import { createVectorStoreForModel, getEmbeddingModels } from '@/vector/factory.
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorCollectionConfig, VectorServerConfig } from '@/vector/config.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
-import type { StoreKind } from './tenant-filter-hits.ts';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import { activeConfig, resolveCollection as resolveConfigCollection } from './config-api-utils.ts';
 
 export interface VectorExportDeps {
@@ -75,20 +74,8 @@ export const ownStore: GetStore = (model) => {
   const models = getEmbeddingModels();
   const preset = (model && models[model]) || models[primaryModelKey(models)];
   if (!preset) throw new Error('No embedding models configured');
-  return createVectorStoreForModel(preset);
+  return runWithTenant(undefined, () => createVectorStoreForModel(preset)); // the shared store, where every run writes (#3388)
 };
-
-/**
- * Whose store an export reads. 'own' only for a named tenant on a lancedb / sqlite-vec preset, the adapters whose path goes
- * through tenantDataPath (factory.ts); proxy and plugin engines hand every tenant the one shared store (#3383).
- */
-export function exportStoreKind(storeKey: string, deps: VectorExportDeps): StoreKind {
-  if (!currentTenantId()) return 'shared';
-  const models = (deps.getModels?.() ?? getEmbeddingModels()) as Record<string, { adapter?: string } | undefined>;
-  const preset = models[storeKey] ?? models[primaryModelKey(models as never)];
-  const adapter = preset ? (preset.adapter || 'lancedb') : '';
-  return adapter === 'lancedb' || adapter === 'sqlite-vec' ? 'own' : 'shared';
-}
 
 function modelCollectionName(model: unknown): string | null {
   return typeof model === 'object'

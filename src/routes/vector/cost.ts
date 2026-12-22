@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import { spaceVectorCount } from '@/vector/space-count.ts';
 import { getDetectedEmbeddingProviders } from '@/vector/provider-detection.ts';
 import {
@@ -25,7 +26,7 @@ const providerSchema = t.Union([
 ]);
 
 async function defaultCount(_key: string, model: EmbeddingModelConfig): Promise<number> {
-  const store = createVectorStoreForModel(model);
+  const store = runWithTenant(undefined, () => createVectorStoreForModel(model)); // the shared store (#3388)
   try {
     await store.connect();
     return spaceVectorCount((await store.getStats()).count);

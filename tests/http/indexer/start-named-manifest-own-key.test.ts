@@ -14,11 +14,11 @@ afterAll(() => {
   else process.env.ORACLE_DATA_DIR = savedDataDir;
 });
 
-test('X-Oracle-Tenant: acme writes manifest rows keyed nomic#tenant:acme, none under nomic', async () => {
+test('X-Oracle-Tenant: acme writes manifest rows keyed nomic#space:acme, none under nomic', async () => {
   const sqlite = tenantIndexerDb();
   seedDoc(sqlite, 'a1', 'acme', 'Beta Project notes', 2);
   await runStart(sqlite, { tenant: 'acme' });
   const keys = (sqlite.prepare('SELECT DISTINCT model_key FROM vector_index_manifest').all() as Array<{ model_key: string }>).map((r) => r.model_key);
-  expect(keys).toEqual(['nomic#tenant:acme']);
+  expect(keys).toEqual(['nomic#space:acme']);
   sqlite.close();
 });

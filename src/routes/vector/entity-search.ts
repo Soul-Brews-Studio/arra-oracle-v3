@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
@@ -81,7 +81,8 @@ export default route('GET /api/vector/entities/search', (app, path, deps: Entity
     const entityCollection = entityCollectionName(preset.collection);
     const tenantId = currentTenantId();
     const filters = tenantId ? { tenant_id: tenantId } : undefined;
-    const store = createStore({ ...preset, collection: entityCollection });
+    // Opened outside any tenant: named runs write the shared entity store (#3388); the filter above narrows the read.
+    const store = runWithTenant(undefined, () => createStore({ ...preset, collection: entityCollection }));
 
     try {
       await store.connect();

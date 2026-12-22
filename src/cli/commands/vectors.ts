@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const USAGE = 'usage: vectors purge-private [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]  (dry run unless --apply; set ORACLE_PRIVATE_SPACES)';
+const USAGE = 'usage: vectors purge-private|manifest-orphans [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]  (dry run unless --apply; purge-private needs ORACLE_PRIVATE_SPACES; --clear-manifest is purge-private only)';
 
 function valueOf(args: string[], flag: string): string | undefined {
   const i = args.indexOf(flag);
@@ -14,7 +14,7 @@ function valueOf(args: string[], flag: string): string | undefined {
 }
 
 export async function vectorsCommand(args: string[]): Promise<number> {
-  if (args[0] !== 'purge-private') { console.error(USAGE); return 1; }
+  if (args[0] !== 'purge-private' && args[0] !== 'manifest-orphans') { console.error(USAGE); return 1; }
   const rest = args.slice(1);
   const dir = valueOf(rest, '--data-dir');
   if (rest.includes('--data-dir') && !dir) { console.error(USAGE); return 1; }
@@ -33,6 +33,15 @@ export async function vectorsCommand(args: string[]): Promise<number> {
   const { Database } = await import('bun:sqlite');
   const { DB_PATH, VECTORS_DB_PATH, LANCEDB_DIR } = await import('@/config.ts');
   const { getEmbeddingModels, createVectorStoreForModel } = await import('@/vector/factory.ts');
+  if (args[0] === 'manifest-orphans') {
+    if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
+    const { runManifestOrphans } = await import('./vectors-manifest-orphans.ts');
+    const db = new Database(DB_PATH, apply ? { readwrite: true } : { readonly: true });
+    try {
+      const report = runManifestOrphans({ sqlite: db, modelKeys: Object.keys(getEmbeddingModels()), apply, model: valueOf(rest, '--model'), log: (line) => console.log(line) });
+      return report.refused ? 1 : 0;
+    } finally { db.close(); }
+  }
   const { dryRunModels, isolateIdentityWrites, openDryRunDb } = await import('./vectors-dry-run.ts');
   const { runPurgePrivate, manifestRowCount } = await import('./vectors-purge-private.ts');
   if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }

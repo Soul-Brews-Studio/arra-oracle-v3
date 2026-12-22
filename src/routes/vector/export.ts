@@ -6,7 +6,7 @@ import { t } from 'elysia';
 import { availableExportFormats, exportFormatInfo, getExportFormat } from '@/vector/export-formats.ts';
 import { route } from '../route.ts';
 import { tenantFilterHits, type StoreKind } from './tenant-filter-hits.ts';
-import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, exportStoreKind, ownStore, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
+import { closeStore, DEFAULT_EXPORT_LIMIT, errorStatus, ownStore, resolveExportCollection, type VectorExportDeps } from './export-model.ts';
 
 export default route('GET /api/vector/export', (app, path, deps: VectorExportDeps = {}) => {
   const getStore = deps.getStore ?? ownStore;
@@ -36,7 +36,7 @@ export default route('GET /api/vector/export', (app, path, deps: VectorExportDep
 
       const stats = await store.getStats().catch(() => ({ count: 0 }));
       const limit = stats.count > 0 ? stats.count : DEFAULT_EXPORT_LIMIT;
-      const dump = tenantDump(await store.getAllEmbeddings(limit), exportStoreKind(collection.storeKey, deps));
+      const dump = tenantDump(await store.getAllEmbeddings(limit), 'shared');
       const stream = formatter(dump);
 
       return new Response(stream, {

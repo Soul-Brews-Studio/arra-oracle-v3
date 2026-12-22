@@ -115,7 +115,7 @@ export class OracleMCPServer {
     const preset = models[primaryModelKey(models)];
     const embedderStatus = await probeEmbedder(preset);
     this.applyEmbedderStatus(embedderStatus);
-    try { this.vectorStore = createVectorStoreForModel(preset); } catch (error) {
+    try { this.vectorStore = runWithTenant(undefined, () => createVectorStoreForModel(preset)); } catch (error) {
       if (embedderStatus.status !== 'degraded') throw error;
       this.vectorStore = createFtsOnlyVectorStore(embedderStatus.reason ?? 'embedder unavailable');
     }

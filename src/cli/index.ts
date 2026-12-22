@@ -15,6 +15,7 @@ function printUsage(): void {
   console.error('  data: bun run src/cli/index.ts data export <outDir> [--from <dir>] [--dry-run] [--no-secrets] [--include-vaults]');
   console.error('        bun run src/cli/index.ts data import <exportDir> --to <dir> [--dry-run]');
   console.error('  vectors: bun run src/cli/index.ts vectors purge-private [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]');
+  console.error('           bun run src/cli/index.ts vectors manifest-orphans [--model <key>] [--apply] [--data-dir <dir>]  (apply moves rows to a backup table)');
   console.error('  serve:  bun run src/cli/index.ts serve <start|stop|status> [--foreground|--background] [--json]');
   console.error('  canvas-plugins: bun run src/cli/index.ts canvas-plugins [--kind three|react] [--id <id>] [--json]');
   console.error('  canvas-serve: bun run src/cli/index.ts canvas-serve [--port N] [--api-base URL]');

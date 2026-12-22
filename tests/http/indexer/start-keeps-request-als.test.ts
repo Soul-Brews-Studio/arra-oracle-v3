@@ -22,7 +22,7 @@ function seeded() {
   return sqlite;
 }
 
-test('no header: the factory sees no tenant, so the vector path stays the base path', async () => {
+test('the factory sees no tenant, with or without a header, so the vector path stays the base path', async () => {
   const sqlite = seeded();
   const factoryTenants: Array<string | undefined> = [];
   await runStart(sqlite, { factoryTenants });
@@ -30,6 +30,7 @@ test('no header: the factory sees no tenant, so the vector path stays the base p
   expect(factoryTenants.every((tenant) => tenant === undefined)).toBe(true);
   const named: Array<string | undefined> = [];
   await runStart(seeded(), { factoryTenants: named, tenant: 'acme' });
-  expect(named.every((tenant) => tenant === 'acme')).toBe(true);
+  expect(named.length).toBe(2);
+  expect(named.every((tenant) => tenant === undefined)).toBe(true); // a named run writes the shared store, not tenants/<id>/ (#3388)
   sqlite.close();
 });

@@ -43,7 +43,7 @@ export default route('POST /api/vector/index/start', (app, path) => app.post(pat
     startedAt: Date.now(),
   };
 
-  // No header = the shared base store; a named space indexes into its own tenants/<id>/ store.
+  // Every run writes the shared store; a named space upserts its own documents only (#3388).
   const shared = currentTenantId() === undefined;
   void runIndexJob(jobId, input, modelKeys, batchSize, shared);
 

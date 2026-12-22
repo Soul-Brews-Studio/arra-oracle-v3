@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import path from 'path';
 import {
   configPath,
@@ -103,7 +104,7 @@ export async function inspectCollection(
   if (!preset) throw new Error(`Collection ${key} is not enabled`);
   let store: ReturnType<typeof createVectorStoreForModel> | undefined;
   try {
-    store = createVectorStoreForModel(preset); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
+    store = runWithTenant(undefined, () => createVectorStoreForModel(preset)); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
     await withYieldingTimeout(store.connect(), timeout);
     const stats = await withYieldingTimeout(store.getStats(), timeout);
     return {

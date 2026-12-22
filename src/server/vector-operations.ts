@@ -3,7 +3,7 @@ import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { legacyFilters, needsPostFilter, singleType } from '../search/filters.ts';
 import { allowedDocIds, otherTenantIds } from '../search/filters-sql.ts';
 import { fetchPastFilters } from '../search/vector-filter.ts';
-import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
+import { activeTenantId, currentTenantId, runWithTenant } from '../middleware/tenant.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
 import {
   createVectorStore,
@@ -174,7 +174,7 @@ export const localVectorOperations: VectorOperations = {
       };
       let store: VectorStoreAdapter | null = null;
       try {
-        store = createVectorStore(storeConfig);
+        store = runWithTenant(undefined, () => createVectorStore(storeConfig)); // the shared store, where every run writes (#3388)
         await store.connect();
         const stats = await store.getStats();
         entry.count = spaceVectorCount(stats.count);
@@ -226,6 +226,7 @@ export const localVectorOperations: VectorOperations = {
 
   createStoreForModel(model) {
     const config = getVectorStoreConfigByModel(model);
-    return { store: createVectorStore(config), config };
+    // The shared store, whatever space asked: opened outside any tenant so tenantDataPath never moves it to tenants/<id>/ (#3388).
+    return { store: runWithTenant(undefined, () => createVectorStore(config)), config };
   },
 };

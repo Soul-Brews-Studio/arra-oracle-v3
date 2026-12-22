@@ -96,7 +96,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
 
     const dbPath = deps.dbPath ?? DB_PATH;
     const repoRoot = sourcePath || deps.repoRoot || REPO_ROOT;
-    // `named` only feeds runWithTenant and the store factories (they pick tenants/<id>/ from it). Every SQL line uses `tenantId`.
+    // `named` only feeds runWithTenant and the manifest key. Every SQL line uses `tenantId`.
     const named = currentTenantId();
     const tenantId = activeTenantId();
     const conn = (deps.createDb ?? createDatabase)(dbPath);
@@ -116,8 +116,10 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
     };
 
     const storeFactory = deps.createStore ?? createVectorStoreForModel;
-    const store = storeFactory(preset);
-    const entityStore = storeFactory({ ...preset, collection: entityCollectionName(preset.collection) });
+    // A named run writes the SHARED store (opened outside any tenant, so no tenants/<id>/ path): shared search reads only that
+    // store. Its vectors carry tenant_id metadata and its manifest rows the tenant key, so the tenant filters keep working (#3388).
+    const store = runWithTenant(undefined, () => storeFactory(preset));
+    const entityStore = runWithTenant(undefined, () => storeFactory({ ...preset, collection: entityCollectionName(preset.collection) }));
 
     setAbortFlag(false, tenantId);
 

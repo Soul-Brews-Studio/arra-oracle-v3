@@ -11,6 +11,7 @@ import type { VectorDocument } from '@/vector/types.ts';
 import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 import { PRIVATE_NO_VECTOR_INDEX, privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { withBusyTimeout } from '@/db/busy-timeout.ts';
+import { keepOwnVaultDocs } from './vault-owner-filter.ts';
 
 export type VectorIndexSource = 'auto' | 'vault' | 'sqlite';
 
@@ -69,7 +70,7 @@ export function loadVaultVectorDocuments(repoRoot = resolveIndexerRepoRoot(), db
     ...collectSecurityCorpus(shared),
   ];
 
-  return { source: 'vault', repoRoot, docs: toVectorDocs(chunkDocumentsForIndexing(documents)), othersHaveDocs: anyOtherSpace(dbPath) };
+  return { source: 'vault', repoRoot, docs: keepOwnVaultDocs(toVectorDocs(chunkDocumentsForIndexing(documents)), dbPath, activeTenantId()), othersHaveDocs: anyOtherSpace(dbPath) };
 }
 
 export function loadSqliteVectorDocuments(dbPath = DB_PATH): LoadedVectorIndexDocuments {
