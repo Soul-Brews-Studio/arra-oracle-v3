@@ -4,6 +4,8 @@
  * Moved here from ui-oracle/apps/studio on 2026-12-09 (the Studio itself moved in a664eba0). Deploy:
  *   cd frontend && bun run build && cd .. && bunx wrangler deploy --config deploy/studio/wrangler.json
  */
+import { LOCAL_SCRIPT, pagePolicy } from '../../src/middleware/page-policy';
+
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
@@ -48,9 +50,19 @@ export default {
       // Content-addressed: immutable forever.
       headers.set("cache-control", "public, max-age=31536000, immutable");
     } else {
-      // HTML / unhashed — short TTL + SWR so next deploy propagates within 1h
+      // Unhashed — short TTL + SWR so next deploy propagates within 1h
       // but reloads within 24h serve instantly from cache.
       headers.set("cache-control", "public, max-age=3600, stale-while-revalidate=86400");
+    }
+
+    // Studio's page: script from this deployment and from the arra on the visitor's own computer, nowhere else.
+    if (headers.get("content-type")?.startsWith("text/html") && request.method === "GET") {
+      const html = await response.text();
+      headers.set("content-security-policy", pagePolicy(html, LOCAL_SCRIPT));
+      // Asked for again each time, whole.
+      headers.set("cache-control", "no-cache");
+      headers.delete("etag");
+      return new Response(html, { status: response.status, statusText: response.statusText, headers });
     }
 
     return new Response(response.body, {

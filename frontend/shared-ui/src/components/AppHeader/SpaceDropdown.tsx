@@ -10,7 +10,7 @@ const CHIP = 'flex max-w-[220px] items-center gap-2 rounded-md border border-bor
  * initials says nothing and was cut off by the host chip). The chip names the current space; the list (SpaceMenu) names every
  * space with its count.
  */
-export function SpaceDropdown({ options, currentId, onPick, wrap = false }: { options: SpaceOption[]; currentId: string; onPick: (id: string) => void; wrap?: boolean }) {
+export function SpaceDropdown({ options, currentId, onPick, note, wrap = false }: { note?: string; options: SpaceOption[]; currentId: string; onPick: (id: string) => void; wrap?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -41,7 +41,7 @@ export function SpaceDropdown({ options, currentId, onPick, wrap = false }: { op
         <span className="truncate font-medium">{current.label}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 text-text-secondary transition-transform duration-150 ${open ? 'rotate-180' : ''}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
-      {open && <SpaceMenu options={options} currentId={current.id} cursor={cursor} onCursor={setCursor} onPick={pick} wrap={wrap} />}
+      {open && <SpaceMenu note={note} options={options} currentId={current.id} cursor={cursor} onCursor={setCursor} onPick={pick} wrap={wrap} />}
     </div>
   );
 }

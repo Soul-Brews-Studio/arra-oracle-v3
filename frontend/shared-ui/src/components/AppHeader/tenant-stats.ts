@@ -1,5 +1,5 @@
 import { apiUrl } from '../../host';
-import type { SpaceInfo } from './space-options';
+import { defaultSpace, type SpaceInfo } from './space-options';
 
 /** The counts one space answers with (GET /api/v1/stats), as the Studio reads them. */
 export interface SpaceStats { total: number; by_type?: Record<string, number>; by_type_files?: Record<string, number> }
@@ -20,9 +20,15 @@ export async function listOwnSpaces(): Promise<SpaceInfo[] | null> {
   return b?.spaces ?? null;
 }
 
+/** The own spaces for the picker: the server's list, or its default space where it does not give the list to this page. */
+export async function pickerSpaces(): Promise<{ spaces: SpaceInfo[]; listed: boolean }> {
+  const own = await listOwnSpaces();
+  return own ? { spaces: own, listed: true } : { spaces: [defaultSpace((await fetchTenantStats('default'))?.total ?? NaN)], listed: false };
+}
+
 /** One tenant's stats, read with an explicit X-Oracle-Tenant header (a header the wrapper leaves alone). Null on any failure. */
 export async function fetchTenantStats(id: string): Promise<SpaceStats | null> {
-  const st = await fetch(apiUrl('/api/v1/stats'), { headers: { ...JSON_HEADERS, 'X-Oracle-Tenant': id } }).then((r) => r.json()).catch(() => null);
+  const st = await fetch(apiUrl('/api/v1/stats'), { headers: { ...JSON_HEADERS, 'X-Oracle-Tenant': id } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!st) return null;
   const body = st.data ?? st;
   return { total: Number(body.total ?? 0), by_type: body.by_type, by_type_files: body.by_type_files };

@@ -11,7 +11,7 @@ const data = new Map<string, string>();
 const g = globalThis as Record<string, unknown>;
 g.localStorage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } };
 g.window = {
-  location: { reload: () => {}, href: 'http://studio.test/', origin: 'http://studio.test' }, // a real page has an address: with none, nothing is sent (#3388)
+  location: { reload: () => {}, href: 'http://studio.test/', origin: 'http://studio.test', protocol: 'http:', hostname: 'studio.test', port: '' }, // a real page has an address: with none, nothing is sent (#3388)
   dispatchEvent: () => true, addEventListener: () => {}, removeEventListener: () => {},
   fetch: async (input: string, init?: RequestInit) => {
     sent.push({ path: new URL(input, 'http://studio.test').pathname, method: init?.method ?? 'GET', tenant: new Headers(init?.headers).get('X-Oracle-Tenant') });

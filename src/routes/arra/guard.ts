@@ -26,7 +26,7 @@ export function isRelayed(request: Request): boolean {
 /**
  * Owner = a loopback caller that no proxy relayed. A request that came through `tailscale serve` (it carries tailscale-user-* or
  * forwarding headers) is a tailnet user wearing a loopback address, so it is the owner only as an admin (master Bearer or a login in
- * ARRA_ADMIN_LOGINS), and a write must not be cross-site. A browser on this machine also sends an Origin; it must be a
+ * ARRA_ADMIN_LOGINS, counted only when no other site's page asks), and a write must not be cross-site. A browser on this machine also sends an Origin; it must be a
  * loopback page too (the hub UI at http://127.0.0.1:<port>/hub), so a website open in the
  * owner's browser can never make invites or revoke nodes through CORS.
  */
@@ -34,7 +34,7 @@ export function isOwnerRequest(request: Request): boolean {
   const ip = peerIp(request);
   if (!(ip === null || isLoopback(ip))) return false;
   if (isRelayed(request)) {
-    if (!(holdsMasterToken(request.headers) || isAdminRequest(request))) return false;
+    if (!(holdsMasterToken(request.headers) || isAdminRequest(request))) return false; // a login from another site's page is none (identity.ts)
     return /^(GET|HEAD|OPTIONS)$/i.test(request.method) || !crossOriginRefusal(request);
   }
   // DNS rebinding: a page on a rebound name sends its own Host, with no Origin on a same-origin GET. No Host at all = an in-process call.

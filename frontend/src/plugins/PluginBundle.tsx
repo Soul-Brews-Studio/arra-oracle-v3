@@ -3,6 +3,7 @@ import { EmptyState, PageHeader, PageShell, PageSkeleton, setSidebarMode, useT }
 import { apiUrl } from '../api/oracle';
 import { pluginOptions, type CatalogPlugin, type PageChain } from './catalog';
 import { createHost, type PluginHost, type SceneTitle } from './host';
+import { importPluginModule, pluginAsset } from './plugin-script';
 
 /**
  * A plugin page that is not a Three.js scene (docs/design/plugin-sdk.md, page types A-dom and B). Its module's default
@@ -17,8 +18,6 @@ import { createHost, type PluginHost, type SceneTitle } from './host';
 export interface PageProps { host: PluginHost; options: Record<string, unknown>; params: Record<string, string> }
 export type PageCtx = PageProps & { el: HTMLElement; api: (path: string) => string };
 type PageModule = { default?: { name?: string; Page?: ComponentType<PageProps>; mount?: (el: HTMLElement, ctx: PageCtx) => { dispose?: () => void } | void } };
-
-const href = (url: string) => (url.startsWith('/api/') ? apiUrl(url) : url);
 
 /** A page that throws while rendering shows a card instead of taking the Studio down. */
 class PageErrors extends Component<{ plugin: string; children: ReactNode }, { error: Error | null }> {
@@ -43,7 +42,7 @@ function useStylesheet(plugin: string, css: string | undefined) {
     if (!css) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = href(css);
+    try { link.href = pluginAsset(css); } catch { return; } // the module of the same page says why
     link.dataset.pluginCss = plugin;
     document.head.appendChild(link);
     return () => link.remove();
@@ -62,8 +61,8 @@ export function PluginBundle({ plugin, chain, params = {}, shell = true }: Props
 
   useEffect(() => {
     let live = true;
-    import(/* @vite-ignore */ href(url))
-      .then((m: PageModule) => {
+    importPluginModule<PageModule>(url)
+      .then((m) => {
         if (!live) return;
         if (m.default?.Page || m.default?.mount) setLoaded({ url, mod: m.default });
         else setLoaded({ url, error: 'the module has no default export with Page or mount' });

@@ -6,6 +6,7 @@
  * so the Host must be one the relay or this machine carries (trusted-host.ts): loopback, *.ts.net, a tailnet address, ARRA_TRUSTED_HOSTS.
  */
 import { isLoopback } from '../arra/net.ts';
+import { crossOriginRefusal } from './cross-site.ts';
 import { isIdentityHostTrusted } from './trusted-host.ts';
 import { configuredMcpHttpToken } from '../mcp/http-auth.ts';
 import { timingSafeEqual } from 'node:crypto';
@@ -41,8 +42,9 @@ export function tailscaleIdentity(headers: Headers, env: Env = process.env): Ide
   return { login, name: cleanText(decodeHeaderName(headers.get(NAME_HEADER) ?? '')) || login, source: 'tailscale' };
 }
 
+/** The login rides on every request of that browser, so it counts only when no page of another site made the request, reads included. */
 export function identityOf(request: Request, env: Env = process.env): Identity | null {
-  return tailscaleIdentity(request.headers, env);
+  return crossOriginRefusal(request) ? null : tailscaleIdentity(request.headers, env);
 }
 
 export function bearerOf(headers: Headers): string {

@@ -15,14 +15,20 @@ const gitHash = (() => {
 const appVersion = `v${pkg.version}+${gitHash}`
 const buildDate = new Date().toISOString()
 
+// The dev server's page policy: vite writes inline scripts of its own, so inline is allowed here (and only here); other
+// servers are not, like in production (src/middleware/page-policy.ts).
+const headers = { 'Content-Security-Policy': "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" }
+
 export default defineConfig({
   plugins: [tailwindcss(), react()],
+  preview: { headers },
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
     __BUILD_DATE__: JSON.stringify(buildDate)
   },
   server: {
     port: 3000,
+    headers,
     allowedHosts: true,
     proxy: {
       // FRONTEND_PROXY_TARGET is the documented name (docs/LOCAL-DEV.md, playwright.config.ts, the frontend-proxy

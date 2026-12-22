@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnected, PageSkeleton, useStudioMode } from '@ui-oracle/shared-ui';
+import { BasePathProvider, useBase, withBase, BuildFooter, HostQuestion, isManuallyDisconnected, PageSkeleton, useStudioMode } from '@ui-oracle/shared-ui';
 import { StudioShell } from './components/StudioShell';
 
 import { Overview } from './pages/Overview';
@@ -181,6 +181,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <BasePathProvider value="">
+        <HostQuestion />
         <StudioRoutes header />
         <BuildFooter />
       </BasePathProvider>

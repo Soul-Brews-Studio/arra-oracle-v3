@@ -26,7 +26,7 @@ function mount<T>(render: (done: (v: T) => void) => ReactElement): Promise<T> {
   });
 }
 
-function Frame({ title, body, children, onCancel }: { title: string; body?: string; children: React.ReactNode; onCancel: () => void }) {
+export function Frame({ title, body, children, onCancel }: { title: string; body?: string; children: React.ReactNode; onCancel: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
     addEventListener('keydown', key);
