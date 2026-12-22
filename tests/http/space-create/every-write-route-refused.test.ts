@@ -1,6 +1,7 @@
 // #3388: the gate is one fetch layer, so it holds on every route that writes under the X-Oracle-Tenant space, not only
 // POST /api/learn. Each route below, as a caller who is not an admin under an unknown space: 403 with the same message,
 // whatever the body, and nothing stored. The same request as the default space is not answered by the gate.
+// Not here: POST /mcp (its bearer check answers 401 first) and the POSTs that only read (read-only-post-answers.test.ts).
 import { expect, test } from 'bun:test';
 import { asSpace, mount, secret } from '@tests/_support/space-create-kit.ts';
 
@@ -12,14 +13,13 @@ const WRITES: Array<[string, string]> = [
   ['POST', '/api/v1/supersede'], ['POST', '/api/v1/supersede/document'],
   ['POST', '/api/v1/traces'], ['POST', '/api/v1/traces/from-search'], ['POST', '/api/v1/traces/some-id/link'], ['DELETE', '/api/v1/traces/some-id/link'],
   ['POST', '/api/v1/traces/some-id/distill'],
-  ['PUT', '/api/v1/tiers'], ['PATCH', '/api/v1/tiers/some-key'], ['POST', '/api/v1/tiers/move'], ['POST', '/api/v1/tiers/resolve'],
+  ['PUT', '/api/v1/tiers'], ['PATCH', '/api/v1/tiers/some-key'], ['POST', '/api/v1/tiers/move'],
   ['POST', '/api/v1/vault/sync'], ['POST', '/api/v1/arra/vault'],
   ['POST', '/api/v1/indexer/start'], ['POST', '/api/v1/indexer/reindex'], ['POST', '/api/v1/indexer/scan'], ['POST', '/api/v1/indexer/vaults/ingest'],
   ['POST', '/api/v1/handoff'], ['POST', '/api/v1/research/note'],
   ['POST', '/api/v1/menu/items'], ['POST', '/api/v1/settings/'],
   ['POST', '/api/v1/connect/token'], ['POST', '/api/v1/connect/invites'],
   ['POST', '/api/v1/tenants'],
-  ['POST', '/mcp'],
   ['POST', '/a-plugin-route/outside-api'],
 ];
 

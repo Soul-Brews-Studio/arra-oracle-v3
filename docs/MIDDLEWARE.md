@@ -55,8 +55,14 @@ Order:
      unless the caller is a store admin (`docs/admin-trust.md`). Reads of an unknown space stay 200 and empty and create no row.
    - Fails closed: when the list cannot be read in full (a token or key config that does not parse, a `tenants` table that cannot be
      read), every non-admin write under a named space is 403.
-   - It answers before the app layer, so before `api-key-auth` and `api-token`: the 403 carries the CORS headers of an allow-listed
-     origin itself (same function as the cors middleware), and a caller with no credential gets this 403, not a 401.
+   - It answers before the app layer and puts the CORS headers of an allow-listed origin on the 403 itself (same function as the cors
+     middleware). A request that `api-key-auth`, `api-token` or the bearer check of `/mcp` answers 401 anyway is let on, so a caller
+     with no credential gets the same 401 for every space id.
+   - Let on as reads: the POSTs that only read, sign-in and sign-out, and an invite being used (`src/middleware/space-create-reads.ts`,
+     exact paths, the body decides where it must).
+   - Every request it lets on for a non-admin under an unknown space (a `GET` too) runs inside a mark
+     (`src/middleware/space-create-context.ts`); the plugin host refuses to store under that space, so a plugin route that stores on
+     `GET` makes no space.
    - On `/mcp` a member token or a paired oracle's token is let through here (the header names nothing for them); a member's own
      space is checked per tool call in `src/mcp/space-create.ts`.
 8. `createDbContextFetch` (`src/middleware/db-context.ts`)

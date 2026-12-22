@@ -4,7 +4,7 @@ OpenAPI-style route inventory for Elysia modules under `src/routes/`.
 Most `/api/*` endpoints are also reachable as `/api/v1/*`; unversioned infrastructure paths such as `/api/health` remain direct.
 Common error body: `{ "error": string }` or route-specific `{ success: false, error: string }`.
 Protected routes may require API token/session auth; tenant-aware routes honor `X-Oracle-Tenant`.
-A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty (`docs/admin-trust.md`).
+A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report, `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
 
 ## Auth and settings
 

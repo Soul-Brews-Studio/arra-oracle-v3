@@ -25,7 +25,8 @@ export const asSpace = (id: string, spaceToken?: string) => ({ 'x-oracle-tenant'
 /** An ARRA_ADMIN_LOGINS login as `tailscale serve` relays it: from loopback, on the tailnet Host, same-origin. */
 export const adminLogin = () => ({ host: TAILNET, 'tailscale-user-login': ADMIN_LOGIN, 'x-forwarded-for': '100.64.0.7', 'sec-fetch-site': 'same-origin' });
 
-export async function mount(env: Env = {}) {
+/** `pluginDirs`: plugin folders the real loader loads (their routes are mounted); none = no plugin. */
+export async function mount(env: Env = {}, pluginDirs: string[] = []) {
   const scratch = tempDir('space-create-');
   const repoRoot = join(scratch, 'repo');
   mkdirSync(join(repoRoot, 'ψ/memory/learnings'), { recursive: true });
@@ -45,9 +46,10 @@ export async function mount(env: Env = {}) {
   dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH!);
   const { createApp } = await import('@/server.ts');
   const { wrapFetchChain } = await import('@/middleware/chain.ts');
-  const runtime = { pluginCount: 0, routes: [], mcpTools: [], menu: [], cliSubcommands: [], servers: [],
+  const stub = { pluginCount: 0, routes: [], mcpTools: [], menu: [], cliSubcommands: [], servers: [],
     callMcpTool: async () => ({}), pluginStatuses: () => [], pluginRegistry: () => [],
     init: async () => {}, reload: async () => {}, stop: async () => {} } as any;
+  const runtime = pluginDirs.length ? await (await import('@/plugins/unified-loader.ts')).loadUnifiedPlugins({ dirs: pluginDirs }) : stub;
   const app = createApp({ unifiedPlugins: runtime, dataDir: scratch, vectorUrl: '' });
   const serve = wrapFetchChain((req) => app.handle(req));
 

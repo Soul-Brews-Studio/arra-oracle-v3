@@ -150,7 +150,7 @@ refusal counters (`door-log.ts`). The HTTP server only: the stdio MCP server has
 
 An external session (relic's) is one trace of the plugin: `query_type 'session'`, `created_by 'plugin:<name>'`, keyed by
 (active space, `sessionId`). Needs `traces` (= `put` and `list`) or `traces.put|list`; **`adopt` is its own need, `traces.adopt`,
-and `traces` never implies it**. The tenant is never an argument: every call works in the active space and **refuses an all-spaces request**.
+and `traces` never implies it**. The tenant is never an argument: every call works in the active space and **refuses an all-spaces request**. A store (`documents.put`, `documents.learn`, `documents.index`, `traces.put`) also throws when the active space does not exist on the server and the caller is not an admin (#3388, `docs/admin-trust.md`): a plugin does not create a space for whoever calls it, on any method.
 
 - `put(traces)`: up to 500 a call, validated whole before any write (`src/trace/session-check.ts`): unknown keys are refused by name
   (`createdBy`, `tenantId`, `queryType`, `status`, `traceId`), `sessionId` matches `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}` and is unique in

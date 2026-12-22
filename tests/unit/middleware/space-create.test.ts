@@ -1,7 +1,7 @@
 // #3388: the decision of the space-create gate, with the list of spaces handed in. The mounted server is covered in tests/http/space-create/.
 import { expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { newSpaceRefusal, unknownSpaceReason, SPACES_UNREADABLE } from '@/middleware/space-create.ts';
+import { authAnswersFirst, newSpaceReason, newSpaceRefusal, unknownSpaceReason, SPACES_UNREADABLE } from '@/middleware/space-create.ts';
 
 const master = `master-${randomUUID()}`;
 const env = { ORACLE_MCP_HTTP_TOKEN: master };
@@ -42,4 +42,26 @@ test('unknownSpaceReason: null for default and known ids in any case', () => {
   expect(unknownSpaceReason('default', spaces)).toBeNull();
   expect(unknownSpaceReason('Cedar', spaces)).toBeNull();
   expect(unknownSpaceReason('ghost', spaces)).toContain('"ghost"');
+});
+
+test('newSpaceReason answers for every method: a read by a non-admin under an unknown space carries the reason', () => {
+  for (const method of ['GET', 'HEAD', 'POST']) expect(newSpaceReason(req(method), 'ghost', env, known(['cedar']))).toContain('"ghost"');
+  expect(newSpaceReason(req('GET'), 'cedar', env, known(['cedar']))).toBeNull();
+  expect(newSpaceReason(req('GET'), 'default', env, known([]))).toBeNull();
+  expect(newSpaceReason(req('GET', { authorization: `Bearer ${master}` }), 'ghost', env, known([]))).toBeNull();
+});
+
+test('a GET a page on another site sends with an admin login is not the admin', () => {
+  const adminEnv = { ARRA_ADMIN_LOGINS: 'boss@acme.test' };
+  const login = { host: 'box.tailnet-name.ts.net:47778', 'tailscale-user-login': 'boss@acme.test', 'x-forwarded-for': '100.64.0.7' };
+  expect(newSpaceReason(req('GET', { ...login, 'sec-fetch-site': 'same-origin' }), 'ghost', adminEnv, known([]))).toBeNull();
+  expect(newSpaceReason(req('GET', { ...login, 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }), 'ghost', adminEnv, known([]))).toContain('"ghost"');
+});
+
+test('authAnswersFirst: /mcp without the master token; not an open /api path on a server with no key', () => {
+  const mcp = (headers: Record<string, string> = {}) => new Request('http://localhost:47778/mcp', { method: 'POST', headers });
+  expect(authAnswersFirst(mcp(), env)).toBe(true);
+  expect(authAnswersFirst(mcp({ authorization: `Bearer wrong-${randomUUID()}` }), env)).toBe(true);
+  expect(authAnswersFirst(mcp({ authorization: `Bearer ${master}` }), env)).toBe(false);
+  expect(authAnswersFirst(req('POST'), env)).toBe(false);
 });

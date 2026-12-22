@@ -57,6 +57,10 @@ fetch chain):
 | Any `POST`, `PUT`, `PATCH`, `DELETE` under an unknown space | not an admin | 403 `space "<id>" does not exist on this server; an admin creates it`, nothing stored |
 | The same | an admin (the three kinds above) | as before: the write runs and the row is made |
 | `GET`, `HEAD` under an unknown space | anyone | as before: 200 and empty, no row made (search, audit and access logs still take their rows) |
+| A `POST` that only reads, under an unknown space | anyone | as before: `POST /api/verify` unless `check` is `false`, `POST /api/tiers/resolve` unless `dry_run` is `false` |
+| `POST /api/auth/login`, `POST /api/auth/logout` under an unknown space | anyone | as before: nothing is stored, and a browser with a stale space id can still sign out |
+| `POST /api/connect/token` with an invite code, under an unknown space | anyone | as before: the invite names its own space. Without a code it is a 403 (the token would be for the header's space) |
+| A write the auth layer refuses anyway (no or wrong `ARRA_API_KEY` / `ARRA_API_TOKEN` on a protected path, no master token on `/mcp`) | not an admin | that layer's 401, the same for every space id |
 | A write under `default`, or with no tenant header | anyone | as before |
 | A write under a space that exists, with its token where it has one | anyone | as before |
 
@@ -73,8 +77,18 @@ fetch chain):
   processes and are not gated. When the stdio server proxies to the HTTP server, that hop is gated like any request: it passes with the
   master token the process holds, or on an open local server.
 - `POST /api/indexer/vaults/ingest` names a space in its body: a space with no `tenants` row is a 400 `Unknown space` for every caller.
-- The 403 comes from the fetch layer, before `api-key-auth` and `api-token`: it carries the CORS headers of an allow-listed origin, and
-  a caller with no credential on a key-protected server gets this 403 instead of the 401 (so it can tell a known id from an unknown one).
+- The 403 comes from the fetch layer, before the app layer, and carries the CORS headers of an allow-listed origin. A caller with
+  no credential does not learn from it which ids exist: where `api-key-auth`, `api-token` or the bearer check of `/mcp` answers 401
+  anyway, the gate lets the request on and that 401 is the same for every id. The 403 is for a caller the server would otherwise
+  serve: an open path, an open server, or a credential that is not an admin's. It is not rate limited (the limiter is in the app layer).
+- The list of POSTs that only read is exact paths (`src/middleware/space-create-reads.ts`); the body is read (up to 64 KB, JSON only)
+  where it decides, and any doubt is a 403. Every other method but `GET`, `HEAD`, `OPTIONS` counts as a write, also when the route
+  happens to change nothing. A plugin's own `POST` route is always a write here, whatever its body asks for (`POST /api/plugins/arra`).
+- A plugin may store on a read: a `GET` route (it answers `HEAD` too), or an MCP tool marked `readOnly`. Each request the gate lets on
+  for a caller who is not an admin, under a space that does not exist, runs marked (`src/middleware/space-create-context.ts`), and so
+  does a member's tool call. Inside the mark `host.documents.put`, `host.documents.learn`, `host.documents.index` and `host.traces.put`
+  throw before they write, so no row is made. Limit: the mark is read by the plugin host only. A plugin that declares `host.write: ["db"]`
+  and inserts into core tables itself is not stopped by it; such a plugin is installed by an admin and runs with the server's rights.
 
 ## What Studio shows, and a Studio served from another origin
 
