@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppHeader, AppLink as Link, ThemeToggle, UI, useStudioMode, useT } from '@ui-oracle/shared-ui';
+import { AppHeader, AppLink as Link, ThemeToggle, UI, safeStorage, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import { useAuth } from '../contexts/AuthContext';
 import { ModePill } from './ModePill';
 import { liveSocket, ping } from '../api/oracle';
@@ -16,10 +16,10 @@ export function StudioExtras({ theme = true, modePill = true }: { theme?: boolea
   const { isAuthenticated, authEnabled, logout } = useAuth();
   const [stats, setStats] = useState({ searches: 0, learnings: 0 });
   const [sessionStart] = useState(() => {
-    const stored = localStorage.getItem('oracle_session_start');
+    const stored = safeStorage.getItem('oracle_session_start');
     if (stored) return parseInt(stored);
     const now = Date.now();
-    localStorage.setItem('oracle_session_start', String(now));
+    safeStorage.setItem('oracle_session_start', String(now));
     return now;
   });
 

@@ -48,6 +48,7 @@ export type { SubNavItem } from './components/SubNav';
 export { PageShell } from './components/PageShell';
 export { DetailGrid } from './components/DetailGrid';
 export { askText, askConfirm } from './components/AppDialog';
+export { HostQuestion } from './components/HostQuestion';
 export { PageSkeleton } from './components/PageSkeleton';
 export { PageColumn, PAGE_COLUMN, PAGE_INSET, SceneTabBar, SCENE_BAR_H, SCENE_HEIGHT } from './components/PageColumn';
 export { PageHeader } from './components/PageHeader';
@@ -69,6 +70,9 @@ export type { Catalog, TFunction, Vars } from './i18n';
 // Base-path routing (combined single-origin bundle; identity when standalone)
 export { BasePathProvider, useBase, withBase, AppLink, useNavTo } from './base-path';
 
+// Browser storage that never throws
+export { safeStorage } from './storage';
+
 // Tokens
 export { LAYOUT, CHIP_COLORS } from './tokens';
 export type { PageWidth } from './tokens';
@@ -79,7 +83,10 @@ export { ZEBRA_ROW, ZEBRA_ROW_HOVER, ZEBRA_CARD_ROW } from './ui-classes';
 // Host resolution
 export {
   activeHost,
+  activeOrigin,
+  answerHost,
   apiUrl,
+  askedHost,
   clearStoredHost,
   getRecentHosts,
   getStoredHost,
@@ -90,6 +97,7 @@ export {
   isStudioHost,
   isVectorHost,
   isManuallyDisconnected,
+  mayRunScriptFrom,
   setManuallyDisconnected,
   setStoredHost,
   wsUrl,

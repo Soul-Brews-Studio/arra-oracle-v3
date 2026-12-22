@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { PageShell, PageHeader, useT } from '@ui-oracle/shared-ui';
+import { PageShell, PageHeader, safeStorage, useT } from '@ui-oracle/shared-ui';
 import { FeedNotInstalledError, getFeed } from '../api/oracle';
 import { FeedNotInstalled } from './PulseFeedNotInstalled';
 import type { FeedEvent } from '../api/oracle';
 import { mawBase, mawSessionsUrl } from './pulseMawBase';
 import { feedReady } from './pulseFeedGate';
-const MAW_BASE = mawBase(window.location, window.localStorage), SESSIONS_URL = mawSessionsUrl(window.location, window.localStorage);
+const MAW_BASE = mawBase(window.location, safeStorage), SESSIONS_URL = mawSessionsUrl(window.location, safeStorage);
 
 const ORACLE_COLORS: Record<string, string> = {
   neo: '#64b5f6',

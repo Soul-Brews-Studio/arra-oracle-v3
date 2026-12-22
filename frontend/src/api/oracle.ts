@@ -3,7 +3,7 @@ import type { ChainLink } from './chain';
 // Oracle API client
 //
 // Host resolution follows the maw-ui / local.drizzle.studio pattern:
-// - ?host=localhost:47778 on load → saved to localStorage, URL redirected clean
+// - ?host=localhost:47778 on load → Studio asks; saved to localStorage after a yes
 // - No stored host → same-origin `/api` (dev via vite proxy, or studio served by a local MCP)
 // - Stored host → prepended to every request, e.g. https://mba.wg:47778/api
 //

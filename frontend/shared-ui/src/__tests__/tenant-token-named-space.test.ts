@@ -5,7 +5,7 @@ const sent: Array<{ tenant: string | null; token: string | null }> = [];
 const data = new Map<string, string>();
 const g = globalThis as Record<string, unknown>;
 g.localStorage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } };
-const location = { origin: 'https://studio.buildwithoracle.com', hostname: 'studio.buildwithoracle.com', port: '', protocol: 'https:', search: '', href: 'https://studio.buildwithoracle.com/' };
+const location = { origin: 'http://localhost:47778', hostname: 'localhost', port: '47778', protocol: 'http:', search: '', href: 'http://localhost:47778/' };
 g.window = {
   location,
   fetch: async (_input: string, init?: RequestInit) => {

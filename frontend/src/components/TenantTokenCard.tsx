@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UI, getTenantToken, setTenantToken, useT } from '@ui-oracle/shared-ui';
+import { UI, activeOrigin, getTenantToken, setTenantToken, useT } from '@ui-oracle/shared-ui';
 
 /** Save a pasted token (trimmed); an empty one saves nothing. True when a token was saved. */
 export function saveTenantToken(value: string): boolean {
@@ -17,24 +17,25 @@ export function clearTenantToken(): void {
  * Settings, Space token (#3328): the X-Oracle-Tenant-Token a server with ORACLE_TENANT_TOKENS asks for. shared-ui sends it
  * on every /api request once set (space.ts), but until now it could only be set from the browser console. The card shows
  * whether one is set, never its value; the field is a password field that is never filled in. There is one token for
- * every space (one localStorage key), not one per space.
+ * every space of a server, and it belongs to that server (space.ts).
  */
 export function TenantTokenCard() {
   const t = useT();
   const [isSet, setIsSet] = useState(() => getTenantToken() !== '');
   const [value, setValue] = useState('');
   function save() {
-    if (saveTenantToken(value)) setIsSet(true);
+    saveTenantToken(value);
+    setIsSet(getTenantToken() !== '');
     setValue('');
   }
   function clear() {
     clearTenantToken();
-    setIsSet(false);
+    setIsSet(getTenantToken() !== '');
   }
   return (
     <div className={`${UI.card} mb-6`}>
       <h2 className="text-lg font-semibold text-text-primary mb-2">{t('settings.tenantToken.title')}</h2>
-      <p className="text-text-secondary text-sm mb-3">{t('settings.tenantToken.hint')}</p>
+      <p className="text-text-secondary text-sm mb-3">{t('settings.tenantToken.hint', { host: activeOrigin })}</p>
       <p className="text-sm text-text-primary mb-3" data-tenant-token={isSet ? 'set' : 'none'}>
         {t(isSet ? 'settings.tenantToken.set' : 'settings.tenantToken.none')}
       </p>

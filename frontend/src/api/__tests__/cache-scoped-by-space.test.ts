@@ -1,7 +1,7 @@
 // Studio's client cache keeps stats, lists and searches per space (X-Oracle-Tenant from the header's picker). Before, the
 // key had no space in it: on M6 (22 Dec) "NSM · เสี่ยว" (1 note) showed the Library's 35,804 documents for an hour.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { setTenant } from '@ui-oracle/shared-ui';
+import { getTenant, setTenant } from '@ui-oracle/shared-ui';
 import { getStats } from '../oracle';
 
 // the test runner has no DOM: a small localStorage, as the browser has
@@ -17,7 +17,7 @@ beforeEach(() => {
   globalThis.fetch = (async () => {
     asked++;
     // the answer follows whichever space is picked, as the server does
-    const tenant = localStorage.getItem('arra-tenant') || 'default';
+    const tenant = getTenant() || 'default';
     return new Response(JSON.stringify({ total: tenant === 'library' ? 54545 : 1, by_type: {} }), { status: 200 });
   }) as unknown as typeof fetch;
 });

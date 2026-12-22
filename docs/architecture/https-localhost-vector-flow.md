@@ -13,7 +13,7 @@ mobile clients, or remote machines that cannot reach the operator's loopback
 interface.
 
 ```text
-Hosted Studio URL: https://god.buildwithoracle.com/?host=localhost:47778
+Hosted Studio URL: https://studio.buildwithoracle.com
 Backend URL:       http://localhost:47778
 Vector store:      inside the backend (sqlite-vec or LanceDB)
 ```
@@ -30,11 +30,11 @@ sequenceDiagram
   participant Vector as local vector server / adapter
   participant DB as local SQLite + FTS
 
-  User->>Browser: Open https://god.buildwithoracle.com/?host=localhost:47778
-  Browser->>Studio: GET /?host=localhost:47778
+  User->>Browser: Open https://studio.buildwithoracle.com
+  Browser->>Studio: GET /
   Studio-->>Browser: Static Studio assets
-  Browser->>Browser: Resolve host from ?host → localStorage → localhost:47778
-  Browser->>Backend: OPTIONS /api/search<br/>Origin: https://god.buildwithoracle.com<br/>Access-Control-Request-Private-Network: true
+  Browser->>Browser: Resolve host: confirmed address → localhost:47778 (?host asks)
+  Browser->>Backend: OPTIONS /api/search<br/>Origin: https://studio.buildwithoracle.com<br/>Access-Control-Request-Private-Network: true
   Backend-->>Browser: CORS + PNA allow headers
   Browser->>Backend: POST /api/search<br/>targetAddressSpace: "local"
   Backend->>Backend: Auth, tenant, route, plugin middleware
@@ -52,10 +52,10 @@ sequenceDiagram
 
 The frontend API client owns host resolution and persistence:
 
-1. Read `?host=` on first load.
-2. Persist the host in `localStorage` under the Oracle Studio key.
-3. Redirect to a clean URL without the query parameter.
-4. Default to `localhost:47778` when no value exists.
+1. Read `?host=` and clean the URL.
+2. Ask the person when it is not the server in use.
+3. Persist the host in `localStorage` only after a yes.
+4. Default to `localhost:47778` when nothing is confirmed.
 5. Build API URLs as `http://<host>/api/*` for local direct mode.
 6. Add Private Network Access metadata such as `targetAddressSpace: 'local'` on
    fetches where the browser supports it.

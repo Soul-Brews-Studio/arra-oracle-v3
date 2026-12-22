@@ -215,6 +215,11 @@ A plugin's files come only from local plugin folders (`~/.arra/plugins`, `~/.ora
 already runs server code with full rights, so its browser module is no new trust level. A plugin from somewhere less
 trusted would need an iframe and postMessage in front of the same `host` calls; not built.
 
+**Page policy.** Studio's page runs script files of the server that serves it (`/api/plugins/:name/ui/...`) and compiles
+WebAssembly. It runs no inline `<script>`, no `eval`, and nothing from a CDN; an iframe made with `srcdoc` has the same
+rule. Put such script in a file under `ui[]` and take its address from `host.ui(file)`. More origins only by the server's
+owner: `ARRA_PLUGIN_SCRIPT_ORIGINS` (`docs/hosted-studio-local-backend.md`).
+
 ## Next
 
 - Server push: topics on the live socket (`{ "sub": "brain" }` → events), so a scene updates without polling.
