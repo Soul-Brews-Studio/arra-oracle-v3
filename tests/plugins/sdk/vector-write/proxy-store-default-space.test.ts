@@ -1,5 +1,5 @@
-/** #3388: the proxy store reads nothing back by id. A default-space plugin still adds and updates its vectors there: freely on a
- *  single-user server, and through the store's whole export once a named space exists (where another space's id is refused). */
+/** #3388: the proxy store reads nothing back by id. A default-space plugin still adds and updates its vectors there, proven by
+ *  the store's whole export, on a single-user server and once a named space exists (where another space's id is refused). */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { openSdkTestDb } from '../_db.ts';
 import { seedSpaces } from '../_stamped-store.ts';
@@ -37,11 +37,11 @@ afterAll(() => {
 const add = (tenant: string | undefined, id: string, text: string) => runWithTenant(tenant, async () =>
   (await createHostVector('memory-tiers', true).connect()).addDocuments([{ id, document: text, metadata: {} }]));
 
-test('single-user server: add and update with no read of the remote store at all', async () => {
+test('single-user server: add and update; the store is still read whole first, so a stamp that names another space would refuse', async () => {
   await add(undefined, 'memory:a', 'one');
   await add(undefined, 'memory:a', 'two');
   expect(held.get('memory:a')).toMatchObject({ document: 'two', metadata: { tenant_id: 'default' } });
-  expect(exports).toBe(0);
+  expect(exports).toBe(2);
 });
 
 test('once a named space exists: its own ids still, proven by the export; another space\'s id is refused', async () => {

@@ -39,19 +39,37 @@ Two environment variables, both set in the SERVER environment only:
 The vector store is one store for every space, so a plugin's write by id is checked against who owns that id.
 
 - Every vector a plugin writes is stamped with the calling space: `tenant_id` is the space of the request, `default`
-  when the request names none. A `tenant_id` the plugin puts in the metadata itself is replaced, never kept.
-- `addDocuments` and `deleteDocuments` are refused when one of the ids is another space's (its document row, or the
-  stored stamp of a vector that has no document row). The check and the write are one step: two spaces that write
-  the same new id at the same moment get one winner and one refusal. This holds inside one server process; sqlite-vec
-  also holds it across processes (its write transaction), LanceDB and the proxy store do not.
-- A store that cannot read one id back (the proxy store) cannot say whose a vector without a document row is. Such a
-  write or delete is refused for every space, the default one too, with `this vector store cannot say whose ...`.
-  Two cases still pass: a server with no named space at all (no per-space token or API key, no private space, no
-  space but `default` in the database), and a store small enough to be read whole (up to 1000 rows through the
-  proxy export). Vectors of indexed documents are not affected: their document row says whose they are.
+  when the request names none. A `tenant_id`, `tenantId` or `tenant` the plugin puts in the metadata itself is
+  dropped, never kept. Metadata keeps plain strings, numbers and booleans only; an id must be a non-empty,
+  well-formed string (no lone surrogate), or the whole call is refused.
+- `addDocuments` and `deleteDocuments` are refused when one of the ids is another space's: its document row, or the
+  stored stamp of the vector. A stored stamp that names another space refuses the call even when the caller has a
+  document row under that id (where the store reads stamps back by id).
+- The check and the write are one step: two spaces that write the same new id at the same moment get one winner and
+  one refusal. sqlite-vec does this inside its own write transaction, so it holds across processes and takes no lock
+  in the server. Every other store (LanceDB, the proxy store, a plugin's engine) shares ONE lock in the server
+  process, whatever the collection or endpoint: two model keys can be the same store behind. LanceDB documents are
+  embedded before the lock is taken; the proxy store embeds on its own side, inside the lock. A write that waits
+  more than 120 s for the lock fails with `the vector store is busy with another write` and writes nothing. A second
+  server process on the same LanceDB or proxy store is not held back.
+- A store that cannot read one id back (the proxy store) is read whole first, for every caller, when it can prove
+  it gave every row: its stats give a real row count, the store holds fewer than 1000 rows, and the export answers
+  exactly that many rows, each id once. Then the stored stamps decide, as above.
+- When there is no such proof, a write or delete of a vector without a document row is refused for every space with
+  `this vector store cannot say whose ...`. One case still passes: the default space on a server with no other space
+  at all (no per-space token or API key, no private space, no `tenants` row but `default`, and no row under another
+  `tenant_id` in any table: documents, traces, member tokens). A database read that fails counts as "has another
+  space". A space is remembered by a `tenants` row the first time it writes a vector without a document row, so a
+  store that later grows past 1000 rows refuses the default space instead of trusting it. Vectors of indexed
+  documents are not affected: their document row says whose they are.
+- A document a plugin tags for a private space is still not written; the server now logs one warning with the
+  plugin's name and the count.
 - `vectors manifest-orphans` counts a removed model whose own key holds an `@` (`embed@v2`) apart from a space's old
   `<model>@<space>` rows. It is listed under its full key and moved to the backup table only by `--model <full key>
-  --apply`. Nothing is deleted.
+  --apply`. A space is known by a `tenants` row, a `tenant_id` in any table, or an id in the token, API-key or
+  private-space settings. The name alone cannot say which reading is right, so each `<model>@<space>` key counted
+  is printed with how it was read, and an "own key" line says it may be a space with no row left. A
+  `<model>@<x>@<space>` key is reported under removed model `<model>@<x>`. Nothing is deleted.
 
 ## Why it fails closed
 

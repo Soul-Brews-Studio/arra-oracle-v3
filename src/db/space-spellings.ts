@@ -32,7 +32,8 @@ function leadingIndex(sqlite: Handle, table: string): string | undefined {
     && (sqlite.prepare(`PRAGMA index_info(${ident(index.name)})`).all() as Array<{ seqno: number; name: string | null }>).some((column) => column.seqno === 0 && column.name === 'tenant_id'))?.name;
 }
 
-function distinctTenantIds(sqlite: Handle, table: string): string[] {
+/** Each distinct `tenant_id` stored in `table`, as stored. */
+export function distinctTenantIds(sqlite: Handle, table: string): string[] {
   const index = leadingIndex(sqlite, table);
   if (!index) return (sqlite.prepare(`SELECT DISTINCT tenant_id AS id FROM ${ident(table)} WHERE tenant_id IS NOT NULL`).all() as Array<{ id: string }>).map((row) => row.id);
   const next = sqlite.prepare(`SELECT MIN(tenant_id) AS id FROM ${ident(table)} INDEXED BY ${ident(index)} WHERE tenant_id > ?`);

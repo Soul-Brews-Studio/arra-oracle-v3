@@ -26,7 +26,8 @@ import {
   type VectorProxyStatsResponse,
 } from '../proxy-protocol.ts';
 
-const MAX_PROXY_LIMIT = 1000;
+/** The most rows one query or export answers. */
+export const MAX_PROXY_LIMIT = 1000;
 
 function tenantHeaders(json = false): Record<string, string> {
   const headers: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {};
@@ -90,6 +91,13 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
   async getStats(): Promise<{ count: number }> {
     const stats = await this.proxyStats();
     return { count: stats.count };
+  }
+
+  /** The count exactly as the service gave it (#3388): anything but a non-negative integer throws instead of reading as 0. */
+  async getStatsStrict(): Promise<{ count: number }> {
+    const count: unknown = (await this.fetchJson<VectorProxyStatsResponse>(VECTOR_PROXY_ROUTES.stats))?.count;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) throw new Error('Proxy vector stats gave no usable count');
+    return { count };
   }
 
   async getCollectionInfo(): Promise<{ count: number; name: string }> {
