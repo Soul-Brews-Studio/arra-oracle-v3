@@ -23,7 +23,6 @@ export const MAY_SKIP_ALL: Array<{ file: string; why: string }> = [
 export interface Known { group: string; file: string; name: string; why: string }
 export const KNOWN: Known[] = [
   { group: 'tests/http/hub/', file: 'tests/http/hub/door-absent.test.ts', name: 'core mounts nothing of the door under /api/federation', why: 'hub door mount, open' },
-  { group: 'tests/indexer/', file: 'tests/indexer/cross-vault/migration-additive.test.ts', name: 'it applies to an existing database: the rows and every other table stay as they were', why: 'the test is wrong, repaired in #3479' },
 ];
 
 const TEST_FILE = /[._](test|spec|e2e)\.[cm]?[jt]sx?$/;
