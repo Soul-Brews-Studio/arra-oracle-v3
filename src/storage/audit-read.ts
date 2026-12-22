@@ -57,7 +57,7 @@ export function groupAudit(rows: AuditRow[]): AuditEntry[] {
 
 const BATCH = 1000, MAX_SCAN = 20_000;
 
-/** Whose rows a read may see. A named space sees its own only; `all` is an admin's read of every space except the private ones (and the rows from before migration 0061, which carry no space). */
+/** Whose rows a read may see. A named space sees its own only; `all` is an admin's read of every space except the private ones (and the rows from before migration 0061: they carry no space, so none can be told from a private space's). */
 export type AuditScope = { tenant: string } | { all: true; exceptSpaces?: string[] };
 
 /** One page of entries older than `before` (an id), optionally for one `who`, inside `scope`. `next` is the id to pass on. */
@@ -66,7 +66,7 @@ export function readAuditPage(sqlite: Pick<Database, 'prepare'>, scope: AuditSco
   const excluded = 'all' in scope ? scope.exceptSpaces ?? [] : [];
   const spaceSql = 'tenant' in scope
     ? 'AND tenant_id = ?'
-    : excluded.length ? `AND (tenant_id IS NULL OR lower(tenant_id) NOT IN (${excluded.map(() => '?').join(',')}))` : '';
+    : excluded.length ? `AND tenant_id IS NOT NULL AND lower(tenant_id) NOT IN (${excluded.map(() => '?').join(',')})` : 'AND tenant_id IS NOT NULL';
   const spaceArgs: string[] = 'tenant' in scope ? [scope.tenant] : excluded.map((id) => id.toLowerCase());
   const stmt = sqlite.prepare(`SELECT id, who, what, "when", request_id, tenant_id FROM audit_log
     WHERE id < ? ${spaceSql} ${opts.who ? 'AND who = ?' : ''} ORDER BY id DESC LIMIT ${BATCH}`);

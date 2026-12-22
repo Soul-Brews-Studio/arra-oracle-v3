@@ -74,7 +74,7 @@ function tokenMapFromEntries(entries: TokenEntry[]): TenantTokenMap {
   return map;
 }
 
-function isValidTenantId(tenantId: string): boolean {
+export function isValidTenantId(tenantId: string): boolean {
   return TENANT_PATTERN.test(tenantId) && !RESERVED_TENANT_KEYS.has(tenantId.toLowerCase());
 }
 

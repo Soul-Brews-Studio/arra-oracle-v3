@@ -32,8 +32,9 @@ export async function startIngest(projects: string[], space: string): Promise<In
   return body.job;
 }
 
-export async function loadIngest(id: string): Promise<IngestJob> {
-  const res = await fetch(`${API_BASE}/indexer/vaults/ingest/${encodeURIComponent(id)}`);
+export async function loadIngest(id: string, space: string): Promise<IngestJob> {
+  // The job belongs to the space it ingests into (#3388), which the page's picker may differ from the header's: name it.
+  const res = await fetch(`${API_BASE}/indexer/vaults/ingest/${encodeURIComponent(id)}`, { headers: { 'X-Oracle-Tenant': space } });
   if (!res.ok) throw new Error(`ingest ${res.status}`);
   return (await res.json()).job;
 }

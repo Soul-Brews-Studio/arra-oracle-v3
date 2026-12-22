@@ -8,7 +8,9 @@ const db = new Database(':memory:');
 db.exec(`CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, what TEXT NOT NULL, "when" INTEGER NOT NULL, request_id TEXT, tenant_id TEXT);
          CREATE INDEX idx_audit_log_who ON audit_log (who);`);
 const ALL = { all: true } as const;
-const add = db.prepare('INSERT INTO audit_log (who, what, "when", request_id) VALUES (?, ?, ?, ?)');
+// every row has a space: the rows from before 0061 carry none, and no read shows those (tests/storage/audit-read-scope.test.ts)
+const insert = db.prepare('INSERT INTO audit_log (who, what, "when", request_id, tenant_id) VALUES (?, ?, ?, ?, ?)');
+const add = { run: (...a: unknown[]) => insert.run(...a, 'default') };
 let t = 1_000_000;
 const search = (req: string) => {
   for (let i = 0; i < 3; i++) { add.run('http', 'update "oracle_documents" set "usage_count" = "oracle_documents"."usage_count" + ? where "id" = ?', t++, req); add.run('http', 'insert into "document_access" ("id") values (?)', t++, req); }

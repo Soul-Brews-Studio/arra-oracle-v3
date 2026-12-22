@@ -117,6 +117,8 @@ export const indexingStatus = sqliteTable('indexing_status', {
   completedAt: integer('completed_at'),
   error: text('error'),
   repoRoot: text('repo_root'),
+  /** The space the run is for (#3388); NULL = a whole-store run or a row from before 0062, read as the default space. */
+  tenantId: text('tenant_id'),
 });
 export const indexingJobs = sqliteTable('indexing_jobs', {
   id: text('id').primaryKey(),

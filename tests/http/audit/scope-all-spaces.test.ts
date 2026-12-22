@@ -4,10 +4,10 @@ import { ask, clear, ids } from './audit-kit.ts';
 
 afterAll(clear);
 
-test('the master token reads every space except a private one, unspaced old rows included', async () => {
+test('the master token reads every space except a private one; rows from before 0061 (no space) stay out', async () => {
   const { status, body } = await ask({ 'X-Oracle-Tenant': '*', Authorization: 'Bearer master-secret' });
   expect(status).toBe(200);
-  expect(ids(body)).toEqual(['req-blue', 'req-default', 'req-old']);
+  expect(ids(body)).toEqual(['req-blue', 'req-default']);
 });
 
 test('a tenant token never widens to all spaces (403)', async () => {

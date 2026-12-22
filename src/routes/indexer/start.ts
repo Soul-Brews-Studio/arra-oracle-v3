@@ -128,7 +128,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
       try {
         const others = otherTenantDocIds(sqlite, tenantId);
         if (others.size > 0 && (!store.deleteDocuments || !entityStore.deleteDocuments)) {
-          setIndexingStatus(indexDb, config, false, 0, 0, `this vector store cannot update in place; a run scoped to ${tenantId} would erase other spaces' vectors`);
+          setIndexingStatus(indexDb, config, false, 0, 0, `this vector store cannot update in place; a run scoped to ${tenantId} would erase other spaces' vectors`, tenantId);
           return;
         }
         await store.connect();
@@ -147,7 +147,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
       `).all(tenantId) as IndexedRow[];
 
         const total = rows.length;
-        setIndexingStatus(indexDb, config, true, 0, total);
+        setIndexingStatus(indexDb, config, true, 0, total, undefined, tenantId);
 
         const docs = rows.map(vectorDoc);
         // A named space keeps its own manifest rows, so its run never reads or rewrites the default space's.
@@ -158,11 +158,11 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
           batchSize: batch,
           replaceBaseline: previous.size === 0 && docs.length > 0 && others.size === 0 && named === undefined,
           shouldAbort: () => getAbortFlag(tenantId),
-          onProgress: (indexed) => setIndexingStatus(indexDb, config, true, indexed, total),
+          onProgress: (indexed) => setIndexingStatus(indexDb, config, true, indexed, total, undefined, tenantId),
         });
 
         if (applied.aborted) {
-          setIndexingStatus(indexDb, config, false, applied.embedded, total, 'Cancelled by user');
+          setIndexingStatus(indexDb, config, false, applied.embedded, total, 'Cancelled by user', tenantId);
           return;
         }
 
@@ -174,7 +174,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
             shouldAbort: () => getAbortFlag(tenantId),
           });
           if (entityApplied.aborted) {
-            setIndexingStatus(indexDb, config, false, applied.embedded, total, 'Cancelled by user');
+            setIndexingStatus(indexDb, config, false, applied.embedded, total, 'Cancelled by user', tenantId);
             return;
           }
           if (entityApplied.errors > 0) throw new Error(entityApplied.firstError ?? `${entityApplied.errors} entity vector batch(es) failed`);
@@ -200,11 +200,11 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
         if (applied.errors > 0) throw new Error(applied.firstError ?? `${applied.errors} vector batch(es) failed`);
 
         if (!getAbortFlag(tenantId)) {
-          setIndexingStatus(indexDb, config, false, rows.length, rows.length);
+          setIndexingStatus(indexDb, config, false, rows.length, rows.length, undefined, tenantId);
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        setIndexingStatus(indexDb, config, false, 0, 0, msg);
+        setIndexingStatus(indexDb, config, false, 0, 0, msg, tenantId);
       } finally {
         await store.close().catch(() => undefined);
         await entityStore.close().catch(() => undefined);

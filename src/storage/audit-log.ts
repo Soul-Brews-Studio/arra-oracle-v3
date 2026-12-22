@@ -1,6 +1,6 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { activeTenantId } from '../middleware/tenant.ts';
+import { activeTenantId, allSpacesActive } from '../middleware/tenant.ts';
 import { currentDbRequestId, type DbQueryObserver } from '../middleware/db-context.ts';
 
 export const auditLog = sqliteTable('audit_log', {
@@ -92,7 +92,8 @@ export function createAuditLogObserver(
       what: normalizeAuditQuery(query),
       when: options.now?.() ?? Date.now(),
       requestId,
-      tenantId: activeTenantId(),
+      // '*' = written inside an all-spaces read (Everything); no single space's page shows it, the admin's all-spaces read does.
+      tenantId: allSpacesActive() ? '*' : activeTenantId(),
     }).run();
   };
 }

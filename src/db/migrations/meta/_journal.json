@@ -435,6 +435,13 @@
       "when": 1797685200000,
       "tag": "0061_audit_tenant",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1797771600000,
+      "tag": "0062_indexing_status_tenant",
+      "breakpoints": true
     }
   ]
 }

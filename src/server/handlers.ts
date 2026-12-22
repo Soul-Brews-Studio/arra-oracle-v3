@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { and, eq, sql } from 'drizzle-orm';
 import { db, sqlite, oracleDocuments, indexingStatus } from '../db/index.ts';
+import { indexingVisible } from '../indexer/status.ts';
 import { REPO_ROOT, VECTOR_URL } from '../config.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
@@ -369,13 +370,14 @@ function handleStatsUntraced(dbPath: string) {
       isIndexing: indexingStatus.isIndexing,
       progressCurrent: indexingStatus.progressCurrent,
       progressTotal: indexingStatus.progressTotal,
-      completedAt: indexingStatus.completedAt
+      completedAt: indexingStatus.completedAt,
+      tenantId: indexingStatus.tenantId,
     })
       .from(indexingStatus)
       .where(eq(indexingStatus.id, 1))
       .get();
 
-    if (status) {
+    if (status && indexingVisible(status.tenantId)) { // another space's run is not this space's (#3388)
       idxStatus = {
         is_indexing: status.isIndexing === 1,
         progress_current: status.progressCurrent || 0,
