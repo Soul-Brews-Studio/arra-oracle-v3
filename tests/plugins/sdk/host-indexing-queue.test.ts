@@ -162,7 +162,7 @@ describe('docText', () => {
 describe('host.vector addDocuments with a precomputed vector', () => {
   test('the vector reaches the store, and the collection is ensured once per store', async () => {
     const calls: unknown[][] = [];
-    const store = { query: async () => ({ ids: [], documents: [], metadatas: [], distances: [] }), addDocuments: async (docs: unknown) => { calls.push(['add', docs]); }, ensureCollection: async () => { calls.push(['ensure']); } };
+    const store = { query: async () => ({ ids: [], documents: [], metadatas: [], distances: [] }), addDocuments: async (docs: unknown) => { calls.push(['add', docs]); }, getMetadataByIds: async () => ({ ids: [], metadatas: [] }), ensureCollection: async () => { calls.push(['ensure']); } };
     setHostVectorBackend({ models: () => ({ a: { collection: 'col_a', model: 'm' } }), store: async () => store, embedder: () => ({ embed: async () => [[1]] }) } as unknown as HostVectorBackend);
     try {
       const connected = await createHostVector('indexer', true).connect('a');

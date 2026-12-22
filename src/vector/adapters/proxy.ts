@@ -4,6 +4,7 @@
  *   - POST /vectors/add
  *   - POST /vectors/query
  *   - GET  /vectors/stats
+ *   - GET  /vectors/export[?limit=N][&fields=metadata]
  *   - DELETE /vectors/collection
  *   - GET  /health
  */
@@ -15,6 +16,7 @@ import type {
 } from '../types.ts';
 import { currentTenantId, TENANT_HEADER } from '@/middleware/tenant.ts';
 import {
+  VECTOR_PROXY_EXPORT_FIELDS,
   VECTOR_PROXY_ROUTES,
   buildVectorProxyUrl,
   isHealthyVectorProxy,
@@ -26,7 +28,8 @@ import {
   type VectorProxyStatsResponse,
 } from '../proxy-protocol.ts';
 
-const MAX_PROXY_LIMIT = 1000;
+/** The most rows one query or export answers. */
+export const MAX_PROXY_LIMIT = 1000;
 
 function tenantHeaders(json = false): Record<string, string> {
   const headers: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {};
@@ -92,6 +95,13 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
     return { count: stats.count };
   }
 
+  /** The count exactly as the service gave it (#3388): anything but a non-negative integer throws instead of reading as 0. */
+  async getStatsStrict(): Promise<{ count: number }> {
+    const count: unknown = (await this.fetchJson<VectorProxyStatsResponse>(VECTOR_PROXY_ROUTES.stats))?.count;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) throw new Error('Proxy vector stats gave no usable count');
+    return { count };
+  }
+
   async getCollectionInfo(): Promise<{ count: number; name: string }> {
     const stats = await this.proxyStats();
     return { name: stats.name || this.collectionName, count: stats.count };
@@ -104,6 +114,15 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
     documents?: string[];
   }> {
     return this.fetchJson<VectorProxyExportResponse>(exportPath(limit));
+  }
+
+  /**
+   * Ids + metadata only (#3388): the export is asked for `fields=metadata`, so a service that knows the parameter (ours:
+   * src/vector/proxy-server.ts) sends no embeddings and no text. One that ignores it answers the full export, which reads the same.
+   */
+  async getAllMetadata(limit?: number): Promise<{ ids: string[]; metadatas: any[] }> {
+    const all = await this.fetchJson<VectorProxyExportResponse>(exportPath(limit, 'metadata'));
+    return { ids: all?.ids, metadatas: all?.metadatas };
   }
 
   private async proxyStats(): Promise<VectorProxyStatsResponse> {
@@ -180,9 +199,10 @@ function displayName(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
 }
 
-function exportPath(limit: number | undefined): string {
+function exportPath(limit: number | undefined, fields?: 'metadata'): string {
   const normalized = Number.isFinite(limit) && Number(limit) > 0
     ? Math.min(MAX_PROXY_LIMIT, Math.floor(Number(limit)))
     : undefined;
-  return normalized ? `${VECTOR_PROXY_ROUTES.export}?limit=${normalized}` : VECTOR_PROXY_ROUTES.export;
+  const query = [...(normalized ? [`limit=${normalized}`] : []), ...(fields ? [`${VECTOR_PROXY_EXPORT_FIELDS}=${fields}`] : [])].join('&');
+  return query ? `${VECTOR_PROXY_ROUTES.export}?${query}` : VECTOR_PROXY_ROUTES.export;
 }

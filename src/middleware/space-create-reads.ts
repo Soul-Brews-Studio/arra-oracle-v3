@@ -3,7 +3,8 @@
  * know, because they store nothing under that space. The list is exact paths (after the /api/v1 rewrite), never a
  * prefix, and where the body decides between a read and a write the body is read here and must say "read":
  *
- *   - POST /api/auth/login, /api/auth/logout: a session cookie; nothing is stored. A browser holding a stale space id
+ *   - POST /api/auth/login, /api/auth/logout, /api/auth/passkey/login/options and .../verify: a session cookie; nothing
+ *     is stored under the space. A browser holding a stale space id
  *     must still be able to sign out.
  *   - POST /api/verify: a report unless `check` is false (that one repairs rows).
  *   - POST /api/tiers/resolve: a dry run unless `dry_run` is false.
@@ -20,6 +21,8 @@ const unsetOrTrue = (value: unknown): boolean => value === undefined || value ==
 const READS: Record<string, ((body: Body) => boolean) | true> = {
   '/api/auth/login': true,
   '/api/auth/logout': true,
+  '/api/auth/passkey/login/options': true, // a challenge in memory and a cookie: nothing under the space
+  '/api/auth/passkey/login/verify': true,
   '/api/verify': (body) => unsetOrTrue(body.check),
   '/api/tiers/resolve': (body) => unsetOrTrue(body.dry_run),
   '/api/connect/token': (body) => typeof body.invite === 'string' && body.invite.trim() !== '',
