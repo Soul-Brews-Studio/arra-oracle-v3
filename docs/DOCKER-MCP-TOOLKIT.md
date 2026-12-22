@@ -89,7 +89,7 @@ Use `--long-lived` for n8n so the Gateway does not pay container cold-start cost
 
 ## Optional semantic embeddings
 
-Arra works without Ollama via SQLite FTS5. Ollama is the default embedder (`ORACLE_EMBEDDER` unset), but the image has none, and `localhost` inside the container is the container. To enable vector embeddings, make Ollama reachable and set `OLLAMA_BASE_URL` in the catalog. `ORACLE_EMBEDDER=none` turns the embedder off. The `gemma-ane` model used on the M6 Mac is not available in a Linux container.
+Arra works without Ollama via SQLite FTS5. Ollama is the default embedder (`ORACLE_EMBEDDER` unset), but the image has none, and `localhost` inside the container is the container. To enable vector embeddings, make Ollama reachable and set `OLLAMA_BASE_URL` in the catalog. `ORACLE_EMBEDDER=none` turns the embedder off. The `gemma-ane` model runs on the Apple Neural Engine of a Mac host and is not available in a Linux container.
 
 Typical host Ollama value:
 

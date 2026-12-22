@@ -92,7 +92,7 @@ container, so point `OLLAMA_BASE_URL` at the host (for Docker Desktop `http://ho
 When the embedder is unreachable, search falls back to FTS keywords and says so. To skip it, set
 `ORACLE_EMBEDDER=none`, as `docker-compose.yml` does.
 
-The `gemma-ane` collection is a Mac Apple Neural Engine model used on the M6 box; it is not in the image
+The `gemma-ane` collection is an Apple Neural Engine model that runs only on a Mac host; it is not in the image
 and a Linux container cannot run it.
 
 ## Back up and move the volume
