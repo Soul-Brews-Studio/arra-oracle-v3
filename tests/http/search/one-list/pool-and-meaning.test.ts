@@ -2,7 +2,7 @@
  * #3466: the keyword pool of the default space holds the best part of each of the best files AND the best parts, so a part
  * that meaning search finds meets its keyword score there. Five big files hold the best 250 parts; `late*` come after them.
  */
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { control, put, rawHttp, sqlite } from '@tests/_support/thai-words-kit.ts';
 
 sqlite.transaction(() => {
@@ -49,6 +49,13 @@ test.each([50, 100])('limit %d, more than 200 parts in few files: every file is 
 test('mode=vector with vectors off is a keyword search over the same files', async () => {
   const body = await ask({ mode: 'vector' }, [], { ORACLE_DISABLE_LOCAL_VECTOR: 'true' });
   expect(filesOf(body)).toEqual(ALL_FILES);
+});
+
+test('a vector search at limit 100 reads once: it has no keyword pool to widen', async () => {
+  const log = spyOn(console, 'log').mockImplementation(() => {});
+  log.mockClear();
+  await ask({ mode: 'vector' }, ['late1-a']);
+  expect(log.mock.calls.filter(([line]) => String(line).startsWith('[Vector] '))).toHaveLength(1);
 });
 
 test('ORACLE_SEARCH_ALL_CHUNKS=1 keeps the pool of parts', async () => {
