@@ -3,6 +3,7 @@ import { NoneEmbeddings, RemoteHttpEmbeddings } from './embedding-backends.ts';
 import { EmbeddingFallbackChain } from './fallback-chain.ts';
 import { isMovedEmbedder, movedEmbedderMessage } from './embedder-moved.ts';
 import { KNOWN_DIMS } from './known-dims.ts';
+import { guardSharedEmbedder } from './shared-vector-guard.ts';
 export type FallbackEvent = { from: string; to?: string; error: string };
 export type EmbeddingProviderOptions = { url?: string; dimensions?: number; fallbackChain?: EmbeddingProviderType[]; fallback?: EmbeddingProviderType };
 export class ChromaDBInternalEmbeddings implements EmbeddingProvider {
@@ -156,8 +157,9 @@ export function createEmbeddingProvider(
   const chain = [type, ...fallbacks].filter((item, index, all) =>
     item !== 'none' && all.indexOf(item) === index
   );
-  if (chain.length > 1) return new FallbackEmbeddings(chain.map((item) => createSingleEmbeddingProvider(item, model, options)));
-  return createSingleEmbeddingProvider(type, model, options);
+  // Every embedder is made here, and every one refuses a private space's text (shared-vector-guard.ts, #3436).
+  if (chain.length > 1) return guardSharedEmbedder(new FallbackEmbeddings(chain.map((item) => createSingleEmbeddingProvider(item, model, options))));
+  return guardSharedEmbedder(createSingleEmbeddingProvider(type, model, options));
 }
 function createSingleEmbeddingProvider(
   type: EmbeddingProviderType,
