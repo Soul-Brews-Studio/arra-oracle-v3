@@ -16,7 +16,10 @@ const DEBRIS: Array<[RegExp, string]> = [
   [/-wal$/, 'wal file'], [/-shm$/, 'shm file'], [/\.backup-/, 'backup copy'], [/\.export-/, 'export copy'],
   [/^serve\.sh/, 'serve.sh (machine launch script)'], [/\.pid$/, 'pid file'], [/(^|[.-])lock$/, 'lock file'],
 ];
-const SKIP_TOP_DIRS = new Set(['attic']);
+const SKIP_TOP_DIRS = new Map([
+  ['attic', 'attic (retired files)'],
+  ['private-vectors', 'private vectors (rebuilt from the notes)'],
+]);
 /** Vault trees are large and are rebuilt by the scanner; they travel only with --include-vaults. */
 const VAULT_TOP_DIRS = new Set(['ψ', 'all-vaults']);
 const SECRET = /(token|passkey|secret)/i;
@@ -32,7 +35,8 @@ export function planExport(source: string, opts: PlanOptions): Plan {
       const top = rel.split('/')[0]!;
       const debris = DEBRIS.find(([re]) => re.test(name));
       if (debris) { plan.skipped.push({ path: rel, reason: debris[1] }); continue; }
-      if (!relDir && SKIP_TOP_DIRS.has(name)) { plan.skipped.push({ path: rel, reason: 'attic (retired files)' }); continue; }
+      const skipTop = relDir ? undefined : SKIP_TOP_DIRS.get(name);
+      if (skipTop) { plan.skipped.push({ path: rel, reason: skipTop }); continue; }
       if (!relDir && VAULT_TOP_DIRS.has(top) && !opts.includeVaults) { plan.skipped.push({ path: rel, reason: 'vault (use --include-vaults)' }); continue; }
       const st = fs.lstatSync(full);
       if (st.isSymbolicLink()) {
