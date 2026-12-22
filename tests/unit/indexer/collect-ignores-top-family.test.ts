@@ -2,14 +2,14 @@
 // ψ/family, so this pins that no document comes from it.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { collectAllDocuments } from '@/indexer/collect-all.ts';
 import type { IndexerConfig } from '@/types.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 test('no document comes from ψ/family', () => {
   delete process.env.ORACLE_INDEX_FAMILY;
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'collect-family-'));
+  const root = tempDir('collect-family-');
   const put = (rel: string, body: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); };
   put('ψ/memory/learnings/own.md', '# Own\n\nA note of this vault about caches.\n');
   put('ψ/family/other-oracle/ψ/memory/learnings/a.md', '# Theirs\n\nA copy from another oracle about birds.\n');

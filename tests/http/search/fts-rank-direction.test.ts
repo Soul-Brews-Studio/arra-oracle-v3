@@ -1,10 +1,9 @@
 /** The strongest keyword match must get the highest score (HTTP scores were inverted: PR #3029's root cause). */
 import { expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rank-dir-'));
+const dir = tempDir('rank-dir-');
 process.env.ORACLE_DATA_DIR = dir;
 process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
 

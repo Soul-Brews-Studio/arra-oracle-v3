@@ -2,10 +2,10 @@
 // ORACLE_DB_PATH are pointed at them so nothing can reach the real ~/.arra-oracle-v2.
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-export const tmp = (tag: string): string => fs.mkdtempSync(path.join(os.tmpdir(), `data-${tag}-`));
+export const tmp = (tag: string): string => tempDir(`data-${tag}-`);
 
 export function sandbox(tag: string): { root: string; src: string; out: string } {
   const root = tmp(tag);

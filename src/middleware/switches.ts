@@ -10,6 +10,7 @@ type Layer = 'fetch' | 'app';
 type Entry = { name: string; layer: Layer; what: string; required?: string };
 
 export const MIDDLEWARE: Entry[] = [
+  { name: 'routed-path', layer: 'fetch', what: 'answers 400 unless the router and the gates read the same path', required: 'authentication: every gate decides by path' },
   { name: 'timeout', layer: 'fetch', what: 'answers 503 when a request runs past its deadline' },
   { name: 'dedup', layer: 'fetch', what: 'one in-flight GET shared by identical concurrent GETs' },
   { name: 'api-versioned', layer: 'fetch', what: '/api/v1/* rewrite', required: 'routing: /api/v1 paths would 404' },

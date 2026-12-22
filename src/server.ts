@@ -42,7 +42,7 @@ import { createRoutes as createHealthRoutes } from './routes/health/routes.gen.t
 import profileRoutes from './routes/profile/routes.gen.ts';
 import searchRoutes from './routes/search/routes.gen.ts';
 import filesRoutes from './routes/files/routes.gen.ts';
-import { createRoutes as createPluginsRouter } from './routes/plugins/routes.gen.ts';
+import { createRoutes as createPluginsRouter } from './routes/plugins/index.ts';
 import { createRoutes as createMenuRoutes } from './routes/menu/routes.gen.ts';
 import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.ts';
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';

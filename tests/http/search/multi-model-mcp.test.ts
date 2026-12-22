@@ -1,9 +1,8 @@
 /** MCP oracle_search {model:"multi"} reaches the same fused path as the HTTP route (#3176): it used to resolve to the primary alone. */
 import { expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setupMultiFixture } from './_multi-fixture.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const fixture = setupMultiFixture();
 const { createDatabase } = await import('@/db/index.ts');
@@ -11,7 +10,7 @@ const { handleSearch } = await import('@/tools/search.ts');
 const { vectorSearch } = await import('@/tools/search/vector.ts');
 
 test('oracle_search model=multi fuses every enabled collection by rank', async () => {
-  const connection = createDatabase(join(mkdtempSync(join(tmpdir(), 'multi-mcp-')), 'oracle.db'));
+  const connection = createDatabase(join(tempDir('multi-mcp-'), 'oracle.db'));
   const ctx = { db: connection.db, sqlite: connection.sqlite, repoRoot: fixture.dir, vectorStore: {} as any, vectorStatus: 'connected', version: 'test' } as any;
 
   // the vector leg itself: fused by rank, the same order as the HTTP route

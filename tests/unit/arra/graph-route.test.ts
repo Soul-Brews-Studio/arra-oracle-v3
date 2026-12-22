@@ -1,16 +1,15 @@
 /** GET /api/arra/ontology and /api/arra/graph: owner only, Ossie document by default. */
 import { beforeAll, describe, expect, test } from 'bun:test';
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { Elysia } from 'elysia';
 import { PEER_IP_HEADER } from '@/arra/net.ts';
 import { createResponseFormatMiddleware } from '@/middleware/response-format.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 let routes: { handle(r: Request): Promise<Response> };
 
 beforeAll(async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-graph-route-'));
+  const dir = tempDir('arra-graph-route-');
   process.env.ORACLE_DATA_DIR = dir;
   process.env.ORACLE_DB_PATH = path.join(dir, 'oracle.db');
   ({ arraRoutes: routes } = await import('@/routes/arra/index.ts'));

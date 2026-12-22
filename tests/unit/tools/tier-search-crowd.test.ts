@@ -1,13 +1,13 @@
 /** oracle_search with named tiers: the tier filter runs in the FTS query, before the candidate cap (peer search, 2026-12-08). */
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import type { DatabaseConnection } from '@/db/create.ts';
 import type { ToolContext } from '@/tools/types.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 // oracle_learn writes under REPO_ROOT, which config.ts fixes at import: point it at a temp dir first, then import.
-const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-tier-mcp-root-'));
+const sandbox = tempDir('arra-tier-mcp-root-');
 process.env.ORACLE_REPO_ROOT = sandbox;
 process.env.ORACLE_DATA_DIR = path.join(sandbox, 'data');
 const { createDatabase } = await import('@/db/index.ts');
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 function makeCtx(): ToolContext {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-tier-mcp-'));
+  const dir = tempDir('arra-tier-mcp-');
   dirs.push(dir);
   const conn = createDatabase(path.join(dir, 'oracle.db'));
   conns.push(conn);

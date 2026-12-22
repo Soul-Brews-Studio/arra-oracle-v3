@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { PageShell, PageHeader, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { getSettings, updateSettings, type Settings as SettingsType } from '../api/oracle';
 import { useAuth } from '../contexts/AuthContext';
+import { OwnSettingsOnly } from '../components/OwnSettingsOnly';
 import { PasskeysCard } from '../components/PasskeysCard';
 import { TenantTokenCard } from '../components/TenantTokenCard';
 import { DisplayCards } from '../components/DisplayCards';
@@ -11,7 +12,6 @@ export function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
   // Form state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -165,7 +165,7 @@ export function Settings() {
       <DisplayCards />
       <PasskeysCard />
       <TenantTokenCard />
-
+      <OwnSettingsOnly note="Only an admin can change the password and the authentication settings of the default space.">
       <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Password</h2>
         <p className="text-text-secondary text-sm mb-5">
@@ -297,6 +297,7 @@ export function Settings() {
           </span>
         </div>
       </div>
+      </OwnSettingsOnly>
     </PageShell>
   );
 }

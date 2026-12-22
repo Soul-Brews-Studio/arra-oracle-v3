@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from '../../../scripts/plugin-split-gate.ts';
 import { lines, plugin } from './fixture.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const gate = (...args: string[]) => {
   const p = Bun.spawnSync(['bun', 'scripts/plugin-split-gate.ts', ...args], { cwd: join(import.meta.dir, '..', '..', '..'), stdout: 'pipe', stderr: 'pipe' });
@@ -11,7 +11,7 @@ const gate = (...args: string[]) => {
 };
 
 test('exit 0 and "gate: ok" for a good plugin, with --old read from a file', () => {
-  const old = join(mkdtempSync(join(tmpdir(), 'gate-old-')), 'old.json');
+  const old = join(tempDir('gate-old-'), 'old.json');
   writeFileSync(old, JSON.stringify({ urls: ['GET /api/sample'], tools: ['oracle_sample'] }));
   const r = gate(plugin(), '--old', old);
   expect(r.code).toBe(0);

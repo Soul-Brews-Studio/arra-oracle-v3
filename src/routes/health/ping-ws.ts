@@ -37,10 +37,12 @@ export const pingSocket = {
 /**
  * The live server upgrades the ping socket at its edge (src/server.ts), before the fetch chain: the chain copies the
  * Request (timeout signal, /api/v1 rewrite), and Bun upgrades only the Request it handed in. True = upgraded.
+ * A request URL that does not parse (no usable Host) is not upgraded: the chain answers it 400.
  */
 export function upgradePingSocket(request: Request, server?: { upgrade?(r: Request, options: { data: unknown }): boolean }): boolean {
   if (!server?.upgrade || request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return false;
-  const path = new URL(request.url).pathname;
+  let path: string;
+  try { path = new URL(request.url).pathname; } catch { return false; }
   return (path === PING_SOCKET_PATH || path === '/api/v1/ping/ws') && server.upgrade(request, { data: null });
 }
 

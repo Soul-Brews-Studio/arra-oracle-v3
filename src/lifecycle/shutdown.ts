@@ -71,7 +71,8 @@ export function drainingResponseFor(
 ): Response | null {
   if (!(options.draining ?? draining)) return null;
   const healthPaths = options.healthPaths ?? ['/api/health', '/api/v1/health'];
-  const pathname = new URL(request.url).pathname;
+  let pathname: string;
+  try { pathname = new URL(request.url).pathname; } catch { return null; } // no usable Host: the fetch chain answers it 400
   if (healthPaths.includes(pathname)) return null;
   return Response.json(
     { error: 'server is draining', status: 'draining', draining: true },

@@ -1,10 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { eq } from 'drizzle-orm';
 import { createDatabase, type DatabaseConnection } from '@/db/index.ts';
 import { oracleDocuments, tenants } from '@/db/schema.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 let open: DatabaseConnection[] = [];
 
@@ -14,7 +13,7 @@ afterEach(() => {
 });
 
 function freshDb() {
-  const dir = mkdtempSync(join(tmpdir(), 'arra-schema-'));
+  const dir = tempDir('arra-schema-');
   const conn = createDatabase(join(dir, 'oracle.db'));
   open.push(conn);
   return conn;

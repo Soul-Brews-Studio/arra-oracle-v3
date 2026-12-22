@@ -16,7 +16,7 @@ gets the same token. An invite is one use, valid 7 days by default (1 to 90).
 
 | Rule | Where |
 |---|---|
-| The Tailscale headers count only when the socket peer is loopback (the proxy), never with `ARRA_TRUST_TAILSCALE_IDENTITY=0`, never on a request that carries Cloudflare marks | `src/connect/identity.ts` |
+| The Tailscale headers count only when the socket peer is loopback (the proxy), never with `ARRA_TRUST_TAILSCALE_IDENTITY=0`, never on a request that carries Cloudflare marks, and only on a `Host` that is loopback, `*.ts.net`, a tailnet address or in `ARRA_TRUSTED_HOSTS` (a page in a tailnet user's browser cannot fake that; see `docs/admin-trust.md`) | `src/connect/identity.ts`, `src/connect/trusted-host.ts` |
 | A POST to `/api/connect/*` must be `application/json` and not cross-site: refused (403) when `Sec-Fetch-Site` is not `same-origin`/`none`, or with no such header when `Origin` is not this host. Identity is ambient, so without this any web page a tailnet user opens could mint (and so rotate) their token | `src/routes/connect/model.ts` |
 | One live token per login per company space: a second mint revokes the first and keeps the scope an admin granted | `src/connect/store.ts` |
 | An admin's revoke of ANOTHER person blocks that login in that space (`member_blocks`, migration 0059): their next mint, with or without an invite, is a 403 `An admin removed your access to this space`, and the invite stays unspent. A person revoking their own token is never blocked. A block is per space and lasts until an admin unblocks | `src/connect/blocks.ts`, `src/routes/connect/token-mint.ts` |
@@ -28,6 +28,8 @@ gets the same token. An invite is one use, valid 7 days by default (1 to 90).
 ## Admin
 
 An admin is the holder of the master token (Bearer) or a login in `ARRA_ADMIN_LOGINS` (comma list, case-insensitive).
+A listed login is an admin for these routes and for the store-admin gate only. It is not a pass at the `ARRA_API_TOKEN` layer:
+with that variable set, every other `/api` path needs the Bearer, for an admin login too (`docs/admin-trust.md`).
 
 | Route | What |
 |---|---|
@@ -46,9 +48,10 @@ is asking. Every other `/api` path stays behind them. A member token passes the 
 
 | Variable | Meaning |
 |---|---|
-| `ARRA_ADMIN_LOGINS` | comma list of Tailscale logins that are admins |
+| `ARRA_ADMIN_LOGINS` | comma list of Tailscale logins that are admins (the store-admin gate and the admin routes here; never a substitute for the `ARRA_API_TOKEN` Bearer) |
 | `ARRA_CONNECT_SPACES` | comma list of spaces a person may join by themselves; unset = every space. Set it on a machine that holds spaces people must not join (admins and invite links are not limited) |
 | `ARRA_TRUST_TAILSCALE_IDENTITY` | `0` switches the identity headers off (default on) |
+| `ARRA_TRUSTED_HOSTS` | comma list of extra host names (exact, no port) on which the identity headers count: a MagicDNS short name (one of 3 characters or fewer needs its port in the URL), a custom domain. Loopback, `*.ts.net` and tailnet addresses always count |
 
 An admin's revoke of another person is a block: Tailscale still identifies them, but **Connect my AI** answers 403 until an admin presses
 **Unblock** on their row (Studio `/connect`, members list). The block is on the login in one space; the same person may still join another space
@@ -61,7 +64,8 @@ machine (nginx, caddy, ngrok) from it, and one that forwards client headers woul
 login, an `ARRA_ADMIN_LOGINS` admin included. Only Cloudflare's marks (`cf-connecting-ip`, `cf-ray`) are recognised and ignored. If you put such a
 proxy in front, set `ARRA_TRUST_TAILSCALE_IDENTITY=0` (invites and the master token still work).
 
-Limit: any process on the server's own machine can send those headers, as it can talk to the server at all. Tenant names are not secret: unless
+Limit: any process on the server's own machine can send those headers, as it can talk to the server at all: for identity and
+for the store-admin gate it is trusted like the relay. That is why the `ARRA_API_TOKEN` layer accepts no login, only the token. Tenant names are not secret: unless
 `ORACLE_TENANT_TOKENS` is set, an identified person can mint a token for any space name.
 
 A space listed in `ORACLE_PRIVATE_SPACES` takes no invite and no token here, for an admin too (`docs/private-spaces.md`).

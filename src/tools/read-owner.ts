@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
-import { privateSpaces } from '../middleware/private-spaces.ts';
+import { privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
+import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
 
 /**
  * #3383: a read by path (`file=`) must not return a file only another tenant indexed. A file with no row stays
@@ -65,9 +66,15 @@ export function resolvedFileOwnedElsewhere(
   sqlite: Database, input: string, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined,
 ): boolean {
   const forms = canonicalForms(real, roots, input);
+  const linked = hardLinkOwners(sqlite, real, roots);
+  if (linked.size) {
+    const hiddenSet = privateSpaces();
+    if (tenantId ? !linked.has(tenantId.toLowerCase()) : [...linked].every((o) => hiddenSet.has(o.toLowerCase()))) return true;
+  }
   if (!forms.length) return false;
-  const dirOwner = tenantId ? forms.map(tenantPathOwner).find(Boolean) : null;
+  const dirOwner = forms.map(tenantPathOwner).find(Boolean);
   if (tenantId && dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
+  if (!tenantId && dirOwner && privateSpaces().has(dirOwner)) return true; // #3388: all-spaces never reads a private tenants dir
   const owners = new Set<string>();
   const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
   for (const f of forms) for (const r of q.all(f) as Array<{ tenant_id: string | null }>) owners.add((r.tenant_id ?? 'default').toLowerCase()); // one spelling per space (#3388)
@@ -81,6 +88,68 @@ export function resolvedFileOwnedElsewhere(
   if (!canonical) return others.length > 0;
   if (tenantId) return !owners.has(tenantId.toLowerCase());
   return [...owners].every((o) => hidden.has(o.toLowerCase()));
+}
+
+/**
+ * #3388: an all-spaces read (no tenant) never serves a private space's file, whatever the row type or spelling: not a
+ * file under its ψ/tenants/<id>/ (any depth), nor one in its project. The project is judged on the FILE as well as on
+ * the row: every form (the row's path, each canonical form of the real file) that names a host/owner/repo is checked,
+ * because an old row keeps the project it was created with. `real` is null when no file was resolved (FTS fallback).
+ * privateSpaceOfProject matches ANY segment, so a public `github.com/nat/<private id>` is hidden too: fail closed on
+ * purpose, the same rule vault-scan and vault migrate use, and wider than the owner rule of projectMatchesTenant.
+ */
+export function privateFileForAllSpaces(
+  sourceFile: string, real: string | null, roots: Array<string | null | undefined>, projects: Array<string | null | undefined>,
+): boolean {
+  const hidden = privateSpaces();
+  if (!hidden.size) return false;
+  const forms = [sourceFile, ...(real ? canonicalForms(real, roots, sourceFile) : [])];
+  if ([...projects, ...forms.flatMap(hostProjectsOfPath)].some((p) => !!p && !!privateSpaceOfProject(p))) return true;
+  return forms.some((f) => hidden.has(tenantPathOwner(f) ?? ''));
+}
+
+/**
+ * #3388: for a retargeted learning row read by id, judge the REAL file: refused when any space other than the caller
+ * (all-spaces: any private space) owns a row on one of its canonical forms, however the row spells it.
+ */
+export function retargetedFileOwnedElsewhere(
+  sqlite: Database, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined,
+): boolean {
+  const hidden = privateSpaces();
+  const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
+  for (const f of canonicalForms(real, roots)) {
+    for (const r of q.all(f) as Array<{ tenant_id: string | null }>) {
+      const o = r.tenant_id ?? 'default';
+      if (tenantId ? o.toLowerCase() !== tenantId.toLowerCase() : hidden.has(o.toLowerCase())) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * #3388: owners of OTHER names for the same inode. realpath cannot see a hard link, so a link planted at a free path
+ * to another space's indexed file looked unindexed. When the file has nlink > 1, stat every other row's file under
+ * each root and compare (dev, ino): robust against any name, and only paid for on a multi-linked file.
+ */
+export function hardLinkOwners(sqlite: Database, real: string, roots: Array<string | null | undefined>): Set<string> {
+  const owners = new Set<string>();
+  let st: fs.Stats;
+  try { st = fs.statSync(real); } catch { return owners; }
+  if (!st.isFile() || st.nlink < 2) return owners;
+  const rows = sqlite.prepare('SELECT DISTINCT source_file, lower(COALESCE(tenant_id, \'default\')) AS owner FROM oracle_documents').all() as Array<{ source_file: string; owner: string }>;
+  const realRoots = roots.filter((r): r is string => !!r);
+  for (const row of rows) {
+    if (owners.has(row.owner) || path.isAbsolute(row.source_file)) continue;
+    for (const root of realRoots) {
+      try {
+        const candidate = path.resolve(root, row.source_file);
+        if (candidate !== path.resolve(root) && !candidate.startsWith(path.resolve(root) + path.sep)) continue;
+        const other = fs.statSync(candidate);
+        if (other.dev === st.dev && other.ino === st.ino && fs.realpathSync.native(candidate) !== real) { owners.add(row.owner); break; }
+      } catch { /* file missing: not a link */ }
+    }
+  }
+  return owners;
 }
 
 /** Do two spellings (relative or absolute under the repo root) name the same file? */
@@ -101,6 +170,7 @@ export function sourceFileClaimedElsewhere(
 ): boolean {
   const forms = real ? canonicalForms(real, roots, sourceFile) : [spelling(sourceFile)];
   forms.push(spelling(sourceFile));
+  if (real && [...hardLinkOwners(sqlite, real, roots)].some((o) => o !== tenantId.toLowerCase())) return true; // #3388
   const dirOwner = forms.map(tenantPathOwner).find(Boolean);
   if (dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
   const q = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1');
@@ -114,10 +184,18 @@ export function sourceFileClaimedElsewhere(
  * the other space's file. Indexer rows are not touched: they are not learnings outside that folder, or are unshared.
  */
 export function retargetedLearningRow(
-  sqlite: Database, row: { source_file: string; type?: string | null }, tenantId: string,
+  sqlite: Database, row: { source_file: string; type?: string | null; tenant_id?: string | null }, tenantId: string | undefined,
 ): boolean {
   if (row.type !== 'learning') return false;
   if (/(^|\/)ψ\/memory\/learnings\//i.test(spelling(row.source_file))) return false;
-  return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1')
-    .get(spelling(row.source_file), tenantId.toLowerCase());
+  const file = spelling(row.source_file);
+  if (tenantId) {
+    return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1')
+      .get(file, tenantId.toLowerCase());
+  }
+  // #3388, all-spaces: the row's own space is no longer known to the caller, so refuse when a PRIVATE space owns a row on the file.
+  const hidden = [...privateSpaces()];
+  if (!hidden.length) return false;
+  return !!sqlite.prepare(`SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, 'default')) IN (${hidden.map(() => '?').join(',')}) LIMIT 1`)
+    .get(file, ...hidden);
 }

@@ -4,6 +4,7 @@
 // mounts routes.gen.ts directly: it is not reached except through this app, and it binds loopback.
 import { Elysia } from 'elysia';
 import { storeAdminDenied } from '@/server/store-admin.ts';
+import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
 import { vectorProxyEndpoint } from './proxy.ts';
 import routes from './routes.gen.ts';
 
@@ -25,9 +26,7 @@ export function createVectorApi(env?: Record<string, string | undefined>) {
     .onRequest(({ request, set }) => {
       if (!needsStoreAdmin(request.method, new URL(request.url).pathname)) return;
       const denied = storeAdminDenied(request, env ?? process.env);
-      if (!denied) return;
-      set.status = denied.status;
-      return { error: denied.error };
+      if (denied) return denyStoreAdmin(request, set, denied);
     })
     .use(vectorProxyEndpoint)
     .use(routes);

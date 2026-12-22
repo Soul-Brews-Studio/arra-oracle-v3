@@ -11,8 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   contentTypeFor,
@@ -21,6 +20,7 @@ import {
   safeAssetPath,
   wantsHtml,
 } from '@/middleware/spa.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const INDEX_HTML = '<!doctype html><title>Arra</title><div id="root"></div>';
 const ASSET_JS = 'export const built = true;';
@@ -35,7 +35,7 @@ function get(path: string, accept?: string) {
 }
 
 beforeAll(() => {
-  distDir = mkdtempSync(join(tmpdir(), 'spa-dist-'));
+  distDir = tempDir('spa-dist-');
   writeFileSync(join(distDir, 'index.html'), INDEX_HTML);
   mkdirSync(join(distDir, 'assets'));
   writeFileSync(join(distDir, 'assets', 'app.js'), ASSET_JS);

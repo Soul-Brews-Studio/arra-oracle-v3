@@ -1,11 +1,11 @@
 // A psi segment must survive normalisation: 'repo/psi/../x' names x, not a note, and any '..' in the requested path is refused.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { isReadablePath } from '@/server/readable-path.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-dotdot-')));
+const dir = fs.realpathSync(tempDir('arra-dotdot-'));
 const file = (rel: string) => { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x'); return f; };
 file('github.com/o/r/ψ/memory/a.md'); file('github.com/o/r/src/secret.ts');
 

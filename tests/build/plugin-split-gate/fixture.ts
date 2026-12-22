@@ -1,8 +1,8 @@
 // A throwaway plugin folder the gate can be pointed at: a good one by default, a broken one after `edit`.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Check } from '../../../scripts/plugin-split-gate-checks.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 export const MANIFEST = {
   name: 'sample', version: '0.1.0', entry: './index.ts', description: 'A sample plugin for the gate tests.',
@@ -17,13 +17,9 @@ export const MANIFEST = {
 const INDEX = 'export const list = () => ({}); export const item = () => ({}); export const sampleTool = () => ({});\n';
 const TEST = "import { test } from 'bun:test'; test('x', () => {});\n";
 
-const made: string[] = [];
-process.on('exit', () => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
-
 /** files: path -> text (a function gets the default text); `manifest` merges over MANIFEST (undefined removes a key). */
 export function plugin(opts: { manifest?: Record<string, unknown>; files?: Record<string, string>; noTests?: boolean } = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), 'plugin-split-gate-'));
-  made.push(dir);
+  const dir = tempDir('plugin-split-gate-');
   const manifest: Record<string, unknown> = { ...MANIFEST, ...opts.manifest };
   for (const k of Object.keys(manifest)) if (manifest[k] === undefined) delete manifest[k];
   const files: Record<string, string> = { 'plugin.json': JSON.stringify(manifest), 'index.ts': INDEX, 'sample.mjs': 'export default {};\n' };
