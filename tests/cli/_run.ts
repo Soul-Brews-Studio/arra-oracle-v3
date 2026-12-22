@@ -37,7 +37,7 @@ export async function runCli(
     stdout: "pipe",
     stderr: "pipe",
     cwd: options.cwd,
-    env: { ...process.env, ...env },
+    env: { ...process.env, ORACLE_DB_PATH: '', ...env },
   });
 
   const stdoutPromise = new Response(proc.stdout).text();

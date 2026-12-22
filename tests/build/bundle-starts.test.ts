@@ -19,7 +19,7 @@ test('bun build src/server.ts starts and listens', async () => {
   const out = mkdtempSync(join(tmpdir(), 'arra-bundle-'));
   let data: string | undefined;
   try {
-    const build = Bun.spawnSync(['bun', 'build', 'src/server.ts', '--target', 'bun', '--outdir', join(out, 'dist')], { cwd: ROOT });
+    const build = Bun.spawnSync(['bun', 'build', 'src/server.ts', '--target', 'bun', '--outdir', join(out, 'dist')], { cwd: ROOT, env: { ...process.env } });
     expect(build.exitCode, build.stderr.toString()).toBe(0);
 
     cpSync(join(ROOT, 'src/db/migrations'), join(out, 'db/migrations'), { recursive: true }); // beside dist, as the Dockerfile has it

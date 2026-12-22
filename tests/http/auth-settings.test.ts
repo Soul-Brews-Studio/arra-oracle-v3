@@ -29,7 +29,7 @@ async function json(path: string, init: RequestInit = {}): Promise<Response> {
 describe("HTTP contract: auth / settings", () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "oracle-http-test-"));
-    server = await startServer({ env: { ORACLE_DATA_DIR: dataDir, ORACLE_CHROMA_TIMEOUT: "3000" } });
+    server = await startServer({ env: { ORACLE_DATA_DIR: dataDir, ORACLE_DB_PATH: path.join(dataDir, 'oracle.db'), ORACLE_CHROMA_TIMEOUT: "3000" } });
     BASE_URL = server.baseUrl;
   }, 30_000);
 

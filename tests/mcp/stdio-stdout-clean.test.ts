@@ -6,7 +6,7 @@ test('src/index.ts keeps stdout JSON-RPC only', async () => {
   const dir = tempDir('mcp-stdout-');
   const proc = Bun.spawn(['bun', 'src/index.ts'], {
     stdin: 'pipe', stdout: 'pipe', stderr: 'ignore',
-    env: { ...process.env, ORACLE_DATA_DIR: dir, ORACLE_REPO_ROOT: dir },
+    env: { ...process.env, ORACLE_DATA_DIR: dir, ORACLE_DB_PATH: `${dir}/oracle.db`, ORACLE_REPO_ROOT: dir },
   });
   proc.stdin.write(JSON.stringify({
     jsonrpc: '2.0', id: 1, method: 'initialize',
