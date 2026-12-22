@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { crashed, gateEnv, groupFiles, judge, KNOWN, SKIPS, type Run } from './gate-core.ts';
+import { crashed, gateEnv, groupFiles, judge, KNOWN, SKIPS, type Run, whyFailed } from './gate-core.ts';
 import { typeChecks } from './gate-types.ts';
 
 const at = process.argv.indexOf('--root'), ROOT = resolve(at > 0 ? process.argv[at + 1]! : join(import.meta.dir, '..'));
@@ -94,7 +94,7 @@ for (const group of wanted) {
   const result = judge(run);
   for (const name of result.known) console.log(`  KNOWN ${group} ${name}`);
   for (const name of result.skipped) console.log(`  SKIP  ${group} ${name}`);
-  for (const what of result.red) red(group, what);
+  for (const what of result.red) { red(group, what); for (const line of whyFailed(run.output, what)) console.log(`        | ${line}`); }
   pass += result.pass; skipped += result.skip; known += result.known.length;
   console.log(`${group.padEnd(30)} ${String(files.length).padStart(3)} files ${String(result.pass).padStart(5)} pass ${String(result.skip).padStart(3)} skip ${String(result.red.length + result.known.length).padStart(3)} fail ${String(Math.round((Date.now() - t0) / 1000)).padStart(4)} s`);
 }

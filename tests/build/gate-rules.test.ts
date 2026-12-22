@@ -1,6 +1,6 @@
 /** How the full gate judges a run (scripts/gate-core.ts, #3481): each false green a review found is one case here. */
 import { expect, test } from 'bun:test';
-import { crashed, gateEnv, groupFiles, judge, KNOWN, type Known, type Run } from '../../scripts/gate-core.ts';
+import { crashed, gateEnv, groupFiles, judge, KNOWN, type Known, type Run, whyFailed } from '../../scripts/gate-core.ts';
 import { folderRefusal, isFolderRefusal } from '@tests/_support/maw-refusal.ts';
 
 const G = 'tests/x/', A = 'tests/x/a.test.ts', B = 'tests/x/b.test.ts';
@@ -74,4 +74,11 @@ test('no group is lost: loose files, other names of a test file, a space, a Thai
 test('a group sees no database, server or space of the shell', () => {
   const env = gateEnv({ PATH: '/bin', HOME: '/home/me', DATABASE_URL: 'x', NODE_ENV: 'production', ORACLE_DB_PATH: 'x', ORACLE_DATA_DIR: 'x', ORACLE_API: 'x', ARRA_API_TOKEN: 'x', NEO_ARRA_API: 'x', MCP_TEST: '1', FORCE_COLOR: '1', GHQ_ROOT: 'x', XDG_CONFIG_HOME: 'x', OLLAMA_HOST: 'x', ORACLE_REPO_ROOT: 'x' }, '/box');
   expect(env).toEqual({ PATH: '/bin', HOME: '/box/home', ORACLE_DATA_DIR: '/box/data', ORACLE_REPO_ROOT: '/box/data', TMPDIR: '/box/tmp', NO_COLOR: '1' });
+});
+
+test('the error of a red test is shown: its own lines, not those of the test before it', () => {
+  const output = 'a.test.ts:\n(pass) first [1.00ms]\n\nerror: database is locked\n(fail) outer > second [2.00ms]\nerror: other\n(fail) third\n';
+  expect(whyFailed(output, 'outer > second')).toEqual(['error: database is locked']);
+  expect(whyFailed(output, 'third')).toEqual(['error: other']);
+  expect(whyFailed(output, 'bun wrote no report (code 1)')).toEqual([]);
 });

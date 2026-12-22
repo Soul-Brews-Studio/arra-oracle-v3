@@ -54,6 +54,13 @@ export function readReport(xml: string): Case[] {
 
 /** One `bun test` run. `report` is null when bun wrote none; `output` is what it printed. */
 export interface Run { group: string; files: string[]; code: number; report: string | null; output: string }
+/** What bun printed for a failed test: the lines before its `(fail)` line, back to the one of the test before it. For the reader only. */
+export function whyFailed(output: string, name: string, most = 25): string[] {
+  const lines = output.split('\n'), at = lines.findIndex((line) => line.startsWith(`(fail) ${name}`));
+  const from = lines.slice(0, Math.max(at, 0)).findLastIndex((line) => /^\((pass|fail|skip|todo)\)|^\S+\.test\.tsx?:$/.test(line));
+  return at < 0 ? [] : lines.slice(from + 1, at).filter((line) => line.trim()).slice(-most).map((line) => line.slice(0, 400));
+}
+
 export interface Verdict { pass: number; skip: number; known: string[]; red: string[]; skipped: string[] }
 
 /** bun itself crashed (SIGTRAP, SIGSEGV): the group is run once more. */

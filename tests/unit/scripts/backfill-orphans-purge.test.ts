@@ -21,7 +21,7 @@ test('the purge leaves no row of an unrecoverable note', () => {
     cwd: path.resolve(import.meta.dir, '../../..'),
     env: { HOME: home, PATH: '/usr/bin:/bin', NODE_ENV: 'test', ORACLE_DATA_DIR: path.join(home, 'data'), ORACLE_DB_PATH: dbPath, ORACLE_REPO_ROOT: repo },
   });
-  expect({ code: run.exitCode, out: run.stdout.toString() }).toMatchObject({ code: 0, out: expect.stringContaining('"purged": 1') });
+  expect({ code: run.exitCode, out: run.stdout.toString() + (run.exitCode ? run.stderr.toString().slice(-900) : '') }).toMatchObject({ code: 0, out: expect.stringContaining('"purged": 1') });
 
   conn = open(dbPath);
   expect(tablesHolding(conn.sqlite, 'lost')).toEqual([]);
