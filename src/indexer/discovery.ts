@@ -4,6 +4,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { realProjectResolver } from './real-project.ts';
 
 /**
  * Discover project-first psi directories in vault.
@@ -41,11 +42,22 @@ export function discoverProjectPsiDirs(repoRoot: string, keep?: (project: string
 
 const PROJECT_FIRST = /^(github\.com|gitlab\.com|bitbucket\.org)\/([^/]+\/[^/]+)\/\u03c8\//;
 
-/** The documents of the project-first vaults `keep` accepts, by their source path. Anything else (the root's own ψ) is dropped. */
-export function documentsOfProjects<T extends { source_file: string }>(documents: T[], keep: (project: string) => boolean): T[] {
+/**
+ * The documents of the project-first vaults `keep` accepts, by their source path AND by where the file really is under
+ * `repoRoot`: a file reached through a link into a vault `keep` refuses (or out of the root) is dropped. Anything else
+ * (the root's own ψ) is dropped too.
+ */
+export function documentsOfProjects<T extends { source_file: string }>(documents: T[], keep: (project: string) => boolean, repoRoot: string): T[] {
+  const realProject = realProjectResolver(repoRoot);
+  const verdicts = new Map<string, boolean>(); // one file gives many documents
   return documents.filter((doc) => {
+    const known = verdicts.get(doc.source_file);
+    if (known !== undefined) return known;
     const match = doc.source_file.split('\\').join('/').match(PROJECT_FIRST);
-    return !!match && keep(`${match[1]}/${match[2]}`.toLowerCase());
+    const real = match && keep(`${match[1]}/${match[2]}`.toLowerCase()) ? realProject(path.resolve(repoRoot, doc.source_file)) : null;
+    const verdict = !!real && keep(real);
+    verdicts.set(doc.source_file, verdict);
+    return verdict;
   });
 }
 

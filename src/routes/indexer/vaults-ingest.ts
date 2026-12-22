@@ -4,7 +4,7 @@ import { db, tenants } from '@/db/index.ts';
 import { startIngest } from '@/indexer/vault-ingest.ts';
 import { activeTenantId, validateTenantToken, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
-import { ownsProject } from '@/indexer/own-projects.ts';
+import { notOwnProject, ownsProject } from '@/indexer/own-projects.ts';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 import { ensureDefaultTenant, normalizeTenantId } from '../tenants/model.ts';
 import { route } from '../route.ts';
@@ -29,15 +29,17 @@ export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(
   }
   // #3388: a named space takes only its own projects; any project is the default space's pick, or an admin's. Asked before
   // the scan, so the answer is the same whether or not such a vault exists here.
-  if (space !== DEFAULT_TENANT_ID && storeAdminDenied(request) !== null) {
+  // The name is asked here; where the vault really is (a ψ that is a link into another's) is asked after the scan (startIngest).
+  const ownOnly = space !== DEFAULT_TENANT_ID && storeAdminDenied(request) !== null;
+  if (ownOnly) {
     const notOwn = [...new Set(body.projects)].filter((project) => !ownsProject(project, space));
-    if (notOwn.length) { set.status = 403; return { ok: false, error: `Not a project of the space "${space}": only an admin may ingest it there`, notOwn }; }
+    if (notOwn.length) { set.status = 403; return { ok: false, error: notOwnProject(space), notOwn }; }
   }
   ensureDefaultTenant();
   const row = db.select().from(tenants).where(eq(tenants.id, space)).get();
   if (!row || row.status !== 'active') { set.status = 400; return { ok: false, error: `Unknown space: ${space}` }; }
 
-  const started = await startIngest({ projects: body.projects, space, roots: scanRoots(), tenant: space === DEFAULT_TENANT_ID ? undefined : space });
+  const started = await startIngest({ projects: body.projects, space, roots: scanRoots(), tenant: space === DEFAULT_TENANT_ID ? undefined : space, ownOnly });
   if (!started.ok) { set.status = started.status; const { status: _s, ...rest } = started; return rest; }
   return { ok: true, job: started.job };
 }, {

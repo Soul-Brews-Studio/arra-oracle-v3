@@ -44,7 +44,7 @@ export async function indexRetrospectives(repoRoot: string, onlyProjects?: (proj
     parseFn: parseRetroFile,
     label: 'retrospective',
   }));
-  const documents = onlyProjects ? documentsOfProjects(collected, onlyProjects) : collected;
+  const documents = onlyProjects ? documentsOfProjects(collected, onlyProjects, resolvedRoot) : collected;
 
   const { sqlite, db } = createDatabase(DB_PATH);
   try {

@@ -5,20 +5,21 @@
  * (below), so moving that rule changes one line.
  *
  * The root's own ψ ('(root)') is nobody's: it is the shared vault. A private space's vault belongs to that space only.
+ * A vault is the space's own by its name AND by where it really is: a ψ, or a file in it, that is a link into a vault the
+ * space does not own (or out of the root) is not its own (real-project.ts).
  */
 import fs from 'fs';
 import path from 'path';
-import { projectMatchesTenant } from '@/routes/files/tenant.ts';
+import { projectMatchesTenant } from '@/middleware/tenant-project.ts';
 import { privateSpaceOfProject } from '@/middleware/private-spaces.ts';
 import { DEFAULT_TENANT_ID, runWithTenant } from '@/middleware/tenant.ts';
 import { resolveIndexerRepoRoot, runOracleReindex } from './runner.ts';
+import { ROOT_PROJECT, realProjectResolver } from './real-project.ts';
 import { findVaults, VAULT_HOSTS } from './vault-scan.ts';
 
 export interface OwnVault { project: string; dir: string }
 export interface OwnRetro extends OwnVault { file: string }
 export interface OwnReindexResult { ok: true; projects: string[] }
-
-const ROOT_PROJECT = '(root)';
 
 /** True when `project` (github.com/org/repo, as the vault scan names it) is the named space's own. Never true for no space or the default space. */
 export function ownsProject(project: string, space: string | undefined): boolean {
@@ -30,9 +31,18 @@ export function ownsProject(project: string, space: string | undefined): boolean
   return projectMatchesTenant(project, id);
 }
 
+/** For one root: is this path (a ψ, a file in it), by its real location, in a project the space owns? */
+export function ownRealPath(root: string, space: string | undefined): (target: string) => boolean {
+  const realProject = realProjectResolver(root);
+  return (target) => { const project = realProject(target); return !!project && ownsProject(project, space); };
+}
+
+export const notOwnProject = (space: string) => `Not a project of the space "${space}": only an admin may ingest it there`;
+
 /** The space's own vaults under one root, in a stable order; `dir` is the project directory (the parent of its ψ). */
 export function ownVaults(root: string, space: string | undefined): OwnVault[] {
-  return findVaults(root, (project) => ownsProject(project, space)).filter((v) => v.project !== ROOT_PROJECT)
+  const reallyOwn = ownRealPath(root, space);
+  return findVaults(root, (project) => ownsProject(project, space)).filter((v) => v.project !== ROOT_PROJECT && reallyOwn(v.psiDir))
     .map((v) => ({ project: v.project, dir: path.dirname(v.psiDir) }));
 }
 
@@ -61,6 +71,7 @@ const indexOwn: IndexOwn = (root, onlyProjects) => runOracleReindex({ repoRoot: 
  */
 export async function reindexOwnProjects(space: string, root: string = resolveIndexerRepoRoot(), index: IndexOwn = indexOwn): Promise<OwnReindexResult> {
   const projects = ownVaults(root, space).map((v) => v.project);
-  if (projects.length) await runWithTenant(space, () => index(root, (project) => ownsProject(project, space)));
+  const own = new Set(projects); // a vault whose ψ is a link into another's is not read at all
+  if (projects.length) await runWithTenant(space, () => index(root, (project) => own.has(project)));
   return { ok: true, projects };
 }

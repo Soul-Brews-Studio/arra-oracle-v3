@@ -31,6 +31,8 @@ Two environment variables, both set in the SERVER environment only:
 - A named space that is not an admin indexes its own projects only (the projects under its owner name): `POST
   /api/indexer/reindex` with no path, the picks of `POST /api/indexer/vaults/ingest`, and the reindex of `POST
   /api/vault/sync`. Every project under the root is the default space's run, or an admin's.
+  A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
+  symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 
 ## Why it fails closed
 

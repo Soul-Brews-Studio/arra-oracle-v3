@@ -3,6 +3,7 @@
  * Moved out of index.ts unchanged.
  */
 
+import path from 'path';
 import type { OracleDocument, IndexerConfig } from '../types.ts';
 import { parseResonanceFile, parseLearningFile, parseRetroFile, parseDistillationFile } from './parser.ts';
 import { collectDocuments, collectPsiLearn, collectSecurityCorpus } from './collectors.ts';
@@ -31,5 +32,8 @@ export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Se
     ...(own ? [] : collectVaultExtraDocuments(shared)),
     ...(own ? [] : collectSecurityCorpus(shared)),
   ]);
-  return own ? documentsOfProjects(documents, own) : documents;
+  const mine = own ? documentsOfProjects(documents, own, config.repoRoot) : documents;
+  // onlyFiles (#3388, a vault ingest for a space's own projects): the same real-path question for a run from one vault.
+  const onlyFiles = config.onlyFiles;
+  return onlyFiles ? mine.filter((doc) => onlyFiles(path.resolve(config.repoRoot, doc.source_file))) : mine;
 }

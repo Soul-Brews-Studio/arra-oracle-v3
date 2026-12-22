@@ -5,7 +5,12 @@ import { route } from '../route.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { indexer, jobStatus, spaceJobView } from './indexer-job.ts';
 
-export default route('GET /api/vector/index/status', (app, path) => app.get(path, async ({ set, request }) => {
+/** `wholeIndexJob`: the vector sidecar's own copy of the route (src/vector-server.ts). The sidecar has no login and no spaces,
+ *  and the main server asks it with no credential, so it answers with the whole job and the main server makes the per-space view. */
+export interface IndexStatusOptions { wholeIndexJob?: boolean }
+
+export default route('GET /api/vector/index/status', (app, path, options: IndexStatusOptions = {}) => app.get(path, async ({ set, request }) => {
+  if (options.wholeIndexJob) return jobStatus();
   const admin = storeAdminDenied(request) === null;
   const viewer = activeTenantId();
   const remote = await proxyVectorIndexer('status', set);

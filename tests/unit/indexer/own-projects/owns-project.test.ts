@@ -31,3 +31,8 @@ test('a private space\'s vault belongs to that space only', () => {
   expect(ownsProject('github.com/secretroom/acme', 'acme')).toBe(false);
   expect(ownsProject('github.com/secretroom/acme', 'secretroom')).toBe(true);
 });
+
+test('a repo named like the space, under another owner, is not the space\'s own', () => {
+  expect(ownsProject('github.com/acme/one-oracle', 'one-oracle')).toBe(false);
+  expect(ownsProject('github.com/other/acme', 'acme')).toBe(false);
+});

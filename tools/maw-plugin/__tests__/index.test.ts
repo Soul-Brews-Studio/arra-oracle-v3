@@ -171,7 +171,7 @@ describe('maw arra plugin', () => {
   test('routes write commands with compact JSON bodies', async () => {
     const cases: Array<[string[], string, string, unknown]> = [
       [['learn', 'new', 'pattern', '--project', 'demo'], 'POST', '/api/learn', { pattern: 'new pattern', project: 'demo' }],
-      [['index', '--path', '/tmp/vault'], 'POST', '/api/indexer/reindex', { repoRoot: '/tmp/vault' }],
+      [['index', '--path', '/tmp/vault'], 'POST', '/api/indexer/reindex', { repoRoot: '/tmp/vault', append: true }],
       [['trace', 'audit', '--scope', 'project'], 'POST', '/api/traces', { query: 'audit', scope: 'project' }],
       [['trace_link', 'a', 'b'], 'POST', '/api/traces/a/link', { nextId: 'b' }],
       [['trace_unlink', 'a', '--direction', 'next'], 'DELETE', '/api/traces/a/link?direction=next', undefined],
