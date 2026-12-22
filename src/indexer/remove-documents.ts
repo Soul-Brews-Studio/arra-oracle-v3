@@ -5,8 +5,8 @@
  * default), and oracle_pointer_index keeps its ids in a JSON list no foreign key can see. Ids are bound as one JSON list, so
  * a run of any size is one pass per table.
  *
- * Kept on purpose: the logs (learn_log, document_access, supersede_log), which say what happened, and
- * vector_index_manifest, which is how the next vector run finds the vectors to delete.
+ * Kept on purpose: the logs (learn_log without its preview of the text, document_access, supersede_log), which say what
+ * happened, and vector_index_manifest, which is how the next vector run finds the vectors to delete.
  */
 import type { Database } from 'bun:sqlite';
 import { sql } from 'drizzle-orm';
@@ -58,6 +58,8 @@ export function removeNoteRows(sqlite: Database, ids: string[]): void {
   for (const [table, column] of NOTE_TABLES) {
     if (hasTable(sqlite, table)) sqlite.query(`DELETE FROM ${table} WHERE ${column} IN ${IDS}`).run(list);
   }
+  // The log keeps that something was learned, not its words.
+  if (hasTable(sqlite, 'learn_log')) sqlite.query(`UPDATE learn_log SET pattern_preview = NULL WHERE pattern_preview IS NOT NULL AND document_id IN ${IDS}`).run(list);
   // By rowid: oracle_fts.id is UNINDEXED (src/search/fts-lookup.ts).
   if (hasTable(sqlite, 'oracle_fts')) sqlite.query(`DELETE FROM oracle_fts WHERE rowid IN (SELECT id FROM oracle_fts_content WHERE c0 IN ${IDS})`).run(list);
   if (!hasTable(sqlite, 'oracle_pointer_index')) return;
