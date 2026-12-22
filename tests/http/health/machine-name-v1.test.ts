@@ -8,7 +8,6 @@ import { createRoutes as createHealthRoutes } from '@/routes/health/routes.gen.t
 test('GET /api/v1/health answers with machine.name too', async () => {
   const app = new Elysia().use(createHealthRoutes({
     vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: 'x' }),
-    vectorServerHealth: async () => ({ configured: false, status: 'ok' }),
     embedderRuntime: async () => ({ status: 'ok', provider: 'none' }),
     entityCoverage: () => ({ docsIndexed: 1, docsLinked: 1, ratio: 1 }),
     pluginStatuses: () => [],

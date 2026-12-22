@@ -1,7 +1,7 @@
 /**
  * Gateway Elysia plugin — wires config + matcher + proxy + hooks into onRequest.
  *
- * If no config file and no VECTOR_URL → no-op (all routes local).
+ * If no config file → no-op (all routes local).
  * If matched service = "local" → fall through to Elysia handlers.
  * If matched service has a URL → proxy to upstream.
  *
@@ -12,7 +12,7 @@
  */
 import { requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
 import { Elysia } from 'elysia';
-import { discoverGatewayVectorServices, loadGatewayConfig, watchGatewayConfig, type GatewayConfig } from './config.ts';
+import { loadGatewayConfig, watchGatewayConfig, type GatewayConfig } from './config.ts';
 import { compileRoutes, matchRoute, type CompiledRoute } from './matcher.ts';
 import { proxyToService } from './proxy.ts';
 import { HealthRegistry, type ServiceHealth } from './health.ts';
@@ -80,8 +80,8 @@ async function runErrorHooks(state: GatewayState, ctx: GatewayContext): Promise<
   }
 }
 
-export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
-  const initial = loadGatewayConfig(dataDir, vectorUrl, discoverGatewayVectorServices());
+export function gatewayPlugin(dataDir: string) {
+  const initial = loadGatewayConfig(dataDir);
 
   if (!initial && process.env.ORACLE_GATEWAY_HOT_RELOAD === '0') {
     // No config + no hot-reload — pure no-op
@@ -110,8 +110,6 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
           console.log('[Gateway] Reloaded — disabled (no config)');
         }
       },
-      vectorUrl,
-      discoverGatewayVectorServices,
     );
   }
 
@@ -192,7 +190,7 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
 
       // proxyToService converts network/timeout failures into 502/504
       // responses. Apply route-level fallback here too; otherwise a down
-      // VECTOR_URL would bypass the intended FTS5/empty degradation path.
+      // remote service would bypass the intended FTS5/empty degradation path.
       if (response.status === 502 || response.status === 504) {
         const fallback = match.fallback ?? 'error';
         if (fallback === 'empty') return emptyFallbackResponse(url.pathname);

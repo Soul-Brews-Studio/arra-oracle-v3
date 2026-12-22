@@ -24,14 +24,6 @@ export interface VectorHealthEngine {
 }
 export type VectorProviderHealth = { type: string; status: 'green' | 'red'; available: boolean; detail?: string };
 export type VectorStorageHealth = { adapter: string; status: 'green' | 'red'; healthy: number; total: number; detail?: string };
-export type VectorServiceHealthRow = {
-  name: string;
-  type: string;
-  endpoint?: string;
-  status: 'green' | 'yellow' | 'red';
-  available: boolean;
-  health?: { status?: string; error?: string; checkedAt?: string };
-};
 export type VectorFreshness = {
   status: 'fresh' | 'empty' | 'stale';
   totalIndexed: number;
@@ -45,7 +37,6 @@ export interface VectorHealthResponse {
   checked_at?: string;
   error?: string;
   providers?: VectorProviderHealth[];
-  services?: VectorServiceHealthRow[];
   embedders?: EmbedderHealthRow[];
   storage?: VectorStorageHealth[];
   freshness?: VectorFreshness;
@@ -130,14 +121,6 @@ export type VectorProvider = {
   error?: string;
 };
 export type VectorProviderTestResult = { success: boolean; provider: string; dimensions?: number; error?: string };
-export type VectorServiceHealth = { status: string; checkedAt?: string; error?: string };
-export type VectorService = {
-  name: string;
-  type: 'builtin' | 'proxy';
-  endpoint?: string;
-  health?: VectorServiceHealth;
-};
-
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 export function errorText(cause: unknown): string {

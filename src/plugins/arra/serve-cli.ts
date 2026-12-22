@@ -2,7 +2,6 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ORACLE_DEFAULT_PORT, PID_FILE_NAME } from '@/const.ts';
 import { configure, isProcessAlive, readPidFile, removePidFile, waitForProcessesExit, writePidFile } from '@/process-manager/index.ts';
-import { readVectorServerHealth } from '@/routes/health/vector-server.ts';
 import { resolveDataDir } from '@/config/data-dir.ts';
 
 type CliResult = { ok: boolean; output?: string; error?: string };
@@ -61,8 +60,6 @@ async function renderStatus(options: ServeOptions, deps: ServeDeps): Promise<Cli
 async function startServer(options: ServeOptions, deps: ServeDeps): Promise<CliResult> {
   const status = await serverStatus(options.port, deps.fetch);
   if (status.running) return { ok: true, output: `Oracle server already running on ${status.url} (pid=${status.pid ?? 'unknown'})` };
-  const vector = await vectorPreflight(deps.fetch);
-  if (!vector.ok) return { ok: false, error: vector.error };
   const child = (deps.spawn ?? Bun.spawn)(['bun', 'run', 'server'], {
     cwd: deps.cwd ?? process.env.ORACLE_REPO_ROOT ?? process.cwd(),
     detached: true,
@@ -74,17 +71,7 @@ async function startServer(options: ServeOptions, deps: ServeDeps): Promise<CliR
   writePidFile({ pid: child.pid, port: options.port, startedAt: new Date().toISOString(), name: 'oracle-http' });
   return { ok: true, output: [
     `Oracle server started on http://${DEFAULT_HOST}:${options.port} (pid=${child.pid})`,
-    vector.line,
   ].filter(Boolean).join('\n') };
-}
-
-async function vectorPreflight(fetcher: typeof fetch = fetch): Promise<{ ok: boolean; line?: string; error?: string }> {
-  const health = await readVectorServerHealth(fetcher);
-  if (!health.configured) return { ok: true };
-  if (health.status !== 'ok') {
-    return { ok: false, error: `vector preflight failed for ${health.url ?? 'configured vector server'}: ${health.error ?? health.status}` };
-  }
-  return { ok: true, line: `vector preflight: ok ${health.url ?? 'configured vector server'}` };
 }
 
 async function stopServer(options: ServeOptions): Promise<CliResult> {

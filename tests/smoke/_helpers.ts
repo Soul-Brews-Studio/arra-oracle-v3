@@ -7,8 +7,6 @@ import { runCli, type RunResult } from '../cli/_run.ts';
 export const REPO_ROOT = new URL('../../', import.meta.url).pathname.replace(/\/$/, '');
 
 type Spawned = ReturnType<typeof Bun.spawn>;
-type VectorResponder = (url: URL) => unknown;
-
 export interface SmokeEnv {
   root: string;
   home: string;
@@ -23,12 +21,6 @@ export interface SmokeServer extends SmokeEnv {
   process: Spawned;
   stdout: Promise<string>;
   stderr: Promise<string>;
-  stop: () => Promise<void>;
-}
-
-interface VectorStub {
-  url: string;
-  requests: URL[];
   stop: () => Promise<void>;
 }
 
@@ -99,12 +91,9 @@ export function writePsiMemory(repoRoot: string, body: string): string {
 export async function startSmokeServer(options: {
   name: string;
   withPlugin?: boolean;
-  vectorResponder?: VectorResponder;
 }): Promise<SmokeServer> {
   const smoke = createSmokeEnv(options.name);
   if (options.withPlugin) writeOraclePlugin(smoke.home);
-  const vector = options.vectorResponder ? startVectorStub(options.vectorResponder) : null;
-  if (vector) smoke.env.VECTOR_URL = vector.url;
 
   const port = await freePort();
   const env = { ...process.env, ...smoke.env, ORACLE_PORT: String(port) };
@@ -124,11 +113,7 @@ export async function startSmokeServer(options: {
     proc.kill();
     await proc.exited.catch(() => undefined);
     const logs = `${await stdout.catch(() => '')}\n${await stderr.catch(() => '')}`;
-    try {
-      await vector?.stop();
-    } finally {
-      removeSmokeEnv(smoke.root);
-    }
+    removeSmokeEnv(smoke.root);
     throw new Error(`${error instanceof Error ? error.message : String(error)}\n${logs}`);
   }
 
@@ -148,12 +133,8 @@ export async function startSmokeServer(options: {
         proc.kill('SIGKILL');
         await proc.exited.catch(() => undefined);
       }
-      try {
-        await vector?.stop();
-      } finally {
-        await Promise.all([stdout.catch(() => ''), stderr.catch(() => '')]);
-        removeSmokeEnv(smoke.root);
-      }
+      await Promise.all([stdout.catch(() => ''), stderr.catch(() => '')]);
+      removeSmokeEnv(smoke.root);
     },
   };
 }
@@ -164,28 +145,6 @@ export async function runSmokeCli(server: SmokeServer, args: string[]): Promise<
 
 export function logSmoke(label: string, data: unknown): void {
   console.log(`[smoke] ${label}: ${JSON.stringify(data)}`);
-}
-
-export function startVectorStub(responder: VectorResponder): VectorStub {
-  const requests: URL[] = [];
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    fetch(request) {
-      const url = new URL(request.url);
-      requests.push(url);
-      if (url.pathname === '/api/search') return Response.json(responder(url));
-      if (url.pathname === '/api/vector/health') {
-        return Response.json({ status: 'ok', engines: [], checked_at: new Date().toISOString() });
-      }
-      return Response.json({ error: 'not found' }, { status: 404 });
-    },
-  });
-  return {
-    url: `http://127.0.0.1:${server.port}`,
-    requests,
-    stop: () => server.stop(true),
-  };
 }
 
 async function freePort(): Promise<number> {

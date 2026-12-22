@@ -53,8 +53,7 @@ beforeAll(async () => {
   vectorConfig.writeVectorConfig(config, vectorConfig.configPath(root));
 
   const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
-  const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
-  const app = new Elysia().use(vectorProxyEndpoint).use(vectorRoutes);
+  const app = new Elysia().use(vectorRoutes);
   api = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -89,19 +88,6 @@ test('Vector Section v2 phases smoke through HTTP server', async () => {
   expect(configPatch.status).toBe(200);
   expect(configPatch.body).toMatchObject({ success: true, reloaded: true });
   expect(configPatch.body.config.embedder).toMatchObject({ default: 'ollama', fallback: 'remote' });
-
-  const registered = await json('/api/v1/vector/services/register', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'turbovec-smoke', type: 'proxy', endpoint: 'http://127.0.0.1:9' }),
-  });
-  expect(registered.status).toBe(200);
-  expect(registered.body).toMatchObject({ success: true, service: { name: 'turbovec-smoke' } });
-
-  const services = await json('/api/v1/vector/services');
-  expect(services.status).toBe(200);
-  expect(services.body.services).toContainEqual(expect.objectContaining({ name: 'lancedb', type: 'builtin' }));
-  expect(services.body.services).toContainEqual(expect.objectContaining({ name: 'turbovec-smoke', type: 'proxy' }));
 
   const models = await json('/api/v1/vector/models');
   expect(models.status).toBe(200);

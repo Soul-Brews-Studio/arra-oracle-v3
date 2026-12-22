@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   databasePath, databaseStatus, formatSeconds, healthUptimeSeconds, pluginRows, pluginsStatus, statusTone,
-  subsystemRows, vectorProxyRows, vectorStatus, type HealthView,
+  subsystemRows, vectorStatus, type HealthView,
 } from '../statusModel';
 
 const health: HealthView = {
@@ -49,21 +49,4 @@ describe('status model', () => {
     expect(pluginRows(health).map((p) => p.name)).toEqual(['broken', 'echo']);
   });
 
-  test('vector proxy rows from registered proxy services', () => {
-    expect(vectorProxyRows({
-      status: 'degraded',
-      services: [
-        { name: 'turbovec', type: 'proxy', endpoint: 'http://127.0.0.1:8787', health: { status: 'down', error: 'timeout' } },
-        { name: 'local', type: 'engine' },
-      ],
-    })).toEqual([{ name: 'turbovec', status: 'down', endpoint: 'http://127.0.0.1:8787', detail: 'timeout' }]);
-  });
-
-  test('vector proxy falls back to VECTOR_URL, and is empty with neither', () => {
-    expect(vectorProxyRows({ status: 'up', proxy: 'http://vec:1', engines: [{}, {}] })).toEqual([
-      { name: 'VECTOR_URL', status: 'up', endpoint: 'http://vec:1', detail: '2 local engines bypassed by proxy health check' },
-    ]);
-    expect(vectorProxyRows({ status: 'down', engines: [] })).toEqual([]);
-    expect(vectorProxyRows(null)).toEqual([]);
-  });
 });

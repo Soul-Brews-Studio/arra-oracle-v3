@@ -41,7 +41,6 @@ function app() {
     .use(statsRoute.with({ vectorStats }))
     .use(healthRoute.with({
       vectorHealth,
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' as const }),
       vectorRuntime: () => ({ vectorMode: 'embedded' as const }),
       pluginStatuses: async () => [],
       pluginCount: 0,

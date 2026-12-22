@@ -4,7 +4,7 @@ import { AppLink, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { getEmbedders, getIndexModels, getVectorHealth } from '../../api/vector';
 import {
   buildVectorCollectionCards, docCountLabel, docsLabel, freshnessLine, pendingLine, providerSummary,
-  serviceDetail, serviceSummary, storageSummary, vectorDashboardSummary, whenText, type VectorCollectionCard,
+  storageSummary, vectorDashboardSummary, whenText, type VectorCollectionCard,
 } from './lib/dashboard';
 import { embedderHealthPill, embedderHealthSummary, type EmbedderRow } from './lib/embedders';
 import { errorText, type LoadState, type VectorHealthResponse, type VectorIndexModelsResponse } from './lib/types';
@@ -87,10 +87,9 @@ export function VectorOverview() {
 
 function HealthCard({ health }: { health: VectorHealthResponse | null }) {
   return (
-    <Card label="Health" title="Providers, services, storage">
+    <Card label="Health" title="Providers and storage">
       <dl className="grid gap-3 sm:grid-cols-2">
         <Stat label="Embedding providers">{providerSummary(health?.providers)}</Stat>
-        <Stat label="Services">{serviceSummary(health?.services)}</Stat>
         <Stat label="Embedding services">{embedderHealthSummary(health?.embedders)}</Stat>
         <Stat label="Storage backends">{storageSummary(health?.storage)}</Stat>
         <Stat label="Index freshness">{freshnessLine(health?.freshness)}</Stat>
@@ -99,7 +98,6 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
       </dl>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {health?.providers?.map((p) => <Pill key={p.type} tone={p.available ? 'ok' : 'err'}>{p.type}</Pill>)}
-        {health?.services?.map((s) => <Pill key={s.name} tone={s.status === 'green' ? 'ok' : s.status === 'yellow' ? 'warn' : 'err'}>{serviceDetail(s)}</Pill>)}
         {health?.embedders?.map((e) => { const pill = embedderHealthPill(e); return <Pill key={e.name} tone={pill.tone}>{pill.text}</Pill>; })}
         {health?.storage?.map((s) => <Pill key={s.adapter} tone={s.status === 'green' ? 'ok' : 'err'}>{s.adapter}: {s.healthy}/{s.total}</Pill>)}
       </div>
