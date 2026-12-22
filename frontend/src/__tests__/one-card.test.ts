@@ -13,6 +13,6 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
 const COPIES = [/bg-bg-card border border-border rounded-xl p-4/, /rounded-xl border border-border bg-bg-card p-4/];
 
 test('no page writes the card box by hand: use UI.card or UI.tile', () => {
-  const found = files(ROOT).filter((file) => !file.endsWith('components/ui/Card.tsx')).filter((file) => COPIES.some((copy) => copy.test(readFileSync(file, 'utf8'))));
+  const found = files(ROOT).filter((file) => COPIES.some((copy) => copy.test(readFileSync(file, 'utf8'))));
   expect(found.map((file) => file.slice(ROOT.length + 1))).toEqual([]);
 });
