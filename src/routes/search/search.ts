@@ -11,7 +11,6 @@ import { compactSearchResults, parseSearchRetrievalMode } from '@/search/compact
 import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { restOf, thaiWordHits, thaiWordsMatch, wordsAfter } from '@/search/thai-words.ts';
-import { VECTOR_URL } from '@/config.ts';
 import { spaceClause } from './space-list.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
 import { handleSearch } from '@/server/handlers.ts';
@@ -134,7 +133,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
     /** The notes that hold only words of a one-run Thai question (src/search/thai-words.ts); none when keywords were not searched. */
     const thaiWords = (question: string, { tenantResult, keywordOnly, matched }: Awaited<ReturnType<typeof firstList>>) => {
       const everySpace = allSpacesActive();
-      if (mode === 'vector' && (!keywordOnly || (VECTOR_URL && !tenantResult))) return [];
+      if (mode === 'vector' && !keywordOnly) return [];
       if (everySpace && matched > WIDEST_POOL) return []; // its pages go on past any pool: that many exact matches need no words
       return thaiWordHits(sqlite, thaiWordsMatch(question, commonTerms(sqlite)), {
         filters: tenantResult ? filters : withCwdProject(filters, detectProject(cwd)), plan: tierPlan, asOfMs: asOf.value, everySpace,
