@@ -1,11 +1,11 @@
 // The gated plugins and settings routers must be what src/server.ts mounts (#3388): the other tests build them directly, so a server.ts that
 // went back to the ungated routes.gen.ts would leave every one of them green.
 import { afterAll, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const scratch = mkdtempSync(join(tmpdir(), 'admin-surface-mount-'));
+const scratch = tempDir('admin-surface-mount-');
 const saved: Record<string, string | undefined> = {};
 for (const [key, value] of Object.entries({ ORACLE_DATA_DIR: scratch, ORACLE_DB_PATH: join(scratch, 'oracle.db'), ORACLE_EMBEDDER: 'none', ORACLE_VECTOR_DB: 'sqlite-vec', ORACLE_TENANT_TOKENS: '{"acme":"acme-secret"}', ARRA_API_KEY: undefined, ARRA_API_TOKEN: undefined, ORACLE_MCP_HTTP_TOKEN: undefined })) {
   saved[key] = process.env[key];
