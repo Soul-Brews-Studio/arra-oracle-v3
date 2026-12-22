@@ -6,7 +6,7 @@ backup, teardown and troubleshooting are in [DEPLOY-DIGITALOCEAN-OPS.md](DEPLOY-
 Container network, data and variables: [DOCKER-OPERATE.md](DOCKER-OPERATE.md).
 
 The default target is a short-lived droplet in `sgp1`, size `s-1vcpu-2gb` (about USD $12/month if left
-running). The image `ghcr.io/soul-brews-studio/arra-oracle-v3:http` is built from the `alpha` branch only.
+running). The image `ghcr.io/soul-brews-studio/arra-oracle-v3:http` is built from pushes to `alpha`; a manual `workflow_dispatch` run publishes the same tag from whatever ref it runs on.
 
 ## Prerequisites
 

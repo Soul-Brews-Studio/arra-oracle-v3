@@ -23,16 +23,16 @@ ssh root@"$DROPLET_IP" 'docker run --rm -v arra-data:/data -v /opt/arra/notes:/n
 
 ### Option B: move an existing data dir with `data export` / `data import`
 
-Do not `rsync` a live `oracle.db`: it can miss the WAL file. Export on the source machine (reads only,
+Do not `rsync` a live `oracle.db`: it can miss the WAL file. Without `--include-vaults` the export leaves out `ψ/` and `all-vaults/`, which is where `oracle_learn` writes its markdown files, so pass it. Export on the source machine (reads only,
 databases copied with `VACUUM INTO`, SHA-256 manifest), copy the export, import on the droplet:
 
 ```bash
 # source machine, from a source checkout
-bun run src/cli/index.ts data export ./arra-export --dry-run      # then again without --dry-run
+bun run src/cli/index.ts data export ./arra-export --include-vaults --dry-run      # then again without --dry-run
 rsync -az ./arra-export/ root@"$DROPLET_IP":/opt/arra/export/
 
 # droplet: import into a folder that does not exist yet, then run the server on it
-ssh root@"$DROPLET_IP" 'docker rm -f arra; docker run --rm -v /opt/arra:/work \
+ssh root@"$DROPLET_IP" 'docker stop arra; docker rm arra; docker run --rm -v /opt/arra:/work \
   ghcr.io/soul-brews-studio/arra-oracle-v3:http bun dist-cli/index.js data import /work/export --to /work/data'
 ```
 

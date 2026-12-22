@@ -7,8 +7,8 @@ Arra ships two runtime Docker targets (plus a `test` target for CI):
 | `http-server` | `ghcr.io/soul-brews-studio/arra-oracle-v3:http` (also `:http-alpha`) | Long-running HTTP writer on port `47778`; sets `ORACLE_HOST=0.0.0.0` |
 | `mcp-stdio` | `ghcr.io/soul-brews-studio/arra-oracle-v3:stdio` (also `:stdio-alpha`) | Stdio MCP server for Docker MCP Toolkit / Gateway; no port |
 
-The tags are pushed from the `alpha` branch only (`.github/workflows/docker-publish.yml`); there is no
-`:latest`. The stdio target sets `ORACLE_LOG_TARGET=stderr` so JSON-RPC stays clean on stdout. Both run as
+The tags are pushed on pushes to `alpha`, and a manual `workflow_dispatch` run publishes the same tags from
+whatever ref it runs on (`.github/workflows/docker-publish.yml`); there is no `:latest`. The stdio target sets `ORACLE_LOG_TARGET=stderr` so JSON-RPC stays clean on stdout. Both run as
 user `bun` with `HOME=/data`, `ORACLE_DATA_DIR=/data` and `VOLUME /data`. Network, tokens and backup:
 [DOCKER-OPERATE.md](DOCKER-OPERATE.md).
 
@@ -110,9 +110,9 @@ docker run -d --name arra-http \
   ghcr.io/soul-brews-studio/arra-oracle-v3:http
 ```
 
-Then set this in the catalog env block. A `127.0.0.1`-only publish is not reachable through
-`host.docker.internal` (it reaches the bridge, not host loopback; on Linux it also needs
-`--add-host=host.docker.internal:host-gateway`), so the safe route is a shared user network: add
+Then set this in the catalog env block. On Linux a `127.0.0.1`-only publish is not reachable through
+`host.docker.internal` (it needs `--add-host=host.docker.internal:host-gateway` and points at the bridge, not host
+loopback); Docker Desktop may forward it to host loopback, which is unconfirmed. The portable route is a shared user network: add
 `--network arra-net --name arra-http` to the command above after `docker network create arra-net`,
 run the stdio container on `arra-net` too, and use the container name:
 
@@ -120,6 +120,10 @@ run the stdio container on `arra-net` too, and use the container name:
 - name: ORACLE_API
   value: "http://arra-http:47778"
 ```
+
+The catalog's `allowHosts` (`deploy/docker/arra-oracle.yaml`) lists only `host.docker.internal:11434`, so also add
+`arra-http:47778` there. The catalog has no network field, so how to put a Gateway-launched stdio container on
+`arra-net` is unconfirmed; `docker run` with `--network arra-net` is the route read from the code.
 
 If the HTTP server has a token, give the stdio container `ARRA_API_TOKEN` with the same value
 (`-e ARRA_API_TOKEN`); the proxy sends it as the bearer to whatever `ORACLE_API` names. It sends

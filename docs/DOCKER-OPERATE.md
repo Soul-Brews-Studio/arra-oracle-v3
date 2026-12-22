@@ -6,8 +6,8 @@ was run in Docker. The list of what still needs a real Docker run is at the end.
 
 ## Images
 
-[`.github/workflows/docker-publish.yml`] builds on a push to **`alpha`** (paths: `Dockerfile`,
-`deploy/docker/**`, `package.json`, `bun.lock`, `bin/`, `cli/`, `src/`) and on manual dispatch. Automatic builds
+[`.github/workflows/docker-publish.yml`] builds on a push to **`alpha`** (paths: `Dockerfile`, `.dockerignore`,
+`deploy/docker/**`, `package.json`, `bun.lock`, `bin/`, `cli/`, `src/`, and the workflow file itself) and on manual dispatch. Automatic builds
 come only from pushes to `alpha`; a manual run publishes the same tags from whichever ref it is run on
 (the tags do not depend on the ref). It publishes no version tag and no `:latest`.
 
@@ -64,9 +64,10 @@ it with `-e NAME` from your shell or `--env-file`.
 
 With no token configured the server is open: that is the local default, and a container on a public
 address needs `ARRA_API_TOKEN` or a firewall. Admin routes on an open server answer only a loopback
-caller [`server/store-admin.ts`]. In Docker that means nobody: a request from the host through `-p`
+caller [`server/store-admin.ts`]. In Docker that means nobody from the host: a request through `-p`
 arrives from the Docker bridge or VM gateway, not `127.0.0.1` (the server stamps the socket peer in
-`x-arra-peer-ip`), so an open container refuses vector config, index runs and store export from the host.
+`x-arra-peer-ip`), so an open container refuses vector config, index runs and store export from the host. A caller inside the
+container (`docker exec`) is loopback and passes.
 To administer a container, set `ARRA_API_TOKEN` or `ORACLE_MCP_HTTP_TOKEN` and send it as the bearer.
 
 ## What the container can read
@@ -85,7 +86,7 @@ into the `default` space (the CLI runs outside a request, so there is no tenant 
 
 With no `ORACLE_EMBEDDER` (or `ORACLE_EMBEDDING_PROVIDER`, `ORACLE_EMBEDDER_BACKEND`, `EMBEDDER_TYPE`)
 the provider resolves to `ollama` as an unconfigured default [`vector/embedder-config.ts`], and the
-default vector config registers `bge-m3`, `nomic-embed-text` and `qwen3` collections, all through Ollama
+default vector config registers collections keyed `bge-m3`, `nomic` and `qwen3` (models `bge-m3`, `nomic-embed-text`, `qwen3-embedding`), all through Ollama
 [`vector/config.ts`]. The image holds no model and no Ollama: inside a container `localhost:11434` is the
 container, so point `OLLAMA_BASE_URL` at the host (for Docker Desktop `http://host.docker.internal:11434`).
 When the embedder is unreachable, search falls back to FTS keywords and says so. To skip it, set
@@ -99,7 +100,10 @@ and a Linux container cannot run it.
 `data export` copies the data dir read only (databases with `VACUUM INTO`, a SHA-256 manifest);
 `data import` verifies the manifest, copies into `<to>.partial`, runs `integrity_check` and row counts, then
 renames. Import refuses a non-empty target, and it does not edit your run command: you restart the
-server yourself [`cli/commands/data-export.ts`, `data-import.ts`]. Use a host folder for the export, and
+server yourself [`cli/commands/data-export.ts`, `data-import.ts`]. By default the export leaves out the
+top-level `ψ/` and `all-vaults/` folders [`cli/data/plan.ts`]. In the image `ψ/` lives in `/data`, and
+`oracle_learn` writes its markdown files there (`ψ/memory/learnings`), so a backup meant to carry your notes
+needs `--include-vaults`. Use a host folder for the export, and
 stop the server first so no write is in flight:
 
 ```bash
@@ -107,10 +111,10 @@ docker stop arra-oracle
 mkdir -p backup
 docker run --rm -v arra-oracle-data:/data -v "$PWD/backup:/backup" \
   ghcr.io/soul-brews-studio/arra-oracle-v3:http \
-  bun dist-cli/index.js data export /backup/arra-export --dry-run   # then again without --dry-run
+  bun dist-cli/index.js data export /backup/arra-export --include-vaults --dry-run   # then again without --dry-run
 ```
 
-Flags: `--no-secrets` leaves out secret files, `--include-vaults` adds vault folders, `--from <dir>` picks
+Flags: `--no-secrets` leaves out secret files, `--include-vaults` adds `ψ/` and `all-vaults/` (off by default), `--from <dir>` picks
 another source (default: the resolved data dir, `/data`).
 
 To restore on another machine, import into a host folder that does not exist yet, then mount it as `/data`:
@@ -123,7 +127,8 @@ docker run --rm -d --name arra-oracle -p 127.0.0.1:47778:47778 \
   -v "$PWD/restore/data:/data" ghcr.io/soul-brews-studio/arra-oracle-v3:http
 ```
 
-Do not point `--to` at `/data` itself: a mount point cannot be renamed over. For a plain copy of a volume,
+Do not point `--to` at `/data` itself: import refuses it because `/data` is the live data dir
+(`ORACLE_DATA_DIR=/data`) [`cli/data/import-checks.ts`]. For a plain copy of a volume,
 `data export` is the route this repo ships; copying `oracle.db` by hand while the server runs can miss the
 WAL file.
 
@@ -137,4 +142,7 @@ WAL file.
   and the runtime image (`oven/bun:1-slim`) installs no `git`, so it most likely fails there.
 - That the host reaches an open container's admin routes (it should not, see above) and that a
   user-defined network with the container name resolves between the two containers.
-- That `HEALTHCHECK` reports healthy and `host.docker.internal` resolves on your Docker host.
+- That `HEALTHCHECK` reports healthy.
+- Whether `host.docker.internal` resolves, and whether on Docker Desktop it reaches a `127.0.0.1`-only publish
+  (Linux: it does not).
+- Whether a Docker MCP Gateway-launched stdio container can join a user network (the catalog has no network field).

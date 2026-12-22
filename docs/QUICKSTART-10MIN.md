@@ -40,7 +40,7 @@ echo "Arra Oracle is ready at ${ARRA_URL}"
 The image sets `ORACLE_HOST=0.0.0.0` so the published port works, and `-p` opens it on
 every host interface with no login. On a laptop use `-p "127.0.0.1:${ARRA_PORT}:47778"`
 instead, or add `-e ARRA_API_TOKEN` (then send `Authorization: Bearer <token>`).
-The `:http` tag is built from the `alpha` branch. Details: [DOCKER-OPERATE.md](DOCKER-OPERATE.md).
+The `:http` tag is built from pushes to `alpha`; a manual `workflow_dispatch` run publishes the same tag from whatever ref it runs on. Details: [DOCKER-OPERATE.md](DOCKER-OPERATE.md).
 
 If port `47778` is busy, run `export ARRA_PORT=47878` first and repeat the block.
 If your notes live somewhere else, set `ARRA_NOTES_DIR=/path/to/notes` before the
