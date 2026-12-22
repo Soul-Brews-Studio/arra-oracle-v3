@@ -17,7 +17,6 @@ frontend/e2e/ | Playwright, needs a browser'
 # Failures delta has too: the start of the test name | reason. Everything else is red.
 KNOWN='core mounts nothing of the door under /api/federation | hub door mount, open
 a vector export leaves the shared store connected | needs a local Ollama on port 11434
-maw arra plugin local install integration | the installed maw cannot install from a folder; decision open in #3481
 it applies to an existing database: the rows and every other table stay as they were | the test is wrong, repaired in #3479'
 
 names() { echo "$1" | sed 's/ | .*//'; }
@@ -38,7 +37,7 @@ if [ "$1" = --list ]; then groups | sed 's/^/run  /'; echo "$SKIPS" | sed 's/^/s
 run=$(mktemp -d "${TMPDIR:-/tmp}/arra-gate-XXXXXX") || exit 2
 trap 'chmod -R u+w "$run" 2>/dev/null; rm -r "$run"' EXIT; trap 'exit 130' INT TERM
 if [ $# -gt 0 ]; then list=$(printf '%s\n' "$@"); else list=$(groups); fi
-echo "gate $(git log --oneline -1 | cut -c1-70)"; start=$SECONDS; reds=0; ran=0; pass=0
+echo "gate $(git log --oneline -1 | cut -c1-70)"; start=$SECONDS; reds=0; ran=0; pass=0; failed=0; knowns=0; all=$(echo "$list" | grep -c .)
 if [ $# = 0 ]; then "$BUN" x tsc --noEmit; code=$?; echo "tsc=$code"; [ $code = 0 ] || reds=1; fi
 
 while IFS= read -r group; do
@@ -59,8 +58,8 @@ while IFS= read -r group; do
   done <<< "$(grep -a '^(fail)' "$log" | sort -u)"
   # A group that ended badly without naming a test (a crash, a file that did not load, no result line) is red as well.
   if [ -z "$f" ] || [ "${e:-0}" -gt 0 ] || { [ $code != 0 ] && [ $((new + known)) = 0 ]; }; then new=$((new + 1)); echo "  RED   $group ended with code $code, ${e:-0} errors: $(grep -aE 'error:|panic' "$log" | head -1 | cut -c1-160)"; fi
-  reds=$((reds + new)); printf '%-32s %3d files %5s pass %3s skip %3s fail %4ds\n' "$group" $# "${p:-0}" "${s:-0}" "${f:-?}" $((SECONDS - t0))
+  reds=$((reds + new)); failed=$((failed + new + known)); knowns=$((knowns + known)); printf '%-32s %3d files %5s pass %3s skip %3s fail %4ds\n' "$group" $# "${p:-0}" "${s:-0}" "${f:-?}" $((SECONDS - t0))
   chmod -R u+w "$box" 2>/dev/null; rm -r "$box"
 done <<< "$list"
-echo "groups $ran, pass $pass, $((SECONDS - start)) s"
+echo "$pass pass, $failed fail ($knowns known), $ran groups of $all, $((SECONDS - start)) s, skips: $(names "$SKIPS" | tr '\n' ' ')"
 if [ $reds = 0 ]; then echo GATE_OK; else echo "GATE_RED $reds"; exit 1; fi

@@ -35,7 +35,7 @@ test('each skip still exists and says why', () => {
 
 test('the known failures are few and each says why', async () => {
   const known = (await Bun.file(join(ROOT, 'scripts/gate.sh')).text()).split("KNOWN='")[1]!.split("'\n")[0]!.split('\n');
-  expect(known.length).toBeLessThanOrEqual(4); // repair one before adding one
+  expect(known.length).toBeLessThanOrEqual(3); // repair one before adding one
   for (const line of known) expect(line).toMatch(/^.{20,} \| .{10,}$/);
 });
 
