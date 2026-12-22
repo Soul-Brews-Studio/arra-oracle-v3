@@ -1,7 +1,8 @@
 /**
  * Whose file is it? Asked with the real file, for every row that names it.
  *   - A private space owns a file by its folder or project, and by a row that is not the indexer's. A row the indexer wrote because it walked
- *     the server's folders for that space does not take a note from a space that has a row of its own there.
+ *     the server's folders for that space does not take a note from a space that has a row of its own there. An index run copies the
+ *     `ingested_by` of a learned note into its row: such a copy counts as the indexer's when it can be told from a learned row (`copiedFrom`).
  *   - A row somebody posted (POST /api/doc) is no right to a file another space has a row on. Nor is a learning, for a write, whose id does
  *     not name its file: PUT /api/learn/:id can change where one points.
  */
@@ -27,7 +28,7 @@ const inProjectOf = (form: string, ids: ReadonlySet<string>) =>
 const INDEXERS = new Set<string | null>(['indexer', 'retro_indexer']);
 /** What the caller's own rows on the file are worth, best first; `none` when it has no row there. */
 type Standing = 'own' | 'pointed' | 'posted' | 'none';
-interface OwnRow { id: string; type: string | null; created_by: string | null; source_file: string }
+interface OwnRow { id: string; type: string | null; created_by: string | null; source_file: string; at: number }
 
 /** A learning's id is made from its file's name (`learning_<name>`, the indexer's `learning_<path>` and `learning_<path>_<n>`), with the space in front or not. */
 function idNamesFile({ id, source_file }: OwnRow): boolean {
@@ -37,15 +38,30 @@ function idNamesFile({ id, source_file }: OwnRow): boolean {
 /** An id the indexer took from the note's own frontmatter, or made from a hash of its path, says nothing about the name. */
 const indexerNamedIt = ({ id, created_by }: OwnRow) => INDEXERS.has(created_by) && !/^([^:]*:)?learning_(?!(psi_learn|psi_inbox|vault_extra)_)/i.test(id);
 
-/** `caller` undefined = every space that is not private. */
-function standing(sqlite: Database, names: string[], caller: string | undefined): Standing {
+/** The rows of the caller on these names; `caller` undefined = of every space that is not private. */
+function rowsOf(sqlite: Database, names: string[], caller: string | undefined): OwnRow[] {
   const hidden = [...privateSpaces()], spaces = caller ? [caller.toLowerCase()] : hidden;
   const marks = (list: unknown[]) => list.map(() => '?').join(',');
-  const rows = sqlite.prepare(`SELECT id, type, created_by, source_file FROM oracle_documents WHERE source_file COLLATE NOCASE IN (${marks(names)})
+  return sqlite.prepare(`SELECT id, type, created_by, source_file, rowid AS at FROM oracle_documents WHERE source_file COLLATE NOCASE IN (${marks(names)})
     AND lower(COALESCE(tenant_id, 'default')) ${caller ? '' : 'NOT '}IN (${marks(spaces)})`).all(...names, ...spaces) as OwnRow[];
-  const worth = (row: OwnRow): Standing => row.created_by === NAMED_BY_CALLER ? 'posted' : row.type !== 'learning' || idNamesFile(row) || indexerNamedIt(row) ? 'own' : 'pointed';
-  const found = new Set(rows.map(worth));
+}
+const worth = (row: OwnRow): Standing => row.created_by === NAMED_BY_CALLER ? 'posted' : row.type !== 'learning' || idNamesFile(row) || indexerNamedIt(row) ? 'own' : 'pointed';
+function standing(sqlite: Database, names: string[], caller: string | undefined): Standing {
+  const found = new Set(rowsOf(sqlite, names, caller).map(worth));
   return (['own', 'pointed', 'posted'] as const).find((s) => found.has(s)) ?? 'none';
+}
+/** A private space's row on the file. */
+interface PrivateRow { id: string; space: string; created_by: string | null; source_file: string; hashed: number; at: number }
+/**
+ * Is this private row, which says "learned", only an index run's copy of the caller's note? The run gives a row the id in the note's
+ * frontmatter with the space in front (`relic:<id>`, then `_<n>` or a chunk; src/indexer/index.ts), and `ingested_by` from there too. So the
+ * caller must have the row with that very id, signed with the same name. The id alone is no sign: a caller may choose `relic:x` for a note.
+ * So the copy must also carry the indexer's fingerprint (empty while a run writes it) and be the younger row. Any doubt leaves the note private.
+ */
+function copiedFrom(mine: OwnRow[], { id, space, created_by, hashed, at }: PrivateRow): boolean {
+  if (!created_by || !hashed || !id.toLowerCase().startsWith(`${space}:`)) return false;
+  const whole = id.slice(space.length + 1).replace(/__chunk_\d+$/, ''), learned = [whole, whole.replace(/_\d+$/, '')];
+  return mine.some((row) => learned.includes(row.id) && row.created_by === created_by && worth(row) === 'own' && row.at < at);
 }
 const namesOf = (input: string, real: string | null, roots: Roots) => [...new Set([input, path.posix.normalize(input), ...(real ? canonicalForms(real, roots, input) : [])])];
 
@@ -70,15 +86,16 @@ export function privateSpaceOwns(sqlite: Database, input: string, real: string |
 
   const names = new Set(forms.map(fold));
   const base = file ? path.posix.basename(fold(file)) : null;
-  const rows = sqlite.prepare(`SELECT DISTINCT source_file, created_by FROM oracle_documents WHERE lower(tenant_id) IN (${[...ids].map(() => '?').join(',')})`)
-    .all(...ids) as Array<{ source_file: string; created_by: string | null }>;
-  let walked = false;
-  for (const { source_file, created_by } of rows) {
+  const rows = sqlite.prepare(`SELECT id, lower(tenant_id) AS space, created_by, source_file, index_hash IS NOT NULL AS hashed, rowid AS at
+    FROM oracle_documents WHERE lower(tenant_id) IN (${[...ids].map(() => '?').join(',')})`).all(...ids) as PrivateRow[];
+  let walked = false, mine: OwnRow[] | null = null;
+  for (const row of rows) {
+    const { source_file, created_by } = row;
     if (walked && INDEXERS.has(created_by)) continue;
     const name = fold(source_file);
     // the same file under a linked folder's name: only a row with the same file name is looked up on disk
     if (!names.has(name) && !(file && path.posix.basename(name) === base && roots.some((root) => !!root && realOf(path.resolve(root, source_file)) === file))) continue;
-    if (!INDEXERS.has(created_by)) return true;
+    if (!INDEXERS.has(created_by) && !copiedFrom(mine ??= rowsOf(sqlite, namesOf(input, file, roots), caller), row)) return true;
     walked = true;
   }
   if (file && [...hardLinkOwners(sqlite, file, roots)].some((owner) => ids.has(owner))) return true;
