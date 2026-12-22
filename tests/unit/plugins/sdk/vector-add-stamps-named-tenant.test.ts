@@ -1,4 +1,4 @@
-// #3388: a plugin's vector written under a named space carries that space's tenant_id, so host.vector reads it back for that space only.
+// #3388: a plugin's vector always carries the calling space's tenant_id (`default` with no header), never the one the plugin put there.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { openSdkTestDb } from '@tests/plugins/sdk/_db.ts';
 import { createHostVector, setHostVectorBackend } from '@/plugins/sdk/vector.ts';
@@ -27,9 +27,17 @@ test('named space: tenant_id is added when missing and a plugin-set foreign one 
   expect(written[0].metadata.kind).toBe('k');
 });
 
-test('no tenant: the metadata is left as the plugin wrote it', async () => {
+test('no header and an explicit default: stamped `default`, whatever tenant_id the plugin gave', async () => {
   written.length = 0;
   const store = await createHostVector('x', true).connect('m');
-  await store.addDocuments([{ id: 'memory:c', document: 'c', metadata: {} }]);
-  expect(written[0].metadata).toEqual({});
+  await store.addDocuments([{ id: 'memory:c', document: 'c', metadata: {} }, { id: 'memory:e', document: 'e', metadata: { tenant_id: 'maple', kind: 'k' } }]);
+  await runWithTenant('default', () => store.addDocuments([{ id: 'memory:f', document: 'f', metadata: { tenant_id: 'Cedar' } }]));
+  expect(written.map((d) => d.metadata)).toEqual([{ tenant_id: 'default' }, { tenant_id: 'default', kind: 'k' }, { tenant_id: 'default' }]);
+});
+
+test('a named space given in another case is stamped in its one lowercase form', async () => {
+  written.length = 0;
+  const store = await createHostVector('x', true).connect('m');
+  await runWithTenant('cedar', () => store.addDocuments([{ id: 'memory:g', document: 'g', metadata: { tenant_id: 'CEDAR' } }]));
+  expect(written[0].metadata.tenant_id).toBe('cedar');
 });

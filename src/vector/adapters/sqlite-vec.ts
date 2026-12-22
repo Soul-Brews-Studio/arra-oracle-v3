@@ -4,6 +4,8 @@ import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
 import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
+import type { StoredGuard } from '../adapter.ts';
+import { parsedOrNull, removeDocuments, writeDocuments } from './sqlite-vec-guarded.ts';
 type SqliteVecDb = BunSQLiteDatabase<typeof schema>;
 import { fromBlob, rowsToResult, toBlob, type SqliteVecEmbeddingRow, type SqliteVecRow } from './sqlite-vec-rows.ts';
 
@@ -83,40 +85,25 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     }
   }
 
-  async addDocuments(docs: VectorDocument[]): Promise<void> {
+  async addDocuments(docs: VectorDocument[], guard?: StoredGuard): Promise<void> {
     if (!docs.length) return;
     const db = await this.openDb();
     await this.ensureCollection();
-
     const embeddings = await this.embedder.embed(docs.map((doc) => doc.document), 'passage');
-    const { meta, vec } = this.tables();
-
-    db.transaction((tx) => {
-      for (let i = 0; i < docs.length; i++) {
-        const doc = docs[i];
-        tx.delete(meta).where(eq(meta.id, doc.id)).run();
-        tx.delete(vec).where(eq(vec.id, doc.id)).run();
-        tx.insert(meta).values({ id: doc.id, document: doc.document, metadata: JSON.stringify(doc.metadata) }).run();
-        tx.insert(vec).values({ id: doc.id, embedding: toBlob(embeddings[i]) }).run();
-      }
-    });
-
+    writeDocuments(db, this.tables(), docs, embeddings, guard);
     console.log(`[sqlite-vec] Added ${docs.length} documents`);
   }
 
   /** Remove documents from `<name>_meta` and `<name>_vec` in one transaction: both tables lose the ids or neither does. */
-  async deleteDocuments(ids: string[]): Promise<void> {
+  async deleteDocuments(ids: string[], guard?: StoredGuard): Promise<void> {
     if (!ids.length) return;
-    const db = await this.openDb();
-    const { meta, vec } = this.tables();
-    db.transaction((tx) => {
-      for (const id of ids) {
-        tx.delete(meta).where(eq(meta.id, id)).run();
-        tx.delete(vec).where(eq(vec.id, id)).run();
-      }
-    });
+    removeDocuments(await this.openDb(), this.tables(), ids, guard);
     console.log(`[sqlite-vec] Deleted ${ids.length} documents`);
   }
+
+  /** The same writes with the caller's check inside the transaction, taken IMMEDIATE (#3388, sqlite-vec-guarded.ts). */
+  addDocumentsGuarded(docs: VectorDocument[], guard: StoredGuard): Promise<void> { return this.addDocuments(docs, guard); }
+  deleteDocumentsGuarded(ids: string[], guard: StoredGuard): Promise<void> { return this.deleteDocuments(ids, guard); }
 
   async query(text: string, limit = 10, where?: Record<string, unknown>): Promise<VectorQueryResult> {
     const db = await this.openDb();
@@ -205,7 +192,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
         if (!/no such table/i.test(error instanceof Error ? error.message : String(error))) throw error; // no collection yet: nothing is stored
       }
     }
-    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
   }
 
   private nearestRows(db: SqliteVecDb, embedding: Buffer, limit: number): SqliteVecRow[] {

@@ -32,11 +32,12 @@ test('each space deletes its own rowless vectors; an id that is not stored is no
   expect([...held.keys()]).toEqual(['memory:c1']);
 });
 
-test('a store that cannot read metadata by id: a named space is refused a rowless id, the default space is not', async () => {
+test('a store that cannot read metadata by id: every space is refused a rowless id on a server with named spaces', async () => {
   held = stampedStore({ 'memory:x': {} }, { readsById: false });
   await expect(del('maple', ['memory:x'])).rejects.toThrow(/cannot say whose/);
+  await expect(del(undefined, ['memory:x'])).rejects.toThrow(/cannot say whose/);
+  await expect(del('default', ['memory:x'])).rejects.toThrow(/cannot say whose/);
   expect(held.size).toBe(1);
   await del('maple', ['maple-1']); // an id with its own row needs no stamp
-  await del(undefined, ['memory:x']);
-  expect(held.size).toBe(0);
+  await del(undefined, ['doc-widget']);
 });

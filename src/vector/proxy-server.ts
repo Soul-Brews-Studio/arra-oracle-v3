@@ -6,6 +6,7 @@ import { createVectorStore } from './factory.ts';
 import { MOVED_VECTOR_ENGINES } from './engine-moved.ts';
 import { getVectorEngine } from './engine-registry.ts';
 import {
+  VECTOR_PROXY_EXPORT_FIELDS,
   VECTOR_PROXY_PROTOCOL_VERSION,
   VECTOR_PROXY_ROUTES,
   type VectorProxyAddRequest,
@@ -69,7 +70,12 @@ export function createVectorProxyServer(options: VectorProxyServerOptions = {}) 
         set.status = 501;
         return { error: 'Vector export is not supported by this adapter' };
       }
-      return connected.getAllEmbeddings(exportLimit((query as { limit?: unknown }).limit)) as Promise<VectorProxyExportResponse>;
+      const asked = query as { limit?: unknown; fields?: unknown };
+      const limit = exportLimit(asked.limit);
+      if (first(asked[VECTOR_PROXY_EXPORT_FIELDS]) !== 'metadata') return connected.getAllEmbeddings(limit) as Promise<VectorProxyExportResponse>;
+      // ids + metadata only: the adapter's projected read where it has one, else the full read with the vectors and text left out
+      const read = connected.getAllMetadata ? await connected.getAllMetadata(limit) : await connected.getAllEmbeddings(limit);
+      return { ids: read.ids, embeddings: [], metadatas: read.metadatas } satisfies VectorProxyExportResponse;
     }))
     .delete(VECTOR_PROXY_ROUTES.collection, async () => {
       await withStore((connected) => connected.deleteCollection());
@@ -127,9 +133,13 @@ function normalizeLimit(value: unknown): number {
 }
 
 function exportLimit(value: unknown): number | undefined {
-  const raw = Array.isArray(value) ? value[0] : value;
+  const raw = first(value);
   const parsed = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : undefined;
   return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : undefined;
+}
+
+function first(value: unknown): unknown {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 function nonNegative(value: unknown): number {
