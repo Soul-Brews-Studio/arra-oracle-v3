@@ -15,13 +15,15 @@ type Env = Record<string, string | undefined>;
 
 /**
  * What runs something on this machine, sends something out of it, or saves an address that the text of notes and questions is sent to, as `METHOD path`:
- * index runs; a plugin installed or removed (one switched on: loginPluginRefusal below); the vault, snapshots and hubs; send; an embedding service.
+ * index runs; a plugin installed or removed (one switched on: loginPluginRefusal below); the vault, snapshots and hubs; send; an embedding service,
+ * and which one is used: the primary one, or removing one, after which another takes its place.
  * The reranker, the language model, the gateway and a plugin's proxy target have no route: they are set where the server starts.
  */
 export const RUNS_OR_SENDS: ReadonlyArray<RegExp> = [
   /^POST indexer\/(reindex|start|vaults\/ingest)$/, /^POST vector\/index\/start$/, /^POST vault\/sync$/,
   /^POST plugins\/(install|uninstall)$/,
-  /^POST arra\/(snapshot\/[^/]+|sync|share|vault|join|hub)$/, /^(GET|HEAD) arra\/discover$/, /^POST send$/,
+  /^POST arra\/(snapshot\/[^/]+|sync|share|vault|join|retire|hub(\/(invite|revoke))?|hubs\/leave)$/, /^(GET|HEAD) arra\/discover$/, /^POST send$/,
+  /^POST vector\/config\/[^/]+\/primary$/, /^DELETE vector\/(config|collections|embedders)\/[^/]+$/,
   /^PATCH vector\/config$/, /^POST vector\/config\/(?!reload$)[^/]+$/, /^PUT vector\/config\/[^/]+$/, /^POST vector\/(collections|embedders\/register|providers\/test)$/,
 ];
 /** The switch: with ARRA_RUNS_TAKE_TOKEN=1 the routes above take the master token and no login opens them. Off by default: a login does, from Studio's own page. */

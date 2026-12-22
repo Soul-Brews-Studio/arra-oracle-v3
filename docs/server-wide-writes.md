@@ -63,9 +63,11 @@ machine with `ORACLE_MCP_HTTP_TOKEN` set, or use the Studio it serves, or `/mcp`
 
 - index runs: `POST indexer/reindex`, `indexer/start`, `indexer/vaults/ingest`, `vector/index/start`;
 - plugins: `POST plugins/install` and `uninstall`;
-- vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault`, `arra/join`, `arra/hub`, `GET arra/discover`;
+- vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault`, `arra/join`, `arra/hub`,
+  `arra/hub/invite`, `arra/hub/revoke`, `arra/hubs/leave`, `arra/retire`, `GET arra/discover`;
 - the embedding service that note and question text goes to: `PATCH vector/config`, `POST` and `PUT vector/config/:collection`,
-  `POST vector/collections`, `vector/embedders/register`, `vector/providers/test`;
+  `POST vector/collections`, `vector/embedders/register`, `vector/providers/test`; and which one is used: `POST vector/config/:collection/primary`,
+  `DELETE vector/config/:collection`, `vector/collections/:name`, `vector/embedders/:name` (another takes its place);
 - `POST send`.
 
 The reranker (`ORACLE_RERANKER_URL`), the language model (`ORACLE_ASK_LLM_URL`), the gateway (`oracle-gateway.json`) and a plugin's proxy target
@@ -83,6 +85,7 @@ be an address; a number, a yes or no, and a choice from a list do not.
 | not set (default) | opens them | opens them |
 | `1` | 403: the sentence names the master token | opens them |
 
+The switch is about a login; who else a route lets in, such as a program on this machine on `/api/arra`, stays that route's own rule.
 A plain request with only the login is refused in both. A space's own token still starts a run over that space's own projects, and a server
 without any credential keeps working for the person at the machine.
 
