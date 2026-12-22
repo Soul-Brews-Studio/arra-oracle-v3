@@ -162,7 +162,7 @@ export interface HostIndexing {
   list(filter?: { status?: string; modelKey?: string; limit?: number }): Promise<HostIndexingRow[]>;
   /** Pending plus claimed jobs per model; a model with none is absent. */
   depth(modelKey?: string): Promise<Record<string, number>>;
-  /** The text a job embeds: the document's own original, as stored (not the file on disk, which `host.documents.get` reads first). null when the document is gone or belongs to another tenant. */
+  /** The text a job embeds: the document's own original, as stored (not the file on disk, which `host.documents.get` reads first). null when the document is gone, or is another space's and this host holds no claim on it. For a job claimed through this same `host`, the note's own space counts (also for `host.vector` writes); a claimed note that moved or became private throws: `fail` the job. */
   docText(docId: string): Promise<string | null>;
 }
 

@@ -25,6 +25,8 @@ export const BACKOFF_MAX_MS = 60 * 60_000;
 export const MAX_ATTEMPTS = 5;
 /** Error string written by the CLI cancel path (arra-indexer.ts); such rows are never retried. */
 export const CANCELLED = 'cancelled by CLI';
+/** Why a private space's job ended. It is written with the attempts used up, so no claim takes the row again whatever is written over the text later. */
+export const PRIVATE_NOTE_JOB = 'private space: keyword search only, no vector';
 
 export interface ClaimedJob extends EnqueuedJob {
   /** Lease token — pass back to markJobDone/markJobError so a stale worker can't overwrite. */
@@ -102,16 +104,16 @@ export function claimJobs(
     }));
 }
 
-/** Backstop (#3383): a job for a private document (queued before the space was private, or by a path that forgot) is cancelled, not handed out. */
+/** Backstop (#3383): a job for a private document (queued before the space was private, or by a path that forgot) is ended with the reason, not handed out. */
 function dropPrivateJobs(db: Database, rows: ClaimRow[], now: number): ClaimRow[] {
   if (rows.length === 0) return rows;
   let hidden: Set<string>;
   try { hidden = privateDocIds(db, rows.map((r) => r.doc_id)); } catch { return rows; }
   if (hidden.size === 0) return rows;
-  const cancel = db.query("UPDATE indexing_jobs SET status = 'error', error = ?, finished_at = ? WHERE id = ?");
+  const cancel = db.query("UPDATE indexing_jobs SET status = 'error', error = ?, finished_at = ?, attempts = ? WHERE id = ?");
   const kept: ClaimRow[] = [];
   for (const row of rows) {
-    if (hidden.has(row.doc_id)) cancel.run(CANCELLED, now, row.id); else kept.push(row);
+    if (hidden.has(row.doc_id)) cancel.run(PRIVATE_NOTE_JOB, now, MAX_ATTEMPTS, row.id); else kept.push(row);
   }
   return kept;
 }

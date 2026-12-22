@@ -31,7 +31,7 @@ export interface OwnedWrite { kind: 'add' | 'delete'; plain(): Promise<void>; gu
 class OtherSpace extends Error { constructor(message: string, readonly spaces: Set<string>) { super(message); } }
 
 /** Chunk (`<id>__chunk_N`) and entity (`<id>:entity:x`) vectors have no row of their own: the document they came from decides. */
-const baseId = (id: string) => id.replace(/:entity:.*$/s, '').replace(/__chunk_\d+$/, '');
+export const baseId = (id: string) => id.replace(/:entity:.*$/s, '').replace(/__chunk_\d+$/, '');
 
 /**
  * Run one write by id as the calling space: every id is checked, then `write` runs, and no other `host.vector` write to the

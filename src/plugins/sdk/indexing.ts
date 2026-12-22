@@ -11,8 +11,14 @@
  * `errors` and never stop the others. A document that already has a `pending` or `claimed` job for a model is not queued
  * again for it (`skipped` counts those), the rule `host.documents.index` (#3145) follows. That call stores a ψ/learn file
  * and queues it; this one is the lower call, for documents a plugin has already written some other way.
+ *
+ * A worker has no space of its own, a job has its note's: for a job this host has claimed, `docText` (and `host.vector`'s write)
+ * act in the space of the note (claimed-notes.ts). `docText` answers null only for a note that is gone or was never the caller's to
+ * see; a claimed note it may not give throws, so the worker fails the job instead of completing it with no vector.
  */
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteIsClaimed, noteSpace } from './claimed-notes.ts';
 import { configuredVectorModels } from './vector.ts';
 import type { HostIndexed, HostIndexing } from './types.ts';
 
@@ -35,7 +41,7 @@ function wholeMs(value: unknown, call: string, what: string): number | undefined
   return value as number;
 }
 
-export function createHostIndexing(plugin = 'plugin', canWrite = false): HostIndexing {
+export function createHostIndexing(plugin = 'plugin', canWrite = false, claims = new ClaimedNotes()): HostIndexing {
   const write = () => { if (!canWrite) throw new Error(`plugin ${plugin} cannot claim or finish jobs: add "host": { "write": ["indexing"] } to its plugin.json`); };
   return {
     claim: async (modelKey, limit = 1, leaseMs) => {
@@ -45,23 +51,30 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false): HostInd
       const ms = wholeMs(leaseMs, 'claim', 'the lease');
       if (ms !== undefined && (ms < 1 || ms > MAX_LEASE_MS)) throw new Error(`host.indexing.claim: the lease is 1 to ${MAX_LEASE_MS} ms, got ${ms}`);
       const { sqlite, jobs } = await core();
-      return jobs.claimJobs(sqlite, modelKey, limit, Date.now(), ms); // one atomic UPDATE for all `limit` rows, so another worker never gets the same one
+      const claimed = jobs.claimJobs(sqlite, modelKey, limit, Date.now(), ms); // one atomic UPDATE for all `limit` rows, so another worker never gets the same one
+      claims.hold(sqlite, claimed);
+      return claimed;
     },
-    complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); return jobs.markJobDone(sqlite, jobId, claimedAt); },
-    fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },
+    complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); claims.release(jobId); return jobs.markJobDone(sqlite, jobId, claimedAt); },
+    fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); claims.release(jobId); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },
     prune: async (keepMs) => { write(); const ms = wholeMs(keepMs, 'prune', 'keepMs'); const { sqlite, jobs } = await core(); return jobs.pruneFinishedJobs(sqlite, Date.now(), ms); },
     list: async (filter = {}) => {
       const limit = filter.limit ?? 100;
       if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('host.indexing.list: limit must be an integer from 1 to 1000');
       const { sqlite, reads } = await core();
-      return reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit });
+      return reads.withoutPrivateNotes(sqlite, reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit }));
     },
     depth: async (modelKey) => { const { sqlite, reads } = await core(); return reads.queueDepth(sqlite, modelKey); },
     docText: async (docId) => {
       text(docId, 'docText');
       const { sqlite, reads } = await core();
-      const tenant = activeTenantId(); // no tenant = the default tenant (#3313, #3328), never every tenant
-      if (!sqlite.query('SELECT 1 FROM oracle_documents WHERE id = ? AND tenant_id = ?').get(docId, tenant)) return null;
+      const space = noteSpace(sqlite, docId);
+      if (space === undefined) return null; // gone
+      if (claims.spaceOf(sqlite, docId) === undefined && space !== activeTenantId()) { // no tenant = the default tenant (#3313, #3328), never every tenant
+        if (canWrite && noteIsClaimed(sqlite, docId)) throw new Error(NOTE_ELSEWHERE); // a worker would take null for "gone" and complete the job
+        return null;
+      }
+      if (isPrivateSpace(space)) throw new Error(NOTE_PRIVATE); // this is the text a job embeds, and a private note has no job (#3383)
       return reads.jobDocText(sqlite, docId);
     },
     enqueue: async (docIds, models) => {

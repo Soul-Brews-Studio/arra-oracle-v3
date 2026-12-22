@@ -15,6 +15,7 @@ import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts'
 import { mcpToolNameClash, reservedMcpToolNames, setPluginMcpToolNames } from './reserved-tools.ts';
 import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
 import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
+import { inNoSpace } from '../middleware/server-work.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_TIMEOUT_MS ?? 5000);
 
@@ -101,7 +102,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       if (source === 'init') initialized.add(plugin.manifest.name);
     }
   };
-  const init = async () => {
+  const init = () => inNoSpace(async () => { // also when a request with a space switched the plugin: what init starts outlives it
     for (const plugin of plugins) {
       const name = plugin.manifest.name;
       if (!plugin.refused) { // a dependency whose init or migration failed just now: its dependents do not run either (#3162)
@@ -122,8 +123,8 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     }
     initRan = true;
     options.onEmbedders?.([...embedders]);
-  };
-  const stop = async (reason: 'shutdown' | 'reload' | 'disabled' = 'shutdown') => {
+  });
+  const stop = (reason: 'shutdown' | 'reload' | 'disabled' = 'shutdown') => inNoSpace(async () => {
     for (const plugin of [...plugins].reverse()) {
       if (plugin.refused) continue;
       const name = plugin.manifest.name;
@@ -135,7 +136,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
     }
     initialized.clear();
     initRan = false;
-  };
+  });
   const toolClash = new Map<string, string>(); // plugin -> why one of its tools is not served (a lifecycle result must not wash it out)
   const pluginStatuses = () => plugins.map((plugin) => {
     const status = pluginStatus.get(plugin.manifest.name) ?? { name: plugin.manifest.name, status: 'ok' as const };
