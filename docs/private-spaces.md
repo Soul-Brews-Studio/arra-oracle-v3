@@ -182,6 +182,8 @@ export` skips them.
   `oracle_learn` answers `"embedding": "enqueued"`.
 - A run without the token (an index run, `bun run index`, a removal) only adds to the list. Until the next call with the token its new
   notes are found by keyword only; a removed note is never shown.
+- A run without these settings, made before the space has a folder, lists nothing: its new notes have no vector until they
+  change.
 - A failure keeps the ids on the list, and the next call with the token tries again. The log says how many wait and why, without text.
 - A space that is switched off, or no longer listed, keeps its folder, and changes to its notes stay on the list until it is on again.
 

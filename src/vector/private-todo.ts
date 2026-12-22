@@ -78,9 +78,16 @@ export const anyDue = (sqlite: Database, space: string): boolean => sqlite.query
 const REVS = 'tenant_id = ? AND rev IN (SELECT value FROM json_each(?))';
 const revs = (due: Due[]) => JSON.stringify(due.map(({ rev }) => rev));
 
-/** The ids that were not put on the list again since `due` was read. */
+/**
+ * The ids that were not put on the list again since `due` was read. An id that is about to be written must also still be a
+ * note with text in this space: a run without the settings, before the space has a folder, removes a note and lists nothing.
+ */
 export function stillDue(sqlite: Database, space: string, due: Due[]): Set<string> {
-  return new Set((sqlite.query(`SELECT doc_id AS id FROM private_vector_todo WHERE ${REVS}`).all(space, revs(due)) as Array<{ id: string }>).map(({ id }) => id));
+  const written = JSON.stringify(due.filter(({ text }) => text !== null).map(({ id }) => id));
+  return new Set((sqlite.query(`SELECT doc_id AS id FROM private_vector_todo WHERE ${REVS}
+    AND (doc_id NOT IN (SELECT value FROM json_each(?)) OR doc_id IN (SELECT d.id FROM oracle_documents d WHERE lower(d.tenant_id) = ?
+      AND d.id IN (SELECT c0 FROM oracle_fts_content WHERE c0 IN (SELECT value FROM json_each(?)))))`)
+    .all(space, revs(due), written, space, written) as Array<{ id: string }>).map(({ id }) => id));
 }
 export function takeOff(sqlite: Database, space: string, due: Due[]): void {
   sqlite.query(`DELETE FROM private_vector_todo WHERE ${REVS}`).run(space, revs(due));
