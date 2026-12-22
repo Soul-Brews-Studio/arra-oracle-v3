@@ -27,14 +27,19 @@ const LOCK_WAIT_MS = 15_000;
 export const changeLanceTable = (spec: LanceStoreSpec, change: LanceChange): Promise<void> => safely('the vector store could not be changed', async () => {
   assertStoresMayOpen();
   assertNotProductionDb(spec.dir, realProductionDataDir());
-  if (change.rows.length === 0 && !hasTable(spec)) return change.done(change.gone); // nothing was ever written
+  const table = path.join(spec.dir, `${spec.collection}.lance`);
+  if (change.rows.length === 0 && !fs.lstatSync(table, { throwIfNoEntry: false })) return change.done(change.gone); // nothing was ever written
   makeFolders(spec.dir);
   await underLock(spec.dir, async () => {
     const still = change.still([...change.rows.map(({ id }) => id), ...change.gone]);
     const rows = change.rows.filter(({ id }) => still.has(id)).map((row) => ({ ...row, metadata: JSON.stringify({ tenant_id: change.stamp }) }));
     const gone = change.gone.filter((id) => still.has(id));
-    if (rows.length && !hasTable(spec)) await createTable(spec, rows);
-    else if (rows.length || gone.length) await changeTable(spec, change.stamp, rows, gone);
+    const ready = hasTable(spec);
+    // What a cut-off first write left can hold a removed note's vector, and a link would take this write elsewhere (the link
+    // itself goes, never what it leads to). `mode: 'overwrite'` is no way round this: it prints the folder's path.
+    if (!ready) fs.rmSync(table, { recursive: true, force: true });
+    if (!ready && rows.length) await createTable(spec, rows);
+    else if (ready && (rows.length || gone.length)) await changeTable(spec, change.stamp, rows, gone);
     change.done([...still]);
   });
 });
@@ -65,14 +70,13 @@ async function createTable(spec: LanceStoreSpec, rows: Array<Record<string, unkn
   fs.renameSync(`${record}.new`, record);
   const lancedb = await import('@lancedb/lancedb');
   const db = await lancedb.connect(spec.dir);
-  // Not `mode: 'overwrite'`: that prints the folder's path. What a cut-off first write left is not in the way.
   try { (await db.createTable(spec.collection, rows)).close(); } finally { db.close(); }
 }
 
-/** A table without any version is one whose first write was cut off: it holds nothing that can be read. */
+/** A table without any version is one whose first write was cut off: it holds nothing that can be read. A staging file is none. */
 function hasTable({ dir, collection }: LanceStoreSpec): boolean {
-  try { return fs.readdirSync(path.join(dir, `${collection}.lance`, '_versions')).length > 0; } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+  try { return fs.readdirSync(path.join(dir, `${collection}.lance`, '_versions')).some((name) => name.endsWith('.manifest')); } catch (error) {
+    if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return false;
     throw error;
   }
 }
