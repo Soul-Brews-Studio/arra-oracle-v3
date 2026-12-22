@@ -4,7 +4,7 @@ import { afterAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { apply, cli, dropNote, names, seedNotes } from '@tests/_support/private-cli-kit.ts';
-import { folderOf, local, stored, todo } from '@tests/_support/private-live-kit.ts';
+import { folderOf, local, root, stored, todo } from '@tests/_support/private-live-kit.ts';
 import { closeLanceStores } from '@/vector/lance-store.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 
@@ -50,4 +50,22 @@ test('restores, then follows the notes: a removed one goes, a new one comes', as
   expect((await stored('relic')).map((row) => row.id)).toEqual([...IDS.slice(1), 'relic-secretid-new'].sort());
   expect(todo()).toEqual([]);
   expect(out).not.toMatch(/secretwording|secretid|private-restore-/);
+});
+
+test('a space that is switched off is refused before anything is staged', async () => {
+  seedNotes('cedar', ['cedar-secretid-1']);
+  const copy = path.join(dir, 'cedar');
+  expect((await cli(apply('fill', 'cedar'))).code).toBe(0);
+  expect((await cli(apply('backup', 'cedar', '--to', copy))).code).toBe(0);
+  fs.renameSync(folderOf('cedar'), path.join(dir, 'cedar-aside'));
+  const listed = process.env.ORACLE_PRIVATE_VECTOR_SPACES;
+  process.env.ORACLE_PRIVATE_VECTOR_SPACES = 'relic';
+  try {
+    for (const argv of [['restore', '--space', 'cedar', '--from', copy], apply('restore', 'cedar', '--from', copy)]) {
+      const { code, out } = await cli(argv);
+      expect([code, out.includes('not switched on')]).toEqual([1, true]);
+    }
+  } finally { process.env.ORACLE_PRIVATE_VECTOR_SPACES = listed; }
+  const staging = path.join(root, 'private-restore');
+  expect([fs.existsSync(folderOf('cedar')), fs.existsSync(staging) ? fs.readdirSync(staging) : []]).toEqual([false, []]);
 });

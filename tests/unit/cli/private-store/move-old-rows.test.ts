@@ -66,3 +66,12 @@ test('a side file of another space is refused', async () => {
   const { code, out } = await cli(apply('undo-move', 'cedar', '--side-file', side));
   expect([code, out.includes('of another space')]).toEqual([1, true]);
 });
+
+test('the undo refuses a side file that was changed: its text would go into the shared store', async () => {
+  const changed = `${side}-changed`;
+  fs.writeFileSync(changed, fs.readFileSync(side, 'utf8').replace('secretwording', 'otherwording'), { mode: 0o600 });
+  const rows = await sharedRows();
+  const { code, out } = await cli(apply('undo-move', 'relic', '--side-file', changed));
+  expect([code, out.includes('not whole')]).toEqual([1, true]);
+  expect(await sharedRows()).toEqual(rows);
+});
