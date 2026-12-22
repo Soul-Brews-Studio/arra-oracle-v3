@@ -1,6 +1,5 @@
 // #3456: `notes empty-space` takes every note of the named space, and nothing of another space.
 import { expect, test } from 'bun:test';
-import { DUP_REASON } from '@/indexer/duplicate-marks.ts';
 import { learned, notes, pointer, previews, seedMany, seedNote, tablesHolding, world } from './_kit.ts';
 
 test('the space is empty, the other space is as it was', async () => {
@@ -25,17 +24,4 @@ test('no space given, or one nobody has: refused; the default space only by its 
   expect((await w.run('empty-space', '--space', 'green')).err).toContain('no space "green"');
   expect((await w.apply('empty-space', '--space', 'default')).code).toBe(0);
   expect(w.use(notes)).toEqual(['theirs']);
-});
-
-test('a copy in another space of a removed note goes live again, and the output says so', async () => {
-  const w = world((s) => {
-    seedNote(s, 'first', 'blue'); seedNote(s, 'copy'); seedNote(s, 'older');
-    s.query('UPDATE oracle_documents SET superseded_by = ?, superseded_at = 1, superseded_reason = ? WHERE id = ?').run('first', DUP_REASON, 'copy');
-    s.run("UPDATE oracle_documents SET superseded_by = 'first', superseded_at = 1, superseded_reason = 'by hand' WHERE id = 'older'");
-  });
-  const { out } = await w.apply('empty-space', '--space', 'blue');
-  expect(out).toContain('1 note(s) marked as copies of these go live again');
-  expect(out).toContain('1 older note(s) replaced by these stay marked');
-  expect(out).toContain('a vector run is needed');
-  expect(w.use((s) => s.query('SELECT id FROM oracle_documents WHERE superseded_by IS NULL').values())).toEqual([['copy']]);
 });

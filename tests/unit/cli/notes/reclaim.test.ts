@@ -2,6 +2,8 @@
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
+import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 import { reclaim } from '@/cli/notes/reclaim.ts';
 import { notes, seedNote, world } from './_kit.ts';
 
@@ -11,18 +13,32 @@ const roomy = () => world((s) => {
   s.run("DELETE FROM oracle_document_content WHERE id != 'a'");
 });
 
-test('refused while another process has the database open; done when it is closed', async () => {
-  const w = roomy();
-  const server = new Database(w.dbPath);
-  server.query('SELECT COUNT(*) FROM oracle_documents').get();
-  const refused = await w.run('reclaim', '--apply');
+/** A copy no connection of this test process has ever opened: bun may keep a closed one until its statements are collected. */
+function untouchedCopy(dbPath: string): string {
+  const dir = tempDir('arra-notes-reclaim-');
+  for (const side of ['', '-wal']) if (fs.existsSync(dbPath + side)) fs.copyFileSync(dbPath + side, path.join(dir, `oracle.db${side}`));
+  return dir;
+}
+const cli = (dir: string) => {
+  const ran = Bun.spawnSync([process.execPath, 'src/cli/index.ts', 'notes', 'reclaim', '--apply', '--data-dir', dir], { cwd: path.resolve(import.meta.dir, '../../../..') });
+  return { code: ran.exitCode, out: ran.stdout.toString() };
+};
+
+test('refused while another process has the database open; done when it is closed', () => {
+  const dir = untouchedCopy(roomy().dbPath), file = path.join(dir, 'oracle.db');
+  const server = new Database(file);
+  server.run('PRAGMA journal_mode = WAL');
+  server.run("UPDATE oracle_documents SET updated_at = 2 WHERE id = 'a'");
+  const refused = cli(dir);
   expect({ code: refused.code, said: refused.out.includes('Stop the server first') }).toEqual({ code: 1, said: true });
-  server.close();
-  const size = fs.statSync(w.dbPath).size;
-  const done = await w.run('reclaim', '--apply');
+  server.close(true);
+  const size = fs.statSync(file).size;
+  const done = cli(dir);
   expect({ code: done.code, sound: done.out.includes('quick_check ok') }).toEqual({ code: 0, sound: true });
-  expect(fs.statSync(w.dbPath).size).toBeLessThan(size / 2);
-  expect(w.use((s) => [notes(s), s.query('PRAGMA journal_mode').values()])).toEqual([['a'], [['wal']]]);
+  expect(fs.statSync(file).size).toBeLessThan(size / 2);
+  const after = new Database(file);
+  expect([notes(after), after.query('PRAGMA journal_mode').values()]).toEqual([['a'], [['wal']]]);
+  after.close();
 });
 
 test('refused when the disk has too little room', () => {
