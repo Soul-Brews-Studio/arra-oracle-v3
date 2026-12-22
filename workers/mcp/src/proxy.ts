@@ -1,3 +1,4 @@
+import type { McpRestMethod } from '../../../src/tools/mcp-rest-map.ts';
 import { requireActiveTenant, type TenantRegistryEnv } from './tenant-registry.ts';
 
 export type OracleProxyEnv = {
@@ -16,7 +17,7 @@ export type TextToolResult = {
 };
 
 export type ProxyRequest = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: McpRestMethod;
   path: string;
   query?: Record<string, unknown>;
   body?: unknown;

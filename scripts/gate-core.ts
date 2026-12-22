@@ -13,14 +13,20 @@ export const SKIPS: Array<{ path: string; why: string }> = [
   { path: 'tests/cli/serve-command.test.ts', why: 'describe.skip: it tests a design that is gone, nothing to run' },
 ];
 
-/** Files where every test may be skipped, because it depends on the machine. Anywhere else that is red: nothing was tested. */
-export const MAY_SKIP_ALL: Array<{ file: string; why: string }> = [
-  { file: 'tests/integration/maw-arra-plugin-local-install.test.ts', why: 'no maw here, or this maw refuses the folder' },
+/** Files where every test may be skipped on a machine without the tool they need. With the tool, or anywhere else, that is red:
+ *  nothing was tested. */
+export const MAY_SKIP_ALL: Array<{ file: string; needs: string; why: string }> = [
+  { file: 'tests/integration/maw-arra-plugin-local-install.test.ts', needs: 'maw', why: 'no maw on PATH' },
 ];
 
+/** Files whose tests may pass without a single expect(), by name, with the reason. Every other such file is red: it checks
+ *  nothing. A listed file that calls expect() is red until it is taken off. */
+export const NO_EXPECT: Array<{ file: string; why: string }> = [];
+
 /** Failures delta has too, by group, file and full test name. One that does not fail any more is red until it is taken off
- *  this list, so that a later break of the test is never forgiven. */
-export interface Known { group: string; file: string; name: string; why: string }
+ *  this list, so that a later break of the test is never forgiven. An entry forgives `count` failures (one when not said):
+ *  a further test of the same name is red. */
+export interface Known { group: string; file: string; name: string; why: string; count?: number }
 export const KNOWN: Known[] = [
   { group: 'tests/http/hub/', file: 'tests/http/hub/door-absent.test.ts', name: 'core mounts nothing of the door under /api/federation', why: 'hub door mount, open' },
 ];
@@ -41,11 +47,12 @@ export function groupFiles(files: string[]): Map<string, string[]> {
   return new Map([...groups].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-export interface Case { file: string; name: string; state: 'pass' | 'fail' | 'skip' }
+export interface Case { file: string; name: string; state: 'pass' | 'fail' | 'skip'; expects: number }
 const plain = (text: string) => text.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 /** The tests in bun's JUnit report, with the names bun prints: `outer > inner > test`. */
 export function readReport(xml: string): Case[] {
-  return [...xml.matchAll(/<testcase name="([^"]*)" classname="([^"]*)"[^>]*? file="([^"]*)"[^>]*?(\/>|>([\s\S]*?)<\/testcase>)/g)].map(([, name, outer, file, , body = '']) => ({
+  return [...xml.matchAll(/<testcase name="([^"]*)" classname="([^"]*)"[^>]*? file="([^"]*)"([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)].map(([, name, outer, file, rest, , body = '']) => ({
+    expects: Number(/ assertions="(\d+)"/.exec(rest!)?.[1] ?? 0),
     file: plain(file!), name: [...plain(outer!).split(' > ').filter(Boolean).reverse(), plain(name!)].join(' > '),
     state: /<(failure|error)\b/.test(body) ? 'fail' : /<skipped\b/.test(body) ? 'skip' : 'pass',
   }));
@@ -69,13 +76,21 @@ const COLOUR = /\x1b\[[0-9;?]*[A-Za-z]/g;
 /** A count of bun's summary, e.g. ` 2 fail`. The last one: a test may print the same words earlier. */
 const summary = (output: string, word: string) => [...output.matchAll(new RegExp(`^ *(\\d+) ${word}$`, 'gm'))].at(-1)?.[1];
 
-export function judge(run: Run, knownList: Known[] = KNOWN): Verdict {
+/** What `judge` takes besides the run: the list of files that may check nothing, and whether the machine has a tool. */
+export interface Rules { noExpect?: typeof NO_EXPECT; has?: (tool: string) => boolean }
+
+export function judge(run: Run, knownList: Known[] = KNOWN, { noExpect = NO_EXPECT, has = (tool) => Bun.which(tool) !== null }: Rules = {}): Verdict {
   const { group, files, code } = run, output = run.output.replace(COLOUR, ''), cases = run.report === null ? [] : readReport(run.report);
   const red: string[] = [], known: string[] = [], mine = knownList.filter((k) => k.group === group);
   const failed: Array<{ file?: string; name: string }> = cases.filter((c) => c.state === 'fail');
   // Without a report the failures printed before the crash still count.
   if (run.report === null) failed.push(...[...output.matchAll(/^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/gm)].map(([, name]) => ({ name: name! })));
-  for (const { file, name } of failed) (mine.some((k) => k.name === name && (!file || k.file === file)) ? known : red).push(name);
+  const forgives = new Map(mine.map((k) => [k, k.count ?? 1]));
+  for (const { file, name } of failed) {
+    const entry = mine.find((k) => k.name === name && (!file || k.file === file) && forgives.get(k)! > 0);
+    if (entry) forgives.set(entry, forgives.get(entry)! - 1);
+    (entry ? known : red).push(name);
+  }
   const errors = Number(summary(output, 'errors?') ?? 0), fails = summary(output, 'fail');
   if (errors > 0) red.push(`${errors} error(s) outside a test: ${/^error: .*/m.exec(output)?.[0] ?? ''}`);
   if (/^\s*\[SKIP\]/m.test(output)) red.push('a test printed [SKIP] and counted as passed: use test.skipIf');
@@ -84,12 +99,20 @@ export function judge(run: Run, knownList: Known[] = KNOWN): Verdict {
     for (const file of files) {
       const own = cases.filter((c) => c.file === file);
       if (!own.length) red.push(`${file} ran no test: empty, or it did not load`);
-      else if (own.every((c) => c.state === 'skip') && !MAY_SKIP_ALL.some((m) => m.file === file)) red.push(`${file}: every test is skipped, nothing was tested`);
+      else if (own.every((c) => c.state === 'skip') && !MAY_SKIP_ALL.some((m) => m.file === file && !has(m.needs))) red.push(`${file}: every test is skipped, nothing was tested`);
+      const passed = own.filter((c) => c.state === 'pass'), expects = passed.reduce((sum, c) => sum + c.expects, 0);
+      const listed = noExpect.some((n) => n.file === file);
+      if (passed.length && !expects && !listed) red.push(`${file}: passes with 0 expect() calls, it checks nothing`);
+      if (expects && listed) red.push(`${file}: calls expect() now, take it off NO_EXPECT`);
     }
     // bun's own count holds each failed test and each error outside a test
     if (fails === undefined) red.push('bun printed no summary');
     else if (Number(fails) !== failed.length + errors) red.push(`bun counted ${fails} fail, the report holds ${failed.length} and ${errors} error(s)`);
-    for (const k of mine) if (!cases.some((c) => c.state === 'fail' && c.file === k.file && c.name === k.name)) red.push(`does not fail any more (passes, skipped or gone), take it off KNOWN: ${k.name}`);
+    for (const k of mine) {
+      const times = cases.filter((c) => c.state === 'fail' && c.file === k.file && c.name === k.name).length;
+      if (!times) red.push(`does not fail any more (passes, skipped or gone), take it off KNOWN: ${k.name}`);
+      else if (times < (k.count ?? 1)) red.push(`fails ${times} time(s), not ${k.count}: lower its count in KNOWN: ${k.name}`);
+    }
   }
   if (code > 1 || (code === 1 && !failed.length && !errors) || (code === 0 && failed.length)) red.push(`bun ended with code ${code} and ${failed.length} failed tests`);
   const count = (state: Case['state']) => cases.filter((c) => c.state === state).length;

@@ -1,7 +1,6 @@
 /** How the full gate judges a run (scripts/gate-core.ts, #3481): each false green a review found is one case here. */
 import { expect, test } from 'bun:test';
 import { crashed, gateEnv, groupFiles, judge, KNOWN, type Known, type Run, whyFailed } from '../../scripts/gate-core.ts';
-import { folderRefusal, isFolderRefusal } from '@tests/_support/maw-refusal.ts';
 
 const G = 'tests/x/', A = 'tests/x/a.test.ts', B = 'tests/x/b.test.ts';
 const known: Known[] = [{ group: G, file: A, name: 'outer > old & broken', why: 'made up' }];
@@ -49,12 +48,11 @@ test('the vector export test has no excuse: the failure it exists for is red', (
   expect(judge(run({ group: 'tests/http/vector/', files: [file], code: 1, report: back }), KNOWN).red).toHaveLength(1);
 });
 
-test('the maw folder install is skipped on the refusal of the folder only, the whole message', () => {
-  const dir = '/r/tools/maw-plugin';
-  expect(isFolderRefusal(`${folderRefusal(dir)}\n`, dir)).toBe(true);
-  for (const other of ['fatal: cannot create directory: No space left on device', `fatal: detected dubious ownership in repository at '${dir}'`, "fatal: repository '/other' does not exist"]) {
-    expect(isFolderRefusal(`maw: git clone failed: ${other}\n`, dir)).toBe(false);
-  }
+test('the maw install may be skipped on a machine without maw only', () => {
+  const file = 'tests/integration/maw-arra-plugin-local-install.test.ts';
+  const skipped = run({ group: 'tests/integration/', files: [file], report: one(file, 'installs', 'skipped') });
+  expect(judge(skipped, [], { has: () => false }).red).toEqual([]);
+  expect(judge(skipped, [], { has: (tool) => tool === 'maw' }).red.join()).toContain('every test is skipped');
 });
 
 test('failures printed before a crash count', () => {

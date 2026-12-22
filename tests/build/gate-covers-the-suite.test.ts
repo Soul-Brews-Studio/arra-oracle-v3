@@ -51,10 +51,10 @@ test('a run on a made-up repo: green when all is well; red for a failure, a file
   Bun.spawnSync(['git', '-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-q', '--allow-empty', '-m', 'made up'], { cwd: root });
   mkdirSync(join(root, 'tests/new'), { recursive: true });
   const write = (name: string, body: string) => Bun.write(join(root, 'tests/new', name), body);
-  const good = "import { test } from 'bun:test'; test('ok', () => {});\n";
+  const good = "import { expect, test } from 'bun:test'; test('ok', () => { expect(1).toBe(1); });\n";
   await write('ไทย ก.test.ts', good);
   expect(gate(root, 'tests/new/')).toMatchObject({ code: 0, out: expect.stringMatching(/1 pass, 0 fail .*\nPART_OK \(0 skipped\)\n/) });
-  for (const body of [good.replace('() => {}', '() => { throw new Error("no"); }'), "import './not-there.ts';\n" + good, '\n', "console.log(' 3 pass\\n 0 fail'); process.exit(0);\n"]) {
+  for (const body of [good.replace('expect(1).toBe(1);', 'throw new Error("no");'), "import './not-there.ts';\n" + good, '\n', good.replace('expect(1).toBe(1);', ''), "console.log(' 3 pass\\n 0 fail'); process.exit(0);\n"]) {
     await write('bad.test.ts', body);
     expect(gate(root, 'tests/new/')).toMatchObject({ code: 1, out: expect.stringMatching(/\nPART_RED \d+ /) });
   }

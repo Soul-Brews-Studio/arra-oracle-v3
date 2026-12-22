@@ -33,6 +33,11 @@ const isIndexed = (sourceFile: string): boolean => {
   try { return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(sourceFile); } catch { return false; }
 };
 
+/** null when the folder is not on disk: such a root is no root, so nothing is read in it. */
+const realRoot = (dir: string): string | null => {
+  try { return fs.realpathSync(dir); } catch { return null; }
+};
+
 /** The file's text when it is a note this route may serve (src/server/readable-path.ts), else null: the caller answers 404. */
 function serve(target: string, requested: string): Response | null {
   if (!isReadablePath(target, { requested, indexed: isIndexed })) return null;
@@ -93,12 +98,12 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
         realPath = path.resolve(fullPath);
       }
 
-      const realGhqRoot = fs.realpathSync(GHQ_ROOT);
-      const realRepoRoot = fs.realpathSync(root);
-      if (
-        !pathWithinRoot(realGhqRoot, realPath) &&
-        !pathWithinRoot(realRepoRoot, realPath)
-      ) {
+      const realGhqRoot = realRoot(GHQ_ROOT);
+      const realRepoRoot = realRoot(root);
+      const within = (realBase: string | null, file: string) => !!realBase && pathWithinRoot(realBase, file);
+      // The root the request names (the project's ghq root, else the repo root). Missing: go on to the other places.
+      const hasBase = !!(project ? realGhqRoot : realRepoRoot);
+      if (hasBase && !within(realGhqRoot, realPath) && !within(realRepoRoot, realPath)) {
         set.status = 400;
         return { error: 'Invalid path: outside allowed bounds' };
       }
@@ -107,7 +112,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       const roots = [root, GHQ_ROOT, 'path' in vaultRoot ? vaultRoot.path : ''];
       const notFound = () => new Response('File not found', { status: 404 });
 
-      if (fs.existsSync(fullPath)) {
+      if (hasBase && fs.existsSync(fullPath)) {
         if (ownedElsewhere(filePath, fullPath, roots)) return notFound();
         return serve(fullPath, filePath) ?? notFound();
       }
@@ -119,7 +124,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
         const repoFullPath = path.join(root, filePath);
         const realRepoFullPath = path.resolve(repoFullPath);
         if (
-          pathWithinRoot(realRepoRoot, realRepoFullPath) &&
+          within(realRepoRoot, realRepoFullPath) &&
           fs.existsSync(repoFullPath)
         ) {
           if (ownedElsewhere(filePath, repoFullPath, roots)) return notFound();
@@ -131,9 +136,8 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       if ('path' in vault) {
         const vaultFullPath = path.join(vault.path, filePath);
         const realVaultPath = path.resolve(vaultFullPath);
-        const realVaultRoot = fs.realpathSync(vault.path);
         if (
-          pathWithinRoot(realVaultRoot, realVaultPath) &&
+          within(realRoot(vault.path), realVaultPath) &&
           fs.existsSync(vaultFullPath)
         ) {
           if (ownedElsewhere(filePath, vaultFullPath, roots)) return notFound();
@@ -142,8 +146,9 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       }
 
       return new Response('File not found', { status: 404 });
-    } catch (e: any) {
-      return new Response(e.message, { status: 500 });
+    } catch (e) {
+      console.error('GET /api/file', e); // the log has the reason; the body names no path of the machine
+      return new Response('File could not be read', { status: 500 });
     }
   },
   {

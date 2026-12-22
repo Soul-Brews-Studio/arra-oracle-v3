@@ -10,12 +10,13 @@ import type { SearchResponse } from '@/server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '@/search/query.ts';
 import { FTS_BY_ID, FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
 import { countFtsMatches } from '@/search/fts-count.ts';
+import { KEYWORD_COUNT, type Counted } from '@/search/keyword-count.ts';
 import { withFtsContent } from '@/search/list-content.ts';
 import { span } from '@/telemetry/otel.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
 
-type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
+type SearchRouteResponse = SearchResponse & Counted & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
 // Same normalizer as MCP and the default search: the strongest bm25 match scores highest (was inverted).
 const normalizeRank = normalizeFtsScore;
@@ -75,6 +76,10 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
       score: normalizeRank(row.score),
     })),
     total: count?.total ?? 0,
+    [KEYWORD_COUNT]: count ? {
+      ...count,
+      within: (sql, more, join = '') => countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause} AND ${sql}`, [...params.slice(1), ...more], runFtsGet, `${temporalJoin} ${join}`),
+    } : undefined,
     offset,
     limit,
     query,
