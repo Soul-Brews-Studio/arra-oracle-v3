@@ -12,16 +12,19 @@ let dir = '', root = '', undo = () => {};
 beforeEach(async () => {
   ({ dir, undo } = relicOn(local.url));
   root = path.dirname(dir);
-  await seedStore(dir, [{ id: 'n1', text: 'made-up amber' }, { id: 'theirs', text: 'their amber', tenant: 'cedar' }, { id: 'blank', text: 'no stamp amber', tenant: '' }]);
+  await seedStore(dir, [{ id: 'n1', text: 'made-up amber' }]);
 });
 afterEach(async () => { await closeLanceStores(); undo(); });
 afterAll(local.stop);
 const open = () => asRelic(() => privateStoreFor('relic'));
 const refusal = async (work: () => Promise<unknown>) => (await errorOf(work)).message;
 
-test('a row stamped with another space, or with none, is dropped', async () => {
+test.each(['cedar', ''])('a row stamped "%s" is an error, not a row to skip', async (tenant) => {
+  await seedStore(`${dir}-2`, [{ id: 'n1', text: 'made-up amber' }, { id: 'theirs', text: 'their amber', tenant }]);
+  fs.renameSync(dir, `${dir}-1`);
+  fs.renameSync(`${dir}-2`, dir);
   const store = await open();
-  expect((await asRelic(() => store.search('find amber', 5))).map((hit) => hit.id)).toEqual(['n1']);
+  expect(await refusal(() => asRelic(() => store.search('find amber', 5)))).toBe('the vector store holds a row that is not of this space');
 });
 
 test.each([0o750, 0o701, 0o755, 0o777])('mode %o on the space or the root is refused, also after opening', async (mode) => {
@@ -32,7 +35,7 @@ test.each([0o750, 0o701, 0o755, 0o777])('mode %o on the space or the root is ref
     expect(await refusal(() => asRelic(() => store.count()))).toBe(NOT_SAFE);
     fs.chmodSync(folder, 0o700);
   }
-  expect(await asRelic(() => store.count())).toBe(3);
+  expect(await asRelic(() => store.count())).toBe(1);
 });
 
 test('a link in place of the root, the space or the table is refused', async () => {
@@ -43,7 +46,7 @@ test('a link in place of the root, the space or the table is refused', async () 
     fs.unlinkSync(folder);
     fs.renameSync(`${folder}-moved`, folder);
   }
-  expect(await asRelic(async () => (await open()).count())).toBe(3);
+  expect(await asRelic(async () => (await open()).count())).toBe(1);
 });
 
 test('the switch turned off after opening stops a held store', async () => {

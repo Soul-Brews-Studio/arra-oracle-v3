@@ -10,6 +10,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { runAsOpenedPrivateSpace, withTokenMark } from '@/middleware/private-token-mark.ts';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
+import { errorForLog, noteRef } from '@/util/log-text.ts';
 import { changePrivateStore, privateVectorsOpen } from './private-store.ts';
 import { anyDue, countTry, nextDue, stillDue, takeOff, type Due } from './private-todo.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
@@ -32,7 +33,7 @@ export function catchUpAfter<T>(tenantId: string | undefined, headers: Headers, 
 function startCatchUp(space: string, token: string): void {
   if (running.has(space)) { askedAgain.add(space); return; }
   const job = outside(() => withTokenMark(undefined, new Headers(), () => catchUp(space, token)))
-    .catch((error) => console.warn(`[PrivateVectors] some notes wait for the next call: ${error instanceof VectorStoreUnavailable ? error.message : error instanceof Error ? error.name : 'unknown error'}`))
+    .catch((error) => console.warn(`[PrivateVectors] stopped until the next call: ${error instanceof VectorStoreUnavailable ? error.message : errorForLog(error)}`))
     .finally(() => { running.delete(space); if (askedAgain.delete(space)) startCatchUp(space, token); });
   running.set(space, job);
 }
@@ -58,6 +59,7 @@ async function oneBatch(sqlite: Database, space: string): Promise<boolean> {
     if (texts.length) await change(texts, texts, []);
   } catch (error) {
     countTry(sqlite, space, due);
+    console.warn(`[PrivateVectors] ${due.length} waiting, the first is ${noteRef(due[0]!.id)}`);
     throw error;
   }
   return due.length > 0;

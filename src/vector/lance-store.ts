@@ -16,6 +16,7 @@ import type { Connection, Table } from '@lancedb/lancedb';
 import { assertNotProductionDb, realProductionDataDir } from '@/db/production-db-guard.ts';
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { errorForLog } from '@/util/log-text.ts';
 import { PRIVATE_VECTOR_ROOT, privateVectorRoot } from './private-vector-space.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
 import type { EmbeddingProvider } from './types.ts';
@@ -167,11 +168,11 @@ function checkModel(spec: LanceStoreSpec, dir: string): void {
   if (record.model !== spec.model || record.dimensions !== spec.embedder.dimensions) throw new VectorStoreUnavailable('the vector store was made with another model');
 }
 
-/** Our own errors are plain sentences. Of any other only its type is logged: a parser error can repeat stored text. */
+/** Our own errors are plain sentences. Of any other only what errorForLog keeps is logged: a parser error can repeat stored text. */
 export async function safely<T>(reason: string, work: () => Promise<T>): Promise<T> {
   try { return await work(); } catch (error) {
     if (error instanceof VectorStoreUnavailable) throw error;
-    console.warn(`[LanceStore] ${reason}: ${error instanceof Error ? error.name : 'unknown error'}`);
+    console.warn(`[LanceStore] ${reason}: ${errorForLog(error)}`);
     throw new VectorStoreUnavailable(reason);
   }
 }

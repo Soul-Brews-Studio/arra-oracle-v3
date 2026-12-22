@@ -21,7 +21,7 @@ test('by its path, with dots, in another case, or inside a request that has the 
   await refused(`${data}/private-vectors/../private-vectors/./relic`);
   await refused(path.relative(process.cwd(), dir));
   if (fs.existsSync(dir.toUpperCase())) await refused(path.join(data, 'PRIVATE-VECTORS', 'Relic'));
-  await asRelic(() => refused(dir));
+  expect((await errorOf(() => asRelic(() => open(dir)))).message).toBe('a private space does not use a shared vector store');
 });
 
 test('also while the private layer has it open: the cache is no way in', async () => {

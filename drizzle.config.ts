@@ -40,6 +40,7 @@ export default defineConfig({
     'member_tokens',
     'member_invites',
     'member_blocks',
+    'private_vector_todo',
     'node_field',
     'oracle_document_content',
     'oracle_text_fingerprint',

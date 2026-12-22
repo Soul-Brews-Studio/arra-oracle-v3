@@ -6,6 +6,7 @@
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import type { Table } from '@lancedb/lancedb';
 import { assertNotProductionDb, realProductionDataDir } from '@/db/production-db-guard.ts';
 import { assertStoresMayOpen, checkOwnerOnly, modelRecordPath, openPrivateTable, safely, type LanceStoreSpec } from './lance-store.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
@@ -44,6 +45,16 @@ async function changeTable(spec: LanceStoreSpec, stamp: string, rows: Array<Reco
   if (stored.some((row) => JSON.parse(row.metadata)?.tenant_id !== stamp)) throw new VectorStoreUnavailable('the vector store holds a row that is not of this space');
   if (rows.length) await table.mergeInsert('id').whenMatchedUpdateAll().whenNotMatchedInsertAll().execute(rows);
   if (gone.length) await table.delete(idIn(gone));
+  await prune(table);
+}
+
+/**
+ * Takes removed and replaced rows off the disk. LanceDB rewrites a data file that stands alone only when more than a tenth
+ * of it is deleted, but it always joins two small ones: writing one kept row again makes the second.
+ */
+async function prune(table: Table): Promise<void> {
+  const [kept] = await table.query().select(['id', 'metadata']).limit(1).toArray();
+  if (kept) await table.update({ where: idIn([kept.id]), values: { metadata: kept.metadata } });
   await table.optimize({ cleanupOlderThan: new Date() });
 }
 

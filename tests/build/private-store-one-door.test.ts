@@ -1,7 +1,8 @@
 /**
  * Who may open a vector store that is still behind its switch (#3436). lance-store.ts asks nobody for a token, so its
- * way into the private root has one caller, private-store.ts, which checks the token first. Until the read step lands
- * nothing calls either opener; that step changes the second list on purpose.
+ * ways into the private root have one caller each on the way to private-store.ts, which checks the token first. Who may ask
+ * private-store.ts is a short list too: the two searches and the job. A cache, a statistic, the tier list or anything else that
+ * could hand a private answer to another reader is not on it.
  */
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -16,12 +17,18 @@ const naming = (word: string) => sources.filter((file) => { try { return readFil
 test('only private-store.ts asks for the private root', () => {
   expect(naming('lanceStoreInPrivateRoot')).toEqual(['src/vector/lance-store.ts', 'src/vector/private-store.ts']);
   // `import *` or a dynamic import would reach it without naming it: every file that imports the module is known.
-  expect(naming('lance-store')).toEqual(['src/server.ts', 'src/vector/private-store.ts']);
-  expect(readFileSync(join(ROOT, 'src/server.ts'), 'utf8')).toContain("import { closeLanceStores } from './vector/lance-store.ts';");
+  expect(naming('lance-store')).toEqual(['src/mcp/server.ts', 'src/server.ts', 'src/vector/lance-change.ts', 'src/vector/private-search.ts', 'src/vector/private-store.ts']);
+  for (const file of ['src/server.ts', 'src/mcp/server.ts']) expect(readFileSync(join(ROOT, file), 'utf8')).toMatch(/import \{ shutDownLanceStores \} from '[./]+\/vector\/lance-store\.ts';/);
+  expect(readFileSync(join(ROOT, 'src/vector/private-search.ts'), 'utf8')).toContain("import type { LanceHit } from './lance-store.ts';");
+  expect(naming('openPrivateTable')).toEqual(['src/vector/lance-change.ts', 'src/vector/lance-store.ts']);
+  expect(naming('lance-change')).toEqual(['src/vector/lance-store.ts', 'src/vector/private-store.ts']);
 });
 
-test('nothing opens either store yet', () => {
-  expect(naming('privateStoreFor')).toEqual(['src/vector/private-store.ts']);
+test('who reads and who writes a private store', () => {
+  expect(naming('privateStoreFor')).toEqual(['src/vector/private-search.ts', 'src/vector/private-store.ts']);
+  expect(naming('privateVectorHits')).toEqual(['src/routes/search/tenant-hybrid.ts', 'src/tools/search/handler.ts', 'src/vector/private-search.ts']);
+  expect(naming('changePrivateStore')).toEqual(['src/vector/private-catch-up.ts', 'src/vector/private-store.ts']);
+  expect(naming('private-store.ts')).toEqual(['src/routes/search/tenant-hybrid.ts', 'src/tools/learn.ts', 'src/tools/search/handler.ts', 'src/vector/lance-store.ts', 'src/vector/private-catch-up.ts', 'src/vector/private-search.ts']);
   expect(naming('lanceStoreFor')).toEqual(['src/vector/lance-store.ts']);
-  expect(naming('runAsOpenedPrivateSpace')).toEqual(['src/middleware/private-token-mark.ts']);
+  expect(naming('runAsOpenedPrivateSpace')).toEqual(['src/middleware/private-token-mark.ts', 'src/vector/private-catch-up.ts']);
 });

@@ -6,6 +6,7 @@ import { open } from './_kit.ts';
 const STAYS = new Set([
   'learn_log.document_id',            // a log of what was learned, and when
   'document_access.document_id',      // a log of reads
+  'private_vector_todo.doc_id',       // tells the next run with the space's token which vectors to delete (#3436)
   'vector_index_manifest.chunk_id',   // tells the next vector run which vectors to delete
 ]);
 const HANDLED = ['oracle_documents.id', 'oracle_fts.id', 'oracle_pointer_index.doc_ids'];

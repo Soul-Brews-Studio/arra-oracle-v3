@@ -140,10 +140,10 @@ So an admin who installs a plugin on a server with private spaces is deciding wh
 
 The index scripts run without a request and are outside this rule.
 
-## Private vectors (not in use yet)
+## Private vectors
 
-A private space is searched by keyword only. These settings prepare a vector store of its own for it. **Nothing uses that
-store yet**: with the settings below search and learn behave exactly as without them, and no folder is made.
+A private space is searched by keyword only, unless it is switched on here. Then it has a vector store of its own, and nothing of
+it goes to the shared store. **Off by default**: without these settings nothing changes and no folder is made.
 
 Server environment only, never the vector config file, because that file can be changed over HTTP:
 
@@ -169,6 +169,27 @@ set `ORACLE_PRIVATE_SPACES` on every server that holds the space's token, also o
 The store is one LanceDB folder per space, `<data dir>/private-vectors/<space id>/`. It opens only for a call that showed
 the space's own token. The folder and `private-vectors` must be real folders of the server's user with mode 0700. `data
 export` skips them.
+
+**What it does when it is on.**
+
+- Search (`GET /api/search` and `oracle_search`) with the space's token asks that store and nothing else. A hit counts only
+  when it is a live note of the space; its text comes from the database, the store holds ids and vectors. When the
+  store or the embedder does not answer, the search is by keyword and says so. `oracle_search_chain` and similar notes stay as they are for
+  a private space.
+- A note that is written, changed or removed is put on a list in the database (`private_vector_todo`: space and note id, one row
+  per note, no text). A job that starts after a call with the token works the list off: it embeds the note, or removes the vector of a
+  note that is gone. The call does not wait for it, so a new note is found by its words at once and by its meaning a moment later.
+  `oracle_learn` answers `"embedding": "enqueued"`.
+- A run without the token (an index run, `bun run index`, a removal) only adds to the list. Until the next call with the token its new
+  notes are found by keyword only; a removed note is never shown.
+- A failure keeps the ids on the list, and the next call with the token tries again. The log says how many wait and why, without text.
+- A space that is switched off, or no longer listed, keeps its folder, and changes to its notes stay on the list until it is on again.
+
+**What it does not do yet.** Notes that were there before the space was switched on are not embedded until they change. A store made
+with another model is refused, not rebuilt.
+
+A folder of a shared LanceDB store is refused by the same opener when its group or others can write it, because they could place a link
+in it.
 
 ## Why it fails closed
 
