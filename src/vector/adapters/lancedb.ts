@@ -1,18 +1,27 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
-import { allEmbeddings, allMetadata, metadataByIds, searchByEmbedding, searchNearId } from './lancedb-read.ts';
-
-import { listIdsByPrefixIn, maybeRunVersionCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
+import { CLOSE_WAIT_MS, counted, InFlight, StoreClosing } from '../lance-inflight.ts';
+import { allEmbeddings, allMetadata, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+import { compactTable, listIdsByPrefixIn, maybeRunVersionCleanup, runningCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
 export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
 
 const DELETE_CHUNK = 500;
+/** What works on the handle: a close waits for these. */
+export const HANDLE_METHODS = ['connect', 'ensureCollection', 'deleteCollection', 'deleteDocuments', 'cleanupVersions', 'compact', 'addDocuments', 'replaceDocuments',
+  'query', 'queryById', 'queryByVector', 'getStatsStrict', 'listIdsByPrefix', 'getAllEmbeddings', 'getAllMetadata', 'getMetadataByIds'];
 
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
   private db: any = null;
   private table: any = null;
 
-  constructor(private collectionName: string, private dbPath: string, private embedder: EmbeddingProvider) {}
+  private readonly inFlight = new InFlight();
+  /** How long a close waits for the work on the handle before it leaves it open. */
+  closeWaitMs = CLOSE_WAIT_MS;
+
+  constructor(private collectionName: string, private dbPath: string, private embedder: EmbeddingProvider) {
+    counted(this, this.inFlight, HANDLE_METHODS);
+  }
 
   async connect(): Promise<void> {
     if (this.db) return;
@@ -22,18 +31,16 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     console.log('[LanceDB] Connected to local DB');
   }
 
+  /** Closes when nothing is at work on the handle, a running version cleanup too; work that comes meanwhile waits (lance-inflight.ts). */
   async close(): Promise<void> {
-    try {
-      if (this.table && typeof this.table.close === 'function') this.table.close();
-    } catch {}
-    // Close the native connection too; dropping the reference alone left its
-    // handles and caches alive until GC (BL-503: 853 connects vs 424 closes).
-    try {
-      if (this.db && typeof this.db.close === 'function' && this.db.isOpen?.() !== false) this.db.close();
-    } catch {}
-    this.db = null;
-    this.table = null;
-    console.error('[LanceDB] Closed');
+    const closed = await this.inFlight.close(() => {
+      try { this.table?.close?.(); } catch {}
+      // Close the native connection too: without it handles and caches lived until GC (BL-503: 853 connects vs 424 closes).
+      try { if (this.db?.isOpen?.() !== false) this.db?.close?.(); } catch {}
+      this.db = this.table = null;
+      console.error('[LanceDB] Closed');
+    }, this.closeWaitMs);
+    if (!closed) console.warn(`[LanceDB] ${this.collectionName} is still working after ${this.closeWaitMs} ms: left open, closed when it is done`);
   }
 
   async ensureCollection(): Promise<void> {
@@ -53,12 +60,8 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       await this.table.delete('id = "__init__"');
     }
 
-    try {
-      const count = await this.table.countRows();
-      console.error(`[LanceDB] Vector collection ready (${count} items)`);
-    } catch {
-      console.error('[LanceDB] Vector collection ready');
-    }
+    const count = await this.table.countRows().then((rows: number) => ` (${rows} items)`, () => '');
+    console.error(`[LanceDB] Vector collection ready${count}`);
   }
 
   private async checkoutLatest(): Promise<void> {
@@ -73,15 +76,9 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     }
   }
 
-  private rowsToQueryResult(rows: any[]): VectorQueryResult {
-    return {
-      ids: rows.map((r: any) => r.id), documents: rows.map((r: any) => r.text),
-      distances: rows.map((r: any) => r._distance ?? 0), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
-    };
-  }
-
   async deleteCollection(): Promise<void> {
-    if (!this.db) throw new Error('LanceDB not connected');
+    await this.connect(); // a close may have come between the caller's connect and this
+    await runningCleanup(this.cleanupKey, this.closeWaitMs); // a table is not dropped under its own cleanup
 
     try {
       await this.db.dropTable(this.collectionName);
@@ -127,6 +124,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
   /** Run cleanupVersions if this table has not been cleaned within the interval. */
   maybeCleanupVersions(): Promise<boolean> {
+    if (this.inFlight.isClosing) return Promise.resolve(false);
     return maybeRunVersionCleanup(this.cleanupKey, () => this.cleanupVersions());
   }
 
@@ -134,12 +132,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async compact(): Promise<{ before?: number; after?: number }> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-    const fragments = async (): Promise<number | undefined> => {
-      try { return (await this.table.stats())?.fragmentStats?.numFragments; } catch { return undefined; }
-    };
-    const before = await fragments();
-    await this.table.optimize();
-    return { before, after: await fragments() };
+    return compactTable(this.table);
   }
 
   async addDocuments(docs: VectorDocument[]): Promise<void> {
@@ -190,24 +183,27 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');
-    return this.rowsToQueryResult(await searchByEmbedding(this.table, queryEmbedding, limit, where));
+    return rowsToQueryResult(await searchByEmbedding(this.table, queryEmbedding, limit, where));
   }
 
   async queryById(id: string, nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-    return this.rowsToQueryResult(await searchNearId(this.table, id, nResults));
+    return rowsToQueryResult(await searchNearId(this.table, id, nResults));
   }
 
   async queryByVector(vector: number[], nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
     const results = await this.table.search(vector).distanceType('cosine').limit(nResults).toArray();
-    return this.rowsToQueryResult(results);
+    return rowsToQueryResult(results);
   }
 
   async getStats(): Promise<{ count: number }> {
-    try { return await this.getStatsStrict(); } catch { return { count: 0 }; }
+    try { return await this.getStatsStrict(); } catch (error) {
+      if (error instanceof StoreClosing) throw error; // never 0 for a store that could not be asked
+      return { count: 0 };
+    }
   }
 
   /** Like getStats, but an open error other than "no such table" throws instead of reading as 0 (purge must not take 0 for clean). */
@@ -228,15 +224,13 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {
-    if (!this.table) return { ids: [], documents: [], embeddings: [], metadatas: [] };
-    await this.checkoutLatest();
-    return allEmbeddings(this.table, limit);
+    const table = await this.openTableIfExists(); // a handle a close has just dropped is opened again: never read as empty
+    return table ? allEmbeddings(table, limit) : { ids: [], documents: [], embeddings: [], metadatas: [] };
   }
 
   async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
-    if (!this.table) return { ids: [], metadatas: [] };
-    await this.checkoutLatest();
-    return allMetadata(this.table, limit);
+    const table = await this.openTableIfExists();
+    return table ? allMetadata(table, limit) : { ids: [], metadatas: [] };
   }
 
   async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {

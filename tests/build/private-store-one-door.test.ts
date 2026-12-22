@@ -16,8 +16,8 @@ const naming = (word: string) => sources.filter((file) => { try { return readFil
 test('only private-store.ts asks for the private root', () => {
   expect(naming('lanceStoreInPrivateRoot')).toEqual(['src/vector/lance-store.ts', 'src/vector/private-store.ts']);
   // `import *` or a dynamic import would reach it without naming it: every file that imports the module is known.
-  expect(naming('lance-store')).toEqual(['src/server.ts', 'src/vector/private-store.ts']);
-  expect(readFileSync(join(ROOT, 'src/server.ts'), 'utf8')).toContain("import { closeLanceStores } from './vector/lance-store.ts';");
+  expect(naming('lance-store')).toEqual(['src/lifecycle/shutdown-stores.ts', 'src/vector/private-store.ts']);
+  expect(readFileSync(join(ROOT, 'src/lifecycle/shutdown-stores.ts'), 'utf8')).toContain("import { closeLanceStores } from '@/vector/lance-store.ts';");
 });
 
 test('nothing opens either store yet', () => {

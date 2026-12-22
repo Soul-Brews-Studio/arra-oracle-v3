@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Connection, Table } from '@lancedb/lancedb';
 import { assertNotProductionDb, realProductionDataDir } from '@/db/production-db-guard.ts';
+import { CLOSE_WAIT_MS, InFlight } from './lance-inflight.ts';
 import { PRIVATE_VECTOR_ROOT, privateVectorRoot } from './private-vector-space.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
 import type { EmbeddingProvider } from './types.ts';
@@ -35,7 +36,7 @@ export interface LanceStore {
 }
 
 type Handle = { db: Connection; table: Table };
-type Opened = { identity: string; handle: Promise<Handle> };
+type Opened = { identity: string; handle: Promise<Handle>; open?: Handle; work: InFlight };
 const opened = new Map<string, Opened>();
 
 /** No path in it, so a collection cannot name a folder elsewhere. */
@@ -51,16 +52,17 @@ export const lanceStoreFor = (spec: LanceStoreSpec): Promise<LanceStore> => stor
 export const lanceStoreInPrivateRoot = (spec: LanceStoreSpec): Promise<LanceStore> => storeFor(spec, true);
 
 async function storeFor(spec: LanceStoreSpec, privateAllowed: boolean): Promise<LanceStore> {
-  const ready = () => tableOf(spec, privateAllowed);
-  await safely('the vector store could not be opened', ready);
+  const using = <T>(work: (table: Table) => Promise<T>) => withTable(spec, privateAllowed, work);
+  await safely('the vector store could not be opened', () => using(async () => undefined));
   return {
-    count: () => safely('the vector store could not be read', async () => (await ready()).countRows()),
+    count: () => safely('the vector store could not be read', () => using((table) => table.countRows())),
     search: (text, limit) => safely('the vector store could not be read', async () => {
-      if (await (await ready()).countRows() === 0) return [];
+      if (await using((table) => table.countRows()) === 0) return [];
       const [vector] = await spec.embedder.embed([text], 'query');
-      const table = await ready(); // again: embedding can take seconds
-      const rows = await table.vectorSearch(vector!).distanceType('cosine').select(['id', 'metadata', '_distance']).limit(limit).toArray();
-      return rows.map((row) => ({ id: String(row.id), distance: Number(row._distance), metadata: JSON.parse(row.metadata || '{}') ?? {} }));
+      return using(async (table) => { // looked at again: embedding can take seconds
+        const rows = await table.vectorSearch(vector!).distanceType('cosine').select(['id', 'metadata', '_distance']).limit(limit).toArray();
+        return rows.map((row) => ({ id: String(row.id), distance: Number(row._distance), metadata: JSON.parse(row.metadata || '{}') ?? {} }));
+      });
     }),
   };
 }
@@ -71,23 +73,27 @@ export async function closeLanceStores(): Promise<void> {
   await Promise.all(all.map(closeQuietly));
 }
 
-/** The table at its latest version, after every check. */
-async function tableOf(spec: LanceStoreSpec, privateAllowed: boolean): Promise<Table> {
+/** Work on the table at its latest version, after every check. The handle is not closed while the work runs. */
+async function withTable<T>(spec: LanceStoreSpec, privateAllowed: boolean, work: (table: Table) => Promise<T>): Promise<T> {
   const { dir, identity } = locate(spec, privateAllowed);
   checkModel(spec, dir);
   const key = `${dir}\0${spec.collection}`;
   let entry = opened.get(key);
   if (entry?.identity !== identity) {
     if (entry) void closeQuietly(entry);
-    entry = { identity, handle: safely('the vector store could not be opened', () => open(dir, spec.collection)) };
-    opened.set(key, entry);
+    const made = { identity, work: new InFlight() } as Opened; // the opening is work too: no close comes before its end
+    made.handle = made.work.run(() => safely('the vector store could not be opened', async () => (made.open = await open(dir, spec.collection))));
+    opened.set(key, (entry = made));
   }
+  const held = entry;
   try {
-    const { table } = await entry.handle;
-    await table.checkoutLatest(); // another process may have written
-    return table;
+    return await held.work.run(async () => {
+      const { table } = await held.handle;
+      await table.checkoutLatest(); // another process may have written
+      return work(table);
+    });
   } catch (error) {
-    if (opened.get(key) === entry) { opened.delete(key); void closeQuietly(entry); }
+    if (opened.get(key) === held) { opened.delete(key); void closeQuietly(held); }
     throw error;
   }
 }
@@ -158,5 +164,8 @@ async function safely<T>(reason: string, work: () => Promise<T>): Promise<T> {
 }
 
 async function closeQuietly(entry: Opened): Promise<void> {
-  try { const { db, table } = await entry.handle; table.close(); db.close(); } catch { /* it never opened */ }
+  const closed = await entry.work.close(() => {
+    try { entry.open?.table.close(); entry.open?.db.close(); } catch { /* it was closed already */ }
+  }, CLOSE_WAIT_MS);
+  if (!closed) console.warn(`[LanceStore] still working after ${CLOSE_WAIT_MS} ms: left open, closed when it is done`);
 }

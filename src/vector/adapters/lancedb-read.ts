@@ -2,6 +2,15 @@
  * Read queries of the LanceDB adapter, as functions over an open table. Split out of lancedb.ts when the BL-503 port (#3211)
  * pushed it past the 250-line rule; the adapter keeps connection, checkout and write logic, these only read.
  */
+import type { VectorQueryResult } from '../types.ts';
+
+
+export function rowsToQueryResult(rows: any[]): VectorQueryResult {
+  return {
+    ids: rows.map((r: any) => r.id), documents: rows.map((r: any) => r.text),
+    distances: rows.map((r: any) => r._distance ?? 0), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
+  };
+}
 
 /** Vector search for a query embedding, with an optional metadata filter. Metadata is stored as a Utf8 JSON string and LanceDB's
  * json_extract needs LargeBinary, so the filter runs in JS over 3x the rows. */
