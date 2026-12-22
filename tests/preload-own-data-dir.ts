@@ -1,18 +1,29 @@
 /**
- * bunfig.toml preload, the first one: every test file has a data dir of its own, whatever the shell exports.
+ * bunfig.toml preload, the first one: every test file has a data dir, notes folder and HOME of its own, whatever the shell exports.
  *
- * About 50 test files empty or drop tables without naming a database. That is right as long as "no name" means the in-memory
- * database of `bun test`; with a database path in the shell it meant that one, and only src/db/production-db-guard.ts stood
- * between those tests and live data. The names are emptied and not deleted: a `.env` file in the checkout fills in what is missing.
+ * About 50 test files empty or drop tables without naming a database, and tests write notes where ORACLE_REPO_ROOT or the data
+ * dir points. The names of databases, servers and tokens are emptied and not deleted: a `.env` file fills in what is missing.
  * bun evaluates a preload again for each test file under --isolate, so a file does not inherit from the one before it either.
  *
- * Bun.spawn without `env` gives the child the ORIGINAL environment of the shell, not this one: a test that starts something
- * which opens a database must pass `env`. tests/build/tests-own-database.test.ts proves both and checks the callers.
+ * What tests/build/tests-own-database.test.ts and tests-own-notes.test.ts prove: the database, the notes folder, process.env.HOME
+ * and the server and token names of the shell are not seen by a test file, nor by a child that is given `env`; no call in tests/
+ * or src/ starts bun without `env`. What they do NOT cover: a child without `env`, or a `new Worker`, gets the ORIGINAL
+ * environment of the shell, and `os.homedir()` of a test process keeps answering the home it was started with.
  */
 import { tempDir } from './_support/temp-dir.ts';
 
-process.env.ORACLE_DB_PATH = '';
-process.env.DATABASE_URL = '';
-process.env.ORACLE_VECTOR_DB_PATH = '';
+const WHERE = /^(ORACLE|ARRA|NEO_ARRA)_([A-Z0-9_]*_)?(URL|API|TOKEN|TOKENS|KEY|KEYS|DIR|DIRS|PATH|ROOT|HOME|HOST|PORT|SERVER)$/;
+const ALSO = new Set(['OLLAMA_BASE_URL', 'OLLAMA_HOST', 'OLLAMA_TOKEN', 'QDRANT_URL', 'VECTOR_URL', 'GITHUB_TOKEN', 'GHQ_ROOT', 'MAW_PLUGINS_DIR', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME']);
+/** Asked for by name to run against something outside: the live contract test, the OpenThai model folder (read only). */
+const ASKED_FOR = new Set(['ORACLE_CONTRACT_BASE_URL', 'ORACLE_OPENTHAI_DIR']);
+for (const name of Object.keys(process.env)) if ((WHERE.test(name) || ALSO.has(name)) && !ASKED_FOR.has(name)) process.env[name] = '';
+// these are emptied also when the shell has none
+for (const name of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH', 'ORACLE_HTTP_URL', 'ORACLE_API', 'NEO_ARRA_API']) process.env[name] = '';
+
 process.env.NODE_ENV = 'test'; // `db` is in memory only under test
+process.env.HOME = tempDir('arra-test-home-');
+if (process.env.USERPROFILE) process.env.USERPROFILE = process.env.HOME;
 process.env.ORACLE_DATA_DIR = tempDir('arra-test-data-');
+process.env.ORACLE_REPO_ROOT = process.env.ORACLE_DATA_DIR;
+// src/config/test-preload-guard.ts refuses a test run that does not carry this mark
+(globalThis as unknown as Record<symbol, boolean>)[Symbol.for('arra.tests.preload')] = true;

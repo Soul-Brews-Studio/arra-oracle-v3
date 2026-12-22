@@ -12,7 +12,9 @@ import * as C from './const.ts';
 import { applyProfileDefaultsToProcessEnv } from './config/profiles.ts';
 import { validateEnv } from './config/validate.ts';
 import { resolveDataDir } from './config/data-dir.ts';
+import { assertTestPreload } from './config/test-preload-guard.ts';
 
+assertTestPreload();
 applyProfileDefaultsToProcessEnv();
 validateEnv({ emitOptionalWarnings: false });
 
