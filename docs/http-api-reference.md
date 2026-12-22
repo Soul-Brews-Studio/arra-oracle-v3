@@ -4,6 +4,7 @@ OpenAPI-style route inventory for Elysia modules under `src/routes/`.
 Most `/api/*` endpoints are also reachable as `/api/v1/*`; unversioned infrastructure paths such as `/api/health` remain direct.
 Common error body: `{ "error": string }` or route-specific `{ success: false, error: string }`.
 Protected routes may require API token/session auth; tenant-aware routes honor `X-Oracle-Tenant`.
+A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty (`docs/admin-trust.md`).
 
 ## Auth and settings
 
@@ -173,7 +174,7 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/supersede` | Supersede create body. | Created supersede link. |
 | GET | `/api/supersede/chain/:path` | Encoded path. | Supersede chain. |
 | GET | `/api/tenants` | None. | `{ tenants, count }` |
-| POST | `/api/tenants` | `{ id, name?, status? }` | Upserted tenant. |
+| POST | `/api/tenants` | `{ id, name?, status? }`. Admin only (401/403). | Upserted tenant. The way a space is created. |
 | GET | `/api/tenants/:id` | `id` path. | Tenant detail. |
 
 Schedule is a plugin, not a core route (#3151): `GET` and `POST /api/schedule`, `PATCH /api/schedule/:id` and `GET /api/schedule/md`

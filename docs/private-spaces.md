@@ -34,6 +34,13 @@ Two environment variables, both set in the SERVER environment only:
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 
+## How a space comes to exist
+
+A private space exists because it is listed here and has its token entry: its token holder writes into it with no admin,
+and its `tenants` row is made by the first note. Any other space is made by an admin (`POST /api/tenants`, or an admin's
+first write). A write under an id this server does not know, from a caller who is not an admin, is a 403 and stores
+nothing (#3388, `docs/admin-trust.md`).
+
 ## Why it fails closed
 
 A space that is private but has no token would otherwise be open to anyone who knows its id. With no entry of its own

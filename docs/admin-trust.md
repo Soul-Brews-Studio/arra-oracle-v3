@@ -42,6 +42,40 @@ member token (read or write scope): `oracle_plugin_index` (not `list`), `oracle_
 sees them (no federation interface). An index's `tokenEnv` may not name a server credential (`ORACLE_*`, `ARRA_API*`,
 `ARRA_ADMIN*`, `ARRA_MCP*`, `ARRA_TENANT*`, or anything with MCP, MASTER, ADMIN or SECRET_KEY in it), when it is added and when the index loads.
 
+## Creating a space is an admin act (#3388)
+
+A space exists on a server when it has an `ORACLE_TENANT_TOKENS` entry, an `ORACLE_TENANT_API_KEYS` entry, an `ORACLE_PRIVATE_SPACES`
+entry, or a row in `tenants` (`src/middleware/named-spaces.ts`). The row is made by `POST /api/tenants` (admin only), or by the
+database itself the first time a note is stored under a new id. That second way was open to every caller: one write under a made-up
+`X-Oracle-Tenant` created the space, and the default space then stops reading and indexing the projects that name owns.
+
+Now a write under a space this server does not know needs an admin (`src/middleware/space-create.ts`, the `space-create` entry of the
+fetch chain):
+
+| Request | Caller | Answer |
+|---|---|---|
+| Any `POST`, `PUT`, `PATCH`, `DELETE` under an unknown space | not an admin | 403 `space "<id>" does not exist on this server; an admin creates it`, nothing stored |
+| The same | an admin (the three kinds above) | as before: the write runs and the row is made |
+| `GET`, `HEAD` under an unknown space | anyone | as before: 200 and empty, no row made (search, audit and access logs still take their rows) |
+| A write under `default`, or with no tenant header | anyone | as before |
+| A write under a space that exists, with its token where it has one | anyone | as before |
+
+- The id is compared lowercased: `Cedar` is `cedar`.
+- When the list of spaces cannot be read in full (a token or key config that does not parse, a `tenants` table that cannot be read),
+  every non-admin write under a named space is refused.
+- A single-user server (no credential configured) is in open local mode: the person on the machine is the admin, so
+  `curl -X POST localhost:47778/api/v1/tenants -d '{"id":"team"}'` makes the first space, and a local write under a new id still
+  makes one too. A page from another site, or a caller on the network, cannot.
+- `/mcp`: the master token is the admin. A member token is pinned to its space and is never an admin: when that space does not exist
+  (an invite made for a space nobody created) it reads, and every tool that is not read-only is refused until an admin creates the
+  space (`src/mcp/space-create.ts`). A paired oracle writes this server's own space, which the operator's `ORACLE_TENANT_ID` names.
+- The stdio MCP server and the indexer CLI (`ORACLE_TENANT`, `ORACLE_TENANT_ID`) have no HTTP request: they are the operator's own
+  processes and are not gated. When the stdio server proxies to the HTTP server, that hop is gated like any request: it passes with the
+  master token the process holds, or on an open local server.
+- `POST /api/indexer/vaults/ingest` names a space in its body: a space with no `tenants` row is a 400 `Unknown space` for every caller.
+- The 403 comes from the fetch layer, before `api-key-auth` and `api-token`: it carries the CORS headers of an allow-listed origin, and
+  a caller with no credential on a key-protected server gets this 403 instead of the 401 (so it can tell a known id from an unknown one).
+
 ## What Studio shows, and a Studio served from another origin
 
 `GET /api/connect/me` answers `storeAdmin`: would a store-wide write from this caller pass the gate? The server runs the same check as

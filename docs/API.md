@@ -16,6 +16,8 @@ the 308 redirect. Swagger UI is `/api/docs`; JSON is `/api/docs/json`.
   bypassed. Do not set the two guards to different values for the same server.
 - Tenant scope: `X-Oracle-Tenant: <id>`. If `ORACLE_TENANT_TOKENS` is set, also
   send `X-Oracle-Tenant-Token`; tenant API keys may be supplied with `X-API-Key`.
+- A space is created by an admin (`POST /api/tenants`). A write under an id the server does not know is a 403 for anyone else;
+  a read of it is 200 and empty (#3388, `docs/admin-trust.md`).
 - Every space at once (Studio's Everything, #3299): `X-Oracle-Tenant: *` on `GET /api/search` and `GET /api/list`.
   Each row carries `tenant`; search is keyword (FTS) only and says so when hybrid/vector was asked. Allowed on an
   open server (no `ORACLE_TENANT_TOKENS`), with a master token (`ORACLE_MCP_HTTP_TOKEN`, `ARRA_API_TOKEN` or

@@ -25,7 +25,7 @@ import { runWithTenant } from '../middleware/tenant.ts';
 import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
-import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees } from './member-policy.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
+import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberSees } from './member-policy.ts'; import { memberCallRefusal } from './space-create.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
 import { movedToolAnswer } from './moved-tool.ts';
 export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
@@ -201,7 +201,7 @@ export class OracleMCPServer {
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
       const given = request.params.arguments, rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};
-      const refused = peerRefusal(extra, tool) ?? memberRefusal(extra, tool, rawArgs) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
+      const refused = peerRefusal(extra, tool) ?? memberCallRefusal(extra, tool, rawArgs) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
       if (refused) return errorResponse(refused);
       if (this.isDisabled(tool)) return errorResponse(`Error: Tool "${toolName}" is disabled by tool group config. Check ${ORACLE_DATA_DIR}/config.json or arra.config.json.`);
       if (this.readOnly && tool.readOnly === false) {
