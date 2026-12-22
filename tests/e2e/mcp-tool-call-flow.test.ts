@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { REPO_ROOT } from '../smoke/_helpers.ts';
+import { sdk } from '@tests/mcp/support/external-server.ts';
 
 const tempDirs: string[] = [];
 
@@ -22,9 +23,9 @@ function writeEchoMcpServer(): string {
   const dir = tempDir('arra-e2e-external-mcp-');
   const script = join(dir, 'echo.mjs');
   writeFileSync(script, `
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Server } from ${sdk('server/index.js')};
+import { StdioServerTransport } from ${sdk('server/stdio.js')};
+import { CallToolRequestSchema, ListToolsRequestSchema } from ${sdk('types.js')};
 const server = new Server({ name: 'echo-e2e', version: '0.0.0' }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [{ name: 'echo', description: 'Echo message', inputSchema: { type: 'object', properties: { message: { type: 'string' } } } }],

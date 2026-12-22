@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 /** The repo's own SDK by its full path: the script lies in a temp dir, where bun would download the package. */
-const sdk = (file: string) => JSON.stringify(Bun.resolveSync(`@modelcontextprotocol/sdk/${file}`, import.meta.dir));
+export const sdk = (file: string) => JSON.stringify(Bun.resolveSync(`@modelcontextprotocol/sdk/${file}`, import.meta.dir));
 
 export function writeExternalMcpServer(): { script: string; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'arra-mcp-fixture-'));
