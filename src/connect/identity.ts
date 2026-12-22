@@ -2,9 +2,11 @@
  * Who is asking, for "Connect my AI" (src/routes/connect/). The server listens on 127.0.0.1 and is reached through
  * `tailscale serve`, which adds Tailscale-User-Login / Tailscale-User-Name for a tailnet user and overwrites any value the client sent.
  * So the headers are trusted ONLY when the socket peer (stamped by the server into x-arra-peer-ip, never client-settable) is loopback,
- * and never when ARRA_TRUST_TAILSCALE_IDENTITY=0. No header = anonymous.
+ * and never when ARRA_TRUST_TAILSCALE_IDENTITY=0. No header = anonymous. A loopback peer can also be a web page in the owner's browser,
+ * so the Host must be one the relay or this machine carries (trusted-host.ts): loopback, *.ts.net, a tailnet address, ARRA_TRUSTED_HOSTS.
  */
 import { isLoopback } from '../arra/net.ts';
+import { isIdentityHostTrusted } from './trusted-host.ts';
 import { configuredMcpHttpToken } from '../mcp/http-auth.ts';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -33,6 +35,7 @@ export function tailscaleIdentity(headers: Headers, env: Env = process.env): Ide
   if (env.ARRA_TRUST_TAILSCALE_IDENTITY?.trim() === '0') return null;
   if (!isLoopback(headers.get('x-arra-peer-ip')?.trim())) return null;
   if (FOREIGN_PROXY_HEADERS.some((name) => headers.has(name))) return null;
+  if (!isIdentityHostTrusted(headers, env)) return null;
   const login = cleanText(headers.get(LOGIN_HEADER));
   if (!login) return null;
   return { login, name: cleanText(decodeHeaderName(headers.get(NAME_HEADER) ?? '')) || login, source: 'tailscale' };

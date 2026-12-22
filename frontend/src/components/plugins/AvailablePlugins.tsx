@@ -3,6 +3,7 @@ import { useT } from '@ui-oracle/shared-ui';
 import { installAvailable, providesValues, useAvailable, withProvides, type AvailablePlugin } from '../../plugins/available';
 import { emptyMessage } from '../../plugins/available';
 import { useCatalog } from '../../plugins/catalog';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { AvailableRow } from './AvailableRow';
 import { IndexStatus } from './IndexStatus';
 import { InstallResult } from './InstallResult';
@@ -25,6 +26,7 @@ export function AvailablePlugins({ provides, onPick, onNote, onError }: {
   const t = useT();
   const { answer, reload } = useAvailable(true);
   const catalog = useCatalog();
+  const admin = useIsAdmin();
   const [busy, setBusy] = useState<string | null>(null);
   if (!answer) return <p className="text-sm text-text-muted">{t('plugins.available.loading')}</p>;
   const shown = withProvides(answer.plugins, provides);
@@ -51,7 +53,7 @@ export function AvailablePlugins({ provides, onPick, onNote, onError }: {
       <ProvidesFilter values={providesValues(answer.plugins)} counts={counts} total={answer.plugins.length} picked={provides} onPick={onPick} />
       {shown.length ? (
         <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
-          {shown.map((plugin) => <AvailableRow key={plugin.name} plugin={plugin} listed={answer.plugins} catalog={catalog} busy={busy === plugin.name} onInstall={() => void install(plugin)} />)}
+          {shown.map((plugin) => <AvailableRow key={plugin.name} plugin={plugin} listed={answer.plugins} catalog={catalog} busy={busy === plugin.name} admin={admin} onInstall={() => void install(plugin)} />)}
         </ul>
       ) : (
         <p className="text-sm text-text-muted">{emptyMessage(answer)}</p>
