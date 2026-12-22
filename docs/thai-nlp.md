@@ -89,17 +89,21 @@ words (`src/search/thai-words.ts`):
   that first list, and their scores are below its lowest score. When the first list is empty they are the answer.
 - Among themselves they come best bm25 first, equal ranks by id. `sort=newest` and `sort=tier` apply inside the part. There
   is no tier, entity or reranker boost in it.
-- They respect every filter (type, project, org, tag, tier, as-of, space), hidden tiers stay out, and a superseded note is
-  shown as its successor when that one passes the filters too.
+- They respect every filter (type, project, org, tag, said_by, room, said_after, said_before, tier, as-of, space) and carry the
+  same who-said fields. Hidden tiers stay out, and take no place among the best 100. A superseded note is shown as its
+  successor when that one passes the filters too; with a who-said or as-of filter it is shown as itself, as in the first list.
 - It works the same in the default, a named and a private space, the MCP tool and all spaces. Hub search fills each source's
   list up to its limit. `mode=vector` answered by meaning gets no words: that caller asked for no keyword search. Ask,
   vector compare and the search chain do not use the words.
 - **Paging:** the words start where the first list ends, and `total` is the first list's total plus the words-only notes
-  (the best 100 at most), the same on every page. To know that end, `GET /api/search` reads the first list once more at
-  its widest pool (200 rows) when the page's own pool was cut or meaning search took part: one more meaning search per question.
-- What was there before stays: a first list longer than its pool counts more notes in `total` than its pages reach, and
-  its own pages can overlap when it is sorted or boosted inside a cut pool. While meaning search fills the pool, the words
-  come only after those hits, so they show mostly in keyword mode, in small spaces, and when meaning finds little.
+  (the best 100 at most), the same on every page. `GET /api/search` sorts and boosts a page inside a pool of 4 x limit +
+  offset rows, so its later pages could repeat or skip a note. When there are words to append, page 1 is still that page, and
+  later pages go on with the rest of the widest pool (200 rows), so a walk with one limit gives every note once.
+- That costs one more run of the first list (one more meaning search) per page, and up to two on a later page. A keyword
+  answer that fits its pool needs none.
+- More matches than the widest pool are counted in `total` but not reached by paging, as before. While meaning search fills
+  the pool, the words come only after those hits, so they show mostly in keyword mode, in small spaces, and when meaning
+  finds little.
 - All spaces: when more than 200 notes hold the exact phrase, no words are appended.
 - Any other question (English, a number, or a second run beside the Thai) is searched exactly as before. So a long Thai run
   beside another term still needs its exact words in a note.
