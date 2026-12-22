@@ -93,11 +93,6 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
   const tierOf = documentTierResolver((key) => { try { return db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).get()?.value ?? null; } catch { return null; } }, tierOverrides);
   const storedDocuments = chunkDocumentsForIndexing(documents);
   const now = Date.now();
-  try {
-    db.run(sql`ALTER TABLE oracle_documents ADD COLUMN valid_time INTEGER`);
-  } catch {
-    // Column already exists or the backend handles migrations elsewhere.
-  }
 
   db.transaction((tx) => {
     for (const doc of storedDocuments) {

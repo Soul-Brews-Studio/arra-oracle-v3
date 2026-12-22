@@ -59,8 +59,7 @@ HTTP proxy the list is read from `GET /api/tiers` and the call runs at `POST /ap
   next `tools/list`. Over the HTTP proxy only the proxy's own `oracle_tier_set` is noticed.
 - Studio: the tier drawer edits `verb`, `description` and `said_by`; the tier row shows `oracle_<verb>`.
 - The tool switches: a tier-made tool is off whenever `oracle_learn` is (group `knowledge` included), can be switched
-  off by its own name, and `ORACLE_ENABLED_TOOLS` serves it only when named. Its saves count against the
-  `POST /api/learn` rate limit.
+  off by its own name, and `ORACLE_ENABLED_TOOLS` serves it only when named.
 - The shipped tier `memory` brings **`oracle_remember`**. A server with a saved `memory.tiers` list keeps it: add the
   tier once with `oracle_tier_set` (calling `oracle_remember` answers with the exact arguments when they are needed).
 - Tier `memory` is not the content type `memory` (`src/content-types/builtin.ts`): tiers and types are separate lists,

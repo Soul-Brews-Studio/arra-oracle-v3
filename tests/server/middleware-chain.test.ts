@@ -18,7 +18,7 @@ test('the list order: fetch layer outermost first, then the app chain', () => {
   expect(MIDDLEWARE.map((m) => m.name)).toEqual([
     'routed-path', 'timeout', 'dedup', 'api-versioned', 'tenant-fetch', 'space-create', 'db-context',
     'request-logger', 'correlation', 'tenant', 'param-decode', 'pna-preflight', 'cors', 'api-version-header', 'security-headers',
-    'content-type', 'body-limit', 'api-key-auth', 'rate-limiter', 'spa', 'metrics', 'swagger', 'response-format',
+    'content-type', 'body-limit', 'api-key-auth', 'spa', 'metrics', 'swagger', 'response-format',
     'compress', 'etag', 'api-token', 'cache-headers', 'error',
   ]);
 });
@@ -26,7 +26,7 @@ test('the list order: fetch layer outermost first, then the app chain', () => {
 test('createApp runs the hooks in list order', () => {
   const event = (createApp({ unifiedPlugins: runtime() }) as any).event;
   const names = (k: string) => event[k].map((h: any) => h.fn?.name).filter((n: string) => n && n !== 'anonymous');
-  expect(names('beforeHandle')).toEqual(['tenantOnBeforeHandle', 'contentTypeOnBeforeHandle', 'authOnBeforeHandle', 'rateLimiterOnBeforeHandle', 'apiTokenOnBeforeHandle']);
+  expect(names('beforeHandle')).toEqual(['tenantOnBeforeHandle', 'contentTypeOnBeforeHandle', 'authOnBeforeHandle', 'apiTokenOnBeforeHandle']);
   expect(names('afterHandle')).toEqual(['correlationOnAfterHandle', 'corsOnAfterHandle', 'apiVersionOnAfterHandle', 'securityHeadersOnAfterHandle',
     'contentTypeOnAfterHandle', 'responseFormatOnAfterHandle', 'compressOnAfterHandle', 'etagOnAfterHandle', 'cacheHeadersOnAfterHandle']);
   expect(names('error').at(-1)).toBe('errorsOnError');
