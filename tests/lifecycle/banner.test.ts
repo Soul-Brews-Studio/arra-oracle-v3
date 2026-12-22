@@ -7,7 +7,7 @@ describe('startup banner', () => {
       version: '26.5.30-alpha.2229',
       port: 47778,
       profile: 'production',
-      middleware: ['cors', { name: 'rate-limit', detail: '60/min' }],
+      middleware: ['cors', { name: 'gateway', detail: 'on' }],
       dbStatus: 'ok',
     });
 
