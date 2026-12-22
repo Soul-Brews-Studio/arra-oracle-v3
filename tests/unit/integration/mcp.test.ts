@@ -105,6 +105,7 @@ describe.skipIf(!MCP_TEST_ENABLED)("MCP Integration", () => {
     // Start MCP server
     mcpProcess = Bun.spawn(["bun", "run", "src/index.ts"], {
       cwd: import.meta.dir.replace("/tests/unit/integration", ""),
+      env: { ...process.env }, // without it the child gets the environment of the shell (tests/preload-own-data-dir.ts)
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",

@@ -1,45 +1,65 @@
-/** The full gate (scripts/gate.sh) runs every test file git tracks, except the skips it names with a reason (#3481). */
+/** The full gate (scripts/gate.ts) runs every test file of the repo except the skips it names, and says red when it should (#3481). */
 import { expect, test } from 'bun:test';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { Glob } from 'bun';
+import { tempDir } from '@tests/_support/temp-dir.ts';
+import { groupFiles, KNOWN, SKIPS, skipOf } from '../../scripts/gate-core.ts';
 
 const ROOT = resolve(import.meta.dir, '../..');
-const TEST = /\.(test|spec)\.tsx?$/;
-const listed = Bun.spawnSync(['bash', 'scripts/gate.sh', '--list'], { cwd: ROOT }).stdout.toString().trim().split('\n');
-const groups = listed.filter((line) => line.startsWith('run ')).map((line) => line.slice(4).trim());
-const skips = listed.filter((line) => line.startsWith('skip ')).map((line) => line.slice(5).split(' | '));
-
-function testFiles(dir: string): string[] {
+const LOOKS_LIKE_A_TEST = /(test|spec|e2e)\.[a-z]+$/;
+const NOT_OURS = new Set(['node_modules', 'agents', 'dist', 'fixtures', '.git']);
+function walk(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    return entry.isDirectory() ? testFiles(path) : TEST.test(path) ? [path] : [];
+    const path = dir === '.' ? entry.name : `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return NOT_OURS.has(entry.name) || (entry.name.startsWith('.') && entry.name !== '.github') ? [] : walk(path);
+    return LOOKS_LIKE_A_TEST.test(path) && /[._](test|spec|e2e)\./.test(path) ? [path] : [];
   });
 }
-const runs = (file: string) => groups.some((group) => (group.endsWith('/*')
-  ? file.startsWith(group.slice(0, -1)) && !file.slice(group.length - 1).includes('/') : file.startsWith(group)));
-const skipped = (file: string) => skips.some(([path]) => (path!.endsWith('/') ? file.startsWith(path!) : file === path));
+const gate = (root: string, ...args: string[]) => {
+  const run = Bun.spawnSync([process.execPath, join(ROOT, 'scripts/gate.ts'), ...args, '--root', root], { env: { ...process.env }, stdout: 'pipe', stderr: 'pipe' });
+  return { code: run.exitCode, out: run.stdout.toString() + run.stderr.toString() };
+};
 
-test('every test file under tests/ is in a group the gate runs, or is a named skip', () => {
-  const files = testFiles('tests');
+test('every test file, found by reading the folders, is run or is a named skip', () => {
+  const files = walk('.'), listed = new Set([...groupFiles(files).values()].flat());
   expect(files.length).toBeGreaterThan(2000);
-  expect(files.filter((file) => !runs(file) && !skipped(file))).toEqual([]);
+  expect(files.filter((file) => !listed.has(file) && !skipOf(file))).toEqual([]);
+  const { out } = gate(ROOT, '--list');
+  for (const [group, members] of groupFiles(files)) expect(out).toContain(`run  ${group} (${members.length})`);
 });
 
-test('each skip still exists and says why', () => {
-  for (const [path, reason] of skips) {
-    expect({ path, exists: existsSync(join(ROOT, path!)) }).toEqual({ path, exists: true });
-    expect(reason?.length ?? 0, path).toBeGreaterThan(10);
+test('each skip matches a file and says why; the known failures are few', () => {
+  const files = walk('.');
+  for (const { path, why } of SKIPS) {
+    expect({ path, matches: files.some((file) => file === path || new Glob(path).match(file)) }).toEqual({ path, matches: true });
+    expect(why.length).toBeGreaterThan(10);
   }
-  expect(skips.length).toBeLessThanOrEqual(4);
+  expect(KNOWN.length).toBeLessThanOrEqual(3); // repair one before adding one
 });
 
-test('the known failures are few and each says why', async () => {
-  const known = (await Bun.file(join(ROOT, 'scripts/gate.sh')).text()).split("KNOWN='")[1]!.split("'\n")[0]!.split('\n');
-  expect(known.length).toBeLessThanOrEqual(3); // repair one before adding one
-  for (const line of known) expect(line).toMatch(/^.{20,} \| .{10,}$/);
+test('no test is left out by a forgotten .only', async () => {
+  const found: string[] = [];
+  for (const file of walk('.')) if (/^\s*(test|it|describe)\.only\(/m.test(await Bun.file(join(ROOT, file)).text())) found.push(file);
+  expect(found).toEqual([]);
 });
 
-test('a folder that is added is run without a change to the script', () => {
-  const script = Bun.file(join(ROOT, 'scripts/gate.sh'));
-  return script.text().then((text) => { for (const folder of ['tests/vector/', 'tests/db/', 'tests/search/']) { expect(groups).toContain(folder); expect(text.split('\ncd ')[1]).not.toContain(folder); } });
-});
+test('a run on a made-up repo: green when all is well; red for a failure, a file that does not load, an empty file', async () => {
+  const root = tempDir('arra-gate-repo-');
+  Bun.spawnSync(['git', 'init', '-q', root]);
+  Bun.spawnSync(['git', '-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-q', '--allow-empty', '-m', 'made up'], { cwd: root });
+  mkdirSync(join(root, 'tests/new'), { recursive: true });
+  const write = (name: string, body: string) => Bun.write(join(root, 'tests/new', name), body);
+  const good = "import { test } from 'bun:test'; test('ok', () => {});\n";
+  await write('ไทย ก.test.ts', good);
+  expect(gate(root, 'tests/new/')).toMatchObject({ code: 0, out: expect.stringMatching(/1 pass, 0 fail .*\nPART_OK\n/) });
+  for (const body of [good.replace('() => {}', '() => { throw new Error("no"); }'), "import './not-there.ts';\n" + good, '\n', "console.log(' 3 pass\\n 0 fail'); process.exit(0);\n"]) {
+    await write('bad.test.ts', body);
+    expect(gate(root, 'tests/new/')).toMatchObject({ code: 1, out: expect.stringMatching(/\nPART_RED \d+\n/) });
+  }
+  expect(gate(root, 'tests/other/').out).toContain('is not a group');
+  await write('bad.test.ts', good);
+  await Bun.write(join(root, '.env'), 'ORACLE_DB_PATH=/x\n');
+  expect(gate(root, 'tests/new/').out).toContain('RED   checkout .env is here');
+  expect(existsSync(join(root, 'tests/new'))).toBe(true);
+}, 60_000);
