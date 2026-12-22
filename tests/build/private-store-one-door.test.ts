@@ -17,8 +17,10 @@ const naming = (word: string) => sources.filter((file) => { try { return readFil
 test('only private-store.ts asks for the private root', () => {
   expect(naming('lanceStoreInPrivateRoot')).toEqual(['src/vector/lance-store.ts', 'src/vector/private-store.ts']);
   // `import *` or a dynamic import would reach it without naming it: every file that imports the module is known.
-  expect(naming('lance-store')).toEqual(['src/mcp/server.ts', 'src/server.ts', 'src/vector/lance-change.ts', 'src/vector/private-search.ts', 'src/vector/private-store.ts']);
+  expect(naming('lance-store')).toEqual(['src/cli/commands/private-store-cli.ts', 'src/mcp/server.ts', 'src/server.ts', 'src/vector/lance-change.ts', 'src/vector/private-search.ts', 'src/vector/private-store.ts']);
   for (const file of ['src/server.ts', 'src/mcp/server.ts']) expect(readFileSync(join(ROOT, file), 'utf8')).toMatch(/import \{ shutDownLanceStores \} from '[./]+\/vector\/lance-store\.ts';/);
+  // The commands only close what they opened.
+  expect(readFileSync(join(ROOT, 'src/cli/commands/private-store-cli.ts'), 'utf8')).toContain("import { closeLanceStores } from '@/vector/lance-store.ts';");
   expect(readFileSync(join(ROOT, 'src/vector/private-search.ts'), 'utf8')).toContain("import type { LanceHit } from './lance-store.ts';");
   expect(naming('openPrivateTable')).toEqual(['src/vector/lance-change.ts', 'src/vector/lance-store.ts']);
   expect(naming('lance-change')).toEqual(['src/vector/lance-store.ts', 'src/vector/private-store.ts']);

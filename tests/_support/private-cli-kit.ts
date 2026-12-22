@@ -18,7 +18,7 @@ fs.writeFileSync(path.join(root, 'vector-server.json'), JSON.stringify({
     two: { collection: 'made_up_two', model: 'fake-embed', provider: 'ollama', adapter: 'lancedb', dataPath: shared.lance },
   },
 }));
-const { privateStoreCommand } = await import('@/cli/commands/private-store.ts');
+const { privateStoreCommand } = await import('@/cli/commands/private-store-cli.ts');
 type Io = NonNullable<Parameters<typeof privateStoreCommand>[1]>;
 
 /** Runs a command with the space's token (or `token`); returns the exit code and everything it printed. */

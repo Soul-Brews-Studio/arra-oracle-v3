@@ -11,8 +11,7 @@ afterAll(async () => { await closeLanceStores(); await local.stop(); });
 
 async function run(...argv: string[]) {
   const env = { ...process.env, ...ENV, HOME: home, ORACLE_TENANT_TOKEN: KEYS.relic, NODE_ENV: 'test' } as Record<string, string>;
-  for (const [key, value] of Object.entries(ENV)) if (value === undefined) delete env[key];
-  env.ORACLE_TENANT_TOKEN = KEYS.relic!;
+  for (const [key, value] of Object.entries(ENV)) if (value === undefined && key !== 'ORACLE_TENANT_TOKEN') delete env[key];
   const child = Bun.spawn([process.execPath, 'run', 'src/cli/index.ts', 'private-store', ...argv], { cwd: join(import.meta.dir, '../../../..'), env, stdout: 'pipe', stderr: 'pipe' });
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { code, all: out + err };

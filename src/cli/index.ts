@@ -39,7 +39,7 @@ async function main() {
   if (args[0] === 'data') process.exit(await dataCommand(args.slice(1)));
   if (args[0] === 'vectors') process.exit(await vectorsCommand(args.slice(1)));
   // Loaded only when it runs: it opens vector stores.
-  if (args[0] === 'private-store') process.exit(await (await import('./commands/private-store.ts')).privateStoreCommand(args.slice(1)));
+  if (args[0] === 'private-store') process.exit(await (await import('./commands/private-store-cli.ts')).privateStoreCommand(args.slice(1)));
   if (args[0] === 'mine') process.exit(await mineCommand(args.slice(1)));
 
   console.error(`unknown command: ${args[0]}`);
