@@ -13,7 +13,7 @@ const WRITES: Array<[string, string]> = [
   ['POST', '/api/v1/supersede'], ['POST', '/api/v1/supersede/document'],
   ['POST', '/api/v1/traces'], ['POST', '/api/v1/traces/from-search'], ['POST', '/api/v1/traces/some-id/link'], ['DELETE', '/api/v1/traces/some-id/link'],
   ['POST', '/api/v1/traces/some-id/distill'],
-  ['PUT', '/api/v1/tiers'], ['PATCH', '/api/v1/tiers/some-key'], ['POST', '/api/v1/tiers/move'],
+  ['PUT', '/api/v1/tiers'], ['PATCH', '/api/v1/tiers/some-key'], ['POST', '/api/v1/tiers/move'], ['POST', '/api/v1/tiers/tool/remember'],
   ['POST', '/api/v1/vault/sync'], ['POST', '/api/v1/arra/vault'],
   ['POST', '/api/v1/indexer/start'], ['POST', '/api/v1/indexer/reindex'], ['POST', '/api/v1/indexer/scan'], ['POST', '/api/v1/indexer/vaults/ingest'],
   ['POST', '/api/v1/handoff'], ['POST', '/api/v1/research/note'],
