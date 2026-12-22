@@ -40,7 +40,6 @@ const GRANDFATHERED: Record<string, number> = {
   'frontend/src/api/oracle.ts': 419,
   'frontend/src/pages/Debug.tsx': 368,
   'frontend/src/pages/Settings.tsx': 303,
-  'frontend/src/hooks/useHandTracking.ts': 279,
   'frontend/shared-ui/src/components/AppHeader/AppHeader.tsx': 277,
   'frontend/src/pages/Compare.tsx': 270,
 };
