@@ -1,11 +1,10 @@
-// Index manager: active job + progress (polled every 2s while running), cost, per-model reindex.
+// Index manager: active job + progress (polled every 2s while running), per-model reindex.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getIndexModels, getIndexStatus, startIndex } from '../../api/vector';
 import {
   formatIndexEta, gapLabel, isIndexing, jobNotice, progressFor, statusSummary, syncState,
 } from './lib/indexing';
 import { errorText, type VectorIndexModelEntry, type VectorIndexStatusResponse } from './lib/types';
-import { VectorIndexCost } from './VectorIndexCost';
 import { UI } from '@ui-oracle/shared-ui';
 import { Card, Loading, Notice, ProgressBar, Stat } from './ui';
 
@@ -89,7 +88,6 @@ export function VectorIndex() {
       </Card>
       {notice && <Notice tone={notice.tone} title={notice.title}>{notice.detail}</Notice>}
       {error && <Notice tone="err" title="Vector indexing failed.">{error}</Notice>}
-      <VectorIndexCost indexing={indexing} />
       {loading ? <Loading>Loading vector collections…</Loading> : entries.length === 0 ? (
         <Notice tone="muted">No vector collections reported.</Notice>
       ) : (

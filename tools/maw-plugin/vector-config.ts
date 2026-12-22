@@ -36,8 +36,6 @@ function updateBody(p: Parsed): Record<string, unknown> {
     adapter: adapter(f(p, 'adapter')),
     model: f(p, 'model'),
     provider: f(p, 'provider'),
-    service: f(p, 'service'),
-    endpoint: f(p, 'endpoint') || f(p, 'url'),
     enabled: b(p, 'enabled'),
     primary: b(p, 'primary'),
   };

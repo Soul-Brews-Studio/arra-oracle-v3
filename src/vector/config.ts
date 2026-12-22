@@ -22,7 +22,7 @@ import { isKnownVectorEngine } from './engine-registry.ts';
 export const VECTOR_CONFIG_FILE = 'vector-server.json';
 export const LOCAL_VECTOR_ENGINES = DEFAULT_VECTOR_LOCAL_ENGINES;
 export type { EmbedderServiceConfig, LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorServerConfig, VectorServerV2Storage, VectorStorageConfig, VectorStorageService, VectorModelRegistryEntry } from './config-types.ts';
-export { configToModels, resolveServiceEndpoint } from './config-models.ts';
+export { configToModels } from './config-models.ts';
 
 function currentDataDir(): string {
   return process.env.ORACLE_DATA_DIR || ORACLE_DATA_DIR;
@@ -209,7 +209,6 @@ export function fallbackCollectionsFor(config: VectorServerConfig): VectorCollec
       model: 'bge-m3',
       provider: 'none',
       adapter: isLocalVectorEngine(name) ? name : DEFAULT_SAFE_VECTOR_ENGINE,
-      service: name,
       primary: name === storageService.default,
     }));
 }

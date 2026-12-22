@@ -1,4 +1,4 @@
-// #3388: GET /api/vector/index/models and /api/vector/cost-estimate count the whole store; a named space is told its own number.
+// #3388: GET /api/vector/index/models counts the whole store; a named space is told its own number.
 import { afterAll, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,6 @@ dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const factory = await import('@/vector/factory.ts');
 const { runWithTenant } = await import('@/middleware/tenant.ts');
 const { localVectorOperations } = await import('@/server/vector-operations.ts');
-const cost = (await import('@/routes/vector/cost.ts')).default;
 afterAll(() => { dbMod.closeDb(); rmSync(root, { recursive: true }); });
 
 const now = Date.now();
@@ -30,16 +29,3 @@ test('modelStats: whole count for no header, own for a named space', async () =>
   expect(named.every((m) => m.count === 1)).toBe(true);
 });
 
-test('cost-estimate: docs come from the space, not the whole store', async () => {
-  const docs = async (headers: Record<string, string>) => {
-    const { Elysia } = await import('elysia');
-    const { FETCH_WRAPS } = await import('@/middleware/chain.ts');
-    const app = new Elysia().use(cost);
-    const res = await FETCH_WRAPS['tenant-fetch']((r) => app.handle(r))(new Request(`http://local/api/vector/cost-estimate?collection=${Object.keys(factory.getEmbeddingModels())[0]}`, { headers }));
-    return (await res.json()).docs;
-  };
-  const whole = await docs({});
-  const named = await docs({ 'X-Oracle-Tenant': 'cedar' });
-  expect(whole).toBe(900);
-  expect(named).toBe(1);
-});

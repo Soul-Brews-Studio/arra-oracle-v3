@@ -10,7 +10,7 @@ const usage = [
 ].join('\n');
 const adapters = new Set(['sqlite-vec', 'lancedb']);
 const switchableAdapters = new Set(['sqlite-vec', 'lancedb']);
-const updateFields = new Set(['adapter', 'model', 'provider', 'service', 'endpoint', 'enabled', 'primary', 'embedder']);
+const updateFields = new Set(['adapter', 'model', 'provider', 'enabled', 'primary', 'embedder']);
 const createFields = new Set([...updateFields, 'collection']);
 
 type JsonObject = Record<string, unknown>;
@@ -98,7 +98,7 @@ function table(payload: JsonObject): string {
 function flagUpdates(parsed: ParsedArgs, fields = updateFields): JsonObject {
   const updates: JsonObject = {};
   for (const field of fields) {
-    const raw = flag(parsed, field === 'endpoint' ? 'url' : field) ?? flag(parsed, field);
+    const raw = flag(parsed, field);
     if (raw !== undefined) updates[field] = parseValue(field, raw);
   }
   return updates;

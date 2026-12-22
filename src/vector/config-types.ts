@@ -3,9 +3,7 @@ import type { EmbedderConfig, VectorDBType } from './types.ts';
 export type LocalVectorEngine = 'lancedb' | 'sqlite-vec';
 
 export interface VectorStorageService {
-  type: 'builtin' | 'proxy';
-  endpoint?: string;
-  capabilities?: Record<string, unknown>;
+  type: 'builtin';
 }
 
 export interface VectorStorageConfig {
@@ -29,8 +27,6 @@ export interface VectorCollectionConfig {
   provider: string;
   adapter?: VectorDBType;
   dataPath?: string;
-  service?: string;
-  endpoint?: string;
   enabled?: boolean;
   primary?: boolean;
   embedder?: EmbedderConfig;
@@ -74,6 +70,4 @@ export interface VectorModelRegistryEntry {
   dataPath?: string;
   embedder?: EmbedderConfig;
   provider?: string;
-  service?: string;
-  endpoint?: string;
 }

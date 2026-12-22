@@ -7,7 +7,7 @@
 import { API_BASE } from './oracle';
 import type { EmbedderRow, EmbedderTest } from '../pages/vector/lib/embedders';
 import type {
-  VectorCostEstimate, VectorCostTracking, VectorHealthResponse, VectorIndexModelsResponse,
+  VectorHealthResponse, VectorIndexModelsResponse,
   VectorIndexStartResponse, VectorIndexStatusResponse, VectorProvider, VectorProviderTestResult,
   VectorSearchParams, VectorSearchResponse, VectorStatsResponse,
 } from '../pages/vector/lib/types';
@@ -70,14 +70,9 @@ export const getIndexModels = () => v1Json<VectorIndexModelsResponse>('/vector/i
 export const getVectorHealth = () => v1Json<VectorHealthResponse>('/vector/health', {}, { allowError: true });
 export const getStats = () => v1Json<VectorStatsResponse>('/stats');
 
-// ── Index jobs + cost ───────────────────────────────────────────────
+// ── Index jobs ──────────────────────────────────────────────────────
 export const getIndexStatus = () => v1Json<VectorIndexStatusResponse>('/vector/index/status');
 export const startIndex = (model: string) => v1Json<VectorIndexStartResponse>('/vector/index/start', post({ model }));
-export function getCostEstimate(provider?: string): Promise<VectorCostEstimate> {
-  const qs = provider ? `?provider=${encodeURIComponent(provider)}` : '';
-  return v1Json<VectorCostEstimate>(`/vector/cost-estimate${qs}`);
-}
-export const getCosts = () => v1Json<VectorCostTracking>('/vector/costs');
 
 // ── Search + documents ──────────────────────────────────────────────
 export function vectorSearchPath(params: VectorSearchParams): string {

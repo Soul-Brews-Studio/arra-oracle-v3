@@ -47,7 +47,7 @@ export function firstRunCopy(step: FirstRunStep, r: FirstRunResolution): string 
       : `Existing backend detected (${r.engine}); this wizard is optional.`;
   }
   if (step === 1) return `Resolved ${r.engine} from ${r.source}; returning users keep saved backend choices.`;
-  if (step === 2) return `Review ${r.collection} and the estimated cost before indexing.`;
+  if (step === 2) return `Review ${r.collection} before indexing.`;
   return 'Indexing has started. The Index tab shows live progress and completion state.';
 }
 

@@ -10,8 +10,6 @@ type CollectionEntry = {
   provider: string;
   adapter?: string;
   enabled?: boolean;
-  service?: string;
-  endpoint?: string;
   primary?: boolean;
   embedderService?: string;
 };
@@ -52,8 +50,8 @@ function parseFlagPayload(args: string[], allowPrimary = false): UpdatePayload {
     if (["--json", "--yml", "--yaml", "--yes"].includes(arg)) continue;
     if (allowPrimary && arg === "--primary") { payload.primary = true; continue; }
     if (!arg.startsWith("--")) usage(`unknown field: ${arg}`);
-    const field = arg.slice(2).replace(/^url$/, "endpoint");
-    if (!["collection", "model", "provider", "adapter", "enabled", "service", "endpoint", "embedder-service"].includes(field)) usage(`unknown option: ${arg}`);
+    const field = arg.slice(2);
+    if (!["collection", "model", "provider", "adapter", "enabled", "embedder-service"].includes(field)) usage(`unknown option: ${arg}`);
     const value = args[++i];
     if (!value || value.startsWith("--")) usage(`usage: ${arg} <value>`);
     assignPayload(payload, field, value);
@@ -70,7 +68,7 @@ function parseSetPayload(args: string[]): UpdatePayload {
     const field = clean[i];
     const value = clean[i + 1];
     if (!value) usage(`usage: arra-cli vector-config set ... ${field} <value>`);
-    if (!["model", "provider", "adapter", "enabled", "service", "endpoint"].includes(field)) usage(`unknown field: ${field}`);
+    if (!["model", "provider", "adapter", "enabled"].includes(field)) usage(`unknown field: ${field}`);
     assignPayload(payload, field, value);
   }
   if (!Object.keys(payload).length) usage("usage: arra-cli vector-config set ... (model|provider|adapter|enabled)");

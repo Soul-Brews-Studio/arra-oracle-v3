@@ -156,9 +156,9 @@ describe("built-in arra plugin", () => {
       const raw = await arraCli({ source: "cli", plugin: "arra", args: ["vector-config", "list", "--json"] });
       expect(JSON.parse(raw.output!).collections[0]).toMatchObject({ key: "phase1", docs: 3, status: "ok" });
 
-      const set = await arraCli({ source: "cli", plugin: "arra", args: ["vector-config", "set", "phase1", "adapter", "qdrant", "--url", "http://localhost:6333"] });
+      const set = await arraCli({ source: "cli", plugin: "arra", args: ["vector-config", "set", "phase1", "adapter", "qdrant"] });
       expect(set.ok).toBe(true);
-      expect(calls.at(-1)).toMatchObject({ method: "PUT", path: "/api/v1/vector/config/phase1", body: { adapter: "qdrant", endpoint: "http://localhost:6333" } });
+      expect(calls.at(-1)).toMatchObject({ method: "PUT", path: "/api/v1/vector/config/phase1", body: { adapter: "qdrant" } });
 
       const added = await arraCli({ source: "cli", plugin: "arra", args: ["vector-config", "add", "qwen3", "--model", "qwen3-embedding", "--primary"] });
       expect(added.ok).toBe(true);

@@ -93,35 +93,9 @@ Current implementation:
 
 Capabilities present:
 
-- `createVectorStore()` supports `lancedb`, `sqlite-vec`, `qdrant`,
-  `cloudflare-vectorize`, `proxy`, `turbovec`, and legacy `chroma` fallback.
+- `createVectorStore()` supports `lancedb` and `sqlite-vec`, both in process.
 - `getEmbeddingModels()` reads `vector-server.json` when present, otherwise uses
-  default bge-m3/nomic/qwen3 LanceDB collections.
-- `configToModels()` can route a collection to a proxy service endpoint through
-  `storage.services[*].type = "proxy"`.
-- `resolveVectorProxyContract()` resolves explicit endpoints,
-  `ORACLE_PROXY_VECTOR_URL`, fallback `VECTOR_DB_URL`, and
-  `ORACLE_PROXY_VECTOR_TIMEOUT_MS`.
-- `ProxyVectorAdapter` implements the standard proxy protocol:
-  `POST /vectors/add`, `POST /vectors/query`, `GET /vectors/stats`,
-  `DELETE /vectors/collection`, and `GET /health`.
-- `ProxyVectorAdapter` and `TurboVecAdapter` are external-only client adapters:
-  they require an already running remote service and do not create local vector
-  storage or sidecar processes.
-- Tenant IDs flow to proxy vector requests through tenant headers.
-- `proxyVectorSidecarRequest()` can expose vector sidecar proxy routes from the
-  same manifest shape used by unified proxy routes.
-
-Gaps:
-
-- The default backend mode is still local LanceDB unless config/env selects a
-  proxy adapter.
-- Separate vector server process orchestration is present as config/protocol
-  contracts, but end-to-end backend -> vector-server deployment is not the
-  default happy path yet.
-- The word `proxy` is overloaded. See
-  [`proxy-terminology.md`](./proxy-terminology.md) before changing gateway,
-  vector adapter, or plugin manifest passthrough behavior.
+  default bge-m3/nomic/qwen3 collections.
 
 ## MCP state
 

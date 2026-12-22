@@ -15,7 +15,7 @@ interface.
 ```text
 Hosted Studio URL: https://god.buildwithoracle.com/?host=localhost:47778
 Backend URL:       http://localhost:47778
-Vector sidecar:    http://localhost:<vector-port> or backend-selected adapter
+Vector store:      inside the backend (sqlite-vec or LanceDB)
 ```
 
 ## Sequence diagram
@@ -85,14 +85,12 @@ TurboVec, or embedding providers directly.
 ```text
 Browser -> http://localhost:47778/api/search
 Backend -> local DB / FTS
-Backend -> vector server or selected vector adapter
+Backend -> its own vector store
 Backend -> confidence/rerank/supersede response
 ```
 
-If a separate vector sidecar is running, the backend should use the existing
-vector proxy config, for example `ORACLE_PROXY_VECTOR_URL`. If no vector sidecar
-is available, the backend keeps FTS fallback behavior and the UI should surface
-that degraded mode rather than routing around the backend.
+If vector search is unavailable, the backend keeps FTS fallback behavior and the
+UI should surface that degraded mode rather than routing around the backend.
 
 ## Security boundaries
 
@@ -110,7 +108,7 @@ that degraded mode rather than routing around the backend.
 | `GET /api/health` fails | Show BackendGate with start command and host picker. |
 | PNA preflight rejected | Explain that the backend must allow the hosted origin and PNA header. |
 | Browser lacks local-network support | Offer cloudflared production deploy as fallback. |
-| Vector sidecar down | Keep FTS search available and show vector degraded status. |
+| Vector search down | Keep FTS search available and show vector degraded status. |
 | Token mismatch | Prompt for the backend token without changing the saved host. |
 
 ## References
