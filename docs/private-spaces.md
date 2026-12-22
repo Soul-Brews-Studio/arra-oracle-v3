@@ -106,12 +106,11 @@ The host refuses these for a private space:
 
 - The shared embedder.
 - The shared vector store.
-- The remote vector service.
 - The reranker.
 - A plugin's LLM call (`host.llm`, sent to `ORACLE_ASK_LLM_URL`). `host.llm.available()` is false. This covers calls made while
   serving the private space. A plugin's background job (started at load or by a timer) runs without a space, so it must
   skip private spaces itself.
-- The server route (`/api/plugins/<name>/server/*`) of an embedder plugin or a vector-engine plugin.
+- The server route (`/api/plugins/<name>/server/*`) of an embedder or vector plugin.
 
 The gateway does not proxy a request whose headers name a private space. While any space is private, the gateway does
 not proxy `/mcp` for anyone, because an MCP call can name its space in the tool arguments.
@@ -119,13 +118,13 @@ not proxy `/mcp` for anyone, because an MCP call can name its space in the tool 
 The host does not inspect these:
 
 - A plugin PROXY manifest (`proxy[]`) sends the whole request to its target, as sent.
-- A plugin SIDECAR (its `server` block, when it is not an embedder or vector engine) receives the whole request, as
+- A plugin SIDECAR (its `server` block, when it is not an embedder or vector plugin) receives the whole request, as
   sent.
-- A plugin's own code, and the adapter of its own vector engine, are outside any host check.
+- A plugin's own code is outside any host check.
 
 So an admin who installs a plugin on a server with private spaces is deciding where that text may go.
 
-The separate vector sidecar process and the index scripts run without a request and are outside this rule.
+The index scripts run without a request and are outside this rule.
 
 ## Why it fails closed
 

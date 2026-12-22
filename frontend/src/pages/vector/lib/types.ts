@@ -57,29 +57,6 @@ export interface VectorIndexStatusResponse {
 }
 export interface VectorIndexStartResponse { jobId: string; status: string; model: string; batchSize?: number }
 
-export type ProviderCost = { provider?: string; model?: string; estimatedUsd?: number; note?: string };
-export interface VectorCostEstimate {
-  docs: number;
-  tokensPerDoc: number;
-  totalTokens: number;
-  provider: string;
-  model: string;
-  estimatedUsd: number;
-  formula: string;
-  note?: string;
-  recommendation?: string;
-  fallbackSummary?: string;
-  availableProviders?: string[];
-  providerEstimates?: Record<string, ProviderCost>;
-}
-export type CostWindow = {
-  apiCalls: number;
-  estimatedUsd: number;
-  inputTokens: number;
-  providers?: Record<string, { apiCalls: number; estimatedUsd: number; inputTokens: number; provider?: string }>;
-};
-export interface VectorCostTracking { breakdown?: { daily?: CostWindow }; usage?: unknown[] }
-
 export interface VectorSearchParams {
   q: string;
   limit?: number;

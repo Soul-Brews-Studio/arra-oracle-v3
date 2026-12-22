@@ -98,26 +98,6 @@ test('GET /api/v1/vector/fanout caches and clears query results', async () => {
   expect(cleared.cache.size).toBe(0);
 });
 
-test('GET /api/v1/vector/cost-estimate returns token cost and recommendation', async () => {
-  const { default: costEstimateRoute } = await import('@/routes/vector/cost.ts');
-  const app = new Elysia().use(costEstimateRoute.with({
-    getModels: () => models,
-    getCount: async (key) => key === 'local' ? 10 : 20,
-    detectProviders: async () => ({ providers: [{ type: 'remote', available: true }] }),
-  }));
-  const res = await createApiVersionedFetch((request) => app.handle(request))(
-    new Request('http://local/api/v1/vector/cost-estimate?provider=remote&tokensPerDoc=500'),
-  );
-  const body = await res.json() as Record<string, unknown>;
-
-  expect(res.status).toBe(200);
-  expect(body.docs).toBe(30);
-  expect(body.totalTokens).toBe(15_000);
-  expect(body.estimatedUsd).toBe(0); // core prices no backend: a remote service is priced by its own provider
-  expect(String(body.formula)).toContain('30 docs');
-  expect(String(body.recommendation)).toContain('Any configured');
-});
-
 test('buildVectorFreshness reports pending source documents', async () => {
   const { buildVectorFreshness } = await import('@/vector/health.ts');
   const freshness = buildVectorFreshness([
