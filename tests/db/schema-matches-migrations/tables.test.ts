@@ -1,7 +1,7 @@
 /** The schema files follow the migrations (#3480): the set of tables. */
 import { expect, test } from 'bun:test';
 import path from 'node:path';
-import { tempDir } from '../../_support/temp-dir.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 import { both } from './_shapes.ts';
 
 test('the drizzle barrel declares exactly the managed tables the migrations make', () => {

@@ -1,7 +1,7 @@
 /** The schema files follow the migrations (#3480): columns. */
 import { expect, test } from 'bun:test';
 import path from 'node:path';
-import { tempDir } from '../../_support/temp-dir.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 import { both, part } from './_shapes.ts';
 
 test('every column has the name, type, NOT NULL, default and primary key the migrations give it', () => {
