@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
+
 /**
  * What may go on the console. It is the server's log file on disk, read outside every space, so it holds no words of a
- * note and none a caller typed (#3456): ids, counts, timings and lengths only. An error message can quote either one
+ * note and none a caller typed (#3456): hashes of note ids, counts, timings and lengths only. An error message can quote either one
  * (a JSON parse error, an FTS5 syntax error, an embedder that answers with the text it was sent), so it is never
  * printed whole: `errorForLog` keeps the error's name and code, the parts of the message known to be fixed text, and
  * where in src it was thrown.
@@ -54,3 +56,16 @@ export const withoutQuery = (url: string): string => url.replace(/[?#].*$/s, '')
 
 /** A header whose value opens something (a bearer, a space's token, an API key, a cookie), by its name. */
 export const isSecretHeader = (name: string): boolean => /authorization|token|cookie|secret|password|api-?key/i.test(name);
+
+/** A note on the console: a short hash of its id, because an id is made of the note's first words. The real ids are in search_log. */
+export const noteRef = (id: string): string => `note:${createHash('sha256').update(id).digest('hex').slice(0, 12)}`;
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const NOTE_PATH = /^(\/api(?:\/v\d+)?\/(?:doc|documents|learn|supersede\/chain)\/)([^/]+)/;
+const refOf = (segment: string): string => { try { return noteRef(decodeURIComponent(segment)); } catch { return noteRef(segment); } };
+
+/** A request path without note ids: the id of a note route, and elsewhere every part that is encoded or long, is printed as its hash. */
+export function pathForLog(pathname: string): string {
+  const path = withoutQuery(pathname).replace(NOTE_PATH, (_all, route: string, id: string) => route + refOf(id));
+  return path.split('/').map((part) => (UUID.test(part) || part.startsWith('note:') || (part.length <= 30 && !part.includes('%')) ? part : refOf(part))).join('/');
+}

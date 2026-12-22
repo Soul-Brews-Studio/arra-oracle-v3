@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { PEER_IP_HEADER } from '../arra/net.ts';
+import { rememberRequestId, requestIdFor } from './correlation.ts';
 import { allowedCorsOrigin, parseCorsOrigins } from './cors.ts';
 
 export const API_VERSION = 'v1';
@@ -72,6 +73,7 @@ function rewriteVersionedRequest(request: Request): Request {
   url.pathname = `${API_PREFIX}${suffix}`;
   const rewritten = new Request(url.toString(), request);
   publicPaths.set(rewritten, publicPath);
+  rememberRequestId(rewritten, requestIdFor(request));
   return rewritten;
 }
 

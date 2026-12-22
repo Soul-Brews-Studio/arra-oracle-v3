@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import { Elysia } from 'elysia';
 import { formatRequestLog, startupRequestLogFormat, type RequestLogFormat } from './logger.ts';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
-import { isSecretHeader, withoutQuery } from '../util/log-text.ts';
+import { requestIdFor } from './correlation.ts';
+import { isSecretHeader, pathForLog, withoutQuery } from '../util/log-text.ts';
 
 export type StructuredRequestLogEntry = {
   event: 'http_request';
@@ -41,9 +41,9 @@ function isoTimestamp(): string {
 
 function requestPath(request: Request): string {
   try {
-    return new URL(request.url).pathname;
+    return pathForLog(new URL(request.url).pathname);
   } catch {
-    return request.url;
+    return '(unreadable)';
   }
 }
 
@@ -59,7 +59,7 @@ function redactHeaders(headers: Headers): Record<string, string> {
 }
 
 function requestCorrelationId(request: Request): string {
-  return request.headers.get('x-correlation-id') || request.headers.get('x-request-id') || randomUUID();
+  return requestIdFor(request);
 }
 
 function responseStatus(response: unknown, setStatus: unknown): number {
@@ -89,7 +89,7 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
       if (process.env.ORACLE_LOG_REQUEST_START === '1') {
         console.log(`→ ${request.method} ${requestPath(request)} [${correlationId}] ${request.headers.get('x-oracle-tenant') ?? ''}`);
       }
-      set.headers['X-Correlation-Id'] = correlationId;
+      set.headers['x-correlation-id'] = correlationId;
       set.headers[SANDBOX_LABEL_HEADER] = sandbox;
     })
     .onAfterResponse({ as: 'global' }, function requestLoggerOnAfterResponse({ request, responseValue, set }) {

@@ -1,6 +1,6 @@
 // What an error leaves on the console (#3456): its name, code, known fixed text and place in src, never the words it quotes.
 import { expect, test } from 'bun:test';
-import { errorForLog, withoutQuery } from '@/util/log-text.ts';
+import { errorForLog, noteRef, pathForLog, withoutQuery } from '@/util/log-text.ts';
 
 const WORD = 'quillwort';
 const parseError = () => { try { JSON.parse(`{"a": ${WORD}}`); } catch (e) { return e; } };
@@ -28,4 +28,16 @@ test('what an operator needs stays', () => {
 test('a URL is printed without its question', () => {
   expect(withoutQuery(`/api/search?q=${WORD}`)).toBe('/api/search');
   expect(withoutQuery(`http://localhost/x#${WORD}`)).toBe('http://localhost/x');
+});
+
+test('a request path names a note by its hash, whatever the spelling, and keeps the rest', () => {
+  const ref = noteRef('learning_blue heron');
+  expect(ref).toMatch(/^note:[0-9a-f]{12}$/);
+  for (const [path, shown] of [
+    ['/api/doc/learning_blue%20heron', `/api/doc/${ref}`], ['/api/v1/learn/learning_blue%20heron', `/api/v1/learn/${ref}`],
+    ['/api/documents/a/provenance', `/api/documents/${noteRef('a')}/provenance`], ['/api/supersede/chain/a', `/api/supersede/chain/${noteRef('a')}`],
+    ['/other/blue%20heron', `/other/${noteRef('blue heron')}`], ['/api/doc/%E0%A4%A', `/api/doc/${noteRef('%E0%A4%A')}`],
+    [`/api/x/${'heron'.repeat(7)}`, `/api/x/${noteRef('heron'.repeat(7))}`],
+    ['/api/v1/search', '/api/v1/search'], ['/api/traces/0b5b3a52-7a51-4a4e-9d0c-2f4be0a1c111/chain', '/api/traces/0b5b3a52-7a51-4a4e-9d0c-2f4be0a1c111/chain'],
+  ] as const) expect(pathForLog(path)).toBe(shown);
 });

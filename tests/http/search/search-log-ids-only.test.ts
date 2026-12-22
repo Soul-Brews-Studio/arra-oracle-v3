@@ -2,6 +2,7 @@
 // search_log nor on the console, and the question's words are in search_log.query only.
 import { afterAll, expect, test } from 'bun:test';
 import { consoleOf } from '@tests/_support/console-capture.ts';
+import { noteRef } from '@/util/log-text.ts';
 import { dbMod, insert } from '@tests/_support/all-spaces-kit.ts';
 import '@tests/_support/private-space-kit.ts'; // relic is private
 
@@ -42,5 +43,6 @@ test.each(['default', 'cedar', 'relic'])('space %s: ids in the row, no text in t
   expect(printed).not.toContain(NOTE);
   expect(printed).not.toContain(ASKED);
   expect(printed).toContain(`request=ask-${space} space=${space} mode=fts query=${ASKED.length} chars → 1 results in`);
-  expect(printed).toContain(`id=marked-${space}`);
+  expect(printed).toContain(noteRef(`marked-${space}`)); // an id is made of the note's first words: the console has its hash
+  expect(printed).not.toContain('marked-');
 });

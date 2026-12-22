@@ -11,7 +11,7 @@ import { loggedResults } from './search-log-results.ts';
 import type { SearchResult } from './types.ts';
 import { currentDbRequestId } from '../middleware/db-context.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
-import { errorForLog } from '../util/log-text.ts';
+import { errorForLog, noteRef } from '../util/log-text.ts';
 
 /** The caller names the mode: only a known one is printed. */
 const MODES = new Set(['hybrid', 'fts', 'vector']);
@@ -48,7 +48,7 @@ export function logSearch(
 
     // The console is a file outside every space: the length of the question, never its words, nor a note's.
     console.error(`[SEARCH] ${new Date().toISOString()} request=${currentDbRequestId() ?? '-'} space=${tenantIdForWrite()} mode=${MODES.has(mode) ? mode : 'other'} query=${query.length} chars → ${resultsCount} results in ${searchTimeMs}ms`);
-    results.slice(0, 5).forEach((r, i) => console.error(`    ${i + 1}. [${r.type}] score=${r.score || 'N/A'} id=${r.id}`));
+    results.slice(0, 5).forEach((r, i) => console.error(`    ${i + 1}. [${r.type}] score=${r.score || 'N/A'} ${noteRef(r.id)}`));
 
     // Log any unexpected fields
     if (results.length > 0) {
