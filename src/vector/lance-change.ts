@@ -62,9 +62,9 @@ async function createTable(spec: LanceStoreSpec, rows: Array<Record<string, unkn
   const record = modelRecordPath(spec.dir, spec.collection);
   fs.writeFileSync(`${record}.new`, JSON.stringify({ model: spec.model, dimensions: spec.embedder.dimensions }), { mode: 0o600 });
   fs.renameSync(`${record}.new`, record);
-  fs.rmSync(path.join(spec.dir, `${spec.collection}.lance`), { recursive: true, force: true }); // what a cut-off first write left; `mode: 'overwrite'` would print the folder's path
   const lancedb = await import('@lancedb/lancedb');
   const db = await lancedb.connect(spec.dir);
+  // Not `mode: 'overwrite'`: that prints the folder's path. What a cut-off first write left is not in the way.
   try { (await db.createTable(spec.collection, rows)).close(); } finally { db.close(); }
 }
 
