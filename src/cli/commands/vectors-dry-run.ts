@@ -35,19 +35,42 @@ export function isolateIdentityWrites(env = process.env): string {
   return dir;
 }
 
+type Opener<D> = new (file: string, opts: { readonly: true } | { readwrite: true }) => D;
+const sizeOf = (file: string) => fs.statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+
+/** Changes when the file itself was written or the -wal started over; a -wal that only grew does not. */
+function stamp(dbPath: string): string {
+  const main = fs.statSync(dbPath), head = Buffer.alloc(32);
+  if (sizeOf(`${dbPath}-wal`) >= 32) { const fd = fs.openSync(`${dbPath}-wal`, 'r'); try { fs.readSync(fd, head, 0, 32, 0); } finally { fs.closeSync(fd); } }
+  return `${main.size} ${main.mtimeMs} ${sizeOf(`${dbPath}-journal`)} ${head.toString('hex')}`;
+}
+
 /**
  * Open oracle.db for a dry run without touching its sidecar files. A plain read-only open of a WAL database creates or
- * rewrites oracle.db-shm / -wal. `immutable=1` writes nothing but also ignores the WAL, so when a non-empty -wal exists
- * the dry run reads a copy (db + wal) made in `scratch` instead, which sees the same rows and leaves the original alone.
+ * rewrites oracle.db-shm / -wal. `immutable=1` writes nothing but also ignores the WAL and a rollback journal, so when a
+ * non-empty one of those exists the dry run reads a copy made in `scratch` instead, which sees what SQLite would see and leaves
+ * the original alone. With a journal the copy is first opened for writing: that is where SQLite rolls it back (#3456). A copy
+ * made while the file was written is made again.
  */
-export function openDryRunDb<D>(dbPath: string, scratch: string, Database: new (file: string, opts: { readonly: true }) => D): D {
-  const wal = `${dbPath}-wal`;
-  if (fs.existsSync(wal) && fs.statSync(wal).size > 0) {
-    const copy = path.join(scratch, 'oracle-copy.db');
-    fs.copyFileSync(dbPath, copy);
-    fs.copyFileSync(wal, `${copy}-wal`);
-    return new Database(copy, { readonly: true });
+export function openDryRunDb<D>(dbPath: string, scratch: string, Database: Opener<D>): D {
+  if (sizeOf(`${dbPath}-wal`) === 0 && sizeOf(`${dbPath}-journal`) === 0) {
+    const uri = encodeURI(path.resolve(dbPath)).replace(/[?#]/g, (c) => encodeURIComponent(c));
+    return new Database(`file:${uri}?immutable=1`, { readonly: true });
   }
-  const uri = encodeURI(path.resolve(dbPath)).replace(/[?#]/g, (c) => encodeURIComponent(c));
-  return new Database(`file:${uri}?immutable=1`, { readonly: true });
+  const copy = path.join(scratch, 'oracle-copy.db');
+  for (let tries = 1; ; tries++) {
+    const before = stamp(dbPath);
+    for (const side of ['', '-wal', '-journal']) {
+      fs.rmSync(`${copy}${side}`, { force: true });
+      if (side === '' || sizeOf(`${dbPath}${side}`) > 0) fs.copyFileSync(`${dbPath}${side}`, `${copy}${side}`);
+    }
+    fs.rmSync(`${copy}-shm`, { force: true });
+    if (stamp(dbPath) === before) break;
+    if (tries === 5) throw Object.assign(new Error('the database kept changing while it was copied: run again'), { code: 'KEPT_CHANGING' });
+  }
+  if (sizeOf(`${copy}-journal`) > 0) {
+    const recovered = new Database(copy, { readwrite: true }) as unknown as { run(sql: string): unknown; close(): void };
+    try { recovered.run('SELECT COUNT(*) FROM sqlite_master'); } finally { recovered.close(); }
+  }
+  return new Database(copy, { readonly: true });
 }

@@ -9,6 +9,7 @@ import { resolveDataDir } from '@/config/data-dir.ts';
 import { rowCounts, vacuumInto } from '../data/copy-db.ts';
 import { gitSha, localJournalEntries, MANIFEST_FILE, MANIFEST_FORMAT, packageVersion, sha256File, type Manifest, type ManifestFile } from '../data/manifest.ts';
 import { insideOrEqual, isNonEmptyDir } from '../data/paths.ts';
+import { hasJournal, JOURNAL_NOTICE } from '../notes/side-files.ts';
 import { planExport, type Plan } from '../data/plan.ts';
 
 export interface ExportOptions { outDir: string; from?: string; dryRun?: boolean; noSecrets?: boolean; includeVaults?: boolean }
@@ -22,6 +23,9 @@ export function runExport(opts: ExportOptions): ExportResult {
   if (isNonEmptyDir(outDir)) throw new Error(`refusing: ${outDir} is not empty`);
   const plan = planExport(source, { noSecrets: !!opts.noSecrets, includeVaults: !!opts.includeVaults });
   if (opts.dryRun) return { source, outDir, plan };
+  // A copy without the journal would be half a database, and no read-only open can roll it back (#3456).
+  const stopped = plan.entries.find((e) => e.kind === 'db' && path.basename(e.path) === 'oracle.db' && hasJournal(path.join(source, e.path)));
+  if (stopped) throw new Error(`nothing was exported: ${JOURNAL_NOTICE}`);
 
   fs.mkdirSync(outDir, { recursive: true, mode: 0o700 });
   fs.chmodSync(outDir, 0o700);

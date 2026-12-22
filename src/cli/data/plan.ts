@@ -13,7 +13,7 @@ export interface PlanOptions { noSecrets: boolean; includeVaults: boolean }
 
 /** Debris and live-process files: a backup or export of a backup is not part of the data, a pid or lock is not portable. */
 const DEBRIS: Array<[RegExp, string]> = [
-  [/-wal$/, 'wal file'], [/-shm$/, 'shm file'], [/\.backup-/, 'backup copy'], [/\.export-/, 'export copy'],
+  [/-wal$/, 'wal file'], [/-shm$/, 'shm file'], [/-journal$/, 'journal file'], [/\.restoring$/, 'unfinished restore copy'], [/^restore-probe\./, 'restore lock probe'], [/\.backup-/, 'backup copy'], [/\.export-/, 'export copy'],
   [/^serve\.sh/, 'serve.sh (machine launch script)'], [/\.pid$/, 'pid file'], [/(^|[.-])lock$/, 'lock file'],
 ];
 const SKIP_TOP_DIRS = new Map([
@@ -38,6 +38,8 @@ export function planExport(source: string, opts: PlanOptions): Plan {
       const skipTop = relDir ? undefined : SKIP_TOP_DIRS.get(name);
       if (skipTop) { plan.skipped.push({ path: rel, reason: skipTop }); continue; }
       if (!relDir && VAULT_TOP_DIRS.has(top) && !opts.includeVaults) { plan.skipped.push({ path: rel, reason: 'vault (use --include-vaults)' }); continue; }
+      // What `notes restore` set aside (#3456): it can hold notes that were removed on purpose.
+      if (!relDir && name.startsWith('before-restore-')) { plan.skipped.push({ path: rel, reason: 'files a restore set aside' }); continue; }
       const st = fs.lstatSync(full);
       if (st.isSymbolicLink()) {
         plan.entries.push({ path: rel, kind: 'symlink', size: 0, secret: false, target: fs.readlinkSync(full) });
