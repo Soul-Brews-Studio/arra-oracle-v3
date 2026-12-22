@@ -9,6 +9,8 @@ import fs from 'fs';
 import path from 'path';
 import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
+import { projectMatchesTenant } from '../middleware/tenant-project.ts';
+import { notPrivateSql } from '../middleware/private-spaces.ts';
 import { noteRead } from './read-log.ts';
 import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
@@ -53,13 +55,6 @@ function detectGhqRoot(repoRoot: string): string {
     }
   }
   return ghqRoot;
-}
-
-function projectMatchesTenant(project: string, tenantId: string): boolean {
-  const normalizedProject = project.trim().toLowerCase();
-  const tenant = tenantId.trim().toLowerCase();
-  if (!tenant || normalizedProject === tenant) return true;
-  return normalizedProject.split(/[\/]+/).filter(Boolean).includes(tenant);
 }
 
 function notFound(idOrFile: string): ToolResponse {
@@ -167,14 +162,14 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
 
   // ID lookup: resolve source_file from DB
   if (id) {
-    const row = tenantId
-      ? ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ? AND tenant_id = ?')
-        .get(id, tenantId) as { source_file: string; project: string | null; type: string | null } | null
-      : ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ?')
-        .get(id) as { source_file: string; project: string | null; type: string | null } | null;
+    type IdRow = { source_file: string; project: string | null; type: string | null; tenant_id: string | null };
+    // An all-spaces read (no tenantId) skips private spaces' rows, as every list does (#3388).
+    const hide = tenantId ? { clause: '', params: [] as string[] } : notPrivateSql('oracle_documents');
+    const row = ctx.sqlite.prepare(`SELECT source_file, project, type, tenant_id FROM oracle_documents WHERE id = ? ${tenantId ? 'AND tenant_id = ?' : hide.clause}`)
+      .get(id, ...(tenantId ? [tenantId] : hide.params)) as IdRow | null;
 
     if (!row) return notFound(id);
-    if (tenantId && retargetedLearningRow(ctx.sqlite, row, tenantId)) return notFound(id); // #3383
+    if (retargetedLearningRow(ctx.sqlite, row, tenantId)) return notFound(id); // #3383, #3388
     // The id's own row decides the file; file= may only repeat it (#3383).
     if (file && !sameSourceFile(file, row.source_file, ctx.repoRoot)) return notFound(file);
     sourceFile = row.source_file;

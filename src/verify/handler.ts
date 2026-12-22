@@ -8,9 +8,10 @@
  */
 
 import path from 'path';
-import { and, eq } from 'drizzle-orm';
-import { db, oracleDocuments } from '../db/index.ts';
+import { and, eq, sql } from 'drizzle-orm';
+import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
+import { privateSpaces } from '../middleware/private-spaces.ts';
 import { discoverCrewPsiDirs, discoverProjectPsiDirs } from '../indexer/discovery.ts';
 import { walkMarkdownFiles } from './files.ts';
 import { normalizeSourceFile } from './paths.ts';
@@ -80,13 +81,22 @@ export function verifyKnowledgeBase(opts: {
     indexedAt: oracleDocuments.indexedAt,
     type: oracleDocuments.type,
   };
+  const hiddenIds = [...privateSpaces()];
   const dbRows = db.select(fields)
     .from(oracleDocuments)
     .where(and(
       typeFilter ? eq(oracleDocuments.type, typeFilter) : undefined,
-      scope ? eq(oracleDocuments.tenantId, scope) : undefined,
+      scope ? eq(oracleDocuments.tenantId, scope) : hiddenIds.length ? sql`lower(${oracleDocuments.tenantId}) NOT IN (${sql.join(hiddenIds.map((id) => sql`${id}`), sql`, `)})` : undefined,
     ))
     .all();
+
+  // #3388: a disk file another space (or, all-spaces, a private space) indexed is not this caller's to list as "missing".
+  const foreignQuery = scope
+    ? sqlite.prepare('SELECT DISTINCT source_file FROM oracle_documents WHERE COALESCE(tenant_id, \'default\') <> ?').all(scope)
+    : hiddenIds.length
+      ? sqlite.prepare(`SELECT DISTINCT source_file FROM oracle_documents WHERE lower(tenant_id) IN (${hiddenIds.map(() => '?').join(',')})`).all(...hiddenIds)
+      : [];
+  const foreign = new Set((foreignQuery as Array<{ source_file: string }>).map((r) => normalizeSourceFile(r.source_file, repoRoot)).filter(Boolean));
 
   // Build map: sourceFile -> { indexedAt, ids[] }
   // Multiple DB entries can point to the same source file (chunked docs)
@@ -120,7 +130,7 @@ export function verifyKnowledgeBase(opts: {
     const dbEntry = dbFileMap.get(relPath);
     if (!dbEntry) {
       // File on disk, not in DB
-      missing.push(relPath);
+      if (!foreign.has(relPath)) missing.push(relPath);
     } else if (mtimeMs === undefined) {
       continue;
     } else {
