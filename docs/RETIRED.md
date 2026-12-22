@@ -6,6 +6,7 @@ in the same change that retires it. `$DATA` is the oracle data directory (`~/.ar
 
 | when | what | stopped | record (restore with) | succeeded by | why |
 |---|---|---|---|---|---|
+| 2026-12-22 | `docs/CLOUD-VECTOR-PROXY.md`, and the sidecar commands in the other guides | the page is gone | `git checkout 94462219 -- docs` | `docs/architecture/modular-backend.md` | #3461: they described the removed sidecar and proxy |
 | 2026-12-22 | the vector sidecar: `src/vector-server.ts`, `proxy-server.ts`, `sidecar-host.ts`, `bun run vector` / `vector:proxy` / `vector:dev`, `VECTOR_PORT`, `VECTOR_HOST`, the Playwright fake sidecar | the scripts are gone | `git checkout 94462219 -- <path>` | the server's own in-process store | #3461 |
 | 2026-12-22 | the `proxy` engine and `vector-proxy-v1`: `adapters/proxy.ts`, `proxy-contract.ts`, `proxy-protocol.ts`, `ORACLE_PROXY_VECTOR_URL`, `ORACLE_PROXY_VECTOR_TIMEOUT_MS`, `VECTOR_DB_URL`, the dead `VECTOR_FALLBACK` | a collection on `adapter: "proxy"` fails with `unknown vector engine "proxy"`; the file still loads | `git checkout 94462219 -- <path>` | `sqlite-vec` / `lancedb` | #3461 |
 | 2026-12-22 | unused plugin adapters `src/plugins/ffi-vector-adapter.ts` and `src/plugins/sidecar.ts` | nothing imported them | `git checkout 94462219 -- <path>` | nothing | #3461 |
