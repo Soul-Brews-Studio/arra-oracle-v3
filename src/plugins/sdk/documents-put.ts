@@ -56,6 +56,7 @@ const wasRefused = (refused: Set<string>, plugin: string, id: string) => {
 
 export async function putPluginDocuments(plugin: string, docs: unknown, opts?: { vectors?: boolean }): Promise<HostPutResult> {
   if ((await import('@/middleware/tenant.ts')).allSpacesActive()) throw new Error('host.documents.put is refused under an all-spaces request: name one space');
+  (await import('@/middleware/space-create-context.ts')).assertSpaceTakesWrite('host.documents.put'); // a new space is made by an admin (#3388)
   check(docs);
   const now = Date.now();
   const wanted = docs;

@@ -20,6 +20,7 @@ export function createHostTraces(allowed: TracesNeeds, plugin: string): HostTrac
   if (allowed.put) {
     traces.put = async (items) => {
       const t = await oneSpace('put');
+      (await import('@/middleware/space-create-context.ts')).assertSpaceTakesWrite('host.traces.put'); // a new space is made by an admin (#3388)
       const [{ checkSessionTraces }, { putSessionTraces }] = await Promise.all([import('@/trace/session-check.ts'), import('@/trace/session-put.ts')]);
       checkSessionTraces(items, 'put');
       return putSessionTraces(owner, t.tenantIdForWrite(), items);
