@@ -28,3 +28,11 @@ process.env.ORACLE_DATA_DIR = tempDir('arra-test-data-');
 process.env.ORACLE_REPO_ROOT = process.env.ORACLE_DATA_DIR;
 // src/config/test-preload-guard.ts refuses a test run that does not carry this mark
 (globalThis as unknown as Record<symbol, boolean>)[Symbol.for('arra.tests.preload')] = true;
+
+// A test's own server listens on 127.0.0.1 unless it names a host. Without a host it listens on all addresses, and the system then
+// also hands out a port that another program holds on 127.0.0.1: that program answers the test. Seen 23 times in 33,000 servers on
+// a Mac with 13 such programs, 0 times with the host (#3481).
+const serve = Bun.serve as typeof Bun.serve & { ownHost?: true };
+if (!serve.ownHost) {
+  Bun.serve = Object.assign(((options: Record<string, unknown>) => serve((options.hostname || options.unix ? options : { ...options, hostname: '127.0.0.1' }) as never)) as typeof Bun.serve, { ownHost: true });
+}
