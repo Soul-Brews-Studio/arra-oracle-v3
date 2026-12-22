@@ -40,7 +40,7 @@ it (refused/degraded plugins and `enabled:false` tools are already left out by `
 Details that were decided while building:
 - `http-policy.ts` also filtered the `enabled_tools` whitelist against the REST map, which would have stripped a whitelisted plugin tool; it now drops only core names that are not remoteable.
 - Plugin admin: `oracle_plugin_install` / `uninstall` are hidden from `tools/list` and refused on call; `oracle_plugin_set` stays listed, and a call carrying `enabled`, `config` or `reset` is refused.
-- Rate limit: 300 POSTs per minute per bearer token (each JSON-RPC message is a POST), `ARRA_MCP_RATE_LIMIT_PER_MIN`, 0 = off; counted after the token is verified, with the counter of `src/middleware/rate-limiter.ts`.
+- Rate limit: none since 22 Dec 2026; it belongs in the gateway in front of arra.
 - Name clash: the loader skips the plugin tool, warns, and the plugin's status is `degraded` with the reason (core names come from `src/plugins/reserved-tools.ts`, filled by `src/tools/mcp-manifest.ts`).
 - A `/mcp` route built without a `runtimeRef` loads the plugin folders itself, like stdio; the server always passes its own.
 - The moved-tool hint tells the three states apart (follow-up of the finding on the temp server, where it said "not installed" for a plugin that was installed but off): not installed (install step), switched off (`oracle_plugin_set` enabled=true, or Studio > Plugins), installed and on but the tool not served (the plugin's own reason). One function, `src/mcp/moved-tool.ts`, for stdio and /mcp.

@@ -1,7 +1,6 @@
 import type { BannerMiddleware } from './banner.ts';
 
 export interface RuntimeMiddlewareOptions {
-  rateLimitTokensPerWindow: number;
   gatewayEnabled: boolean;
 }
 
@@ -22,7 +21,6 @@ export function runtimeMiddleware(options: RuntimeMiddlewareOptions): BannerMidd
     { name: 'private-network-preflight' },
     { name: 'cors' },
     { name: 'body-limit' },
-    { name: 'rate-limit', detail: `${options.rateLimitTokensPerWindow}/min` },
     { name: 'api-key-auth' },
     { name: 'metrics' },
     { name: 'dedup' },
