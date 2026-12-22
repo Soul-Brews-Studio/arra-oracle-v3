@@ -1,5 +1,4 @@
 import { homedir } from 'node:os';
-import { join } from 'node:path';
 import { ORACLE_DEFAULT_PORT, PID_FILE_NAME } from '@/const.ts';
 import { configure, isProcessAlive, readPidFile, removePidFile, waitForProcessesExit, writePidFile } from '@/process-manager/index.ts';
 import { resolveDataDir } from '@/config/data-dir.ts';

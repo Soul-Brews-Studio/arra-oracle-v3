@@ -4,7 +4,7 @@
  *
  * Moves indexing out of the main server so LanceDB writes don't contend
  * with oracle.db reads/writes on the same process. oracle.db is opened
- * READ-ONLY here (inherits ORACLE_VECTOR_READONLY=1 from the sidecar env).
+ * READ-ONLY here (ORACLE_VECTOR_READONLY=1).
  *
  * Routes: index-start.ts, index-status.ts, index-stop.ts, index-models.ts, models.ts.
  */

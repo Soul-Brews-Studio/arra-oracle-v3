@@ -86,4 +86,3 @@ if (!fs.existsSync(ORACLE_DATA_DIR)) {
 //                      Explicit 'none' disables embeddings for FTS5-only mode.
 //                      Remote uses ORACLE_EMBEDDER_URL and falls back to FTS5.
 if (process.env.VECTOR_URL?.trim()) console.warn('[Vector] VECTOR_URL is ignored: core no longer uses a remote vector service (docs/RETIRED.md)');
-export const VECTOR_FALLBACK = envText('VECTOR_FALLBACK') || 'fts5';

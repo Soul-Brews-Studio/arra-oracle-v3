@@ -1,7 +1,6 @@
 // The vector routes behind the store-admin gate (#3383). The routes are one file each and routes.gen.ts lists them; this file lists none.
 // The gate is a request hook that tests the path itself: it covers every method but GET/HEAD/OPTIONS (all 21 writes), GET /api/vector/export*
-// (every tenant's text, with no tenant filter). The sidecar (src/vector-server.ts)
-// mounts routes.gen.ts directly: it is not reached except through this app, and it binds loopback.
+// (every tenant's text, with no tenant filter).
 import { Elysia } from 'elysia';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 import { denyStoreAdmin } from '@/server/store-admin-gate.ts';

@@ -6,7 +6,7 @@
 import type { VectorStoreAdapter } from './adapter.ts';
 import type { VectorStoreConfig } from './factory.ts';
 
-export const BUILTIN_VECTOR_ENGINES = ['sqlite-vec', 'lancedb', 'proxy'] as const;
+export const BUILTIN_VECTOR_ENGINES = ['sqlite-vec', 'lancedb'] as const;
 export type BuiltinVectorEngine = typeof BUILTIN_VECTOR_ENGINES[number];
 
 export interface VectorEngineBuild { name: string; collectionName: string; config: VectorStoreConfig }
