@@ -74,38 +74,40 @@ own dependencies: onnxruntime-node is about 300 MB. No Python is needed.
   read `README` as a place and `serial.log` as an organisation, so only entities with Thai letters
   are linked; arra's own extractor already links Latin names.
 
-## Keyword search for a Thai question
+## Search for a Thai question
 
-Thai has no spaces, so a whole question is often one run. When the question is one Thai run of several words and
-nothing else, the query is the run as a phrase **or** each of its words
-(`src/search/fts-query.ts`, the same cut as the index):
+Thai has no spaces, so a whole question is often one run, and a run is searched as one phrase: it finds only a note with
+that exact sentence. So when the **whole** question is one Thai run of several words, a second keyword search asks for its
+words (`src/search/thai-words.ts`):
 
 ```
-"ทำไม ใบ เหลือง" OR "ทำไม" OR "ใบ" OR "เหลือง"
+("ทำไม" OR "ใบ" OR "เหลือง") NOT "ทำไม ใบ เหลือง"
 ```
 
-- For such a question, notes that hold the whole phrase come first, best bm25 first, then notes that hold the words
-  (`src/search/thai-phrase-first.ts`). This is so in the default space, the MCP tool and a named space. It is a second
-  query, the phrase alone, with the same filters. bm25 alone does not do it: a short note with four words scattered
-  scored -16.1, a long note with the exact phrase -3.4.
-- Hybrid search (the default mode) puts a note that holds only words of the question below every phrase holder and every
-  meaning hit, with no overlap, entity or reranker boost (`src/search/thai-word-hits.ts`). One shared word such as `ต้อง`
-  otherwise put an alarm-clock note above the English note that answers the question. So while meaning search returns a
-  full page, the words do not change that page; they help in keyword mode, when meaning search is off or finds nothing
-  (the keyword order stands), and after its last hit.
-- An all-spaces search and hub search use the words too, but their order is bm25 alone, so there a short note with the
-  words can come above a longer one with the phrase.
-- Any other question (English, a number, or a second run beside the Thai) is searched as before: each run as a phrase,
-  no words, bm25 order. In `nginx port 8443 ไม่ทำงาน` the words of `ไม่ทำงาน` put every note that says "does not work"
-  above the note about nginx. So a long Thai run beside another term still needs its exact words in a note.
-- One-character segments are left out. A word in more than 50,000 documents is left out (`common-terms.ts`), also
-  when every word is that common: the phrase is then searched alone. The count is over all spaces, so someone in a named
-  space who holds a note with the word can learn that it is in more than 50,000 documents in all; no text, id or
-  space name is shown. This is accepted.
-- At the term limit (HTTP 8, MCP and tenant 32) the phrase stays and the longest words fill the rest; only as many words are
-  counted as it takes to fill it.
-- On 43 made-up notes and 18 questions (`tests/unit/search/fts-thai-recall.test.ts`), the right note was first for
-  0 of 18 with the phrase alone, and for 18 (HTTP) and 17 (MCP, tenant) with the words. Real vaults will do worse.
+- **The rule:** the answer of the search as it was is finished first (fusion, tiers, folding, sorting, entity links,
+  reranker), and the notes that hold only words are put after its last note. They never move, replace or rescore a note of
+  that first list, and their scores are below its lowest score. When the first list is empty they are the answer.
+- Among themselves they come best bm25 first, equal ranks by id. `sort=newest` and `sort=tier` apply inside the part. There
+  is no tier, entity or reranker boost in it.
+- They respect every filter (type, project, org, tag, tier, as-of, space), hidden tiers stay out, and a superseded note is
+  shown as its successor when that one passes the filters too.
+- It works the same in the default, a named and a private space, the MCP tool and all spaces. Hub search fills each source's
+  list up to its limit. `mode=vector` answered by meaning gets no words: that caller asked for no keyword search. Ask,
+  vector compare and the search chain do not use the words.
+- **Paging:** the words start where the first list ends, and `total` is the first list's total plus the words-only notes
+  (the best 100 at most), the same on every page. To know that end, `GET /api/search` reads the first list once more at
+  its widest pool (200 rows) when the page's own pool was cut or meaning search took part: one more meaning search per question.
+- What was there before stays: a first list longer than its pool counts more notes in `total` than its pages reach, and
+  its own pages can overlap when it is sorted or boosted inside a cut pool. While meaning search fills the pool, the words
+  come only after those hits, so they show mostly in keyword mode, in small spaces, and when meaning finds little.
+- All spaces: when more than 200 notes hold the exact phrase, no words are appended.
+- Any other question (English, a number, or a second run beside the Thai) is searched exactly as before. So a long Thai run
+  beside another term still needs its exact words in a note.
+- At most the eight longest words are asked. One-character segments are left out, and so is a word in more than 50,000
+  documents (`common-terms.ts`). That count is over all spaces, so someone in a named space who holds a note with the word
+  can learn that it is in more than 50,000 documents in all; no text, id or space name is shown. This is accepted.
+- On 43 made-up notes and 18 questions (`tests/http/search/thai-words/recall.test.ts`, keyword mode), the right note was found
+  for 0 of 18 before; now it is first for 17 (18 in a hub's list) and in the top 3 for 18. Real vaults will do worse.
 - A Thai question about a note written in English is still not found by keyword.
 
 ## Upgrading: rebuild entity keys once
