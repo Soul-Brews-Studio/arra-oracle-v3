@@ -8,11 +8,12 @@ import { groupFiles, KNOWN, SKIPS, skipOf } from '../../scripts/gate-core.ts';
 
 const ROOT = resolve(import.meta.dir, '../..');
 const LOOKS_LIKE_A_TEST = /(test|spec|e2e)\.[a-z]+$/;
-const NOT_OURS = new Set(['node_modules', 'agents', 'dist', 'fixtures', '.git']);
+const NOT_OURS = new Set(['node_modules', 'dist', 'fixtures', '.git']);
 function walk(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = dir === '.' ? entry.name : `${dir}/${entry.name}`;
-    if (entry.isDirectory()) return NOT_OURS.has(entry.name) || (entry.name.startsWith('.') && entry.name !== '.github') ? [] : walk(path);
+    // `agents` at the root holds worktrees; a test file in a folder of that name anywhere else is ignored by git: red here
+    if (entry.isDirectory()) return NOT_OURS.has(entry.name) || path === 'agents' || (entry.name.startsWith('.') && entry.name !== '.github') ? [] : walk(path);
     return LOOKS_LIKE_A_TEST.test(path) && /[._](test|spec|e2e)\./.test(path) ? [path] : [];
   });
 }

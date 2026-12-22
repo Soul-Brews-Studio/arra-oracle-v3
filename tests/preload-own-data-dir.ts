@@ -6,8 +6,8 @@
  * bun evaluates a preload again for each test file under --isolate, so a file does not inherit from the one before it either.
  *
  * What tests/build/tests-own-database.test.ts and tests-own-notes.test.ts prove: the database, the notes folder, process.env.HOME
- * and the server and token names of the shell are not seen by a test file, nor by a child that is given `env`; no call in tests/
- * or src/ starts bun without `env`. What they do NOT cover: a child without `env`, or a `new Worker`, gets the ORIGINAL
+ * and the server and token names of the shell are not seen by a test file, nor by a child that is given `env`; no `Bun.spawn` in
+ * tests/ or src/ that names bun in its command goes without `env`. What they do NOT cover: a child without `env`, or a `new Worker`, gets the ORIGINAL
  * environment of the shell, and `os.homedir()` of a test process keeps answering the home it was started with.
  */
 import { tempDir } from './_support/temp-dir.ts';
