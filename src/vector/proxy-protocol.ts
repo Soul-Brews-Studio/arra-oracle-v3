@@ -11,6 +11,9 @@ export const VECTOR_PROXY_ROUTES = {
   health: '/health',
 } as const;
 
+/** Optional query parameter of the export route: `fields=metadata` asks for ids + metadata only (`embeddings: []`, no documents). A service may ignore it. */
+export const VECTOR_PROXY_EXPORT_FIELDS = 'fields';
+
 export type VectorProxyRoute = typeof VECTOR_PROXY_ROUTES[keyof typeof VECTOR_PROXY_ROUTES];
 
 export interface VectorProxyAddRequest {

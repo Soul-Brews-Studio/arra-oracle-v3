@@ -20,7 +20,7 @@ import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 import type { StoredGuard } from '@/vector/adapter.ts';
 import { writeOwned, type OwnershipReader } from './vector-ownership.ts';
-import { plainIds, plainMetadata, stamped } from './vector-normalise.ts';
+import { plainDocuments, plainIds, stamped } from './vector-normalise.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -111,8 +111,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');
       const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is the caller's space, never the plugin's word (#3388)
-      const ids = plainIds(Array.isArray(documents) ? documents.map((d) => d?.id) : documents, 'addDocuments', 'nothing was written');
-      const plain = documents.map((d, i) => ({ ...d, id: ids[i], metadata: plainMetadata(d.metadata) }));
+      const plain = plainDocuments(documents, 'nothing was written'); // new plain objects: no field or method of the plugin's is kept or called
       // a document the plugin itself tags with a private space is dropped first (#3383); then the plugin's tag is replaced
       const open = dropPrivate(sqlite, plain);
       if (open.length < plain.length) console.warn(`[host.vector] ${plugin}: ${plain.length - open.length} document(s) tagged for a private space were not written (#3383)`);
@@ -120,7 +119,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const guarded = store.addDocumentsGuarded;
       if (!guarded && store.name === 'lancedb') await embedAhead(kept, embed); // LanceDB takes a ready vector: no embedding time inside the lock
       await writeOwned(store, kept.map((d) => d.id), 'nothing was written', { // a write by id replaces what is stored under it
-        plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
+        kind: 'add', plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
       });
     },
     deleteDocuments: async (given) => {
@@ -129,7 +128,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const ids = plainIds(given, 'deleteDocuments', 'nothing was deleted'); // a copy: what is checked is what is deleted
       const plain = store.deleteDocuments, guarded = store.deleteDocumentsGuarded;
       await writeOwned(store, ids, 'nothing was deleted', { // the store is shared by every space (#3388)
-        plain: () => plain([...ids]), ...(guarded ? { guarded: (guard: StoredGuard) => guarded([...ids], guard) } : {}),
+        kind: 'delete', plain: () => plain([...ids]), ...(guarded ? { guarded: (guard: StoredGuard) => guarded([...ids], guard) } : {}),
       });
     },
     compact: async () => {
