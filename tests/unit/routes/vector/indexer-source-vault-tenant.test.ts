@@ -1,5 +1,6 @@
 // #3388: vault-source vectors carry tenant_id, like the sqlite source, so an orphan (document row gone) is still someone's.
 import { afterAll, expect, test } from 'bun:test';
+import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,8 +18,21 @@ fs.writeFileSync(path.join(dir, '2026-06-01_stamp.md'), buildLearningMarkdown({
 }));
 const dbPath = path.join(tmp, 'none.db');
 
+// A named space indexes only the vault docs it has rows for (vault-owner-filter.ts), so give cedar the rows.
+function cedarOwnsTheDocs(): string {
+  const owned = path.join(tmp, 'cedar.db');
+  const db = new Database(owned);
+  db.run('CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, tenant_id TEXT)');
+  for (const doc of loadVaultVectorDocuments(tmp, dbPath).docs) {
+    db.prepare('INSERT OR IGNORE INTO oracle_documents (id, tenant_id) VALUES (?, ?)').run(doc.id.replace(/__chunk_\d+$/, ''), 'cedar');
+  }
+  db.close();
+  return owned;
+}
+
 test('a named space run stamps its id', () => {
-  const docs = runWithTenant('cedar', () => loadVaultVectorDocuments(tmp, dbPath).docs);
+  const owned = cedarOwnsTheDocs();
+  const docs = runWithTenant('cedar', () => loadVaultVectorDocuments(tmp, owned).docs);
   expect(docs.length).toBeGreaterThan(0);
   for (const doc of docs) expect(doc.metadata.tenant_id).toBe('cedar');
 });

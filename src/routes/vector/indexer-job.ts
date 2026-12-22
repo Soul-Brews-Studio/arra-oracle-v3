@@ -9,6 +9,7 @@
  * Routes: index-start.ts, index-status.ts, index-stop.ts, index-models.ts, models.ts.
  */
 
+import { runWithTenant } from '@/middleware/tenant.ts';
 import {
   createVectorStoreForModel,
   getEmbeddingModels,
@@ -53,7 +54,7 @@ async function readVectorModels(options: VectorModelsEndpointOptions = {}) {
 
     let store: Pick<VectorStoreAdapter, 'connect' | 'getStats' | 'close'> | undefined;
     try {
-      store = createStore(preset);
+      store = runWithTenant(undefined, () => createStore(preset)); // the shared store, where every run writes (#3388)
       await store.connect();
       const stats = await store.getStats();
       entry.count = stats.count;
@@ -118,8 +119,8 @@ export async function runIndexJob(jobId: string, input: StartBody, modelKeys: st
         const offset = modelIndex * loaded.docs.length;
         const progress = (current: number) => { indexer.job.current = offset + current; };
         // The shared store also holds other spaces' vectors: add this run's documents, never replace it (#3374).
-        // A named space has its own tenants/<id>/ store, so it is replaced as before.
-        const rebuild = shared && loaded.othersHaveDocs
+        // A named run also writes the shared store (#3388), so it upserts too: its docs carry tenant_id metadata.
+        const rebuild = !shared || loaded.othersHaveDocs
           ? await localVectorOperations.upsertCollection(store, loaded.docs, batchSize, progress)
           : await localVectorOperations.rebuildCollection(store, loaded.docs, batchSize, progress);
         indexer.job.strategy = rebuild.strategy;

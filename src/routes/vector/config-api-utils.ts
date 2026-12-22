@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { runWithTenant } from '@/middleware/tenant.ts';
 import path from 'path';
 import {
   configPath,
@@ -15,6 +16,7 @@ import type { VectorDBType } from '@/vector/types.ts';
 import { unknownVectorEngineProblem } from '@/vector/engine-known.ts';
 import { movedEmbedderWarning } from '@/vector/embedder-moved-service.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
+import { spaceVectorCount } from '@/vector/space-count.ts';
 
 export type CollectionUpdate = Partial<Pick<VectorCollectionConfig,
   'adapter' | 'model' | 'provider' | 'service' | 'endpoint' | 'enabled' | 'primary' | 'embedder'
@@ -103,13 +105,13 @@ export async function inspectCollection(
   if (!preset) throw new Error(`Collection ${key} is not enabled`);
   let store: ReturnType<typeof createVectorStoreForModel> | undefined;
   try {
-    store = createVectorStoreForModel(preset); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
+    store = runWithTenant(undefined, () => createVectorStoreForModel(preset)); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
     await withYieldingTimeout(store.connect(), timeout);
     const stats = await withYieldingTimeout(store.getStats(), timeout);
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
       adapter, service: col.service, endpoint: col.endpoint,
-      enabled: true, count: stats.count, ok: true, status: 'ok',
+      enabled: true, count: spaceVectorCount(stats.count), ok: true, status: 'ok', // a named space is told its own count, not the store's (#3388)
     };
   } catch (e) {
     return {

@@ -1,4 +1,4 @@
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import {
@@ -81,10 +81,11 @@ export async function queryEntityLinks(
   // opening a fresh LanceDB connection per query listed the whole _versions
   // directory every time (BL-503). connect() is a no-op once open; query() opens
   // the table on first use (ensureCollection per query would reopen it each time).
-  const store: EntityStore = getEntityStoreForPreset({
+  // Opened outside any tenant: every run writes the shared entity store (#3388); the tenant_id filter below narrows the read.
+  const store: EntityStore = runWithTenant(undefined, () => getEntityStoreForPreset({
     ...preset,
     collection: entityCollectionName(preset.collection),
-  });
+  }));
   await store.connect();
   const tenantId = currentTenantId();
   const filters = tenantId ? { tenant_id: tenantId } : undefined;

@@ -9,7 +9,7 @@ test('named export from a proxy collection: only cedar-owned ids, no rowless row
   expect(exportIds(res.text)).toEqual(['cedar-1']);
 });
 
-test('named export from a lancedb collection keeps its own rowless row', async () => {
+test('named export from a lancedb collection reads the shared store too: no rowless row (#3388)', async () => {
   const res = await ask('/api/vector/export?format=json&collection=local', CEDAR);
-  expect(exportIds(res.text)).toEqual(['cedar-1', 'rowless-1']);
+  expect(exportIds(res.text)).toEqual(['cedar-1']);
 });

@@ -6,6 +6,8 @@
  * embedding). Writing (`addDocuments`, `deleteDocuments`, `compact`) needs `host.write: ["vector"]`:
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
+ * Write by id (#3388, vector-ownership.ts): `addDocuments` and `deleteDocuments` refuse an id another space owns (its row, or the stored
+ * stamp of a rowless vector); `compact` is the host's (no space header).
  * Tenant rule (#3383, #3388): answers drop a hit another tenant or a private space owns (its document row, or a tenant tag in the
  * vector's metadata). A vector with no document row (`memory:<id>`) belongs to the space its metadata `tenant_id` names; an unstamped
  * one is the default space's. `addDocuments` under a named space stamps `tenant_id` when the plugin did not.
@@ -15,6 +17,7 @@ import { currentTenantId } from '@/middleware/tenant.ts';
 import { tenantOfMetadata } from '@/search/default-tenant-hits.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
+import { assertOwnVectorIds, type OwnershipReader } from './vector-ownership.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -24,7 +27,7 @@ export interface HostVectorBackend {
   store(model: string, models: Record<string, Preset>): Promise<StoreLike>;
   embedder(model: string, models: Record<string, Preset>): { embed(texts: string[], type?: 'query' | 'passage'): Promise<number[][]> };
 }
-type StoreLike = {
+type StoreLike = OwnershipReader & {
   query(text: string, limit?: number, where?: Record<string, string | number>): Promise<HostVectorHits>;
   queryById?(id: string, nResults?: number): Promise<HostVectorHits>;
   addDocuments(docs: Array<{ id: string; document: string; metadata: Record<string, string | number>; vector?: number[] }>): Promise<void>;
@@ -94,15 +97,19 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const tenant = currentTenantId(); // a named space's vectors say whose they are: a rowless one is read back only by that space (#3388)
       const stamped = tenant ? documents.map((d) => (tenantOfMetadata(d.metadata) === tenant ? d : { ...d, metadata: { ...d.metadata, tenant_id: tenant } })) : documents;
       const kept = dropPrivate(sqlite, stamped);
+      await assertOwnVectorIds(store, kept.map((d) => d.id), 'nothing was written'); // a write by id replaces what is stored under it
       if (kept.length > 0) await store.addDocuments(kept);
     },
     deleteDocuments: async (ids) => {
       if (!canWrite) throw refuse();
       if (!store.deleteDocuments) throw new Error('host.vector: this vector store cannot delete single documents');
+      await assertOwnVectorIds(store, ids, 'nothing was deleted'); // the store is shared by every space (#3388)
       await store.deleteDocuments(ids);
     },
     compact: async () => {
       if (!canWrite) throw refuse();
+      // Compaction rewrites the whole shared store, every space's vectors included: the host (no space header) only (#3388).
+      if (currentTenantId()) throw new Error('host.vector: compact() rewrites the shared store; it is not available inside a named space (#3388)');
       if (!store.compact) return { ms: 0, skipped: true };
       const started = performance.now();
       const stats = await store.compact();

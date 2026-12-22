@@ -1,12 +1,14 @@
 /**
- * `vectors <purge-private> ...` (#3383). `--data-dir <dir>` (or ORACLE_DATA_DIR) picks the data dir; the paths the vector
- * stores use are fixed when config loads, so a --data-dir that differs from the environment re-runs this command in a
- * child process with ORACLE_DATA_DIR set. A dry run opens the database read-only and prints counts only.
+ * `vectors purge-private|manifest-orphans ...` (#3383, #3388). `--data-dir <dir>` (or ORACLE_DATA_DIR) picks the data dir; the paths
+ * the vector stores use are fixed when config loads, so a --data-dir that differs from the environment re-runs this command in a
+ * child process with ORACLE_DATA_DIR set. A dry run (either subcommand) writes nothing into the data dir, not even oracle.db's
+ * -shm / -wal sidecars: it reads through `openDryRunDb` with a scratch dir that is removed on exit and on SIGINT / SIGTERM.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const USAGE = 'usage: vectors purge-private [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]  (dry run unless --apply; set ORACLE_PRIVATE_SPACES)';
+const USAGE = 'usage: vectors purge-private|manifest-orphans [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]  (dry run unless --apply; purge-private needs ORACLE_PRIVATE_SPACES; --clear-manifest is purge-private only)';
 
 function valueOf(args: string[], flag: string): string | undefined {
   const i = args.indexOf(flag);
@@ -14,7 +16,7 @@ function valueOf(args: string[], flag: string): string | undefined {
 }
 
 export async function vectorsCommand(args: string[]): Promise<number> {
-  if (args[0] !== 'purge-private') { console.error(USAGE); return 1; }
+  if (args[0] !== 'purge-private' && args[0] !== 'manifest-orphans') { console.error(USAGE); return 1; }
   const rest = args.slice(1);
   const dir = valueOf(rest, '--data-dir');
   if (rest.includes('--data-dir') && !dir) { console.error(USAGE); return 1; }
@@ -30,14 +32,16 @@ export async function vectorsCommand(args: string[]): Promise<number> {
   }
 
   const apply = rest.includes('--apply');
+  const orphans = args[0] === 'manifest-orphans';
+  if (orphans && rest.includes('--clear-manifest')) { console.error(`--clear-manifest is purge-private only\n${USAGE}`); return 1; }
   const { Database } = await import('bun:sqlite');
   const { DB_PATH, VECTORS_DB_PATH, LANCEDB_DIR } = await import('@/config.ts');
   const { getEmbeddingModels, createVectorStoreForModel } = await import('@/vector/factory.ts');
   const { dryRunModels, isolateIdentityWrites, openDryRunDb } = await import('./vectors-dry-run.ts');
-  const { runPurgePrivate, manifestRowCount } = await import('./vectors-purge-private.ts');
   if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
   // the scratch dir may hold a copy of oracle.db: everything after creating it runs inside try/finally, and a signal removes it too
-  const scratch = apply ? null : isolateIdentityWrites(); // a dry run writes nothing into the data dir
+  // purge-private also sends the stores' identity writes there; manifest-orphans opens no store, so a plain temp dir is enough
+  const scratch = apply ? null : orphans ? fs.mkdtempSync(path.join(os.tmpdir(), 'arra-orphans-dry-')) : isolateIdentityWrites();
   const cleanup = () => { if (scratch) fs.rmSync(scratch, { recursive: true, force: true }); };
   const onSignal = (code: number) => () => { cleanup(); process.exit(code); };
   const sigint = onSignal(130), sigterm = onSignal(143);
@@ -45,6 +49,12 @@ export async function vectorsCommand(args: string[]): Promise<number> {
   let sqlite: InstanceType<typeof Database> | null = null;
   try {
     sqlite = scratch ? openDryRunDb(DB_PATH, scratch, Database) : new Database(DB_PATH, { readwrite: true });
+    if (orphans) {
+      const { runManifestOrphans } = await import('./vectors-manifest-orphans.ts');
+      const report = runManifestOrphans({ sqlite, modelKeys: Object.keys(getEmbeddingModels()), apply, model: valueOf(rest, '--model'), log: (line) => console.log(line) });
+      return report.refused ? 1 : 0;
+    }
+    const { runPurgePrivate, manifestRowCount } = await import('./vectors-purge-private.ts');
     let models = getEmbeddingModels();
     if (scratch) {
       const { kept, skipped } = dryRunModels(models, { sqliteVec: VECTORS_DB_PATH, lancedb: LANCEDB_DIR });

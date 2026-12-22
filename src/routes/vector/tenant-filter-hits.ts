@@ -1,10 +1,11 @@
 /**
- * Tenant filter for the vector routes that return hits or rows straight from a store (#3383): fanout and export.
+ * Tenant filter for the vector routes that return hits or rows straight from a store (#3383): fanout, export and its progress.
  * - all-spaces: everything except private spaces (#3374).
  * - no header: the default tenant's rule (#3313): drop a hit another tenant owns; a rowless hit stays.
  * - a named tenant reading the SHARED store (fanout: the cached store is opened outside any tenant): only ids it owns.
- * - a named tenant reading ITS OWN store (export: the store is opened inside the request, so tenantDataPath puts it
- *   under tenants/<id>/): drop a hit another tenant owns; its own rowless rows stay.
+ *   Export reads this way too since #3388: every run writes to the shared store, so a named export opens that one.
+ * - 'own', a named tenant reading a store that holds only its own vectors: drop a hit another tenant owns; its rowless rows stay.
+ *   No route reads this way since #3388 (there is no per-tenant store any more); the rule is kept for a caller that has one.
  * - a plugin's view of the shared store ('plugin', host.vector, #3388): a named tenant keeps the ids it owns and a rowless vector
  *   its metadata stamps with its own tenant_id; an unstamped rowless vector is default-only. An explicit 'default' reads like no header.
  */
