@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PluginEventBus, type PluginEventMap } from "@/plugins/event-bus.ts";
 import { runPluginWithErrorContainment } from "@/plugins/error-containment.ts";
-import { runPluginSandbox as runLegacyPluginBoundary } from "@/plugins/sandbox.ts";
 
 describe("plugin error containment", () => {
   test("returns plugin failures and emits plugin:error without throwing", async () => {
@@ -30,10 +29,5 @@ describe("plugin error containment", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ plugin: "bad-plugin", phase: "init", message: "boom" });
     expect(events[0].error).toBeInstanceOf(Error);
-  });
-
-  test("keeps the legacy compatibility module as an error-containment alias", async () => {
-    await expect(runLegacyPluginBoundary({ plugin: "legacy", phase: "runtime" }, () => "ok"))
-      .resolves.toEqual({ ok: true, value: "ok" });
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Unit tests for vault handler.
  *
- * Tests parseGitStatus, mapToVaultPath, mapFromVaultPath,
+ * Tests parseGitStatus, mapToVaultPath,
  * ensureFrontmatterProject, and syncVault dry-run behavior.
  */
 
@@ -61,12 +61,11 @@ mock.module('@/vault/discovery.ts', () => {
 
 let parseGitStatus: typeof import('@/vault/handler.ts').parseGitStatus;
 let mapToVaultPath: typeof import('@/vault/handler.ts').mapToVaultPath;
-let mapFromVaultPath: typeof import('@/vault/handler.ts').mapFromVaultPath;
 let ensureFrontmatterProject: typeof import('@/vault/handler.ts').ensureFrontmatterProject;
 let syncVault: typeof import('@/vault/handler.ts').syncVault;
 
 beforeAll(async () => {
-  ({ parseGitStatus, mapToVaultPath, mapFromVaultPath, ensureFrontmatterProject, syncVault } = await import('@/vault/handler.ts'));
+  ({ parseGitStatus, mapToVaultPath, ensureFrontmatterProject, syncVault } = await import('@/vault/handler.ts'));
 });
 
 afterAll(() => {

@@ -18,8 +18,6 @@ import { documentTierResolver } from '../tiers/for-docs.ts';
 import { settings } from '../db/logistics-schema.ts';
 import { REINDEX_REASON } from './reasons.ts';
 
-export const PSI_LEARN_REL = path.join('ψ', 'learn');
-export const MEMORY_LEARN_REL = path.join('ψ', 'memory', 'learnings');
 const PROJECT_PSI_RE = /^(?:github\.com|gitlab\.com|bitbucket\.org)\/[^/]+\/[^/]+\/(ψ\/.*)$/;
 
 export function normalizeSourceFile(repoRoot: string, filePath: string): string {

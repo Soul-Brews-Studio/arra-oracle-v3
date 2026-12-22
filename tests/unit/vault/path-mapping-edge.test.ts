@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
   ensureFrontmatterProject,
-  mapFromVaultPath,
   mapToVaultPath,
   normalizeVaultRelativePath,
 } from '@/vault/path-mapping.ts';
@@ -12,8 +11,6 @@ describe('vault path mapping edge cases', () => {
   test('normalizes backslashes before applying project mapping', () => {
     expect(mapToVaultPath('ψ\\memory\\learnings\\edge.md', project))
       .toBe(`${project}/ψ/memory/learnings/edge.md`);
-    expect(mapFromVaultPath(`${project}\\ψ\\memory\\learnings\\edge.md`, project))
-      .toBe('ψ/memory/learnings/edge.md');
   });
 
   test('keeps universal categories flat after normalization', () => {

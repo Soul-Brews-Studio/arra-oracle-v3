@@ -9,13 +9,6 @@ type Extra = { authInfo?: { clientId?: string; extra?: Record<string, unknown> }
 
 const MCP_TENANT_ARG_KEYS = ['tenantId', 'tenant_id', 'tenant', 'orgId', 'org_id'] as const;
 
-/** X-Oracle-Tenant from an MCP request's HTTP headers (SDK requestInfo), if any. */
-export function headerTenant(headers: McpHeaders | undefined): string | undefined {
-  const raw = headers?.[TENANT_HEADER.toLowerCase()] ?? headers?.[TENANT_HEADER];
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return value?.trim() || undefined;
-}
-
 function explicitTenantArg(args: Record<string, unknown>): string | undefined {
   return MCP_TENANT_ARG_KEYS.map((key) => args[key]).find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim();
 }

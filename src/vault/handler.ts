@@ -14,7 +14,7 @@ import { currentVaultReport, type VaultReport, type VaultState } from './report.
 import { ghqGet, ghqListPaths, normalizeGhqRepo } from './ghq.ts';
 
 // Re-export sub-modules for backward compatibility
-export { mapToVaultPath, mapFromVaultPath, ensureFrontmatterProject } from './path-mapping.ts';
+export { mapToVaultPath, ensureFrontmatterProject } from './path-mapping.ts';
 export { parseGitStatus, type GitStatusCounts } from './git.ts';
 export { getVaultPsiRoot } from './discovery.ts';
 
