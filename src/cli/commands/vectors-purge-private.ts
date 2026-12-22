@@ -22,10 +22,12 @@ export interface PurgeOptions {
   createStore: (preset: EmbeddingModelConfig) => Store;
   apply: boolean;
   model?: string;
+  /** Person-run: when a store reads empty but the manifest has rows, move that model's manifest rows to a backup table and go on. */
+  clearManifest?: boolean;
   log?: (line: string) => void;
 }
 export interface PurgeModelReport { key: string; main: number; entity: number; deleted?: number; manifest?: number; jobs?: number }
-export interface PurgeReport { applied: boolean; models: PurgeModelReport[]; refused?: string }
+export interface PurgeReport { applied: boolean; models: PurgeModelReport[]; refused?: string; cleared?: Record<string, number> }
 
 function privateIdsInDb(sqlite: Db, priv: string[]): string[] {
   const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE lower(tenant_id) IN (${priv.map(() => '?').join(',')})`).all(...priv) as Array<{ id: string }>;
@@ -34,6 +36,8 @@ function privateIdsInDb(sqlite: Db, priv: string[]): string[] {
 
 /** Ids in this store that belong to a private document (document ids and `:entity:` ids alike). Counts only leave this module. */
 async function privateIdsPresent(store: Store, privSet: Set<string>, mainIds: string[], entity: boolean): Promise<string[] | null> {
+  // opens the table and throws on an open error (a plain getStats reads that as 0, and the listing then as empty)
+  await store.getStatsStrict?.();
   if (!entity) {
     const check = await verifyVectorIndex(store, mainIds);
     if (!check.checked) return null;
@@ -95,10 +99,18 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
         log(report.refused); return report;
       }
       if (mainIds === null || entityIds === null) { report.refused = `${key}: this store cannot list its ids, so private ids cannot be counted`; log(report.refused); return report; }
-      // LanceDB reads an unopenable table as count 0 and lists nothing: an empty store with manifest rows is not "clean"
-      if ((await main.getStats()).count === 0 && manifestRowCount(opts.sqlite, key) > 0) {
-        report.refused = `${key}: the store reads as empty but the manifest still has rows for it; cannot confirm, nothing was changed`;
-        log(report.refused); return report;
+      // a store that reads empty while the manifest still has rows is not "clean": the table may be unreadable
+      const rows = manifestRowCount(opts.sqlite, key);
+      if ((await main.getStats()).count === 0 && rows > 0) {
+        if (opts.clearManifest && opts.apply) {
+          const moved = moveManifestToBackup(opts.sqlite, key);
+          (report.cleared ??= {})[key] = moved;
+          log(`${key}: store is empty; moved ${moved} manifest row(s) to ${BACKUP_TABLE} (re-index to rebuild them)`);
+        } else {
+          report.refused = `${key}: the store reads as empty but the manifest still has ${rows} row(s) for it; cannot confirm, nothing was changed. `
+            + `Next: re-index this model (its manifest then matches the store), or if the store really is empty a person can re-run with --apply --clear-manifest to move those rows to ${BACKUP_TABLE}`;
+          log(report.refused); return report;
+        }
       }
       plans.push({ key, main, entity, mainIds, entityIds });
       report.models.push({ key, main: mainIds.length, entity: entityIds.length });
@@ -134,7 +146,9 @@ function chunks<T>(items: T[]): T[][] {
 }
 const marks = (n: number) => Array(n).fill('?').join(',');
 
-function manifestRowCount(sqlite: Db, modelKey: string): number {
+export const BACKUP_TABLE = 'vector_index_manifest_backup';
+
+export function manifestRowCount(sqlite: Db, modelKey: string): number {
   return (sqlite.prepare('SELECT count(*) AS n FROM vector_index_manifest WHERE model_key = ?').get(modelKey) as { n: number }).n;
 }
 
@@ -153,4 +167,17 @@ function cancelJobs(sqlite: Db, modelKey: string, ids: string[]): number {
       .run(CANCELLED, Date.now(), modelKey, ...part) as { changes: number }).changes;
   }
   return n;
+}
+
+/** Move a model's manifest rows to a backup table (created on first use, with a moved_at column), in one transaction. */
+function moveManifestToBackup(sqlite: Db, modelKey: string): number {
+  const run = (q: string, ...a: Array<string | number>) => sqlite.prepare(q).run(...a) as { changes: number };
+  run('BEGIN');
+  try {
+    run(`CREATE TABLE IF NOT EXISTS ${BACKUP_TABLE} AS SELECT *, 0 AS moved_at FROM vector_index_manifest WHERE 0`);
+    run(`INSERT INTO ${BACKUP_TABLE} SELECT *, ? FROM vector_index_manifest WHERE model_key = ?`, Date.now(), modelKey);
+    const n = run('DELETE FROM vector_index_manifest WHERE model_key = ?', modelKey).changes;
+    run('COMMIT');
+    return n;
+  } catch (error) { run('ROLLBACK'); throw error; }
 }

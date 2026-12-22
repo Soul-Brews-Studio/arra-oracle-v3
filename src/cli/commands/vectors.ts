@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const USAGE = 'usage: vectors purge-private [--model <key>] [--apply] [--data-dir <dir>]  (dry run unless --apply; set ORACLE_PRIVATE_SPACES)';
+const USAGE = 'usage: vectors purge-private [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]  (dry run unless --apply; set ORACLE_PRIVATE_SPACES)';
 
 function valueOf(args: string[], flag: string): string | undefined {
   const i = args.indexOf(flag);
@@ -33,22 +33,29 @@ export async function vectorsCommand(args: string[]): Promise<number> {
   const { Database } = await import('bun:sqlite');
   const { DB_PATH, VECTORS_DB_PATH, LANCEDB_DIR } = await import('@/config.ts');
   const { getEmbeddingModels, createVectorStoreForModel } = await import('@/vector/factory.ts');
-  const { dryRunModels, isolateIdentityWrites } = await import('./vectors-dry-run.ts');
-  const { runPurgePrivate } = await import('./vectors-purge-private.ts');
+  const { dryRunModels, isolateIdentityWrites, openDryRunDb } = await import('./vectors-dry-run.ts');
+  const { runPurgePrivate, manifestRowCount } = await import('./vectors-purge-private.ts');
   if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
-  const sqlite = new Database(DB_PATH, apply ? { readwrite: true } : { readonly: true });
+  let scratch: string | null = null;
+  if (!apply) scratch = isolateIdentityWrites(); // a dry run writes nothing into the data dir
+  const sqlite = scratch ? openDryRunDb(DB_PATH, scratch, Database) : new Database(DB_PATH, { readwrite: true });
   let models = getEmbeddingModels();
-  if (!apply) { // a dry run writes nothing into the data dir
-    isolateIdentityWrites();
+  if (scratch) {
     const { kept, skipped } = dryRunModels(models, { sqliteVec: VECTORS_DB_PATH, lancedb: LANCEDB_DIR });
-    for (const key of skipped) console.log(`${key}: no store yet, skipped (it holds no vectors)`);
+    for (const key of skipped) {
+      const rows = manifestRowCount(sqlite, key);
+      console.log(`${key}: no store yet, skipped (it holds no vectors)${rows ? `; the manifest still has ${rows} row(s) for it` : ''}`);
+    }
     models = kept as typeof models;
   }
   try {
     const report = await runPurgePrivate({
-      sqlite, models, createStore: createVectorStoreForModel, apply, model: valueOf(rest, '--model'),
+      sqlite, models, createStore: createVectorStoreForModel, apply, model: valueOf(rest, '--model'), clearManifest: rest.includes('--clear-manifest'),
       log: (line) => console.log(line),
     });
     return report.refused ? 1 : 0;
-  } finally { sqlite.close(); }
+  } finally {
+    sqlite.close();
+    if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
+  }
 }

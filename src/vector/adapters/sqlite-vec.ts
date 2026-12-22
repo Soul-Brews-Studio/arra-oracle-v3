@@ -129,6 +129,20 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     console.log(`[sqlite-vec] Added ${docs.length} documents`);
   }
 
+  /** Remove documents from `<name>_meta` and `<name>_vec` in one transaction: both tables lose the ids or neither does. */
+  async deleteDocuments(ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    const db = await this.openDb();
+    const { meta, vec } = this.tables();
+    db.transaction((tx) => {
+      for (const id of ids) {
+        tx.delete(meta).where(eq(meta.id, id)).run();
+        tx.delete(vec).where(eq(vec.id, id)).run();
+      }
+    });
+    console.log(`[sqlite-vec] Deleted ${ids.length} documents`);
+  }
+
   async query(text: string, limit = 10, where?: Record<string, unknown>): Promise<VectorQueryResult> {
     const db = await this.openDb();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');

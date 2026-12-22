@@ -214,12 +214,13 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   }
 
   async getStats(): Promise<{ count: number }> {
-    try {
-      const table = await this.openTableIfExists();
-      return { count: table ? await table.countRows() : 0 };
-    } catch {
-      return { count: 0 };
-    }
+    try { return await this.getStatsStrict(); } catch { return { count: 0 }; }
+  }
+
+  /** Like getStats, but an open error other than "no such table" throws instead of reading as 0 (purge must not take 0 for clean). */
+  async getStatsStrict(): Promise<{ count: number }> {
+    const table = await this.openTableIfExists();
+    return { count: table ? await table.countRows() : 0 };
   }
 
   async getCollectionInfo(): Promise<{ count: number; name: string }> {
