@@ -13,10 +13,14 @@ import { vectorExportRoutes } from './_clusters.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'arra-export-shared-store-'));
 const saved = process.env.ORACLE_DATA_DIR;
-beforeAll(() => { process.env.ORACLE_DATA_DIR = dir; });
+// A made-up embedder: the test is about the store, so it needs no Ollama and can fail only for its own reason.
+const embedder = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: async (req) => Response.json({ embeddings: ((await req.json()) as { input: string[] }).input.map(() => Array.from({ length: 1024 }, (_, i) => (i % 7) / 7)) }) });
+beforeAll(() => { process.env.ORACLE_DATA_DIR = dir; process.env.OLLAMA_BASE_URL = `http://127.0.0.1:${embedder.port}`; });
 afterAll(async () => {
   const { closeCachedVectorStores } = await import('@/vector/factory.ts');
   await closeCachedVectorStores();
+  embedder.stop(true);
+  process.env.OLLAMA_BASE_URL = '';
   if (saved === undefined) delete process.env.ORACLE_DATA_DIR; else process.env.ORACLE_DATA_DIR = saved;
   rmSync(dir, { recursive: true, force: true });
 });
