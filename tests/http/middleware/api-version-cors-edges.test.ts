@@ -67,7 +67,7 @@ describe('api version middleware redirects and rewrites edge paths', () => {
     const app = new Elysia().get('/api/list', () => ({ success: true, results: [] }));
     const res = await createApiVersionedFetch((request) => app.handle(request))(
       new Request('http://local/api/list?limit=50', {
-        headers: { origin: 'https://feed.buildwithoracle.com' },
+        headers: { origin: 'https://studio.buildwithoracle.com' },
       }),
     );
     const body = await res.json() as { success: boolean; results: unknown[] };

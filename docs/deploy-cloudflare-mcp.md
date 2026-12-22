@@ -130,7 +130,7 @@ Desktop settings, edit the Developer MCP config, and add:
 
 If your Claude client supports remote MCP URLs directly, use the same live
 `/mcp` URL as the server URL. The paired live Studio Worker is
-`https://arra-oracle-studio.laris.workers.dev`.
+`https://studio.buildwithoracle.com`.
 
 ## Multi-tenant setup for teams and schools
 
