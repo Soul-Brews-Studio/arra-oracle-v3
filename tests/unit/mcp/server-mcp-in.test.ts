@@ -4,6 +4,7 @@ import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { sdk } from '@tests/mcp/support/external-server.ts';
 
 const repoRoot = resolve(`${import.meta.dir}/../../../src/mcp/__tests__`, '../../..');
 const tempDirs: string[] = [];
@@ -17,9 +18,9 @@ function writeExternalServer(): string {
   tempDirs.push(dir);
   const script = join(dir, 'external.mjs');
   writeFileSync(script, `
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Server } from ${sdk('server/index.js')};
+import { StdioServerTransport } from ${sdk('server/stdio.js')};
+import { CallToolRequestSchema, ListToolsRequestSchema } from ${sdk('types.js')};
 const server = new Server({ name: 'external', version: '0.0.0' }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [{ name: 'echo', description: 'Echo', inputSchema: { type: 'object', properties: { message: { type: 'string' } } } }] }));
 server.setRequestHandler(CallToolRequestSchema, async (request) => ({ content: [{ type: 'text', text: String(request.params.arguments?.message ?? '') }] }));
