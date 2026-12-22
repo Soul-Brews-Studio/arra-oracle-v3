@@ -9,7 +9,7 @@ import { readCatalog } from '@/catalog/catalog.ts';
 import { neededBy } from '@/catalog/dependents.ts';
 import { readPluginEnabled, writePluginEnabled } from './manifest-state.ts';
 
-type ToggleRuntime = Pick<UnifiedRuntime, 'mcpTools' | 'reload'>;
+type ToggleRuntime = Pick<UnifiedRuntime, 'mcpTools' | 'reload' | 'dirs'>;
 
 export interface PluginToggleRouteOptions {
   runtime?: ToggleRuntime;
@@ -35,19 +35,19 @@ export default route('POST /api/plugins/:name/toggle', (app, path, options: Plug
         return { ok: false, error: 'plugin runtime unavailable' };
       }
       const requested = (body as ToggleBody)?.enabled;
-      const current = readPluginEnabled(params.name);
+      const current = readPluginEnabled(params.name, runtime.dirs);
       const nextEnabled = requested ?? !(current ?? true);
       const needed = nextEnabled === false && current !== false ? neededBy(params.name, readCatalog(), 'turning it off', (body as ToggleBody)?.force) : null; // #3162
       if (needed) {
         set.status = needed.status;
         return { ok: false, error: needed.error, dependents: needed.dependents };
       }
-      const result = writePluginEnabled(params.name, nextEnabled);
+      const result = writePluginEnabled(params.name, nextEnabled, runtime.dirs);
       if (!result) {
         set.status = 404;
         return { ok: false, error: 'plugin manifest not found', name: sanitizePluginName(params.name) };
       }
-      forgetPluginChoice(result.name, 'enabled'); // plugin.json decides again (src/catalog/state.ts)
+      if (!result.byChoice) forgetPluginChoice(result.name, 'enabled'); // plugin.json decides again (src/catalog/state.ts)
       forgetInstalledScan();
       try {
         await runtime.reload();

@@ -134,6 +134,7 @@
   "plugins.available.installing": "กำลังติดตั้ง…",
   "plugins.available.loading": "กำลังโหลดดัชนีปลั๊กอิน…",
   "plugins.available.notInstalled": "ยังไม่ได้ติดตั้ง",
+  "plugins.available.trust": "ปลั๊กอินทำงานด้วยสิทธิ์ของเซิร์ฟเวอร์นี้ และหน้าของมันได้รับความเชื่อถือเท่ากับ Studio เอง: ติดตั้งเฉพาะที่คุณไว้ใจ",
   "plugins.available.unlisted": "ยังไม่ได้ติดตั้งและไม่มีในดัชนีใดเลย: {names} เซิร์ฟเวอร์จะไม่ติดตั้ง {name} ให้",
   "plugins.filter.all": "ทั้งหมด",
   "plugins.filter.label": "กรองตามสิ่งที่ปลั๊กอินให้",

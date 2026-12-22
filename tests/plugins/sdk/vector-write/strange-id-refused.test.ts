@@ -1,7 +1,7 @@
 // An id with thousands of chunk or entity parts held the server for seconds. Such an id is refused for a write, one stored before can still be deleted, and where whose it is is asked, it counts as private.
 import { expect, test } from 'bun:test';
 import { MAX_ID_LENGTH, MAX_ID_PARTS, noteIdsOf } from '@/indexer/private-docs.ts';
-import { newHost, useNotes } from '../claimed-notes/_kit.ts';
+import { newHost, ownersList, useNotes } from '../claimed-notes/_kit.ts';
 
 const kit = useNotes();
 const parts = (n: number, part = ':entity:x') => `open${part.repeat(n)}`;
@@ -26,8 +26,8 @@ test.each(STRANGE)('%s: refused for a write, and one that is stored already can 
 test.each(STRANGE)('%s, as a job while a space is private: ended as private, not handed out, not listed', async (_what, id) => {
   kit.note('open', 'default'); kit.note('p1', 'birch'); kit.job('j1', id);
   process.env.ORACLE_PRIVATE_SPACES = 'birch';
-  const indexing = newHost().indexing!;
-  expect((await indexing.list()).map((row) => row.doc_id)).toEqual(['(private)']);
+  const host = newHost(), indexing = host.indexing!;
+  expect((await ownersList(host)).map((row) => row.doc_id)).toEqual(['(private)']);
   expect(await indexing.claim('m', 5)).toEqual([]);
   expect(kit.row('j1').error).toBe('private space: keyword search only, no vector');
 });

@@ -27,6 +27,8 @@ import { createSpaMiddleware } from './spa.ts';
 import { createTenantFetch, createTenantMiddleware } from './tenant.ts';
 import { allSpacesRefusal } from './all-spaces.ts';
 import { createDefaultTenantFetch } from './default-tenant.ts';
+import { standingOf } from '../plugins/route-guard.ts';
+import { askedBy } from '../plugins/standing.ts';
 import { createSpaceCreateFetch } from './space-create.ts';
 import { createRequestTimeoutFetch } from './timeout.ts';
 import { createRoutedPathFetch } from './routed-path.ts';
@@ -93,5 +95,6 @@ export function useMiddlewareChain<A extends Elysia<any, any, any, any, any, any
 
 /** app.fetch wrapped by the fetch-layer middleware, the first in the list outermost. */
 export function wrapFetchChain(inner: FetchHandler): FetchHandler {
-  return MIDDLEWARE.filter((m) => m.layer === 'fetch').reduceRight((next, m) => fetchLayer(m.name, FETCH_WRAPS[m.name])(next), inner);
+  const chain = MIDDLEWARE.filter((m) => m.layer === 'fetch').reduceRight((next, m) => fetchLayer(m.name, FETCH_WRAPS[m.name])(next), inner);
+  return (request) => askedBy(standingOf(request), () => chain(request)); // no switch: what a plugin does for this request is done for its caller
 }

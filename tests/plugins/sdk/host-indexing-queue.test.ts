@@ -128,6 +128,8 @@ describe('prune, list, depth', () => {
     expect((await reader().list({ status: 'pending', modelKey: 'a' })).map((j) => j.id)).toEqual(['a3', 'a1']);
     expect((await reader().list({ limit: 2 })).map((j) => j.id)).toEqual(['a3', 'b1']);
     expect((await reader().list({ modelKey: 'zzz' }))).toEqual([]);
+    expect((await runWithTenant('default', () => reader().list())).map((j) => j.id)).toEqual(['a3', 'b1', 'a2', 'a1']); // the space of the request, and only that one
+    expect(await runWithTenant('zz-blue', () => reader().list())).toEqual([]);
     expect(Object.keys((await reader().list({ limit: 1 }))[0])).toEqual(['id', 'doc_id', 'model_key', 'collection', 'status', 'attempts', 'created_at', 'claimed_at', 'finished_at', 'error']);
     for (const limit of [0, 1001, 1.5]) await expect(reader().list({ limit })).rejects.toThrow('limit must be an integer from 1 to 1000');
   });

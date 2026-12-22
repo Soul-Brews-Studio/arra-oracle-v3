@@ -1,6 +1,7 @@
 /** Notes of several spaces, their jobs, and a worker in the order of the published arra-indexer-daemon: claim, docText (null = gone: complete), embed, write, complete. */
 import { afterAll, afterEach, beforeAll, beforeEach } from 'bun:test';
 import { createHost } from '@/plugins/sdk/host.ts';
+import { asOwner } from '@/plugins/standing.ts';
 import { setHostVectorBackend } from '@/plugins/sdk/vector.ts';
 import type { PluginHost } from '@/plugins/sdk/types.ts';
 import { openSdkTestDb } from '../_db.ts';
@@ -8,6 +9,9 @@ import { stampedStore } from '../_stamped-store.ts';
 
 export const newHost = (write = ['indexing', 'vector']): PluginHost =>
   createHost({ name: 'worker', version: '1.0.0', dir: '/worker', config: {}, host: { needs: ['indexing', 'vector'], write } });
+
+/** The job list of the owner and of a worker from init: every space. */
+export const ownersList = (host: PluginHost) => asOwner(() => host.indexing!.list());
 
 export function useNotes() {
   const kit = {} as {

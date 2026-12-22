@@ -3,6 +3,7 @@
  * environment is not a backend any more (#3125): its plugin reads the key and shows up as a registered service
  * (GET /api/vector/embedders).
  */
+import { tokenFetch } from '../arra/loopback-base.ts';
 import type { EmbeddingProviderType } from './types.ts';
 
 export interface DetectedEmbeddingProvider {
@@ -41,7 +42,7 @@ function provider(
 }
 
 async function detectOllama(options: ProviderDetectionOptions): Promise<DetectedEmbeddingProvider> {
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? tokenFetch;
   const base = resolveOllamaUrl(options);
   const configured = Boolean(
     options.ollamaUrl?.trim() || options.env?.OLLAMA_BASE_URL?.trim() || options.env?.OLLAMA_HOST?.trim(),

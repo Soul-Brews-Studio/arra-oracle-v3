@@ -126,7 +126,7 @@ export async function askCommand(args: string[]): Promise<number> {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(15000),
-    });
+    }, { ownerOnly: true });
 
     const data = await res.json().catch(() => null) as Record<string, unknown> | null;
     if (!res.ok) {

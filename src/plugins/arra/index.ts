@@ -142,7 +142,7 @@ async function renderCli(ctx: ArraPluginContext): Promise<CliResult> {
   }
   if (command === "commands") return renderCommands(ctx);
   if (command === "health") return vectorHealthCli(argv(ctx).slice(1));
-  if (command === "vector-config") return vectorConfigCli(argv(ctx).slice(1));
+  if (command === "vector-config") return vectorConfigCli(argv(ctx).slice(1), ctx.source === "cli");
   if (command === "serve") return serveCli(argv(ctx).slice(1));
   if (command !== "help") return { ok: false, error: `unknown arra command: ${command}` };
   return renderHelp();

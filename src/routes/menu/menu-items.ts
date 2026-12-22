@@ -5,6 +5,7 @@ import { getPluginMenuItems } from '../plugins/model.ts';
 import type { MenuExtras } from './menu.ts';
 import type { MenuItem, MenuMeta, Scope } from './model.ts';
 import { menuVisibleWhere } from '@/menu/tenant.ts';
+import { switchedOffMenuPaths } from '@/catalog/off-menu.ts';
 
 export const API_TO_STUDIO: ReadonlyArray<readonly [string, string]> = [
   ['/api/supersede', '/superseded'],
@@ -166,7 +167,8 @@ export function buildMenuItems(
   if (extras?.items) appendUnique(items, seen, extras.items);
   appendUnique(items, seen, customItems.map((item) => ({ ...item, added: true }) as MenuItem));
   appendUnique(items, seen, persistedPluginItems);
-  appendUnique(items, seen, getPluginMenuItems());
+  const off = switchedOffMenuPaths();
+  appendUnique(items, seen, getPluginMenuItems().filter((item) => !off.has(item.path)));
 
   const filtered = disableSet.size ? items.filter((i) => !disableSet.has(i.path)) : items;
   filtered.sort((a, b) => GROUP_RANK[a.group] - GROUP_RANK[b.group] || a.order - b.order);
