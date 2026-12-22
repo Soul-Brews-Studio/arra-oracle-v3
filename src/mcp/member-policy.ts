@@ -29,8 +29,8 @@ export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'rea
   return !member || member.scope === 'write' || tool.readOnly === true;
 }
 
-/** Vault actions that read or copy node-level files and send them out: the owner's, never a member's, even with a write token. */
-const OWNER_VAULT_ACTIONS = new Set(['share', 'snapshot_push']);
+/** Vault actions that read or copy node-level files and send them out, or replace the vector store: the owner's, never a member's, even with a write token. */
+const OWNER_VAULT_ACTIONS = new Set(['share', 'snapshot_push', 'snapshot_pull', 'snapshot_create']);
 
 export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'name' | 'readOnly'>, args?: Record<string, unknown>): string | undefined {
   if (memberOf(extra) && tool.name === 'oracle_vault' && OWNER_VAULT_ACTIONS.has(String(args?.action))) {

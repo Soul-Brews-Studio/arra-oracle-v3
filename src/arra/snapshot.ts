@@ -15,16 +15,20 @@ import type { Database } from 'bun:sqlite';
 import fs from 'fs';
 import path from 'path';
 import { headSha } from './git.ts';
+import { extractParts, vetArchive, vettedParts, VECTOR_PARTS } from './snapshot-extract.ts';
 import { snapshotDestOrThrow, snapshotFileOrThrow } from './snapshot-confine.ts';
 import { readConfig, readHubs, dataDir } from './state.ts';
 import { docCountsBySource, embedderInfo, SELF } from './status.ts';
 
-const VECTOR_PARTS = ['lancedb', 'vectors.db'];
 export interface SnapshotKey { model: string; sha: string }
 export interface SnapshotManifest extends SnapshotKey { file: string; createdAt: string; node: string; docs: Record<string, number>; parts: string[] }
 
 const safe = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '') || 'none';
-export const snapshotName = (key: SnapshotKey, ext = 'tar.zst') => `lancedb-${safe(key.model)}-${key.sha.slice(0, 12)}.${ext}`;
+export const isCommitId = (sha: unknown): sha is string => typeof sha === 'string' && /^[0-9a-f]{7,64}$/i.test(sha);
+export const snapshotName = (key: SnapshotKey, ext = 'tar.zst') => {
+  if (!isCommitId(key.sha)) throw new Error('snapshot: the vault sha is not a commit id');
+  return `lancedb-${safe(key.model)}-${key.sha.slice(0, 12)}.${ext}`;
+};
 export const snapshotDir = (dir = dataDir()) => path.join(dir, 'snapshots');
 
 /** The vault commit this node's shared rows come from: the connected vault, else the last hub sync. */
@@ -65,9 +69,10 @@ export function createSnapshot(sqlite: Database, opts: { vault?: string; dir?: s
 }
 
 export function readManifest(archive: string): SnapshotManifest {
+  vetArchive(archive);
   const out = fs.mkdtempSync(path.join(path.dirname(archive), '.peek-'));
   try {
-    tar(['--zstd', '-xf', archive, 'manifest.json'], out);
+    tar(['--zstd', '-xf', archive, '--', 'manifest.json'], out);
     return JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf-8')) as SnapshotManifest;
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
@@ -94,14 +99,26 @@ export function applySnapshot(archive: string, dir = dataDir(), vault?: string):
   if (manifest.model !== key.model || manifest.sha.slice(0, 12) !== key.sha.slice(0, 12)) {
     return { matched: false, wanted, file: path.basename(archive), reason: `snapshot is ${manifest.model}@${manifest.sha.slice(0, 12)}, this node needs ${key.model}@${key.sha.slice(0, 12)}: run arra sync (embeds the diff)` };
   }
+  const parts = vettedParts(manifest.parts);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const stage = extractParts(archive, dir, parts); // every check passed before anything below moves
   const movedAside: string[] = [];
-  for (const part of manifest.parts) {
-    const target = path.join(dir, part);
-    if (fs.existsSync(target)) { fs.renameSync(target, `${target}.prev-${stamp}`); movedAside.push(`${part}.prev-${stamp}`); }
+  try {
+    for (const part of parts) {
+      const target = path.join(dir, part);
+      if (fs.existsSync(target)) { fs.renameSync(target, `${target}.prev-${stamp}`); movedAside.push(part); }
+    }
+    for (const part of parts) fs.renameSync(path.join(stage, part), path.join(dir, part));
+  } catch (error) {
+    for (const part of parts) {
+      const target = path.join(dir, part);
+      if (fs.existsSync(`${target}.prev-${stamp}`)) { fs.rmSync(target, { recursive: true, force: true }); fs.renameSync(`${target}.prev-${stamp}`, target); }
+    }
+    throw error;
+  } finally {
+    fs.rmSync(stage, { recursive: true, force: true });
   }
-  tar(['--zstd', '-xf', archive, ...manifest.parts], dir);
-  return { matched: true, wanted, file: path.basename(archive), restored: manifest.parts, movedAside };
+  return { matched: true, wanted, file: path.basename(archive), restored: parts, movedAside: movedAside.map((p) => `${p}.prev-${stamp}`) };
 }
 
 /** Pull from a folder: pick the snapshot named for this node's key. */
