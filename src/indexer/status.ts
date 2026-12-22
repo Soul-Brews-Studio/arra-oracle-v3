@@ -21,13 +21,6 @@ export function setIndexingStatus(
   tenantId?: string,
 ): void {
   const db = asOracleDb(input);
-  // Ensure repo_root column exists (migration)
-  try {
-    db.run(sql`ALTER TABLE indexing_status ADD COLUMN repo_root TEXT`);
-  } catch {
-    // Column already exists
-  }
-
   const now = Date.now();
   db.update(indexingStatus)
     .set({

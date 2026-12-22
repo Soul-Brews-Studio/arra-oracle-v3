@@ -5,13 +5,12 @@ import type { HttpOracleMcpServerOptions } from '@/mcp/http-server.ts';
 import { OracleMCPServer } from '@/mcp/server.ts';
 import { createHttpOracleMcpServer } from '@/mcp/http-server.ts';
 import { requireMcpBearerAuth } from '@/mcp/http-auth.ts';
-import { createMcpRateLimit } from '@/mcp/http-rate-limit.ts';
 import { loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 import { route } from '../route.ts';
 
 type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: OracleMCPServer };
 export type McpStreamableRoutesOptions =
-  Pick<WebStandardStreamableHTTPServerTransportOptions, 'enableJsonResponse'> & HttpOracleMcpServerOptions & { /** Test clock for the rate limit. */ rateLimitNow?: () => number };
+  Pick<WebStandardStreamableHTTPServerTransportOptions, 'enableJsonResponse'> & HttpOracleMcpServerOptions;
 
 function isMcpStreamableEnabled(options: McpStreamableRoutesOptions): boolean {
   const repoRoot = options.env?.ORACLE_REPO_ROOT;
@@ -20,14 +19,11 @@ function isMcpStreamableEnabled(options: McpStreamableRoutesOptions): boolean {
 
 class McpHttpSessionManager {
   private readonly sessions = new Map<string, Session>();
-  private readonly rateLimit: ReturnType<typeof createMcpRateLimit>;
-  constructor(private readonly options: McpStreamableRoutesOptions) { this.rateLimit = createMcpRateLimit(options.env, options.rateLimitNow); }
+  constructor(private readonly options: McpStreamableRoutesOptions) {}
 
   async handle(request: Request): Promise<Response> {
     const auth = await requireMcpBearerAuth(request, this.options.env);
     if (!auth.ok) return auth.response;
-    const limited = this.rateLimit(request, auth.authInfo.token);
-    if (limited) return limited;
     const sessionId = request.headers.get('mcp-session-id') ?? undefined;
     const session = sessionId ? this.sessions.get(sessionId) : undefined;
     if (session) return session.transport.handleRequest(request, { authInfo: auth.authInfo });

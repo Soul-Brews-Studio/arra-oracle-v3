@@ -2,9 +2,7 @@
 
 Source of truth: `src/server.ts`. Requests pass through outer fetch wrappers,
 then the Elysia app pipeline. Keep docs in this file tied to concrete filenames
-and env vars; the unsupported per-minute alias and singular rate-limit filename
-are intentionally omitted because current source uses profile keys and
-`src/middleware/rate-limiter.ts`.
+and env vars.
 
 ## Outer fetch path
 
@@ -63,8 +61,8 @@ Order:
    - Every request it lets on for a non-admin under an unknown space (a `GET` too) runs inside a mark
      (`src/middleware/space-create-context.ts`); the plugin host refuses to store under that space, so a plugin route that stores on
      `GET` makes no space.
-   - A refusal is logged (one line: method, path, space id, reason, no body) and capped at 60 a minute per socket address, then
-     429 (`src/middleware/space-create-refused.ts`): this layer answers before the app's request logger and rate limiter.
+   - A refusal is logged (one line: method, path, space id, reason, no body) (`src/middleware/space-create-refused.ts`):
+     this layer answers before the app's request logger.
    - On `/mcp` a member token or a paired oracle's token is let through here (the header names nothing for them); a member's own
      space is checked per tool call in `src/mcp/space-create.ts`.
 8. `createDbContextFetch` (`src/middleware/db-context.ts`)
@@ -96,9 +94,7 @@ Registered by `createApp()` in this order:
    - Config: `ARRA_MAX_BODY_KB`, default `1024`.
 9. `createApiKeyAuthMiddleware` (`src/middleware/auth.ts`)
    - Config: `ARRA_API_KEY`; bypasses `/api/health` only.
-10. `createRateLimiterMiddleware` (`src/middleware/rate-limiter.ts`)
-    - Installed with `DEFAULT_RATE_LIMIT_RULES`: `/api/search` 30/min and `/api/learn` 10/min.
-    - Profile envs validated by `src/config/schema.ts` and `src/config/profiles.ts`: `ARRA_RATE_LIMIT_ENABLED`, `ARRA_RATE_LIMIT_TOKENS_PER_WINDOW`, `ARRA_RATE_LIMIT_WINDOW_MS`, `ARRA_RATE_LIMIT_BURST`.
+10. No rate limiter. arra does not cap requests (Nat, 2026-12-22): put the limits in the gateway in front of it (Kong, APISIX).
 11. `createMetricsLifecycle` (`src/routes/metrics/metrics.ts`).
 12. `swagger({ provider: 'swagger-ui', path: '/api/docs', specPath: '/api/docs/json' })`.
 13. Response shaping: `createResponseFormatMiddleware`, `createCompressMiddleware`, `createEtagMiddleware`.
@@ -113,6 +109,6 @@ Use current source and tests, not stale docs:
 
 ```bash
 grep -n "createRequestTimeoutFetch\|createRequestLoggingMiddleware\|swagger" src/server.ts
-bun test --isolate tests/http/rate-limiter/rate-limiter.test.ts tests/unit/integration/api-token-auth.test.ts
+bun test --isolate tests/unit/integration/api-token-auth.test.ts
 bunx tsc --noEmit
 ```

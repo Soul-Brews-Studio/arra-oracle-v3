@@ -16,7 +16,8 @@ import { buildFtsQuery } from '../server/handlers.ts';
 import { isExpired, readHubs } from './state.ts';
 import { embedderInfo, SELF, sourceOf } from './status.ts';
 import { FTS_CONTENT_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
-import { tenantSql } from '../middleware/tenant.ts';
+import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
+import { handleTenantHybridSearch } from '../routes/search/tenant-hybrid.ts';
 import { getSetting } from '../db/index.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { NO_FILTERS } from '../search/filters.ts';
@@ -37,8 +38,13 @@ const titleOf = (content: string, file: string) =>
   (content.split('\n').find((l) => l.trim())?.replace(/^#+\s*/, '').trim() || file).slice(0, 90);
 const snippetOf = (content: string) => content.replace(/\s+/g, ' ').trim().slice(0, 160);
 
+/** A space other than the default one: its list may show several notes of one file. */
+const inNamedSpace = () => { const id = currentTenantId(); return !!id && id !== 'default'; };
+
 async function selfGroup(sqlite: Database, query: string, limit: number): Promise<Group> {
-  const res = await handleSearch(query, 'all', limit * 3, 0, 'hybrid');
+  // A named space reads its own notes (keyword only when it is private, tenant-hybrid.ts); handleSearch reads the default space.
+  const named = inNamedSpace() ? await handleTenantHybridSearch(query, 'all', limit * 3, 0, 'hybrid') : null;
+  const res = named ?? await handleSearch(query, 'all', limit * 3, 0, 'hybrid');
   const ids = res.results.map((r) => r.id);
   const origins = new Map<string, string | null>();
   if (ids.length) {
@@ -84,7 +90,7 @@ function addThaiWords(sqlite: Database, groups: Group[], query: string, scope: S
     group.results = page.map((hit, i) => ({ ...hit, n: i + 1, score: Number(hit.score.toFixed(4)) }));
     if (page.length && !groups.includes(group)) groups.push(group);
   };
-  if (scope !== 'shared') add(SELF, 'fts', thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin IS NULL OR d.origin NOT LIKE 'hub:%'", params: [] }, onePerFile: true }), true);
+  if (scope !== 'shared') add(SELF, 'fts', thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin IS NULL OR d.origin NOT LIKE 'hub:%'", params: [] }, onePerFile: !inNamedSpace() }), !inNamedSpace());
   if (scope === 'self') return;
   const shared = thaiWordHits(sqlite, match, { filters: NO_FILTERS, plan, only: { sql: "d.origin LIKE 'hub:%' AND d.superseded_by IS NULL", params: [] } });
   for (const source of new Set(shared.map((hit) => hit.origin!))) add(source, 'fts (bm25)', shared.filter((hit) => hit.origin === source));

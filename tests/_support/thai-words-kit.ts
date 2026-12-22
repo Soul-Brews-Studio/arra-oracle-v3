@@ -43,13 +43,15 @@ for (const name of ['error', 'warn', 'log'] as const) spyOn(console, name).mockI
 export interface Note {
   text: string; type?: string; tier?: string; project?: string; concepts?: string[]; origin?: string; file?: string;
   created?: number; validTime?: number; supersededBy?: string; supersededAt?: number; entities?: string[];
+  saidBy?: string; postedBy?: string; saidAt?: number | string; room?: string;
 }
 export function put(name: string, note: Note | string, space = 'default'): void {
   const n: Note = typeof note === 'string' ? { text: note } : note;
   const id = PREFIX[space] + name;
-  sqlite.prepare(`INSERT INTO oracle_documents (id, tenant_id, type, tier, source_file, concepts, project, origin, created_at, updated_at, indexed_at, valid_time, superseded_by, superseded_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?)`).run(id, space, n.type ?? 'learning', n.tier ?? 'learning', `${PREFIX[space]}${n.file ?? name}.md`,
-    JSON.stringify(n.concepts ?? []), n.project ?? null, n.origin ?? null, n.created ?? 1, n.validTime ?? 1, n.supersededBy ? PREFIX[space] + n.supersededBy : null, n.supersededAt ?? null);
+  sqlite.prepare(`INSERT INTO oracle_documents (id, tenant_id, type, tier, source_file, concepts, project, origin, created_at, updated_at, indexed_at, valid_time, superseded_by, superseded_at, said_by, posted_by, said_at, room)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?)`).run(id, space, n.type ?? 'learning', n.tier ?? 'learning', `${PREFIX[space]}${n.file ?? name}.md`,
+    JSON.stringify(n.concepts ?? []), n.project ?? null, n.origin ?? null, n.created ?? 1, n.validTime ?? 1, n.supersededBy ? PREFIX[space] + n.supersededBy : null, n.supersededAt ?? null,
+    n.saidBy ?? null, n.postedBy ?? null, n.saidAt ?? null, n.room ?? null);
   sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, ftsContent(sqlite, id, n.text), '');
   if (n.entities) replaceEntityLinks(sqlite, { documentId: id, tenantId: space, content: '', extraEntities: n.entities });
 }

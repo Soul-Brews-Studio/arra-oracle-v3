@@ -27,6 +27,8 @@ import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
 import { parseSearchFilters, projectLabel, typeLabel, describeFilters, hasFilters, withCwdProject } from '@/search/filters.ts';
+import { attachRowFields } from '@/search/row-fields.ts';
+import { hasWhoSaid } from '@/search/who-said.ts';
 import { route } from '../route.ts';
 
 const ALL_SPACES_MAX_OFFSET = 10_000;
@@ -53,8 +55,9 @@ export default route('GET /api/search', (app, path) => app.get(path,
       return { error: 'Invalid query: empty after sanitization' };
     }
 
-    // type, project(s), org and tag: the same parser as the MCP tool (src/search/filters.ts); a bad type or org is a 400.
-    const parsedFilters = parseSearchFilters({ type: query.type, project: query.project, org: query.org, tag: query.tag, match: query.match });
+    // type, project(s), org, tag and who said it: the same parser as the MCP tool (src/search/filters.ts); a bad type or org is a 400.
+    const parsedFilters = parseSearchFilters({ type: query.type, project: query.project, org: query.org, tag: query.tag, match: query.match,
+      said_by: query.said_by, room: query.room, said_after: query.said_after, said_before: query.said_before });
     if (!parsedFilters.ok) {
       set.status = 400;
       return { error: parsedFilters.error };
@@ -98,7 +101,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
       set.status = 400;
       return { error: `offset above ${ALL_SPACES_MAX_OFFSET} is not served for an all-spaces search` };
     }
-    const tierPlan = planTierSearch(loadTiers(getSetting), query.tier, sort, !asOf.value);
+    const tierPlan = planTierSearch(loadTiers(getSetting), query.tier, sort, !asOf.value && !hasWhoSaid(filters)); // no fold: a successor may be someone else's words
     const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;
     // The tier layer (fold superseded hits, drop hidden tiers, boost, sort) and a space filter run on a wider page, then cut back:
     // rows from other spaces or hidden tiers never fill the page.
@@ -181,6 +184,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
         result.total = counted + first.length + rest.length + after.length;
       }
       attachSupersedeStatus(sqlite, result.results as unknown as Array<Record<string, unknown>>);
+      attachRowFields(sqlite, result.results as unknown as Array<Record<string, unknown>>);
       const warnings = [
         ...(typeof result.warning === 'string' && result.warning.trim() ? [result.warning.trim()] : []),
         ...supersedeWarnings(result.results as unknown as Array<Record<string, unknown>>),
@@ -201,7 +205,7 @@ export default route('GET /api/search', (app, path) => app.get(path,
     detail: {
       tags: ['search'],
       menu: { group: 'main', path: '/search', order: 10 },
-      summary: 'Hybrid search over oracle docs: filter by type(s), project(s), org and tag; optional asOf valid-time filtering',
+      summary: 'Hybrid search over oracle docs: filter by type(s), project(s), org, tag and who said it; optional asOf valid-time filtering',
     },
   },
 ));
