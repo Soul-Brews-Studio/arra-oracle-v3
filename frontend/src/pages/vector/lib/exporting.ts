@@ -27,6 +27,14 @@ export function normalizeExportFormats(payload: unknown): VectorExportFormatOpti
   return Array.isArray(formats) ? formats.filter(isFormatOption) : [];
 }
 
+/**
+ * The server's format list, for a store admin only: /api/vector/export* answers anyone else 401. Empty = keep the fallback list.
+ */
+export async function loadExportFormats(admin: boolean, get: () => Promise<unknown>): Promise<VectorExportFormatOption[]> {
+  if (!admin) return [];
+  try { return normalizeExportFormats(await get()); } catch { return []; }
+}
+
 export function formatLabelFor(formats: VectorExportFormatOption[], format: string): string {
   return formats.find((f) => f.format === format)?.label ?? format.toUpperCase();
 }

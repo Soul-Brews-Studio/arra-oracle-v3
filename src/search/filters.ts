@@ -3,7 +3,7 @@
  * `POST /api/v1/search/chain` and the CLI all hand their raw arguments to `parseSearchFilters`, and the SQL
  * (filters-sql.ts) and the vector post-filter (vector-filter.ts) read the same `SearchFilters`.
  *
- * Four kinds, ANDed across kinds, ORed inside a kind (tag: any by default, `match=all` asks for every tag):
+ * The kinds are ANDed across kinds, ORed inside a kind (tag: any by default, `match=all` asks for every tag):
  *   org      "laris-co" or "github.com/laris-co": every project under that org (case-insensitive). Strict: a note
  *            with no project is not under any org.
  *   project  one or several exact projects, lowercase `github.com/org/repo`. Keeps today's rule: the project's notes
@@ -11,13 +11,15 @@
  *   type     `all`, or one or several content type keys (built-in, owner-defined, or an older document type).
  *            An unknown key is refused with the list of known ones; it used to match nothing, silently.
  *   tag      concepts: a note matches when it carries any (or with match=all, every) one of them.
+ *   said_by, room, said_after, said_before   who said it, where and when (who-said.ts).
  * A list is an array, or a comma-separated string (an HTTP query, or a list sent through the MCP-to-HTTP proxy).
  */
 import { loadRegistry } from '@/content-types/registry.ts';
+import { describeWhoSaid, hasWhoSaid, parseWhoSaid, type WhoSaidFilters } from './who-said.ts';
 
 export type TagMatch = 'any' | 'all';
 
-export interface SearchFilters {
+export interface SearchFilters extends WhoSaidFilters {
   /** Content type keys; empty = every type. */
   types: string[];
   /** Exact lowercase projects; empty = no project filter. */
@@ -31,7 +33,10 @@ export interface SearchFilters {
 
 export type ParsedFilters = { ok: true; filters: SearchFilters } | { ok: false; error: string };
 
-export interface RawFilters { type?: unknown; project?: unknown; org?: unknown; tag?: unknown; match?: unknown }
+export interface RawFilters {
+  type?: unknown; project?: unknown; org?: unknown; tag?: unknown; match?: unknown;
+  said_by?: unknown; room?: unknown; said_after?: unknown; said_before?: unknown;
+}
 
 /** Document types older than the registry: still stored on rows, still searchable, never defined by a type file. */
 const LEGACY_TYPES = ['pattern', 'distillation', 'security-corpus'];
@@ -47,7 +52,7 @@ export function legacyFilters(type?: string | null, project?: string | null): Se
 
 /** True when a filter other than a single pushed-down type needs the rows looked up (vector hits, pointer hits). */
 export function needsPostFilter(f: SearchFilters): boolean {
-  return f.projects.length > 0 || f.orgs.length > 0 || f.tags.length > 0 || f.types.length > 1;
+  return f.projects.length > 0 || f.orgs.length > 0 || f.tags.length > 0 || f.types.length > 1 || hasWhoSaid(f);
 }
 
 export function hasFilters(f: SearchFilters): boolean {
@@ -92,9 +97,12 @@ export function parseSearchFilters(raw: RawFilters, dir?: string): ParsedFilters
   const lists = {
     type: listOf(raw.type, 'type'), project: listOf(raw.project, 'project'),
     org: listOf(raw.org, 'org'), tag: listOf(raw.tag, 'tag'),
+    said_by: listOf(raw.said_by, 'said_by'), room: listOf(raw.room, 'room'),
   };
   for (const value of Object.values(lists)) if (typeof value === 'string') return { ok: false, error: value };
-  const { type, project, org, tag } = lists as Record<string, string[]>;
+  const { type, project, org, tag, said_by, room } = lists as Record<string, string[]>;
+  const who = parseWhoSaid(said_by, room, raw);
+  if (!who.ok) return who;
 
   const match = raw.match === undefined || raw.match === null || raw.match === '' ? 'any' : String(raw.match).trim().toLowerCase();
   if (match !== 'any' && match !== 'all') return { ok: false, error: 'Invalid match. Expected one of: any, all' };
@@ -120,6 +128,7 @@ export function parseSearchFilters(raw: RawFilters, dir?: string): ParsedFilters
       orgs: unique(orgs),
       tags: unique(tag.map((t) => t.toLowerCase().replace(/^#/, '')).filter(Boolean)),
       match,
+      ...who.filters,
     },
   };
 }
@@ -137,5 +146,6 @@ export function describeFilters(f: SearchFilters): Record<string, unknown> {
     ...(f.projects.length ? { project: f.projects } : {}),
     ...(f.orgs.length ? { org: f.orgs.map((o) => o.replace(/\/$/, '')) } : {}),
     ...(f.tags.length ? { tag: f.tags, match: f.match } : {}),
+    ...describeWhoSaid(f),
   };
 }
