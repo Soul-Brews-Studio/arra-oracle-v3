@@ -22,10 +22,11 @@ import { isVectorSectionEnabled } from '@/vector/config.ts';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { selectVectorSearchModelKeys } from '@/vector/model-selection.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import type { Counted } from '@/search/keyword-count.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { handleTenantSearch } from './tenant-search.ts';
 
-type TenantAnswer = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
+type TenantAnswer = SearchResponse & Counted & { mode: string; warning?: string; vectorAvailable: boolean };
 
 /** Why no collection can answer by meaning right now, or undefined when one can (the rules handleSearch applies to the default space). */
 function vectorBlockedReason(model?: string): string | undefined {

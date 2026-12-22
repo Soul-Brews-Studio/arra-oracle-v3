@@ -28,6 +28,7 @@ import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { keywordPoolSql } from '../search/keyword-pool.ts';
+import { KEYWORD_COUNT, type Counted } from '../search/keyword-count.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
@@ -92,8 +93,8 @@ async function handleSearchUntraced(
   model?: string,    // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
   tiers: readonly string[] | null = null, // named tiers: filtered inside the FTS query, not after its LIMIT
   searchFilters?: SearchFilters, // type(s), project(s), org, tag (src/search/filters.ts); replaces `type` and `project` when given
-  poolOfFiles = false, // the keyword matches are the best part of each of the best files, not the best parts
-): Promise<SearchResponse & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
+  poolOfFiles = false, // the keyword matches are the best files and the best parts together, not the best parts alone
+): Promise<SearchResponse & Counted & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
   // Auto-detect project from cwd when neither a project nor an org is given
   const filters = withCwdProject(searchFilters ?? legacyFilters(type, project), detectProject(cwd));
   const resolvedProject = projectLabel(filters);
@@ -227,6 +228,7 @@ async function handleSearchUntraced(
     results,
     total,
     ...(ftsCapped && total === FTS_COUNT_CAP ? { totalCapped: true } : {}),
+    [KEYWORD_COUNT]: { total: ftsTotal, capped: ftsCapped },
     offset,
     limit,
     mode: requestedMode,

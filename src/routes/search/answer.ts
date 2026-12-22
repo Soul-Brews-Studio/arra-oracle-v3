@@ -6,8 +6,8 @@
  *   relevance     page 1 comes from the pool of 4 x limit rows, as it always did; the rest of the widest pool follows it
  *   newest, tier  the widest pool, sorted
  * The widest pool is the best WIDEST_POOL rows: what matches past it is on no page. `total` is the length of the list, so a
- * client can page to every row it counts; `matched` is how many parts of notes the keywords match, before the list keeps one
- * row per file. All spaces is one SQL query and goes on past the pool: each next WIDEST_POOL rows pass the tier layer by
+ * client can page to every row it counts; `matched` is how many parts of notes the keywords alone match (keyword-count.ts),
+ * before the list keeps one row per file. All spaces is one SQL query and goes on past the pool: each next WIDEST_POOL rows pass the tier layer by
  * themselves and follow in turn, and its `total` still counts the matches.
  */
 import { sqlite } from '@/db/index.ts';
@@ -16,6 +16,7 @@ import { allSpacesActive, currentTenantId } from '@/middleware/tenant.ts';
 import { filterResultsAsOf } from '@/search/bitemporal.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { rerankByEntityLinks } from '@/search/entity-ranking.ts';
+import { KEYWORD_COUNT, type Counted } from '@/search/keyword-count.ts';
 import { projectLabel, withCwdProject, type SearchFilters } from '@/search/filters.ts';
 import { shareNearest } from '@/search/nearest.ts';
 import { oneList } from '@/search/one-list.ts';
@@ -121,7 +122,8 @@ export const searchPage = (input: AnswerInput) => shareNearest(WIDEST_POOL, asyn
     logSearch(input.asked, input.type, tenantResult.mode, tenantResult.total, Date.now() - started,
       tenantResult.results as unknown as Parameters<typeof logSearch>[5], projectLabel(input.filters) ?? undefined);
   }
-  const ofFiles = !tenantResult && input.mode !== 'vector' && oneChunkPerFile();
+  // mode=vector with no vector store is a keyword search, and its pool is one of files like any other.
+  const ofFiles = !tenantResult && (input.mode !== 'vector' || start.keywordOnly) && oneChunkPerFile();
   const whole = start.complete || (depth === WIDEST_POOL && !ofFiles) ? start : await unlogged(() => readPool(input, WIDEST_POOL, ofFiles));
   // The default space's as-of filter; the other reads have it in their SQL.
   const inTime = (rows: Rows): Rows => (asOfMs && !tenantResult ? filterResultsAsOf(sqlite, rows as Array<Record<string, unknown>>, asOfMs) as Rows : rows);
@@ -139,7 +141,8 @@ export const searchPage = (input: AnswerInput) => shareNearest(WIDEST_POOL, asyn
     return { ...result, results: page(reached), total: list.length + whole.total - whole.inTier.length, limit, offset };
   }
   // The counting stops at a cap (fts-count.ts): that is about `matched` here, `total` is exact.
-  const { totalCapped, ...rest } = result as typeof result & { totalCapped?: boolean };
-  const matched = input.mode === 'vector' ? {} : { matched: whole.matched, ...(totalCapped ? { matchedCapped: true } : {}) };
+  const { totalCapped: _ofTotal, ...rest } = result as typeof result & { totalCapped?: boolean };
+  const count = (whole.result as Counted)[KEYWORD_COUNT];
+  const matched = input.mode === 'vector' ? {} : { matched: count?.total ?? 0, ...(count?.capped ? { matchedCapped: true } : {}) };
   return { ...rest, results: page(list), total: list.length, ...matched, limit, offset };
 });

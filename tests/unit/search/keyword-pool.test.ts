@@ -1,6 +1,7 @@
 // The keyword leg of a search as parts or as files (#3466): the file pool holds the best part of each file, in the same order.
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
+import { combineSearchResults } from '@/server/handlers.ts';
 import { onePerSourceFile } from '@/search/one-per-file.ts';
 import { keywordPoolSql } from '@/search/keyword-pool.ts';
 
@@ -19,20 +20,49 @@ put('loose-1', '', 'quillwort'); put('loose-2', '', 'quillwort'); put('loose-3',
 type Row = { id: string; source_file: string | null; score: number; content: string };
 const read = (perFile: boolean, limit: number) => db.query(keywordPoolSql("d.type <> 'secret'", perFile)).all('quillwort', limit) as Row[];
 
-test('200 files where 200 parts hold few', () => {
-  const parts = onePerSourceFile(read(false, 200)), files = read(true, 200);
-  expect(parts.length).toBeLessThan(20);
+const fileOf = (row: Row) => row.source_file || row.id;
+
+test('200 files where 200 parts hold few, and the 200 parts beside them', () => {
+  const parts = read(false, 200), pool = read(true, 200), files = onePerSourceFile(pool);
+  expect(onePerSourceFile(parts).length).toBeLessThan(20);
   expect(files).toHaveLength(200);
-  expect(onePerSourceFile(files)).toEqual(files);
-  expect(files.some((row) => row.id === 'hidden')).toBe(false);
-  expect(files.filter((row) => row.id.startsWith('loose')).length).toBe(3); // no file: each stays
-  expect(files[0]!.content).toContain('quillwort');
+  expect(pool.map((row) => row.id)).toEqual(expect.arrayContaining(parts.map((row) => row.id)));
+  expect(pool.length).toBe(200 + parts.length - onePerSourceFile(parts).length); // nothing else, nothing twice
+  expect(pool.some((row) => row.id === 'hidden')).toBe(false);
+  expect(pool.filter((row) => row.id.startsWith('loose')).length).toBe(3); // no file: each stays
+  expect(pool[0]!.content).toContain('quillwort');
 });
 
 test('each file is there with its best score, best first, and all of them when they fit', () => {
   const best = new Map<string, number>();
-  for (const row of read(false, 100_000)) { const key = row.source_file || row.id; best.set(key, Math.min(best.get(key) ?? 0, row.score)); }
-  const files = read(true, 100_000);
-  expect(new Map(files.map((row) => [row.source_file || row.id, row.score]))).toEqual(best);
-  expect(files.map((row) => row.score)).toEqual(files.map((row) => row.score).toSorted((a, b) => a - b));
+  for (const row of read(false, 100_000)) best.set(fileOf(row), Math.min(best.get(fileOf(row)) ?? 0, row.score));
+  const pool = read(true, 100_000);
+  expect(new Map(onePerSourceFile(pool).map((row) => [fileOf(row), row.score]))).toEqual(best);
+  expect(pool.map((row) => row.score)).toEqual(pool.map((row) => row.score).toSorted((a, b) => a - b));
+});
+
+test('the ranking stops at its 10,000th part, and not before', () => {
+  db.transaction(() => {
+    for (let i = 0; i < 9_990; i++) put(`heap-${i}`, `heap${i % 5}.md`, 'bugloss');
+    put('near', 'near.md', `bugloss ${'fern '.repeat(10)}`);
+    for (let i = 0; i < 20; i++) put(`tail-${i}`, `heap${i % 5}.md`, `bugloss ${'fern '.repeat(20)}`);
+    put('past', 'past.md', `bugloss ${'fern '.repeat(30)}`);
+  })();
+  const ids = (db.query(keywordPoolSql('1=1', true)).all('bugloss', 200) as Row[]).map((row) => row.id);
+  expect(ids).toContain('near'); // the 9,991st part
+  expect(ids).not.toContain('past'); // the 10,012th
+});
+
+test('notes without a file are each their own file, also past the best parts', () => {
+  for (let i = 0; i < 4; i++) put(`top-${i}`, 'top.md', 'toadflax');
+  for (const [id, file] of [['none-1', null], ['none-2', null], ['blank-1', ''], ['blank-2', '']] as const) put(id, file, `toadflax ${'fern '.repeat(9)}`);
+  const pool = db.query(keywordPoolSql('1=1', true)).all('toadflax', 5) as Array<Row & { place: number }>;
+  expect(pool.map((row) => row.id)).toEqual(['top-0', 'top-1', 'top-2', 'top-3', 'none-1', 'none-2', 'blank-1', 'blank-2']);
+  expect(pool.map((row) => row.place)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]); // equal scores: the order of the index
+});
+
+test('the fusion scores a part by its place, and the place stays inside', () => {
+  const [row] = combineSearchResults([{ id: 'x', score: 0.5, source: 'fts', place: 299 } as never], []);
+  expect(row!.score).toBeCloseTo(0.5 * 0.7 + 0.3 / 300, 10);
+  expect(row).not.toHaveProperty('place');
 });
