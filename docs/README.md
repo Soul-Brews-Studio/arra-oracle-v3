@@ -17,6 +17,7 @@ is linked here; keep new docs in the right section when adding files.
 | --- | --- | --- |
 | [INSTALL.md](./INSTALL.md) | Install from Bun, plugins, Docker, or Docker MCP Toolkit | `bun add -g`, `arra plugin install`, GHCR |
 | [CLI-GUIDE.md](./CLI-GUIDE.md) | Full CLI, MCP, HTTP, scripts, deploy, and env usage guide | `arra`, `arra-oracle-v3`, Claude MCP |
+| [VECTOR-COPY.md](./VECTOR-COPY.md) | Copy the shared vector store from sqlite-vec to LanceDB and compare the answers | `vectors copy-to-lance`, `vectors compare-lance` |
 | [getting-started.md](./getting-started.md) | The README quick start step by step: stop/restart, MCP clients, hub and passkeys, what ships, architecture, source dev | Docker, `arra mine`, `/simple`, hub, passkeys |
 | [QUICKSTART-10MIN.md](./QUICKSTART-10MIN.md) | Docker-first non-dev path: mine notes, then ask | Docker, `arra mine`, `/api/v1/ask` |
 | [QUICKSTART.md](./QUICKSTART.md) | Complete a five-minute first run | `arra-oracle-v3 serve`, `arra health`, MCP config |
@@ -43,6 +44,7 @@ is linked here; keep new docs in the right section when adding files.
 | --- | --- |
 | [BINS.md](./BINS.md) | Published command binaries and aliases. |
 | [CLI-GUIDE.md](./CLI-GUIDE.md) | Full CLI and usage guide across local, MCP, HTTP, scripts, Workers, and env vars. |
+| [VECTOR-COPY.md](./VECTOR-COPY.md) | Copy the shared vector store from sqlite-vec to LanceDB and compare the answers | `vectors copy-to-lance`, `vectors compare-lance` |
 | [DEPLOY-DIGITALOCEAN.md](./DEPLOY-DIGITALOCEAN.md) | Small public Arra HTTP node on DigitalOcean: provision, firewall, token, client. |
 | [DEPLOY-DIGITALOCEAN-OPS.md](./DEPLOY-DIGITALOCEAN-OPS.md) | The same node: seed, back up, tear down, troubleshoot. |
 | [DOCKER-OPERATE.md](./DOCKER-OPERATE.md) | Run the Docker image: bind host, `/data`, tokens, ψ-only reads, embedder, data export/import. |
