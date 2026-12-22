@@ -40,7 +40,9 @@ Two environment variables, both set in the SERVER environment only:
   logs how many paths it left out. `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` follows links out of a vault again, never into a
   private space's vault. A row from an earlier run goes when its file is gone from disk.
   Rows indexed earlier under a linked second name of a vault stay until they are removed by hand.
-  Not recognised as private: text of the project outside its `ψ` (its `docs/`, say), and the `ψ` of a worktree inside it.
+  Not recognised as private when it lies under the run's own root: text of the project outside its `ψ` (its `docs/`, say),
+  and the `ψ` of a worktree inside it. A link that leads out of the root into a private project's repo is
+  followed only in that space's own run.
   Any repo named like a private space counts as that space's: with `relic` private, `github.com/acme/relic` is in no other
   space's run, `acme`'s own included.
   This check does not cover whose space the notes go to: an admin's run in a named space without a path, and the CLI with

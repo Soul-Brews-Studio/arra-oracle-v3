@@ -26,6 +26,13 @@ export interface SmartDeleteArgs {
   indexDocuments: OracleDocument[];
 }
 
+/** Gone from disk for sure. A file that cannot be looked at (no permission, a disk error) is not gone. */
+function isGone(file: string): boolean {
+  try { fs.statSync(file); return false; } catch (error) {
+    return ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '');
+  }
+}
+
 export function smartDeleteStaleDocs({ db, sqlite, config, project, indexerOwnedWhere, indexDocuments }: SmartDeleteArgs): void {
   // Smart deletion: remove indexer-created docs whose source file no longer exists.
   //
@@ -57,7 +64,7 @@ export function smartDeleteStaleDocs({ db, sqlite, config, project, indexerOwned
   const allIndexerDocs = ownedDocs.filter(d => runProjects.has(d.project ?? null));
 
   const goneIds = (docs: typeof ownedDocs) => docs
-    .filter(d => !fs.existsSync(path.join(config.repoRoot, d.sourceFile)))
+    .filter(d => isGone(path.join(config.repoRoot, d.sourceFile)))
     .map(d => d.id);
   const idsToDelete = goneIds(allIndexerDocs);
 

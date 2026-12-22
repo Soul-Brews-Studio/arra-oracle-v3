@@ -27,7 +27,7 @@ async function world(ours: number, theirs: number) {
   const drop = (dir: string, ...names: string[]) => { for (const n of names) fs.unlinkSync(k.at(`root/${dir}/${n}.md`)); };
   await run();
   process.env.ORACLE_PRIVATE_SPACES = 'relic';
-  return { run, files, drop };
+  return { run, files, drop, at: k.at, put: k.put };
 }
 
 test('a deleted note loses its row, a note that is still there keeps it', async () => {
@@ -61,5 +61,14 @@ test('the guard still stops a run whose own files are mostly gone', async () => 
   const w = await world(4, 1);
   w.drop(OURS, 'our-0', 'our-1', 'our-2');
   await expect(w.run()).rejects.toThrow('Refusing to delete');
+  expect(w.files()).toHaveLength(5);
+});
+
+test.skipIf(process.getuid?.() === 0)('a folder that cannot be read is not a deleted one: its rows stay', async () => {
+  const w = await world(4, 1);
+  w.put('root/github.com/relic/r/ψ/memory/resonance/other.md', '# Other\n\nA made-up note in a folder that can be read.\n'); // so the run sees this vault
+  const folder = w.at(`root/${THEIRS}`);
+  fs.chmodSync(folder, 0o000);
+  try { await w.run(); } finally { fs.chmodSync(folder, 0o755); }
   expect(w.files()).toHaveLength(5);
 });

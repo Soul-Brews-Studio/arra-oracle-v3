@@ -46,10 +46,17 @@ function inOtherPrivateSpace(absolute: string, space: string): boolean {
   });
 }
 
+/** True when any {host}/{org}/{repo} in an absolute path belongs to a private space other than `space` (folded). */
+function inOtherPrivateProject(absolute: string, space: string): boolean {
+  const privateList = fold(process.env.ORACLE_PRIVATE_SPACES ?? '');
+  return hostProjectsOfPath(fold(absolute)).map((project) => privateSpaceOfProject(project, privateList)).some((owner) => owner !== undefined && owner !== space);
+}
+
 export function vaultScope(root: string): VaultScope {
   const base = path.resolve(root);
   const vaults = new Map<string, string | null>();
   const skipped = new Set<string>();
+  const realBase = realOf(base);
 
   /** The real location the path (its segments below the root) must be inside, or null when its ψ is not in its own place. */
   function vaultOf(segments: string[]): string | null {
@@ -60,7 +67,6 @@ export function vaultScope(root: string): VaultScope {
     if (known !== undefined) return known;
     let real = realOf(path.join(base, ...name));
     if (real !== null && at > 0) {
-      const realBase = realOf(base);
       const place = real.split(path.sep).slice(-name.length);
       // A shorter name than host/org/repo/ψ says too little about whose it is: that one must be under the root as well.
       const placed = at >= 3 || (realBase !== null && within(real, realBase));
@@ -74,6 +80,8 @@ export function vaultScope(root: string): VaultScope {
     if (privateSpaces().size > 0) {
       const space = fold(activeTenantId().trim());
       if (inOtherPrivateSpace(target, space) || inOtherPrivateSpace(real, space)) return false;
+      // Outside the root a link chose the place, so any project on the way counts, not only the one that holds the ψ.
+      if ((realBase === null || !within(real, realBase)) && inOtherPrivateProject(real, space)) return false;
     }
     if (followLinksOut()) return true;
     const rel = path.relative(base, target);
