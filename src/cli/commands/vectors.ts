@@ -31,14 +31,22 @@ export async function vectorsCommand(args: string[]): Promise<number> {
 
   const apply = rest.includes('--apply');
   const { Database } = await import('bun:sqlite');
-  const { DB_PATH } = await import('@/config.ts');
+  const { DB_PATH, VECTORS_DB_PATH, LANCEDB_DIR } = await import('@/config.ts');
   const { getEmbeddingModels, createVectorStoreForModel } = await import('@/vector/factory.ts');
+  const { dryRunModels, isolateIdentityWrites } = await import('./vectors-dry-run.ts');
   const { runPurgePrivate } = await import('./vectors-purge-private.ts');
   if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
   const sqlite = new Database(DB_PATH, apply ? { readwrite: true } : { readonly: true });
+  let models = getEmbeddingModels();
+  if (!apply) { // a dry run writes nothing into the data dir
+    isolateIdentityWrites();
+    const { kept, skipped } = dryRunModels(models, { sqliteVec: VECTORS_DB_PATH, lancedb: LANCEDB_DIR });
+    for (const key of skipped) console.log(`${key}: no store yet, skipped (it holds no vectors)`);
+    models = kept as typeof models;
+  }
   try {
     const report = await runPurgePrivate({
-      sqlite, models: getEmbeddingModels(), createStore: createVectorStoreForModel, apply, model: valueOf(rest, '--model'),
+      sqlite, models, createStore: createVectorStoreForModel, apply, model: valueOf(rest, '--model'),
       log: (line) => console.log(line),
     });
     return report.refused ? 1 : 0;
