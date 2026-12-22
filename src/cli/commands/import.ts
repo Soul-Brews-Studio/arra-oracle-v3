@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import { createDatabase, oracleDocuments, type DatabaseConnection } from "@/db/index.ts";
 import { isDateOnly } from "@/content-types/said-at.ts";
+import { vectorsDue } from "@/vector/private-todo.ts";
 
 export interface DataImportOptions {
   format: "json";
@@ -149,12 +150,16 @@ function updateSet(row: OracleDocumentInsert): Omit<OracleDocumentRow, "id"> {
 }
 
 export function importVaultDocuments(connection: DatabaseConnection, rows: OracleDocumentInsert[]): number {
+  // A row can move to another space: its note is listed for the space it leaves and for the one it enters (#3436).
+  const ids = rows.map((row) => row.id);
+  vectorsDue(connection.db, ids);
   for (const row of rows) {
     connection.db.insert(oracleDocuments)
       .values(row)
       .onConflictDoUpdate({ target: oracleDocuments.id, set: updateSet(row) })
       .run();
   }
+  vectorsDue(connection.db, ids);
   return rows.length;
 }
 
