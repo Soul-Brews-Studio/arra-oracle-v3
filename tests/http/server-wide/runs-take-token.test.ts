@@ -13,11 +13,12 @@ type Asked = [method: string, path: string, body?: unknown];
 /** Runs, sends, and saves an address text is sent to. */
 const RUNS: Asked[] = [
   ['POST', 'indexer/reindex', {}], ['POST', 'indexer/start', { model: 'zz' }], ['POST', 'indexer/vaults/ingest', { projects: ['github.com/zz/zz'] }], ['POST', 'vector/index/start', { model: 'zz' }], ['POST', 'vault/sync', {}],
-  ['POST', 'plugins/install', { source: 'zz' }], ['POST', 'plugins/uninstall', { name: 'zz' }], ['POST', 'plugins/catalog/zz', { config: { url: 'http://zz.example.test' } }], ['POST', 'plugins/catalog-switch', { enabled: true, names: ['zz'] }], ['POST', 'plugins/zz/toggle', {}], ['PATCH', 'plugins/zz/state', { enabled: true }],
+  ['POST', 'plugins/install', { source: 'zz' }], ['POST', 'plugins/uninstall', { name: 'zz' }],
   ['POST', 'arra/snapshot/create', {}], ['POST', 'arra/sync', {}], ['POST', 'arra/share', { vault: 'zz', title: 'zz', content: 'zz' }], ['POST', 'arra/vault', { action: 'zz' }], ['POST', 'arra/join', { url: 'http://zz.example.test', code: 'zz' }], ['POST', 'arra/hub', { action: 'zz' }], ['GET', 'arra/discover'], ['POST', 'send', {}],
   ['PATCH', 'vector/config', { embeddingEndpoint: 'http://zz.example.test' }], ['POST', 'vector/config/zz', { model: 'zz' }], ['PUT', 'vector/config/zz', { embedderService: 'zz' }], ['POST', 'vector/collections', { name: 'zz', model: 'zz' }], ['POST', 'vector/embedders/register', { name: 'zz', endpoint: 'http://zz.example.test' }], ['POST', 'vector/providers/test', { provider: 'ollama', url: 'http://zz.example.test' }],
 ];
-const SAVES: Asked[] = [['POST', 'settings'], ['POST', 'menu/nav'], ['PUT', 'tiers'], ['PUT', 'content-types/decision'], ['PUT', 'settings/tools'], ['POST', 'plugins/indexes'], ['POST', 'tenants'], ['POST', 'indexer/stop'], ['POST', 'vector/index/stop'], ['POST', 'vector/config/reload'], ['POST', 'vector/config/zz/primary'], ['DELETE', 'vector/config/zz'], ['DELETE', 'vector/embedders/zz'], ['POST', 'arra/hubs/leave']];
+const SAVES: Asked[] = [['POST', 'settings'], ['POST', 'menu/nav'], ['PUT', 'tiers'], ['PUT', 'content-types/decision'], ['PUT', 'settings/tools'], ['POST', 'plugins/indexes'], ['POST', 'plugins/catalog/zz'], ['POST', 'plugins/catalog-switch'], ['POST', 'plugins/zz/toggle'], ['PATCH', 'plugins/zz/state'], // judged by what they start: plugin-with-code.test.ts
+  ['POST', 'tenants'], ['POST', 'indexer/stop'], ['POST', 'vector/index/stop'], ['POST', 'vector/config/reload'], ['POST', 'vector/config/zz/primary'], ['DELETE', 'vector/config/zz'], ['DELETE', 'vector/embedders/zz'], ['POST', 'arra/hubs/leave']];
 const judge = (method: string, path: string, headers: Headers_, on: boolean) =>
   storeAdminDenied(new Request(`http://${HOST}/api/${path}`, { method, headers: { host: HOST, 'x-arra-peer-ip': '127.0.0.1', ...headers } }), { ARRA_ADMIN_LOGINS: 'boss@acme.test', ORACLE_MCP_HTTP_TOKEN: MASTER, ...(on ? { ARRA_RUNS_TAKE_TOKEN: '1' } : {}) });
 const WRITES = RUNS.filter(([method]) => method !== 'GET'); // GET /api/arra/discover is judged by the owner check of /api/arra alone, below
@@ -53,7 +54,7 @@ for (const [who, headers, on] of [['the login alone, switch not set', boss, fals
 }
 
 /** Only those that end at a wrong name or an empty body here, so that nothing is run, sent or saved. */
-const PAST: Asked[] = [['POST', 'plugins/install', {}], ['POST', 'plugins/uninstall', {}], ['POST', 'plugins/catalog/zz', { enabled: true }], ['PATCH', 'plugins/zz/state', { enabled: true }], ['POST', 'arra/vault', {}], ['POST', 'arra/hub', {}], ['GET', 'arra/discover?port=x&hosts=127.0.0.1:1'], ['POST', 'send', {}], ['PUT', 'vector/config/zz', { embedderService: 'zz' }], ['PATCH', 'vector/config', { zz: 1 }]];
+const PAST: Asked[] = [['POST', 'plugins/install', {}], ['POST', 'plugins/uninstall', {}], ['POST', 'arra/vault', {}], ['POST', 'arra/hub', {}], ['GET', 'arra/discover?port=x&hosts=127.0.0.1:1'], ['POST', 'send', {}], ['PUT', 'vector/config/zz', { embedderService: 'zz' }], ['PATCH', 'vector/config', { zz: 1 }]];
 test("through the server, the login from Studio's own page with the switch not set, and the master token with it set: past the rule", async () => {
   for (const [headers, on] of [[{ ...boss, ...OWN_PAGE }, false], [bearer(MASTER), true]] as Array<[Headers_, boolean]>) {
     if (on) process.env.ARRA_RUNS_TAKE_TOKEN = '1';

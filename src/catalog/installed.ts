@@ -14,6 +14,7 @@ import { providesOf } from '../plugins/provides.ts';
 import { manifestSurfaces, normalizeUnifiedPluginManifest } from '../plugins/unified-manifest.ts';
 import { i18nFilesOf } from '../plugins/sdk/i18n-manifest.ts';
 import { extendsTarget } from './extends.ts';
+import { manifestRunsCode } from './runs-code.ts';
 import type { ConfigField, MenuEntry, PluginDef, PluginPage, Tier } from './types.ts';
 
 export interface InstalledPlugin {
@@ -22,6 +23,8 @@ export interface InstalledPlugin {
   dir: string;
   manifestEnabled: boolean;
   surfaces: string[];
+  /** It makes this server run code of its own (turn-on.ts). */
+  runsCode: boolean;
 }
 
 const KEEP_MS = 3000;
@@ -138,5 +141,5 @@ export function readInstalled(dir: string): InstalledPlugin | null {
     ...(i18nFilesOf(manifest.i18n) ? { i18n: i18nFilesOf(manifest.i18n) } : {}),
     ...(strings(extra.ui).some((file) => UI_FILE.test(file)) ? { ui: strings(extra.ui).filter((file) => UI_FILE.test(file)) } : {}),
   };
-  return { def, version: manifest.version, dir, manifestEnabled: manifest.enabled !== false, surfaces: manifestSurfaces(manifest) };
+  return { def, version: manifest.version, dir, manifestEnabled: manifest.enabled !== false, surfaces: manifestSurfaces(manifest), runsCode: manifestRunsCode(extra) };
 }

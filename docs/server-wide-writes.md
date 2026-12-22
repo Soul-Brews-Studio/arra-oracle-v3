@@ -62,8 +62,7 @@ machine with `ORACLE_MCP_HTTP_TOKEN` set, or use the Studio it serves, or `/mcp`
 `RUNS_OR_SENDS` in the same file names, by method and path (all under `/api/`):
 
 - index runs: `POST indexer/reindex`, `indexer/start`, `indexer/vaults/ingest`, `vector/index/start`;
-- plugins, whose code and server start or stop, and whose settings may hold an address: `POST plugins/install`, `uninstall`, `catalog/:name`,
-  `catalog-switch`, `:name/toggle`, `PATCH plugins/:name/state`;
+- plugins: `POST plugins/install` and `uninstall`;
 - vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault`, `arra/join`, `arra/hub`, `GET arra/discover`;
 - the embedding service that note and question text goes to: `PATCH vector/config`, `POST` and `PUT vector/config/:collection`,
   `POST vector/collections`, `vector/embedders/register`, `vector/providers/test`;
@@ -71,6 +70,13 @@ machine with `ORACLE_MCP_HTTP_TOKEN` set, or use the Studio it serves, or `/mcp`
 
 The reranker (`ORACLE_RERANKER_URL`), the language model (`ORACLE_ASK_LLM_URL`), the gateway (`oracle-gateway.json`) and a plugin's proxy target
 (its `targetEnv`) have no route: they are set where the server starts.
+
+A plugin's switch (`POST plugins/catalog/:name`, `catalog-switch`, `:name/toggle`, `PATCH plugins/:name/state`) goes by what it starts, read from the
+plugins' `plugin.json` on the server (`src/catalog/turn-on.ts`). It belongs to the list when the change starts a plugin with code of its own: a
+server, a start hook, API routes, MCP tools, a proxy, an embedder, a database, export formats or commands. That may be the plugin named, one of several in the
+request (then nothing of the request is saved), or one that was waiting for it. A plugin that cannot be read counts as one with code. Switching
+off, and switching on a built-in plugin or one that brings only pages, menu entries and texts, does not. A free-text setting of a plugin belongs to the list too, since it may
+be an address; a number, a yes or no, and a choice from a list do not.
 
 | `ARRA_RUNS_TAKE_TOKEN` | A login from Studio's own page | The master token |
 |---|---|---|
