@@ -4,7 +4,8 @@
  *
  *   1. The master token as Bearer: ORACLE_MCP_HTTP_TOKEN, or ARRA_API_TOKEN only when that is unset (src/mcp/http-auth.ts), or ARRA_API_KEY.
  *      Allowed. Not ambient, so no cross-site check.
- *   2. A Tailscale login in ARRA_ADMIN_LOGINS: allowed, but not for a page of another site, reads included (identity.ts identityOf).
+ *   2. A Tailscale login in ARRA_ADMIN_LOGINS: allowed, but not for a page of another site, reads included (identity.ts identityOf), and a
+ *      write only from Studio's own page (login-writes.ts).
  *   3. A member, peer, tenant-API-key or tenant-token credential: 403. It belongs to one space, never to the store.
  *   4. No credential configured at all (open local mode): allowed for a loopback caller with no tailnet login and a loopback Host
  *      header (a DNS-rebound page sends its own host name, #3388). A tailnet login coming through `tailscale serve` is a 403 naming
@@ -17,6 +18,7 @@ import { isLoopback } from '@/arra/net.ts';
 import { isLoopbackBase } from '@/arra/loopback-base.ts';
 import { configuredMcpHttpToken } from '@/mcp/http-auth.ts';
 import { unlistedOriginRefusal } from '@/middleware/cross-site-writes.ts';
+import { loginWriteRefusal } from './login-writes.ts';
 import { holdsMasterToken, pinnedCredential } from '@/middleware/all-spaces.ts';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
 import { TENANT_TOKEN_HEADER, parseTenantApiKeys, parseTenantTokens } from '@/middleware/tenant.ts';
@@ -73,7 +75,10 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
   const headers = request.headers;
   const safe = SAFE_METHODS.test(method.toUpperCase());
   if (holdsMasterToken(headers, env)) return null;
-  if (isAdminRequest(request, env)) return null;
+  if (isAdminRequest(request, env)) {
+    const refused = safe ? null : loginWriteRefusal(request);
+    return refused ? deny(403, refused) : null;
+  }
   const pinned = pinnedCredential(headers);
   if (pinned || headers.get(TENANT_TOKEN_HEADER)?.trim()) {
     return deny(403, `Admins only: ${pinned ?? 'a tenant token'} belongs to one space, not to the shared store. Send the master token.`);

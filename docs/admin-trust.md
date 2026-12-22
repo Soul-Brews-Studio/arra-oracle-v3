@@ -9,14 +9,13 @@ answers "may this caller change the whole store?" for every route below.
    `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`); with both set it opens `/api/*` and is no admin credential.
    Not ambient, so no cross-site check.
 2. A Tailscale login listed in `ARRA_ADMIN_LOGINS`. The login rides on every browser request, so it counts for
-   nothing on a request from another site's page, reads included. A write on an admin-gated route is a 403 there that says so.
-   A request with neither `Origin` nor `Sec-Fetch-Site` counts (curl, the CLI): a page of another site can read an
-   answer only through a CORS request, and that carries `Origin`.
+   nothing on a request from another site's page, reads included. A read with neither `Origin` nor `Sec-Fetch-Site` counts.
+   A write counts only from Studio's own page (`src/server/login-writes.ts`): the page check and the mark of
+   [server-wide-writes.md](./server-wide-writes.md), "A write by a login". Anything else sends the master token.
 3. Open local mode: no credential of any kind is configured, and the caller is on this machine: a loopback peer, no
-   `tailscale-user-login`, no Cloudflare or forwarding header (`tailscale serve` and Funnel add those), and a loopback `Host`
+   `tailscale-*` header, no Cloudflare or forwarding header (`tailscale serve` and Funnel add those), and a loopback `Host`
    header (`localhost`, `127.x`, `[::1]`). A DNS-rebound page keeps its own host name in `Host`, so it is not the owner (#3388).
-   A request with no `Host` at all (an in-process call, never a browser) is not refused for that.
-   `Host: 0.0.0.0` is not loopback and does not count as local; use `localhost` or `127.0.0.1`.
+   A request with no `Host` at all (an in-process call, never a browser) is not refused for that. `Host: 0.0.0.0` is not loopback and does not count as local; use `localhost` or `127.0.0.1`.
    A write must not be cross-site here either (403): there is no credential to tell the owner from a page the owner has open.
 4. Anything else: a member, peer, tenant-token or tenant-API-key credential belongs to one space and is a 403.
 

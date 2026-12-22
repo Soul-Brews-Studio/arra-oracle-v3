@@ -54,7 +54,7 @@ test('newSpaceReason answers for every method: a read by a non-admin under an un
 test('a GET a page on another site sends with an admin login is not the admin', () => {
   const adminEnv = { ARRA_ADMIN_LOGINS: 'boss@acme.test' };
   const login = { host: 'box.tailnet-name.ts.net:47778', 'tailscale-user-login': 'boss@acme.test', 'x-forwarded-for': '100.64.0.7' };
-  expect(newSpaceReason(req('GET', { ...login, 'sec-fetch-site': 'same-origin' }), 'ghost', adminEnv, known([]))).toBeNull();
+  expect(newSpaceReason(req('GET', { ...login, 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' }), 'ghost', adminEnv, known([]))).toBeNull();
   expect(newSpaceReason(req('GET', { ...login, 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }), 'ghost', adminEnv, known([]))).toContain('"ghost"');
 });
 

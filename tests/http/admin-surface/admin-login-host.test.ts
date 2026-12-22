@@ -31,7 +31,7 @@ const serve = wrapFetchChain((req) => app.handle(req));
 const BEARER = { authorization: 'Bearer api-token-for-test' };
 const ask = async (path: string, host: string, method = 'GET', extra: Record<string, string> = {}) => (await serve(new Request(`http://${host}${path}`, {
   method,
-  headers: { 'x-arra-peer-ip': '127.0.0.1', 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'same-origin', host,
+  headers: { 'x-arra-peer-ip': '127.0.0.1', 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio', host,
     ...(method === 'GET' ? {} : { 'content-type': 'application/json' }), ...extra },
   ...(method === 'GET' ? {} : { body: '{}' }),
 }))).status;

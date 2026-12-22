@@ -10,6 +10,7 @@ const admin = login('boss@acme.test');
 const REFUSED: Array<[who: string, headers: Headers_, status: number]> = [
   ['nobody', {}, 401], ['nobody, from a page of this server', OWN_PAGE, 401], ['nobody, from the hosted Studio', from(HOSTED), 401], ['a wrong token', bearer('made-up-wrong'), 403],
   ['a login that is no admin', { ...login('ann@acme.test'), ...OWN_PAGE }, 403], ["an admin's login from another site's page", { ...admin, ...from('https://zz.example.test') }, 403],
+  ["an admin's login alone, no page", admin, 403], ["an admin's login from a page of this server, not sent by Studio's code", { ...admin, 'sec-fetch-site': 'same-origin' }, 403], ["an admin's login with Studio's mark and no page", { ...admin, 'x-requested-with': 'arra-studio' }, 403],
   ["another site's page without a login", from('https://zz.example.test'), 403], ["an admin's login from the hosted Studio", { ...admin, ...from(HOSTED) }, 403],
   ['a named space without its token', { 'x-oracle-tenant': 'acme' }, 400], ['a named space with its token', { 'x-oracle-tenant': 'acme', 'x-oracle-tenant-token': 'made-up-acme' }, 403], ['a member token', bearer(member), 403],
 ];

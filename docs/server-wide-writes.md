@@ -19,7 +19,8 @@ on one note and are not in this list.
 
 | Client | Credential | Result on a server with credentials |
 |---|---|---|
-| Studio from the server itself, through `tailscale serve` | the login | an admin's login saves; any other sees the reason on the page |
+| Studio from the server itself, through `tailscale serve` | the login and Studio's mark | an admin's login saves; any other sees the reason on the page |
+| a script or `arra-cli` through `tailscale serve` | the login alone | 403; send the master token |
 | Studio on `http://localhost` | none | 401; use the admin login, the command line or MCP |
 | Studio from another origin | none that counts | 401 |
 | `arra-cli menu ...` | `ARRA_API_TOKEN`, `ARRA_API_KEY` or `ORACLE_MCP_HTTP_TOKEN` of its environment, to a server on this machine | saves with the master token |
@@ -39,6 +40,21 @@ machine itself: a loopback peer, a loopback `Host`, and none of the headers a re
 
 It is one constant, `WITH_LISTED_ORIGINS` in `src/server/store-admin.ts`; `{}` there closes it. The other admin routes (settings, plugins,
 vector, index) do not use it.
+
+## A write by a login
+
+`tailscale serve` adds the login to every request that person's machines send. For a write on any admin route (settings, plugins, menu, tiers,
+types, vector, index runs, tenants, `/api/arra`, Connect's admin buttons) the login therefore counts only when the request
+
+- comes from a page of this server: `Sec-Fetch-Site: same-origin`, or without that header an `Origin` or `Referer` of this `Host`; and
+- carries the mark `X-Requested-With: arra-studio`, which Studio's own `fetch` adds (`frontend/shared-ui/src/space.ts`).
+
+Otherwise it is a 403 that says what to do. The mark is no secret and no proof: it stops accidents, links and scripts that do not mean it. A
+program that wants to can type both headers. What must not depend on that takes the master token, which needs no page and no mark.
+`src/server/login-writes.ts` holds the rule.
+
+`arra-cli` and `maw arra` send `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_KEY` to a server on this machine only. For a server on another machine `maw arra`
+sends `ARRA_API_TOKEN`, and `arra-cli` sends no token: use Studio, `/mcp` or a request with the Bearer there.
 
 ## A write from a page of another site
 
