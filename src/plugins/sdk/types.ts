@@ -76,7 +76,7 @@ export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
-  /** `id`, `sourceFile`, `createdBy` optional (a session summary sets them; `sourceFile` is relative to the repo root; a taken id or file throws `File already exists`); written under the active tenant. */
+  /** `id`, `sourceFile`, `createdBy` optional (a session summary sets them; `sourceFile` is a `.md` note under `ψ/memory/`, relative to the repo root; a taken id or file throws `File already exists`); written under the active tenant. */
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string; id?: string; sourceFile?: string; createdBy?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
   /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */

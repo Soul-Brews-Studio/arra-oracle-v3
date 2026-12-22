@@ -20,6 +20,7 @@ import { ensureVectorStoreConnected, EMBEDDING_MODELS, getEmbeddingModels, getVe
 import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
 import { localVectorOperations } from './vector-operations.ts';
 import { detectProject } from './project-detect.ts';
+import { projectNameOrNull } from '../tools/project-name.ts';
 import { coerceConcepts } from '../tools/learn.ts';
 import { createVectorProxy } from './vector-proxy.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
@@ -38,7 +39,8 @@ import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
 import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
 import { allowedDocIds, defaultSpaceSql, filterSql, otherTenantIds } from '../search/filters-sql.ts';
-import { activeTenantId } from '../middleware/tenant.ts';
+import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
+import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
 import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
 import { tenantFilterHits } from '../routes/vector/tenant-filter-hits.ts';
@@ -116,6 +118,7 @@ async function handleSearchUntraced(
   let warning: string | undefined;
   const requestedMode = mode;
   let effectiveMode = mode;
+  const privateKeywordOnly = mode !== 'fts' && isPrivateSpace(currentTenantId()); // its question does not meet the shared store (#3436)
   let vectorDisabledReason: string | undefined;
   let vectorIndexMissingReason: string | undefined;
   let vectorSectionDisabled = false;
@@ -144,6 +147,7 @@ async function handleSearchUntraced(
       } else if (vectorIndexMissingReason) { effectiveMode = 'fts'; warning = `${vectorIndexMissingReason}; FTS5-only results`; }
     }
   }
+  if (privateKeywordOnly) { effectiveMode = 'fts'; warning = `vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}; FTS5-only results`; }
 
   // FTS5 search (skip only when the effective mode is vector-only)
   let ftsResults: SearchResult[] = [];
@@ -191,6 +195,7 @@ async function handleSearchUntraced(
   // the remote call failed — clients use this to render a "vector down" hint
   // while still getting FTS5 results.
   let vectorAvailable = !vectorSectionDisabled && !vectorDisabledReason && !vectorIndexMissingReason;
+  if (privateKeywordOnly) vectorAvailable = false;
 
   // VECTOR_URL set → route the vector leg through the remote service.
   // FTS5 always runs locally above. If the proxy fails we return whatever FTS5
@@ -579,7 +584,7 @@ export function handleLearn(
   project?: string,
   cwd?: string
 ) {
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
+  const resolvedProject = projectNameOrNull(project ?? detectProject(cwd))?.toLowerCase() ?? null; // a value that may not be a project is dropped; one that may is stored as sent, lowercased
   const d = new Date();
   const dateStr = dateSlug(d);
 

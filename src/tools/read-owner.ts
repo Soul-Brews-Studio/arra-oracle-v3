@@ -18,9 +18,12 @@ export function fileOwnedElsewhere(sqlite: Database, sourceFile: string, tenantI
   return owners.every((o) => hidden.has(o.toLowerCase()));
 }
 
-/** The tenant named by a ψ/tenants/<id>/ segment pair, after dots are resolved and case is folded; else null. */
+/**
+ * The tenant named by a ψ/tenants/<id>/ segment pair; else null. Dots are resolved and each segment is folded the way a
+ * file system may fold a name: Unicode compatibility form, then case.
+ */
 export function tenantPathOwner(filePath: string): string | null {
-  const parts = path.posix.normalize(filePath.replace(/[\\/]+/g, '/')).split('/').map((p) => p.toLowerCase());
+  const parts = path.posix.normalize(filePath.replace(/[\\/]+/g, '/')).split('/').map((p) => p.normalize('NFKC').toLowerCase());
   const index = parts.findIndex((part, i) => part === 'tenants' && parts[i - 1] === 'ψ');
   return index >= 0 ? parts[index + 1] ?? null : null;
 }

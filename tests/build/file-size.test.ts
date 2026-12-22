@@ -30,7 +30,7 @@ const GRANDFATHERED: Record<string, number> = {
   'tests/unit/drizzle-migration.test.ts': 673,
   'tests/unit/vector/adapters.test.ts': 615,
   'cli/src/commands/plugins-install.ts': 395,
-  'src/tools/learn.ts': 324,
+  'src/tools/learn.ts': 282,
   'cli/src/cli.ts': 286,
   'tests/unit/vector/benchmark.ts': 278,
   // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
@@ -41,7 +41,6 @@ const GRANDFATHERED: Record<string, number> = {
   'frontend/src/api/oracle.ts': 419,
   'frontend/src/pages/Debug.tsx': 368,
   'frontend/src/pages/Settings.tsx': 303,
-  'frontend/src/hooks/useHandTracking.ts': 279,
   'frontend/shared-ui/src/components/AppHeader/AppHeader.tsx': 277,
   'frontend/src/pages/Compare.tsx': 270,
 };

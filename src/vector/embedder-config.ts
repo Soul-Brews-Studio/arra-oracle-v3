@@ -4,6 +4,7 @@ import { isMovedEmbedder, type EmbedderName } from './embedder-moved.ts';
 import { embeddingChoiceFromPreset, resolveEmbedder } from './embedder-resolver.ts';
 import { SERVICE_SELECTION } from './embedder-service-choice.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
+import { runWithTenant } from '../middleware/tenant.ts';
 
 const VALID = new Set<EmbeddingProviderType>(['none', 'local', 'remote', 'chromadb-internal', 'ollama']);
 
@@ -101,7 +102,8 @@ export async function probeConfiguredEmbedder(
     }
     // The probe's own url fallback: the collection's endpoint. The store factory has never used it (embedder.url only).
     const provider = resolveEmbedder(embeddingChoiceFromPreset({ ...preset, embedder: { ...embedder, url: embedder?.url ?? preset?.endpoint } }, selection.provider), undefined, selection);
-    return await probeEmbeddingProvider(provider, selection, options);
+    // Outside any space: the probe text is the server's own, and a private space's refusal must not mark the embedder as down for everyone (#3436).
+    return await runWithTenant(undefined, () => probeEmbeddingProvider(provider, selection, options));
   } catch (error) {
     return setEmbedderRuntimeStatus(degraded(selection, reasonOf(error)));
   }

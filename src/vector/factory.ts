@@ -12,6 +12,7 @@ import { type loadVectorConfig, resolveServiceEndpoint, configToModels, fallback
 import { loadActiveVectorConfig, primaryModelKey } from './primary-model.ts';
 import { currentTenantId, runWithTenant, tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
+import { guardSharedEmbedder, guardSharedStore } from './shared-vector-guard.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
 import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
 import { BUILTIN_VECTOR_ENGINES } from './engine-names.ts';
@@ -34,9 +35,11 @@ export interface EmbeddingModelConfig {
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
   const selection = embeddingSelection(config);
-  return observeEmbeddingProvider(resolveEmbedder(config, config.collectionName, selection), selection);
+  return guardSharedEmbedder(observeEmbeddingProvider(resolveEmbedder(config, config.collectionName, selection), selection)); // refused before the embedder is asked, so a refusal is not counted as an embedder failure
 }
-export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAdapter {
+/** The shared store. Every one is made here, and every one refuses a private space (shared-vector-guard.ts, #3436). */
+export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAdapter { return guardSharedStore(buildVectorStore(config)); }
+function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
   const type = (clean(config.type) || clean(process.env.ORACLE_VECTOR_DB) || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase() as VectorDBType;
   const collectionName = clean(config.collectionName) || COLLECTION_NAME;
   const registered = getVectorEngine(type); // a plugin's `vectorEngines` entry (engine-registry.ts); the built-ins stay in the switch

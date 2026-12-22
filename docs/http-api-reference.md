@@ -4,6 +4,7 @@ OpenAPI-style route inventory for Elysia modules under `src/routes/`.
 Most `/api/*` endpoints are also reachable as `/api/v1/*`; unversioned infrastructure paths such as `/api/health` remain direct.
 Common error body: `{ "error": string }` or route-specific `{ success: false, error: string }`.
 Protected routes may require API token/session auth; tenant-aware routes honor `X-Oracle-Tenant`.
+A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report, `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
 
 ## Auth and settings
 
@@ -43,7 +44,7 @@ Protected routes may require API token/session auth; tenant-aware routes honor `
 | GET | `/api/reflect` | None. | Reflection content or fallback error object. |
 | GET | `/api/list` | Optional filters. `type=feed` lists the types that belong in the Feed's All tab (content type setting `feed.all`); `exclude_type=a,b` drops types. | Document list. |
 | GET | `/api/learn` | None. | `{ items, total }` active learn entries. |
-| POST | `/api/learn` | `{ pattern, concepts?, source?, project?, id?, origin?, sourceFile? }` | Created learning `{ success, id, file }` or row. |
+| POST | `/api/learn` | `{ pattern, concepts?, source?, project?, id?, origin?, sourceFile? }` | Created learning `{ success, id, file }` or row. `project` (here, on `PUT /api/learn/:id` and as `project`/`repo` of `POST /api/research/note`) takes every form `oracle_learn` takes: `owner/repo`, `github.com/owner/repo`, a GitHub URL, a local path, or any other plain name of `/`-separated segments such as `my-project`. It is stored as sent, lowercased, without the spaces around it (`Owner/Repo` is stored as `owner/repo`; the embedded `oracle_learn` tool stores `github.com/owner/repo`); a blank value is stored as no project. No `.` or `..` segment, no empty segment (one `/` at the start or the end is fine), no backslash, no control character anywhere (line breaks U+0085, U+2028, U+2029 included; a value of control characters only is refused too), at most 200 characters; anything else is 400 `Invalid project`. On `PUT`, the row's own stored `project` sent back is no change and is always accepted. A chosen `id` is letters, digits and `._:-`, never a dot first (400 `Invalid learning id`). `sourceFile` (here and on `PUT /api/learn/:id`) names a note relative to the repo root: a `.md` file under `ψ/memory/`, with no folder or name that starts with a dot; anything else is 400 `Invalid learning sourceFile`. With no `sourceFile` the note goes to the server's own `ψ/memory/learnings`, whatever that folder is (a link included). |
 | GET | `/api/learn/:id` | `id` path. | Learning row or 404. |
 | PUT | `/api/learn/:id` | Partial learn update. | Updated learning row. |
 | DELETE | `/api/learn/:id` | `id` path. | Soft-delete marker. |
@@ -173,7 +174,7 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/supersede` | Supersede create body. | Created supersede link. |
 | GET | `/api/supersede/chain/:path` | Encoded path. | Supersede chain. |
 | GET | `/api/tenants` | None. | `{ tenants, count }` |
-| POST | `/api/tenants` | `{ id, name?, status? }` | Upserted tenant. |
+| POST | `/api/tenants` | `{ id, name?, status? }`. Admin only (401/403). | Upserted tenant. The way a space is created. |
 | GET | `/api/tenants/:id` | `id` path. | Tenant detail. |
 
 Schedule is a plugin, not a core route (#3151): `GET` and `POST /api/schedule`, `PATCH /api/schedule/:id` and `GET /api/schedule/md`
