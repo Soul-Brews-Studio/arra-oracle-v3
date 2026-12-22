@@ -3,11 +3,13 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { registerPeerToken, resetPeerTokens } from '@/mcp/peer-tokens.ts';
 import { mcpApp, openSession } from '@tests/mcp/support/mcp-http.ts';
+import { setEnv } from '@tests/_support/env-undo.ts';
 
 const NEO = 'n'.repeat(40);
 let upstream: ReturnType<typeof Bun.serve>;
 let seen: Array<string | null>;
 const saved = { url: process.env.ORACLE_HTTP_URL, auto: process.env.ORACLE_MCP_AUTOSTART_HTTP };
+let undo = () => {};
 beforeEach(() => {
   resetPeerTokens();
   seen = [];
@@ -17,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   upstream.stop(true);
+  undo(); undo = () => {};
   resetPeerTokens();
   for (const [key, value] of [['ORACLE_HTTP_URL', saved.url], ['ORACLE_MCP_AUTOSTART_HTTP', saved.auto]] as const) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
 });
@@ -35,4 +38,12 @@ test('a peer searches the default space, whatever argument or header names anoth
   expect(await searchAsPeer({})).toBe('default');
   expect(await searchAsPeer({ tenantId: 'acme', tenant: 'acme', org_id: 'acme' })).toBe('default');
   expect(await searchAsPeer({}, 'acme')).toBe('default');
+});
+
+test('a server whose own space is private sends no peer call upstream; the same server with an open space does', async () => {
+  registerPeerToken('neo', NEO, null);
+  undo = setEnv({ ORACLE_PRIVATE_SPACES: 'relic', ORACLE_TENANT_TOKENS: 'relic=made-up,acme=made-up', ORACLE_TENANT_TOKEN: undefined, ORACLE_TENANT_ID: 'Relic' });
+  expect(await searchAsPeer({})).toBeUndefined();
+  process.env.ORACLE_TENANT_ID = 'acme';
+  expect(await searchAsPeer({})).toBe('acme');
 });

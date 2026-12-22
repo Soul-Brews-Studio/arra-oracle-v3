@@ -1,6 +1,7 @@
-import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
+import { DEFAULT_TENANT_ID, TENANT_HEADER, TENANT_TOKEN_HEADER, parseTenantTokens, runWithTenant, tenantIdFromHeaders, validateTenantToken } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '../middleware/private-spaces.ts';
 import { canonicalSpaceId } from '../middleware/space-id.ts';
+import { withTokenMark } from '../middleware/private-token-mark.ts';
 import { memberTenant } from './member-policy.ts';
 import { peerOf } from './peer-policy.ts';
 
@@ -41,7 +42,12 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
   // The request's tenant the way the fetch layer reads it: X-Oracle-Tenant, X-Tenant-ID, X-Org-Id or a tenant API key.
   // Throws on a malformed, conflicting or "*" tenant, for a peer too.
   const tenant = tenantIdFromMcpArgs(args, raw ? tenantIdFromHeaders(headers) : undefined);
-  if (peerOf(extra)) return tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
+  if (peerOf(extra)) {
+    // Refused here, before any proxying: an upstream server cannot tell a peer from the owner whose space token is sent along.
+    const own = tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
+    if (isPrivateSpace(own)) throw new Error('this server runs in a private space, which a paired oracle cannot enter');
+    return own;
+  }
   // Fail closed over HTTP: the tenant the call ends up in shows its token where one is set, whichever header, argument or
   // ORACLE_TENANT_ID fallback brought it there. Stdio has no request headers: its caller holds the config, and only an
   // argument naming a protected tenant is refused there.
@@ -53,6 +59,15 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
     validateTenantToken(new Headers({ [TENANT_TOKEN_HEADER]: given }), tenant);
   } else if (explicitTenantArg(args)) validateTenantToken(headers, tenant);
   return tenant;
+}
+
+/** Runs a call in the space mcpCallTenant chose. The token mark (#3436) is for a caller that showed the token itself: never a member or a paired oracle. */
+export function runInCallSpace<T>(extra: Extra, tenant: string | undefined, callback: () => T): T {
+  const raw = extra?.requestInfo?.headers, given = process.env.ORACLE_TENANT_TOKEN?.trim();
+  // Only stdio has neither headers nor a verified bearer; there the process was handed the token itself.
+  const own = raw || extra?.authInfo ? toHeaders(raw) : new Headers(given ? { [TENANT_TOKEN_HEADER]: given } : {});
+  const headers = memberTenant(extra) || peerOf(extra) ? new Headers() : own;
+  return runWithTenant(tenant, () => withTokenMark(tenant, headers, callback));
 }
 
 function toHeaders(raw: McpHeaders | undefined): Headers {
