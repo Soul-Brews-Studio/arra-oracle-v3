@@ -12,7 +12,7 @@ putAll({
   linked: { text: 'Cooling tip five.', entities: ['fresh'] },
   ...others(5),
 });
-control.hits = [['best', 0.8], ['later', 0.7], ['third', 0.6], ['fourth', 0.5], ['linked', 0.45]];
+control.hits = [['best', 0.8], ['later', 0.7], ['third', 0.42], ['fourth', 0.415], ['linked', 0.41]]; // close: the link lifts the last over the third
 
 test('the gap on page 1 is filled by the next best note', async () => {
   const page = async (offset: number) => (await SURFACES.http('keep room fresh', { asOf: '2026-01-01', limit: 2, offset })).ids;
