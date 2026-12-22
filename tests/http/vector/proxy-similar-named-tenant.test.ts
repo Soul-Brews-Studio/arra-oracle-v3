@@ -1,6 +1,8 @@
 // #3388: GET /api/similar through VECTOR_URL forwards without a tenant: the answer is narrowed to the caller's space.
-import { expect, test } from 'bun:test';
-import { ask, CEDAR, remoteCalls, RELIC_TEXT } from '@tests/_support/vector-proxy-kit.ts';
+import { afterAll, expect, test } from 'bun:test';
+import { ask, CEDAR, remoteCalls, RELIC_TEXT, stopRemote } from '@tests/_support/vector-proxy-kit.ts';
+
+afterAll(() => stopRemote());
 
 test('named tenant: the remote neighbours are cut to cedar-owned ids, no private text', async () => {
   const res = await ask('/api/similar?id=cedar-1', CEDAR);

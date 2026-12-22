@@ -19,11 +19,11 @@ import { getEmbeddingModels } from '@/vector/factory.ts';
 import { computeAgreement, type ByModel } from './agreement.ts';
 import { CompareQuery } from './model.ts';
 import { createVectorProxy } from '@/server/vector-proxy.ts';
-import { VECTOR_URL } from '@/config.ts';
+import { resolveVectorUrl } from '@/config.ts';
+import { tenantFilterCompare } from './proxy-tenant.ts';
 import type { SearchResult } from '@/server/types.ts';
 import { route } from '../route.ts';
 
-const proxy = createVectorProxy(VECTOR_URL);
 
 type ByModelResponse = Record<
   string,
@@ -51,6 +51,7 @@ export default route('GET /api/compare', (app, path) => app.get(path,
     }
 
     // VECTOR_URL set -> proxy. On failure, 503 (no FTS fallback for compare).
+    const proxy = createVectorProxy(resolveVectorUrl());
     if (proxy) {
       const remote = await proxy.compare({
         q: sanitizedQ,
@@ -60,7 +61,7 @@ export default route('GET /api/compare', (app, path) => app.get(path,
         project: query.project,
         cwd: query.cwd,
       });
-      if (remote) return remote;
+      if (remote) return tenantFilterCompare(remote);
       set.status = 503;
       return { error: 'Vector proxy unavailable', query: sanitizedQ, models: [], byModel: {}, agreement: { top1: 0, top5_jaccard: 0, avg_rank_shift: 0, shared_ids: [] } };
     }

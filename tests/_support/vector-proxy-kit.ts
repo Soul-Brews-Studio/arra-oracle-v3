@@ -10,6 +10,11 @@ const remote = Bun.serve({
     const url = new URL(req.url);
     remoteCalls.push(url.pathname);
     const results = ROWS.map((r) => ({ id: r.id, type: 'learning', content: r.text, source_file: `${r.id}.md`, concepts: [], source: 'vector', score: 0.9 }));
+    if (url.pathname === '/api/search') return Response.json({ results, total: results.length, offset: 0, limit: 50, mode: 'vector', vectorAvailable: true });
+    if (url.pathname === '/api/compare') {
+      return Response.json({ query: 'q', models: ['bge-m3', 'm2'], byModel: { 'bge-m3': { results, latency_ms: 1 }, m2: { results: results.slice().reverse(), latency_ms: 1 }, bad: { error: 'x' } },
+        agreement: { top1: 1, top5_jaccard: 1, avg_rank_shift: 0, shared_ids: results.map((r) => r.id) } });
+    }
     if (url.pathname === '/api/similar') return Response.json({ results, docId: url.searchParams.get('id') });
     if (url.pathname === '/api/map') {
       const documents = ROWS.map((r) => ({ id: r.id, type: 'learning', source_file: `${r.id}.md`, concepts: [], chunk_ids: [r.id, `${r.id}`], project: null, x: 0, y: 0, created_at: null }));
@@ -28,12 +33,15 @@ process.env.VECTOR_URL = `http://127.0.0.1:${remote.port}`;
 
 const kit = await import('@tests/_support/vector-tenant-kit.ts');
 ROWS = kit.ROWS.map((r) => ({ id: r.id, text: r.text }));
-export { RELIC_TEXT } from '@tests/_support/vector-tenant-kit.ts';
+export const RELIC_TEXT: string = kit.RELIC_TEXT; // not a re-export: that import is hoisted above VECTOR_URL, and config reads it once
 const { FETCH_WRAPS } = await import('@/middleware/chain.ts');
 const similar = (await import('@/routes/vector/similar.ts')).default;
 const map = (await import('@/routes/vector/map.ts')).default;
 const stats = (await import('@/routes/vector/stats.ts')).default;
-const handler = FETCH_WRAPS['tenant-fetch']((request) => new Elysia().use(similar).use(map).use(stats).handle(request));
+const compare = (await import('@/routes/vector/compare.ts')).default;
+export const { handleSearch } = await import('@/server/handlers.ts');
+export const stopRemote = () => remote.stop(true);
+const handler = FETCH_WRAPS['tenant-fetch']((request) => new Elysia().use(similar).use(map).use(stats).use(compare).handle(request));
 
 export const CEDAR = { 'X-Oracle-Tenant': 'cedar' };
 export async function ask(route: string, headers: Record<string, string> = {}): Promise<{ status: number; text: string; json: any }> {

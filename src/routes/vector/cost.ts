@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { spaceVectorCount } from '@/vector/space-count.ts';
 import { getDetectedEmbeddingProviders } from '@/vector/provider-detection.ts';
 import {
   estimateEmbeddingCost,
@@ -27,7 +28,7 @@ async function defaultCount(_key: string, model: EmbeddingModelConfig): Promise<
   const store = createVectorStoreForModel(model);
   try {
     await store.connect();
-    return (await store.getStats()).count;
+    return spaceVectorCount((await store.getStats()).count);
   } finally {
     await store.close().catch(() => undefined);
   }

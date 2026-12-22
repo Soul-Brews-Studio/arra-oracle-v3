@@ -16,13 +16,14 @@ beforeAll(async () => {
 });
 afterAll(() => { setHostVectorBackend(null); env.close(); });
 
-test('named space: tenant_id is added when missing and kept when the plugin set one', async () => {
+test('named space: tenant_id is added when missing and a plugin-set foreign one is overwritten', async () => {
   const store = await createHostVector('x', true).connect('m');
   await runWithTenant('cedar', () => store.addDocuments([
     { id: 'memory:a', document: 'a', metadata: { kind: 'k' } },
     { id: 'memory:b', document: 'b', metadata: { tenant_id: 'maple' } },
+    { id: 'memory:d', document: 'd', metadata: { tenant_id: 'default' } },
   ]));
-  expect(written.map((d) => [d.id, d.metadata.tenant_id])).toEqual([['memory:a', 'cedar'], ['memory:b', 'maple']]);
+  expect(written.map((d) => [d.id, d.metadata.tenant_id])).toEqual([['memory:a', 'cedar'], ['memory:b', 'cedar'], ['memory:d', 'cedar']]);
   expect(written[0].metadata.kind).toBe('k');
 });
 

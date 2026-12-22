@@ -1,6 +1,7 @@
 /**
  * The vector count a request may see (#3388). A store counts every space's vectors; a named space is told only its own:
- * the number of its documents, never more than the store holds. No header (the default space) and an all-spaces
+ * the number of its documents, never more than the store holds. This is an UPPER BOUND, not an exact vector count:
+ * documents not yet embedded (and a private space, which is never embedded) are counted too. No header (the default space) and an all-spaces
  * admin read keep the whole count. Counts only: no text, no ids.
  */
 import { sqlite } from '@/db/index.ts';

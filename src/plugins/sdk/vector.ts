@@ -92,7 +92,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');
       const tenant = currentTenantId(); // a named space's vectors say whose they are: a rowless one is read back only by that space (#3388)
-      const stamped = tenant ? documents.map((d) => (tenantOfMetadata(d.metadata) === undefined ? { ...d, metadata: { ...d.metadata, tenant_id: tenant } } : d)) : documents;
+      const stamped = tenant ? documents.map((d) => (tenantOfMetadata(d.metadata) === tenant ? d : { ...d, metadata: { ...d.metadata, tenant_id: tenant } })) : documents;
       const kept = dropPrivate(sqlite, stamped);
       if (kept.length > 0) await store.addDocuments(kept);
     },

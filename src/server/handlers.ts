@@ -38,6 +38,7 @@ import { allowedDocIds, filterSql, otherTenantIds } from '../search/filters-sql.
 import { activeTenantId } from '../middleware/tenant.ts';
 import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
+import { tenantFilterHits } from '../routes/vector/tenant-filter-hits.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -207,7 +208,8 @@ async function handleSearchUntraced(
       const remoteCovers = !filters.orgs.length && !filters.tags.length && filters.types.length <= 1 && filters.projects.length <= 1;
       const keep = !remoteCovers ? allowedDocIds(sqlite, remoteHits.map((r) => r.id), undefined, filters) : null;
       const foreign = otherTenantIds(sqlite, remoteHits.map((r) => r.id), activeTenantId()); // no header = default tenant (#3313)
-      vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).filter((r) => !foreign.has(r.id)).slice(0, retrieveDepth);
+      vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).filter((r) => !foreign.has(r.id));
+      vectorResults = tenantFilterHits(vectorResults, (r) => r.id).slice(0, retrieveDepth); // a named space keeps only what it owns (#3388)
       if (typeof remote.total === 'number') remoteVectorTotal = spaceVectorCount(remote.total);
     } else {
       vectorAvailable = false;

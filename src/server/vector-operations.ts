@@ -4,6 +4,7 @@ import { legacyFilters, needsPostFilter, singleType } from '../search/filters.ts
 import { allowedDocIds, otherTenantIds } from '../search/filters-sql.ts';
 import { fetchPastFilters } from '../search/vector-filter.ts';
 import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
+import { spaceVectorCount } from '../vector/space-count.ts';
 import {
   createVectorStore,
   ensureVectorStoreConnected,
@@ -176,7 +177,7 @@ export const localVectorOperations: VectorOperations = {
         store = createVectorStore(storeConfig);
         await store.connect();
         const stats = await store.getStats();
-        entry.count = stats.count;
+        entry.count = spaceVectorCount(stats.count);
       } catch {
         entry.count = 0;
       } finally {
