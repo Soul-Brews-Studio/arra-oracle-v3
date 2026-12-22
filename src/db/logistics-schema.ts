@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { sqliteTable, text, integer, index, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 // ============================================================================
 // Supersede Log (Issue #18) - Audit trail for "Nothing is Deleted"
@@ -73,7 +74,7 @@ export const menuItems = sqliteTable('menu_items', {
   source: text('source').notNull(),
   icon: text('icon'),
   host: text('host'),
-  hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+  hidden: integer('hidden', { mode: 'boolean' }).notNull().default(sql`0`), // migration 0009
   scope: text('scope').notNull().default('main'),
   query: text('query'),
   studio: text('studio'),
@@ -88,4 +89,6 @@ export const menuItems = sqliteTable('menu_items', {
   index('idx_menu_group').on(table.groupKey, table.position),
   index('idx_menu_deleted_at').on(table.deletedAt),
   index('idx_menu_path_studio').on(table.path, table.studio),
+  // Migration 0014: one row per path and studio, a NULL studio included. SQLite refuses a table prefix here.
+  uniqueIndex('menu_items_path_studio_unique').on(table.path, sql`COALESCE(studio, '')`),
 ]);
