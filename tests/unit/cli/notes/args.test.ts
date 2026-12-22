@@ -4,11 +4,11 @@ import { parseNotesArgs } from '@/cli/notes/args.ts';
 
 test('what is refused', () => {
   const bad = [[], ['wipe'], ['clean', '--space', 'blue'], ['clean', 'a'], ['clean', '--aply'], ['empty-space', '--space'], ['empty-space', '--space', '--apply'],
-    ['empty-space', '--space', 'blue', 'a'], ['remove', 'a'], ['remove', '--space', 'blue'], ['reclaim', '--backup', 'f'], ['clean', '--apply']];
+    ['empty-space', '--space', 'blue', 'a'], ['remove', 'a'], ['remove', '--space', 'blue'], ['reclaim', '--backup', 'f'], ['clean', '--apply'], ['clean', '--confirm', 'x'], ['remove', 'a', '--space', 'blue', '--apply', '--backup', 'f']];
   for (const args of bad) expect(() => parseNotesArgs(args)).toThrow();
 });
 
 test('what is read', () => {
-  expect(parseNotesArgs(['remove', 'a', '--space', 'blue', 'b', 'a', '--apply', '--backup', 'f']))
-    .toEqual({ command: 'remove', apply: true, backup: 'f', space: 'blue', ids: ['a', 'b'] });
+  expect(parseNotesArgs(['remove', 'a', '--space', 'blue', 'b', 'a', '--apply', '--backup', 'f', '--confirm', 'blue']))
+    .toEqual({ command: 'remove', apply: true, backup: 'f', space: 'blue', confirm: 'blue', ids: ['a', 'b'] });
 });

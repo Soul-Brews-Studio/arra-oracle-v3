@@ -4,7 +4,7 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempDir } from '@tests/_support/temp-dir.ts';
-import { reclaim } from '@/cli/notes/reclaim.ts';
+import { diskHasRoom } from '@/cli/notes/reclaim.ts';
 import { notes, seedNote, world } from './_kit.ts';
 
 const roomy = () => world((s) => {
@@ -20,8 +20,9 @@ function untouchedCopy(dbPath: string): string {
   return dir;
 }
 const cli = (dir: string) => {
-  const ran = Bun.spawnSync([process.execPath, 'src/cli/index.ts', 'notes', 'reclaim', '--apply', '--data-dir', dir], { cwd: path.resolve(import.meta.dir, '../../../..') });
-  return { code: ran.exitCode, out: ran.stdout.toString() };
+  const ran = Bun.spawnSync([process.execPath, 'src/cli/index.ts', 'notes', 'reclaim', '--apply', '--data-dir', dir], { cwd: path.resolve(import.meta.dir, '../../../..'), env: { ...process.env, HOME: dir } });
+  const audit = fs.readFileSync(path.join(dir, 'arra-exports/notes-audit.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { event: string; result?: string });
+  return { code: ran.exitCode, out: ran.stdout.toString(), last: audit.at(-1)! };
 };
 
 test('refused while another process has the database open; done when it is closed', () => {
@@ -31,23 +32,22 @@ test('refused while another process has the database open; done when it is close
   server.run("UPDATE oracle_documents SET updated_at = 2 WHERE id = 'a'");
   const refused = cli(dir);
   expect({ code: refused.code, said: refused.out.includes('Stop the server first') }).toEqual({ code: 1, said: true });
+  expect(refused.last).toMatchObject({ event: 'finished', result: expect.stringContaining('refused') });
   server.close(true);
   const size = fs.statSync(file).size;
   const done = cli(dir);
-  expect({ code: done.code, sound: done.out.includes('quick_check ok') }).toEqual({ code: 0, sound: true });
+  expect({ code: done.code, last: done.last }).toMatchObject({ code: 0, last: { event: 'finished', result: 'done' } });
   expect(fs.statSync(file).size).toBeLessThan(size / 2);
   const after = new Database(file);
   expect([notes(after), after.query('PRAGMA journal_mode').values()]).toEqual([['a'], [['wal']]]);
   after.close();
 });
 
-test('refused when the disk has too little room', () => {
+test('no room when the disk has less than the two copies need', () => {
   const w = roomy();
-  const lines: string[] = [];
   const sqlite = new Database(w.dbPath);
   const size = fs.statSync(w.dbPath).size;
-  expect(reclaim({ sqlite, dbPath: w.dbPath, apply: true, log: (line) => lines.push(line), free: () => 1000 })).toBe(1);
+  const room = (free: number) => diskHasRoom({ sqlite, dbPath: w.dbPath, log: () => {}, free: () => free, tmp: w.root });
+  expect([room(1000), room(size * 1.5), room(size * 3)]).toEqual([false, false, true]);
   sqlite.close();
-  expect(lines.at(-1)).toBe('refused: not enough free disk');
-  expect(fs.statSync(w.dbPath).size).toBe(size);
 });

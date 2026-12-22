@@ -8,19 +8,21 @@ import { NOTE_TABLES, removeDocuments, takeFromPointerRows, type PointerRow } fr
 import { pointerPages } from './counts.ts';
 import { shortPause, type BatchOptions } from './clean.ts';
 
-/** The ids of a space's notes, whatever case an earlier build stored the space in. Null when nothing names this space. */
+/** The ids of a space's notes. The id is taken exactly as typed. Null when the database has no such space. */
 export function notesOfSpace(sqlite: Database, space: string): string[] | null {
-  const wanted = canonicalSpaceId(space);
-  const spellings = (sqlite.query('SELECT id FROM tenants UNION SELECT DISTINCT tenant_id FROM oracle_documents').all() as Array<{ id: string }>)
-    .map((row) => row.id).filter((id) => canonicalSpaceId(id) === wanted);
-  if (spellings.length === 0) return null;
-  return (sqlite.query('SELECT id FROM oracle_documents WHERE tenant_id IN (SELECT value FROM json_each(?)) ORDER BY rowid').all(JSON.stringify(spellings)) as Array<{ id: string }>).map((row) => row.id);
+  if (!sqlite.query('SELECT 1 FROM tenants WHERE id = ?1 UNION SELECT 1 FROM oracle_documents WHERE tenant_id = ?1').get(space)) return null;
+  return (sqlite.query('SELECT id FROM oracle_documents WHERE tenant_id = ? ORDER BY rowid').all(space) as Array<{ id: string }>).map((row) => row.id);
 }
 
-/** Splits a list of ids: notes of the space, notes of another space, ids no note has. */
+/** Other spellings of the id that hold notes: an earlier build stored a space in whatever case a request carried. */
+export const otherSpellings = (sqlite: Database, space: string) =>
+  (sqlite.query('SELECT tenant_id AS space, COUNT(*) AS notes FROM oracle_documents WHERE tenant_id != ? GROUP BY tenant_id ORDER BY tenant_id').all(space) as Array<{ space: string; notes: number }>)
+    .filter((row) => canonicalSpaceId(row.space) === canonicalSpaceId(space));
+
+/** Splits a list of ids: notes of exactly this space, notes of another space, ids no note has. */
 export function sortIds(sqlite: Database, ids: string[], space: string): { mine: string[]; elsewhere: number; unknown: number } {
   const rows = sqlite.query('SELECT id, tenant_id AS space FROM oracle_documents WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids)) as Array<{ id: string; space: string }>;
-  const mine = rows.filter((row) => canonicalSpaceId(row.space) === canonicalSpaceId(space)).map((row) => row.id);
+  const mine = rows.filter((row) => row.space === space).map((row) => row.id);
   return { mine, elsewhere: rows.length - mine.length, unknown: new Set(ids).size - rows.length };
 }
 

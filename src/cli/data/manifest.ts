@@ -14,7 +14,10 @@ export interface ManifestFile {
   sha256?: string; secret?: boolean; target?: string; rows?: Record<string, number>;
 }
 export interface Manifest {
-  format: number; source: string; createdAt: string; packageVersion: string; gitSha?: string;
+  format: number; source: string;
+  /** `source` with every link resolved: `notes --apply` takes only a backup of the data dir it works on (#3456). */
+  sourceReal?: string;
+  createdAt: string; packageVersion: string; gitSha?: string;
   journalEntries: number; files: ManifestFile[]; skipped: Array<{ path: string; reason: string }>;
 }
 

@@ -2,7 +2,7 @@
 // we have a cache"). The body is kept 30 minutes in memory (cached-inventory.ts), but a restarted server had nothing
 // and the first visitor waited for the rebuild: ~19 s on a 530k-document index. Now a restart answers with this copy
 // at once and rebuilds behind it, as it does when the 30 minutes run out.
-import { mkdirSync, readFileSync, renameSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 export function map3dDiskPath(dbFile: string, tenantId?: string): string {
@@ -21,14 +21,24 @@ export function readMap3dDisk(dbFile: string, tenantId?: string): { body: string
   }
 }
 
-/** Keep a finished build. Written beside and renamed, so a reader never sees half a file. */
-export async function writeMap3dDisk(dbFile: string, tenantId: string | undefined, body: string): Promise<void> {
+export const map3dOnDisk = (dbFile: string, tenantId?: string): boolean => existsSync(map3dDiskPath(dbFile, tenantId));
+
+/**
+ * Keep a finished build. Written beside and renamed, so a reader never sees half a file; readable by its owner only, since it
+ * names every note. `wanted` is asked right before the rename: a build that notes were removed under is thrown away (#3456).
+ * True when the file is there.
+ */
+export async function writeMap3dDisk(dbFile: string, tenantId: string | undefined, body: string, wanted: () => boolean = () => true): Promise<boolean> {
   const path = map3dDiskPath(dbFile, tenantId);
   try {
     mkdirSync(dirname(path), { recursive: true });
-    await Bun.write(`${path}.tmp`, body);
+    await Bun.write(`${path}.tmp`, body, { mode: 0o600 });
+    if (!wanted()) { rmSync(`${path}.tmp`, { force: true }); return false; }
+    chmodSync(`${path}.tmp`, 0o600); // a .tmp left by an older build keeps its old mode
     renameSync(`${path}.tmp`, path);
+    return true;
   } catch {
     // only a cache: a failed write costs the next restart its head start, nothing else
+    return false;
   }
 }

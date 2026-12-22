@@ -9,6 +9,7 @@ import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
 import { removeNoteRows } from '@/indexer/remove-documents.ts';
+import { map3dStale } from '@/db/map3d-stale.ts';
 import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
@@ -212,7 +213,7 @@ export function softDeleteLearning(id: string) {
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
   const now = Date.now();
   // One transaction: the row stays (marked), and nothing made from its text does, the search index and the fingerprint included.
-  const row = sqlite.transaction(() => {
+  const { row, tenants } = sqlite.transaction(() => {
     const marked = db.update(oracleDocuments)
       .set({
         updatedAt: now,
@@ -224,8 +225,8 @@ export function softDeleteLearning(id: string) {
         eq(oracleDocuments.tenantId, activeTenantId())))
       .returning()
       .get();
-    removeNoteRows(sqlite, [id]);
-    return marked;
+    return { row: marked, tenants: removeNoteRows(sqlite, [id]) };
   }).immediate();
+  map3dStale(sqlite, tenants);
   return { status: 200, body: { id: row.id, deleted: 'soft', supersededAt: row.supersededAt } };
 }

@@ -39,7 +39,7 @@ export function runExport(opts: ExportOptions): ExportResult {
     files.push(item);
   }
   const manifest: Manifest = {
-    format: MANIFEST_FORMAT, source, createdAt: new Date().toISOString(), packageVersion: packageVersion(),
+    format: MANIFEST_FORMAT, source, sourceReal: fs.realpathSync(source), createdAt: new Date().toISOString(), packageVersion: packageVersion(),
     ...(gitSha() ? { gitSha: gitSha() } : {}),
     journalEntries: localJournalEntries(), files, skipped: plan.skipped,
   };

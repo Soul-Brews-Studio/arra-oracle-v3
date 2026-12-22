@@ -8,11 +8,13 @@
 // is when the body was built, not when it was asked for, so the same build is the same bytes.
 import { documentInventory, map3dBody, map3dBuiltAt } from '@/db/cached-inventory.ts';
 import { withTotal } from '@/db/map3d-body.ts';
+import { onMap3dStale } from '@/db/map3d-stale.ts';
 import { acceptedEncoding } from '@/middleware/compress.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
 
 type Sent = { body: string; total: number; json: string; etag: string; gzip?: Uint8Array };
 const sent = new Map<string, Sent>();
+onMap3dStale(() => sent.clear()); // the text of removed notes goes; the next request makes it again
 
 const matches = (header: string | null, etag: string) =>
   !!header && header.split(',').some((tag) => tag.trim().replace(/^W\//, '') === etag);

@@ -11,6 +11,7 @@
 import type { Database } from 'bun:sqlite';
 import { sql } from 'drizzle-orm';
 import type { DatabaseConnection } from '../db/index.ts';
+import { map3dStale } from '../db/map3d-stale.ts';
 import { parseIds } from '../search/pointer-ranking.ts';
 import { releaseMarksTo } from './duplicate-marks.ts';
 
@@ -57,11 +58,13 @@ function removeFromPointers(sqlite: Database, tenant: string, gone: ReadonlySet<
 
 /**
  * Remove what other tables hold for these notes; the note rows stay (a soft delete). Call it inside the caller's transaction,
- * while the note rows are still there: the pointer lists are read in the notes' own spaces only.
+ * while the note rows are still there: the pointer lists are read in the notes' own spaces only. Returns those spaces, for
+ * map3dStale once the transaction has committed.
  */
-export function removeNoteRows(sqlite: Database, ids: string[]): void {
-  if (ids.length === 0) return;
+export function removeNoteRows(sqlite: Database, ids: string[]): string[] {
+  if (ids.length === 0) return [];
   const list = JSON.stringify(ids);
+  const tenants = (sqlite.query(`SELECT DISTINCT tenant_id AS id FROM oracle_documents WHERE id IN ${IDS}`).all(list) as Array<{ id: string }>).map((row) => row.id);
   for (const [table, column] of NOTE_TABLES) {
     if (hasTable(sqlite, table)) sqlite.query(`DELETE FROM ${table} WHERE ${column} IN ${IDS}`).run(list);
   }
@@ -69,10 +72,10 @@ export function removeNoteRows(sqlite: Database, ids: string[]): void {
   if (hasTable(sqlite, 'learn_log')) sqlite.query(`UPDATE learn_log SET pattern_preview = NULL WHERE pattern_preview IS NOT NULL AND document_id IN ${IDS}`).run(list);
   // By rowid: oracle_fts.id is UNINDEXED (src/search/fts-lookup.ts).
   if (hasTable(sqlite, 'oracle_fts')) sqlite.query(`DELETE FROM oracle_fts WHERE rowid IN (SELECT id FROM oracle_fts_content WHERE c0 IN ${IDS})`).run(list);
-  if (!hasTable(sqlite, 'oracle_pointer_index')) return;
-  const tenants = sqlite.query(`SELECT DISTINCT tenant_id AS id FROM oracle_documents WHERE id IN ${IDS}`).all(list) as Array<{ id: string }>;
+  if (!hasTable(sqlite, 'oracle_pointer_index')) return tenants;
   const gone = new Set(ids);
-  for (const { id } of tenants) removeFromPointers(sqlite, id, gone);
+  for (const tenant of tenants) removeFromPointers(sqlite, tenant, gone);
+  return tenants;
 }
 
 /**
@@ -81,9 +84,11 @@ export function removeNoteRows(sqlite: Database, ids: string[]): void {
  */
 export function removeDocuments({ sqlite, db }: Pick<DatabaseConnection, 'sqlite' | 'db'>, ids: string[]): { released: number } {
   if (ids.length === 0) return { released: 0 };
-  return sqlite.transaction(() => {
-    removeNoteRows(sqlite, ids);
+  const { released, tenants } = sqlite.transaction(() => {
+    const spaces = removeNoteRows(sqlite, ids);
     db.run(sql`DELETE FROM oracle_documents WHERE id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`);
-    return { released: releaseMarksTo(sqlite, ids) };
+    return { released: releaseMarksTo(sqlite, ids), tenants: spaces };
   }).immediate();
+  map3dStale(sqlite, tenants);
+  return { released };
 }
