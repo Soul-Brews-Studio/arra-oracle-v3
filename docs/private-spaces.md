@@ -33,6 +33,11 @@ Two environment variables, both set in the SERVER environment only:
   /api/vault/sync`. Every project under the root is the default space's run, or an admin's.
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
+- Every index run, an admin's and `bun run index` too, reads only what really lies in its vault, and a private space's
+  vault only for that space's own run (`src/indexer/vault-scope.ts`). A project's `ψ` is read in its own directory or in a
+  vault repo under the root where it keeps its `<host>/<owner>/<repo>/ψ` name (`vault migrate --symlink`); the root's own
+  `ψ` may be a link. The run logs how many paths it left out. `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` follows links out of a
+  vault again, never into a private space's vault. Rows from earlier runs are kept.
 
 ## How a space comes to exist
 

@@ -1,5 +1,5 @@
 // POST /api/indexer/vaults/ingest from a named space that is not an admin (#3388): a pick whose ψ is a link to another
-// owner's vault is refused, and a directory inside an own vault that links into another's brings nothing in. An admin picks the vault by its own name.
+// owner's vault is not on offer, and a directory inside an own vault that links into another's brings nothing in. An admin picks the vault by its own name.
 import { afterAll, expect, test } from 'bun:test';
 import { createTenantFetch, TENANT_HEADER, TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
 import { MASTER, asMaster } from '@tests/connect/kit.ts';
@@ -38,8 +38,8 @@ const theirs = () => kit.files('acme').filter((f) => f.endsWith('theirs.md'));
 
 test('a pick whose ψ links to another owner\'s vault is refused', async () => {
   const res = await ingest(ACME, ['github.com/acme/linked-oracle']);
-  expect(res.status).toBe(403);
-  expect(res.body).toMatchObject({ ok: false, notOwn: ['github.com/acme/linked-oracle'] });
+  expect(res.status).toBe(400);
+  expect(res.body).toMatchObject({ ok: false, unknown: ['github.com/acme/linked-oracle'] });
   expect(kit.files('acme')).toEqual([]);
 });
 
@@ -50,9 +50,9 @@ test('a linked directory inside an own vault brings nothing in; the vault\'s own
   expect(theirs()).toEqual([]);
 });
 
-test('an admin ingests that vault by its own name; the linked name reports the vault as not ingested', async () => {
+test('an admin ingests that vault by its own name; the linked name is not on offer', async () => {
   const linked = await ingest({ ...ACME, ...asMaster() }, ['github.com/acme/linked-oracle']);
-  expect(linked.status).toBe(200);
+  expect(linked.status).toBe(400);
   expect(theirs()).toEqual([]);
   const own = await ingest({ ...ACME, ...asMaster() }, ['github.com/other/their-oracle']);
   expect(own.status).toBe(200);

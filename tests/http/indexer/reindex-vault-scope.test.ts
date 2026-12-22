@@ -23,7 +23,6 @@ kit.put(RETRO, '## Own\nA retrospective of the root vault, long enough to be sto
 kit.put('elsewhere/r.md', '## Else\nA page that sits outside every vault, long enough to be stored as one section.\n');
 linkInRoot('github.com/free/alias/ψ', 'github.com/relic/r/ψ');
 linkInRoot('ψ/memory/retrospectives/linked.md', 'elsewhere/r.md');
-const { runningIngest } = await import('@/indexer/vault-ingest.ts');
 afterAll(() => { kit.cleanup(); put(saved); });
 
 const fetcher = createTenantFetch((request) => kit.routes.handle(request));
@@ -52,11 +51,11 @@ test('a whole-root run indexes every shared vault', async () => {
   expect(files.filter((f) => f.endsWith('kept.md') || f.endsWith('linked.md'))).toEqual([]);
 });
 
-test('an ingest of a vault that is not in its own place says so; the others are ingested', async () => {
-  const { job } = await post('vaults/ingest', { projects: ['github.com/free/alias', 'github.com/acme/one-oracle'] });
-  const done = await kit.finished(job.id) as { results: Array<{ project: string; ok: boolean }> };
-  expect(runningIngest()).toBeNull();
-  expect(done.results.map((r) => [r.project, r.ok])).toEqual([['github.com/free/alias', false], ['github.com/acme/one-oracle', true]]);
+test('an ingest offers the vaults that are in their own place', async () => {
+  expect(await post('vaults/ingest', { projects: ['github.com/free/alias'] })).toMatchObject({ ok: false, unknown: ['github.com/free/alias'] });
+  const { job } = await post('vaults/ingest', { projects: ['github.com/acme/one-oracle'] });
+  await kit.finished(job.id);
+  expect(kit.files('default')).toContain('ψ/memory/learnings/own-note.md');
   expect(kit.files('default').filter((f) => f.endsWith('kept.md'))).toEqual([]);
 });
 

@@ -9,7 +9,6 @@ import path from 'path';
 import { notOwnProject, ownRealPath } from './own-projects.ts';
 import { runOracleReindex } from './runner.ts';
 import { scanVaultsAsync } from './vault-scan.ts';
-import { vaultScope } from './vault-scope.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
 
 export interface IngestVaultResult { project: string; ok: boolean; error?: string }
@@ -36,7 +35,6 @@ function busy(running: IngestJob, space: string): IngestStart {
 
 /** backup: true for the first vault of a job only: one database backup per ingest, not one per vault (400 vaults = 400 copies). */
 type Indexer = (repoRoot: string, backup: boolean, onlyFiles?: (file: string) => boolean) => Promise<unknown>;
-export const LINKED_VAULT = 'This vault is not in its own place here (its ψ is a link): ingest it by the name of the vault it links to';
 const jobs = new Map<string, IngestJob>();
 let running: IngestJob | null = null;
 
@@ -80,13 +78,8 @@ export async function startIngest(
   void (async () => {
     for (const project of projects) {
       job.current = project;
-      const { root, psiDir } = byProject.get(project)!;
       try {
-        await runWithTenant(opts.tenant, () => {
-          // Asked from the scan's root: the run itself starts at the project directory, where this ψ would be the root's own.
-          if (!vaultScope(root).reads(psiDir)) throw new Error(LINKED_VAULT);
-          return index(path.dirname(psiDir), job.completed === 0, opts.ownOnly ? reallyOwn(project) : undefined);
-        });
+        await runWithTenant(opts.tenant, () => index(path.dirname(byProject.get(project)!.psiDir), job.completed === 0, opts.ownOnly ? reallyOwn(project) : undefined));
         job.results.push({ project, ok: true });
       } catch (err) {
         job.results.push({ project, ok: false, error: err instanceof Error ? err.message : String(err) });
