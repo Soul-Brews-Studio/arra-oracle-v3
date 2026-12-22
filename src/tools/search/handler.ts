@@ -26,7 +26,8 @@ import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
-import { thaiWordHits, thaiWordsMatch, wordsAfter } from '@/search/thai-words.ts';
+import { oneList } from '@/search/one-list.ts';
+import { thaiWordHits, thaiWordsMatch } from '@/search/thai-words.ts';
 import { searchTraceAnswer } from './trace.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
@@ -155,7 +156,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   // A question with Thai in it: the notes that only the words of its Thai runs find follow the finished list (src/search/thai-words.ts).
   const wordHits = effectiveMode === 'vector' ? [] : thaiWordHits(ctx.sqlite, thaiWordsMatch(augmentedQuery, commonTerms(ctx.sqlite), safeQuery), { filters, plan: tierPlan, asOfMs: asOf.value, onePerFile: true })
     .map(({ project: _project, origin: _origin, ...hit }) => ({ ...hit, content: hit.content.substring(0, 500), ftsScore: hit.score, score: hit.score * 0.5 }));
-  const listed = [...temporalResults, ...wordsAfter<{ id: string; score?: number }>(temporalResults, wordHits, true) as typeof temporalResults];
+  const listed = oneList<{ id: string; score?: number }>({ whole: temporalResults, words: wordHits, onePerFile: true }) as typeof temporalResults; // one list, pages are slices of it
   const totalMatches = listed.length;
   let results: Array<Record<string, unknown>> = attachSearchEvidence(listed.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);

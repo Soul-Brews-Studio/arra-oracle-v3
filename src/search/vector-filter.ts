@@ -5,7 +5,7 @@
  */
 import { MAX_RETRIEVE_DEPTH } from './retrieve-depth.ts';
 
-const FIRST_FACTOR = 3;
+export const FIRST_FACTOR = 3;
 const WIDEN_FACTOR = 4;
 const MAX_ROUNDS = 3;
 /** Never more than this many hits are asked of a store (and looked up in SQLite) in one round. */
