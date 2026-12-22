@@ -4,8 +4,8 @@
  */
 import { expect, test } from 'bun:test';
 import { SURFACES, control, hub, put, putAll, withoutWords } from '@tests/_support/thai-words-kit.ts';
-import { THAI_RECALL_NOTES } from '../../../unit/search/fixtures/thai-recall-notes.ts';
-import { THAI_RECALL_QUESTIONS } from '../../../unit/search/fixtures/thai-recall-questions.ts';
+import { THAI_RECALL_NOTES } from '@tests/unit/search/fixtures/thai-recall-notes.ts';
+import { THAI_RECALL_QUESTIONS } from '@tests/unit/search/fixtures/thai-recall-questions.ts';
 
 control.hits = [];
 const strip = (id: string) => id.replace(/^(home:|hub:demo:)/, '');
