@@ -4,6 +4,8 @@ import { db, tenants } from '@/db/index.ts';
 import { startIngest } from '@/indexer/vault-ingest.ts';
 import { activeTenantId, validateTenantToken, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
+import { ownsProject } from '@/indexer/own-projects.ts';
+import { storeAdminDenied } from '@/server/store-admin.ts';
 import { ensureDefaultTenant, normalizeTenantId } from '../tenants/model.ts';
 import { route } from '../route.ts';
 import { scanRoots } from './vaults.ts';
@@ -11,7 +13,8 @@ import { scanRoots } from './vaults.ts';
 /**
  * Ingest the own notes of the vaults picked on the ψ Vaults page, into one space. The picks are project names the scan
  * found under this server's roots (never a path from the caller). Runs in the background: poll GET /api/indexer/vaults/ingest/:id.
- * Guarded like the other indexer write routes (the API key); one ingest at a time (409).
+ * Guarded like the other indexer write routes (the API key); one ingest at a time (409). A named space picks only its own
+ * projects (src/indexer/own-projects.ts); an admin, or the default space, picks any.
  */
 export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(path, async ({ body, set, request }) => {
   const active = activeTenantId();
@@ -23,6 +26,12 @@ export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(
   if (isPrivateSpace(space)) { set.status = 403; return { ok: false, error: PRIVATE_SPACE_REFUSAL(space) }; }
   if (space !== active) {
     try { validateTenantToken(request.headers, space); } catch (e) { set.status = 400; return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+  }
+  // #3388: a named space takes only its own projects; any project is the default space's pick, or an admin's. Asked before
+  // the scan, so the answer is the same whether or not such a vault exists here.
+  if (space !== DEFAULT_TENANT_ID && storeAdminDenied(request) !== null) {
+    const notOwn = [...new Set(body.projects)].filter((project) => !ownsProject(project, space));
+    if (notOwn.length) { set.status = 403; return { ok: false, error: `Not a project of the space "${space}": only an admin may ingest it there`, notOwn }; }
   }
   ensureDefaultTenant();
   const row = db.select().from(tenants).where(eq(tenants.id, space)).get();

@@ -9,9 +9,9 @@ import path from 'path';
  * Discover project-first psi directories in vault.
  * Scans {host}/{org}/{repo}/psi/ at repoRoot for github.com, gitlab.com, bitbucket.org.
  * Returns absolute paths to each project's psi directory, in sorted order (a run's first-wins rule for a
- * duplicate id must not depend on readdir order).
+ * duplicate id must not depend on readdir order). `keep` (IndexerConfig.onlyProjects) narrows it to the projects it accepts.
  */
-export function discoverProjectPsiDirs(repoRoot: string): string[] {
+export function discoverProjectPsiDirs(repoRoot: string, keep?: (project: string) => boolean): string[] {
   const dirs: string[] = [];
   const hosts = ['github.com', 'gitlab.com', 'bitbucket.org'];
 
@@ -25,6 +25,7 @@ export function discoverProjectPsiDirs(repoRoot: string): string[] {
 
       for (const repo of fs.readdirSync(orgDir).sort()) {
         const psiDir = path.join(orgDir, repo, '\u03c8');
+        if (keep && !keep(`${host}/${org}/${repo}`.toLowerCase())) continue;
         if (fs.existsSync(psiDir) && fs.statSync(psiDir).isDirectory()) {
           dirs.push(psiDir);
         }
@@ -36,6 +37,16 @@ export function discoverProjectPsiDirs(repoRoot: string): string[] {
     console.log(`Discovered ${dirs.length} project-first \u03c8/ directories`);
   }
   return dirs;
+}
+
+const PROJECT_FIRST = /^(github\.com|gitlab\.com|bitbucket\.org)\/([^/]+\/[^/]+)\/\u03c8\//;
+
+/** The documents of the project-first vaults `keep` accepts, by their source path. Anything else (the root's own ψ) is dropped. */
+export function documentsOfProjects<T extends { source_file: string }>(documents: T[], keep: (project: string) => boolean): T[] {
+  return documents.filter((doc) => {
+    const match = doc.source_file.split('\\').join('/').match(PROJECT_FIRST);
+    return !!match && keep(`${match[1]}/${match[2]}`.toLowerCase());
+  });
 }
 
 /**

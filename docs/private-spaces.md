@@ -28,6 +28,9 @@ Two environment variables, both set in the SERVER environment only:
 - `POST /api/indexer/vaults/ingest` never writes vault notes into it (403), and a body-named space needs its token.
 - Indexer, reindex, the Huginn sweep and the JSON/CSV export with no header cover the default space only, so they never
   read or erase a private space.
+- A named space that is not an admin indexes its own projects only (the projects under its owner name): `POST
+  /api/indexer/reindex` with no path, the picks of `POST /api/indexer/vaults/ingest`, and the reindex of `POST
+  /api/vault/sync`. Every project under the root is the default space's run, or an admin's.
 
 ## Why it fails closed
 

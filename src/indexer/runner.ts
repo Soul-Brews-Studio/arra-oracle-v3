@@ -60,10 +60,10 @@ export function createIndexerConfig(repoRoot: string): IndexerConfig {
   };
 }
 
-export async function runOracleReindex(opts: { repoRoot?: string | null; append?: boolean; backup?: boolean } = {}) {
+export async function runOracleReindex(opts: { repoRoot?: string | null; append?: boolean; backup?: boolean; onlyProjects?: (project: string) => boolean } = {}) {
   const repoRoot = resolveIndexerRepoRoot(opts.repoRoot);
   const append = opts.append === true;
-  const config = createIndexerConfig(repoRoot);
+  const config: IndexerConfig = { ...createIndexerConfig(repoRoot), ...(opts.onlyProjects ? { onlyProjects: opts.onlyProjects } : {}) };
   const indexer = new OracleIndexer(config);
 
   try {

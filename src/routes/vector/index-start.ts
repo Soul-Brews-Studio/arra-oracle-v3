@@ -2,7 +2,7 @@
 import { t } from 'elysia';
 import { getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { route } from '../route.ts';
 import { proxyVectorIndexer } from './indexer-proxy.ts';
@@ -16,7 +16,12 @@ export default route('POST /api/vector/index/start', (app, path) => app.post(pat
     method: 'POST',
     body: JSON.stringify(input),
   });
-  if (remote) return remote;
+  if (remote) {
+    // The sidecar has no spaces: remember which space this job was started for, so its status goes to that space only (#3388).
+    const remoteId = (remote as { jobId?: unknown }).jobId;
+    if (typeof remoteId === 'string' && remoteId) indexer.remote = { jobId: remoteId, space: activeTenantId() };
+    return remote;
+  }
 
   if (indexer.job.status === 'indexing' || indexer.job.status === 'stopping') {
     set.status = 409;
@@ -41,6 +46,7 @@ export default route('POST /api/vector/index/start', (app, path) => app.post(pat
     current: 0,
     total: 0,
     startedAt: Date.now(),
+    space: activeTenantId(),
   };
 
   // Every run writes the shared store; a named space upserts its own documents only (#3388).

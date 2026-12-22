@@ -1,7 +1,9 @@
 import { t } from 'elysia';
 import { runOracleReindex, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
 import { indexRetrospectives, indexRetroFile } from '@/indexer/retro-index.ts';
-import { activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { ownVaultOfRetro, ownVaults, reindexOwnProjects, type OwnFilter } from '@/indexer/own-projects.ts';
+import { DEFAULT_TENANT_ID, activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { storeAdminDenied } from '@/server/store-admin.ts';
 import { route } from '../route.ts';
 
 type ReindexResult =
@@ -11,10 +13,15 @@ type ReindexResult =
 
 export interface ReindexDeps {
   resolveRepoRoot: (repoRoot?: string | null) => string;
-  runFull: (opts: { repoRoot?: string | null; append?: boolean }) => Promise<ReindexResult>;
-  runRetros: (repoRoot: string) => Promise<ReindexResult>;
+  runFull: (opts: { repoRoot?: string | null; append?: boolean; onlyProjects?: OwnFilter }) => Promise<ReindexResult>;
+  runRetros: (repoRoot: string, onlyProjects?: OwnFilter) => Promise<ReindexResult>;
   runRetroFile: (repoRoot: string, filePath: string) => Promise<ReindexResult>;
+  /** May this request index every project under the root? Default: the store admin (src/server/store-admin.ts). */
+  isAdmin?: (request: Request) => boolean;
 }
+
+const NEEDS_FILE = 'filePath is required for scope=retro-file';
+const NOT_OWN_RETRO = "Not a retrospective of this space's own projects";
 
 const defaultDeps: ReindexDeps = {
   resolveRepoRoot: resolveIndexerRepoRoot,
@@ -26,7 +33,7 @@ const defaultDeps: ReindexDeps = {
 export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps = defaultDeps) => {
   const activeJobs = new Map<string, { id: string; startedAt: string }>();
 
-  return app.post(path, async ({ body, set }) => {
+  return app.post(path, async ({ body, set, request }) => {
     const requested = body ?? {};
     const scope = requested.scope ?? 'all';
     const wait = requested.wait !== false;
@@ -35,6 +42,17 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
     const jobId = `reindex-${Date.now()}`;
     const jobKey = activeTenantId();
     const activeJob = activeJobs.get(jobKey) ?? null;
+    // #3388: with no path, a named space that is not the store admin indexes its own projects only (one run from the root that
+    // collects only those, append mode). Every project under the root is the default space's run, or an admin's. A path is the gate's (index.ts).
+    const isAdmin = deps.isAdmin ?? ((req: Request) => storeAdminDenied(req) === null);
+    const ownOnly = jobKey !== DEFAULT_TENANT_ID && !requested.repoRoot?.trim() && !isAdmin(request);
+    const ownRetro = ownOnly && scope === 'retro-file' && requested.filePath
+      ? ownVaultOfRetro(ownVaults(repoRoot, jobKey), requested.filePath) : undefined;
+    if (ownOnly && scope === 'retro-file' && requested.filePath && !ownRetro) {
+      set.status = 403;
+      return { ok: false, error: NOT_OWN_RETRO };
+    }
+    const where = ownOnly ? {} : { repoRoot }; // a host path is not shown to a space that did not name it
 
     if (activeJob) {
       set.status = 409;
@@ -42,11 +60,18 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
     }
 
     const run = async () => {
-      if (scope === 'retros') return deps.runRetros(repoRoot);
       if (scope === 'retro-file') {
-        if (!requested.filePath) throw new Error('filePath is required for scope=retro-file');
-        return deps.runRetroFile(repoRoot, requested.filePath);
+        if (!requested.filePath) throw new Error(NEEDS_FILE);
+        if (!ownOnly) return deps.runRetroFile(repoRoot, requested.filePath);
+        const { documents } = await deps.runRetroFile(ownRetro!.dir, ownRetro!.file) as { documents?: number };
+        return { ok: true as const, documents, ownProjects: [ownRetro!.project] };
       }
+      if (ownOnly) {
+        const own = await reindexOwnProjects(jobKey, repoRoot, (root, onlyProjects) =>
+          scope === 'retros' ? deps.runRetros(root, onlyProjects) : deps.runFull({ repoRoot: root, append: true, onlyProjects }));
+        return { ok: own.ok, append: true, ownProjects: own.projects };
+      }
+      if (scope === 'retros') return deps.runRetros(repoRoot);
       return deps.runFull({ repoRoot, append });
     };
 
@@ -55,7 +80,9 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
       .then((result) => ({ jobId, status: 'complete' as const, ...result }))
       .catch((err) => {
         const message = err instanceof Error ? err.message : String(err);
-        return { ok: false as const, jobId, status: 'error' as const, repoRoot, error: message };
+        // An own-projects run names no host path: the indexer's messages can carry one, so they stay in the server log.
+        if (ownOnly) console.error(`[Indexer] own-project reindex for space ${jobKey} failed:`, message);
+        return { ok: false as const, jobId, status: 'error' as const, ...where, error: ownOnly && message !== NEEDS_FILE ? 'Reindex failed' : message };
       })
       .finally(() => {
         activeJobs.delete(jobKey);
@@ -65,7 +92,7 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
 
     // Ensure background failures are observed by the task catch above.
     void task;
-    return { ok: true, jobId, status: 'started', repoRoot, scope, append };
+    return { ok: true, jobId, status: 'started', ...where, scope, append: ownOnly ? true : append };
   }, {
     body: t.Optional(t.Object({
       repoRoot: t.Optional(t.String()),

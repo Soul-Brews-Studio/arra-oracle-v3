@@ -1,7 +1,8 @@
 // The indexer routes behind the store-admin gate (#3383). The routes are one file each and routes.gen.ts lists them; this file lists none.
 // Gated: POST start and stop (they run or stop the index of the shared store), and POST reindex / scan when the body names a path of the
 // caller's choosing (repoRoot pulls <path>/ψ/**.md from anywhere on the host into the space; sourcePath lists the files under any path).
-// reindex and scan without a path stay in the caller's own space and stay open.
+// reindex and scan without a path stay in the caller's own space and stay open. What an open reindex covers is the route's own rule
+// (#3388, reindex.ts): a named space that is not an admin indexes its own projects only; so does vaults/ingest for its picks.
 import { Elysia } from 'elysia';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 import routes from './routes.gen.ts';

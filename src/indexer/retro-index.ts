@@ -16,16 +16,19 @@ import { createDatabase } from '../db/index.ts';
 import { DB_PATH } from '../config.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { collectDocuments } from './collectors.ts';
+import { documentsOfProjects } from './discovery.ts';
 import { parseRetroFile } from './parser.ts';
 import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
 import { storeDocuments } from './storage.ts';
 
-export async function indexRetrospectives(repoRoot: string) {
+/** `onlyProjects` (#3388): the retrospectives of the project-first vaults it accepts, and none of the root's own. */
+export async function indexRetrospectives(repoRoot: string, onlyProjects?: (project: string) => boolean) {
   const resolvedRoot = path.resolve(repoRoot);
   const seenContentHashes = new Set<string>();
-  const documents = dropDuplicateIdsLogged(collectDocuments({
+  const collected = dropDuplicateIdsLogged(collectDocuments({
     config: {
       repoRoot: resolvedRoot,
+      onlyProjects,
       dbPath: DB_PATH,
       chromaPath: '',
       sourcePaths: {
@@ -41,6 +44,7 @@ export async function indexRetrospectives(repoRoot: string) {
     parseFn: parseRetroFile,
     label: 'retrospective',
   }));
+  const documents = onlyProjects ? documentsOfProjects(collected, onlyProjects) : collected;
 
   const { sqlite, db } = createDatabase(DB_PATH);
   try {

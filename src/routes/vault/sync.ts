@@ -12,18 +12,19 @@ import { t } from 'elysia';
 import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '@/vault/migrate.ts';
 import { DEFAULT_TENANT_ID, currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
+import { reindexOwnProjects } from '@/indexer/own-projects.ts';
 import { route } from '../route.ts';
-
-const NAMED_REINDEX_SKIPPED = 'reindex runs from the default space only: the indexer would index every project into this space';
 
 export interface SyncDeps {
   migrate: (opts: MigrateOptions) => MigrateResult;
   spawnIndexer: () => void;
+  /** A named space's reindex (#3388): its own projects only, into that space, in the background. */
+  reindexOwn: (space: string) => void;
 }
 
 const defaultDeps: SyncDeps = {
   migrate: runMigrate,
-  // #3388: only the default space starts the reindex, so the child never inherits a server-wide ORACLE_TENANT_ID.
+  // #3388: only the default space starts the whole-vault reindex, so the child never inherits a server-wide ORACLE_TENANT_ID.
   spawnIndexer: () => {
     const env: Record<string, string | undefined> = { ...process.env };
     delete env.ORACLE_TENANT_ID;
@@ -33,6 +34,9 @@ const defaultDeps: SyncDeps = {
       stdout: 'inherit',
       stderr: 'inherit',
     });
+  },
+  reindexOwn: (space) => {
+    void reindexOwnProjects(space).catch((err) => console.error(`[vault sync] own-project reindex for space ${space} failed:`, err instanceof Error ? err.message : err));
   },
 };
 
@@ -53,13 +57,12 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
 
         let reindexSpawned = false;
         let reindexError: string | undefined;
-        // The indexer walks the whole vault root and has no project scope, so a named space's reindex would stamp
-        // every project's notes with its id. Until the indexer can scope to a space, only the default space starts it.
+        // The whole-vault reindex is the default space's: from a named space it would stamp every project's notes with
+        // that space's id. A named space reindexes its own projects only (src/indexer/own-projects.ts).
         const named = !!tenantId && tenantId !== DEFAULT_TENANT_ID; // an explicit 'default' is the default space
-        const reindexSkipped = reindex && !dryRun && named ? NAMED_REINDEX_SKIPPED : undefined;
-        if (reindex && !dryRun && !named && result.filesCopied > 0) {
+        if (reindex && !dryRun && result.filesCopied > 0) {
           try {
-            deps.spawnIndexer();
+            if (named) deps.reindexOwn(tenantId!); else deps.spawnIndexer();
             reindexSpawned = true;
           } catch (err) {
             reindexError = err instanceof Error ? err.message : String(err);
@@ -71,7 +74,7 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
           dryRun,
           reindex: reindexSpawned,
           reindexError,
-          reindexSkipped,
+          reindexScope: reindexSpawned ? (named ? 'own-projects' : 'all') : undefined,
           tenant: tenantId ? { id: tenantId, scope: 'vault_project' } : undefined,
           migrate: result,
         };

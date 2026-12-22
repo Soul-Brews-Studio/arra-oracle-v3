@@ -9,12 +9,16 @@ import { collectDocuments, collectPsiLearn, collectSecurityCorpus } from './coll
 import { collectPsiInbox } from './collect-inbox.ts';
 import { collectVaultExtraDocuments } from './collect-vault-extras.ts';
 import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
+import { documentsOfProjects } from './discovery.ts';
 
 /** Collect documents from all source types. `seenContentHashes` is shared so the first collector to claim a hash wins. */
 export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Set<string>): OracleDocument[] {
   const shared = { config, seenContentHashes };
+  // A run for a space's own projects (#3388): the collectors skip the root's own ψ and every other project; the vault extras and
+  // the security corpus are root-only, so they are not read at all. The last filter is by source path, whatever a collector did.
+  const own = config.onlyProjects;
   // One winner per id in a run: the first in this (sorted) order; see duplicate-ids.ts.
-  return dropDuplicateIdsLogged([
+  const documents = dropDuplicateIdsLogged([
     ...collectDocuments({ ...shared, subdir: 'resonance', parseFn: parseResonanceFile, label: 'resonance' }),
     ...collectDocuments({ ...shared, subdir: 'learnings', parseFn: parseLearningFile, label: 'learning' }),
     ...collectDocuments({ ...shared, subdir: 'retrospectives', parseFn: parseRetroFile, label: 'retrospective' }),
@@ -24,7 +28,8 @@ export function collectAllDocuments(config: IndexerConfig, seenContentHashes: Se
     // Last of the markdown collectors on purpose: it is the catch-all for ψ/outbox and the
     // non-memory crew trees, so every more specific parser gets first claim on a content
     // hash before this one sees it.
-    ...collectVaultExtraDocuments(shared),
-    ...collectSecurityCorpus(shared),
+    ...(own ? [] : collectVaultExtraDocuments(shared)),
+    ...(own ? [] : collectSecurityCorpus(shared)),
   ]);
+  return own ? documentsOfProjects(documents, own) : documents;
 }
