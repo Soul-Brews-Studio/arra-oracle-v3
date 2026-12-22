@@ -4,6 +4,7 @@
 
 import type { InvokeContext, InvokeResult } from "../../plugin/types.ts";
 import { apiFetch } from "../../lib/api.ts";
+import { countLabel } from "../../lib/count-label.ts";
 
 export default async function handler(ctx: InvokeContext): Promise<InvokeResult> {
   const args = ctx.args;
@@ -43,7 +44,7 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
     return { ok: true, output: `No results for "${query}"` };
   }
 
-  const lines: string[] = [`Found ${data.total ?? results.length} results for "${query}":\n`];
+  const lines: string[] = [`Found ${countLabel(data, results.length)} for "${query}":\n`];
   for (const r of results) {
     lines.push(`[${r.type}] ${r.id}`);
     lines.push(`  ${r.content?.slice(0, 120).replace(/\n/g, " ") ?? ""}`.trimEnd());

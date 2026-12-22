@@ -1,4 +1,5 @@
 import { apiFetch } from "../lib/api.ts";
+import { countLabel } from "../lib/count-label.ts";
 
 function printSearchHelp(): void {
   console.log("Usage: arra-cli search <query> [--type X[,Y]] [--project P[,Q]] [--org O] [--tag T[,U]] [--match any|all] [--limit N] [--offset N] [--json]");
@@ -137,8 +138,6 @@ export async function searchCommand(args: string[]): Promise<number> {
   }
 
   const results = Array.isArray(data.results) ? data.results as Array<Record<string, unknown>> : [];
-  const total = typeof data.total === "number" ? data.total : results.length;
-
   if (parsed.json) {
     console.log(JSON.stringify(data, null, 2));
     return 0;
@@ -149,7 +148,7 @@ export async function searchCommand(args: string[]): Promise<number> {
     return 0;
   }
 
-  console.log(`Found ${total} results for "${parsed.query}":`);
+  console.log(`Found ${countLabel(data, results.length)} for "${parsed.query}":`);
   console.log("");
   console.log(renderRows(results));
 

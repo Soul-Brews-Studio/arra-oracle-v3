@@ -76,7 +76,7 @@ export interface Document {
 
 export interface SearchResult {
   results: Document[];
-  total: number; totalCapped?: boolean; // capped: total is a floor (the server counts to 10,000)
+  total: number; totalCapped?: boolean; matched?: number; matchedCapped?: boolean; // matched: matching parts of notes (#3466); capped: at least
   query: string;
 }
 
