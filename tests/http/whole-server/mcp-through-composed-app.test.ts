@@ -33,6 +33,11 @@ async function rpc(message: Record<string, unknown>, session?: string): Promise<
   return { status: res.status, session: res.headers.get('mcp-session-id'), body: data.trim() ? JSON.parse(data) : null };
 }
 
+test('the composed app does not parse every request', () => {
+  // Elysia sets this when ANY hook of the app uses the parsed request, in whatever way the hook is written.
+  expect(app.inference.body).toBe(false);
+});
+
 test('health answers', async () => {
   expect((await app.handle(new Request('http://127.0.0.1/api/health'))).status).toBe(200);
 });

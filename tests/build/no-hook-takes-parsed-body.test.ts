@@ -2,6 +2,8 @@
 // that does makes EVERY route of the composed app parse its request: POST /mcp then finds its request already read and
 // answers "Parse error" to every client, while /api/health stays 200 (#3432). A route handler may take it; a hook that
 // needs the payload moves its check into the route (src/routes/tiers/tool-admin.ts is the example).
+// This scan sees only a hook that names `body` in an inline parameter list. Other spellings (ctx.body, a helper, a
+// guard) are caught by tests/http/whole-server/mcp-through-composed-app.test.ts, which asks the composed app itself.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
