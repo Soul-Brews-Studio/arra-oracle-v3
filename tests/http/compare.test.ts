@@ -18,8 +18,7 @@ import { startOwnedServer, type LiveServer } from "./_live-server.ts";
  * 2026-05-03 and 2026-06-16. It also raced `core.test.ts` on the same port, which is how CI
  * saw a healthy /api/health and then a 503 mid-run.
  */
-const PORT = 47792;
-const BASE_URL = `http://localhost:${PORT}`;
+let BASE_URL = '';
 let server: LiveServer;
 const SEED_TAG = `compare-http-test-${Date.now()}`;
 
@@ -36,7 +35,8 @@ describe("HTTP Contract — GET /api/compare", () => {
     // Owns its server — see _live-server.ts. This used to point at 47778 (the developer
     // default) and adopt whatever was listening, putting 168 documents into the live corpus
     // and racing core.test.ts on the same port.
-    server = await startOwnedServer(PORT, "compare-http");
+    server = await startOwnedServer("compare-http");
+    BASE_URL = server.baseUrl;
     // Best-effort seed so some model columns have real results.
     try { await seedLearn(`${SEED_TAG} — alpha about compare endpoint`); } catch { /* ignore */ }
     try { await seedLearn(`${SEED_TAG} — beta on compare agreement`); } catch { /* ignore */ }

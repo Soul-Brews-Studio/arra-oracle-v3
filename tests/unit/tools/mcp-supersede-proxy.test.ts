@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { startServer } from '@tests/_support/started-server.ts';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const repoRoot = resolve(`${import.meta.dir}/../../../src/tools/__tests__`, '../../..');
@@ -19,17 +20,6 @@ function tempDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
-}
-
-async function waitForHealth(baseUrl: string): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const res = await fetch(`${baseUrl}/api/health`);
-      if (res.ok) return;
-    } catch { /* server still booting */ }
-    await Bun.sleep(250);
-  }
-  throw new Error(`server did not become healthy: ${baseUrl}`);
 }
 
 async function learn(baseUrl: string, pattern: string): Promise<string> {
@@ -50,20 +40,13 @@ afterEach(() => {
 });
 
 test('oracle_supersede proxies through ORACLE_API without opening the MCP DB', async () => {
-  const port = 49900 + Math.floor(Math.random() * 300);
-  const baseUrl = `http://127.0.0.1:${port}`;
   const serverDataDir = tempDir('arra-supersede-proxy-server-');
   const serverRepoRoot = tempDir('arra-supersede-proxy-repo-');
   const mcpDataDir = tempDir('arra-supersede-proxy-mcp-');
   const mcpDbPath = join(mcpDataDir, 'oracle.db');
 
-  const server = Bun.spawn(['bun', 'src/server.ts'], {
-    cwd: repoRoot,
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const { baseUrl, proc: server } = await startServer({
     env: {
-      ...process.env,
-      ORACLE_PORT: String(port),
       ORACLE_DATA_DIR: serverDataDir,
       ORACLE_DB_PATH: join(serverDataDir, 'oracle.db'),
       ORACLE_REPO_ROOT: serverRepoRoot,
@@ -71,7 +54,6 @@ test('oracle_supersede proxies through ORACLE_API without opening the MCP DB', a
     },
   });
   childProcesses.push(server);
-  await waitForHealth(baseUrl);
 
   const suffix = `${Date.now()}-${Math.random()}`;
   const oldId = await learn(baseUrl, `old supersede proxy ${suffix}`);
