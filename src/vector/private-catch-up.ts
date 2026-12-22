@@ -11,7 +11,7 @@ import { runAsOpenedPrivateSpace, withTokenMark } from '@/middleware/private-tok
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
 import { errorForLog, noteRef } from '@/util/log-text.ts';
-import { changePrivateStore, privateVectorsOpen } from './private-store.ts';
+import { assertStoresMayOpen, changePrivateStore, privateVectorsOpen } from './private-store.ts';
 import { anyDue, countTry, nextDue, stillDue, takeOff, type Due } from './private-todo.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
 
@@ -46,20 +46,22 @@ export async function catchUpIdle(): Promise<void> {
 
 async function catchUp(space: string, token: string): Promise<void> {
   const { sqlite } = await import('@/db/index.ts');
-  while (anyDue(sqlite, space) && await runAsOpenedPrivateSpace(space, token, () => oneBatch(sqlite, space)));
+  // The one way to the database here. Shutdown closes the stores before the database, and a look at a closed one opens it again.
+  const open = () => { assertStoresMayOpen(); return sqlite; };
+  while (anyDue(open(), space) && await runAsOpenedPrivateSpace(space, token, () => oneBatch(open, space)));
 }
 
-async function oneBatch(sqlite: Database, space: string): Promise<boolean> {
-  const due = nextDue(sqlite, space, BATCH);
+async function oneBatch(open: () => Database, space: string): Promise<boolean> {
+  const due = nextDue(open(), space, BATCH);
   const change = (part: Due[], texts: Array<{ id: string; text: string }>, gone: string[]) => changePrivateStore(space, {
-    texts, gone, still: () => stillDue(sqlite, space, part), done: () => takeOff(sqlite, space, part),
+    texts, gone, still: () => stillDue(open(), space, part), done: () => takeOff(open(), space, part),
   });
   const gone = due.filter(({ text }) => text === null), texts = due.filter((row): row is Due & { text: string } => row.text !== null);
   try {
     if (gone.length) await change(gone, [], gone.map(({ id }) => id));
     if (texts.length) await change(texts, texts, []);
   } catch (error) {
-    countTry(sqlite, space, due);
+    countTry(open(), space, due);
     console.warn(`[PrivateVectors] ${due.length} waiting, the first is ${noteRef(due[0]!.id)}`);
     throw error;
   }

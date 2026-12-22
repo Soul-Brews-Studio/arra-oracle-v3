@@ -31,6 +31,7 @@ export const changeLanceTable = (spec: LanceStoreSpec, change: LanceChange): Pro
   if (change.rows.length === 0 && !fs.lstatSync(table, { throwIfNoEntry: false })) return change.done(change.gone); // nothing was ever written
   makeFolders(spec.dir);
   await underLock(spec.dir, async () => {
+    assertStoresMayOpen(); // again: the wait for the lock can outlast the server
     const still = change.still([...change.rows.map(({ id }) => id), ...change.gone]);
     const rows = change.rows.filter(({ id }) => still.has(id)).map((row) => ({ ...row, metadata: JSON.stringify({ tenant_id: change.stamp }) }));
     const gone = change.gone.filter((id) => still.has(id));

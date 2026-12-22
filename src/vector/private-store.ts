@@ -7,11 +7,12 @@
  */
 import { privateTokenAccepted } from '@/middleware/private-token-mark.ts';
 import { changeLanceTable, type LanceChange } from './lance-change.ts';
-import { lanceStoreInPrivateRoot, type LanceHit, type LanceStore, type LanceStoreSpec } from './lance-store.ts';
+import { assertStoresMayOpen, lanceStoreInPrivateRoot, type LanceHit, type LanceStore, type LanceStoreSpec } from './lance-store.ts';
 import { PrivateEmbedder } from './private-embedder.ts';
 import { privateVectorSpace, type PrivateVectorSpace } from './private-vector-space.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
 
+export { assertStoresMayOpen }; // the job asks before every look at the database: after shutdown it writes nothing
 export const PRIVATE_COLLECTION = 'private_docs';
 export interface PrivateStore {
   count(): Promise<number>;
