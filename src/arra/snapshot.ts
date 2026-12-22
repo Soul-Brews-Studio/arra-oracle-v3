@@ -24,7 +24,11 @@ export interface SnapshotKey { model: string; sha: string }
 export interface SnapshotManifest extends SnapshotKey { file: string; createdAt: string; node: string; docs: Record<string, number>; parts: string[] }
 
 const safe = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '') || 'none';
-export const snapshotName = (key: SnapshotKey, ext = 'tar.zst') => `lancedb-${safe(key.model)}-${key.sha.slice(0, 12)}.${ext}`;
+export const isCommitId = (sha: unknown): sha is string => typeof sha === 'string' && /^[0-9a-f]{7,64}$/i.test(sha);
+export const snapshotName = (key: SnapshotKey, ext = 'tar.zst') => {
+  if (!isCommitId(key.sha)) throw new Error('snapshot: the vault sha is not a commit id');
+  return `lancedb-${safe(key.model)}-${key.sha.slice(0, 12)}.${ext}`;
+};
 export const snapshotDir = (dir = dataDir()) => path.join(dir, 'snapshots');
 
 /** The vault commit this node's shared rows come from: the connected vault, else the last hub sync. */
