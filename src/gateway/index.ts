@@ -10,6 +10,7 @@
  *   onResponse → runs after proxy response
  *   onError    → runs when proxy or hook throws
  */
+import { requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
 import { Elysia } from 'elysia';
 import { discoverGatewayVectorServices, loadGatewayConfig, watchGatewayConfig, type GatewayConfig } from './config.ts';
 import { compileRoutes, matchRoute, type CompiledRoute } from './matcher.ts';
@@ -145,6 +146,7 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
 
       const service = current.config.services[match.service];
       if (!service || match.service === 'local') return; // "local" = handle locally
+      if (requestNamesPrivateSpace(request)) return; // a private space is never sent to a remote service: the local routes answer it (#3436)
 
       // If health registry says service is down, return fallback immediately
       if (!current.registry.isUp(match.service)) {
