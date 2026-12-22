@@ -13,15 +13,18 @@
  * vector's metadata). A vector with no document row (`memory:<id>`) belongs to the space its metadata `tenant_id` names; an unstamped
  * one is the default space's. `addDocuments` always stamps `tenant_id` with the calling space (`default` with no header): a
  * `tenant_id`, `tenantId` or `tenant` the plugin put in the metadata is never kept.
+ * For a note whose job this host has claimed, "the calling space" of `addDocuments` is the note's own (claimed-notes.ts).
  */
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
 import { assertSharedVectorAllowed } from '@/vector/shared-vector-guard.ts';
-import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
+import { workSpace } from '@/middleware/server-work.ts';
+import { activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 import type { StoredGuard } from '@/vector/adapter.ts';
+import { ClaimedNotes, leftIn, NOTE_PRIVATE } from './claimed-notes.ts';
 import { writeOwned, type OwnershipReader } from './vector-ownership.ts';
-import { plainDocuments, plainIds, stamped } from './vector-normalise.ts';
+import { plainDocuments, plainIds, stamped, type PlainDocument } from './vector-normalise.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -91,13 +94,34 @@ async function embedAhead(docs: Array<{ document: string; vector?: number[] }>, 
   need.forEach((d, i) => { d.vector = vectors[i]; });
 }
 
-export function createHostVector(plugin: string, canWrite: boolean): HostVector {
+export function createHostVector(plugin: string, canWrite: boolean, claims = new ClaimedNotes()): HostVector {
   const open = async (model?: string): Promise<{ store: StoreLike; embed: Embed }> => {
     assertSharedVectorAllowed('host.vector'); // also when a test or a plugin replaced the backend
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
     return { store: tenantScopedStore(await b.store(key, models), 'plugin'), embed: (texts) => b.embedder(key, models).embed(texts, 'passage') }; // narrow every answer (#3383, #3388)
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
+  /** Write as the space this runs in. `claimed` (the check of a claimed note, asked again at the write): a document that may not be written fails the call, so its job is not completed. */
+  const write = async ({ store, embed }: { store: StoreLike; embed: Embed }, plain: PlainDocument[], claimed?: () => Map<string, string>): Promise<void> => {
+    let notes = claimed && new Map<string, string>(); // the note of each id, as the last check before the write found it
+    const { sqlite } = await import('@/db/index.ts');
+    const { dropPrivate } = await import('@/indexer/private-docs.ts');
+    const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is this space, never the plugin's word (#3388)
+    // a document the plugin itself tags with a private space is dropped first (#3383); then the plugin's tag is replaced
+    const open = dropPrivate(sqlite, plain);
+    if (claimed && open.length < plain.length) throw new Error(`host.vector: ${NOTE_PRIVATE}`);
+    if (open.length < plain.length) console.warn(`[host.vector] ${plugin}: ${plain.length - open.length} document(s) tagged for a private space were not written (#3383)`);
+    const kept = open.map((d) => ({ ...d, metadata: stamped(d.metadata, tenant) }));
+    const guarded = store.addDocumentsGuarded;
+    if (!guarded && store.name === 'lancedb') await embedAhead(kept, embed); // LanceDB takes a ready vector: no embedding time inside the lock
+    await writeOwned(store, kept.map((d) => d.id), 'nothing was written', { // a write by id replaces what is stored under it
+      kind: 'add', plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
+      last: claimed && (() => { notes = claimed(); }), after: () => leftIn(sqlite, kept.map((d) => d.id), tenant, notes), undo: async (ids) => {
+        if (!store.deleteDocuments) throw new Error('this vector store cannot delete single documents');
+        await store.deleteDocuments(ids);
+      },
+    });
+  };
   const connected = ({ store, embed }: { store: StoreLike; embed: Embed }): HostVectorStore => ({
     query: (query, limit, where) => store.query(query, limit, where),
     queryById: async (id, limit, opts) => {
@@ -112,20 +136,15 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       (await import('@/middleware/space-create-context.ts')).assertSpaceTakesWrite('host.vector.addDocuments'); // a new space is made by an admin (#3388)
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
       const { sqlite } = await import('@/db/index.ts');
-      const { dropPrivate } = await import('@/indexer/private-docs.ts');
-      const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is the caller's space, never the plugin's word (#3388)
       const dropped = new Set<string>();
       const plain = plainDocuments(documents, 'nothing was written', dropped); // new plain objects: no field or method of the plugin's is kept or called
-      // a document the plugin itself tags with a private space is dropped first (#3383); then the plugin's tag is replaced
       if (dropped.size) console.warn(`[host.vector] ${plugin}: metadata values that are not a string, number or boolean were not stored (keys: ${[...dropped].slice(0, 20).join(', ')})`);
-      const open = dropPrivate(sqlite, plain);
-      if (open.length < plain.length) console.warn(`[host.vector] ${plugin}: ${plain.length - open.length} document(s) tagged for a private space were not written (#3383)`);
-      const kept = open.map((d) => ({ ...d, metadata: stamped(d.metadata, tenant) }));
-      const guarded = store.addDocumentsGuarded;
-      if (!guarded && store.name === 'lancedb') await embedAhead(kept, embed); // LanceDB takes a ready vector: no embedding time inside the lock
-      await writeOwned(store, kept.map((d) => d.id), 'nothing was written', { // a write by id replaces what is stored under it
-        kind: 'add', plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
-      });
+      const askedIn = workSpace();
+      for (const [space, docs] of claims.bySpace(sqlite, plain)) { // one write per space, so a refusal in a later one leaves the earlier ones written
+        const claimed = space === undefined ? undefined : () => claims.stillIn(sqlite, docs.map((d) => d.id), space, askedIn);
+        const run = () => write({ store, embed }, docs, claimed);
+        await (space === undefined || space === activeTenantId() ? run() : runWithTenant(space, run));
+      }
     },
     deleteDocuments: async (given) => {
       if (!canWrite) throw refuse();

@@ -9,10 +9,12 @@
  *   - the first read of a plugin (nothing cached) waits at most `HEALTH_BOX_MS` (250 ms), all plugins in parallel;
  *   - a throw, a rejection, a timeout, a non-object or an oversize answer is `{ status: 'unknown', error }`;
  *   - a function that has not settled is not called again, so a hung one costs one call, not one per request;
+ *   - it runs with no request's space: one answer is kept for every caller, so it must not be about the space of the one who asked;
  *   - a contribution never changes core's own `status`: it is information, not a verdict.
  * One contribution per plugin (a second `contribute` replaces the first). Core drops it when the plugin's runtime stops
  * (reload, uninstall, shutdown), like its event listeners, and its `init` registers again.
  */
+import { inNoSpace } from '@/middleware/server-work.ts';
 import type { HostHealth, HostHealthStatus } from './types.ts';
 
 export const HEALTH_BOX_MS = 250;
@@ -61,7 +63,7 @@ function refresh(entry: Entry, boxMs: number, now: () => number): Promise<void> 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let answered = false;
   if (!running) {
-    const call = (async () => normalise(await entry.fn()))().catch((error) => unknown(error instanceof Error ? error.message : String(error)));
+    const call = (async () => normalise(await inNoSpace(() => entry.fn())))().catch((error) => unknown(error instanceof Error ? error.message : String(error)));
     running = call.then((value) => { answered = true; clearTimeout(timer); store(value); if (entry.running === running) entry.running = undefined; });
     entry.running = running;
   }
