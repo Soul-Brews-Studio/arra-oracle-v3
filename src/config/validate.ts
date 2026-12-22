@@ -17,6 +17,7 @@ import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from '
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
 import { resolveDataDir } from './data-dir.ts';
 import { vectorDbEnvProblem } from '../vector/engine-registry.ts';
+import { privateVectorWarnings } from '../vector/private-vector-space.ts';
 
 export class ConfigValidationError extends Error {
   constructor(readonly issues: string[]) {
@@ -56,7 +57,7 @@ export function validateEnv(options: ValidateEnvOptions = {}): ConfigValidationR
 
   if (issues.length) throw new ConfigValidationError(issues);
 
-  const warnings = optionalWarnings(env);
+  const warnings = [...optionalWarnings(env), ...privateVectorWarnings(env)];
   if (options.emitOptionalWarnings !== false) {
     for (const warning of warnings) (options.warn ?? console.warn)(`[Config] ${warning}`);
   }
