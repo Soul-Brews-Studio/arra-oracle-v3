@@ -130,3 +130,13 @@ for (const url of ['/api/v1/search?q=owl', '/api/v1/search?q=owl&mode=vector']) 
     expect([calls, fetched]).toEqual([[], []]);
   });
 }
+
+test('a private space asking for health or stats does not mark the shared embedder as down for everyone', async () => {
+  const status = await import('@/vector/embedder-config.ts');
+  for (const url of ['/api/v1/health', '/api/v1/stats']) {
+    status.clearEmbedderRuntimeStatusForTests();
+    await server.ask('GET', url, { ...bearer(master), ...asSpace('vault-a', spaceToken) });
+    expect(JSON.stringify(status.getEmbedderRuntimeStatus())).not.toContain('private space');
+    expect(status.getEmbedderRuntimeStatus().status).not.toBe('degraded');
+  }
+});

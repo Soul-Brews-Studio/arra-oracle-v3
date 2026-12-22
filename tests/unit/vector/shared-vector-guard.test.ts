@@ -83,3 +83,50 @@ test('a request that names a private space is known before the space is in conte
   expect(named({ 'x-oracle-tenant': 'library' })).toBe(false);
   expect(named({})).toBe(false);
 });
+
+test('the remote vector client sends nothing for a private space', async () => {
+  const { createVectorProxy } = await import('@/server/vector-proxy.ts');
+  const realFetch = globalThis.fetch; let sent = 0;
+  globalThis.fetch = (async () => { sent++; return Response.json({ results: [] }); }) as any;
+  try {
+    const remote = createVectorProxy('http://vector.example')!;
+    const ask = () => remote.search({ q: 'kite', limit: 3, offset: 0, mode: 'vector' } as any);
+    expect(await runWithTenant('vault-a', ask).then(() => 'answered', (e) => isSharedVectorRefusal(e))).toBe(true);
+    expect(sent).toBe(0);
+    await runWithTenant('library', ask);
+    expect(sent).toBe(1);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('a plugin asking the host for vectors is refused in a private space, also with a replaced backend', async () => {
+  const sdk = await import('@/plugins/sdk/vector.ts');
+  const reached: string[] = [];
+  sdk.setHostVectorBackend({
+    models: () => ({ m: { collection: 'c', model: 'm' } }) as any,
+    store: async () => ({ query: async () => { reached.push('query'); return { ids: [], documents: [], metadatas: [], distances: [] }; } }) as any,
+    embedder: () => ({ embed: async () => { reached.push('embed'); return [[1]]; } }) as any,
+  });
+  try {
+    const host = sdk.createHostVector('a-plugin', false);
+    for (const call of [() => host.search('kite'), () => host.embed(['kite']), () => host.connect()]) {
+      expect(await runWithTenant('vault-a', () => call() as Promise<unknown>).then(() => 'answered', (e) => isSharedVectorRefusal(e))).toBe(true);
+    }
+    expect(reached).toEqual([]);
+    await runWithTenant('library', () => host.embed(['kite']));
+    expect(reached).toEqual(['embed']);
+  } finally { sdk.setHostVectorBackend(null); }
+});
+
+test("the reranker is not sent a private space's notes", async () => {
+  const undoUrl = setEnv({ ORACLE_RERANKER_URL: 'http://rerank.example' });
+  const { rerankCandidates } = await import('@/server/reranker.ts');
+  const realFetch = globalThis.fetch; let sent = 0;
+  globalThis.fetch = (async () => { sent++; return Response.json({ results: [] }); }) as any;
+  try {
+    const input = { query: 'kite', candidates: [{ t: 'the indigo kite' }, { t: 'the grey owl' }], getText: (n: { t: string }) => n.t };
+    const kept = await runWithTenant('vault-a', () => rerankCandidates(input));
+    expect([sent, kept.reranked, kept.results.length]).toEqual([0, false, 2]);
+    await runWithTenant('library', () => rerankCandidates(input));
+    expect(sent).toBe(1);
+  } finally { globalThis.fetch = realFetch; undoUrl(); }
+});
