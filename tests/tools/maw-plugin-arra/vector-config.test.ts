@@ -109,7 +109,7 @@ describe('tools maw arra vector-config command', () => {
   test('sets one vector backend config field with JSON output', async () => {
     process.env.ARRA_API_TOKEN = 'secret';
     const response = { success: true, collection: 'bge-m3', config: { collections: { 'bge-m3': { adapter: 'lancedb' } } } };
-    const { result, calls } = await run(['vector-config', 'set', 'bge-m3', 'adapter', 'lancedb', '--endpoint', 'http://turbo.test'], response);
+    const { result, calls } = await run(['vector-config', 'set', 'bge-m3', 'adapter', 'lancedb'], response);
     const body = JSON.parse(result.output ?? '');
 
     expect(result.ok).toBe(true);
@@ -119,7 +119,7 @@ describe('tools maw arra vector-config command', () => {
       authorization: 'Bearer secret',
       'content-type': 'application/json',
     });
-    expect(calls[0].body).toEqual({ adapter: 'lancedb', endpoint: 'http://turbo.test' });
+    expect(calls[0].body).toEqual({ adapter: 'lancedb' });
     expect(body).toMatchObject({ success: true, collection: 'bge-m3' });
   });
 

@@ -14,8 +14,6 @@ import configCollectionUpdate from '@/routes/vector/config-collection-update.ts'
 import configGet from '@/routes/vector/config-get.ts';
 import configReload from '@/routes/vector/config-reload.ts';
 import configUpdate from '@/routes/vector/config-update.ts';
-import costs from '@/routes/vector/costs.ts';
-import costsUsage from '@/routes/vector/costs-usage.ts';
 import exportFormats from '@/routes/vector/export-formats-list.ts';
 import exportProgress from '@/routes/vector/export-progress.ts';
 import exportRoute from '@/routes/vector/export.ts';
@@ -42,11 +40,6 @@ export function vectorFanoutRoutes(options: RouteOptions<typeof fanout> = {}) {
 /** GET /api/vector/providers, POST /api/vector/providers/test (was createVectorProvidersEndpoint). */
 export function vectorProvidersRoutes(options: RouteOptions<typeof providers> = {}) {
   return new Elysia().use(providers.with(options)).use(providersTest.with(options));
-}
-
-/** GET /api/vector/costs, POST /api/vector/costs/usage (was createVectorCostsEndpoint). */
-export function vectorCostsRoutes(options: RouteOptions<typeof costs> = {}) {
-  return new Elysia().use(costs.with(options)).use(costsUsage.with(options));
 }
 
 /** GET /api/vector/health and /api/vector/status (was createVectorHealthEndpoint). */
