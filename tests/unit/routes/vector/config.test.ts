@@ -41,6 +41,18 @@ describe('/api/vector/config', () => {
     expect(fs.existsSync(configPath())).toBe(false);
   });
 
+  test('PATCH refuses the retired remote service fields', async () => {
+    for (const field of ['vectorProxyUrl', 'proxy']) {
+      const res = await app.handle(new Request('http://localhost/api/vector/config', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ [field]: field === 'proxy' ? [] : 'https://vectors.example.test' }),
+      }));
+      expect(res.status).toBe(422);
+      expect(await res.json()).toEqual({ error: `Unknown vector config patch field: ${field}` });
+    }
+  });
+
   test('PATCH switches local engine and adds selectable embedding model collection', async () => {
     const res = await app.handle(new Request('http://localhost/api/vector/config', {
       method: 'PATCH',
@@ -48,7 +60,6 @@ describe('/api/vector/config', () => {
       body: JSON.stringify({
         enabled: true,
         engine: 'sqlite-vec',
-        vectorProxyUrl: 'https://vectors.example.test/api-root/',
         collections: {
           fast: {
             adapter: 'qdrant',
@@ -69,7 +80,6 @@ describe('/api/vector/config', () => {
     expect(body.state.ready).toBe(false);
     expect(body.state.recommendedAction).toBe('POST /api/vector/index/start');
     expect(body.config.collections['bge-m3'].adapter).toBe('sqlite-vec');
-    expect(body.config.vectorProxyUrl).toBeUndefined(); // a retired key loads and is dropped
     expect(body.config.collections.fast).toMatchObject({
       adapter: 'qdrant',
       collection: 'oracle_fast_nomic',

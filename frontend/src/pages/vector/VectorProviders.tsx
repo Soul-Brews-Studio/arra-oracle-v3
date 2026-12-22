@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { UI } from '@ui-oracle/shared-ui';
 import { getProviders, testProvider } from '../../api/vector';
 import { errorText, type VectorProvider } from './lib/types';
-import { Card, Field, Notice, Pill } from './ui';
+import { Card, Notice, Pill } from './ui';
 
 function providerDetail(p: VectorProvider): string {
   const models = p.models?.slice(0, 3).join(', ') || 'no models reported';
