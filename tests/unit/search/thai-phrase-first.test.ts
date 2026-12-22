@@ -33,9 +33,12 @@ function ask(query: string, match: string, limit: number, offset: number) {
 }
 
 test('holders come first, each note once, and every rank fits the order', () => {
-  expect(ask(QUESTION, MATCH, 10, 0).rows).toEqual([
+  const rows = ask(QUESTION, MATCH, 10, 0).rows;
+  expect(JSON.parse(JSON.stringify(rows))).toEqual([ // as an answer shows them: without the marks below
     { id: 'long', rank: -11 }, { id: 'longer', rank: -10 }, { id: 'short', rank: -9 }, { id: 'brief', rank: -3 },
   ]);
+  const own = rows.map((row) => Object.getOwnPropertySymbols(row).map((key) => (row as never)[key]));
+  expect(own).toEqual([[-2], [-1], [null], [null]]); // the phrase's own rank, or null for a words-only note
 });
 
 test('every page is a cut of that one list, ranks included', () => {

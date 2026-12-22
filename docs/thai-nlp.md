@@ -88,14 +88,22 @@ nothing else, the query is the run as a phrase **or** each of its words
   (`src/search/thai-phrase-first.ts`). This is so in the default space, the MCP tool and a named space. It is a second
   query, the phrase alone, with the same filters. bm25 alone does not do it: a short note with four words scattered
   scored -16.1, a long note with the exact phrase -3.4.
+- Hybrid search (the default mode) puts a note that holds only words of the question below every phrase holder and every
+  meaning hit, with no overlap, entity or reranker boost (`src/search/thai-word-hits.ts`). One shared word such as `ต้อง`
+  otherwise put an alarm-clock note above the English note that answers the question. So while meaning search returns a
+  full page, the words do not change that page; they help in keyword mode, when meaning search is off or finds nothing
+  (the keyword order stands), and after its last hit.
 - An all-spaces search and hub search use the words too, but their order is bm25 alone, so there a short note with the
   words can come above a longer one with the phrase.
 - Any other question (English, a number, or a second run beside the Thai) is searched as before: each run as a phrase,
   no words, bm25 order. In `nginx port 8443 ไม่ทำงาน` the words of `ไม่ทำงาน` put every note that says "does not work"
   above the note about nginx. So a long Thai run beside another term still needs its exact words in a note.
 - One-character segments are left out. A word in more than 50,000 documents is left out (`common-terms.ts`), also
-  when every word is that common: the phrase is then searched alone.
-- At the term limit (HTTP 8, MCP and tenant 32) the phrase stays and the longest words fill the rest.
+  when every word is that common: the phrase is then searched alone. The count is over all spaces, so someone in a named
+  space who holds a note with the word can learn that it is in more than 50,000 documents in all; no text, id or
+  space name is shown. This is accepted.
+- At the term limit (HTTP 8, MCP and tenant 32) the phrase stays and the longest words fill the rest; only as many words are
+  counted as it takes to fill it.
 - On 43 made-up notes and 18 questions (`tests/unit/search/fts-thai-recall.test.ts`), the right note was first for
   0 of 18 with the phrase alone, and for 18 (HTTP) and 17 (MCP, tenant) with the words. Real vaults will do worse.
 - A Thai question about a note written in English is still not found by keyword.

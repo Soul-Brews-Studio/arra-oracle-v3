@@ -16,6 +16,7 @@ import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { thaiPhraseFirst } from '@/search/thai-phrase-first.ts';
+import { carryPhraseMark } from '@/search/thai-word-hits.ts';
 
 type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -76,6 +77,7 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
       ...(asOfMs ? { valid_time: isoTimestamp(row.valid_time), valid_until: isoTimestamp(row.valid_until) } : {}),
       source: 'fts' as const,
       score: normalizeRank(row.score),
+      ...carryPhraseMark(row, normalizeRank),
     })),
     total: count?.total ?? 0,
     offset,

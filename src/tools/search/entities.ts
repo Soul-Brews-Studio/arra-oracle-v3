@@ -9,6 +9,7 @@ import {
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
+import { isBelow } from '@/search/thai-word-hits.ts';
 import type { ToolContext } from '../types.ts';
 import type { CombinedSearchResult } from './types.ts';
 
@@ -47,7 +48,7 @@ export function applyEntityLinkBoost(
   let boosted = 0;
   const ranked = results.map((result, index) => {
     const link = links.get(result.id);
-    if (!link) return { result, index };
+    if (!link || isBelow(result)) return { result, index };
     const boostedScore = clamp(result.score + link.score * weight);
     if (boostedScore > result.score) boosted += 1;
     return {

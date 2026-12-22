@@ -1,4 +1,5 @@
 import { buildFtsMatchQuery } from '@/search/fts-query.ts';
+import { fuseWordHitsLast, hasThaiWordHits } from '@/search/thai-word-hits.ts';
 import type { CombinedSearchResult, FtsResult, PointerResult, SearchConfidence, SearchProvenance, VectorResult } from './types.ts';
 
 const FTS_TOKEN_LIMIT = 32;
@@ -61,6 +62,11 @@ export function combineResults(
   pointerWeight = 0.35,
   pointerOnlyWeight = POINTER_ONLY_WEIGHT,
 ): CombinedSearchResult[] {
+  if (hasThaiWordHits(ftsResults, vectorResults)) {
+    return fuseWordHitsLast(ftsResults,
+      (holders) => combineResults(holders, vectorResults, ftsWeight, vectorWeight, pointerResults, pointerWeight, pointerOnlyWeight),
+      (row): CombinedSearchResult => ({ ...row, ftsScore: row.score }));
+  }
   const resultMap = new Map<string, Omit<CombinedSearchResult, 'score'> & {
     ftsScore?: number;
     vectorScore?: number;

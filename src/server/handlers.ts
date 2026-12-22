@@ -33,6 +33,7 @@ import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { commonThaiWords } from '../search/fts-text.ts';
 import { thaiPhraseFirst } from '../search/thai-phrase-first.ts';
+import { carryPhraseMark, fuseWordHitsLast, hasThaiWordHits } from '../search/thai-word-hits.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
@@ -181,7 +182,8 @@ async function handleSearchUntraced(
       concepts: JSON.parse(row.concepts || '[]'),
       project: row.project,
       source: 'fts' as const,
-      score: normalizeRank(row.score)
+      score: normalizeRank(row.score),
+      ...carryPhraseMark(row, normalizeRank),
     }));
   }
 
@@ -297,9 +299,11 @@ const normalizeRank = normalizeFtsScore;
  * Raw FTS rank and vector similarity are not calibrated to the same scale. Use
  * each leg's normalized score plus reciprocal rank, then boost overlap. This
  * keeps strong keyword-only hits visible while still letting semantic-only
- * vector hits fill gaps in natural-language recall.
+ * vector hits fill gaps in natural-language recall. Notes that hold only a word
+ * of a one-run Thai question go below both legs (src/search/thai-word-hits.ts).
  */
 export function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
+  if (hasThaiWordHits(fts, vector)) return fuseWordHitsLast(fts, (holders) => combineSearchResults(holders, vector), (row) => row);
   const seen = new Map<string, SearchResult>();
 
   const addScore = (base: number | undefined, rank: number, scoreWeight: number, rankWeight: number) => {

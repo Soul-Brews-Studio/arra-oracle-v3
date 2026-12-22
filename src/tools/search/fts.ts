@@ -8,6 +8,7 @@ import type { FtsResult, FtsRow } from './types.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
 import { thaiPhraseFirst } from '@/search/thai-phrase-first.ts';
+import { carryPhraseMark } from '@/search/thai-word-hits.ts';
 
 function parseConcepts(value: string | null): string[] {
   try {
@@ -60,6 +61,7 @@ export function mapFtsResults(rows: FtsRow[]): FtsResult[] {
     concepts: parseConcepts(row.concepts),
     score: normalizeFtsScore(row.rank),
     source: 'fts' as const,
+    ...carryPhraseMark(row, normalizeFtsScore),
   }));
 }
 

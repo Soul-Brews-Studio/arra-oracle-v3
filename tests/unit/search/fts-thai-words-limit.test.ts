@@ -33,3 +33,10 @@ test('a question that only contains a Thai run is built as before: no words, and
   expect(buildFtsMatchQuery('ตู้ปลา ต้องทำอย่างไร')).toBe('"ตู้ ปลา" OR "ต้อง ทำ อย่างไร"');
   expect(buildTenantFtsQuery('ทำไม nginx', isCommon)).toBe('"ทำไม" OR "nginx"');
 });
+
+test('a long run asks the common-word test only until the free places are filled, longest words first', () => {
+  const asked: string[] = [];
+  const isCommon = (term: string) => { if (!term.includes(' ')) asked.push(term); return term === 'มะเขือ'; };
+  expect(buildFtsMatchQuery(QUESTION, { isCommon, tokenLimit: 3 })).toBe(`${PHRASE} OR "ทำไม" OR "เหลือง"`);
+  expect([...new Set(asked)].sort()).toEqual(['ทำไม', 'มะเขือ', 'เหลือง'].sort());
+});

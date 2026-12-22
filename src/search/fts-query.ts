@@ -35,10 +35,16 @@ export interface FtsMatchOptions {
 
 const quote = (t: string) => `"${t.replace(/"/g, '""')}"`;
 
-/** The `room` longest words, in their order: how rare a word is cannot be had cheaply, its length can. */
-function longest(words: string[], room: number): string[] {
-  if (words.length <= room) return words;
-  const kept = new Set([...words].sort((a, b) => [...b].length - [...a].length).slice(0, Math.max(0, room)));
+/**
+ * The `room` longest rare words, in their order. `isRare` is one count query per new word, so the longest are asked
+ * first and asking stops when the room is full: a pasted page has hundreds of words.
+ */
+function longestRare(words: string[], room: number, isRare: (word: string) => boolean): string[] {
+  const kept = new Set<string>();
+  for (const word of [...words].sort((a, b) => [...b].length - [...a].length)) {
+    if (kept.size >= room) break;
+    if (isRare(word)) kept.add(word);
+  }
   return words.filter((word) => kept.has(word));
 }
 
@@ -61,7 +67,7 @@ export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): s
   const isRare = (t: string) => !opts.isCommon?.(t.slice(1, -1));
   // A common Thai word never comes back, even when every word is common: the run's phrase is still searched.
   const run = soleThaiPhrase(source);
-  const words = run ? longest(thaiWordTerms(run).filter(isRare), tokenLimit - capped.length) : [];
+  const words = run ? longestRare(thaiWordTerms(run), tokenLimit - capped.length, isRare) : [];
   const terms = [...capped, ...words];
   const rare = terms.filter(isRare);
   const orClause = [...new Set(rare.length ? rare : terms)].join(' OR ');

@@ -17,6 +17,7 @@ import type { ToolContext, ToolResponse, OracleSearchInput } from '../types.ts';
 import { applyEntityLinkBoost, hasEntityLinkSearchHook, queryEntityLinks } from './entities.ts';
 import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
+import { isBelow } from '@/search/thai-word-hits.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
 import type { ModelOutcome } from '@/vector/multi-search.ts';
@@ -119,13 +120,14 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const normalizedVectorResults = vectorScoresForBlend(vecResults);
   const combinedResults = combineResults(ftsResults, normalizedVectorResults, 0.5, 0.5, pointerResults);
   const entityRankedResults = rerankByEntityLinks(ctx.sqlite, combinedResults, augmentedQuery, currentTenantId());
+  const candidates = entityRankedResults.slice(0, retrieveDepth).filter((result) => !isBelow(result)); // the hits below stay below
   const reranked = await rerankCandidates({
     query,
-    candidates: entityRankedResults.slice(0, retrieveDepth),
+    candidates,
     getText: (result) => result.content,
   });
   const finalResults = reranked.reranked
-    ? [...reranked.results, ...entityRankedResults.slice(retrieveDepth)]
+    ? [...reranked.results, ...entityRankedResults.slice(candidates.length)]
     : entityRankedResults;
   const hasEntityHook = hasEntityLinkSearchHook(ctx);
   const entityLinksEnabled = requestedMode !== 'fts' && ((effectiveMode !== 'fts' && !namedSpace) || hasEntityHook); // entity sidecars are per tenant path: not asked for a space that has none
