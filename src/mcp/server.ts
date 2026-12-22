@@ -27,6 +27,7 @@ import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberSees } from './member-policy.ts'; import { memberCallRefusal, inMemberSpace } from './space-create.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
 import { movedToolAnswer } from './moved-tool.ts'; export type { OracleMCPServerOptions } from './server-options.ts';
+import { errorForLog } from '../util/log-text.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
 export class OracleMCPServer {
   private server: Server;
@@ -145,7 +146,7 @@ export class OracleMCPServer {
   private async verifyVectorHealth(): Promise<void> { this.vectorStatus = await probeVectorStore(this.vectorStore, this.vectorStatus); }
 
   private setupErrorHandling(installSignalHandlers: boolean): void {
-    this.server.onerror = (error) => console.error('[MCP Error]', error);
+    this.server.onerror = (error) => console.error('[MCP Error]', errorForLog(error));
     if (!installSignalHandlers) return;
     process.on('SIGINT', async () => { await shutDownLanceStores(); await this.cleanup(); process.exit(0); });
   }

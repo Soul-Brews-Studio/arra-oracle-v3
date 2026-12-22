@@ -5,6 +5,7 @@
  * There is no cap here: limiting requests is the job of the gateway in front of arra (Kong, APISIX).
  */
 import { startupRequestLogFormat } from './logger.ts';
+import { pathForLog } from '../util/log-text.ts';
 
 const MAX_TEXT = 200;
 
@@ -13,7 +14,7 @@ export type RefusedWriteOptions = { now?: () => number; log?: (entry: RefusedWri
 
 /** Printable and short: the path and the space id come from the caller. */
 const plain = (text: string): string => text.replace(/[^\x20-\x7e]/g, '?').slice(0, MAX_TEXT);
-const pathOf = (request: Request): string => { try { return new URL(request.url).pathname; } catch { return ''; } };
+const pathOf = (request: Request): string => { try { return pathForLog(new URL(request.url).pathname); } catch { return ''; } };
 
 function write(entry: RefusedWrite): void {
   if (startupRequestLogFormat() === 'json') return console.warn(JSON.stringify(entry));

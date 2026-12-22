@@ -11,6 +11,7 @@ import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 import { fetchPastFilters } from '@/search/vector-filter.ts';
 import type { VectorResult } from './types.ts';
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 /**
  * `model: "multi"`: every enabled collection (primary first), a down or empty one skipped, the rest fused by
@@ -25,7 +26,7 @@ async function multiVectorSearch(
     rows: async (key) => (await (await ensureVectorStoreConnected(key)).getStats()).count,
   });
   outcomes.push(...models);
-  if (results.length === 0 && failures.length > 0 && failures.length === keys.length) console.error('[Vector ERROR] every collection failed:', failures[0]);
+  if (results.length === 0 && failures.length > 0 && failures.length === keys.length) console.error('[Vector ERROR] every collection failed:', errorForLog(failures[0]));
   return results.slice(0, limit);
 }
 
@@ -65,7 +66,7 @@ async function singleVectorSearch(
     // carry no type in their metadata, so a store-side type filter would drop them all.
     const whereFilter = type !== 'all' && !currentTenantId() ? { type } : undefined;
     const store = model ? await ensureVectorStoreConnected(model) : ctx.vectorStore;
-    console.error(`[VectorSearch] Query: "${query.substring(0, 50)}..." limit=${limit} model=${model || 'default'}`);
+    console.error(`[VectorSearch] Query: ${query.length} chars, limit=${limit}`);
 
     // Over-fetch (and widen, when too few survive) when filtered: hits outside the project, org, types or tags are
     // dropped below, not by the store.
@@ -108,8 +109,7 @@ async function singleVectorSearch(
 
     return mappedResults;
   } catch (error) {
-    const errorMsg = error instanceof Error ? error.stack || error.message : String(error);
-    console.error('[Vector ERROR]', errorMsg);
+    console.error('[Vector ERROR]', errorForLog(error));
     if (rethrow) throw error; // multi: the caller skips this collection and says why
     return [];
   }

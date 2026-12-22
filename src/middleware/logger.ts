@@ -1,5 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
+import { requestIdFor } from './correlation.ts';
+import { isSecretHeader, pathForLog, withoutQuery } from '../util/log-text.ts';
 
 export { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
 
@@ -41,7 +42,6 @@ export type RequestLoggerOptions = {
 };
 
 const REDACTED = '[REDACTED]';
-const sensitiveHeaders = new Set(['authorization', 'proxy-authorization']);
 const logFormats = new Set<RequestLogFormat>(REQUEST_LOG_FORMATS);
 
 function nowMs(): number {
@@ -50,9 +50,9 @@ function nowMs(): number {
 
 function safePath(request: Request): string {
   try {
-    return new URL(request.url).pathname;
+    return pathForLog(new URL(request.url).pathname);
   } catch {
-    return request.url;
+    return '(unreadable)';
   }
 }
 
@@ -60,13 +60,13 @@ function redactHeaders(headers: Headers): Record<string, string> {
   const redacted: Record<string, string> = {};
   headers.forEach((value, key) => {
     const normalized = key.toLowerCase();
-    redacted[normalized] = sensitiveHeaders.has(normalized) ? REDACTED : value;
+    redacted[normalized] = isSecretHeader(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
   });
   return redacted;
 }
 
 function requestCorrelationId(request: Request): string {
-  return request.headers.get('x-correlation-id') || request.headers.get('x-request-id') || randomUUID();
+  return requestIdFor(request);
 }
 
 function responseStatus(responseValue: unknown, setStatus?: number | string): number {
@@ -127,7 +127,7 @@ export function createRequestLogger(options: RequestLoggerOptions = {}) {
       const correlationId = requestCorrelationId(request);
       const sandbox = sandboxLabel();
       metaByRequest.set(request, { startedAt: now(), correlationId, headers: redactHeaders(request.headers), sandbox });
-      set.headers['X-Correlation-Id'] = correlationId;
+      set.headers['x-correlation-id'] = correlationId;
       set.headers[SANDBOX_LABEL_HEADER] = sandbox;
     },
     onAfterResponse({ request, responseValue, set }: AfterResponseContext) {

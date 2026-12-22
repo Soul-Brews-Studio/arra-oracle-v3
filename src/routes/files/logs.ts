@@ -1,6 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db, searchLog } from '@/db/index.ts';
 import { logsQuery } from './model.ts';
+import { readLoggedResults } from '@/server/search-log-results.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
@@ -25,7 +26,8 @@ export default route('GET /api/logs', (app, path) => app.get(path,
         .where(tenantId ? eq(searchLog.tenantId, tenantId) : undefined)
         .orderBy(desc(searchLog.createdAt))
         .limit(limit)
-        .all();
+        .all()
+        .map((row) => ({ ...row, results: readLoggedResults(row.results) }));
       return { logs, total: logs.length };
     } catch {
       return { logs: [], error: 'Log table not found' };

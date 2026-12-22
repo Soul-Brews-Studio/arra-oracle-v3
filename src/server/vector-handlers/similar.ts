@@ -5,6 +5,7 @@ import { EMBEDDING_MODELS, ensureVectorStoreConnected } from '@/vector/factory.t
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
 import type { SearchResult } from '../types.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 async function getVectorStore(model?: string): Promise<VectorStoreAdapter> {
   return ensureVectorStoreConnected(model);
@@ -60,7 +61,7 @@ export async function handleSimilar(
     return { results, docId };
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    console.error('[Similar Search Error]', msg);
+    console.error('[Similar Search Error]', errorForLog(error));
     throw new Error(`Similar search failed: ${msg}`);
   }
 }
