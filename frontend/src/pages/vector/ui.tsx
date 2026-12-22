@@ -3,11 +3,6 @@
 import type { ReactNode } from 'react';
 import { UI } from '@ui-oracle/shared-ui';
 
-export const inputCls = UI.input;
-export const primaryBtn = UI.btnPrimary;
-export const ghostBtn = UI.btn;
-export const dangerBtn = UI.btnDanger;
-
 export function Card({ title, label, actions, children, className = '' }: {
   title?: ReactNode; label?: string; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
