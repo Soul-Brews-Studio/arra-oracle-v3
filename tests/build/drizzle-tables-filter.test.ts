@@ -21,7 +21,7 @@ test('tablesFilter lists every table of src/db, and nothing else', async () => {
   expect([...(config.tablesFilter as string[])].sort()).toEqual([...names].sort());
 });
 
-// A name in tablesFilter that the config's schema file does not export makes `db:push` propose DROP TABLE for it.
+// A name in tablesFilter that the config's schema file does not export makes `drizzle-kit push` propose DROP TABLE for it.
 test('the schema file drizzle-kit reads exports exactly the tables of tablesFilter', () => {
   expect(config.schema).toBe('./src/db/drizzle-schema.ts');
   const exported = Object.values(drizzleSchema).filter((value) => isTable(value)).map((table) => getTableName(table));

@@ -18,7 +18,7 @@ Schema changes must flow through `src/db/schema.ts`, generated migrations in
 ## Change workflow
 
 The server applies the committed migrations to its own database when it starts. Nothing else changes a live schema.
-**`db:push` is not a migration step**: it makes a database look like the schema file and proposes `DROP TABLE` for what it does
+**`drizzle-kit push` is not a migration step**: it makes a database look like the schema file and proposes `DROP TABLE` for what it does
 not know. It is for a scratch database only.
 
 1. Edit `src/db/schema.ts` (or the other `src/db/*schema.ts` files). Export a new table through `src/db/drizzle-schema.ts` and
@@ -42,8 +42,17 @@ not know. It is for a scratch database only.
 To try something by hand, name a scratch file in the temp folder (`arra-cli migrate` runs the same command):
 
 ```bash
-ORACLE_DB_PATH="$(mktemp -d)/oracle.db" bun db:push
+ORACLE_DB_PATH="$(mktemp -d)/oracle.db" arra-cli migrate      # runs drizzle-kit push
 ```
+
+There is no short command for `push`, `migrate`, `pull` or `studio`; only `db:generate` is left in `package.json`.
+
+**The guard stops accidents, not someone who types these.** Three ways past it are known. Do not use them:
+
+1. `drizzle-kit push --url=<file> --dialect=... --schema=...`. With these flags drizzle-kit never reads `drizzle.config.ts`, so
+   the guard is not asked and the command reaches **any** database, the live one too. Never pass `--url`.
+2. A hard link in the temp folder to a database outside the two standard data folders.
+3. `TMPDIR` set to a data folder: everything in it then counts as scratch.
 
 ## Snapshot alignment migrations
 
@@ -81,11 +90,11 @@ Design and rules: `docs/design/plugin-db.md`.
 7. Worked examples: forum (`arra-forum`) and fleet-log (`Soul-Brews-Studio/arra-fleet-log`, #3147). The second one shows
    the whole removal order: re-record the golden answers from core, adopt the tables in the plugin, then in ONE core
    change delete the routes and drop the schema exports AND the names from `drizzle.config.ts` `tablesFilter` (a name left
-   in `tablesFilter` with no schema entry makes `bun db:push` propose `DROP TABLE`). Core's `0041_fleet_log.sql` and its
+   in `tablesFilter` with no schema entry makes `drizzle-kit push` propose `DROP TABLE`). Core's `0041_fleet_log.sql` and its
    journal entry stay; the plugin's `0000_adopt.sql` repeats the DDL with `IF NOT EXISTS`.
    `arra-export` (#3146) is the exception: `export_jobs` keeps its drizzle schema (`src/db/export-schema.ts`) and its `tablesFilter`
    name in core, because `introspectDrizzleTables` (the CLI backup, `tools/export-app`, and the plugin's table list) reads every
-   drizzle table; only the routes, page and tests left. Nothing for `bun db:push` to propose.
+   drizzle table; only the routes, page and tests left. Nothing for `drizzle-kit push` to propose.
 
 `bun db:generate` note: `meta/` holds snapshots only up to 0030, so a plain `bun db:generate` today emits a
 124-line diff that recreates the schema (checked 2026-12-08, #3132) and drops tables that left it for a plugin (#3480). Do not treat "empty diff" as a gate until a

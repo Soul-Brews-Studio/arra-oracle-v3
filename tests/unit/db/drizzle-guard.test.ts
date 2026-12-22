@@ -59,3 +59,8 @@ test.each([['push', undefined, 'ORACLE_DB_PATH is not set'], ['push', '/srv/arra
 test('a command that opens no database is not refused, and gets no live path', () => {
   for (const command of ['generate', 'check']) expect(open(command)()).toBe(':memory:');
 });
+
+test('package.json has no short command that opens a database: only generate is left', async () => {
+  const { scripts } = await Bun.file('package.json').json() as { scripts: Record<string, string> };
+  expect(Object.values(scripts).filter((script) => script.includes('drizzle-kit'))).toEqual(['bunx drizzle-kit generate']);
+});
