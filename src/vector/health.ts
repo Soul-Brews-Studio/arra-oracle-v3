@@ -15,6 +15,7 @@ import { span } from '../telemetry/otel.ts';
 import { countDocumentStats, type DocumentStats } from '../db/document-stats.ts';
 import { backgroundCached, countOnWorker } from '../db/background-count.ts';
 import { withBusyTimeout } from '../db/busy-timeout.ts';
+import { spaceVectorCount } from './space-count.ts';
 
 export type VectorBackendEngine = {
   key: string;
@@ -179,7 +180,7 @@ export async function readVectorBackendHealth(): Promise<VectorBackendHealth> {
         collection: preset.collection,
         ...details,
         connectionStatus: 'connected' as const,
-        count: stats.count,
+        count: spaceVectorCount(stats.count),
         ok: true,
       };
     } catch (error) {

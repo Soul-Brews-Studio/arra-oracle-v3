@@ -10,7 +10,7 @@ async function getVectorStore(model?: string): Promise<VectorStoreAdapter> {
   return ensureVectorStoreConnected(model);
 }
 
-function tenantDocExists(id: string, tenantId: string): boolean {
+export function tenantDocExists(id: string, tenantId: string): boolean {
   return Boolean(db.select({ id: oracleDocuments.id })
     .from(oracleDocuments)
     .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId)))

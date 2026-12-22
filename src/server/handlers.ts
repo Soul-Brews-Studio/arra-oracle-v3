@@ -37,6 +37,7 @@ import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, wi
 import { allowedDocIds, filterSql, otherTenantIds } from '../search/filters-sql.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
+import { spaceVectorCount } from '../vector/space-count.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 // Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
@@ -207,7 +208,7 @@ async function handleSearchUntraced(
       const keep = !remoteCovers ? allowedDocIds(sqlite, remoteHits.map((r) => r.id), undefined, filters) : null;
       const foreign = otherTenantIds(sqlite, remoteHits.map((r) => r.id), activeTenantId()); // no header = default tenant (#3313)
       vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).filter((r) => !foreign.has(r.id)).slice(0, retrieveDepth);
-      if (typeof remote.total === 'number') remoteVectorTotal = remote.total;
+      if (typeof remote.total === 'number') remoteVectorTotal = spaceVectorCount(remote.total);
     } else {
       vectorAvailable = false;
       warning = 'Vector proxy unavailable — FTS5-only results';
@@ -245,7 +246,8 @@ async function handleSearchUntraced(
     try {
       const client = await ensureVectorStoreConnected(model && EMBEDDING_MODELS[model] ? model : undefined);
       const stats = await client.getStats();
-      if (stats.count > 0) total = stats.count;
+      const own = spaceVectorCount(stats.count);
+      if (own > 0) total = own;
     } catch (error) {
       console.warn('[Hybrid] getStats for vector-only total failed:', error instanceof Error ? error.message : String(error));
     }

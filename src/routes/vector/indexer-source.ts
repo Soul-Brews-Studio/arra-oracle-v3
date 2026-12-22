@@ -27,12 +27,15 @@ export function resolveVectorIndexSource(value?: string | null): VectorIndexSour
   return raw === 'vault' || raw === 'sqlite' ? raw : 'auto';
 }
 
+/** Stamped like the sqlite source (#3388): a vector whose document row is gone still says whose it was. */
 function toVectorDocs(documents: OracleDocument[]): VectorDocument[] {
+  const tenantId = activeTenantId();
   return documents.map(doc => ({
     id: doc.id,
     document: doc.content,
     metadata: {
       type: doc.type,
+      tenant_id: tenantId,
       source_file: doc.source_file,
       concepts: JSON.stringify(doc.concepts),
       ...(doc.project && { project: doc.project }),

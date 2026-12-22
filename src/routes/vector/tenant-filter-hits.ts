@@ -5,6 +5,8 @@
  * - a named tenant reading the SHARED store (fanout: the cached store is opened outside any tenant): only ids it owns.
  * - a named tenant reading ITS OWN store (export: the store is opened inside the request, so tenantDataPath puts it
  *   under tenants/<id>/): drop a hit another tenant owns; its own rowless rows stay.
+ * - a plugin's view of the shared store ('plugin', host.vector, #3388): a named tenant keeps the ids it owns and a rowless vector
+ *   its metadata stamps with its own tenant_id; an unstamped rowless vector is default-only. An explicit 'default' reads like no header.
  */
 import { sqlite } from '@/db/index.ts';
 import { DEFAULT_TENANT_ID, currentTenantId, readTenantId } from '@/middleware/tenant.ts';
@@ -32,7 +34,7 @@ function privateIds(ids: string[]): Set<string> {
   return out;
 }
 
-export type StoreKind = 'shared' | 'own';
+export type StoreKind = 'shared' | 'own' | 'plugin';
 
 export function tenantFilterHits<T>(
   hits: T[],
@@ -46,7 +48,18 @@ export function tenantFilterHits<T>(
     const hidden = privateIds(hits.map(docIdOf));
     return hidden.size ? hits.filter((hit) => !hidden.has(docIdOf(hit))) : hits;
   }
-  if (tenantId === DEFAULT_TENANT_ID && !currentTenantId()) return defaultTenantHits(sqlite, hits, docIdOf, metadataOf);
+  if (tenantId === DEFAULT_TENANT_ID && (store === 'plugin' || !currentTenantId())) return defaultTenantHits(sqlite, hits, docIdOf, metadataOf);
+  if (store === 'plugin') {
+    const ids = hits.map(docIdOf).filter(Boolean);
+    const owned = allowedDocIds(sqlite, ids, tenantId, NO_FILTERS);
+    const other = otherTenantIds(sqlite, ids, tenantId);
+    return hits.filter((hit) => {
+      const id = docIdOf(hit);
+      const stamp = tenantOfMetadata(metadataOf(hit));
+      if (owned.has(id)) return stamp === undefined || stamp === tenantId;
+      return !other.has(id) && stamp === tenantId;
+    });
+  }
   if (store === 'shared') {
     const allowed = allowedDocIds(sqlite, hits.map(docIdOf), tenantId, NO_FILTERS);
     return hits.filter((hit) => allowed.has(docIdOf(hit)));
@@ -71,11 +84,12 @@ export function tenantFilterQueryResult(result: QueryResult, store: StoreKind = 
   };
 }
 
-const scoped = { shared: new WeakMap<object, object>(), own: new WeakMap<object, object>() };
+const scoped = { shared: new WeakMap<object, object>(), own: new WeakMap<object, object>(), plugin: new WeakMap<object, object>() };
 
 /**
  * A cached store whose query and queryById answers are narrowed (#3383). `kind` is the rule: 'shared' keeps only ids the
- * tenant owns; 'own' also keeps rowless vectors (a plugin's `memory:<id>`) but never another tenant's or a private space's.
+ * tenant owns; 'own' also keeps rowless vectors of a store that is the tenant's own; 'plugin' keeps a rowless vector only when
+ * its metadata carries the tenant's id (#3388). Never another tenant's or a private space's.
  * One proxy per raw store and rule, so a caller's identity-keyed state (an "ensured" set) survives a reconnect.
  */
 export function tenantScopedStore<S extends { query: (...a: any[]) => Promise<any>; queryById?: (...a: any[]) => Promise<any> }>(store: S, kind: StoreKind = 'shared'): S {
