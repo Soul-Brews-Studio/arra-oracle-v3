@@ -13,6 +13,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { saidAtMs } from '../content-types/said-at.ts';
 import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import type { OracleDocument } from '../types.ts';
 
@@ -63,7 +64,7 @@ export function hashFieldsOf(doc: OracleDocument, ctx: HashContext): HashFields 
     ingestedBy: node?.ingested_by ?? null,
     saidBy: node?.said_by ?? null,
     postedBy: node?.posted_by ?? null,
-    saidAt: node?.said_at ?? null,
+    saidAt: saidAtMs(node?.said_at), // a date hashes as it did when it was stored as midnight UTC: no old row is rewritten
     room: node?.room ?? null,
     ownFields: Object.entries(node?.fields ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
     updatedAt: isFileTime(doc.updated_at, ctx.runStart) ? doc.updated_at : null,

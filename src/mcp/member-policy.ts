@@ -31,11 +31,15 @@ const ALWAYS_ADMIN = new Set(['oracle_plugin_install', 'oracle_plugin_uninstall'
 export function isStoreWideWrite(name: string | undefined, args?: Record<string, unknown>): boolean {
   if (!name) return false;
   if (ALWAYS_ADMIN.has(name)) return true;
+  if (name === 'oracle_tier_set') return setsTierTool(args); // a tier's tool and its description reach every space's agents (#3432)
   if (name === 'oracle_plugin_index') return args?.action !== 'list';
   if (name === 'oracle_tools') return args?.action !== 'list';
   if (name === 'oracle_plugin_set') return SET_WRITES.some((key) => !!args && key in args);
   return false;
 }
+
+const setsTierTool = (args?: Record<string, unknown>) =>
+  !!args && ('tool' in args || (Array.isArray(args.tiers) && args.tiers.some((tier) => !!tier && typeof tier === 'object' && 'tool' in tier)));
 
 /** A read token neither sees nor runs a tool that is not read-only; no member sees a store-admin tool. */
 export function memberSees(extra: Extra, tool: Pick<RuntimeMcpToolManifest, 'readOnly'> & { name?: string }): boolean {

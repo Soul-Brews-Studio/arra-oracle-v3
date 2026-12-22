@@ -25,7 +25,7 @@ test('agents_only switches on one tier; a created tier is open to people unless 
 test('order moves a tier in the ladder and renumbers with no gaps', () => {
   const r = ok({ key: 'retro', order: 0 });
   expect(keys(r).slice(0, 3)).toEqual(['retro', 'resonance', 'principle']);
-  expect(r.tiers.map((t) => t.order)).toEqual(Array.from({ length: 11 }, (_, i) => i));
+  expect(r.tiers.map((t) => t.order)).toEqual(Array.from({ length: 12 }, (_, i) => i));
   expect(keys(ok({ key: 'resonance', order: 99 })).at(-1)).toBe('resonance'); // clamped
 });
 
@@ -43,7 +43,7 @@ test('remove deletes a tier, but not archive and not an unknown key', () => {
   const r = ok({ key: 'dream', remove: true });
   expect(r.action).toBe('removed');
   expect(keys(r)).not.toContain('dream');
-  expect(r.tiers.map((t) => t.order)).toEqual(Array.from({ length: 10 }, (_, i) => i));
+  expect(r.tiers.map((t) => t.order)).toEqual(Array.from({ length: 11 }, (_, i) => i));
   expect(bad({ key: 'archive', remove: true })).toContain('locked');
   expect(bad({ key: 'nope', remove: true })).toContain('no tier');
 });

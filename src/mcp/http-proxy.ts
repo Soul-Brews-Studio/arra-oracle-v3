@@ -167,6 +167,12 @@ function proxyHeaders(hasBody: boolean, tenantId?: string, baseUrl?: string | nu
   return Object.keys(headers).length ? headers : undefined;
 }
 
+/** One request to the server that owns the data, as the agent it is (tier-made tools, src/mcp/tier-tools.ts). */
+export async function proxyRest(baseUrl: string, method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ ok: boolean; payload: unknown }> {
+  const response = await oracleApiFetch(baseUrl, path, { method, headers: proxyHeaders(body !== undefined, currentTenantId(), baseUrl), body: body === undefined ? undefined : JSON.stringify(body) });
+  return { ok: response.ok, payload: await readHttpPayload(response) };
+}
+
 export async function proxyToolCall(baseUrl: string | null, toolName: string, args: Record<string, unknown>, tenantId = tenantIdFromMcpArgs(args)): Promise<ToolResponse | null> {
   if (!baseUrl) return null;
   const cleanArgs = stripMcpTenantArgs(args);

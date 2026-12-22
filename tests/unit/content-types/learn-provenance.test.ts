@@ -33,11 +33,11 @@ test('oracle_learn with type, fields and provenance writes them to the note fron
   expect(text).toContain('said_by: nat');
   expect(text).toContain('posted_by: boy');
   expect(text).toContain('room: general');
-  expect(text).toContain('said_at: 2026-12-01T00:00:00.000Z');
+  expect(text).toContain('said_at: 2026-12-01\n'); // a date stays a date (#3432)
   expect(text).toContain('decided_by: [nat, boy]');
   expect(text).toContain('status: accepted');
   expect(text).toContain('ingested_by: oracle_learn');
-  expect(rowOf(h, body.id)).toMatchObject({ type: 'decision', said_by: 'nat', posted_by: 'boy', room: 'general', said_at: Date.parse('2026-12-01'), source_kind: 'file', machine: os.hostname().split('.')[0], created_by: 'oracle_learn', tier: 'resonance' });
+  expect(rowOf(h, body.id)).toMatchObject({ type: 'decision', said_by: 'nat', posted_by: 'boy', room: 'general', said_at: '2026-12-01', source_kind: 'file', machine: os.hostname().split('.')[0], created_by: 'oracle_learn', tier: 'resonance' });
   expect(fieldsOf(h, body.id).map((f) => `${f.field}.${f.delta}=${f.value_text}`)).toEqual(['decided_by.0=nat', 'decided_by.1=boy', 'status.0=accepted']);
 });
 

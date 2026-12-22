@@ -20,14 +20,13 @@ import { formatEmbedderDegradedWarning, probeConfiguredEmbedder, readEmbedderRun
 import { resolveInboundToolName, retiredAliasNotice } from './aliases.ts';
 import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
 import { ensureHttpDaemon } from './autostart-http.ts';
-import { pluginMcpToolsFrom } from './plugin-tools.ts';
+import { pluginMcpToolsFrom } from './plugin-tools.ts'; import { tierMcpTools, tierToolOf, tierToolOff } from './tier-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
 import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
 import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberSees } from './member-policy.ts'; import { memberCallRefusal, inMemberSpace } from './space-create.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
-import { movedToolAnswer } from './moved-tool.ts';
-export type { OracleMCPServerOptions } from './server-options.ts';
+import { movedToolAnswer } from './moved-tool.ts'; export type { OracleMCPServerOptions } from './server-options.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
 export class OracleMCPServer {
   private server: Server;
@@ -40,7 +39,7 @@ export class OracleMCPServer {
   private readOnly: boolean;
   private version = pkg.version;
   private disabledTools = new Set<string>();
-  private enabledToolNames: string[] = [];
+  private enabledToolNames: string[] = []; private knowledgeOn = true; // knowledge: the group of the tier-made tools (#3432)
   private explicitDisabledTools = new Set<string>();
   private explicitEnabledTools = new Set<string>();
   private stopToolGroupsWatch: (() => void) | null = null;
@@ -76,7 +75,7 @@ export class OracleMCPServer {
   }
   private applyToolGroupConfig(config: ToolGroupConfig): void {
     this.disabledTools = getDisabledTools(config);
-    this.enabledToolNames = getEnabledToolNames(config);
+    this.enabledToolNames = getEnabledToolNames(config); this.knowledgeOn = config.knowledge !== false;
     this.explicitDisabledTools = new Set(config.disabled_tools ?? []);
     this.explicitEnabledTools = new Set(config.enabled_tools ?? []);
   }
@@ -143,10 +142,7 @@ export class OracleMCPServer {
     const warning = formatEmbedderDegradedWarning(status.provider, status.reason ?? 'unknown');
     if (this.lastEmbedderWarning !== warning) { console.error(warning); this.lastEmbedderWarning = warning; }
   }
-
-  private async verifyVectorHealth(): Promise<void> {
-    this.vectorStatus = await probeVectorStore(this.vectorStore, this.vectorStatus);
-  }
+  private async verifyVectorHealth(): Promise<void> { this.vectorStatus = await probeVectorStore(this.vectorStore, this.vectorStatus); }
 
   private setupErrorHandling(installSignalHandlers: boolean): void {
     this.server.onerror = (error) => console.error('[MCP Error]', error);
@@ -154,13 +150,16 @@ export class OracleMCPServer {
     process.on('SIGINT', async () => { await this.cleanup(); process.exit(0); });
   }
 
-  private async toolRegistry(): Promise<Map<string, RuntimeMcpToolManifest>> {
+  private async toolRegistry(wanted?: string): Promise<Map<string, RuntimeMcpToolManifest>> { // a call for a core or plugin tool reads no tier list
     const runtime = await this.unifiedRuntime.current();
     const pluginTools = pluginMcpToolsFrom(runtime, new Set(mcpToolByName.keys()), { maxTimeoutMs: this.remote?.pluginTimeoutCapMs });
-    return new Map([...mcpTools, ...pluginTools].map((tool) => [tool.name, tool]));
+    const registry = new Map([...mcpTools, ...pluginTools].map((tool) => [tool.name, tool]));
+    if (!wanted || !registry.has(wanted)) for (const tool of await tierMcpTools(this.oracleApiBase, registry.keys())) registry.set(tool.name, tool);
+    return registry;
   }
 
   private isDisabled(tool: RuntimeMcpToolManifest): boolean {
+    if (tierToolOf(tool)) return tierToolOff(tool.name, this.knowledgeOn, this.disabledTools, this.explicitDisabledTools, this.explicitEnabledTools);
     if (this.explicitEnabledTools.has(tool.name)) return false;
     return this.disabledTools.has(tool.name) || this.explicitDisabledTools.has(tool.name);
   }
@@ -178,7 +177,7 @@ export class OracleMCPServer {
     return [...configured, ...dynamic]
       .map((name) => registry.get(name))
       .filter((tool): tool is RuntimeMcpToolManifest => !!tool)
-      .filter((tool) => this.isAllowed(tool))
+      .filter((tool) => tierToolOf(tool)?.listed !== false && this.isAllowed(tool))
       .filter((tool) => !this.isDisabled(tool))
       .filter((tool) => !this.readOnly || tool.readOnly !== false);
   }
@@ -193,7 +192,7 @@ export class OracleMCPServer {
         return errorResponse('Error: Tool name must be a non-empty string');
       }
       const toolName = resolveInboundToolName(request.params.name);
-      const tool = (await this.toolRegistry()).get(toolName);
+      const tool = (await this.toolRegistry(toolName)).get(toolName);
       if (!tool) {
         // A retired alias fails like any unknown tool, but the CLIENT gets told why (#2824). So does a tool that moved to a plugin (#3135): where that plugin stands here (#3157).
         const moved = movedToolAnswer(toolName, await this.unifiedRuntime.current()), retired = retiredAliasNotice(request.params.name);

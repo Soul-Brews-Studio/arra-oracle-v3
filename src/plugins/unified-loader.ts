@@ -12,7 +12,7 @@ import { apiRoute, invoke, type LifecycleSource, type PluginCaller } from './uni
 import { dropPluginHealth } from './sdk/health.ts';
 import { announcePluginDestroyed, announcePluginLoaded, dropPluginSubscriptions } from './sdk/events.ts';
 import { isPluginInvokeFailure, pluginFailureMessage } from './plugin-result.ts';
-import { mcpToolNameClash, reservedMcpToolNames } from './reserved-tools.ts';
+import { mcpToolNameClash, reservedMcpToolNames, setPluginMcpToolNames } from './reserved-tools.ts';
 import { checkPluginDb, migratePluginDb, type PluginDbContext } from './plugin-db.ts';
 import { defaultUnifiedPluginDirs } from './plugin-dirs.ts';
 
@@ -169,7 +169,7 @@ function runtimeFrom(initialPlugins: LoadedUnifiedPlugin[], options: UnifiedLoad
       for (const command of plugin.manifest.cliSubcommands) cliSubcommands.push({ ...command, plugin: plugin.manifest.name });
     }
     if (servers.length) routes.push(unifiedPluginServerRoutes(servers));
-    runtime.pluginCount = plugins.length;
+    runtime.pluginCount = plugins.length; setPluginMcpToolNames(mcpTools.map((tool) => tool.name));
   };
   const reload = async () => {
     const shouldInit = initRan;
