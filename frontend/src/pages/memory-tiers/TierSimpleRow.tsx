@@ -29,7 +29,10 @@ export function TierSimpleRow({ tier, count, onEdit, onEnabled, onNudge, drag }:
         : <span aria-hidden="true" className="w-4" />}
       <span aria-hidden="true" className={`size-3.5 shrink-0 rounded-full border border-border ${dim}`} style={{ background: tier.color }} />
       <span className={`min-w-0 flex-1 ${dim}`}>
-        <span className="block truncate text-base font-semibold text-text-primary">{name}</span>
+        <span className="flex items-center gap-2">
+          <span className="truncate text-base font-semibold text-text-primary">{name}</span>
+          {tier.tool?.verb && <code className="shrink-0 rounded border border-border px-1.5 text-xs text-text-secondary">oracle_{tier.tool.verb}</code>}
+        </span>
         <span className="block truncate text-sm text-text-secondary">{summaryLine(tier, t)}</span>
       </span>
       <span className={`font-mono text-sm text-text-secondary ${dim}`}>{count ?? 0}</span>
