@@ -489,9 +489,8 @@ Closes #[issue-number]
 -   **Creating overly comprehensive initial plans** - Break complex projects into 1-hour phases instead
 -   **Trying to implement everything at once** - Start with minimum viable implementation, test, then expand
 -   **Skipping AI Diary and Honest Feedback in retrospectives** - These sections provide crucial context and self-reflection that technical documentation alone cannot capture
--   **Inline SQL for new tables** - Use Drizzle schema (`src/db/schema.ts`) + `bun db:push` instead of `db.exec(CREATE TABLE...)` in code
--   **Modifying database outside Drizzle** - NEVER use direct SQL to ALTER TABLE, CREATE INDEX, or modify schema. Always update `src/db/schema.ts` first, then run `bun db:push`. If db:push finds schema drift (columns/indexes exist in DB but not in schema), add them to schema.ts to preserve data.
--   **Drizzle db:push index bug** - Drizzle doesn't use `IF NOT EXISTS` for indexes. If indexes already exist (schema drift), db:push fails. Workaround: manually run `CREATE INDEX IF NOT EXISTS` or drop indexes first. Always backup before migrations!
+-   **Inline SQL for new tables** - Put the table in the Drizzle schema (`src/db/schema.ts`) and add a migration; no `db.exec(CREATE TABLE...)` in code
+-   **Changing a database by hand** - Never `ALTER TABLE` or `CREATE INDEX` on a real database, and never run `db:push`, `db:migrate` or `db:studio` against one. Edit the schema, add an additive migration in `src/db/migrations/`, review the SQL; the server applies it at start. `drizzle-kit` refuses live data and needs a scratch file in `ORACLE_DB_PATH`. Steps: `docs/DB-MIGRATIONS.md` (#3457)
 -   **Committing directly to main** - Always use GitHub flow: create feature branch → push → PR → merge it yourself when the gate is green (into `alpha` / `main`: wait for Nat's word)
 -   **maw hey without --from** - ~~always use `--from "m5:arra-oracle-v3"`~~ **FIXED in maw-rs v26.7.7** (2026-07-05): sender now resolves from tmux window name; `--from` is optional. If `[m5:mawjs]` ever reappears, check `maw --version` ≥ 26.7.7 before re-debugging. Historical root cause: `DEFAULT_ORACLE = "mawjs"` in `maw-auth/federation_headers.rs:14`.
 -   **Trusting a green CI without knowing what it runs** - CI ran a hand-maintained list of

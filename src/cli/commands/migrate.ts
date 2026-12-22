@@ -1,3 +1,5 @@
+import { drizzleDatabase } from '../../db/drizzle-guard.ts';
+
 export interface CommandResult {
   code: number;
   stdout: string;
@@ -48,6 +50,12 @@ export async function runDrizzleMigrations(
   const stdout = options.stdout ?? writeStdout;
   const stderr = options.stderr ?? writeStderr;
   const steps: MigrationStepResult[] = [];
+
+  // Before the first step: `generate` would already leave a migration behind that the server applies at its next start (#3457).
+  try { drizzleDatabase('push', { ...process.env, ...options.env }); } catch (error) {
+    stderr(`[migrate] ${error instanceof Error ? error.message : String(error)}\n`);
+    return { ok: false, steps };
+  }
 
   for (const step of DRIZZLE_MIGRATION_STEPS) {
     stdout(`[migrate] running ${formatCommand(step.command)}\n`);
@@ -132,7 +140,8 @@ function printHelp(write: Writer): void {
   write([
     'arra-cli migrate',
     '',
-    'Runs Drizzle schema migration commands in order:',
+    'For work on the schema, against a scratch database only (ORACLE_DB_PATH). The server migrates its own database at start.',
+    'Runs in order:',
     '  1. bunx drizzle-kit generate',
     '  2. bunx drizzle-kit push',
     '',

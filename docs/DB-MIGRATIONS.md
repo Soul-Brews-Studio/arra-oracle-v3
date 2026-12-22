@@ -11,49 +11,37 @@ Schema changes must flow through `src/db/schema.ts`, generated migrations in
 - `schema`: `./src/db/drizzle-schema.ts` (CLI barrel; excludes FTS5 virtual tables)
 - `out`: `./src/db/migrations`
 - `dialect`: `sqlite`
-- DB path: `ORACLE_DB_PATH`, or `${ORACLE_DATA_DIR}/oracle.db`, or
-  `~/.oracle/oracle.db`
+- DB path: only a scratch file named in `ORACLE_DB_PATH`. `push`, `migrate`, `pull` and `studio` are refused without it, and
+  refused for this machine's live data dirs (`src/db/drizzle-guard.ts`)
 - `tablesFilter`: managed app tables only; FTS5 support stays in migrations.
 
 ## Change workflow
 
-1. Edit `src/db/schema.ts` with Drizzle ORM table/index definitions, then export managed non-FTS tables through `src/db/drizzle-schema.ts`.
-2. Generate a migration:
+The server applies the committed migrations to its own database when it starts. Nothing else changes a live schema.
+**`db:push` is not a migration step**: it makes a database look like the schema file and proposes `DROP TABLE` for what it does
+not know. It is for a scratch database only.
 
-   ```bash
-   bun db:generate
-   ```
-
-   Use a descriptive name when helpful:
-
-   ```bash
-   bun run db:generate -- --name add_example_column
-   ```
-
-3. Review the generated SQL before commit. It must be safe for an existing DB
-   and a fresh DB. Do not add runtime raw SQL in `src/db/*` or `src/storage/*`.
-4. Keep generated files reviewable. If a generated snapshot is huge, minify the
-   JSON snapshot after generation; drizzle-kit reads valid JSON either way.
-5. Verify a fresh DB can be created from the current schema:
-
-   ```bash
-   tmp=$(mktemp -d /tmp/arra-db-push-XXXXXX)
-   ORACLE_DATA_DIR="$tmp" ORACLE_DB_PATH="$tmp/oracle.db" bun db:push
-   ```
-
-6. Verify committed SQL migrations can replay from empty state:
-
-   ```bash
-   tmp=$(mktemp -d /tmp/arra-db-migrate-XXXXXX)
-   ORACLE_DATA_DIR="$tmp" ORACLE_DB_PATH="$tmp/oracle.db" bun db:migrate
-   ```
-
-7. Run the normal gates before opening a PR:
+1. Edit `src/db/schema.ts` (or the other `src/db/*schema.ts` files). Export a new table through `src/db/drizzle-schema.ts` and
+   name it in `tablesFilter`. `tests/build/drizzle-tables-filter.test.ts` compares the schema files, that export, `tablesFilter`
+   and the tables the migrations make.
+2. Add the migration: `src/db/migrations/<next number>_<name>.sql` and its entry in `meta/_journal.json`. Additive SQL only.
+   `bun db:generate -- --name <name>` can draft it, but the snapshots stop at 0030, so today the draft recreates the whole
+   schema (see the end of this page): keep only the lines of your change, and do not commit the rest.
+3. Review the SQL before commit. It must be safe for an existing DB and a fresh DB. Do not add runtime raw SQL in `src/db/*` or
+   `src/storage/*`.
+4. Check that the migrations replay from empty: `bun test --isolate tests/unit/db/ tests/build/drizzle`.
+5. Run the normal gates before opening a PR:
 
    ```bash
    bun run build
    bun test --isolate tests/storage/
    ```
+
+To try something by hand, name a scratch file:
+
+```bash
+ORACLE_DB_PATH="$(mktemp -d)/oracle.db" bun db:push
+```
 
 ## Snapshot alignment migrations
 
