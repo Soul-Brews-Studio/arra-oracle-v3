@@ -3,17 +3,23 @@
  * `vectorStoreConfigFromPreset`) and the health probe each built their provider on their own. The parity tests
  * run the same presets through these and through the shared resolver (src/vector/embedder-resolver.ts) and
  * compare what a provider would call. Do not "fix" this file: it is the reference.
+ * One rule changed on purpose (#3461): a collection `endpoint` is no longer read, so the old probe's fallback to it is
+ * gone here too. The probe and the store resolve the same URL with or without one.
  */
 import { resolveEmbeddingFallbackChain, resolveEmbeddingModel, resolveEmbeddingProviderSelection, resolveEmbeddingProviderType } from '@/vector/embedder-config.ts';
 import { createEmbeddingProvider } from '@/vector/embeddings.ts';
 import type { EmbeddingModelConfig } from '@/vector/factory.ts';
 import type { EmbeddingProvider, EmbeddingProviderType } from '@/vector/types.ts';
 
+/** A collection `endpoint` as an old vector-server.json still spells it, and the same collection without it. */
+export const ENDPOINT_PRESET_NAME = 'ollama with a collection endpoint';
+export const WITHOUT_ENDPOINT: EmbeddingModelConfig = { collection: 'c', model: 'bge-m3', embedder: { backend: 'ollama' } };
+
 /** Presets that cover every backend core builds, a chain, the legacy `provider` field and a collection `endpoint`. */
 export const PRESETS: Record<string, EmbeddingModelConfig> = {
   'ollama default': { collection: 'c', model: 'bge-m3', provider: 'ollama' },
   'ollama url and model': { collection: 'c', model: 'bge-m3', embedder: { backend: 'ollama', url: 'http://ollama.test:11434', model: 'nomic-embed-text' } },
-  'ollama with a collection endpoint': { collection: 'c', model: 'bge-m3', endpoint: 'http://proxy.test:9', embedder: { backend: 'ollama' } },
+  [ENDPOINT_PRESET_NAME]: { ...WITHOUT_ENDPOINT, endpoint: 'http://proxy.test:9' } as EmbeddingModelConfig,
   'local': { collection: 'c', model: 'bge-m3', embedder: { backend: 'local', url: 'http://local.test:11434' } },
   'remote url and dimensions': { collection: 'c', model: 'm', embedder: { backend: 'remote', url: 'http://remote.test/embed', dimensions: 3 } },
   'ollama then remote (fallback)': { collection: 'c', model: 'bge-m3', embedder: { backend: 'ollama', url: 'http://ollama.test:11434', fallback: 'remote' } },
@@ -44,11 +50,11 @@ export function legacyStoreProvider(preset: EmbeddingModelConfig): EmbeddingProv
 }
 
 /** The provider `probeConfiguredEmbedder` built before #3124 (a preset with no service). */
-export function legacyProbeProvider(preset: { provider?: string; model?: string; endpoint?: string; embedder?: EmbeddingModelConfig['embedder'] }): EmbeddingProvider {
+export function legacyProbeProvider(preset: { provider?: string; model?: string; embedder?: EmbeddingModelConfig['embedder'] }): EmbeddingProvider {
   const embedder = preset.embedder;
   const selection = resolveEmbeddingProviderSelection((preset.provider as EmbeddingProviderType | undefined) ?? embedder?.backend);
   return createEmbeddingProvider(selection.provider as EmbeddingProviderType, resolveEmbeddingModel(embedder?.model ?? preset.model), {
-    url: embedder?.url ?? preset.endpoint,
+    url: embedder?.url,
     dimensions: embedder?.dimensions,
     fallbackChain: resolveEmbeddingFallbackChain(embedder?.fallbackChain ?? (embedder?.fallback ? [embedder.fallback] : undefined)) as EmbeddingProviderType[],
   });

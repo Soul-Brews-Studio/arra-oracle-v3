@@ -1,4 +1,4 @@
-// Per-collection config editor: model/provider/adapter/service/endpoint/enabled, save, test, set primary.
+// Per-collection config editor: model/provider/adapter/enabled, save, test, set primary.
 import { useState } from 'react';
 import { testVectorCollection, updateVectorCollection } from '../../api/vector';
 import {
@@ -61,7 +61,7 @@ export function VectorConfigRows({ cfg }: { cfg: VectorConfigApi }) {
                 <span className="text-xs text-text-muted [overflow-wrap:anywhere]">{row.collection} · {row.count ?? 0} docs</span>
               </div>
               {row.health?.error && <p className="mt-1 text-xs text-[#ef4444]">{row.health.error}</p>}
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 <Field label="Model">
                   <input className={UI.input} value={d.model} onChange={(e) => edit(row, { model: e.target.value })} />
                 </Field>
@@ -75,12 +75,6 @@ export function VectorConfigRows({ cfg }: { cfg: VectorConfigApi }) {
                     onChange={(e) => edit(row, { adapter: ADAPTER_OPTIONS.find((a) => a === e.target.value) ?? d.adapter })}>
                     {ADAPTER_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
                   </select>
-                </Field>
-                <Field label="Service">
-                  <input className={UI.input} placeholder="registry key" value={d.service} onChange={(e) => edit(row, { service: e.target.value })} />
-                </Field>
-                <Field label="Endpoint">
-                  <input className={UI.input} placeholder="http://127.0.0.1:6333" value={d.endpoint} onChange={(e) => edit(row, { endpoint: e.target.value })} />
                 </Field>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">

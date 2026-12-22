@@ -10,7 +10,7 @@ const body = {
   resolution: { engine: 'sqlite-vec', source: 'first-run-default' },
   config: {
     collections: {
-      turbo: { collection: 'oracle_turbo', model: 'bge-m3', provider: 'ollama', adapter: 'lancedb', service: 'turbovec', endpoint: 'http://127.0.0.1:8082' },
+      turbo: { collection: 'oracle_turbo', model: 'bge-m3', provider: 'ollama', adapter: 'lancedb' },
       nomic: { collection: 'oracle_knowledge', model: 'nomic-embed-text', provider: 'ollama', adapter: 'nope', enabled: false, primary: true },
     },
   },
@@ -19,11 +19,9 @@ const body = {
 };
 
 describe('vector config parser', () => {
-  test('preserves service registry endpoint metadata for a collection with a service', () => {
+  test('rows carry the count and enabled flag', () => {
     const rows = toRows(parseVectorConfig(body));
-    expect(rows.find((r) => r.key === 'turbo')).toMatchObject({
-      adapter: 'lancedb', service: 'turbovec', endpoint: 'http://127.0.0.1:8082', count: 12, enabled: true,
-    });
+    expect(rows.find((r) => r.key === 'turbo')).toMatchObject({ adapter: 'lancedb', count: 12, enabled: true });
   });
 
   test('unknown adapters fall back to sqlite-vec; enabled/primary flags survive', () => {
