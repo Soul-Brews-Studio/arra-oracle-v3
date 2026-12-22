@@ -11,6 +11,7 @@ import type { ToolContext, ToolResponse, OracleReadInput } from './types.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { noteRead } from './read-log.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { isReadablePath } from '../server/readable-path.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
 async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts').getVaultPsiRoot> {
@@ -52,8 +53,6 @@ function detectGhqRoot(repoRoot: string): string {
   }
   return ghqRoot;
 }
-
-/** Extract ghq-style project prefix from a source_file path */
 
 function projectMatchesTenant(project: string, tenantId: string): boolean {
   const normalizedProject = project.trim().toLowerCase();
@@ -196,7 +195,8 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   const resolvedPath = await resolveFilePath(sourceFile!, ctx.repoRoot, ghqRoot);
 
   // File found on disk
-  if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot)) {
+  const indexed = (rel: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(rel);
+  if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
     const content = fs.readFileSync(resolvedPath, 'utf-8');
     await noteRead(ctx, id, sourceFile, project);
     return {

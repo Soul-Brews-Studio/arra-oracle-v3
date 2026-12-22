@@ -1,0 +1,26 @@
+// The shared rule behind /api/file, /api/read and oracle_read (src/server/readable-path.ts).
+import { expect, test } from 'bun:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { isReadablePath } from '@/server/readable-path.ts';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-readable-'));
+const file = (rel: string) => { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x'); return f; };
+
+test('state file names are refused even inside a ψ folder', () => {
+  for (const n of ['.env', '.env.local', 'id_ed25519', 'host.pem', 'tls.key', 'oracle.db-wal', 'serve.sh.bak', 'x-token', 'mcp-http-token'])
+    expect([n, isReadablePath(file(`ψ/${n}`), { requested: `ψ/${n}` })]).toEqual([n, false]);
+});
+
+test('a ψ note, a ψ-named note about tokens, and an indexed non-ψ file are readable; an unindexed non-ψ file is not', () => {
+  expect(isReadablePath(file('ψ/memory/a.md'), { requested: 'ψ/memory/a.md' })).toBe(true);
+  expect(isReadablePath(file('ψ/memory/token-notes.md'), { requested: 'ψ/memory/token-notes.md' })).toBe(true);
+  expect(isReadablePath(file('docs/c.txt'), { requested: 'docs/c.txt', indexed: (r) => r === 'docs/c.txt' })).toBe(true);
+  expect(isReadablePath(file('docs/d.txt'), { requested: 'docs/d.txt', indexed: () => false })).toBe(false);
+  expect(isReadablePath(path.join(dir, 'missing.md'), { requested: 'ψ/missing.md' })).toBe(false);
+});
+
+test('a path under ~/.config or ~/.ssh is refused whatever it is called', () => {
+  expect(isReadablePath(path.join(os.homedir(), '.ssh', 'config'), { requested: 'ψ/x', indexed: () => true })).toBe(false);
+});
