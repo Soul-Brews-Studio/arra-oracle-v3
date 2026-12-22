@@ -1,19 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
 import type { ReadableStream } from "node:stream/web";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tempDir } from "@tests/_support/temp-dir.ts";
 import { join, resolve } from "node:path";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const binEntry = join(repoRoot, "bin/arra.ts");
-const tempDirs: string[] = [];
-const childProcesses: Array<{ kill: () => void }> = [];
-
-function tempDir(prefix: string): string {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
-  tempDirs.push(dir);
-  return dir;
-}
+const childProcesses: Array<{ kill: () => void; exited: Promise<unknown> }> = [];
 
 function nextPort(): number {
   return 49152 + Math.floor(Math.random() * 1000);
@@ -57,10 +49,8 @@ async function readStdoutLine(
 }
 
 afterEach(async () => {
-  for (const proc of childProcesses.splice(0)) proc.kill();
-  for (const dir of tempDirs.splice(0)) {
-    if (existsSync(dir)) rmSync(dir, { recursive: true });
-  }
+  // The temp dirs go when the file ends (tempDir), after every child here has exited.
+  for (const proc of childProcesses.splice(0)) { proc.kill(); await proc.exited; }
 });
 
 test("arra-oracle mcp emits JSON-RPC on stdout and logs on stderr", async () => {
@@ -79,6 +69,10 @@ test("arra-oracle mcp emits JSON-RPC on stdout and logs on stderr", async () => 
       ORACLE_DATA_DIR: dataDir,
       ORACLE_DB_PATH: join(dataDir, "oracle.db"),
       ORACLE_INDEXER_ENQUEUE: "0",
+      // ORACLE_API makes this a proxy-mode client, which starts a detached HTTP daemon on that port unless told not
+      // to. Killing the MCP process does not stop it: about one run in three left a server running for good, and it
+      // wrote its data dir back after afterEach had removed it.
+      ORACLE_MCP_AUTOSTART_HTTP: "0",
     },
   });
   childProcesses.push(proc);

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { Elysia } from 'elysia';
 
 import {
@@ -14,8 +13,9 @@ import {
 import { discoverUnifiedManifestPlugins } from '@/server/plugin/unified.ts';
 import type { ServerPlugin } from '@/server/plugin/types.ts';
 import { testServerPlugins } from './_plugins.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const tmp = mkdtempSync(join(tmpdir(), 'arra-server-plugin-loader-'));
+const tmp = tempDir('arra-server-plugin-loader-');
 process.env.ORACLE_DATA_DIR = tmp;
 process.env.ORACLE_DB_PATH = join(tmp, 'oracle.db');
 process.env.ORACLE_REPO_ROOT = tmp;
