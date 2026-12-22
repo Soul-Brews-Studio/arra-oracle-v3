@@ -6,7 +6,6 @@ import * as schema from '../db/schema.ts';
 import { extractEntities } from '../vector/entities.ts';
 import { expansionPhrasesForText } from './acronyms.ts';
 import { entityKey } from './entity-key.ts';
-import { isBelow } from './thai-word-hits.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
 import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
@@ -103,7 +102,7 @@ export function rerankByEntityLinks<T extends Rankable>(
   if (signals.size === 0) return results;
 
   return results.map((result, index) => {
-    const signal = isBelow(result) ? undefined : signals.get(result.id); // a words-only Thai hit stays below
+    const signal = signals.get(result.id);
     const matches = signal?.matches ?? [];
     const boost = Math.min(ENTITY_BOOST_CAP, matches.length * ENTITY_BOOST_PER_MATCH);
     return {

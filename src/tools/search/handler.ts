@@ -17,7 +17,6 @@ import type { ToolContext, ToolResponse, OracleSearchInput } from '../types.ts';
 import { applyEntityLinkBoost, hasEntityLinkSearchHook, queryEntityLinks } from './entities.ts';
 import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
-import { isBelow } from '@/search/thai-word-hits.ts';
 import { commonTerms } from '@/search/common-terms.ts';
 import { vectorSearch } from './vector.ts';
 import type { ModelOutcome } from '@/vector/multi-search.ts';
@@ -25,6 +24,7 @@ import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { appendWordHits, thaiWordHits, thaiWordsMatch } from '@/search/thai-words.ts';
 import { searchTraceAnswer } from './trace.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
 import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
@@ -82,7 +82,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let ftsRawResults: ReturnType<typeof searchFts> = [];
   if (effectiveMode !== 'vector' && safeQuery) {
     try {
-      ftsRawResults = searchFts(ctx, safeQuery, filters, retrieveDepth, resolvedProject, ftsTiers, query);
+      ftsRawResults = searchFts(ctx, safeQuery, filters, retrieveDepth, resolvedProject, ftsTiers);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       warning = `FTS5 keyword search unavailable: ${errorMessage}`;
@@ -120,14 +120,13 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const normalizedVectorResults = vectorScoresForBlend(vecResults);
   const combinedResults = combineResults(ftsResults, normalizedVectorResults, 0.5, 0.5, pointerResults);
   const entityRankedResults = rerankByEntityLinks(ctx.sqlite, combinedResults, augmentedQuery, currentTenantId());
-  const candidates = entityRankedResults.slice(0, retrieveDepth).filter((result) => !isBelow(result)); // the hits below stay below
   const reranked = await rerankCandidates({
     query,
-    candidates,
+    candidates: entityRankedResults.slice(0, retrieveDepth),
     getText: (result) => result.content,
   });
   const finalResults = reranked.reranked
-    ? [...reranked.results, ...entityRankedResults.slice(candidates.length)]
+    ? [...reranked.results, ...entityRankedResults.slice(retrieveDepth)]
     : entityRankedResults;
   const hasEntityHook = hasEntityLinkSearchHook(ctx);
   const entityLinksEnabled = requestedMode !== 'fts' && ((effectiveMode !== 'fts' && !namedSpace) || hasEntityHook); // entity sidecars are per tenant path: not asked for a space that has none
@@ -149,8 +148,12 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   // Memory tiers: tiers that are off, `hidden` or `ask` stay out unless named; boosted tiers x1.25 (src/tiers/search.ts).
   const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, tierPlan);
-  const totalMatches = temporalResults.length;
-  let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
+  // A question that is one Thai run: the notes that hold only its words follow the finished list (src/search/thai-words.ts).
+  const wordHits = effectiveMode === 'vector' ? [] : thaiWordHits(ctx.sqlite, thaiWordsMatch(augmentedQuery, commonTerms(ctx.sqlite)), { filters, plan: tierPlan, asOfMs: asOf.value, onePerFile: true })
+    .map(({ project: _project, origin: _origin, ...hit }) => ({ ...hit, content: hit.content.substring(0, 500), ftsScore: hit.score, score: hit.score * 0.5 }));
+  const { page, added } = appendWordHits(temporalResults.slice(offset, offset + limit), temporalResults, wordHits, offset, limit, true);
+  const totalMatches = temporalResults.length + added;
+  let results: Array<Record<string, unknown>> = attachSearchEvidence(page);
   enrichSupersedeFlags(ctx, results);
   const compact = retrieval.mode === 'compact-summary' ? compactSearchResults(results, query) : null;
   if (compact) results = compact.results;

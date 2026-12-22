@@ -31,9 +31,6 @@ import { FTS_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lo
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
-import { commonThaiWords } from '../search/fts-text.ts';
-import { thaiPhraseFirst } from '../search/thai-phrase-first.ts';
-import { carryPhraseMark, fuseWordHitsLast, hasThaiWordHits } from '../search/thai-word-hits.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
@@ -65,9 +62,9 @@ const FTS_TOKEN_LIMIT = 8;
  * token, and OR the terms. OR avoids the default implicit-AND behavior that
  * made multi-word recall queries overly strict.
  */
-export function buildFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
+export function buildFtsQuery(query: string): string {
   // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
-  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonThaiWords(query, isCommon) });
+  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
@@ -174,7 +171,7 @@ async function handleSearchUntraced(
       ORDER BY rank
       LIMIT ?
     `);
-    ftsResults = thaiPhraseFirst(query, ftsQuery, retrieveDepth, 0, 'score', (match, depth) => runFtsAll<any>(stmt, [match, ...projectParams, depth])).map((row: any) => ({
+    ftsResults = runFtsAll<any>(stmt, [ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
       id: row.id,
       type: row.type,
       content: row.content,
@@ -182,8 +179,7 @@ async function handleSearchUntraced(
       concepts: JSON.parse(row.concepts || '[]'),
       project: row.project,
       source: 'fts' as const,
-      score: normalizeRank(row.score),
-      ...carryPhraseMark(row, normalizeRank),
+      score: normalizeRank(row.score)
     }));
   }
 
@@ -299,11 +295,9 @@ const normalizeRank = normalizeFtsScore;
  * Raw FTS rank and vector similarity are not calibrated to the same scale. Use
  * each leg's normalized score plus reciprocal rank, then boost overlap. This
  * keeps strong keyword-only hits visible while still letting semantic-only
- * vector hits fill gaps in natural-language recall. Notes that hold only a word
- * of a one-run Thai question go below both legs (src/search/thai-word-hits.ts).
+ * vector hits fill gaps in natural-language recall.
  */
 export function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
-  if (hasThaiWordHits(fts, vector)) return fuseWordHitsLast(fts, (holders) => combineSearchResults(holders, vector), (row) => row);
   const seen = new Map<string, SearchResult>();
 
   const addScore = (base: number | undefined, rank: number, scoreWeight: number, rankWeight: number) => {

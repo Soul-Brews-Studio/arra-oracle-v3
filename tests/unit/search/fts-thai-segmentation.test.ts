@@ -23,7 +23,7 @@ test('mixed script boundaries separate words and retain formatting', () => {
 
 test('all builders preserve Thai marks and quote segmented runs as ordered phrases', () => {
   for (const build of [sanitizeFtsQuery, buildTenantFtsQuery, buildFtsQuery]) {
-    expect(build('ภาษาไทย')).toBe('"ภาษา ไทย" OR "ภาษา" OR "ไทย"'); // the words beside the phrase (#3436)
+    expect(build('ภาษาไทย')).toBe('"ภาษา ไทย"');
     expect(build('บัญชี ยิ้ม โปรแกรม')).toBe('"บัญชี" OR "ยิ้ม" OR "โปรแกรม"');
     // A mixed-script chunk is an opaque token: the shared builder adds its phrase clause (#3103).
     expect(build('ภาษาไทยdeploy')).toBe('"ภาษา ไทย deploy" OR "ภาษา ไทย" OR "deploy"');
