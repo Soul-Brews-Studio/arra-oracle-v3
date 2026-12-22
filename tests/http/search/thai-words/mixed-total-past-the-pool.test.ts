@@ -8,7 +8,9 @@ import { SURFACES, control, others, putAll, withoutWords } from '@tests/_support
 const QUESTION = 'filter ล้างแอร์ห้องนอน';
 control.hits = [];
 putAll({
-  ...Object.fromEntries(Array.from({ length: 230 }, (_, i) => [`both${i}`, `filter แอร์ ล้าง ${i} ${'x '.repeat(i % 9)}`])),
+  ...Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`english${i}`, `filter ${i}`])),
+  // long, so the weakest matches of "filter" and past the pool; full of the Thai words, so the best matches of those
+  ...Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`both${i}`, `filter ${i} ${'แอร์ ล้าง นอน ห้อง '.repeat(12)}`])),
   words1: 'แอร์ ล้าง ห้อง', words2: 'ห้องนอน แอร์',
   ...others(20),
 });
