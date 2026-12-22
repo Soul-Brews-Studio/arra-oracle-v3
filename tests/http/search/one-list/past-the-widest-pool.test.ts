@@ -1,5 +1,5 @@
 /**
- * #3466: more matches than the widest pool (200 rows). One space ends its pages there and still counts them all; all spaces
+ * #3466: more matches than the widest pool (200 rows). One space ends its pages there and `total` says so; all spaces
  * goes on, block by block. Every fifth note is boosted, every seventh hidden.
  */
 import { expect, test } from 'bun:test';
@@ -31,6 +31,6 @@ for (const sort of ['relevance', 'newest', 'tier']) for (const limit of [10, 33]
     expect(ids.length).toBeGreaterThan(160);
     expect(ids.length).toBeLessThan(200);
     expect(totals).toHaveLength(1);
-    expect(totals[0]).toBeGreaterThan(ids.length); // the matches past the pool are counted
+    expect(totals[0]).toBe(ids.length); // what the pages hold, not every match
   });
 }

@@ -8,6 +8,7 @@ import { chosenModel, offeredModels } from '../components/model-picker/options';
 import { modelFromUrl, urlWithModel, urlWithQuery, withoutUnknownModel } from '../components/model-picker/urlModel';
 import { useModelChoices } from '../components/model-picker/useModelChoices';
 import { ReplacedLine } from '../components/SupersedeTrace';
+import { countLabel } from './search/countLabel';
 import { SaveTraceButton } from './search/SaveTraceButton';
 import { showModelPicker } from './searchControls';
 import { searchForUrl } from './searchUrl';
@@ -45,8 +46,7 @@ export function Search() {
   const [query, setQuery] = useState(searchParams.get('q') || '');
   const [results, setResults] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
-  const [total, setTotal] = useState(0);
-  const [capped, setCapped] = useState(false);   // the server stops counting at 10,000 (src/search/fts-count.ts)
+  const [count, setCount] = useState<Parameters<typeof countLabel>[0]>({ total: 0 });
   const [searched, setSearched] = useState(false);
   const [recent, setRecent] = useState<string[]>(() => getRecent());
   // The model picker (#3179): the server's enabled collections plus `multi`. The choice is `?model=` in the URL;
@@ -84,13 +84,12 @@ export function Search() {
       const data = await searchForUrl(params);
       if (mine !== latest.current) return;
       setResults(data.results);
-      setTotal(data.total);
-      setCapped(Boolean(data.totalCapped));
+      setCount(data);
       setRecent(rememberSearch(q));
     } catch {
       if (mine !== latest.current) return;
       setResults([]);   // a refused search (400) is an empty list, not an unhandled rejection
-      setTotal(0);
+      setCount({ total: 0 });
     } finally {
       if (mine === latest.current) setLoading(false);
     }
@@ -149,7 +148,7 @@ export function Search() {
         <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <p className="text-text-secondary text-sm">
-              {total.toLocaleString()}{capped ? '+' : ''} results for "{searchParams.get('q')}"
+              {countLabel(count)} for "{searchParams.get('q')}"
             </p>
             {/* No key needed: every search sets loading, which unmounts this, so each result set gets a fresh button. */}
             {results.length > 0 && <SaveTraceButton query={searchParams.get('q') ?? ''} results={results} />}

@@ -1,6 +1,6 @@
 /**
- * #3455: the English word of a mixed question matches more notes than the widest pool (200) holds. They are in the total
- * already, so the ones that also hold a Thai word are not appended and counted a second time.
+ * #3455: the English word of a mixed question matches more notes than the widest pool (200) holds. `matched` counts them all;
+ * the ones that also hold a Thai word are not appended after the pool and counted a second time.
  */
 import { expect, test } from 'bun:test';
 import { SURFACES, control, others, putAll, withoutWords } from '@tests/_support/thai-words-kit.ts';
@@ -15,9 +15,11 @@ putAll({
   ...others(20),
 });
 
-for (const name of ['http', 'space', 'private'] as const) test(`${name}: total is the first search's total plus the notes only the words find`, async () => {
+for (const name of ['http', 'space', 'private'] as const) test(`${name}: total is the pool plus the notes only the words find`, async () => {
   const before = await withoutWords(() => SURFACES[name](QUESTION, { mode: 'fts', limit: 100 }));
-  expect(before.total).toBe(230);
-  for (const offset of [0, 100, 200]) expect((await SURFACES[name](QUESTION, { mode: 'fts', limit: 100, offset })).total).toBe(232);
-  expect((await SURFACES[name](QUESTION, { mode: 'fts', limit: 100, offset: 200 })).ids.toSorted()).toEqual(['words1', 'words2']);
+  expect(before.total).toBe(200);
+  const pages = await Promise.all([0, 100, 200, 300].map((offset) => SURFACES[name](QUESTION, { mode: 'fts', limit: 100, offset })));
+  expect(pages.map((page) => page.total)).toEqual([202, 202, 202, 202]);
+  expect(pages.map((page) => page.ids.length)).toEqual([100, 100, 2, 0]);
+  expect(pages[2]!.ids.toSorted()).toEqual(['words1', 'words2']);
 });
