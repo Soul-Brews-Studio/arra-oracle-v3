@@ -5,26 +5,30 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { rowKey } from '@/vector/adapters/unchanged.ts';
 import { Refused } from './context.ts';
 import type { RowData } from './shared-rows.ts';
 
-export interface SideRow extends RowData { adapter: string; collection: string; hadNote: boolean }
+/** A row, the collection it came from (engine, name, real path, model), and whether it had a note then. */
+export interface SideRow extends RowData { adapter: 'sqlite-vec' | 'lancedb'; collection: string; path: string; model: string; hadNote: boolean }
 
-const FORMAT = 'arra-private-rows-1';
+const FORMAT = 'arra-private-rows-2';
 
 export function writeSideFile(file: string, space: string, rows: SideRow[]): void {
   const partial = `${file}.partial`;
-  if (fs.existsSync(file) || fs.existsSync(partial)) throw new Refused('the side file (or its .partial) is there already: name a new one');
+  if (fs.existsSync(file)) throw new Refused('the side file is there already: name a new one');
+  if (fs.existsSync(partial)) throw new Refused('a .partial of this side file is there: it holds notes\' text and nothing was removed for it, so delete it, or name a new file');
   const body = [{ format: FORMAT, space }, ...rows].map((line) => `${JSON.stringify(line)}\n`).join('');
-  const fd = fs.openSync(partial, 'wx', 0o600);
   try {
-    fs.fchmodSync(fd, 0o600);
-    fs.writeFileSync(fd, `${body}${JSON.stringify({ end: rows.length, sha256: sha(body) })}\n`);
-    fs.fsyncSync(fd);
-  } finally { fs.closeSync(fd); }
-  // link() does not replace a file that appeared meanwhile, rename() would.
-  fs.linkSync(partial, file);
-  fs.unlinkSync(partial);
+    const fd = fs.openSync(partial, 'wx', 0o600);
+    try {
+      fs.fchmodSync(fd, 0o600);
+      fs.writeFileSync(fd, `${body}${JSON.stringify({ end: rows.length, sha256: sha(body) })}\n`);
+      fs.fsyncSync(fd);
+    } finally { fs.closeSync(fd); }
+    // link() does not replace a file that appeared meanwhile, rename() would.
+    fs.linkSync(partial, file);
+  } finally { fs.rmSync(partial, { force: true }); } // it holds the text: never left behind by an error
   const dir = fs.openSync(path.dirname(path.resolve(file)), 'r');
   try { fs.fsyncSync(dir); } finally { fs.closeSync(dir); }
 }
@@ -47,8 +51,7 @@ export function readSideFile(file: string, space: string): SideRow[] {
 
 /** The same rows, field for field, in any order. */
 export function sameRows(a: RowData[], b: RowData[]): boolean {
-  const key = ({ id, document, metadata, vector }: RowData) => JSON.stringify([id, document, Object.entries(metadata).sort(([x], [y]) => x.localeCompare(y)), vector]);
-  const left = a.map(key).sort(), right = b.map(key).sort();
+  const left = a.map(rowKey).sort(), right = b.map(rowKey).sort();
   return left.length === right.length && left.every((row, i) => row === right[i]);
 }
 

@@ -1,5 +1,5 @@
 /**
- * The two writes of the sqlite-vec adapter, each one transaction (#3388). With a `guard` the transaction is taken IMMEDIATE
+ * The writes of the sqlite-vec adapter, each one transaction (#3388). With a `guard` the transaction is taken IMMEDIATE
  * (the write lock is held from its first statement) and the guard runs first, reading stored metadata through that same
  * transaction: what it saw cannot change before the rows land, also when another process has the file open. A guard that
  * throws rolls everything back. Without a guard the writes are what they always were.
@@ -10,7 +10,8 @@ import type * as schema from '@/db/schema.ts';
 import type { sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { VectorDocument } from '../types.ts';
 import type { StoredGuard } from '../adapter.ts';
-import { toBlob } from './sqlite-vec-rows.ts';
+import { fromBlob, toBlob } from './sqlite-vec-rows.ts';
+import { rowKey, type ExpectedRow } from './unchanged.ts';
 
 type Db = BunSQLiteDatabase<typeof schema>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -55,4 +56,21 @@ export function removeDocuments(db: Db, { meta, vec }: Tables, ids: string[], gu
       tx.delete(vec).where(eq(vec.id, id)).run();
     }
   }, mode(guard));
+}
+
+/** Reads and removes in one IMMEDIATE transaction: nothing can write over a row between the two. Returns how many went. */
+export function removeUnchanged(db: Db, { meta, vec }: Tables, expected: ExpectedRow[]): number {
+  return db.transaction((tx) => {
+    let removed = 0;
+    for (const row of expected) {
+      const text = tx.select({ document: meta.document, metadata: meta.metadata }).from(meta).where(eq(meta.id, row.id)).get();
+      const blob = tx.select({ embedding: vec.embedding }).from(vec).where(eq(vec.id, row.id)).get();
+      const stored = text && blob ? parsedOrNull(text.metadata) as Record<string, unknown> | null : null;
+      if (!stored || rowKey({ id: row.id, document: text!.document, metadata: stored, vector: fromBlob(blob!.embedding) }) !== rowKey(row)) continue;
+      tx.delete(meta).where(eq(meta.id, row.id)).run();
+      tx.delete(vec).where(eq(vec.id, row.id)).run();
+      removed++;
+    }
+    return removed;
+  }, { behavior: 'immediate' });
 }

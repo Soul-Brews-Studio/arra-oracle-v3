@@ -58,7 +58,7 @@ test('the undo leaves out a note removed or moved since', async () => {
   dropNote(RELIC[1]!);
   sqlite.query('UPDATE oracle_documents SET tenant_id = ? WHERE id = ?').run('cedar', RELIC[2]!);
   const { out } = await cli(apply('undo-move', 'relic', '--side-file', again));
-  expect(out).toContain('of notes gone or moved since (left out): 4; copied back: 24');
+  expect(out).toContain('of notes gone, or in another space now (left out): 4; copied back: 24');
   for (const ids of idsOf(await sharedRows())) expect(ids.filter((id) => id === RELIC[1] || id === RELIC[2])).toEqual([]);
 });
 

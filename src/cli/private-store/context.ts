@@ -9,6 +9,12 @@ import type { Args } from './args.ts';
 export class Refused extends Error {}
 
 export type Log = (line: string) => void;
+
+/** No note is made, moved or removed while `work` runs: it holds the database's write lock, for reading and writing as one step. */
+export async function holdingNotes<T>(sqlite: Database, work: () => Promise<T>): Promise<T> {
+  sqlite.exec('BEGIN IMMEDIATE');
+  try { return await work(); } finally { sqlite.exec('COMMIT'); }
+}
 export interface Context {
   args: Args;
   space: string;

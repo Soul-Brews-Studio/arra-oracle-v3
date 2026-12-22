@@ -1,5 +1,6 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { refusePrivatePlace } from '../private-root.ts';
+import { removeUnchangedRows, type ExpectedRow } from './unchanged.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
 import { allEmbeddings, allMetadata, metadataByIds, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 
@@ -106,6 +107,12 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     }
     console.error(`[LanceDB] Deleted ${ids.length} documents`);
     void this.maybeCleanupVersions();
+  }
+
+  /** Removes each row only while it is still what `expected` says (unchanged.ts). Returns how many went. */
+  async deleteUnchanged(expected: ExpectedRow[]): Promise<number> {
+    const table = await this.openTableIfExists();
+    return table ? removeUnchangedRows(table, expected) : 0;
   }
 
   private get cleanupKey(): string { return `${this.dbPath}::${this.collectionName}`; }

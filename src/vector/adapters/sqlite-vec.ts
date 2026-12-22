@@ -2,10 +2,12 @@ import { Database } from 'bun:sqlite';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
+import { withBusyTimeout } from '@/db/busy-timeout.ts';
 import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
 import type { StoredGuard } from '../adapter.ts';
-import { parsedOrNull, removeDocuments, writeDocuments } from './sqlite-vec-guarded.ts';
+import type { ExpectedRow } from './unchanged.ts';
+import { parsedOrNull, removeDocuments, removeUnchanged, writeDocuments } from './sqlite-vec-guarded.ts';
 type SqliteVecDb = BunSQLiteDatabase<typeof schema>;
 import { fromBlob, rowsToResult, toBlob, type SqliteVecEmbeddingRow, type SqliteVecRow } from './sqlite-vec-rows.ts';
 
@@ -23,7 +25,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   async connect(): Promise<void> {
     if (this.db) return;
 
-    const sqlite = new Database(this.dbPath);
+    const sqlite = withBusyTimeout(new Database(this.dbPath)); // another process writes this file too: wait, do not fail at once
     let loaded = false;
     const tryPaths = ['vec0', '/usr/local/lib/sqlite-vec'];
 
@@ -104,6 +106,9 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   /** The same writes with the caller's check inside the transaction, taken IMMEDIATE (#3388, sqlite-vec-guarded.ts). */
   addDocumentsGuarded(docs: VectorDocument[], guard: StoredGuard): Promise<void> { return this.addDocuments(docs, guard); }
   deleteDocumentsGuarded(ids: string[], guard: StoredGuard): Promise<void> { return this.deleteDocuments(ids, guard); }
+
+  /** Removes each row only while it is still what `expected` says (unchanged.ts). Returns how many went. */
+  async deleteUnchanged(expected: ExpectedRow[]): Promise<number> { return removeUnchanged(await this.openDb(), this.tables(), expected); }
 
   async query(text: string, limit = 10, where?: Record<string, unknown>): Promise<VectorQueryResult> {
     const db = await this.openDb();

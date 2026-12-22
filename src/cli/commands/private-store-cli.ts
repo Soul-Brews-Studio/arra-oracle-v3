@@ -7,7 +7,6 @@ import '@/db/sqlite-runtime.ts';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
-import path from 'node:path';
 import { errorForLog } from '@/util/log-text.ts';
 import { closeLanceStores } from '@/vector/lance-store.ts';
 import { VectorStoreUnavailable } from '@/vector/store-unavailable.ts';
@@ -16,10 +15,11 @@ import { openAudit } from '../private-store/audit.ts';
 import { backup, type BackupHooks } from '../private-store/backup.ts';
 import { checkToken, makeWithin, needSwitchedOn, readToken, Refused, type Context, type Log } from '../private-store/context.ts';
 import { fill } from '../private-store/fill.ts';
-import { moveOldRows, undoMove, type MoveHooks } from '../private-store/move.ts';
+import { moveOldRows, type MoveHooks } from '../private-store/move.ts';
+import { openReadOnly } from '../private-store/read-db.ts';
 import { restore } from '../private-store/restore.ts';
 import { status } from '../private-store/status.ts';
-import { openDryRunDb } from './vectors-dry-run.ts';
+import { undoMove } from '../private-store/undo.ts';
 
 export interface PrivateStoreIo { log?: Log; fail?: Log; home?: string; hooks?: MoveHooks & BackupHooks }
 
@@ -30,22 +30,27 @@ const RUN: Record<Args['command'], (context: Context, hooks: MoveHooks & BackupH
 const OWN_STORE = new Set<Args['command']>(['status', 'fill', 'backup', 'restore']);
 
 /** Our own sentences as they are; of any other error only what errorForLog keeps, as it may quote a note. */
-const why = (error: unknown) => (error instanceof Refused || error instanceof VectorStoreUnavailable ? error.message : errorForLog(error));
+function why(error: unknown): string {
+  if (error instanceof Refused || error instanceof VectorStoreUnavailable) return error.message;
+  if (String((error as { code?: unknown } | null)?.code).startsWith('SQLITE_BUSY')) return 'a database stayed locked by another process (the server?): run it again';
+  return errorForLog(error);
+}
 
 export async function privateStoreCommand(argv: string[], io: PrivateStoreIo = {}): Promise<number> {
   const { log = (line) => console.log(line), fail = (line) => console.error(line), home = process.env.HOME?.trim() || os.homedir(), hooks = {} } = io;
   const wantsApply = argv.includes('--apply');
-  let args: Args | null = null, context: Context | null = null, scratch: string | null = null, started = false;
+  let args: Args | null = null, context: Context | null = null, started = false;
   const audit = () => openAudit(home, COMMANDS.find((name) => name === argv[0]) ?? null, args?.space ?? null);
   let write: ReturnType<typeof openAudit> | null = null;
-  const cleanup = () => { if (scratch) fs.rmSync(scratch, { recursive: true, force: true }); };
   const signals = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
   const stops = Object.entries(signals).map(([name, code]) => [name, () => {
-    cleanup();
     if (started) try { write!('finished', { result: `stopped by ${name}`, counts: context?.counts }); } catch { /* the started line stands alone */ }
     process.exit(code);
   }] as const);
   for (const [name, stop] of stops) process.on(name, stop);
+  // No housekeeping in the background: a command closes its stores at once, and LanceDB crashes when one closes mid-cleanup.
+  const cleanupGap = process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS;
+  process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS = '0';
   let sqlite: Database | null = null;
   try {
     args = parseArgs(argv);
@@ -60,10 +65,7 @@ export async function privateStoreCommand(argv: string[], io: PrivateStoreIo = {
     assertNotProductionDb(dbPath, realProductionDataDir());
     if (!fs.existsSync(dbPath)) throw new Refused('the database was not found: run this with the server\'s environment');
     if (args.apply) sqlite = (await import('@/db/index.ts')).sqlite;
-    else {
-      scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-private-store-dry-'));
-      sqlite = openDryRunDb(dbPath, scratch, Database);
-    }
+    else sqlite = openReadOnly(dbPath, Database);
     context = { args, space: args.space, token, sqlite, log, within: makeWithin(args.space, token), counts: {} };
     if (args.apply) { write('started'); started = true; }
     const code = await RUN[args.command](context, hooks);
@@ -79,9 +81,9 @@ export async function privateStoreCommand(argv: string[], io: PrivateStoreIo = {
     }
     return 1;
   } finally {
-    if (scratch) sqlite?.close();
-    cleanup();
+    if (args && !args.apply) sqlite?.close();
     await closeLanceStores();
+    if (cleanupGap === undefined) delete process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS; else process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS = cleanupGap;
     for (const [name, stop] of stops) process.off(name, stop);
   }
 }

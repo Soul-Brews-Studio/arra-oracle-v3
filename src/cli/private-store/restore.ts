@@ -38,13 +38,14 @@ export async function restore(context: Context): Promise<number> {
   const record = readBackup(from, space);
   const dir = path.join(privateVectorRoot(process.env), space);
   if (hasStore(dir)) throw new Refused(HAS_STORE);
+  const staging = path.join(path.dirname(privateVectorRoot(process.env)), 'private-restore');
+  const staged = path.join(staging, `${space}.partial`);
+  const stopped = 'a restore of this space was stopped before: move private-restore/<id>.partial in the data dir away first';
+  if (fs.lstatSync(staged, { throwIfNoEntry: false })) throw new Refused(stopped);
   log(`backup of ${record.rows} vectors, checked; notes in the space: ${notesOf(sqlite, space).notes}`);
   if (!args.apply) { log('dry run: nothing changed. Re-run with --apply --confirm <id>.'); return 0; }
 
-  const staging = path.join(path.dirname(privateVectorRoot(process.env)), 'private-restore');
-  const staged = path.join(staging, `${space}.partial`);
   fs.mkdirSync(staging, { recursive: true, mode: 0o700 });
-  if (fs.lstatSync(staged, { throwIfNoEntry: false })) throw new Refused('a restore of this space was stopped before: move private-restore/<id>.partial in the data dir away first');
   copyFiles(from, staged, Object.keys(record.files));
   if (!sameHashes(record.files, hashFolder(staged))) throw new Refused('the staged copy does not match the backup: nothing was restored');
   const ids = await within(async () => (await privateStoreCopy(space, staged)).ids());

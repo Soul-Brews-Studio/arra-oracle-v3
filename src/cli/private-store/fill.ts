@@ -30,7 +30,7 @@ export async function workOffList({ space, token, sqlite, log, within }: Context
 /** Per shared collection: all rows, and those of this space. */
 async function sharedCounts({ space, sqlite }: Context): Promise<{ total: number; own: number }> {
   let total = 0, own = 0;
-  for (const at of sharedCollections()) {
+  for (const at of sharedCollections()) { // status says which are left out
     const { store } = await openShared(at);
     try {
       const found = await idsOfSpace(store, sqlite, space, Number.MAX_SAFE_INTEGER);

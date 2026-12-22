@@ -38,3 +38,10 @@ test('who reads and who writes a private store', () => {
   expect(naming('lanceStoreFor')).toEqual(['src/vector/lance-store.ts']);
   expect(naming('runAsOpenedPrivateSpace')).toEqual(['src/cli/private-store/context.ts', 'src/middleware/private-token-mark.ts', 'src/vector/private-catch-up.ts']);
 });
+
+test('who calls the commands: no route, no tool, only the command line', () => {
+  expect(naming('privateStoreCommand')).toEqual(['src/cli/commands/private-store-cli.ts', 'src/cli/index.ts']);
+  expect(naming('private-store-cli')).toEqual(['src/cli/index.ts']);
+  // The commands' own helpers lead to a private store too: nothing outside src/cli imports them.
+  for (const word of ["'@/cli/private-store/", '../cli/private-store/']) expect(naming(word).filter((file) => !file.startsWith('src/cli/'))).toEqual([]);
+});

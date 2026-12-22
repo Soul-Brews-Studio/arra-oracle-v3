@@ -14,21 +14,40 @@ export function spacesOfNotes(sqlite: Database, ids: string[]): Map<string, stri
   return new Map(rows.map((row) => [row.id, row.space]));
 }
 
+/** The space a row's own metadata names; '' when it has no stamp, or an empty one. */
+export function stampOf(metadata: unknown): string {
+  const meta = metadata as Record<string, unknown> | null;
+  const tag = meta?.tenant_id ?? meta?.tenantId ?? meta?.tenant;
+  return typeof tag === 'string' && tag.trim() ? canonicalSpaceId(tag) : '';
+}
+
+export interface Owned {
+  total: number;
+  ids: string[];
+  /** Rows with no note and no stamp: nothing says whose they are. */
+  unsure: number;
+  /** Rows stamped with this space whose note is in another one: they are not moved. */
+  crossed: number;
+}
+
 /** The note row says whose a row is; where the note is gone, the row's own metadata does. */
-export async function idsOfSpace(store: VectorStoreAdapter, sqlite: Database, space: string, maxRows: number): Promise<{ total: number; ids: string[] }> {
+export async function idsOfSpace(store: VectorStoreAdapter, sqlite: Database, space: string, maxRows: number): Promise<Owned> {
   const total = await strictCount(store);
-  if (total === 0) return { total, ids: [] };
+  if (total === 0) return { total, ids: [], unsure: 0, crossed: 0 };
   if (total > maxRows) throw new Refused(`a shared collection holds ${total} rows, more than --max-rows ${maxRows}`);
   if (!store.getAllMetadata) throw new Refused('a shared store cannot list its rows');
   const all = await store.getAllMetadata(total + 1);
   if (all.ids.length < total) throw new Refused('a shared store did not list all of its rows');
   const notes = spacesOfNotes(sqlite, all.ids.map(baseDocId));
-  const ids = all.ids.filter((id, i) => {
-    const meta = all.metadatas[i] as Record<string, unknown> | null;
-    const tag = meta?.tenant_id ?? meta?.tenantId ?? meta?.tenant;
-    return (notes.get(baseDocId(id)) ?? (typeof tag === 'string' ? canonicalSpaceId(tag) : '')) === space;
+  const ids: string[] = [];
+  let unsure = 0, crossed = 0;
+  all.ids.forEach((id, i) => {
+    const note = notes.get(baseDocId(id)), stamp = stampOf(all.metadatas[i]);
+    if ((note ?? stamp) === space) ids.push(id);
+    if (note === undefined && stamp === '') unsure++;
+    if (note !== undefined && note !== space && stamp === space) crossed++;
   });
-  return { total, ids };
+  return { total, ids, unsure, crossed };
 }
 
 /** Everything of these rows; a row that cannot be read whole refuses the lot. */

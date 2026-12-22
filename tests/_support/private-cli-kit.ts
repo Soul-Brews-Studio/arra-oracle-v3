@@ -9,6 +9,7 @@ import type { VectorStoreAdapter } from '@/vector/adapter.ts';
 import { vectorOf } from '@tests/_support/private-store-kit.ts';
 import { KEYS, root, sqlite } from '@tests/_support/private-live-kit.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
+import { runWithTenant } from '@/middleware/tenant.ts';
 
 export const home = tempDir('private-cli-home-');
 export const shared = { vec: path.join(root, 'vectors.db'), lance: path.join(root, 'lancedb') };
@@ -18,6 +19,7 @@ fs.writeFileSync(path.join(root, 'vector-server.json'), JSON.stringify({
     two: { collection: 'made_up_two', model: 'fake-embed', provider: 'ollama', adapter: 'lancedb', dataPath: shared.lance },
   },
 }));
+const { tenantFilterQueryResult } = await import('@/routes/vector/tenant-filter-hits.ts');
 const { privateStoreCommand } = await import('@/cli/commands/private-store-cli.ts');
 type Io = NonNullable<Parameters<typeof privateStoreCommand>[1]>;
 
@@ -54,6 +56,14 @@ export const dropNote = (id: string) => {
 };
 export const names = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}-secretid-${String(i).padStart(3, '0')}`);
 
+/** Runs `work` with no LanceDB cleanup in the background: closing a store in the middle of one crashes bun. */
+export async function quietly<T>(work: () => Promise<T>): Promise<T> {
+  const before = process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS;
+  process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS = '0';
+  try { return await work(); } finally {
+    if (before === undefined) delete process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS; else process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS = before;
+  }
+}
 async function adapters(): Promise<VectorStoreAdapter[]> {
   const embedder = { name: 'made-up', dimensions: 768, embed: async (texts: string[]) => texts.map((text) => vectorOf(text)) };
   const all = [new SqliteVecAdapter('made_up_one', shared.vec, embedder), new LanceDBAdapter('made_up_two', shared.lance, embedder)];
@@ -62,10 +72,12 @@ async function adapters(): Promise<VectorStoreAdapter[]> {
 }
 /** Puts these rows into both shared collections, as an earlier version did before the space was locked. */
 export async function seedShared(rows: Array<{ id: string; space: string }>): Promise<void> {
-  for (const store of await adapters()) {
-    await store.addDocuments(rows.map(({ id, space }) => ({ id, document: textOf(id), metadata: { tenant_id: space, type: 'learning' } })));
-    await store.close();
-  }
+  await quietly(async () => {
+    for (const store of await adapters()) {
+      await store.addDocuments(rows.map(({ id, space }) => ({ id, document: textOf(id), metadata: { tenant_id: space, type: 'learning' } })));
+      await store.close();
+    }
+  });
 }
 /** Per shared collection: every row's id, text, metadata and vector. */
 export async function sharedRows(): Promise<string[][]> {
@@ -78,6 +90,19 @@ export async function sharedRows(): Promise<string[][]> {
       return near.documents[near.ids.indexOf(all.ids[i]!)];
     }));
     out.push(all.ids.map((id, i) => JSON.stringify([id, texts[i], all.metadatas[i], all.embeddings[i]!.slice(0, 40), all.embeddings[i]!.reduce((a, b) => a + b, 0)])).sort());
+    await store.close();
+  }
+  return out;
+}
+
+/** What a search of the shared store gives a caller of \`space\`: the nearest rows to \`text\`, through the routes' own tenant filter. */
+export async function sharedHitsAs(space: string, text: string): Promise<Array<{ id: string; text: string }>> {
+  const out: Array<{ id: string; text: string }> = [];
+  for (const store of await adapters()) {
+    await store.getStatsStrict!();
+    const near = await store.queryByVector!(vectorOf(text), 10_000);
+    const kept = runWithTenant(space, () => tenantFilterQueryResult(near));
+    out.push(...kept.ids.map((id, i) => ({ id, text: kept.documents[i]! })));
     await store.close();
   }
   return out;
