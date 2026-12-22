@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBackendStatus, type BackendStatus } from './BackendChip';
-import { activeHost, clearStoredHost, hostLabel, isDefault, setManuallyDisconnected, setStoredHost } from '../../host';
+import { activeHost, activeOrigin, clearStoredHost, hostLabel, isDefault, serverOrigin, setManuallyDisconnected, setStoredHost } from '../../host';
 import { localStore, idbStore } from '../../cache';
 import { askText } from '../AppDialog';
 import { UI } from '../../ui-classes';
@@ -9,18 +9,22 @@ import { openByNameUrl, tailnetUrl, useMachine, type Machine } from '../../machi
 
 /** Ask for a new Oracle host in an in-app dialog (no browser prompt). Returns false on Cancel. Empty = default. */
 export async function askHost(): Promise<boolean> {
-  const next = await askText({
+  const ask = (body: string, value: string) => askText({
     title: t('host.changeTitle'),
-    body: t('host.changeBody'),
-    value: isDefault ? '' : hostLabel().replace(' (default)', ''),
+    body,
+    value,
     placeholder: 'localhost:47778',
     examples: ['localhost:47778', 'http://<machine>.<tailnet>.ts.net:47778', 'https://oracle.example.com'],
     confirm: t('host.connect'),
   });
-  if (next === null) return false;
+  let next = await ask(t('host.changeBody'), isDefault ? '' : activeOrigin);
+  for (;;) {
+    if (next === null) return false;
+    if (next && !serverOrigin(next)) next = await ask(t('host.refusedBody'), next);
+    else if (next ? setStoredHost(next) : clearStoredHost()) break;
+    else next = await ask(t('host.notSaved'), next);
+  }
   setManuallyDisconnected(false); // picking a host is an explicit connect intent
-  if (next === '') clearStoredHost();
-  else setStoredHost(next);
   window.location.reload();
   return true;
 }

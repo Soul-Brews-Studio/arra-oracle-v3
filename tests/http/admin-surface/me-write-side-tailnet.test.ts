@@ -1,6 +1,6 @@
 // An ARRA_ADMIN_LOGINS login through tailscale serve, through the mounted server (#3388): /api/connect/me says storeAdmin on the Host the
 // relay forwards (the tailnet name with its port) when the page is the box's own Studio, and false for the same login on a page from
-// another origin: `isAdmin` stays true there (it says who the caller is), `storeAdmin` says whether a write would pass.
+// another origin, where a login is nobody: `isAdmin` is false too.
 import { expect, test } from 'bun:test';
 import { HOSTED, TAILNET, mount } from './mounted.ts';
 
@@ -18,10 +18,11 @@ test('same-origin on the tailnet Host with no Sec-Fetch-Site: the Origin is this
   expect((await me(TAILNET, { ...BOSS, origin: `https://${TAILNET}` })).storeAdmin).toBe(true);
 });
 
-test('the same admin login on a page from another origin: an admin, but not storeAdmin, and the write is 403', async () => {
+test('the same admin login on a page from another origin: no admin, no storeAdmin, and the write is 403', async () => {
   const page = { ...BOSS, origin: HOSTED, 'sec-fetch-site': 'cross-site' };
   const answer = await me(TAILNET, page);
-  expect([answer.isAdmin, answer.storeAdmin]).toEqual([true, false]);
+  expect([answer.isAdmin, answer.storeAdmin]).toEqual([false, false]);
+  expect(JSON.stringify(answer)).not.toContain('boss@acme.test');
   expect((await write(TAILNET, page)).status).toBe(403);
 });
 

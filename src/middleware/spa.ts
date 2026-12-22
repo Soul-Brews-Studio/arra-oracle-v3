@@ -19,8 +19,9 @@
  *    parse error at the caller.
  */
 import { Elysia } from 'elysia';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, normalize, resolve } from 'node:path';
+import { pagePolicy, pluginScriptOrigins, withScriptOrigins } from './page-policy.ts';
 
 /** Prefixes the SPA must never intercept. */
 // /instructions is a plain-text agent guide (#3110): browsers get the text too, not the app shell.
@@ -95,7 +96,10 @@ function buildFile(distDir: string, pathname: string, allowEmpty: boolean): stri
   const asset = safeAssetPath(distDir, pathname);
   // A folder in the build (old Studio ships dist/plugins/) is a route, not a file:
   // Bun.file on a directory throws EISDIR, so only regular files are served here.
-  if (!asset || asset === join(distDir, 'index.html') || !existsSync(asset) || !statSync(asset).isFile()) return null;
+  // index.html is the shell, never a file, known by its place on the disk.
+  if (!asset || !existsSync(asset) || !statSync(asset).isFile()) return null;
+  const [file, index] = [statSync(asset), statSync(join(distDir, 'index.html'))];
+  if (file.ino === index.ino && file.dev === index.dev) return null;
   return allowEmpty || Bun.file(asset).size > 0 ? asset : null;
 }
 
@@ -131,15 +135,23 @@ export function spaTarget(request: Request, distDir: string = resolveDistDir()):
 export function createSpaMiddleware(options: SpaOptions = {}) {
   const distDir = options.distDir ?? resolveDistDir(options.env);
   const indexPath = join(distDir, 'index.html');
+  const listed = (options.env ?? process.env).ARRA_PLUGIN_SCRIPT_ORIGINS;
+  const origins = pluginScriptOrigins(listed);
+  const dropped = (listed ?? '').split(',').filter((entry) => entry.trim() && !pluginScriptOrigins(entry).length);
+  if (dropped.length) console.warn(`[studio] ARRA_PLUGIN_SCRIPT_ORIGINS: not a plain http(s) origin, ignored: ${dropped.join(', ')}`);
+  /** Every HTML answer carries the policy, whatever the file is called. */
+  const page = (path: string) => {
+    const html = readFileSync(path, 'utf8');
+    return new Response(withScriptOrigins(html, origins), {
+      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': pagePolicy(html, origins) },
+    });
+  };
 
   return new Elysia({ name: 'spa' }).onRequest(function spaOnRequest({ request }) {
     const target = spaTarget(request, distDir);
     if (!target) return;
-    if (target === 'shell') {
-      return new Response(Bun.file(indexPath), {
-        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
-      });
-    }
-    return new Response(Bun.file(target.file), { headers: { 'content-type': contentTypeFor(new URL(request.url).pathname) } });
+    if (target === 'shell') return page(indexPath);
+    const type = contentTypeFor(target.file);
+    return type.startsWith('text/html') ? page(target.file) : new Response(Bun.file(target.file), { headers: { 'content-type': type } });
   });
 }

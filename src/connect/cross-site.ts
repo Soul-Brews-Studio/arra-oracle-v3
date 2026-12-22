@@ -4,6 +4,8 @@
 
 /**
  * Refuses a request the browser says is cross-site (Sec-Fetch-Site), or, with no such header, whose Origin is not this host.
+ * With neither header the request is fine (curl, the CLI, an old browser): a page of another site can read an answer only through a CORS
+ * request, and that always carries Origin.
  * It does not look at the body type: a caller that sends no body (Studio's reload and test buttons) passes. Null when it is fine.
  */
 export function crossOriginRefusal(request: Request): string | null {

@@ -4,16 +4,31 @@ export type SpaceRole = 'self' | 'owner' | 'joined' | 'oracle';
 /** One space as /api/v1/arra/spaces answers it, or an organisation (a tenant of this arra) with its note count. */
 export interface SpaceInfo { id: string; label: string; docs: number; role: SpaceRole; expired?: boolean }
 /** One choice in the picker: "Everything" (`all`, no role) and every space. */
-export interface SpaceOption { id: string; label: string; docs: number; role: SpaceRole | null; expired?: boolean }
+export interface SpaceOption { id: string; label: string; docs: number; role: SpaceRole | null; expired?: boolean; unconfirmed?: boolean }
 
 /**
  * Everything first, then this arra's own spaces, then the organisations. "Everything" counts the notes of EVERY space it
  * stands for: this machine's spaces AND each organisation's. It once summed only the first group (`own`), so a machine
  * whose organisations held most of the notes said "Everything" = "This machine" (2026-12-21).
+ * `chosen`: the space the requests carry. It is in the list also when the server did not name it, marked `unconfirmed`.
  */
-export function buildSpaceOptions(own: SpaceInfo[], oracles: SpaceInfo[], allLabel: string): SpaceOption[] {
+export function buildSpaceOptions(own: SpaceInfo[], oracles: SpaceInfo[], allLabel: string, chosen?: string): SpaceOption[] {
   const docs = [...own, ...oracles].reduce((sum, s) => sum + (Number.isFinite(s.docs) ? s.docs : 0), 0);
-  return [{ id: 'all', label: allLabel, docs, role: null, expired: false }, ...own, ...oracles];
+  const options: SpaceOption[] = [{ id: 'all', label: allLabel, docs, role: null, expired: false }, ...own, ...oracles];
+  if (!chosen || options.some((o) => o.id === chosen)) return options;
+  const label = chosen === 'self' ? 'This machine' : chosen.replace(/^(?:hub|tenant):/, '');
+  return [...options, { id: chosen, label, docs: NaN, role: chosen.startsWith('tenant:') ? 'oracle' : 'joined', unconfirmed: true }];
+}
+
+/** Picks the server's default space: an empty tenant id, so no tenant and no space rides on the requests. */
+const DEFAULT_ID = 'tenant:';
+/** Stands for the server's own spaces where it does not list them to this page. `docs` is NaN when it gave no count. */
+export const defaultSpace = (docs: number): SpaceInfo => ({ id: DEFAULT_ID, label: 'Default space', docs, role: 'self' });
+/** The space the requests carry. With nothing chosen and no list of own spaces, that is the default space. */
+export function currentSpaceId(tenant: string, space: string, listed: boolean): string {
+  if (tenant === '*') return 'all';
+  if (tenant) return `tenant:${tenant}`;
+  return listed || space !== 'all' ? space : DEFAULT_ID;
 }
 
 /** A stable colour per space (from its id, not its place in the list). */

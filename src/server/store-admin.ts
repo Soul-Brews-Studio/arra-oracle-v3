@@ -4,7 +4,7 @@
  *
  *   1. The master token as Bearer: ORACLE_MCP_HTTP_TOKEN, or ARRA_API_TOKEN only when that is unset (src/mcp/http-auth.ts), or ARRA_API_KEY.
  *      Allowed. Not ambient, so no cross-site check.
- *   2. A Tailscale login in ARRA_ADMIN_LOGINS: allowed, but a write must not be cross-site (the login rides on every browser request).
+ *   2. A Tailscale login in ARRA_ADMIN_LOGINS: allowed, but not for a page of another site, reads included (identity.ts identityOf).
  *   3. A member, peer, tenant-API-key or tenant-token credential: 403. It belongs to one space, never to the store.
  *   4. No credential configured at all (open local mode): allowed for a loopback caller with no tailnet login and a loopback Host
  *      header (a DNS-rebound page sends its own host name, #3388). A tailnet login coming through `tailscale serve` is a 403 naming
@@ -63,10 +63,7 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
   const headers = request.headers;
   const safe = SAFE_METHODS.test(method.toUpperCase());
   if (holdsMasterToken(headers, env)) return null;
-  if (isAdminRequest(request, env)) {
-    const cross = safe ? null : crossOriginRefusal(request);
-    return cross ? deny(403, cross) : null;
-  }
+  if (isAdminRequest(request, env)) return null;
   const pinned = pinnedCredential(headers);
   if (pinned || headers.get(TENANT_TOKEN_HEADER)?.trim()) {
     return deny(403, `Admins only: ${pinned ?? 'a tenant token'} belongs to one space, not to the shared store. Send the master token.`);
@@ -79,6 +76,8 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
   const who = tailscaleIdentity(headers, env);
   if (!who && !bearerOf(headers)) return deny(401, 'Admins only. Send the master token as a Bearer, or sign in through Tailscale as an admin.');
   if (who) {
+    const cross = crossOriginRefusal(request);
+    if (cross) return deny(403, cross);
     const note = noCredentialsConfigured(env) ? ' (no admin is configured here: set ARRA_ADMIN_LOGINS or ORACLE_MCP_HTTP_TOKEN)' : '';
     return deny(403, `Admins only: ${who.login} is not listed in ARRA_ADMIN_LOGINS${note}.`);
   }

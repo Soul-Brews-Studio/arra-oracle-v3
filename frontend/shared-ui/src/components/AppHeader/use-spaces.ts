@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import { ALL_SPACES, getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
-import { fetchTenantStats, listOwnSpaces, listTenants } from './tenant-stats';
-import type { SpaceInfo, SpaceOption } from './space-options';
+import { fetchTenantStats, listTenants, pickerSpaces } from './tenant-stats';
+import { currentSpaceId, type SpaceInfo, type SpaceOption } from './space-options';
 
 /**
  * The Space picker's one data source: this arra's own spaces (/api/v1/arra/spaces, always the default tenant: the
- * tenant fetch wrapper skips that path) and each organisation hosted here with its note count, plus the chosen id.
+ * tenant fetch wrapper skips that path; `listed` is false where the server refuses the list and only its default space stands here) and each organisation hosted here with its note count, plus the chosen id.
  */
 export function useSpaces() {
   const [spaces, setSpaces] = useState<SpaceInfo[] | null>(null);
+  const [listed, setListed] = useState(true);
   const [oracles, setOracles] = useState<SpaceInfo[]>([]);
   const [space, setLocal] = useState(getSpace);
   useEffect(() => onSpaceChange(setLocal), []);
   useEffect(() => {
-    listOwnSpaces().then(setSpaces).catch(() => setSpaces(null));
+    pickerSpaces().then((own) => { setSpaces(own.spaces); setListed(own.listed); }).catch(() => setSpaces(null));
     // Tenants = other oracles hosted by this arra; count each one's documents as that tenant.
     // a tenant's display name (e.g. "Acme Works") when it has one, else its id (Nat 2026-12-20: org spaces)
     listTenants()
@@ -25,9 +26,7 @@ export function useSpaces() {
         setOracles(rows);
       }).catch(() => setOracles([]));
   }, []);
-  const tenant = getTenant();
-  const currentId = tenant === ALL_SPACES ? 'all' : tenant ? `tenant:${tenant}` : space;
-  return { spaces, oracles, currentId };
+  return { spaces, oracles, listed, currentId: currentSpaceId(getTenant(), space, listed) };
 }
 
 /**

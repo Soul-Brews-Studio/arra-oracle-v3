@@ -10,8 +10,8 @@ const sent: Array<{ tenant: string | null; token: string | null }> = [];
 const data = new Map<string, string>();
 const g = globalThis as Record<string, unknown>;
 g.localStorage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } };
-// The hosted Studio: its page is on a public origin, its API on the local server (host.ts default).
-const location = { origin: 'https://studio.buildwithoracle.com', hostname: 'studio.buildwithoracle.com', port: '', protocol: 'https:', search: '', href: 'https://studio.buildwithoracle.com/' };
+// Studio served by arra itself. The hosted one, whose arra is another origin: tenant-fetch-own-server-allowed.test.ts.
+const location = { origin: 'http://localhost:47778', hostname: 'localhost', port: '47778', protocol: 'http:', search: '', href: 'http://localhost:47778/' };
 g.window = {
   location,
   fetch: async (_input: string, init?: RequestInit) => {
@@ -51,7 +51,7 @@ test('the token and tenant ride to the arra API host only, never to a third-part
   space.setTenant('cedar');
   space.setTenantToken('default-token');
   expect(await ask('http://localhost:47778/api/v1/stats')).toEqual({ tenant: 'cedar', token: 'default-token' });
-  expect(await ask('https://studio.buildwithoracle.com/api/list')).toEqual({ tenant: 'cedar', token: 'default-token' });
+  expect(await ask('https://studio.buildwithoracle.com/api/list')).toEqual({ tenant: null, token: null });
   expect(await ask('https://third-party.example/api/v1/stats')).toEqual({ tenant: null, token: null });
   expect(await ask('//third-party.example/api/list')).toEqual({ tenant: null, token: null });
   space.setTenant('');

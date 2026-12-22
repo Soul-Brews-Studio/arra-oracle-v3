@@ -10,9 +10,10 @@ export function spaceRows(query: string, options: SpaceOption[], currentId: stri
   const q = query.trim().toLowerCase();
   if (!q || options.length < 2) return [];
   const section = t('space.label');
+  const count = (docs: number) => (Number.isFinite(docs) ? ` · ${docs === 1 ? t('space.notes_one', { n: '1' }) : t('space.notes', { n: docs.toLocaleString() })}` : '');
   const rows = options.map((o) => ({
     section,
-    label: `${o.id === currentId ? '✓ ' : ''}${o.label} · ${o.docs === 1 ? t('space.notes_one', { n: '1' }) : t('space.notes', { n: o.docs.toLocaleString() })}`,
+    label: `${o.id === currentId ? '✓ ' : ''}${o.label}${count(o.docs)}`,
     path: SPACE_PREFIX + o.id,
     name: o.label.toLowerCase(),
   }));
@@ -24,5 +25,5 @@ export function spaceRows(query: string, options: SpaceOption[], currentId: stri
 export function usePaletteSpaces(t: (k: string, v?: Record<string, string>) => string): { options: SpaceOption[]; currentId: string } {
   const { spaces, oracles, currentId } = useSpaces();
   const own = (spaces ?? []).map((s) => ({ ...s, label: labelOf('space.name', s.label, t as never) }));
-  return { options: own.length || oracles.length ? buildSpaceOptions(own, oracles, t('space.all')) : [], currentId };
+  return { options: own.length || oracles.length ? buildSpaceOptions(own, oracles, t('space.all'), currentId) : [], currentId };
 }

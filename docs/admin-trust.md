@@ -8,8 +8,10 @@ answers "may this caller change the whole store?" for every route below.
 1. The master token as Bearer: `ORACLE_MCP_HTTP_TOKEN`, or `ARRA_API_KEY`. `ARRA_API_TOKEN` is the master token only when
    `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`); with both set it opens `/api/*` and is no admin credential.
    Not ambient, so no cross-site check.
-2. A Tailscale login listed in `ARRA_ADMIN_LOGINS`. The login rides on every browser request, so a write must not be cross-site:
-   a cross-site write on an admin-gated route is a 403 that says so (not a 401: the caller is known, the page is refused).
+2. A Tailscale login listed in `ARRA_ADMIN_LOGINS`. The login rides on every browser request, so it counts for
+   nothing on a request from another site's page, reads included. A write on an admin-gated route is a 403 there that says so.
+   A request with neither `Origin` nor `Sec-Fetch-Site` counts (curl, the CLI): a page of another site can read an
+   answer only through a CORS request, and that carries `Origin`.
 3. Open local mode: no credential of any kind is configured, and the caller is on this machine: a loopback peer, no
    `tailscale-user-login`, no Cloudflare or forwarding header (`tailscale serve` and Funnel add those), and a loopback `Host`
    header (`localhost`, `127.x`, `[::1]`). A DNS-rebound page keeps its own host name in `Host`, so it is not the owner (#3388).
@@ -95,7 +97,7 @@ fetch chain):
 
 `GET /api/connect/me` answers `storeAdmin`: would a store-wide write from this caller pass the gate? The server runs the same check as
 for a POST, with the request's own `Origin`, `Sec-Fetch-Site`, `Host` and credentials (`src/routes/connect/me.ts`). Studio shows its
-admin controls on `storeAdmin` alone (`frontend/src/hooks/useIsAdmin.ts`). `isAdmin` says who the caller is, not what the page may do.
+admin controls on `storeAdmin` alone (`frontend/src/hooks/useIsAdmin.ts`). `isAdmin` and `identity` count a login only on a page of this server.
 `storeAdmin` covers this gate only: on a server with `ARRA_API_TOKEN` or `ARRA_API_KEY` set, a request must also carry that Bearer,
 and Studio sends none, so a write answers 401 even where `storeAdmin` is true (see the last section).
 
@@ -109,8 +111,10 @@ A write is not cross-site when `Sec-Fetch-Site` is `same-origin` or `none`, or, 
 | Another origin: a hosted Studio, or the Vite dev port, pointed at the box | false | 403 |
 | No browser (CLI, curl: no `Origin`, no `Sec-Fetch-Site`) on this machine, open local mode | true | pass |
 
-A Studio served from another origin can read a box. The store-wide admin controls are hidden there, and the writes behind this gate
-are refused. To install plugins, change settings or switch tools, open the Studio the box serves itself. A master token in `Authorization` is not
+A Studio served from another origin can read a box, but a Tailscale login does not count there: `identity` is null, `isAdmin` is false,
+and what only an admin or the owner may read is refused through `tailscale serve` (`/api/arra/*`, `/api/connect/members`, the vector
+export, the audit across all spaces). The space picker then offers the default space. The store-wide admin controls are hidden there,
+and the writes behind this gate are refused. To install plugins, change settings or switch tools, open the Studio the box serves itself. A master token in `Authorization` is not
 ambient and is not subject to the cross-site check, but Studio sends no Bearer.
 
 When the gate refuses a request (401 or 403) whose `Origin` is on the CORS allow-list (`src/middleware/cors.ts`), the answer carries the
@@ -121,7 +125,7 @@ The allow-list is not wider for it, and any other `Origin` gets no `Access-Contr
 
 The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` header,
 `x-forwarded-for`, `x-forwarded-host`, `forwarded` or `cf-connecting-ip` came through `tailscale serve` or Funnel
-(`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (and a write must not be cross-site). No other
+(`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server, and a write must not be cross-site). No other
 `x-forwarded-*` header counts as a relay mark (`x-forwarded-proto` alone does not). Before #3388 any such request with no
 `Origin` passed.
 
