@@ -1,4 +1,4 @@
-// An id with thousands of chunk or entity parts held the server for seconds. Such an id is refused, and where whose it is is asked, it counts as private.
+// An id with thousands of chunk or entity parts held the server for seconds. Such an id is refused for a write, one stored before can still be deleted, and where whose it is is asked, it counts as private.
 import { expect, test } from 'bun:test';
 import { MAX_ID_LENGTH, MAX_ID_PARTS, noteIdsOf } from '@/indexer/private-docs.ts';
 import { newHost, useNotes } from '../claimed-notes/_kit.ts';
@@ -10,10 +10,14 @@ const STRANGE: Array<[string, string]> = [
   ['one part too many', parts(MAX_ID_PARTS + 1)], ['one character too long', 'x'.repeat(MAX_ID_LENGTH + 1)],
 ];
 
-test.each(STRANGE)('%s: refused for a write and a delete, at once', async (_what, id) => {
+test.each(STRANGE)('%s: refused for a write, and one that is stored already can be deleted, at once', async (_what, id) => {
   const store = await newHost().vector!.connect('m'), started = performance.now();
   await expect(store.addDocuments([{ id, document: 'x', metadata: {}, vector: [1] }])).rejects.toThrow('an id takes at most');
-  await expect(store.deleteDocuments([id])).rejects.toThrow('an id takes at most');
+  const stamped = (space: string) => kit.stored.set(id, { id, document: 'x', metadata: { tenant_id: space } });
+  stamped('maple');
+  await expect(store.deleteDocuments([id])).rejects.toThrow('another space');
+  stamped('default');
+  await store.deleteDocuments([id]);
   expect(noteIdsOf(id)).toEqual([id]);
   expect(performance.now() - started).toBeLessThan(500);
   expect(kit.stored.size).toBe(0);

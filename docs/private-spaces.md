@@ -144,7 +144,8 @@ The index scripts run without a request and are outside this rule.
 ### A worker and the space of a note
 
 A worker that takes jobs with `host.indexing.claim` runs with no space, and does each job in the space of its note: the text it
-reads and the vector it writes. A private space's job is not handed out. It ends with the reason, and its note's id is not listed.
+reads and the vector it writes. A request with no space header that claims jobs is treated the same: it gets the texts of the notes
+it claimed. A private space's job is not handed out. It ends with the reason, and its note's id is not listed.
 While any space is private, the job of a note that has no row any more ends too ("gone"), because its id may be a private one.
 
 The notes and the vectors are in two different stores, so no transaction covers both. A claimed note is therefore looked up right
@@ -154,7 +155,7 @@ before its vector is written, and again right after:
   process that uses the same database can.
 - LanceDB, the proxy store and other engines: the lock in the server keeps other plugin writes out, not a change of the note. When the
   note was deleted, moved or made private during the write, the look after it finds that, the vector is deleted again and the job
-  fails. For that moment the vector was in the store. If the delete fails, the server log and the job say so.
+  fails. For that moment the vector was in the store. If the delete fails, or the notes cannot be read then, the server log and the job say so.
 - A crash of the server between the write and the look after it leaves the vector. So does a note that is deleted or made private later:
   `vectors purge-private --apply` removes the vectors of a private space's notes.
 

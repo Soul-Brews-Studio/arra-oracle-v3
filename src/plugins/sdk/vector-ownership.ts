@@ -18,7 +18,7 @@
  * a service), so no transaction covers both. With sqlite-vec the check, the write and the commit run with no `await` between them: nothing
  * in THIS process can change the note there, another process can. Any other store takes time to write, and a note can be deleted, moved or
  * made private meanwhile. `after` finds that: the vectors are deleted again and the call throws, so the job is not completed; until then
- * they were in the store. When that delete fails too, the call says so. A crash in between leaves them, and so does a note that goes
+ * they were in the store. When that delete fails too, or `after` cannot read the notes, the log and the call say so. A crash in between leaves them, and so does a note that goes
  * after `after`: removing vectors with their note is not this file's work.
  * A named space is remembered (its `tenants` row) BEFORE its first allowed add of a rowless id, on both paths, so a failed
  * remember throws and writes nothing. On the guarded path the remember must not be a second database write inside the store's
@@ -84,7 +84,11 @@ export async function writeOwned(store: OwnershipReader, ids: string[], done: st
   };
   const remember = (rowless: string[]) => { if (write.kind === 'add' && rowless.length > 0) rememberNamedSpace(tenant, sqlite); };
   const settled = async () => {
-    const left = write.after?.();
+    let left: ReturnType<NonNullable<OwnedWrite['after']>>;
+    try { left = write.after?.(); } catch (error) { // the code only: a message could name a note
+      console.error(`[host.vector] the notes could NOT be read after a write (${(error as { code?: string }).code ?? 'no code'}): ${unique.length} vector(s) were not checked and may still be stored`);
+      throw new Error('host.vector: the notes could not be read after the write: its vectors were not checked and may still be stored');
+    }
     if (!left) return;
     try { await write.undo!(left.ids); } catch (error) {
       console.error(`[host.vector] ${left.ids.length} vector(s) of notes that went or became private during the write could NOT be deleted again: ${errorForLog(error)}`);

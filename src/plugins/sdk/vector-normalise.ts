@@ -4,7 +4,7 @@
  *   - an id is a non-empty primitive string with no lone surrogate (a store would save that as U+FFFD: checked as one id,
  *     stored as another). Anything else refuses the whole call. The ids are copied, so a caller that changes its array
  *     after the check does not change what is written or deleted.
- *     An id that is too long or has too many chunk and entity parts is refused too (`strangeId`, private-docs.ts).
+ *     An id that is too long or has too many chunk and entity parts is refused for a write (`strangeId`, private-docs.ts); one stored before can still be deleted.
  *   - a document is rebuilt as exactly `{ id, document, metadata, vector? }` (`plainDocuments`): what the store serialises
  *     is ours, so a field or method the plugin added (a document-level `toJSON`, an array with its own `map`) changes nothing.
  *   - metadata keeps only its own string, finite-number and boolean values: no nested object, no function (a `toJSON`
@@ -20,7 +20,6 @@ const wellFormed = (text: string) => !/\p{Surrogate}/u.test(text);
 
 function plainId(id: unknown, call: string, done: string): string {
   if (typeof id !== 'string' || !id || !wellFormed(id)) throw new Error(`host.vector.${call}: every id must be a non-empty, well-formed string; ${done} (#3388)`);
-  if (strangeId(id)) throw new Error(`host.vector.${call}: an id takes at most ${MAX_ID_LENGTH} characters and ${MAX_ID_PARTS} chunk or entity parts; ${done}`);
   return id;
 }
 
@@ -57,6 +56,7 @@ export function plainDocuments(documents: unknown, done: string, dropped?: Set<s
     if (!given || typeof given !== 'object') throw new Error(`host.vector.addDocuments: every document must be an object; ${done} (#3388)`);
     const d = given as Record<string, unknown>;
     const id = plainId(d.id, 'addDocuments', done);
+    if (strangeId(id)) throw new Error(`host.vector.addDocuments: an id takes at most ${MAX_ID_LENGTH} characters and ${MAX_ID_PARTS} chunk or entity parts; ${done}`);
     const text = d.document;
     if (typeof text === 'object' && text !== null || typeof text === 'function' || typeof text === 'symbol') throw new Error(`host.vector.addDocuments: every document text must be a string; ${done} (#3388)`);
     const vector = plainVector(d.vector, done);
