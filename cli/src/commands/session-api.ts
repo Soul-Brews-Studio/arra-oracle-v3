@@ -1,4 +1,5 @@
 import { tokenFetch } from '@/arra/loopback-base.ts';
+import { withMasterBearer } from "../lib/api.ts";
 
 export function sessionApiBase(): string {
   const raw = process.env.ORACLE_API ?? "http://localhost:47778";
@@ -8,7 +9,7 @@ export function sessionApiBase(): string {
 export async function sessionFetch(path: string, opts?: RequestInit): Promise<Response> {
   const url = `${sessionApiBase()}${path}`;
   try {
-    return await tokenFetch(url, opts);
+    return await tokenFetch(url, withMasterBearer(sessionApiBase(), opts));
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(

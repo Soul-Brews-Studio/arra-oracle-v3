@@ -14,9 +14,11 @@ fetch(request) => drainingResponseFor(request)
     createRequestTimeoutFetch(
       createRequestDedupFetch(
         createApiVersionedFetch(
-          createTenantFetch(
-            createSpaceCreateFetch(
-              createDbContextFetch((request) => app.fetch(request))
+          createCrossSiteWritesFetch(
+            createTenantFetch(
+              createSpaceCreateFetch(
+                createDbContextFetch((request) => app.fetch(request))
+              )
             )
           )
         )
@@ -41,12 +43,14 @@ Order:
 5. `createApiVersionedFetch` (`src/middleware/api-version.ts`)
    - Rewrites `/api/v1/*` internally to `/api/*`; redirects unversioned API callers to `/api/v1/*` except the exact infrastructure path `/api/health`.
    - Temporary compatibility: hosted legacy Studio/Feed origins are allowed to call old unversioned API paths directly; localhost and CLI callers still receive 308 redirects.
-6. `createTenantFetch` (`src/middleware/tenant.ts`)
+6. `createCrossSiteWritesFetch` (`src/middleware/cross-site-writes.ts`, list name `cross-site-writes`, cannot be switched off)
+   - A write that a page of another site sends is answered 403, on every route: [server-wide-writes.md](./server-wide-writes.md).
+7. `createTenantFetch` (`src/middleware/tenant.ts`)
    - Config: `ORACLE_TENANT_TOKENS`, `ORACLE_TENANT_API_KEYS`, `ORACLE_PRIVATE_SPACES` (a space only its own token opens, left out of every all-spaces read: `docs/private-spaces.md`).
    - One spelling per space (#3388): an id is compared and stored lowercased, so `Blue`, `BLUE` and `blue` are the space `blue`, with one token entry, one directory under `tenants/` and one set of rows. The answer's `X-Oracle-Tenant` header carries the lowercased id. Two config entries for one space with different tokens are refused. Rows an earlier build stored under another case are not moved: search, list, read by id, traces, menu items and the audit log read them for their space (`src/db/space-spellings.ts`, read once per process). Not carried over, on purpose: settings, sign-in sessions, member tokens and unused invite links saved under another case (save, sign in, connect or invite again). Two things do follow the space, because dropping them would open it: a login an admin removed (`src/connect/blocks.ts` compares lowercased), and a sign-in lock turned on under another case, which stays on with its password until the space saves a lock setting of its own (`src/db/inherited-gate.ts`; two old cases that both turned a lock on leave the space locked until it is saved again (sign in with an enrolled passkey, which a store admin can enrol, and save a new password; the master token alone does not open a locked space's settings); the default space takes none from `Default`). `ARRA_CONNECT_SPACES` is read lowercased like the token maps. Still compared in the stored case: counts, edits and re-index of old-case rows (they are listed and found, not counted or changed), so a re-index of such a space adds lowercased rows beside the old ones.
    - Headers: `X-Oracle-Tenant`, `X-Oracle-Tenant-Token`; aliases `X-Tenant-ID`, `X-Org-Id`, `X-API-Key`.
    - `X-Oracle-Tenant: *` (all spaces), `src/middleware/all-spaces.ts`: here `allSpacesRefusal` checks the shape only (GET search/list, 400 otherwise) and marks the request; who may read every space (`allSpacesDenied`, 403) is decided in the two handlers, after api-key-auth and api-token.
-7. `createSpaceCreateFetch` (`src/middleware/space-create.ts`, list name `space-create`, cannot be switched off)
+8. `createSpaceCreateFetch` (`src/middleware/space-create.ts`, list name `space-create`, cannot be switched off)
    - Creating a space is an admin act (#3388). A write (any method but `GET`, `HEAD`, `OPTIONS`) whose space is not `default` and is not
      one this server knows (`src/middleware/named-spaces.ts`: an `ORACLE_TENANT_TOKENS` entry, an `ORACLE_TENANT_API_KEYS` entry, a
      `tenants` row, an `ORACLE_PRIVATE_SPACES` entry) is answered 403 `space "<id>" does not exist on this server; an admin creates it`,
@@ -65,9 +69,9 @@ Order:
      this layer answers before the app's request logger.
    - On `/mcp` a member token or a paired oracle's token is let through here (the header names nothing for them); a member's own
      space is checked per tool call in `src/mcp/space-create.ts`.
-8. `createDbContextFetch` (`src/middleware/db-context.ts`)
+9. `createDbContextFetch` (`src/middleware/db-context.ts`)
    - Stores request id context for DB tracing.
-9. `app.fetch` (Elysia app below).
+10. `app.fetch` (Elysia app below).
 
 ## Elysia app pipeline
 

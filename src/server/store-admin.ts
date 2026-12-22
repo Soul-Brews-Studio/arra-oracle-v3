@@ -16,12 +16,22 @@ import { adminLogins, bearerOf, isAdminRequest, tailscaleIdentity } from '@/conn
 import { isLoopback } from '@/arra/net.ts';
 import { isLoopbackBase } from '@/arra/loopback-base.ts';
 import { configuredMcpHttpToken } from '@/mcp/http-auth.ts';
+import { unlistedOriginRefusal } from '@/middleware/cross-site-writes.ts';
 import { holdsMasterToken, pinnedCredential } from '@/middleware/all-spaces.ts';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
 import { TENANT_TOKEN_HEADER, parseTenantApiKeys, parseTenantTokens } from '@/middleware/tenant.ts';
 
 type Env = Record<string, string | undefined>;
 export type StoreAdminDenial = { status: 401 | 403; error: string };
+
+/**
+ * `listedOrigins`: in open local mode a page whose origin is on the CORS list (the hosted Studio, the Vite ports) may write too. The page must
+ * run on this machine: openLocal below asks for a loopback peer, a loopback Host and no relay first, so an Origin header alone opens nothing.
+ * With any credential configured it changes nothing. Used by the routes of WITH_LISTED_ORIGINS only.
+ */
+export interface StoreAdminOptions { listedOrigins?: boolean }
+/** Menu, tiers and content types: the Studio of a listed origin edits them on an open local server. `{}` here closes that. */
+export const WITH_LISTED_ORIGINS: StoreAdminOptions = { listedOrigins: true };
 
 const SAFE_METHODS = /^(GET|HEAD|OPTIONS)$/;
 const FOREIGN_PROXY_HEADERS = ['cf-connecting-ip', 'cf-ray'];
@@ -49,7 +59,7 @@ function openLocal(request: Request, env: Env): boolean {
   const h = request.headers;
   const peer = h.get('x-arra-peer-ip')?.trim();
   if (peer && !isLoopback(peer)) return false;
-  if (h.get('tailscale-user-login')?.trim()) return false;
+  if ([...h.keys()].some((name) => name.startsWith('tailscale-'))) return false; // whatever tailscale serve adds, as isRelayed (routes/arra/guard.ts)
   const host = h.get('host')?.trim();
   if (host && !isLoopbackBase(`http://${host}`)) return false; // DNS rebinding: the page's own name, not localhost. No Host at all = in-process call.
   return ![...FOREIGN_PROXY_HEADERS, ...RELAY_HEADERS].some((name) => h.has(name));
@@ -59,7 +69,7 @@ function openLocal(request: Request, env: Env): boolean {
  * Null when this request may administer the store; else the status and message to answer with. `method` is the method to decide for:
  * the request's own, or 'POST' to ask on a read "would a write from this same caller pass?" (GET /api/connect/me, for Studio's buttons).
  */
-export function storeAdminDenied(request: Request, env: Env = process.env, method: string = request.method): StoreAdminDenial | null {
+export function storeAdminDenied(request: Request, env: Env = process.env, method: string = request.method, { listedOrigins = false }: StoreAdminOptions = {}): StoreAdminDenial | null {
   const headers = request.headers;
   const safe = SAFE_METHODS.test(method.toUpperCase());
   if (holdsMasterToken(headers, env)) return null;
@@ -70,7 +80,7 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
   }
   if (openLocal(request, env)) {
     // No credential to tell the owner from a web page the owner has open: a write must not be cross-site.
-    const cross = safe ? null : crossOriginRefusal(request);
+    const cross = safe ? null : (listedOrigins ? unlistedOriginRefusal : crossOriginRefusal)(request);
     return cross ? deny(403, cross) : null;
   }
   const who = tailscaleIdentity(headers, env);

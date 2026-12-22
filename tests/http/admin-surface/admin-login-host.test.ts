@@ -63,7 +63,7 @@ test('the same login with the right Bearer passes it, on the tailnet Host and on
 
 test('a non-admin login and a cross-site write stay refused', async () => {
   expect(await ask('/api/v1/arra/status', TAILNET, 'GET', { 'tailscale-user-login': 'eve@acme.test' })).toBe(401);
-  expect(await ask('/api/v1/learn', TAILNET, 'POST', { 'sec-fetch-site': 'cross-site' })).toBe(401);
+  expect(await ask('/api/v1/learn', TAILNET, 'POST', { 'sec-fetch-site': 'cross-site' })).toBe(403);
   // On a store-admin route that gate answers first, and it refuses a cross-site write by an admin login itself.
   expect(await ask('/api/v1/settings/tools/toggle', TAILNET, 'POST', { 'sec-fetch-site': 'cross-site' })).toBe(403);
 });

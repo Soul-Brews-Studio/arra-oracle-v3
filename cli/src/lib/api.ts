@@ -22,7 +22,7 @@ function masterBearer(ownerOnly: boolean): string | undefined {
   return token ? `Bearer ${token}` : undefined;
 }
 
-function withMasterBearer(base: string, opts?: RequestInit, ownerOnly = false): RequestInit | undefined {
+export function withMasterBearer(base: string, opts?: RequestInit, ownerOnly = false): RequestInit | undefined {
   // Loopback only: the base may come from a repo-local .arra/config.json or --at, and must never get the master token (#3383).
   const bearer = isLoopbackBase(base) ? masterBearer(ownerOnly) : undefined;
   if (!bearer) return opts;

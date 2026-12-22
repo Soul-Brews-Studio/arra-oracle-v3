@@ -4,7 +4,7 @@
 import { Elysia } from 'elysia';
 import { applyCorsHeaders } from '@/middleware/cors.ts';
 import { middlewareEnabled } from '@/middleware/switches.ts';
-import { storeAdminDenied, type StoreAdminDenial } from '@/server/store-admin.ts';
+import { storeAdminDenied, type StoreAdminDenial, type StoreAdminOptions } from '@/server/store-admin.ts';
 
 type Env = Record<string, string | undefined>;
 type Answer = { status?: number | string; headers: Record<string, string | number | string[]> };
@@ -22,11 +22,11 @@ export function denyStoreAdmin(request: Request, set: Answer, denied: StoreAdmin
   return { error: denied.error };
 }
 
-export function storeAdminGate(name: string, needsAdmin: (method: string, pathname: string, request: Request) => boolean, env?: Env) {
+export function storeAdminGate(name: string, needsAdmin: (method: string, pathname: string, request: Request) => boolean, env?: Env, options?: StoreAdminOptions) {
   return new Elysia({ name })
     .onRequest(({ request, set }) => {
       if (!needsAdmin(request.method, new URL(request.url).pathname, request)) return;
-      const denied = storeAdminDenied(request, env ?? process.env);
+      const denied = storeAdminDenied(request, env ?? process.env, request.method, options);
       if (denied) return denyStoreAdmin(request, set, denied);
     });
 }

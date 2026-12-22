@@ -31,6 +31,8 @@ export async function menuResetAll(args: string[]): Promise<number> {
   }
   if (!res.ok) {
     console.error(`\x1b[31m✗\x1b[0m POST /api/menu/reset-all failed: HTTP ${res.status}`);
+    const text = await res.text();
+    if (text) console.error(`  ${text}`);
     return 1;
   }
   const body = (await res.json()) as {

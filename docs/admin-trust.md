@@ -26,6 +26,7 @@ answers "may this caller change the whole store?" for every route below.
 |---|---|
 | vector, indexer, tenants (#3383) | see `src/routes/vector/index.ts`, `src/routes/indexer/index.ts`, `src/routes/tenants/index.ts` |
 | settings | `POST /api/settings/`, `PUT /api/settings/tools`, `POST /api/settings/tools/toggle` (`src/routes/settings/index.ts`) |
+| menu, tiers, content types | every write that all spaces see: [server-wide-writes.md](./server-wide-writes.md), also for the rule on pages of another site |
 | plugins | `POST install, uninstall, catalog-switch, catalog/:name, indexes, indexes/action`, `PUT indexes/default`, `DELETE indexes/:name`, `PATCH :name/state`, `POST :name/toggle` (`src/routes/plugins/index.ts`) |
 | passkeys | `POST /api/auth/passkey/register/options` and `/verify`, `DELETE /api/auth/passkeys/:id` |
 
@@ -35,12 +36,11 @@ handed to a direct localhost request that no other site's page sent), an admin, 
 again not through a page from another origin. A code typed by hand works from any Studio. Reading the list and the whole
 login ceremony (`login/options`, `login/verify`) are unchanged.
 
-`POST /api/settings/` is the exception: it writes the password, auth switch and locale of the space the request names, so a named
-space keeps control of its own and only the default space (no tenant header, or `default`) needs an admin.
+`POST /api/settings/` writes the password, auth switch and locale of the space the request names: a named space's own token, API key or sign-in (where its lock is on) opens it, anything else needs an admin.
 
 Over `/mcp` the same writes run in-process and the HTTP gate never sees them, so `src/mcp/member-policy.ts` refuses them to every
 member token (read or write scope): `oracle_plugin_index` (not `list`), `oracle_tools` (not `list`), `oracle_plugin_set` with
-`enabled`, `config` or `reset`, `oracle_plugin_switch`, `oracle_plugin_install`, `oracle_plugin_uninstall`. A paired oracle never
+`enabled`, `config` or `reset`, `oracle_plugin_switch`, `oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_menu_set`, `oracle_tier_set`, `oracle_type_set`, `oracle_tier_resolve` with `dry_run: false`. A paired oracle never
 sees them (no federation interface). An index's `tokenEnv` may not name a server credential (`ORACLE_*`, `ARRA_API*`,
 `ARRA_ADMIN*`, `ARRA_MCP*`, `ARRA_TENANT*`, or anything with MCP, MASTER, ADMIN or SECRET_KEY in it), when it is added and when the index loads.
 
