@@ -10,6 +10,7 @@ import fs from 'fs';
 import { detectProject } from '../server/project-detect.ts';
 import { slugifyTitle } from '../util/slug.ts';
 import { containedHandoffFile } from '../knowledge/handoff.ts';
+import { dirInside } from '../util/dir-inside.ts';
 import type { ToolContext, ToolResponse, OracleHandoffInput } from './types.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -114,7 +115,11 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
   let dirPath: string;
   let sourceFileRel: string;
   if (vaultRoot) {
-    dirPath = path.join(vaultRoot, project, 'ψ', 'inbox', 'handoff');
+    try {
+      dirPath = dirInside(vaultRoot, project, 'ψ', 'inbox', 'handoff'); // the project's folder, only inside the vault
+    } catch {
+      return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: 'Invalid handoff path' }, null, 2) }], isError: true };
+    }
     sourceFileRel = `${project}/ψ/inbox/handoff/${filename}`;
   } else {
     dirPath = path.join(ctx.repoRoot, 'ψ/inbox/handoff');

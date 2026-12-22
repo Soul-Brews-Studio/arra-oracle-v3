@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '@/config.ts';
 import { uniqueTail } from '@/learn/markdown.ts';
+import { dirInside } from '@/util/dir-inside.ts';
 import { INVALID_LEARNING_ID, INVALID_LEARNING_SOURCE_FILE, learningSourcePath, safeLearningId, safeLearningSourceFile } from '@/routes/learn/safety.ts';
 
 export interface LearnIdentity { id?: string; sourceFile?: string; createdBy?: string }
@@ -40,7 +41,7 @@ export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId:
 /** Where a learning with no chosen identity goes: the vault's project folder, else core's canonical ψ/memory/learnings, under the first free `<date>_<slug>[-N]`. */
 export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: string; dateStr: string; slug: string }): { id: string; filePath: string; sourceFileRel: string } {
   const dir = o.vaultRoot
-    ? path.join(o.vaultRoot, o.projectDir, 'ψ', 'memory', 'learnings')
+    ? dirInside(o.vaultRoot, o.projectDir, 'ψ', 'memory', 'learnings') // the project's folder, only inside the vault (throws before the mkdir)
     // Write to canonical REPO_ROOT, not ctx.repoRoot (the MCP server's cwd): the dashboard's /api/file resolves source_file
     // against REPO_ROOT, so writing relative to cwd produces "local file not found" (#557).
     : path.join(REPO_ROOT, 'ψ/memory/learnings');

@@ -1,0 +1,25 @@
+// POST /api/learn: a `project` that is not a project name is 400 before anything is written: no row, no log line, no
+// file. The route stores the caller's value lowercased and derives nothing from `source`, so a source is never a project.
+import { expect, test } from 'bun:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { dbMod, postLearn, repoRoot } from './_tenant-kit.ts';
+
+const count = (table: string) => (dbMod.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+const files = () => fs.readdirSync(path.join(repoRoot, 'ψ/memory/learnings')).sort();
+const REFUSED = ['../..', 'github.com/../..', '..', './x', 'owner/..', 'own\\er/repo', 'owner/re\u0000po', 'owner/re\npo', 'a//b', '/owner/repo', 'owner/repo/', `owner/${'r'.repeat(300)}`];
+
+test.each(REFUSED)('a project that is not a project name (case %#) is 400 and nothing is stored', async (project) => {
+  const before = { docs: count('oracle_documents'), log: count('learn_log'), files: files(), beside: fs.readdirSync(path.dirname(repoRoot)).sort() };
+  const res = await postLearn({ pattern: 'a refused project', project });
+  expect(res.status).toBe(400);
+  expect(res.body.error).toContain('Invalid project');
+  expect({ docs: count('oracle_documents'), log: count('learn_log'), files: files(), beside: fs.readdirSync(path.dirname(repoRoot)).sort() }).toEqual(before);
+});
+
+test('a source that looks like a path is only a source: 200, project NULL', async () => {
+  const res = await postLearn({ pattern: 'a source is not a project', source: 'rrr: ../..' });
+  expect(res.status).toBe(200);
+  const row = dbMod.sqlite.prepare('SELECT project FROM oracle_documents WHERE id = ?').get(res.body.id) as { project: string | null };
+  expect(row.project).toBeNull();
+});

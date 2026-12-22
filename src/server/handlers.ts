@@ -20,6 +20,7 @@ import { ensureVectorStoreConnected, EMBEDDING_MODELS, getEmbeddingModels, getVe
 import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
 import { localVectorOperations } from './vector-operations.ts';
 import { detectProject } from './project-detect.ts';
+import { projectNameOrNull } from '../tools/project-name.ts';
 import { coerceConcepts } from '../tools/learn.ts';
 import { createVectorProxy } from './vector-proxy.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
@@ -576,7 +577,7 @@ export function handleLearn(
   project?: string,
   cwd?: string
 ) {
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
+  const resolvedProject = projectNameOrNull(project ?? detectProject(cwd))?.toLowerCase() ?? null; // a value that is not a project name is dropped
   const d = new Date();
   const dateStr = dateSlug(d);
 

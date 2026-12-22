@@ -22,6 +22,7 @@ import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { tenantDocumentError } from '@/routes/supersede/model.ts';
 import { SOURCE_FILE_OTHER_SPACE, sourceFileTaken } from './claim.ts';
 import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
+import { storedProject } from '@/tools/project-name.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),
@@ -120,6 +121,8 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   const refused = createTierRefusal(body.tier, agent);
   if (refused) return refused;
   if (body.id !== undefined && !safeLearningId(body.id)) return { status: 400, body: { error: INVALID_LEARNING_ID } };
+  const project = storedProject(body.project); // a project that is not a project name is refused before anything is written
+  if (!project.ok) return { status: 400, body: { error: project.error } };
   const requestedSourceFile = body.sourceFile === undefined ? undefined : safeLearningSourceFile(body.sourceFile);
   if (requestedSourceFile === null) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
   if (requestedSourceFile && sourceFileTaken(requestedSourceFile)) return { status: 400, body: { error: SOURCE_FILE_OTHER_SPACE } };
@@ -147,7 +150,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     updatedAt: now,
     indexedAt: now,
     origin: body.origin ?? null,
-    project: body.project?.toLowerCase() ?? null,
+    project: project.project ?? null,
     createdBy: 'oracle_learn',
     ...(body.tier ? { tier: body.tier } : {}),
   }).run();
@@ -164,7 +167,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     source: body.source ?? 'Oracle Learn',
     concepts: JSON.stringify(concepts),
     createdAt: now,
-    project: body.project?.toLowerCase() ?? null,
+    project: project.project ?? null,
   }).run();
   announceCoreEvent('core:document-learned', { id: identity.id, file: identity.sourceFile, pattern, source: body.source, project: body.project }); // host.events (#3133)
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
@@ -178,6 +181,8 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
     const error = tenantDocumentError({ oldId: id, newId: body.supersededBy });
     if (error) return { status: 400, body: { error } }; // a successor in another tenant is not found here (#3383)
   }
+  const project = storedProject(body.project);
+  if (!project.ok) return { status: 400, body: { error: project.error } };
   const now = Date.now();
   const set: Partial<LearnDoc> = { updatedAt: now, indexedAt: now };
   if (body.sourceFile !== undefined) {
@@ -188,7 +193,7 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
   }
   if (body.concepts !== undefined) set.concepts = JSON.stringify(conceptsFrom(body.concepts));
   if (body.origin !== undefined) set.origin = body.origin;
-  if (body.project !== undefined) set.project = body.project?.toLowerCase() ?? null;
+  if (body.project !== undefined) set.project = project.project ?? null;
   if (body.supersededBy !== undefined) set.supersededBy = body.supersededBy;
   if (body.supersededReason !== undefined) set.supersededReason = body.supersededReason;
   const nextConcepts = body.concepts === undefined ? conceptsFrom(existing.concepts) : conceptsFrom(body.concepts);
