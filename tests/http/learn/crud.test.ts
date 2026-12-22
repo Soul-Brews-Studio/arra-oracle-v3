@@ -57,6 +57,16 @@ afterAll(() => {
 });
 
 describe('POST/GET/PUT/DELETE /api/learn', () => {
+  test('takes the project from source when none is sent, as oracle_learn does', async () => {
+    const project = async (body: object) => {
+      const { json } = await call('POST', '/api/learn', body);
+      return dbMod.db.select().from(dbMod.oracleDocuments).where(eq(dbMod.oracleDocuments.id, json.id)).get()?.project;
+    };
+    expect(await project({ pattern: 'from rrr source', source: 'rrr: Acme/Widgets' })).toBe('github.com/acme/widgets');
+    expect(await project({ pattern: 'explicit wins', source: 'rrr: acme/widgets', project: 'github.com/Acme/Other' })).toBe('github.com/acme/other');
+    expect(await project({ pattern: 'no repo in source', source: 'Oracle Learn' })).toBeNull();
+  });
+
   test('rejects malformed JSON body as 500', async () => {
     const res = await app().handle(new Request('http://local/api/learn', {
       method: 'POST',

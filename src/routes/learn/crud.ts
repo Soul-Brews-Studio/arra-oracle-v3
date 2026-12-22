@@ -10,6 +10,7 @@ import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
+import { extractProjectFromSource } from '@/tools/learn.ts';
 import {
   INVALID_LEARNING_ID,
   INVALID_LEARNING_SOURCE_FILE,
@@ -137,6 +138,8 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     return { status: 409, body: { error: 'Learning sourceFile already exists' } };
   }
   const tenantId = tenantIdForWrite();
+  // Same fallback as oracle_learn. No cwd detection here: the server's cwd says nothing about the HTTP caller.
+  const project = body.project?.toLowerCase() ?? extractProjectFromSource(body.source);
   db.insert(oracleDocuments).values({
     id: identity.id,
     tenantId,
@@ -147,7 +150,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     updatedAt: now,
     indexedAt: now,
     origin: body.origin ?? null,
-    project: body.project?.toLowerCase() ?? null,
+    project,
     createdBy: 'oracle_learn',
     ...(body.tier ? { tier: body.tier } : {}),
   }).run();
@@ -164,9 +167,9 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     source: body.source ?? 'Oracle Learn',
     concepts: JSON.stringify(concepts),
     createdAt: now,
-    project: body.project?.toLowerCase() ?? null,
+    project,
   }).run();
-  announceCoreEvent('core:document-learned', { id: identity.id, file: identity.sourceFile, pattern, source: body.source, project: body.project }); // host.events (#3133)
+  announceCoreEvent('core:document-learned', { id: identity.id, file: identity.sourceFile, pattern, source: body.source, project }); // host.events (#3133)
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
 }
 export function updateLearning(id: string, body: LearnUpdateBody) {
