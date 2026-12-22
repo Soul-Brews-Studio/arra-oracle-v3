@@ -23,6 +23,7 @@ import { resolveVectorUrl } from '@/config.ts';
 import { tenantFilterCompare } from './proxy-tenant.ts';
 import type { SearchResult } from '@/server/types.ts';
 import { route } from '../route.ts';
+import { sharedVectorRefusal } from '@/vector/shared-vector-guard.ts';
 
 
 type ByModelResponse = Record<
@@ -44,6 +45,8 @@ export default route('GET /api/compare', (app, path) => app.get(path,
       set.status = 400;
       return { error: 'Missing query parameter: q' };
     }
+    const refusal = sharedVectorRefusal('compare'); // comparing collections is the shared store only (#3436)
+    if (refusal) { set.status = 400; return { error: refusal.message }; }
     const sanitizedQ = sanitize(q);
     if (!sanitizedQ) {
       set.status = 400;

@@ -11,6 +11,7 @@ import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
+import { isSharedVectorRefusal } from '@/vector/shared-vector-guard.ts';
 
 interface DocumentItem {
   id: string;
@@ -150,7 +151,7 @@ export default route('GET /api/vector/documents', (app, path, deps: VectorDocume
         const total = scopedRead() ? listed.totalFallback : stats.count || listed.totalFallback;
         return { items: listed.items, total, page, limit, offset };
       } catch (error) {
-        set.status = 500;
+        set.status = isSharedVectorRefusal(error) ? 400 : 500;
         const message = error instanceof Error ? error.message : String(error);
         return { error: 'Vector documents browse failed', message, items: [], total: 0, page, limit, offset };
       }

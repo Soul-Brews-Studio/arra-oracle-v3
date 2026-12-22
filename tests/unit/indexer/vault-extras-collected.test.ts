@@ -31,7 +31,6 @@ function fixture(files: Record<string, string>) {
   const config = {
     repoRoot: root,
     dbPath: ':memory:',
-    chromaPath: '',
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',
