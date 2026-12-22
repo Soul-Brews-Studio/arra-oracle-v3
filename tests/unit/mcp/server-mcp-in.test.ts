@@ -36,7 +36,7 @@ test('Arra MCP-out exposes a manifest MCP-IN tool that calls an external server'
     command: 'bun',
     args: [join(repoRoot, 'src/index.ts')],
     cwd: repoRoot,
-    env: { ...process.env, ORACLE_HTTP_URL: 'http://127.0.0.1:1', ORACLE_DATA_DIR: dataDir },
+    env: { ...process.env, ORACLE_HTTP_URL: 'http://127.0.0.1:1', ORACLE_DATA_DIR: dataDir, ORACLE_DB_PATH: join(dataDir, 'oracle.db') },
     stderr: 'pipe',
   });
   const client = new Client({ name: 'arra-mcp-in-e2e', version: '0.0.0' }, { capabilities: {} });

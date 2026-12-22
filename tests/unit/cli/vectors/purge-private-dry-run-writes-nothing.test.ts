@@ -19,7 +19,7 @@ const snapshot = () => fs.readdirSync(dir, { recursive: true }).map(String).sort
 test('a dry run against a data dir with no vector store writes nothing', async () => {
   const before = snapshot();
   const env = { ...process.env, ORACLE_DATA_DIR: dir, ORACLE_PRIVATE_SPACES: 'relic' };
-  for (const k of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH']) delete env[k];
+  for (const k of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH']) env[k] = ''; // emptied, not deleted: a .env fills in what is missing
   const child = Bun.spawn([process.execPath, 'run', 'src/cli/index.ts', 'vectors', 'purge-private'], { env, stdout: 'pipe', stderr: 'pipe' });
   const out = await new Response(child.stdout).text();
   expect(await child.exited).toBe(0);

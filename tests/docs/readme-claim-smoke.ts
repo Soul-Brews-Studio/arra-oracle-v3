@@ -13,7 +13,7 @@ export async function smokeArraMine(repoRoot: string, scratch: string) {
   writeFileSync(join(notes, 'ops', 'deploy.md'), '# Deploy\n\nRollback checklist and deploy notes.');
   const result = await runProcess(['bun', 'cli/src/cli.ts', 'mine', notes, '--db-path', dbPath], {
     cwd: repoRoot,
-    env: { ...process.env, ORACLE_EMBEDDER: 'none', ORACLE_REPO_ROOT: repoRoot },
+    env: { ...process.env, ORACLE_DB_PATH: dbPath, ORACLE_EMBEDDER: 'none', ORACLE_REPO_ROOT: repoRoot },
     timeoutMs: 30_000,
   });
   const { createDatabase, oracleDocuments } = await import('@/db/index.ts');
