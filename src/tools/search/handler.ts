@@ -152,8 +152,8 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   // Memory tiers: tiers that are off, `hidden` or `ask` stay out unless named; boosted tiers x1.25 (src/tiers/search.ts).
   const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, tierPlan);
-  // A question that is one Thai run: the notes that hold only its words follow the finished list (src/search/thai-words.ts).
-  const wordHits = effectiveMode === 'vector' ? [] : thaiWordHits(ctx.sqlite, thaiWordsMatch(augmentedQuery, commonTerms(ctx.sqlite)), { filters, plan: tierPlan, asOfMs: asOf.value, onePerFile: true })
+  // A question with Thai in it: the notes that only the words of its Thai runs find follow the finished list (src/search/thai-words.ts).
+  const wordHits = effectiveMode === 'vector' ? [] : thaiWordHits(ctx.sqlite, thaiWordsMatch(augmentedQuery, commonTerms(ctx.sqlite), safeQuery), { filters, plan: tierPlan, asOfMs: asOf.value, onePerFile: true })
     .map(({ project: _project, origin: _origin, ...hit }) => ({ ...hit, content: hit.content.substring(0, 500), ftsScore: hit.score, score: hit.score * 0.5 }));
   const listed = [...temporalResults, ...wordsAfter<{ id: string; score?: number }>(temporalResults, wordHits, true) as typeof temporalResults];
   const totalMatches = listed.length;

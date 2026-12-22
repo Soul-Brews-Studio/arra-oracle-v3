@@ -13,13 +13,13 @@ import { commonTerms } from '@/search/common-terms.ts';
 import { restOf, thaiWordHits, thaiWordsMatch, wordsAfter } from '@/search/thai-words.ts';
 import { spaceClause } from './space-list.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
-import { handleSearch } from '@/server/handlers.ts';
+import { buildFtsQuery, handleSearch } from '@/server/handlers.ts';
 import { detectProject } from '@/server/project-detect.ts';
 import { logSearch, unlogged } from '@/server/logging.ts';
 import { asOfResponse } from './asof.ts';
 import { SearchQuery } from './model.ts';
 import { parseOptionalSearchModel } from './model-key.ts';
-import { parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
+import { buildTenantFtsQuery, parseOffset, parsePositiveInt, parseSearchMode } from './query.ts';
 import { handleTenantHybridSearch } from './tenant-hybrid.ts';
 import { handleAllSpacesSearch } from './all-spaces.ts';
 import { filterBySpace, parseSpace, type Space } from '@/arra/space.ts';
@@ -130,12 +130,14 @@ export default route('GET /api/search', (app, path) => app.get(path,
         inTime: (rows: Pool = inTier) => (asOf.value && !tenantResult ? filterResultsAsOf(sqlite, rows as Array<Record<string, unknown>>, asOf.value) as Pool : rows),
       };
     };
-    /** The notes that hold only words of a one-run Thai question (src/search/thai-words.ts); none when keywords were not searched. */
+    /** The notes that only the words of the question's Thai runs find (src/search/thai-words.ts); none when keywords were not searched. */
     const thaiWords = (question: string, { tenantResult, keywordOnly, matched }: Awaited<ReturnType<typeof firstList>>) => {
       const everySpace = allSpacesActive();
       if (mode === 'vector' && !keywordOnly) return [];
-      if (everySpace && matched > WIDEST_POOL) return []; // its pages go on past any pool: that many exact matches need no words
-      return thaiWordHits(sqlite, thaiWordsMatch(question, commonTerms(sqlite)), {
+      if (everySpace && matched > WIDEST_POOL) return []; // its pages go on past any pool: that many matches need no words
+      const isCommon = commonTerms(sqlite);
+      const searched = tenantResult ? buildTenantFtsQuery(question) : buildFtsQuery(question, isCommon);
+      return thaiWordHits(sqlite, thaiWordsMatch(question, isCommon, searched), {
         filters: tenantResult ? filters : withCwdProject(filters, detectProject(cwd)), plan: tierPlan, asOfMs: asOf.value, everySpace,
         only: space && spaceClause(space), onePerFile: !tenantResult,
       }).map(({ origin: _origin, ...hit }) => hit);
