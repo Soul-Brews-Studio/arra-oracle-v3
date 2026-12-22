@@ -8,6 +8,7 @@ import { autoDeriveStructure, projectFromRoot } from './auto-derive.ts';
 import { chunkDocumentForIndexing } from './chunker.ts';
 import { indexableBody, parseFrontmatterTags } from './frontmatter.ts';
 import { storeDocuments } from './storage.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
 
 const DEFAULT_EXTENSIONS = new Set(['.md', '.mdx', '.txt']);
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.next', '.turbo']);
@@ -53,30 +54,31 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
   }
   const files = collectMineFiles(root);
   const project = projectFromRoot(root) ?? path.basename(root).toLowerCase();
+  const tenant = tenantIdForWrite(); // mine reads and deletes only inside the caller's space (#3383)
   const { sqlite, db, storage } = createDatabase(options.dbPath);
   try {
     const docs: OracleDocument[] = [];
     let skipped = 0;
     for (const file of files) {
       const source = relativeSource(root, file);
-      const existing = existingMineRows(db, source);
+      const existing = existingMineRows(db, source, tenant);
       const content = readMineContent(file);
       if (!content) {
         skipped++;
-        if (!options.dryRun) deleteStaleMineRows(db, existing, new Set());
+        if (!options.dryRun) deleteStaleMineRows(db, existing, new Set(), tenant);
         continue;
       }
       const updatedAt = contentVersion(content);
       const nextDocs = chunkDocumentForIndexing(toMineDocument(root, file, content, updatedAt, project));
       const keepIds = new Set(nextDocs.map((doc) => doc.id));
-      if (!options.dryRun) deleteStaleMineRows(db, existing, keepIds);
+      if (!options.dryRun) deleteStaleMineRows(db, existing, keepIds, tenant);
       const existingVersions = new Map(existing.map((row) => [row.id, row.updatedAt]));
       const changedDocs = nextDocs.filter((doc) => existingVersions.get(doc.id) !== updatedAt);
       if (changedDocs.length === 0) skipped++;
       docs.push(...changedDocs);
     }
     if (!options.dryRun && docs.length > 0) {
-      await storeDocuments(sqlite, db, null, project, docs, { createdBy: 'mine' });
+      await storeDocuments(sqlite, db, null, project, docs, { createdBy: 'mine', tenantId: tenant });
     }
     return { scanned: files.length, stored: docs.length, skipped, project, root };
   } finally {
@@ -146,20 +148,20 @@ function isLikelyBinary(buffer: Buffer): boolean {
   return control / sample.length > 0.3;
 }
 
-function existingMineRows(db: OracleDb, source: string): ExistingMineRow[] {
+function existingMineRows(db: OracleDb, source: string, tenant: string): ExistingMineRow[] {
   return db.select({ id: oracleDocuments.id, updatedAt: oracleDocuments.updatedAt })
     .from(oracleDocuments)
-    .where(and(eq(oracleDocuments.sourceFile, source), eq(oracleDocuments.createdBy, 'mine')))
+    .where(and(eq(oracleDocuments.tenantId, tenant), eq(oracleDocuments.sourceFile, source), eq(oracleDocuments.createdBy, 'mine')))
     .all();
 }
 
-function deleteStaleMineRows(db: OracleDb, rows: ExistingMineRow[], keep: Set<string>): void {
+function deleteStaleMineRows(db: OracleDb, rows: ExistingMineRow[], keep: Set<string>, tenant: string): void {
   const stale = rows.filter((row) => !keep.has(row.id));
   if (stale.length === 0) return;
   const ids = stale.map((row) => row.id);
   db.transaction((tx) => {
     tx.delete(oracleDocuments)
-      .where(and(inArray(oracleDocuments.id, ids), eq(oracleDocuments.createdBy, 'mine')))
+      .where(and(inArray(oracleDocuments.id, ids), eq(oracleDocuments.tenantId, tenant), eq(oracleDocuments.createdBy, 'mine')))
       .run();
     tx.delete(oracleFts).where(inArray(oracleFts.id, ids)).run();
   });

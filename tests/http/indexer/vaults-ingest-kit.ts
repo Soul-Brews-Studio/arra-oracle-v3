@@ -32,5 +32,5 @@ export async function ingestKit() {
     }
     fs.rmSync(tmp, { recursive: true, force: true });
   };
-  return { post, status, finished, files, cleanup, dbMod };
+  return { post, status, finished, files, cleanup, dbMod, put, routes };
 }

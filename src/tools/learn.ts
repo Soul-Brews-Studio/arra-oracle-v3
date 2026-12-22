@@ -13,6 +13,7 @@ import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
+import { sourceFileClaimedElsewhere } from './read-owner.ts';
 import { defaultLearnLocation, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
@@ -200,7 +201,8 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   const projectDir = (project || '_universal').toLowerCase();
 
   const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`,
-    (rowId) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId));
+    (rowId) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId),
+    (rel) => sourceFileClaimedElsewhere(ctx.sqlite, rel, null, [], tenantIdForWrite()));
   let id: string, filePath: string, sourceFileRel: string;
   if (custom?.id) {
     ({ id, filePath, sourceFileRel } = custom);

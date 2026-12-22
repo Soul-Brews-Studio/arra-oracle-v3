@@ -6,9 +6,12 @@
  * embedding). Writing (`addDocuments`, `deleteDocuments`, `compact`) needs `host.write: ["vector"]`:
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
+ * Tenant rule (#3383): answers drop a hit another tenant or a private space owns (its document row, or a tenant tag in the
+ * vector's metadata); a vector with no document row (`memory:<id>`) is the plugin's own and stays.
  */
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
+import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
 
 type Preset = HostVectorModel & Record<string, unknown>;
@@ -68,7 +71,7 @@ function whereFilter(hits: HostVectorHits, where: Record<string, string | number
 export function createHostVector(plugin: string, canWrite: boolean): HostVector {
   const open = async (model?: string): Promise<{ store: StoreLike; key: string }> => {
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
-    return { store: await b.store(key, models), key };
+    return { store: tenantScopedStore(await b.store(key, models), 'own'), key }; // narrow every answer (#3383); 'own': the plugin's rowless vectors stay
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
   const connected = (store: StoreLike): HostVectorStore => ({

@@ -1,6 +1,6 @@
 /** Shared schemas and tenant filters for the /api/doc routes. */
 import { t } from 'elysia';
-import { and, eq, notInArray } from 'drizzle-orm';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { oracleDocuments } from '@/db/index.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
 import { notPrivateSql, privateSpaces } from '@/middleware/private-spaces.ts';
@@ -31,5 +31,5 @@ export function docWhere(id: string) {
   const tenantId = readTenantId();
   return tenantId
     ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId))
-    : (privateSpaces().size ? and(eq(oracleDocuments.id, id), notInArray(oracleDocuments.tenantId, [...privateSpaces()])) : eq(oracleDocuments.id, id));
+    : (privateSpaces().size ? and(eq(oracleDocuments.id, id), notInArray(sql`lower(${oracleDocuments.tenantId})`, [...privateSpaces()])) : eq(oracleDocuments.id, id));
 }

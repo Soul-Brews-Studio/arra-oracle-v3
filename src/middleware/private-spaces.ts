@@ -9,7 +9,7 @@ const warned = new Set<string>();
 export function privateSpaces(raw: string = process.env.ORACLE_PRIVATE_SPACES ?? ''): Set<string> {
   const ids = new Set<string>();
   for (const part of raw.split(',')) {
-    const id = part.trim();
+    const id = part.trim().toLowerCase(); // one normal form for every layer (#3383): 'Default' is 'default'
     if (!id) continue;
     if (NEVER_PRIVATE.has(id)) {
       if (!warned.has(id)) { warned.add(id); console.warn(`ORACLE_PRIVATE_SPACES: "${id}" can never be private; ignored`); }
@@ -21,14 +21,22 @@ export function privateSpaces(raw: string = process.env.ORACLE_PRIVATE_SPACES ??
 }
 
 export function isPrivateSpace(id: string | undefined, raw?: string): boolean {
-  return !!id && privateSpaces(raw).has(id);
+  if (!id) return false;
+  return privateSpaces(raw).has(id.trim().toLowerCase()); // tenants/RELIC and tenants/relic are one directory on macOS (#3383)
 }
 
 export const PRIVATE_SPACE_REFUSAL = (id: string): string => `"${id}" is a private space: it takes no invite, token or vault ingest through this route`;
 
-/** `AND <alias>.tenant_id NOT IN (?,..)` for an all-spaces read, or no clause when no space is private. */
+/** `AND lower(<alias>.tenant_id) NOT IN (?,..)` for an all-spaces read, or no clause when no space is private. */
 export function notPrivateSql(alias: string, raw?: string): { clause: string; params: string[] } {
   const ids = [...privateSpaces(raw)];
   if (ids.length === 0) return { clause: '', params: [] };
-  return { clause: `AND ${alias}.tenant_id NOT IN (${ids.map(() => '?').join(',')})`, params: ids };
+  return { clause: `AND lower(${alias}.tenant_id) NOT IN (${ids.map(() => '?').join(',')})`, params: ids };
+}
+
+/** The private space a project path belongs to (a path segment names it, any case), if any: its vault is not shared. */
+export function privateSpaceOfProject(project: string, raw?: string): string | undefined {
+  const lower = project.trim().toLowerCase();
+  const segments = lower.split(/[\\/]+/).filter(Boolean);
+  return [...privateSpaces(raw)].find((id) => lower === id || segments.includes(id));
 }

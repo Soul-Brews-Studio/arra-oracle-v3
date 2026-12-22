@@ -32,7 +32,7 @@ export function titleOf(sqlite: Database, id: string, sourceFile: string): strin
 export function chainToCurrent(sqlite: Database, startId: string): ChainLink[] {
   const { chain, live } = lineageOf(sqlite, startId);
   if (!live) return chain;
-  const d = sqlite.query('SELECT source_file FROM oracle_documents WHERE id = ?').get(live.id) as { source_file: string } | null;
+  const d = sqlite.query('SELECT source_file FROM oracle_documents WHERE id = ? AND tenant_id = (SELECT tenant_id FROM oracle_documents WHERE id = ?)').get(live.id, startId) as { source_file: string } | null;
   return d ? [...chain, { id: live.id, title: titleOf(sqlite, live.id, d.source_file), source_file: d.source_file, superseded_at: null, reason: null }] : chain;
 }
 
@@ -41,8 +41,15 @@ export function chainToCurrent(sqlite: Database, startId: string): ChainLink[] {
  * can find), and back through the notes that point at it. Bounded, and a cycle ends the walk instead of looping.
  */
 export function lineageOf(sqlite: Database, startId: string): Lineage {
-  const byId = sqlite.query('SELECT id, source_file, superseded_by, superseded_at, superseded_reason FROM oracle_documents WHERE id = ?');
-  const pointingAt = sqlite.query('SELECT id, source_file, superseded_by, superseded_at, superseded_reason FROM oracle_documents WHERE superseded_by = ?');
+  // Every lookup is bound to the tenant of the START note (#3383): all-spaces search mixes tenants, so the walk may not
+  // follow a pointer into another one.
+  const cols = 'id, source_file, superseded_by, superseded_at, superseded_reason';
+  const start = sqlite.query('SELECT tenant_id FROM oracle_documents WHERE id = ?').get(startId) as { tenant_id: string } | null;
+  const tenant = start?.tenant_id ?? 'default';
+  const byIdQ = sqlite.query(`SELECT ${cols} FROM oracle_documents WHERE id = ? AND tenant_id = ?`);
+  const pointingAtQ = sqlite.query(`SELECT ${cols} FROM oracle_documents WHERE superseded_by = ? AND tenant_id = ?`);
+  const byId = { get: (id: string) => byIdQ.get(id, tenant) };
+  const pointingAt = { all: (id: string) => pointingAtQ.all(id, tenant) };
   const links = new Map<string, Row>();
   let live: { id: string } | null = null;
   let newestId = startId;

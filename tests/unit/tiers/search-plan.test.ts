@@ -10,7 +10,7 @@ function db(rows: Array<[string, string, number?, string?, number?]>) {
   const sqlite = new Database(':memory:');
   sqlite.run('CREATE TABLE oracle_fts_content (id INTEGER PRIMARY KEY, c0 TEXT, c1 TEXT, c2 TEXT)');
   sqlite.run('CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY, content TEXT)');
-  sqlite.run('CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, tier TEXT, created_at INTEGER, type TEXT DEFAULT \'learning\', source_file TEXT, concepts TEXT DEFAULT \'[]\', superseded_by TEXT, superseded_at INTEGER, superseded_reason TEXT)');
+  sqlite.run('CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, tier TEXT, created_at INTEGER, type TEXT DEFAULT \'learning\', source_file TEXT, concepts TEXT DEFAULT \'[]\', tenant_id TEXT DEFAULT \'default\', superseded_by TEXT, superseded_at INTEGER, superseded_reason TEXT)');
   for (const [id, tier, created, by, at] of rows) sqlite.run('INSERT INTO oracle_documents (id, tier, created_at, source_file, superseded_by, superseded_at) VALUES (?, ?, ?, ?, ?, ?)', [id, tier, created ?? 0, `ψ/${id}.md`, by ?? null, at ?? null]);
   return sqlite;
 }

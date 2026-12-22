@@ -10,5 +10,5 @@ test('an all-spaces read gets a NOT IN clause for every private space', async ()
   let seen: unknown;
   const handler = createTenantFetch((() => { seen = tenantSql('d'); return new Response('ok'); }) as never, () => null);
   expect((await handler(new Request('http://x/', { headers: { 'X-Oracle-Tenant': '*' } }))).status).toBe(200);
-  expect(seen).toEqual({ clause: 'AND d.tenant_id NOT IN (?)', params: ['relic'] });
+  expect(seen).toEqual({ clause: 'AND lower(d.tenant_id) NOT IN (?)', params: ['relic'] });
 });
