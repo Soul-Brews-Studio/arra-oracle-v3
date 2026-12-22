@@ -10,6 +10,7 @@ import path from 'path';
 import { isPrivateIp } from './net.ts';
 import { dataDir, readConfig, readHubs, writeHubs, type JoinedHub } from './state.ts';
 import { indexVaultFiles, type VaultFile } from './vault-index.ts';
+import { snapshotFileOrThrow } from './snapshot-confine.ts';
 import { snapshotDir, snapshotName, currentKey, applySnapshot, type PullResult } from './snapshot.ts';
 
 const TIMEOUT_MS = Number(process.env.ARRA_HUB_TIMEOUT_MS ?? 4000);
@@ -97,8 +98,9 @@ export async function readFromHub(name: string, id: string) {
 }
 
 export async function pushSnapshotToHub(name: string, file?: string, dir = dataDir()) {
+  const checked = file !== undefined ? snapshotFileOrThrow(file, dir) : undefined;
   const hub = findHub(name);
-  const pick = file ?? fs.readdirSync(snapshotDir(dir)).filter((f) => f.endsWith('.tar.zst')).sort().pop();
+  const pick = checked ?? fs.readdirSync(snapshotDir(dir)).filter((f) => f.endsWith('.tar.zst')).sort().pop();
   if (!pick) throw new Error('no snapshot to push: arra snapshot create first');
   const bytes = fs.readFileSync(path.join(snapshotDir(dir), pick));
   await json(await hubFetch(hub, `/snapshots/${encodeURIComponent(pick)}`, { method: 'PUT', body: bytes }));
