@@ -44,7 +44,9 @@ is linked here; keep new docs in the right section when adding files.
 | --- | --- |
 | [BINS.md](./BINS.md) | Published command binaries and aliases. |
 | [CLI-GUIDE.md](./CLI-GUIDE.md) | Full CLI and usage guide across local, MCP, HTTP, scripts, Workers, and env vars. |
-| [DEPLOY-DIGITALOCEAN.md](./DEPLOY-DIGITALOCEAN.md) | Small public Arra HTTP node on DigitalOcean. |
+| [DEPLOY-DIGITALOCEAN.md](./DEPLOY-DIGITALOCEAN.md) | Small public Arra HTTP node on DigitalOcean: provision, firewall, token, client. |
+| [DEPLOY-DIGITALOCEAN-OPS.md](./DEPLOY-DIGITALOCEAN-OPS.md) | The same node: seed, back up, tear down, troubleshoot. |
+| [DOCKER-OPERATE.md](./DOCKER-OPERATE.md) | Run the Docker image: bind host, `/data`, tokens, ψ-only reads, embedder, data export/import. |
 | [deploy-cloudflare.md](./deploy-cloudflare.md) | Cloudflare deployment guide for Oracle surfaces. |
 | [deploy-cloudflare-mcp.md](./deploy-cloudflare-mcp.md) | One-click Cloudflare Workers remote MCP deploy and Claude `/mcp` setup. |
 | [deploy-production.md](./deploy-production.md) | Production Cloudflare Workers deploy with cloudflared origin, secrets, Studio, MCP, and federation. |
