@@ -62,3 +62,11 @@ test('a shared folder may be readable by others, and may be a link to another pl
   expect(await (await open(shared, 'docs')).count()).toBe(1);
   expect(await (await open(path.join(data, 'other-disk'), 'docs')).count()).toBe(1);
 });
+
+test('the private root of another data dir, in any case', async () => {
+  for (const name of ['private-vectors', 'Private-Vectors']) {
+    const other = path.join(data, `old-${name[0]}`, name, 'relic');
+    await seedStore(other, [{ id: 'n2', text: 'made-up cedar' }]);
+    await refused(other);
+  }
+});

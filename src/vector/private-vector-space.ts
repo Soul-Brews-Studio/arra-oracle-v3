@@ -20,7 +20,7 @@ import { parseTenantTokens } from '@/middleware/tenant.ts';
 
 export type Env = Record<string, string | undefined>;
 export const PRIVATE_VECTOR_DIMS = 768;
-const PRIVATE_VECTOR_ROOT = 'private-vectors';
+export const PRIVATE_VECTOR_ROOT = 'private-vectors';
 
 /** Narrower than a space id on purpose: an id outside it is refused, not rewritten, so two ids never share a folder. */
 const FOLDER_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -62,6 +62,7 @@ export function privateVectorSpace(rawId: string, env: Env = process.env): Priva
   if (!hasOwnToken(id, env)) return off('the space has no token of its own');
   if (!FOLDER_ID.test(id)) return off('the space id cannot be a folder name');
   if (Object.entries(env).some(([key, value]) => PROXY_KEYS.includes(key.toLowerCase()) && value?.trim())) return off('an HTTP proxy is set for this server');
+  if (env.BUN_CONFIG_VERBOSE_FETCH?.trim()) return off('verbose fetch logging is set for this server'); // Bun prints request bodies: the text
   const embedUrl = loopbackOrigin(env.ORACLE_PRIVATE_EMBED_URL);
   if (!embedUrl) return off('the private embedder is not a loopback address');
   const embedModel = env.ORACLE_PRIVATE_EMBED_MODEL?.trim();

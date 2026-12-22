@@ -42,7 +42,12 @@ export function mcpCallTenant(extra: Extra, args: Record<string, unknown>): stri
   // The request's tenant the way the fetch layer reads it: X-Oracle-Tenant, X-Tenant-ID, X-Org-Id or a tenant API key.
   // Throws on a malformed, conflicting or "*" tenant, for a peer too.
   const tenant = tenantIdFromMcpArgs(args, raw ? tenantIdFromHeaders(headers) : undefined);
-  if (peerOf(extra)) return tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
+  if (peerOf(extra)) {
+    // Refused here, before any proxying: an upstream server cannot tell a peer from the owner whose space token is sent along.
+    const own = tenantIdFromMcpArgs({}) ?? DEFAULT_TENANT_ID;
+    if (isPrivateSpace(own)) throw new Error('this server runs in a private space, which a paired oracle cannot enter');
+    return own;
+  }
   // Fail closed over HTTP: the tenant the call ends up in shows its token where one is set, whichever header, argument or
   // ORACLE_TENANT_ID fallback brought it there. Stdio has no request headers: its caller holds the config, and only an
   // argument naming a protected tenant is refused there.

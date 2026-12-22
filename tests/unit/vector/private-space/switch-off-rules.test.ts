@@ -27,6 +27,7 @@ const cases: Array<[string, Record<string, string | undefined>, string]> = [
   ['https_proxy is set', { https_proxy: 'http://proxy.test:1' }, 'proxy'],
   ['All_Proxy is set', { All_Proxy: 'http://proxy.test:1' }, 'proxy'],
   ['a proxy is set and NO_PROXY exempts the address', { HTTP_PROXY: 'http://proxy.test:1', NO_PROXY: '127.0.0.1' }, 'proxy'],
+  ['Bun prints every fetch', { BUN_CONFIG_VERBOSE_FETCH: 'curl' }, 'verbose fetch logging'],
   ['no embedder', { ORACLE_PRIVATE_EMBED_URL: undefined }, 'not a loopback'],
   ['the embedder is another machine', { ORACLE_PRIVATE_EMBED_URL: 'http://embed.test:11434' }, 'not a loopback'],
   ['no model', { ORACLE_PRIVATE_EMBED_MODEL: ' ' }, 'no model'],

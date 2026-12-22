@@ -2,7 +2,7 @@
  * Opens one LanceDB collection for reading, whoever it belongs to (#3436, #3458). Nothing uses it yet: private-store.ts
  * is its first caller, the shared store may follow.
  *
- * It fails closed and a read writes nothing: a missing folder or table is "no store", not an empty one, and a missing
+ * It fails closed and a read stores nothing: a missing folder or table is "no store", not an empty one, and a missing
  * model record is not filled in. Everything is looked at again on every call, so a held store whose folder was removed
  * is refused and one whose folder was replaced answers from the new folder.
  *
@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Connection, Table } from '@lancedb/lancedb';
 import { assertNotProductionDb, realProductionDataDir } from '@/db/production-db-guard.ts';
-import { privateVectorRoot } from './private-vector-space.ts';
+import { PRIVATE_VECTOR_ROOT, privateVectorRoot } from './private-vector-space.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
 import type { EmbeddingProvider } from './types.ts';
 
@@ -122,8 +122,9 @@ function checkOwnerOnly(dir: string, table: string): void {
   }
 }
 
-/** Compared by folder identity, not by name: a path can be spelled in another case, or reach the root through a link. */
+/** By folder identity, as a path can be spelled in another case or go through a link; and by name, for the private root of another data dir. */
 function inPrivateRoot(real: string): boolean {
+  if (real.split(path.sep).some((name) => name.toLowerCase() === PRIVATE_VECTOR_ROOT)) return true;
   const root = fs.statSync(privateVectorRoot(process.env), { throwIfNoEntry: false });
   if (!root) return false;
   for (let folder = real; ; folder = path.dirname(folder)) {

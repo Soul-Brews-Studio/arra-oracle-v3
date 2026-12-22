@@ -56,13 +56,16 @@ test('a member never has it, whatever headers it adds', async () => {
   expect(seen).toEqual([['acme', false]]);
 });
 
-test('a paired oracle never has it, also when ORACLE_TENANT_ID names the private space', async () => {
+test('a paired oracle is refused where ORACLE_TENANT_ID names the private space, and the answer does not name it', async () => {
   registerPeerToken('neo', PEER, null);
   process.env.ORACLE_TENANT_ID = 'relic';
   process.env.ORACLE_TENANT_TOKEN = KEY;
-  await call(PEER);
-  await call(PEER, { ...SPACE, ...SHOWN });
-  expect(seen).toEqual([['relic', false], ['relic', false]]);
+  for (const headers of [{}, { ...SPACE, ...SHOWN }]) {
+    const { body } = await call(PEER, headers);
+    expect(body).toContain('a paired oracle cannot enter');
+    expect(body).not.toContain('relic');
+  }
+  expect(seen).toEqual([]);
 });
 
 test('stdio: only a process that was handed the token has it', () => {

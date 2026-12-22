@@ -137,7 +137,8 @@ Server environment only, never the vector config file, because that file can be 
 - `ORACLE_PRIVATE_EMBED_URL`: the embedder on this machine, for example `http://127.0.0.1:11434`. It must be plain `http` on
   `127.0.0.1` or `[::1]` with a port other than 80, and nothing after the port. `localhost` is refused, because it is a name lookup.
 - `ORACLE_PRIVATE_EMBED_MODEL`: its model, for example `embeddinggemma`. It must answer with 768 dimensions. An Ollama cloud
-  model (a name that ends in `-cloud` or `:cloud`) is refused, because it runs on another machine.
+  model (a name that ends in `-cloud` or `:cloud`) is refused, because it runs on another machine. That check goes by name
+  only: do not give a cloud model another name, and make sure the program on that port embeds on this machine.
 
 A space is on only when it is in that list, is in `ORACLE_PRIVATE_SPACES`, has its own token entry, has an id of lowercase
 letters, digits, `_` and `-` (64 at most, starting with a letter or digit), and the embedder settings are right. A wrong
@@ -145,7 +146,10 @@ setting never stops the server: the space stays keyword-only and the server logs
 in the list and the reason, without the id.
 
 **The proxy rule.** With `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY` set (any case), the feature is off, also when `NO_PROXY`
-names the address: Bun sends even a call to 127.0.0.1 through the proxy, so the text would leave the machine.
+names the address: Bun sends even a call to 127.0.0.1 through the proxy, so the text would leave the machine. With `BUN_CONFIG_VERBOSE_FETCH`
+set it is off too: Bun would print the text to the server's log.
+
+A paired oracle cannot call tools on a server whose own space (`ORACLE_TENANT_ID`) is private.
 
 The store is one LanceDB folder per space, `<data dir>/private-vectors/<space id>/`. It opens only for a call that showed
 the space's own token. The folder and `private-vectors` must be real folders of the server's user with mode 0700. `data
