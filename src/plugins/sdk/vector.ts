@@ -111,8 +111,10 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');
       const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is the caller's space, never the plugin's word (#3388)
-      const plain = plainDocuments(documents, 'nothing was written'); // new plain objects: no field or method of the plugin's is kept or called
+      const dropped = new Set<string>();
+      const plain = plainDocuments(documents, 'nothing was written', dropped); // new plain objects: no field or method of the plugin's is kept or called
       // a document the plugin itself tags with a private space is dropped first (#3383); then the plugin's tag is replaced
+      if (dropped.size) console.warn(`[host.vector] ${plugin}: metadata values that are not a string, number or boolean were not stored (keys: ${[...dropped].slice(0, 20).join(', ')})`);
       const open = dropPrivate(sqlite, plain);
       if (open.length < plain.length) console.warn(`[host.vector] ${plugin}: ${plain.length - open.length} document(s) tagged for a private space were not written (#3383)`);
       const kept = open.map((d) => ({ ...d, metadata: stamped(d.metadata, tenant) }));

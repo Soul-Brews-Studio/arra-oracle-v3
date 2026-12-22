@@ -15,6 +15,11 @@ import { toBlob } from './sqlite-vec-rows.ts';
 type Db = BunSQLiteDatabase<typeof schema>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Tables = { meta: ReturnType<typeof sqliteVecMetadataTable>; vec: ReturnType<typeof sqliteVecEmbeddingsTable> };
+/** Stored metadata text as a value; text that is not JSON is null: the store cannot say what it holds. */
+export function parsedOrNull(text: string): unknown {
+  try { return JSON.parse(text); } catch { return null; }
+}
+
 const missingTable = (error: unknown) => /no such table/i.test(error instanceof Error ? error.message : String(error));
 
 function stored(tx: Tx, meta: Tables['meta'], ids: string[]): { ids: string[]; metadatas: unknown[] } {
@@ -24,7 +29,7 @@ function stored(tx: Tx, meta: Tables['meta'], ids: string[]): { ids: string[]; m
       if (!missingTable(error)) throw error; // no collection yet: nothing is stored
     }
   }
-  return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
+  return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
 }
 
 const mode = (guard: StoredGuard | undefined) => ({ behavior: guard ? 'immediate' : 'deferred' } as const);

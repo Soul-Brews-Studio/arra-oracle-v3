@@ -5,7 +5,7 @@ import * as schema from '@/db/schema.ts';
 import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
 import type { StoredGuard } from '../adapter.ts';
-import { removeDocuments, writeDocuments } from './sqlite-vec-guarded.ts';
+import { parsedOrNull, removeDocuments, writeDocuments } from './sqlite-vec-guarded.ts';
 type SqliteVecDb = BunSQLiteDatabase<typeof schema>;
 import { fromBlob, rowsToResult, toBlob, type SqliteVecEmbeddingRow, type SqliteVecRow } from './sqlite-vec-rows.ts';
 
@@ -192,7 +192,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
         if (!/no such table/i.test(error instanceof Error ? error.message : String(error))) throw error; // no collection yet: nothing is stored
       }
     }
-    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
   }
 
   private nearestRows(db: SqliteVecDb, embedding: Buffer, limit: number): SqliteVecRow[] {

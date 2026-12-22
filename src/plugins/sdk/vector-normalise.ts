@@ -45,7 +45,7 @@ function plainVector(vector: unknown, done: string): number[] | undefined {
  * array. Every field is read ONCE, by index and by name; no method of the plugin's array or objects is called (its own
  * `map`, `toJSON`, iterator or `toString` never runs), and no other field is carried over.
  */
-export function plainDocuments(documents: unknown, done: string): PlainDocument[] {
+export function plainDocuments(documents: unknown, done: string, dropped?: Set<string>): PlainDocument[] {
   if (!Array.isArray(documents)) throw new Error('host.vector.addDocuments needs an array');
   const out: PlainDocument[] = [];
   for (let i = 0, n = documents.length; i < n; i++) {
@@ -56,18 +56,19 @@ export function plainDocuments(documents: unknown, done: string): PlainDocument[
     const text = d.document;
     if (typeof text === 'object' && text !== null || typeof text === 'function' || typeof text === 'symbol') throw new Error(`host.vector.addDocuments: every document text must be a string; ${done} (#3388)`);
     const vector = plainVector(d.vector, done);
-    out.push({ id, document: text === undefined || text === null ? '' : String(text), metadata: plainMetadata(d.metadata), ...(vector ? { vector } : {}) });
+    out.push({ id, document: text === undefined || text === null ? '' : String(text), metadata: plainMetadata(d.metadata, dropped), ...(vector ? { vector } : {}) });
   }
   return out;
 }
 
 /** The plain values of `metadata`, the plugin's tenant keys still in (a private tag is looked at before they go). */
-export function plainMetadata(metadata: unknown): Record<string, Value> {
+export function plainMetadata(metadata: unknown, dropped?: Set<string>): Record<string, Value> {
   const out: Record<string, Value> = {};
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return out;
   for (const key of Object.keys(metadata)) {
     const value = (metadata as Record<string, unknown>)[key];
     if (typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) out[key] = value as Value;
+    else if (value !== undefined) dropped?.add(key.slice(0, 60)); // null, arrays, objects, functions: not stored, and said so by the caller
   }
   return out;
 }
