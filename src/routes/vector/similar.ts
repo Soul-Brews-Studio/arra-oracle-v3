@@ -4,11 +4,12 @@
 
 import { handleSimilar } from '@/server/vector-handlers.ts';
 import { createVectorProxy } from '@/server/vector-proxy.ts';
-import { VECTOR_URL } from '@/config.ts';
+import { resolveVectorUrl } from '@/config.ts';
+import { similarAllowed, tenantFilterSimilar } from './proxy-tenant.ts';
 import { SimilarQuery } from './model.ts';
 import { route } from '../route.ts';
 
-const proxy = createVectorProxy(VECTOR_URL);
+const currentProxy = () => createVectorProxy(resolveVectorUrl());
 
 export default route('GET /api/similar', (app, path) => app.get(path,
   async ({ query, set }) => {
@@ -21,9 +22,11 @@ export default route('GET /api/similar', (app, path) => app.get(path,
     const model = query.model;
 
     // VECTOR_URL set → proxy. On failure, fall through to 503.
+    const proxy = currentProxy();
     if (proxy) {
+      if (!similarAllowed(id)) return { results: [], docId: id };
       const remote = await proxy.similar(id, limit, model);
-      if (remote) return remote;
+      if (remote) return tenantFilterSimilar(remote);
       set.status = 503;
       return { error: 'Vector proxy unavailable', results: [], docId: id };
     }

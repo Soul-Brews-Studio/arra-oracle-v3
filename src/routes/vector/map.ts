@@ -8,6 +8,7 @@
 import { handleMap } from '@/server/vector-handlers.ts';
 import { createVectorProxy } from '@/server/vector-proxy.ts';
 import { resolveVectorUrl } from '@/config.ts';
+import { tenantFilterMap } from './proxy-tenant.ts';
 import { route } from '../route.ts';
 
 const currentProxy = () => createVectorProxy(resolveVectorUrl());
@@ -17,7 +18,7 @@ export default route('GET /api/map', (app, path) => app.get(path, async ({ set }
   const proxy = currentProxy();
   if (proxy) {
     const remote = await proxy.map();
-    if (remote) return remote;
+    if (remote) return tenantFilterMap(remote);
     set.status = 503;
     return { error: 'Vector proxy unavailable', documents: [], total: 0 };
   }

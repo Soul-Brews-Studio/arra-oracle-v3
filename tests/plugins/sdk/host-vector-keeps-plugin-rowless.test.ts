@@ -1,4 +1,4 @@
-/** #3383: a plugin's own rowless vectors (memory:<id>) survive a named tenant; other tenants' rows, tagged vectors and private spaces do not. */
+/** #3383, #3388: a rowless plugin vector (memory:<id>) is read back by the space its metadata tenant_id names; unstamped = default only; other tenants' rows, other stamps and private spaces never. */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { openSdkTestDb } from './_db.ts';
 import { createHostVector, setHostVectorBackend } from '@/plugins/sdk/vector.ts';
@@ -27,14 +27,24 @@ beforeAll(async () => {
 });
 afterAll(() => { setHostVectorBackend(null); env.close(); });
 
-test('named tenant: own rows and rowless kept; other tenants, tagged and private dropped', async () => {
+async function seen(tenant: string | undefined) {
   const { runWithTenant } = await import('@/middleware/tenant.ts');
   const v = createHostVector('memory-tiers', false);
-  const got = await runWithTenant('maple', async () => ({
+  return runWithTenant(tenant, async () => ({
     search: (await v.search('q')).ids,
     query: (await (await v.connect()).query('q')).ids,
     byId: (await (await v.connect()).queryById('memory:abc')).ids,
   }));
-  const want = ['memory:abc', 'maple-1'];
-  expect(got).toEqual({ search: want, query: want, byId: want });
+}
+const same = (want: string[]) => ({ search: want, query: want, byId: want });
+
+test('named tenant: own rows and its stamped rowless vector; unstamped rowless, other tenants, other stamps and private dropped (#3388)', async () => {
+  expect(await seen('maple')).toEqual(same(['maple-1']));
+  expect(await seen('cedar')).toEqual(same(['cedar-1', 'memory:cedar-tag']));
+});
+
+test('no header and an explicit default read alike: the unstamped rowless vector is the default space\'s', async () => {
+  const want = ['memory:abc'];
+  expect(await seen(undefined)).toEqual(same(want));
+  expect(await seen('default')).toEqual(same(want));
 });

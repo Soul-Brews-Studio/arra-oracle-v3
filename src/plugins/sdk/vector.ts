@@ -6,10 +6,13 @@
  * embedding). Writing (`addDocuments`, `deleteDocuments`, `compact`) needs `host.write: ["vector"]`:
  * the same vectors the indexer writes, so a plugin that writes under its own id prefix (memory-tiers: `memory:<id>`)
  * leaves them behind when it is removed.
- * Tenant rule (#3383): answers drop a hit another tenant or a private space owns (its document row, or a tenant tag in the
- * vector's metadata); a vector with no document row (`memory:<id>`) is the plugin's own and stays.
+ * Tenant rule (#3383, #3388): answers drop a hit another tenant or a private space owns (its document row, or a tenant tag in the
+ * vector's metadata). A vector with no document row (`memory:<id>`) belongs to the space its metadata `tenant_id` names; an unstamped
+ * one is the default space's. `addDocuments` under a named space stamps `tenant_id` when the plugin did not.
  */
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { tenantOfMetadata } from '@/search/default-tenant-hits.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 import type { HostVector, HostVectorHits, HostVectorModel, HostVectorStore } from './types.ts';
@@ -71,7 +74,7 @@ function whereFilter(hits: HostVectorHits, where: Record<string, string | number
 export function createHostVector(plugin: string, canWrite: boolean): HostVector {
   const open = async (model?: string): Promise<{ store: StoreLike; key: string }> => {
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
-    return { store: tenantScopedStore(await b.store(key, models), 'own'), key }; // narrow every answer (#3383); 'own': the plugin's rowless vectors stay
+    return { store: tenantScopedStore(await b.store(key, models), 'plugin'), key }; // narrow every answer (#3383, #3388)
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
   const connected = (store: StoreLike): HostVectorStore => ({
@@ -88,7 +91,9 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
       if (store.ensureCollection && !ensured.has(store)) { await store.ensureCollection(); ensured.add(store); } // the indexer daemon did this before its first write
       const { sqlite } = await import('@/db/index.ts');
       const { dropPrivate } = await import('@/indexer/private-docs.ts');
-      const kept = dropPrivate(sqlite, documents);
+      const tenant = currentTenantId(); // a named space's vectors say whose they are: a rowless one is read back only by that space (#3388)
+      const stamped = tenant ? documents.map((d) => (tenantOfMetadata(d.metadata) === tenant ? d : { ...d, metadata: { ...d.metadata, tenant_id: tenant } })) : documents;
+      const kept = dropPrivate(sqlite, stamped);
       if (kept.length > 0) await store.addDocuments(kept);
     },
     deleteDocuments: async (ids) => {

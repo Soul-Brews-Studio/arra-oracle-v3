@@ -12,6 +12,7 @@ import { queueDepth } from '@/indexer/jobs-queue.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
 import { ensureVectorStoreConnected, getEmbeddingModels, getVectorStoreConfigByModel } from '@/vector/factory.ts';
+import { spaceVectorCount } from '@/vector/space-count.ts';
 import { KNOWN_DIMS } from '@/vector/known-dims.ts';
 import { loadActiveVectorConfig, primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorCollectionConfig } from '@/vector/config-types.ts';
@@ -52,7 +53,7 @@ export const defaultVectorStatsDeps: VectorStatsDeps = {
     const unavailable = localNativeVectorDisabledReason(cfg.type) || localVectorIndexMissingReason(cfg);
     if (unavailable) throw new Error(unavailable);
     const store = await ensureVectorStoreConnected(key);
-    return (await withYieldingTimeout(store.getStats(), timeoutMs)).count;
+    return spaceVectorCount((await withYieldingTimeout(store.getStats(), timeoutMs)).count);
   },
   pending() {
     try { return queueDepth(sqlite); } catch { return {}; } // a database without the job table has no queue
