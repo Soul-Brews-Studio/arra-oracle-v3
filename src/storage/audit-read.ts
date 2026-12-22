@@ -5,6 +5,7 @@
  * Rows written outside a request (no request id: system writes with ORACLE_AUDIT_SYSTEM=1) group by who and minute.
  */
 import type { Database } from 'bun:sqlite';
+import { spaceSql as spaceSqlOf } from '../middleware/space-id.ts';
 
 export type AuditRow = { id: number; who: string; what: string; when: number; request_id: string | null; tenant_id?: string | null };
 export type AuditWrite = { op: string; table: string; rows: number };
@@ -64,10 +65,11 @@ export type AuditScope = { tenant: string } | { all: true; exceptSpaces?: string
 export function readAuditPage(sqlite: Pick<Database, 'prepare'>, scope: AuditScope, opts: { before?: number; who?: string; limit?: number } = {}): AuditPage {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
   const excluded = 'all' in scope ? scope.exceptSpaces ?? [] : [];
-  const spaceSql = 'tenant' in scope
-    ? 'AND tenant_id = ?'
+  const own = 'tenant' in scope ? spaceSqlOf('tenant_id', scope.tenant) : null; // the space's id, in any case an earlier build stored (#3388)
+  const spaceSql = own
+    ? `AND ${own.sql}`
     : excluded.length ? `AND tenant_id IS NOT NULL AND lower(tenant_id) NOT IN (${excluded.map(() => '?').join(',')})` : 'AND tenant_id IS NOT NULL';
-  const spaceArgs: string[] = 'tenant' in scope ? [scope.tenant] : excluded.map((id) => id.toLowerCase());
+  const spaceArgs: string[] = own ? own.params : excluded.map((id) => id.toLowerCase());
   const stmt = sqlite.prepare(`SELECT id, who, what, "when", request_id, tenant_id FROM audit_log
     WHERE id < ? ${spaceSql} ${opts.who ? 'AND who = ?' : ''} ORDER BY id DESC LIMIT ${BATCH}`);
   const rows: AuditRow[] = [];

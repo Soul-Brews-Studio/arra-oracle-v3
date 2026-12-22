@@ -164,8 +164,8 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
     type IdRow = { source_file: string; project: string | null; type: string | null; tenant_id: string | null };
     // An all-spaces read (no tenantId) skips private spaces' rows, as every list does (#3388).
     const hide = tenantId ? { clause: '', params: [] as string[] } : notPrivateSql('oracle_documents');
-    const row = ctx.sqlite.prepare(`SELECT source_file, project, type, tenant_id FROM oracle_documents WHERE id = ? ${tenantId ? 'AND tenant_id = ?' : hide.clause}`)
-      .get(id, ...(tenantId ? [tenantId] : hide.params)) as IdRow | null;
+    const row = ctx.sqlite.prepare(`SELECT source_file, project, type, tenant_id FROM oracle_documents WHERE id = ? ${tenantId ? 'AND lower(tenant_id) = ?' : hide.clause}`)
+      .get(id, ...(tenantId ? [tenantId.toLowerCase()] : hide.params)) as IdRow | null;
 
     if (!row) return notFound(id);
     if (retargetedLearningRow(ctx.sqlite, row, tenantId)) return notFound(id); // #3383, #3388

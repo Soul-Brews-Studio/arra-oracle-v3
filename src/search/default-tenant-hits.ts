@@ -16,7 +16,7 @@ export function readsDefaultByOmission(): boolean {
 
 export function tenantOfMetadata(metadata: Record<string, unknown> | null | undefined): string | undefined {
   const value = metadata?.tenant_id ?? metadata?.tenantId ?? metadata?.tenant;
-  return typeof value === 'string' && value ? value : undefined;
+  return typeof value === 'string' && value ? value.trim().toLowerCase() : undefined; // one spelling per space (#3388): a stamp an earlier build wrote as `Blue` is `blue`
 }
 
 /** Of these hits, the ones the default tenant may see. `docIdOf` names the local document a hit stands for. */

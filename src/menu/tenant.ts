@@ -1,6 +1,7 @@
 import { and, eq, or, type SQL } from 'drizzle-orm';
 import { menuItems } from '../db/index.ts';
 import { scopedSettingKey } from '../db/scoped-settings.ts';
+import { spaceIs } from '../db/space-spellings.ts';
 import {
   currentTenantId,
   DEFAULT_TENANT_ID,
@@ -24,10 +25,13 @@ export function menuTenantIdForWrite(): string {
   return tenantIdForWrite();
 }
 
-/** The settings key of a tenant's menu setting: `tenant:<base64url(tenant)>:<key>`. A tenant id may hold ':', so the old
- *  `tenant:<id>:<key>` gave tenant "a" key "b:c" and tenant "a:b" key "c" the same row (#3388); base64url has no ':'. */
+/** The settings key of a tenant's menu setting: `menu:tenant:<base64url(tenant)>:<key>`. A tenant id may hold ':', so the old
+ *  `tenant:<id>:<key>` gave tenant "a" key "b:c" and tenant "a:b" key "c" the same row (#3388); base64url has no ':'.
+ *  The `menu:` prefix is one no old key has: without it this key was byte for byte the OLD key of the space whose id is this
+ *  id's base64url, so a space read and cleared that other space's saved row. The default tenant keeps the bare key. */
 export function menuSettingKey(key: string): string {
-  return scopedSettingKey(key);
+  const scoped = scopedSettingKey(key);
+  return scoped === key ? key : `menu:${scoped}`;
 }
 
 /** True where the id, read as base64url, is another valid space's id: `tenant:<id>:<key>` is then that space's NEW row. */
@@ -37,8 +41,9 @@ function isEncodedSpaceId(id: string): boolean {
 }
 
 /** The key an earlier build wrote (`tenant:<id>:<key>`), for a read-through of rows saved before #3388; undefined where it was
- *  ambiguous (an id with ':'), where it is another space's new key (an id that is the base64url of a space id: "YWJj" for
- *  "abc"; reading or nulling it would cross spaces), or the default tenant (its key never changed). A write never uses it. */
+ *  ambiguous (an id with ':'), where a build between the two forms may have written it for another space (an id that is the
+ *  base64url of a space id; reading or nulling it would cross spaces), or the default tenant (its key never changed). A write
+ *  never uses it. The id is the canonical lowercased one: a row saved under another case of the id is not carried over. */
 export function menuLegacySettingKey(key: string): string | undefined {
   const tenantId = currentTenantId();
   if (!tenantId || tenantId === DEFAULT_TENANT_ID || tenantId.includes(':') || isEncodedSpaceId(tenantId)) return undefined;
@@ -56,11 +61,11 @@ export function menuVisibleWhere(base?: SQL): SQL | undefined {
   if (!tenantId) return base;
   return combineWhere(
     base,
-    or(eq(menuItems.tenantId, tenantId), sharedRouteWhere()),
+    or(spaceIs(menuItems.tenantId, tenantId), sharedRouteWhere()),
   );
 }
 
 export function menuOwnedWhere(base?: SQL): SQL | undefined {
   const tenantId = readTenantId();
-  return combineWhere(base, tenantId ? eq(menuItems.tenantId, tenantId) : undefined);
+  return combineWhere(base, tenantId ? spaceIs(menuItems.tenantId, tenantId) : undefined);
 }

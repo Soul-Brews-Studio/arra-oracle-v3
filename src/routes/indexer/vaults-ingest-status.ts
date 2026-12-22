@@ -1,5 +1,6 @@
 import { getIngestJob } from '@/indexer/vault-ingest.ts';
 import { activeTenantId, parseTenantTokens, validateTenantToken } from '@/middleware/tenant.ts';
+import { canonicalSpaceId, sameSpace } from '@/middleware/space-id.ts';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 import { route } from '../route.ts';
 
@@ -14,7 +15,7 @@ function showsTokenFor(headers: Headers, space: string): boolean {
 // job, and so does a caller holding the job space's token (a job started with a space in the body, polled from another header).
 export default route('GET /api/indexer/vaults/ingest/:id', (app, path) => app.get(path, ({ params, set, request }) => {
   const job = getIngestJob(params.id);
-  const seen = job && (storeAdminDenied(request) === null || job.space === activeTenantId() || showsTokenFor(request.headers, job.space));
+  const seen = job && (storeAdminDenied(request) === null || sameSpace(job.space, activeTenantId()) || showsTokenFor(request.headers, canonicalSpaceId(job.space)));
   if (!job || !seen) { set.status = 404; return { ok: false, error: 'No such ingest job' }; }
   return { ok: true, job };
 }, {

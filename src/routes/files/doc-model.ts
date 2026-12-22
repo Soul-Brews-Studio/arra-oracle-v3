@@ -24,12 +24,12 @@ export const PostDocBody = t.Object({
 // No tenant header = the default tenant (#3313): a doc id never reaches another tenant's note by leaving the header off.
 export function tenantFilter(alias = 'd'): { clause: string; params: string[] } {
   const tenantId = readTenantId();
-  return tenantId ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenantId] } : notPrivateSql(alias);
+  return tenantId ? { clause: `AND lower(${alias}.tenant_id) = ?`, params: [tenantId.toLowerCase()] } : notPrivateSql(alias); // by id: any stored case of the space (#3388)
 }
 
 export function docWhere(id: string) {
   const tenantId = readTenantId();
   return tenantId
-    ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId))
+    ? and(eq(oracleDocuments.id, id), eq(sql`lower(${oracleDocuments.tenantId})`, tenantId.toLowerCase()))
     : (privateSpaces().size ? and(eq(oracleDocuments.id, id), notInArray(sql`lower(${oracleDocuments.tenantId})`, [...privateSpaces()])) : eq(oracleDocuments.id, id));
 }

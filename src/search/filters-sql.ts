@@ -4,6 +4,7 @@
  */
 import { sql, type SQL } from 'drizzle-orm';
 import type { SearchFilters } from './filters.ts';
+import { spaceSql } from '../middleware/space-id.ts';
 
 export interface FilterSql {
   /** ` AND ...` clauses (empty when nothing is asked), in the order of `params`. */
@@ -68,8 +69,8 @@ export function allowedDocIds(sqlite: Prepared, ids: string[], tenantId: string 
     const slice = ids.slice(i, i + CHUNK);
     const rows = sqlite.prepare(`
       SELECT d.id FROM oracle_documents d
-      WHERE d.id IN (${marks(slice.length)}) ${tenantId ? 'AND d.tenant_id = ?' : ''}${built.sql}
-    `).all(...slice, ...(tenantId ? [tenantId] : []), ...built.params) as Array<{ id: string }>;
+      WHERE d.id IN (${marks(slice.length)}) ${tenantId ? 'AND lower(d.tenant_id) = ?' : ''}${built.sql}
+    `).all(...slice, ...(tenantId ? [tenantId.toLowerCase()] : []), ...built.params) as Array<{ id: string }>;
     for (const row of rows) allowed.add(row.id);
   }
   return allowed;
@@ -81,9 +82,14 @@ export function otherTenantIds(sqlite: Prepared, ids: string[], tenantId: string
   const other = new Set<string>();
   for (let i = 0; i < ids.length; i += CHUNK) {
     const slice = ids.slice(i, i + CHUNK);
-    const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE id IN (${marks(slice.length)}) AND tenant_id != ?`)
-      .all(...slice, tenantId) as Array<{ id: string }>;
+    const rows = sqlite.prepare(`SELECT id FROM oracle_documents WHERE id IN (${marks(slice.length)}) AND lower(tenant_id) != ?`)
+      .all(...slice, tenantId.toLowerCase()) as Array<{ id: string }>;
     for (const row of rows) other.add(row.id);
   }
   return other;
+}
+
+/** Rows of the default space for a read with no tenant: no tenant_id, `default`, or a case an earlier build stored (`Default`, #3388). */
+export function defaultSpaceSql(alias = 'd'): { sql: string; params: string[] } {
+  return spaceSql(`COALESCE(${alias}.tenant_id, 'default')`, 'default');
 }
