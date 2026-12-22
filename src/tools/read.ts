@@ -168,8 +168,8 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   // ID lookup: resolve source_file from DB
   if (id) {
     const row = tenantId
-      ? ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ? AND tenant_id = ?')
-        .get(id, tenantId) as { source_file: string; project: string | null; type: string | null } | null
+      ? ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ? AND lower(tenant_id) = ?')
+        .get(id, tenantId.toLowerCase()) as { source_file: string; project: string | null; type: string | null } | null
       : ctx.sqlite.prepare('SELECT source_file, project, type FROM oracle_documents WHERE id = ?')
         .get(id) as { source_file: string; project: string | null; type: string | null } | null;
 

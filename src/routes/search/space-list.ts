@@ -11,6 +11,7 @@
 import { excludeClause } from './list-types.ts';
 import { sqlite } from '@/db/index.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
+import { spaceSql } from '@/middleware/space-id.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { withFtsContent } from '@/search/list-content.ts';
 import { parseConcepts } from '@/search/query.ts';
@@ -34,7 +35,7 @@ export function handleSpaceList(space: Space, type = 'all', limit = 10, offset =
   if (type !== 'all') { where.push('d.type = ?'); params.push(type); }
   const out = excludeClause(exclude);
   if (out.sql) { where.push(out.sql); params.push(...out.params); }
-  if (tenantId) { where.push('d.tenant_id = ?'); params.push(tenantId); }
+  if (tenantId) { const own = spaceSql('d.tenant_id', tenantId); where.push(own.sql); params.push(...own.params); }
   const inSpace = spaceClause(space);
   where.push(inSpace.sql);
   params.push(...inSpace.params);

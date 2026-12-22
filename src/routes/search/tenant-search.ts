@@ -2,6 +2,7 @@ import { normalizeFtsScore } from '@/tools/search/helpers.ts';
 import { excludeClause } from './list-types.ts';
 import { sqlite } from '@/db/index.ts';
 import { currentTenantId, readTenantId } from '@/middleware/tenant.ts';
+import { spaceSql } from '@/middleware/space-id.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { isoTimestamp } from '@/search/timestamp.ts';
 import { logDocumentAccess } from '@/server/logging.ts';
@@ -45,15 +46,16 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
   const temporalParams = asOfMs ? biTemporalParams(asOfMs) : [];
-  const params = [safeQuery, ...scoped.params, tenantId, ...temporalParams];
+  const space = spaceSql('d.tenant_id', tenantId); // the canonical id, plus spellings an earlier build stored (#3388)
+  const params = [safeQuery, ...scoped.params, ...space.params, ...temporalParams];
   // Counted up to FTS_COUNT_CAP through the FTS rowid: the uncapped join read every matching row's text (fts-count.ts).
-  const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}`, params.slice(1), runFtsGet, temporalJoin);
+  const count = countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause}`, params.slice(1), runFtsGet, temporalJoin);
   const rows = runFtsAll(sqlite.prepare(`
     SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project${temporalSelect}, rank as score
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
     ${temporalJoin}
-    WHERE oracle_fts MATCH ? ${typeClause} AND d.tenant_id = ? ${temporalClause}
+    WHERE oracle_fts MATCH ? ${typeClause} AND ${space.sql} ${temporalClause}
     ORDER BY rank
     LIMIT ? OFFSET ?
   `), [...params, limit, offset]) as ListRow[];
@@ -93,13 +95,14 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
   const temporalParams = asOfMs ? biTemporalParams(asOfMs) : [];
-  const params = [...(type === 'all' ? [] : [type]), ...out.params, tenantId, ...temporalParams];
+  const space = spaceSql('d.tenant_id', tenantId);
+  const params = [...(type === 'all' ? [] : [type]), ...out.params, ...space.params, ...temporalParams];
   const countExpr = groupByFile ? 'count(distinct d.source_file)' : 'count(*)';
   const count = sqlite.prepare(`
     SELECT ${countExpr} as total
     FROM oracle_documents d
     ${temporalJoin}
-    WHERE 1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}
+    WHERE 1=1 ${typeClause} AND ${space.sql} ${temporalClause}
   `).get(...params) as { total: number };
 
   const indexedAt = groupByFile ? 'MAX(d.indexed_at)' : 'd.indexed_at';
@@ -109,7 +112,7 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
     SELECT d.id, d.type, d.source_file, d.concepts, d.project, ${indexedAt} as indexed_at${temporalSelect}
     FROM oracle_documents d
     ${temporalJoin}
-    WHERE 1=1 ${typeClause} AND d.tenant_id = ? ${temporalClause}
+    WHERE 1=1 ${typeClause} AND ${space.sql} ${temporalClause}
     ${groupSql}
     ORDER BY indexed_at DESC
     LIMIT ? OFFSET ?

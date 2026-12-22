@@ -28,6 +28,6 @@ test('a new url is written under the injective key and the old row is emptied', 
   dbMod.setSetting('tenant:blue:menu_gist_url', 'https://gist.github.com/x/old');
   await runWithTenant('blue', () => applyMenuGistUrl('https://gist.github.com/x/new'));
   expect(dbMod.getSetting('tenant:blue:menu_gist_url')).toBeNull();
-  expect(dbMod.getSetting(`tenant:${Buffer.from('blue').toString('base64url')}:menu_gist_url`)).toBe('https://gist.github.com/x/new');
+  expect(dbMod.getSetting(`menu:tenant:${Buffer.from('blue').toString('base64url')}:menu_gist_url`)).toBe('https://gist.github.com/x/new');
   expect(runWithTenant('blue', () => getMenuSource().url)).toBe('https://gist.github.com/x/new');
 });

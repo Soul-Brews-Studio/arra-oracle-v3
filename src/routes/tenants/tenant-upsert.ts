@@ -7,7 +7,7 @@ import { TenantBody, normalizeTenantId, now } from './model.ts';
 
 export default route('POST /api/tenants', (app, path) => app.post(path, ({ body, set }) => {
   const input = body as { id: string; name?: string; status?: 'active' | 'disabled' };
-  const id = normalizeTenantId(input.id);
+  const id = normalizeTenantId(input.id)?.toLowerCase() ?? null; // a space is stored under its lowercased id (#3388)
   if (!id) {
     set.status = 400;
     return { error: 'Invalid tenant id. Use 1-128 letters, numbers, dot, underscore, colon, or dash.' };

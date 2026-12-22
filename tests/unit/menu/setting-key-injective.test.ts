@@ -11,10 +11,14 @@ test('two (tenant, key) pairs that used to join to one string get two keys', () 
 });
 
 test('distinct tenants keep distinct keys, and the default tenant keeps the bare key', () => {
-  const tenants = ['a', 'a:b', 'a:b:c', 'b', 'A'];
+  const tenants = ['a', 'a:b', 'a:b:c', 'b'];
   expect(new Set(tenants.map((t) => keyFor(t, 'menu_gist_url'))).size).toBe(tenants.length);
   expect(keyFor(undefined, 'menu_gist_url')).toBe('menu_gist_url');
   expect(keyFor('default', 'menu_gist_url')).toBe('menu_gist_url');
+});
+
+test('another case of an id is the same space, so the same key (#3388)', () => {
+  expect(keyFor('A', 'menu_gist_url')).toBe(keyFor('a', 'menu_gist_url'));
 });
 
 test('the old key is offered for a read only where it was unambiguous', () => {

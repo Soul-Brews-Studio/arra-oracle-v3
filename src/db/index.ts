@@ -18,6 +18,8 @@ import { createStorageBackend } from '../storage/registry.ts';
 import type { StorageBackend } from '../storage/types.ts';
 import { resolveDatabasePath } from './create.ts';
 import { installSlowSqlLog } from './slow-sql.ts';
+import { setLegacySpellingLookup } from '../middleware/space-id.ts';
+import { forgetSpaceSpellings, legacySpellingsIn } from './space-spellings.ts';
 
 installSlowSqlLog();
 export { createDatabase, type DatabaseConnection } from './create.ts';
@@ -83,6 +85,13 @@ function lazyProxy<T extends object>(resolve: () => T): T {
 export const storage = lazyProxy<StorageBackend>(() => openDefaultStorage());
 export const sqlite = lazyProxy<Database>(() => openDefaultStorage().sqlite);
 export const db = lazyProxy<BunSQLiteDatabase<typeof schema>>(() => openDefaultStorage().db);
+
+// #3388: a space reads the rows an earlier build stored under another case of its id (src/db/space-spellings.ts).
+setLegacySpellingLookup((id) => legacySpellingsIn(openDefaultStorage().sqlite, id));
+/** Test-only: read the stored spellings again after a test planted an old mixed-case row. */
+export function forgetSpaceSpellingsForTests(): void {
+  if (defaultStorage) forgetSpaceSpellings(defaultStorage.sqlite);
+}
 
 /**
  * Test-only escape hatch for raw `bun test` non-isolate runs. Some tests set

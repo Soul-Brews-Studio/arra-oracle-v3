@@ -1,5 +1,6 @@
 import { and, desc, eq, like, notInArray, sql, type SQL } from 'drizzle-orm';
 import { db, traceLog } from '@/db/index.ts';
+import { spaceIs } from '@/db/space-spellings.ts';
 import { activeTenantId, allSpacesActive, readTenantId } from '@/middleware/tenant.ts';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
 import { createTrace, getTrace } from './handler.ts';
@@ -7,7 +8,7 @@ import type { CreateTraceInput, CreateTraceResult, ListTracesInput, ListTracesRe
 
 /** Writes (link, unlink) are always one tenant: the active one. */
 function tenantTraceWhere(traceId: string): SQL {
-  return and(eq(traceLog.traceId, traceId), eq(traceLog.tenantId, activeTenantId())) as SQL;
+  return and(eq(traceLog.traceId, traceId), spaceIs(traceLog.tenantId, activeTenantId())) as SQL;
 }
 
 /** Reads: the active tenant, or under X-Oracle-Tenant: * (the gate let it through) every tenant. */
@@ -15,7 +16,7 @@ function readTraceWhere(traceId: string): SQL {
   const tenant = readTenantId();
   const hidden = privateSpaces(); // all-spaces never reads a private space (#3374)
   if (tenant === undefined && hidden.size) return and(eq(traceLog.traceId, traceId), notInArray(sql`lower(${traceLog.tenantId})`, [...hidden])) as SQL;
-  return (tenant === undefined ? eq(traceLog.traceId, traceId) : and(eq(traceLog.traceId, traceId), eq(traceLog.tenantId, tenant))) as SQL;
+  return (tenant === undefined ? eq(traceLog.traceId, traceId) : and(eq(traceLog.traceId, traceId), spaceIs(traceLog.tenantId, tenant))) as SQL;
 }
 
 export function getTenantTrace(traceId: string): TraceRecord | null {
@@ -48,7 +49,7 @@ export function listTenantTraces(input: ListTracesInput): ListTracesResult {
   const limit = Math.min(100, Math.max(1, Number.isFinite(input.limit) ? input.limit! : 20));
   const offset = Math.max(0, Number.isFinite(input.offset) ? input.offset! : 0);
   const tenant = readTenantId();
-  const conditions: SQL[] = tenant === undefined ? [] : [eq(traceLog.tenantId, tenant)];
+  const conditions: SQL[] = tenant === undefined ? [] : [spaceIs(traceLog.tenantId, tenant)];
   if (tenant === undefined && privateSpaces().size) conditions.push(notInArray(sql`lower(${traceLog.tenantId})`, [...privateSpaces()]));
   if (input.query) conditions.push(like(traceLog.query, `%${input.query}%`));
   if (input.project) conditions.push(eq(traceLog.project, input.project));
