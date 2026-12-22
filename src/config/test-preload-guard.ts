@@ -16,7 +16,7 @@ export function assertTestPreload(main: string | undefined = globalThis.Bun?.mai
 /** Set by tests/preload-own-data-dir.ts. A child that a test starts with `{ ...process.env }` inherits it. */
 export const PRELOAD_MARK = 'ARRA_TEST_PRELOAD';
 const SERVERS = ['ORACLE_HTTP_URL', 'ORACLE_API', 'NEO_ARRA_API'];
-const TEMP = ['/tmp', '/var/folders']; // a child may have no TMPDIR and then not know the real one
+const TEMP = ['/tmp', '/var/folders']; // besides os.tmpdir(): a child that is given no TMPDIR does not know a temp dir anywhere else
 
 /**
  * The same for a program that a test starts: there the main file is the server or the CLI, but `bun test` has set NODE_ENV=test.

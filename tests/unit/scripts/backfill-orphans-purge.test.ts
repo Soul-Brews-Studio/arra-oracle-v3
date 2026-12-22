@@ -1,6 +1,7 @@
 // scripts/backfill-orphans.ts --fix --purge-unrecoverable (#3456): a note it cannot recover goes with all its rows.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 import { EVERY_TABLE, open, seedNote, tablesHolding } from '@tests/unit/indexer/remove-documents/_kit.ts';
@@ -19,7 +20,7 @@ test('the purge leaves no row of an unrecoverable note', () => {
 
   const run = Bun.spawnSync([process.execPath, 'scripts/backfill-orphans.ts', '--fix', '--purge-unrecoverable'], {
     cwd: path.resolve(import.meta.dir, '../../..'),
-    env: { HOME: home, PATH: '/usr/bin:/bin', NODE_ENV: 'test', ORACLE_DATA_DIR: path.join(home, 'data'), ORACLE_DB_PATH: dbPath, ORACLE_REPO_ROOT: repo },
+    env: { HOME: home, PATH: '/usr/bin:/bin', TMPDIR: tmpdir(), NODE_ENV: 'test', ORACLE_DATA_DIR: path.join(home, 'data'), ORACLE_DB_PATH: dbPath, ORACLE_REPO_ROOT: repo },
   });
   expect({ code: run.exitCode, out: run.stdout.toString() + (run.exitCode ? run.stderr.toString().slice(-900) : '') }).toMatchObject({ code: 0, out: expect.stringContaining('"purged": 1') });
 
