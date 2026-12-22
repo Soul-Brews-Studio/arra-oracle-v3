@@ -1,6 +1,6 @@
 export const searchToolDef = {
   name: 'oracle_search',
-  description: 'Search Oracle knowledge base using hybrid search (FTS5 keywords + LanceDB vectors). Finds relevant principles, patterns, learnings, retrospectives or any other content type. Narrow it with type, project (one or several), org and tag; the filters combine by AND and apply to keyword, vector and hybrid results alike. Falls back to FTS5-only if the vector index is unavailable.',
+  description: 'Search Oracle knowledge base using hybrid search (FTS5 keywords + vectors). Finds relevant principles, patterns, learnings, retrospectives or any other content type. Narrow it with type, project (one or several), org and tag; the filters combine by AND and apply to keyword, vector and hybrid results alike. Falls back to FTS5-only if the vector index is unavailable.',
   inputSchema: {
     type: 'object',
     properties: {
