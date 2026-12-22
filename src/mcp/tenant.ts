@@ -92,6 +92,6 @@ export function mcpTenantTokenHeaders(tenantId: string | undefined): Record<stri
   if (explicit) return { [TENANT_TOKEN_HEADER]: explicit };
   let tokens: Record<string, string>;
   try { tokens = parseTenantTokens(); } catch { return {}; }
-  const token = tokens[tenantId?.trim() || DEFAULT_TENANT_ID] ?? tokens['*'];
+  const token = tokens[canonicalSpaceId(tenantId ?? '') || DEFAULT_TENANT_ID] ?? tokens['*']; // the map's keys are canonical ids (#3388)
   return token ? { [TENANT_TOKEN_HEADER]: token } : {};
 }

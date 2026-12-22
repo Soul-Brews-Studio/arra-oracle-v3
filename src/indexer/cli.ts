@@ -8,7 +8,8 @@ import { DB_PATH, CHROMADB_DIR } from '../config.ts';
 import { getVaultPsiRoot } from '../vault/handler.ts';
 import type { IndexerConfig } from '../types.ts';
 import { OracleIndexer } from './index.ts';
-import { runWithTenant } from '../middleware/tenant.ts';
+import { isValidTenantId, runWithTenant } from '../middleware/tenant.ts';
+import { canonicalSpaceId } from '../middleware/space-id.ts';
 
 // Prefer vault repo for centralized indexing, fall back to local psi/ detection
 const scriptDir = import.meta.dirname || path.dirname(new URL(import.meta.url).pathname);
@@ -83,6 +84,14 @@ function printUsage(): void {
   console.log('  --append            Upsert only; do not delete rows this repo root no longer has');
 }
 
+/** ORACLE_TENANT_ID as the space the run indexes into: checked like a tenant header, and in its one lowercased spelling (#3388). */
+export function indexerTenant(env: Record<string, string | undefined> = process.env): string | undefined {
+  const raw = env.ORACLE_TENANT_ID?.trim();
+  if (!raw) return undefined;
+  if (!isValidTenantId(raw)) throw new Error('ORACLE_TENANT_ID is not a valid space id (1-128 letters, numbers, dot, underscore, colon or dash)');
+  return canonicalSpaceId(raw);
+}
+
 async function main(argv: string[]): Promise<number> {
   let options: IndexerCliOptions;
   try {
@@ -96,10 +105,10 @@ async function main(argv: string[]): Promise<number> {
     printUsage();
     return 0;
   }
-  const indexer = new OracleIndexer(createIndexerConfig(options.repoRoot));
-
   // ORACLE_TENANT_ID: index into that tenant (one arra hosting several oracles' memories).
-  const tenant = process.env.ORACLE_TENANT_ID?.trim() || undefined;
+  let tenant: string | undefined;
+  try { tenant = indexerTenant(); } catch (error) { console.error(error instanceof Error ? error.message : String(error)); return 1; }
+  const indexer = new OracleIndexer(createIndexerConfig(options.repoRoot));
   try {
     // "Indexing complete!" is logged once, by OracleIndexer.index() itself.
     await runWithTenant(tenant, () => indexer.index({ append: options.append }));

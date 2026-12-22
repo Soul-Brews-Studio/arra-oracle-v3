@@ -2,10 +2,11 @@
  * The sign-in lock of a space that an earlier build saved under another case of the space id (#3388).
  *
  * Settings are not carried over between spellings of an id (a vault repo or a gist url must be saved again), with one
- * exception: the lock in front of a space must not vanish because its id is now lowercased. While the space has no
- * `auth_enabled` row of its own, a lock that was turned on under an old spelling (`Blue` for `blue`) still applies, with
- * that spelling's password and local-bypass flag. The first save of a lock setting copies it to the space's own keys
- * (src/db/scoped-settings.ts) and the old rows are read no more. Nothing is moved or deleted.
+ * exception: the lock in front of a space must not vanish because its id is now lowercased. While the space's own lock
+ * is not on, a lock that was turned on under an old spelling (`Blue` for `blue`) still applies, with that spelling's
+ * password and local-bypass flag. An own `auth_enabled` row that says `false` or holds no value does not lift it: it
+ * may date from when `blue` was a different space. The first save of a lock setting by the space copies the lock to its
+ * own keys and records GATE_SAVED_KEY (src/db/scoped-settings.ts); the old rows are read no more. Nothing is moved or deleted.
  *
  * It can only close: an old row is read only where it says `auth_enabled = true`. Where two old spellings both turned a
  * lock on, nobody can say whose password is the space's, so the space is locked, local bypass is off, and no password
@@ -19,6 +20,9 @@ import { canonicalSpaceId } from '../middleware/space-id.ts';
 export const GATE_KEYS = ['auth_enabled', 'auth_local_bypass', 'auth_password_hash'] as const;
 export type GateKey = typeof GATE_KEYS[number];
 export type Gate = Record<GateKey, string | null>;
+
+/** Own setting of a space, `true` once it saved a lock setting under the one-spelling rule: its lock is its own from then on. */
+export const GATE_SAVED_KEY = 'auth_gate_saved';
 
 export const isGateKey = (key: string): key is GateKey => (GATE_KEYS as readonly string[]).includes(key);
 
@@ -38,7 +42,7 @@ function lockedSpellings(tenantId: string): string[] {
   return found.sort();
 }
 
-/** The lock an old spelling of this (canonical, non-default) space left, or null. Call only when the space has no `auth_enabled` row. */
+/** The lock an old spelling of this (canonical, non-default) space left, or null. The caller decides whether it is still in force. */
 export function inheritedGate(tenantId: string): Gate | null {
   const spellings = lockedSpellings(tenantId);
   if (spellings.length === 0) return null;

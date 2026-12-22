@@ -1,11 +1,9 @@
 import { t } from 'elysia';
-import { db, tenants } from '@/db/index.ts';
 import { startIngest } from '@/indexer/vault-ingest.ts';
 import { activeTenantId, validateTenantToken, DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
-import { spaceIs } from '@/db/space-spellings.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
-import { ensureDefaultTenant, normalizeTenantId } from '../tenants/model.ts';
+import { ensureDefaultTenant, normalizeTenantId, spaceIsActive, spaceRows } from '../tenants/model.ts';
 import { route } from '../route.ts';
 import { scanRoots } from './vaults.ts';
 
@@ -27,8 +25,8 @@ export default route('POST /api/indexer/vaults/ingest', (app, path) => app.post(
     try { validateTenantToken(request.headers, space); } catch (e) { set.status = 400; return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   }
   ensureDefaultTenant();
-  const row = db.select().from(tenants).where(spaceIs(tenants.id, space)).all().find((found) => found.status === 'active');
-  if (!row) { set.status = 400; return { ok: false, error: `Unknown space: ${space}` }; }
+  // A disable follows the space (#3388): one stored spelling of its id that is not active refuses the ingest, whatever the others say.
+  if (!spaceIsActive(spaceRows(space))) { set.status = 400; return { ok: false, error: `Unknown space: ${space}` }; }
 
   const started = await startIngest({ projects: body.projects, space, roots: scanRoots(), tenant: space === DEFAULT_TENANT_ID ? undefined : space });
   if (!started.ok) { set.status = started.status; const { status: _s, ...rest } = started; return rest; }

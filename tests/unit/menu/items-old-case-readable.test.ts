@@ -1,17 +1,16 @@
 // Menu items an earlier build stored under another case of the space id stay the space's own (#3388).
 import { afterAll, expect, test } from 'bun:test';
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-menu-case-'));
+const tmp = tempDir('arra-menu-case-');
 process.env.ORACLE_DATA_DIR = tmp;
 process.env.ORACLE_DB_PATH = path.join(tmp, 'oracle.db');
 const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
 const { runWithTenant } = await import('@/middleware/tenant.ts');
 const { menuOwnedWhere } = await import('@/menu/tenant.ts');
-afterAll(() => { dbMod.closeDb(); dbMod.resetDefaultDatabaseForTests(':memory:'); fs.rmSync(tmp, { recursive: true, force: true }); });
+afterAll(() => { dbMod.closeDb(); dbMod.resetDefaultDatabaseForTests(':memory:'); });
 
 const now = new Date();
 const item = (pathName: string, tenantId: string) => dbMod.db.insert(dbMod.menuItems)

@@ -1,11 +1,10 @@
 // A sign-in lock an earlier build saved under another case of a space id (#3388): a temp database, the settings and auth
 // routes behind the real tenant-fetch layer, a peer that is not local, and a helper that plants the old rows the way that
 // build stored them (key `tenant:<base64url(id as sent)>:<name>`).
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-old-case-lock-'));
+const root = tempDir('arra-old-case-lock-');
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_DB_PATH = path.join(root, 'oracle.db');
 
@@ -40,4 +39,4 @@ export const getSettings = (space?: string, cookie?: string) => ask(settingsRout
 export const saveSettings = (space: string | undefined, body: unknown, cookie?: string) =>
   ask(settingsRoutes, space, '/api/settings/', { method: 'POST', body: JSON.stringify(body), ...(cookie ? { headers: { cookie } } : {}) });
 export const login = (space: string, password: string) => ask(authRoutes, space, '/api/auth/login', { method: 'POST', body: JSON.stringify({ password }) });
-export const cleanup = () => { dbMod.closeDb(); fs.rmSync(root, { recursive: true, force: true }); };
+export const cleanup = () => { dbMod.closeDb(); };

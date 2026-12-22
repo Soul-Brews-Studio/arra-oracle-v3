@@ -35,7 +35,7 @@ import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
 import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
-import { allowedDocIds, filterSql, otherTenantIds } from '../search/filters-sql.ts';
+import { allowedDocIds, defaultSpaceSql, filterSql, otherTenantIds } from '../search/filters-sql.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { MAX_FILTERED_FETCH } from '../search/vector-filter.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
@@ -152,8 +152,8 @@ async function handleSearchUntraced(
   // A named tier filters here too: after LIMIT, a big tier (learning, 483k rows) fills the pool and a small one gets 0 hits.
   const scoped = filterSql(filters, 'd');
   const tierFilter = tiers?.length ? ` AND d.tier IN (${tiers.map(() => '?').join(',')})` : '';
-  const projectFilter = `1=1${scoped.sql} AND COALESCE(d.tenant_id, 'default') = 'default'${tierFilter}`; // tenants use handleTenantSearch
-  const projectParams = [...scoped.params, ...(tiers ?? [])];
+  const own = defaultSpaceSql('d'), projectFilter = `1=1${scoped.sql} AND ${own.sql}${tierFilter}`; // tenants use handleTenantSearch
+  const projectParams = [...scoped.params, ...own.params, ...(tiers ?? [])];
 
   // FTS5 search must use raw SQL (Drizzle doesn't support virtual tables)
   if (effectiveMode !== 'vector') {

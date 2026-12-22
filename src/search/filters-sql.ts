@@ -4,6 +4,7 @@
  */
 import { sql, type SQL } from 'drizzle-orm';
 import type { SearchFilters } from './filters.ts';
+import { spaceSql } from '../middleware/space-id.ts';
 
 export interface FilterSql {
   /** ` AND ...` clauses (empty when nothing is asked), in the order of `params`. */
@@ -86,4 +87,9 @@ export function otherTenantIds(sqlite: Prepared, ids: string[], tenantId: string
     for (const row of rows) other.add(row.id);
   }
   return other;
+}
+
+/** Rows of the default space for a read with no tenant: no tenant_id, `default`, or a case an earlier build stored (`Default`, #3388). */
+export function defaultSpaceSql(alias = 'd'): { sql: string; params: string[] } {
+  return spaceSql(`COALESCE(${alias}.tenant_id, 'default')`, 'default');
 }
