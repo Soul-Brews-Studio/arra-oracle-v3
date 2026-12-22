@@ -16,14 +16,18 @@ import { route } from '../route.ts';
 
 export interface SyncDeps {
   migrate: (opts: MigrateOptions) => MigrateResult;
-  spawnIndexer: () => void;
+  spawnIndexer: (tenantId?: string) => void;
 }
 
 const defaultDeps: SyncDeps = {
   migrate: runMigrate,
-  spawnIndexer: () => {
+  // #3388: the indexer reads ORACLE_TENANT_ID, so a named space's sync reindexes into that space, never `default`.
+  spawnIndexer: (tenantId) => {
+    const env: Record<string, string | undefined> = { ...process.env };
+    if (tenantId) env.ORACLE_TENANT_ID = tenantId; else delete env.ORACLE_TENANT_ID;
     Bun.spawn(['bun', 'run', 'src/indexer/cli.ts'], {
       cwd: process.cwd(),
+      env,
       stdout: 'inherit',
       stderr: 'inherit',
     });
@@ -49,7 +53,7 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
         let reindexError: string | undefined;
         if (reindex && !dryRun && result.filesCopied > 0) {
           try {
-            deps.spawnIndexer();
+            deps.spawnIndexer(tenantId);
             reindexSpawned = true;
           } catch (err) {
             reindexError = err instanceof Error ? err.message : String(err);
