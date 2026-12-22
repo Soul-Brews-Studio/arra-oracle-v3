@@ -149,7 +149,8 @@ in the list and the reason, without the id.
 names the address: Bun sends even a call to 127.0.0.1 through the proxy, so the text would leave the machine. With `BUN_CONFIG_VERBOSE_FETCH`
 set it is off too: Bun would print the text to the server's log.
 
-A paired oracle cannot call tools on a server whose own space (`ORACLE_TENANT_ID`) is private.
+A paired oracle cannot call tools on a server whose own space (`ORACLE_TENANT_ID`) is private. The server must know that it is:
+set `ORACLE_PRIVATE_SPACES` on every server that holds the space's token, also on one that only passes MCP calls on.
 
 The store is one LanceDB folder per space, `<data dir>/private-vectors/<space id>/`. It opens only for a call that showed
 the space's own token. The folder and `private-vectors` must be real folders of the server's user with mode 0700. `data
