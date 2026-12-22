@@ -54,8 +54,8 @@ test('no audit line, no change', async () => {
   expect((await w.run('clean')).out).toContain('oracle_entity_links'); // still there to clean
 });
 
-test('a test cannot write into the real home; an existing file is made private', async () => {
-  expect(() => auditFile(os.userInfo().homedir)).toThrow('real home');
+test('a test can write below the temp directory only; an existing file is made private', async () => {
+  for (const home of [os.homedir(), '/', `${os.tmpdir()}-other`]) expect(() => auditFile(home)).toThrow('below the temp directory only');
   const w = small();
   fs.mkdirSync(path.dirname(w.auditPath));
   fs.writeFileSync(w.auditPath, '{"event":"older"}\n', { mode: 0o644 });

@@ -4,7 +4,7 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempDir } from '@tests/_support/temp-dir.ts';
-import { diskHasRoom } from '@/cli/notes/reclaim.ts';
+import { diskHasRoom, sizes } from '@/cli/notes/reclaim.ts';
 import { notes, seedNote, world } from './_kit.ts';
 
 const roomy = () => world((s) => {
@@ -46,7 +46,7 @@ test('refused while another process has the database open; done when it is close
 test('no room when the disk has less than the two copies need', () => {
   const w = roomy();
   const sqlite = new Database(w.dbPath);
-  const size = fs.statSync(w.dbPath).size;
+  const size = sizes(sqlite).database_bytes;
   const room = (free: number) => diskHasRoom({ sqlite, dbPath: w.dbPath, log: () => {}, free: () => free, tmp: w.root });
   expect([room(1000), room(size * 1.5), room(size * 3)]).toEqual([false, false, true]);
   sqlite.close();

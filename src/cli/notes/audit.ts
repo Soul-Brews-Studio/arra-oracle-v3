@@ -22,8 +22,9 @@ export function localIso(date: Date): string {
 }
 
 export function auditFile(home: string): string {
-  // The passwd entry, not $HOME: a test that forgets to set a home must fail here, not write into the real one.
-  if (process.env.NODE_ENV === 'test' && path.resolve(home) === path.resolve(os.userInfo().homedir)) throw new Error('refusing to write the audit file of the real home from a test');
+  // A test may write below the temp directory only. Comparing with the real home would not do: in Bun os.userInfo().homedir
+  // follows $HOME, which tests change.
+  if (process.env.NODE_ENV === 'test' && !path.resolve(home).startsWith(path.resolve(os.tmpdir()) + path.sep)) throw new Error('a test may write the audit file below the temp directory only');
   return path.join(home, 'arra-exports', 'notes-audit.jsonl');
 }
 
