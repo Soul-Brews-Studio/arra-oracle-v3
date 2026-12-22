@@ -30,6 +30,12 @@ export interface VectorQueryResult {
 }
 
 /**
+ * A check that runs inside the adapter's write transaction (#3388). `read` answers the stored ids + metadata of the ids asked,
+ * as that transaction sees them; the guard throws to stop the write, and then nothing of it is stored.
+ */
+export type StoredGuard = (read: (ids: string[]) => { ids: string[]; metadatas: any[] }) => void;
+
+/**
  * Pluggable vector store interface.
  * Any vector DB (ChromaDB, sqlite-vec, Qdrant, LanceDB) implements this.
  */
@@ -82,4 +88,11 @@ export interface VectorStoreAdapter {
    * A write that must know whose vector an id is (host.vector) reads this instead of the whole store.
    */
   getMetadataByIds?(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }>;
+  /**
+   * `addDocuments` / `deleteDocuments` with `guard` run first, in the same transaction as the write (#3388): what the guard
+   * read cannot change before the write lands, also when another process writes the store. Only an adapter with real
+   * transactions has these (sqlite-vec); for the others the caller holds a lock in its own process.
+   */
+  addDocumentsGuarded?(docs: VectorDocument[], guard: StoredGuard): Promise<void>;
+  deleteDocumentsGuarded?(ids: string[], guard: StoredGuard): Promise<void>;
 }

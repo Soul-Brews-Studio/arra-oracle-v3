@@ -34,6 +34,65 @@ Two environment variables, both set in the SERVER environment only:
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 
+## Plugin vectors (`host.vector`)
+
+The vector store is one store for every space, so a plugin's write by id is checked against who owns that id.
+
+- Every vector a plugin writes is stamped with the calling space: `tenant_id` is the space of the request, `default`
+  when the request names none. A `tenant_id`, `tenantId` or `tenant` the plugin puts in the metadata itself is
+  dropped, never kept. The input is copied into plain values first: a document becomes exactly `id`, `document`,
+  `metadata`, `vector`, and no other field or method of the plugin's objects is kept or called. Metadata keeps plain
+  strings, numbers and booleans only; an id must be a non-empty, well-formed string (no lone surrogate), a document
+  text a string, a vector an array of finite numbers, or the whole call is refused.
+- `addDocuments` and `deleteDocuments` are refused when one of the ids is another space's: its document row, or the
+  stored stamp of the vector. A stored stamp that names another space always refuses the call: also when the caller
+  has a document row under that id, and also on a single-user server (a store an older build filled). The space
+  that stamp names is then remembered as a space of this server.
+- Stored metadata that cannot be read as an object (null, a string, an array), or whose stamp is not a non-blank
+  string, means "cannot say", not "unstamped": a vector without a document row under it is refused like "no proof"
+  below.
+- The check and the write are one step: two spaces that write the same new id at the same moment get one winner and
+  one refusal. sqlite-vec does this inside its own write transaction, so it holds across processes and takes no lock
+  in the server. Every other store (LanceDB, the proxy store, a plugin's engine) shares ONE lock in the server
+  process, whatever the collection or endpoint: two model keys can be the same store behind. LanceDB documents are
+  embedded before the lock is taken; the proxy store embeds on its own side, inside the lock. A write that waits
+  more than 120 s for the lock fails with `the vector store is busy with another write` and writes nothing. The
+  holder itself is never timed out: a store call that never returns blocks every plugin vector write to a
+  non-sqlite store until the server is restarted (the proxy store's request timeout ends its own calls). A second
+  server process on the same LanceDB or proxy store is not held back.
+- The stored stamps are read on every call. sqlite-vec and LanceDB read them by id. A store that cannot (the proxy
+  store) is read whole instead, once per call however many ids it brings, when it can prove it gave every row: its
+  stats give a real row count, the store holds fewer than 1000 rows, and the export answers exactly that many rows,
+  each id once. The 1000 counts every row of the store, the vectors of indexed documents included, not only a
+  plugin's. The read asks the service for `GET /vectors/export?limit=N&fields=metadata`: the server's own proxy
+  service then sends no embeddings and no text; a service that ignores `fields` answers the full export, which
+  works the same and costs more (measured, 100 writes on 890 rows of 1024 numbers: 2.3 s and 1.9 GB read with the
+  full export, 20 ms and 1 MB with metadata only).
+- "No proof" is every case where that whole read is not to be had: 1000 rows or more, no usable count, no export
+  route (404), an export that is not supported (501), fails (500) or is slower than the request timeout, an answer
+  with a row missing or an id twice. No proof never fails the call by itself. It means: a write or delete of a
+  vector without a document row is refused for every space with `this vector store cannot say whose ...`, and
+  vectors of the caller's own indexed documents are written unread.
+- The single-user exception: with no proof, the default space still writes and deletes vectors without a document
+  row on a server with no other space at all (no per-space token or API key, no private space, no `tenants` row
+  but `default`, and no row under another `tenant_id` in any table: documents, traces, member tokens). A database
+  read that fails counts as "has another space". A space is remembered by a `tenants` row before its first allowed
+  add of a vector without a document row (a delete or a refused add remembers nothing; when the row cannot be
+  written the add fails and stores nothing), so a store that later grows past 1000 rows refuses the default space
+  instead of trusting it. One gap stays: a proxy store with no proof that already holds another space's vectors,
+  on a server with no trace of that space, is single-user to the server.
+- Plugin code runs inside the server with the server's full rights. These checks stop mistakes and input that came
+  in with a request (an id, a metadata value, a document a caller sent); they do not hold back a plugin that is
+  itself hostile. Install only plugins you trust.
+- A document a plugin tags for a private space is still not written; the server now logs one warning with the
+  plugin's name and the count.
+- `vectors manifest-orphans` counts a removed model whose own key holds an `@` (`embed@v2`) apart from a space's old
+  `<model>@<space>` rows. It is listed under its full key and moved to the backup table only by `--model <full key>
+  --apply`. A space is known by a `tenants` row, a `tenant_id` in any table, or an id in the token, API-key or
+  private-space settings. The name alone cannot say which reading is right, so each `<model>@<space>` key counted
+  is printed with how it was read, and an "own key" line says it may be a space with no row left. A
+  `<model>@<x>@<space>` key is reported under removed model `<model>@<x>`. Nothing is deleted.
+
 ## Why it fails closed
 
 A space that is private but has no token would otherwise be open to anyone who knows its id. With no entry of its own
