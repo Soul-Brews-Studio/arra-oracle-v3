@@ -4,22 +4,31 @@
  */
 import type { Database } from 'bun:sqlite';
 import { hasTable } from '@/indexer/remove-documents.ts';
+import { linkedTables } from './links.ts';
 
-// What an undo must bring back. Not the columns a running server changes by itself: use counts, index and access dates.
-const NOTE_TEXT = [
-  ['oracle_documents', 'id', 'tenant_id, type, source_file, concepts, created_at, updated_at, superseded_by'],
-  ['oracle_fts_content', 'c0', 'c1, c2'],
-  ['oracle_document_content', 'id', 'content'],
-] as const;
+// What an undo must bring back: every column but the ones a running server changes by itself (use counts, index and access
+// dates), so a column added later is compared too. A full-text row gets a new rowid when the same text is written again.
+const SERVER_KEEPS: Record<string, string[]> = { oracle_documents: ['usage_count', 'last_accessed_at', 'indexed_at', 'index_hash'], oracle_fts_content: ['id'] };
+const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-function noteHashes(sqlite: Database): Map<string, bigint> {
+/** The tables that hold what a note is, with their note id column. A plugin table that goes with its note is one of them. */
+const noteTables = (sqlite: Database) => [
+  ['oracle_documents', 'id'], ['oracle_fts_content', 'c0'], ['oracle_document_content', 'id'], ['node_field', 'node_id'],
+  ...linkedTables(sqlite).map((link) => [link.table, link.column]),
+].filter(([table]) => hasTable(sqlite, table!)) as Array<[string, string]>;
+
+/** One hash per note, of every note or of the listed ones. */
+export function noteHashes(sqlite: Database, ids?: string[]): Map<string, bigint> {
   const hashes = new Map<string, bigint>();
-  for (const [table, id, columns] of NOTE_TEXT) {
-    if (!hasTable(sqlite, table)) continue;
-    const statement = sqlite.prepare(`SELECT ${id} AS note, ${columns} FROM ${table}`);
+  for (const [table, id] of noteTables(sqlite)) {
+    const columns = (sqlite.query(`PRAGMA table_info(${quoted(table)})`).all() as Array<{ name: string }>)
+      .map((column) => column.name).filter((name) => !SERVER_KEEPS[table]?.includes(name)).sort();
+    const only = ids ? ` WHERE ${quoted(id)} IN (SELECT value FROM json_each(?))` : '';
+    const statement = sqlite.prepare(`SELECT ${quoted(id)} AS "note id", ${columns.map(quoted).join(', ')} FROM ${quoted(table)}${only}`);
     try {
-      for (const row of statement.iterate() as Iterable<{ note: string }>) {
-        hashes.set(row.note, (hashes.get(row.note) ?? 0n) + BigInt(Bun.hash(table + JSON.stringify(row))));
+      for (const row of statement.iterate(...(ids ? [JSON.stringify(ids)] : [])) as Iterable<{ 'note id': string }>) {
+        const note = row['note id'];
+        hashes.set(note, (hashes.get(note) ?? 0n) + BigInt(Bun.hash(table + JSON.stringify(row))));
       }
     } finally { statement.finalize(); }
   }
@@ -27,8 +36,8 @@ function noteHashes(sqlite: Database): Map<string, bigint> {
 }
 
 /** How many notes are not the same in both: changed, or in one of them only. */
-export function notesThatDiffer(live: Database, copy: Database): number {
-  const left = noteHashes(copy);
+export function notesThatDiffer(live: Database, copy: Map<string, bigint>): number {
+  const left = new Map(copy);
   let differ = 0;
   for (const [note, hash] of noteHashes(live)) {
     if (left.get(note) !== hash) differ++;

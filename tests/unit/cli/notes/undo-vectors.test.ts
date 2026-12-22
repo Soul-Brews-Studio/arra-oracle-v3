@@ -35,8 +35,8 @@ test('the vector commands of the undo bring the vectors of the notes back', asyn
   expect((await w.apply('remove', '--space', 'default', 'a')).code).toBe(0);
   expect(await index(script)).toMatchObject({ code: 0, deleted: 1 });
 
-  for (const side of ['', '-wal', '-shm']) fs.rmSync(`${w.dbPath}${side}`, { force: true });
-  fs.copyFileSync(path.join(w.backup, 'oracle.db'), w.dbPath);
+  w.fresh();
+  expect((await w.run('restore', '--from', w.backup, '--apply')).code).toBe(0);
   const runs = [];
   for (const [file, ...flags] of commands) runs.push(await index(file!, ...flags));
   expect(runs.map((run) => [run.code, run.embedded, run.missing])).toEqual([[1, 0, ['a']], [0, 1, []]]);

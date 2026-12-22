@@ -34,10 +34,18 @@ export function openAudit(home: string, facts: AuditFacts): Audit {
     const file = auditFile(home);
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     const line = { event, run, at: localIso(new Date()), user: os.userInfo().username, command: facts.command, space: facts.space, data_dir: facts.dataDir, backup: facts.backup, ...more };
-    const fd = fs.openSync(file, 'a', 0o600);
+    const fd = fs.openSync(file, 'a+', 0o600);
     try {
       fs.fchmodSync(fd, 0o600);
-      fs.writeSync(fd, `${JSON.stringify(line)}\n`);
+      // A torn line (a full disk) is ended first, and a short write is finished or throws: "started" must be on disk whole.
+      const size = fs.fstatSync(fd).size, last = Buffer.alloc(1);
+      if (size > 0) fs.readSync(fd, last, 0, 1, size - 1);
+      const data = Buffer.from(`${size > 0 && last[0] !== 10 ? '\n' : ''}${JSON.stringify(line)}\n`);
+      for (let done = 0; done < data.length;) {
+        const wrote = fs.writeSync(fd, data, done);
+        if (wrote <= 0) throw new Error('the audit line could not be written whole');
+        done += wrote;
+      }
       fs.fsyncSync(fd);
     } finally { fs.closeSync(fd); }
   };

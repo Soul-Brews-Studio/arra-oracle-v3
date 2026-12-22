@@ -15,12 +15,13 @@ test('plain rows go with the next run, rows only a named space wrote need a rebu
   expect(w.use((s) => vectorsLeft(s, theseNotes(['a'])))).toEqual({ nextRun: 2, rebuildOnly: 1 });
 });
 
-test('the command says it, and says when no run is needed', async () => {
+test('the command says it, and never says that there are none', async () => {
   const w = manifest([['m', 'a']]);
   const out = (await w.run('remove', '--space', 'default', 'a')).out;
   expect(out).toContain('1 go with the next run of: bun src/scripts/index-model.ts <model>');
   expect(out).toContain('  a vector run is needed');
-  expect((await w.run('remove', '--space', 'default', 'b')).out).toContain('no vector run is needed');
+  const none = (await w.run('remove', '--space', 'default', 'b')).out;
+  expect([none.includes('which does not mean there are none'), none.includes('a vector run is needed')]).toEqual([true, false]);
   expect((await w.apply('remove', '--space', 'default', 'a')).code).toBe(0);
   expect(w.use((s) => s.query('SELECT chunk_id FROM vector_index_manifest').values())).toEqual([['a']]); // the next run needs it
 });

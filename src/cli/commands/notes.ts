@@ -1,5 +1,6 @@
 /**
- * `notes clean|empty-space|remove|strip-snippets|reclaim` (#3456): take notes, or what is left of them, out of the database.
+ * `notes clean|empty-space|remove|strip-snippets|reclaim` (#3456): take notes, or what is left of them, out of the database;
+ * `notes restore` puts a backup back.
  * Run by a person on the server's machine; no route and no MCP tool calls it. Dry run by default, and a dry run writes nothing
  * into the data dir. The output is counts, table names and space names only. Every --apply leaves its lines in the audit file
  * (src/cli/notes/audit.ts), a refused one too; when the "started" line cannot be written, nothing is changed.
@@ -16,13 +17,18 @@ import { printCounts, total, type Log } from '../notes/counts.ts';
 import { jobFor } from '../notes/jobs.ts';
 import { diskHasRoom, printFreePages, sizes, vacuum } from '../notes/reclaim.ts';
 import { DRY_COPY, printLeftCopies } from '../notes/left-copies.ts';
+import { restoreBackup } from '../notes/restore.ts';
+import { hasJournal, JOURNAL_NOTICE } from '../notes/side-files.ts';
+import { databaseSource } from '../notes/database-source.ts';
 import { resolveDataDir } from '@/config/data-dir.ts';
 import { openDryRunDb } from './vectors-dry-run.ts';
 
-export interface NotesIo { log?: Log; fail?: Log; home?: string }
-interface Run { args: NotesArgs; sqlite: Database; dbPath: string; log: Log; refuse(why: string): number; audit: Audit; ending: Ending }
+/** `step` is called after each file step of a restore; the kill tests end the process there. */
+export interface NotesIo { log?: Log; fail?: Log; home?: string; step?: (name: string) => void }
+interface Run { args: NotesArgs; sqlite: Database; dbPath: string; log: Log; refuse(why: string, recorded?: string): number; audit: Audit; ending: Ending }
 /** Set while an --apply is between its two audit lines: writes the second one when a signal ends the run. */
 interface Ending { stopped?: (signal: string) => void; begun?: true }
+const KEEP_EARLIER = 'keep any earlier backup: it may be the only copy of what was already removed';
 /** The kind of an error only: its message may quote the database. */
 const kindOf = (error: unknown) => (error as { code?: string }).code ?? (error as Error).name;
 
@@ -40,7 +46,8 @@ export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<nu
   // What was typed may hold note ids, so the audit line of a mistyped command does not repeat it.
   try { args = parseNotesArgs(argv); } catch (error) { return refuse(error instanceof Error ? error.message : String(error), 'the arguments are not complete or not known'); }
   facts.space = args.space ?? null;
-  facts.backup = args.backup ? path.resolve(args.backup) : null;
+  const backup = args.backup ?? args.from;
+  facts.backup = backup ? path.resolve(backup) : null;
 
   const { assertNotProductionDb } = await import('@/db/production-db-guard.ts');
   // Loading the config creates the default data dir, so not when another one is named.
@@ -49,7 +56,16 @@ export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<nu
   let dbPath: string;
   try { dbPath = assertNotProductionDb(at.file, at.dir); } catch (error) { return refuse((error as Error).message, 'the production database guard'); }
   facts.dataDir = path.dirname(dbPath);
-  if (!fs.existsSync(dbPath)) return refuse(`database not found: ${dbPath}`);
+  // First, so that nobody reads counts or types --apply for another database than the one they mean.
+  log(`database: ${fs.existsSync(dbPath) ? fs.realpathSync(dbPath) : path.resolve(dbPath)} (from ${databaseSource(args.dataDir)})`);
+  if (args.apply && !args.dataDir) return refuse(`--apply needs --data-dir <dir>, typed: without it this run would use ${path.dirname(path.resolve(dbPath))}`);
+  const restoring = args.command === 'restore';
+  if (!fs.existsSync(dbPath) && !(restoring && fs.existsSync(path.dirname(dbPath)))) return refuse(`database not found: ${dbPath}. After a restore that was stopped half way, run "notes restore" again`);
+  if (hasJournal(dbPath)) {
+    // Opening it for writing would roll the journal back, and reclaim then rewrite the file: not on a run nobody looked at.
+    if (args.command === 'reclaim' && args.apply) return refuse(`${JOURNAL_NOTICE}\nStart the server once, stop it, then run reclaim again.`, 'a journal file is beside the database');
+    log(JOURNAL_NOTICE);
+  }
 
   printLeftCopies(log);
   // The copy a dry run reads must not outlive it, also when the terminal is closed. A stopped --apply ends its audit entry.
@@ -61,7 +77,15 @@ export async function notesCommand(argv: string[], io: NotesIo = {}): Promise<nu
   for (const [name, stop] of stops) process.on(name, stop);
   let sqlite: Database | null = null;
   try {
-    if (!args.apply) scratch = fs.mkdtempSync(path.join(os.tmpdir(), DRY_COPY));
+    if (!args.apply || restoring) scratch = fs.mkdtempSync(path.join(os.tmpdir(), DRY_COPY));
+    if (restoring) {
+      const at: Run = { args, sqlite: null as unknown as Database, dbPath, log, refuse, audit, ending };
+      return await restoreBackup({
+        from: args.from!, apply: args.apply, dbPath, scratch: scratch!, log, refuse, step: io.step ?? (() => {}),
+        noted: (result) => audit.finished([], [], result),
+        recorded: (before, work) => recorded(at, before, () => [], work),
+      });
+    }
     sqlite = scratch ? openDryRunDb(dbPath, scratch, Database) : new Database(dbPath, { readwrite: true });
     if (args.apply) sqlite.run('PRAGMA busy_timeout = 5000');
     const run: Run = { args, sqlite, dbPath, log, refuse, audit, ending };
@@ -87,6 +111,7 @@ async function recorded({ refuse, audit, log, ending }: Run, before: unknown, no
   let after: unknown = null;
   try { after = now(); } catch { /* the result says that it failed */ }
   log(`result: ${result}`);
+  if (result !== 'done') log(KEEP_EARLIER);
   try { audit.finished(before, after, result); } catch { log('the last line could not be written to the audit file'); return 1; }
   return result === 'done' ? 0 : 1;
 }
@@ -100,11 +125,11 @@ async function change(run: Run): Promise<number> {
   job.about();
   if (!args.apply) {
     if (args.command === 'clean' || args.command === 'strip-snippets') printFreePages(sqlite, log);
-    log('dry run: nothing changed. Re-run with --apply --backup <export dir>.');
+    log(`dry run: nothing changed. Re-run with --data-dir ${path.dirname(dbPath)} --apply --backup <export dir>${args.space ? ` --confirm <the space id>` : ''}.`);
     return 0;
   }
-  const refused = refuseBackup({ backup: path.resolve(args.backup!), dbPath, live: sqlite, holds: job.holds, log: job.log });
-  if (refused) return refuse(refused);
+  const refused = refuseBackup({ backup: path.resolve(args.backup!), dbPath, live: sqlite, holds: job.holds, log: job.log, kept: job.kept });
+  if (refused) return refuse(`${refused}\n${KEEP_EARLIER}`, refused);
   log('backup checked');
   if (total(before) === 0) {
     log('nothing to do');
@@ -126,7 +151,7 @@ async function reclaim(run: Run): Promise<number> {
   printFreePages(sqlite, log);
   if (!diskHasRoom(run)) return refuse('not enough free disk');
   log('the server must be stopped for this step');
-  if (!args.apply) { log('dry run: nothing changed. Re-run with --apply after stopping the server.'); return 0; }
+  if (!args.apply) { log(`dry run: nothing changed. Stop the server, then re-run with --data-dir ${path.dirname(run.dbPath)} --apply.`); return 0; }
   return recorded(run, sizes(sqlite), () => sizes(sqlite), async () => {
     const result = vacuum(sqlite);
     if (result === 'done') printFreePages(sqlite, log);

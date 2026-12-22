@@ -5,7 +5,7 @@
 import type { Database } from 'bun:sqlite';
 import { hasTable, NOTE_TABLES, takeFromPointerRows, type PointerRow } from '@/indexer/remove-documents.ts';
 import { parseIds } from '@/search/pointer-ranking.ts';
-import { goneNotes, pointerPages } from './counts.ts';
+import { goneNotes, NO_PARTS, pointerPages } from './counts.ts';
 
 export interface BatchOptions { batch?: number; pause?: () => Promise<void> }
 /** Between two batches the write lock is free, so a running server gets its turn. */
@@ -30,7 +30,7 @@ export async function cleanGoneNotes(sqlite: Database, { batch = 500, pause = sh
     if (hasTable(sqlite, table)) await sweep(table, 'rowid', column, `DELETE FROM ${table} WHERE rowid`);
   }
   if (hasTable(sqlite, 'oracle_fts')) await sweep('oracle_fts_content', 'id', 'c0', 'DELETE FROM oracle_fts WHERE rowid');
-  if (hasTable(sqlite, 'learn_log')) await sweep('learn_log', 'rowid', 'document_id', 'UPDATE learn_log SET pattern_preview = NULL WHERE rowid', ' AND pattern_preview IS NOT NULL');
+  if (hasTable(sqlite, 'learn_log')) await sweep('learn_log', 'rowid', 'document_id', 'UPDATE learn_log SET pattern_preview = NULL WHERE rowid', ` AND pattern_preview IS NOT NULL${NO_PARTS}`);
 
   if (!hasTable(sqlite, 'oracle_pointer_index')) return;
   const goneIn = (rows: PointerRow[]) => gone.among(sqlite, [...new Set(rows.flatMap((row) => parseIds(row.doc_ids)))]);

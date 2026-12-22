@@ -20,9 +20,15 @@ export function vectorsLeft(sqlite: Database, pick: Picker): VectorsLeft {
 }
 
 export function printVectors(left: VectorsLeft, copiesBack: number, log: Log): void {
-  log(`vectors: ${left.nextRun + left.rebuildOnly} of these notes; this command does not touch the vector store`);
+  const recorded = left.nextRun + left.rebuildOnly;
+  log(recorded > 0
+    ? `vectors: vector_index_manifest records ${recorded} for these notes; this command does not touch the vector store`
+    : 'vectors: none recorded in vector_index_manifest for these notes, which does not mean there are none; this command does not touch the vector store');
   if (left.nextRun > 0) log(`  ${left.nextRun} go with the next run of: bun src/scripts/index-model.ts <model>`);
-  if (left.rebuildOnly > 0) log(`  ${left.rebuildOnly} were stored by a named space's own run; only a full rebuild removes them: bun src/scripts/index-model.ts <model> --force`);
+  if (left.rebuildOnly > 0) log(`  ${left.rebuildOnly} were stored by a named space's own run; only a full rebuild removes them`);
   if (copiesBack > 0) log(`  ${copiesBack} copies that go live again need that run too: they have no vector yet`);
-  log(left.nextRun + left.rebuildOnly + copiesBack > 0 ? '  a vector run is needed' : '  no vector run is needed');
+  log('  not recorded, so not counted: vectors stored by oracle_learn as a note is written, or by the job queue. To be sure none');
+  log('  of a removed note is left, rebuild: bun src/scripts/index-model.ts <model> --force');
+  log('  (entity collections hold entity names of notes, not their text; neither run above touches them)');
+  if (recorded + copiesBack > 0) log('  a vector run is needed');
 }

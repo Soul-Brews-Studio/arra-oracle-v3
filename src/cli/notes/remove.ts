@@ -4,8 +4,12 @@ import { drizzle } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { DUP_REASON } from '@/indexer/duplicate-marks.ts';
-import { hasTable, NOTE_TABLES, removeDocuments, takeFromPointerRows, type PointerRow } from '@/indexer/remove-documents.ts';
+import { hasTable, removeDocuments, takeFromPointerRows } from '@/indexer/remove-documents.ts';
 import { pointerPages } from './counts.ts';
+import { linkedTables } from './links.ts';
+import { putBack, takeOut, type Taken } from './pointer-lists.ts';
+import { noteHashes } from './same-notes.ts';
+import { parseIds } from '@/search/pointer-ranking.ts';
 import { shortPause, type BatchOptions } from './clean.ts';
 
 /** The ids of a space's notes. The id is taken exactly as typed. Null when the database has no such space. */
@@ -38,34 +42,47 @@ export function successorsLost(sqlite: Database, ids: string[]): { copies: numbe
  * True when only tables removeDocuments clears itself point at a note, so nothing is left to ON DELETE CASCADE.
  * Worth it: 1,000 of 50,000 notes with 400,000 links took 0.8 s with foreign_keys off and 14.8 s with it on.
  */
-export function clearsEveryLink(sqlite: Database): boolean {
-  const known = new Set(NOTE_TABLES.map(([table]) => table));
-  const tables = sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>;
-  return tables.every(({ name }) => known.has(name)
-    || !(sqlite.query('SELECT "table" AS t FROM pragma_foreign_key_list(?)').all(name) as Array<{ t: string }>).some((link) => link.t === 'oracle_documents'));
+export const clearsEveryLink = (sqlite: Database): boolean => linkedTables(sqlite).length === 0;
+
+export interface RemoveOptions extends BatchOptions {
+  /** The hash of each note as the backup holds it (same-notes.ts). A note that no longer matches is left. */
+  kept?: Map<string, bigint>;
 }
 
-/** Notes of exactly this space, asked again inside each batch: one that moved to another space meanwhile is left alone. */
-export async function removeNotes(sqlite: Database, space: string, ids: string[], { batch = 500, pause = shortPause }: BatchOptions = {}): Promise<void> {
+/**
+ * Notes of exactly this space. Each batch asks again, inside its own write transaction, what it may delete: a note that moved to
+ * another space, or that is no longer what the backup holds, is left. `changed` counts the latter.
+ */
+export async function removeNotes(sqlite: Database, space: string, ids: string[], { batch = 500, pause = shortPause, kept }: RemoveOptions = {}): Promise<{ changed: number }> {
   sqlite.run(`PRAGMA foreign_keys = ${clearsEveryLink(sqlite) ? 'OFF' : 'ON'}`);
   const db = drizzle(sqlite, { schema });
+  const lists = hasTable(sqlite, 'oracle_pointer_index'), batched = ids.length > batch;
+  const taken: Taken = new Map();
   // More than one batch: empty the pointer lists first, in short steps. Otherwise every batch would rewrite the same long lists.
-  if (ids.length > batch && hasTable(sqlite, 'oracle_pointer_index')) {
-    const gone = new Set(ids);
-    // Read again under the write lock: a server may have added a note to one of these lists since.
-    const again = sqlite.query('SELECT id, doc_ids FROM oracle_pointer_index WHERE tenant_id = ? AND id IN (SELECT value FROM json_each(?))');
+  if (lists && batched) {
+    const wanted = new Set(ids);
     for (const page of pointerPages(sqlite)) {
-      if (!page.some((row) => row.tenant_id === space)) continue;
-      sqlite.transaction(() => takeFromPointerRows(sqlite, again.all(space, JSON.stringify(page.map((row) => row.id))) as PointerRow[], gone)).immediate();
+      if (!page.some((row) => parseIds(row.doc_ids).some((id) => wanted.has(id)))) continue;
+      sqlite.transaction(() => takeOut(sqlite, page.map((row) => row.id), wanted, taken)).immediate();
       await pause();
     }
   }
   const still = sqlite.query('SELECT id FROM oracle_documents WHERE tenant_id = ? AND id IN (SELECT value FROM json_each(?))');
+  let changed = 0;
   for (let i = 0; i < ids.length; i += batch) {
     sqlite.transaction(() => {
-      const mine = (still.all(space, JSON.stringify(ids.slice(i, i + batch))) as Array<{ id: string }>).map((row) => row.id);
+      let mine = (still.all(space, JSON.stringify(ids.slice(i, i + batch))) as Array<{ id: string }>).map((row) => row.id);
+      if (kept) {
+        const now = noteHashes(sqlite, mine), same = mine.filter((id) => now.get(id) === kept.get(id));
+        changed += mine.length - same.length;
+        mine = same;
+      }
+      // One batch: the lists of every space lose the ids here; removeDocuments reads only those of the note's own space.
+      if (lists && !batched) for (const page of pointerPages(sqlite)) takeFromPointerRows(sqlite, page, new Set(mine));
       removeDocuments({ sqlite, db }, mine);
     }).immediate();
     await pause();
   }
+  sqlite.transaction(() => putBack(sqlite, taken)).immediate();
+  return { changed };
 }

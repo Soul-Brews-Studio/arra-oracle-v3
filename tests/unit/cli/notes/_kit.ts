@@ -39,7 +39,19 @@ export function world(seed: (sqlite: Conn['sqlite']) => void) {
   /** Name, size and content hash of every file in the data dir. */
   const files = () => (fs.readdirSync(dir, { recursive: true }) as string[]).sort().filter((name) => fs.statSync(path.join(dir, name)).isFile())
     .map((name) => `${name} ${Bun.hash(fs.readFileSync(path.join(dir, name)))}`);
-  return { root, dir, dbPath, home, backup, use, run, apply, takeBackup, files, auditPath, audit };
+  /**
+   * The database as new files nobody has opened. bun may keep a closed connection, its lock and all, until its statements are
+   * collected, and a restore would take this test process for a server. A real `notes restore` is a process of its own.
+   */
+  const fresh = () => {
+    for (const side of ['', '-wal']) {
+      if (!fs.existsSync(dbPath + side)) continue;
+      fs.copyFileSync(dbPath + side, `${root}/fresh${side}`);
+      fs.renameSync(`${root}/fresh${side}`, dbPath + side);
+    }
+    fs.rmSync(`${dbPath}-shm`, { force: true });
+  };
+  return { fresh, root, dir, dbPath, home, backup, use, run, apply, takeBackup, files, auditPath, audit };
 }
 export interface AuditLine { event: string; run: string; at: string; user: string; command: string | null; space: string | null; data_dir: string; backup: string | null; before?: TableCount[]; after?: TableCount[]; result?: string }
 

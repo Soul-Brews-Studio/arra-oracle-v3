@@ -1,7 +1,7 @@
 /** Arguments of the `notes` commands (#3456). They delete, so an unknown or half-typed flag is an error, never ignored. */
 import fs from 'node:fs';
 
-export const USAGE = `usage: notes <command> [--data-dir <dir>] [--apply --backup <export dir>]   (dry run unless --apply)
+export const USAGE = `usage: notes <command> [--data-dir <dir>] [--apply --backup <export dir>]   (dry run unless --apply; --apply needs --data-dir)
   clean                                      rows other tables still hold for notes that are gone
   empty-space --space <id>                   every note of one space (the default space too must be named: --space default)
   remove --space <id> [--ids-file <file>] [<note id> ...]   these notes of that space; the file has one id per line
@@ -10,11 +10,12 @@ export const USAGE = `usage: notes <command> [--data-dir <dir>] [--apply --backu
       To remove it for good, remove the file or keep it out of the index.
   strip-snippets                             the note text old search_log rows hold, in every space
   reclaim                                    VACUUM; server stopped, no --backup
+  restore --from <export dir>                put a backup back; server stopped. EVERY space goes back to the time of the backup
 --backup: a "data export" of this data dir, less than 24 hours old
 Every --apply, also a refused one, is written to ~/arra-exports/notes-audit.jsonl`;
 
-export const COMMANDS = ['clean', 'empty-space', 'remove', 'strip-snippets', 'reclaim'] as const;
-export interface NotesArgs { command: (typeof COMMANDS)[number]; apply: boolean; backup?: string; dataDir?: string; space?: string; confirm?: string; ids: string[] }
+export const COMMANDS = ['clean', 'empty-space', 'remove', 'strip-snippets', 'reclaim', 'restore'] as const;
+export interface NotesArgs { command: (typeof COMMANDS)[number]; apply: boolean; backup?: string; from?: string; dataDir?: string; space?: string; confirm?: string; ids: string[] }
 
 export function parseNotesArgs(args: string[]): NotesArgs {
   const command = COMMANDS.find((name) => name === args[0]);
@@ -30,6 +31,7 @@ export function parseNotesArgs(args: string[]): NotesArgs {
     };
     if (arg === '--apply') out.apply = true;
     else if (arg === '--backup') out.backup = value();
+    else if (arg === '--from' && command === 'restore') out.from = value();
     else if (arg === '--data-dir') out.dataDir = value();
     else if (arg === '--space' && (command === 'empty-space' || command === 'remove')) out.space = value();
     else if (arg === '--confirm' && (command === 'empty-space' || command === 'remove')) out.confirm = value();
@@ -42,7 +44,8 @@ export function parseNotesArgs(args: string[]): NotesArgs {
   out.ids = [...new Set(out.ids)];
   if (command === 'remove' && out.ids.length === 0) throw new Error(`remove needs note ids\n${USAGE}`);
   if (command === 'reclaim' && out.backup) throw new Error(`reclaim takes no --backup\n${USAGE}`);
-  if (out.apply && command !== 'reclaim' && !out.backup) throw new Error(`--apply needs --backup <export dir>\n${USAGE}`);
+  if (command === 'restore' && (!out.from || out.backup)) throw new Error(`restore needs --from <export dir>, and takes no --backup\n${USAGE}`);
+  if (out.apply && command !== 'reclaim' && command !== 'restore' && !out.backup) throw new Error(`--apply needs --backup <export dir>\n${USAGE}`);
   if (out.apply && out.space !== out.confirm) throw new Error(`--apply needs --confirm with the same space id as --space, typed again\n${USAGE}`);
   return out;
 }

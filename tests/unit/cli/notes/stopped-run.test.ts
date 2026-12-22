@@ -1,4 +1,4 @@
-// #3456: a run ended by a signal leaves no copy of the notes, whole batches, and a second audit line; and the undo of the guide.
+// #3456: a run ended by a signal leaves no copy of the notes, whole batches, and a second audit line; and the restore of the guide.
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
@@ -59,7 +59,7 @@ test('a folder an earlier run left is named and not deleted', async () => {
   expect(fs.existsSync(old)).toBe(true);
 });
 
-test('the undo of the guide, after a server that was killed', async () => {
+test('the restore of the guide, after a server that was killed', async () => {
   const w = world((s) => seedMany(s, 'n', 60));
   w.takeBackup();
   const before = w.use(notes);
@@ -69,14 +69,12 @@ test('the undo of the guide, after a server that was killed', async () => {
   server.kill('SIGKILL');
   await server.exited;
   expect(fs.statSync(`${w.dbPath}-wal`).size).toBeGreaterThan(0);
-  const aside = path.join(w.root, 'aside');
-  fs.mkdirSync(aside);
-  for (const name of ['oracle.db', 'oracle.db-wal', 'oracle.db-shm']) if (fs.existsSync(path.join(w.dir, name))) fs.renameSync(path.join(w.dir, name), path.join(aside, name));
-  fs.copyFileSync(path.join(w.backup, 'oracle.db'), w.dbPath);
+  w.fresh(); // the -wal the killed server left goes along
+  expect((await w.run('restore', '--from', w.backup, '--apply')).code).toBe(0);
   const back = new Database(w.dbPath);
   expect(notes(back)).toEqual(before);
   expect(back.query('PRAGMA quick_check').values()).toEqual([['ok']]);
   back.close();
   const guide = fs.readFileSync(path.join(REPO, 'docs/removing-notes.md'), 'utf8');
-  expect(guide).toContain('Move `oracle.db`, `oracle.db-wal` and `oracle.db-shm` aside');
+  expect(guide).toContain('notes restore --from <export dir> --data-dir <data dir>');
 });
