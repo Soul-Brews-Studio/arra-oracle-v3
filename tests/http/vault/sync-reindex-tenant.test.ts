@@ -10,7 +10,8 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vault-tenant-'));
 process.env.ORACLE_DATA_DIR = tempRoot;
 process.env.ORACLE_DB_PATH = path.join(tempRoot, 'oracle.db');
 process.env.ORACLE_PRIVATE_SPACES = 'secretroom';
-process.env.ORACLE_TENANT_TOKENS = 'secretroom=tok-s';
+process.env.ORACLE_TENANT_TOKENS = 'secretroom=tok-s,tenant-a=tok-a';
+process.env.ORACLE_MCP_HTTP_TOKEN = 'master'; // the default space's run is an admin's
 let route: any;
 afterAll(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
 beforeAll(async () => { ({ default: route } = await import('@/routes/vault/sync.ts')); });
@@ -21,7 +22,7 @@ function call(tenant: string | undefined, migrate: any, spawnIndexer: any, reind
   const fetcher = createTenantFetch((r) => app.handle(r));
   return fetcher(new Request('http://local/api/vault/sync', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(tenant ? { [TENANT_HEADER]: tenant } : {}), ...(tenant === 'secretroom' ? { [TENANT_TOKEN_HEADER]: 'tok-s' } : {}) },
+    headers: { 'content-type': 'application/json', ...(tenant ? { [TENANT_HEADER]: tenant } : {}), ...(tenant === 'secretroom' ? { [TENANT_TOKEN_HEADER]: 'tok-s' } : tenant === 'tenant-a' ? { [TENANT_TOKEN_HEADER]: 'tok-a' } : { authorization: 'Bearer master' }) },
     body: JSON.stringify({ reindex: true }),
   }));
 }

@@ -30,7 +30,8 @@ Two environment variables, both set in the SERVER environment only:
   read or erase a private space.
 - A named space that is not an admin indexes its own projects only (the projects under its owner name): `POST
   /api/indexer/reindex` with no path, the picks of `POST /api/indexer/vaults/ingest`, and the reindex of `POST
-  /api/vault/sync`. Every project under the root is the default space's run, or an admin's.
+  /api/vault/sync`, with that space's own token. Every project under the root is an admin's run, and so is a sync of the vault or a
+  scan of the server's files.
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 - Every index run, an admin's and `bun run index` too, reads only what really lies in its vault, and a private space's

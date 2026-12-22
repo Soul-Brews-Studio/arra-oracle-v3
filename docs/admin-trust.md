@@ -117,7 +117,8 @@ fetch chain):
 - The stdio MCP server and the indexer CLI (`ORACLE_TENANT`, `ORACLE_TENANT_ID`) have no HTTP request: they are the operator's own
   processes and are not gated. When the stdio server proxies to the HTTP server, that hop is gated like any request: it passes with the
   master token the process holds, or on an open local server.
-- `POST /api/indexer/vaults/ingest` names a space in its body: a space with no `tenants` row is a 400 `Unknown space` for every caller.
+- `POST /api/indexer/vaults/ingest` names a space in its body: a space with no `tenants` row is a 400 `Unknown space` for an admin, and the 401 or 403 of
+  every other space for anybody else.
 - The 403 comes from the fetch layer, before the app layer, and carries the CORS headers of an allow-listed origin. A caller with
   no credential does not learn from it which ids exist: where `api-key-auth`, `api-token` or the bearer check of `/mcp` answers 401
   anyway, the gate lets the request on and that 401 is the same for every id. The 403 is for a caller the server would otherwise

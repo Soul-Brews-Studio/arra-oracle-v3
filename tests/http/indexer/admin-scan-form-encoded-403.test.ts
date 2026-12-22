@@ -23,8 +23,8 @@ for (const raw of ENCODED) {
   });
 }
 
-test('a form body with no path field stays open', async () => {
-  expect((await post(TENANTS_ONLY_ENV, PATH, undefined, { ...FORM, ...SPACE }, 'dryRun=1')).status).toBe(200);
+test('a form body with no path field is 403 too: a scan is an admin\'s', async () => {
+  expect((await post(TENANTS_ONLY_ENV, PATH, undefined, { ...FORM, ...SPACE }, 'dryRun=1')).status).toBe(403);
 });
 
 test('a multipart body naming a path from a space token is 403', async () => {

@@ -6,9 +6,12 @@ import { createTenantFetch, TENANT_HEADER, TENANT_TOKEN_HEADER } from '@/middlew
 import { ingestKit } from './vaults-ingest-kit.ts';
 import { linkInRoot, THEIRS, THEIR_NOTE } from './linked-vault-kit.ts';
 
+const MASTER = 'master-for-tests'; // not from the connect kit: it loads the config before the fixture sets the paths
+const asMaster = () => ({ authorization: `Bearer ${MASTER}` });
 const tokenOf = (space: string) => ['tok', space].join('-');
 const env: Record<string, string | undefined> = {
   ORACLE_PRIVATE_SPACES: 'relic', ORACLE_TENANT_TOKENS: `relic=${tokenOf('relic')}`, ORACLE_INDEX_FOLLOW_LINKS_OUT: undefined,
+  ORACLE_MCP_HTTP_TOKEN: MASTER,
 };
 const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
 const put = (values: Record<string, string | undefined>) => { for (const [k, v] of Object.entries(values)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } };
@@ -26,7 +29,7 @@ linkInRoot('ψ/memory/retrospectives/linked.md', 'elsewhere/r.md');
 afterAll(() => { kit.cleanup(); put(saved); });
 
 const fetcher = createTenantFetch((request) => kit.routes.handle(request));
-const post = async (route: string, body: unknown, headers: Record<string, string> = {}) => {
+const post = async (route: string, body: unknown, headers: Record<string, string> = asMaster()) => {
   const res = await fetcher(new Request(`http://local/api/indexer/${route}`, {
     method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
   }));
