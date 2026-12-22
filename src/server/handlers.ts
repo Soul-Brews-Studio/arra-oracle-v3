@@ -27,7 +27,7 @@ import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLoca
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
-import { keywordPoolSql } from '../search/keyword-pool.ts';
+import { keywordPool } from '../search/keyword-pool.ts';
 import { KEYWORD_COUNT, type Counted } from '../search/keyword-count.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
@@ -157,8 +157,8 @@ async function handleSearchUntraced(
   if (effectiveMode !== 'vector') {
     ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
 
-    const stmt = sqlite.prepare(keywordPoolSql(projectFilter, poolOfFiles));
-    ftsResults = runFtsAll<any>(stmt, [ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
+    const pool = { all: () => keywordPool(sqlite, projectFilter, [ftsQuery, ...projectParams], retrieveDepth, poolOfFiles) };
+    ftsResults = runFtsAll<any>(pool, []).map((row: any) => ({
       id: row.id,
       type: row.type,
       content: row.content,

@@ -3,7 +3,7 @@ import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { combineSearchResults } from '@/server/handlers.ts';
 import { onePerSourceFile } from '@/search/one-per-file.ts';
-import { keywordPoolSql } from '@/search/keyword-pool.ts';
+import { keywordPool } from '@/search/keyword-pool.ts';
 
 const db = new Database(':memory:');
 db.run('CREATE TABLE oracle_documents (id TEXT PRIMARY KEY, type TEXT, source_file TEXT, concepts TEXT, project TEXT)');
@@ -18,7 +18,7 @@ for (let f = 0; f < 400; f++) for (let p = 0; p < (f < 10 ? 40 : 1); p++) put(`f
 put('loose-1', '', 'quillwort'); put('loose-2', '', 'quillwort'); put('loose-3', null, 'quillwort'); put('hidden', 'h.md', 'quillwort', 'secret');
 
 type Row = { id: string; source_file: string | null; score: number; content: string };
-const read = (perFile: boolean, limit: number) => db.query(keywordPoolSql("d.type <> 'secret'", perFile)).all('quillwort', limit) as Row[];
+const read = (perFile: boolean, limit: number) => keywordPool(db, "d.type <> 'secret'", ['quillwort'], limit, perFile) as Row[];
 
 const fileOf = (row: Row) => row.source_file || row.id;
 
@@ -48,7 +48,7 @@ test('the ranking stops at its 10,000th part, and not before', () => {
     for (let i = 0; i < 20; i++) put(`tail-${i}`, `heap${i % 5}.md`, `bugloss ${'fern '.repeat(20)}`);
     put('past', 'past.md', `bugloss ${'fern '.repeat(30)}`);
   })();
-  const ids = (db.query(keywordPoolSql('1=1', true)).all('bugloss', 200) as Row[]).map((row) => row.id);
+  const ids = (keywordPool(db, '1=1', ['bugloss'], 200, true) as Row[]).map((row) => row.id);
   expect(ids).toContain('near'); // the 9,991st part
   expect(ids).not.toContain('past'); // the 10,012th
 });
@@ -56,7 +56,7 @@ test('the ranking stops at its 10,000th part, and not before', () => {
 test('notes without a file are each their own file, also past the best parts', () => {
   for (let i = 0; i < 4; i++) put(`top-${i}`, 'top.md', 'toadflax');
   for (const [id, file] of [['none-1', null], ['none-2', null], ['blank-1', ''], ['blank-2', '']] as const) put(id, file, `toadflax ${'fern '.repeat(9)}`);
-  const pool = db.query(keywordPoolSql('1=1', true)).all('toadflax', 5) as Array<Row & { place: number }>;
+  const pool = keywordPool(db, '1=1', ['toadflax'], 5, true) as Array<Row & { place: number }>;
   expect(pool.map((row) => row.id)).toEqual(['top-0', 'top-1', 'top-2', 'top-3', 'none-1', 'none-2', 'blank-1', 'blank-2']);
   expect(pool.map((row) => row.place)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]); // equal scores: the order of the index
 });
