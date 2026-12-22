@@ -1,6 +1,7 @@
 import { linkTenantTraces } from '@/trace/tenant-scope.ts';
 import { traceIdParam, linkBody, trimmedString } from './model.ts';
 import { route } from '../route.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 export default route('POST /api/traces/:id/link', (app, path) => app.post(path, async ({ params, body, set }) => {
   try {
@@ -16,7 +17,7 @@ export default route('POST /api/traces/:id/link', (app, path) => app.post(path, 
     }
     return result;
   } catch (err) {
-    console.error('Link traces error:', err);
+    console.error('Link traces error:', errorForLog(err));
     set.status = 500;
     return { error: 'Failed to link traces' };
   }

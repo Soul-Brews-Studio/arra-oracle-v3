@@ -129,7 +129,7 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
   fs.mkdirSync(dirPath, { recursive: true });
   fs.writeFileSync(containedHandoffFile(dirPath, filename), content, 'utf-8');
 
-  console.error(`[MCP:HANDOFF] Written: ${sourceFileRel}`);
+  console.error(`[MCP:HANDOFF] Written: ${content.length} chars`);
 
   return {
     content: [{

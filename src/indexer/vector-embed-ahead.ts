@@ -21,6 +21,7 @@
  */
 
 import type { EmbeddingProvider, VectorDocument } from '../vector/types.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 export interface EmbedAheadOptions {
   /** texts per embed request; 64 matched the ANE app's best batch (163.7 texts/s, 2026-10-01) */
@@ -122,7 +123,7 @@ async function embedSlice(slice: VectorDocument[], embedder: EmbeddingProvider):
   } catch (error) {
     // Hand the slice back without vectors: the store embeds it itself on write, so one failed
     // request costs a retry, and only a second failure counts as an indexing error.
-    console.error(`[embed-ahead] ${missing.length} texts left to the store: ${error instanceof Error ? error.message : error}`);
+    console.error(`[embed-ahead] ${missing.length} texts left to the store: ${errorForLog(error)}`);
     return slice;
   }
   if (vectors.length !== missing.length) return slice;

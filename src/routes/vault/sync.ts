@@ -13,6 +13,7 @@ import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '
 import { DEFAULT_TENANT_ID, currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { reindexOwnProjects } from '@/indexer/own-projects.ts';
+import { errorForLog } from '@/util/log-text.ts';
 import { route } from '../route.ts';
 
 export interface SyncDeps {
@@ -36,7 +37,7 @@ const defaultDeps: SyncDeps = {
     });
   },
   reindexOwn: (space) => {
-    void reindexOwnProjects(space).catch((err) => console.error(`[vault sync] own-project reindex for space ${space} failed:`, err instanceof Error ? err.message : err));
+    void reindexOwnProjects(space).catch((err) => console.error(`[vault sync] own-project reindex for space ${space} failed:`, errorForLog(err)));
   },
 };
 

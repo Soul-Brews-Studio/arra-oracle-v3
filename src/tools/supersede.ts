@@ -10,6 +10,7 @@ import { oracleDocuments } from '../db/schema.ts';
 import { supersedeLog } from '../db/logistics-schema.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { announceCoreEvent } from '../plugins/sdk/events.ts';
+import { noteRef } from '../util/log-text.ts';
 import type { ToolContext, ToolResponse, OracleSupersededInput } from './types.ts';
 
 type SupersedeRunResult = {
@@ -194,7 +195,7 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
     project: oldDoc.project,
   }).run();
 
-  console.error(`[SUPERSEDE] ${oldId} → superseded by → ${newId}`);
+  console.error(`[SUPERSEDE] ${noteRef(oldId)} → superseded by → ${noteRef(newId)}`);
   announceCoreEvent('core:document-superseded', { oldId, newId, reason }); // plugins listening through host.events (#3133)
 
   return {
