@@ -6,6 +6,9 @@ import type { ChainLink } from './chain';
 export type TierSearch = 'boost' | 'normal' | 'ask' | 'hidden';
 export type TierFade = 'never' | 'slow' | 'normal' | 'fast' | 'none';
 
+/** The MCP tool a tier brings, `oracle_<verb>` (#3432). `said_by` left out = required. */
+export interface TierTool { verb: string; description: string; said_by?: 'required' | 'optional' }
+
 export interface Tier {
   key: string;
   label: string;
@@ -16,6 +19,7 @@ export interface Tier {
   fade: TierFade;
   from: string[];
   locked?: boolean;
+  tool?: TierTool;
   /** Only agents write here (default true for learning and dream): the Studio offers no New note on it. Missing means false. */
   agents_only?: boolean;
   /** Paired oracles may search this tier: true = every peer, a list = only those peer names. */
@@ -86,7 +90,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const read = !init?.method || init.method === 'GET';
   try {
     const signal = read ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined;
-    return readApiJson<T>(await fetch(`${API_BASE}${path}`, { ...init, headers, ...(signal ? { signal } : {}) }), `/api${path}`);
+    const response = await fetch(`${API_BASE}${path}`, { ...init, headers, ...(signal ? { signal } : {}) });
+    // a refused save names every problem in `errors` (a tool name already taken); `error` alone says only "invalid tiers"
+    const reasons = response.ok ? undefined : ((await response.clone().json().catch(() => null)) as { errors?: unknown } | null)?.errors;
+    if (Array.isArray(reasons) && reasons.length) throw new Error(`/api${path} returned ${response.status}: ${reasons.join('; ')}`);
+    return await readApiJson<T>(response, `/api${path}`);
   } catch (cause) {
     if (read && cause instanceof DOMException && cause.name === 'TimeoutError') throw new TierTimeoutError(path, READ_TIMEOUT_MS / 1000);
     throw cause;

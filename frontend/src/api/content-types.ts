@@ -54,7 +54,8 @@ export interface Provenance {
   machine: string | null;
   room: string | null;
   project: string | null;
-  said_at: number | null;
+  /** ms, or the text `YYYY-MM-DD` when only a date was said (#3432): shown as that date, never as a moment. */
+  said_at: number | string | null;
   ingested_at: number | null;
   source_kind: string | null;
   source_ref: string | null;
@@ -140,7 +141,7 @@ export function parseProvenance(body: unknown): Provenance {
   const r = { ...record(top.provenance), id: top.id, type: top.type, fields: top.fields, ...('said_by' in top ? top : {}) } as Record<string, unknown>;
   return {
     id: text(r.id) ?? '', type: text(r.type), said_by: text(r.said_by), posted_by: text(r.posted_by), ingested_by: text(r.ingested_by),
-    machine: text(r.machine), room: text(r.room), project: text(r.project), said_at: time(r.said_at), ingested_at: time(r.ingested_at),
+    machine: text(r.machine), room: text(r.room), project: text(r.project), said_at: typeof r.said_at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.said_at) ? r.said_at : time(r.said_at), ingested_at: time(r.ingested_at),
     source_kind: text(r.source_kind), source_ref: text(r.source_ref), veracity: text(r.veracity), valid_from: time(r.valid_from), valid_to: time(r.valid_to),
     fields: record(r.fields),
   };

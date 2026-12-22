@@ -36,6 +36,7 @@ import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
 import { legacyFilters, needsPostFilter, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
+import { hasWhoSaid } from '../search/who-said.ts';
 import { allowedDocIds, defaultSpaceSql, filterSql, otherTenantIds } from '../search/filters-sql.ts';
 import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
@@ -211,7 +212,7 @@ async function handleSearchUntraced(
     if (remote) {
       // The remote service knows one project and one type; every filter is checked here, against the local rows.
       const remoteHits = remote.results || [];
-      const remoteCovers = !filters.orgs.length && !filters.tags.length && filters.types.length <= 1 && filters.projects.length <= 1;
+      const remoteCovers = !filters.orgs.length && !filters.tags.length && !hasWhoSaid(filters) && filters.types.length <= 1 && filters.projects.length <= 1;
       const keep = !remoteCovers ? allowedDocIds(sqlite, remoteHits.map((r) => r.id), undefined, filters) : null;
       const foreign = otherTenantIds(sqlite, remoteHits.map((r) => r.id), activeTenantId()); // no header = default tenant (#3313)
       vectorResults = (keep ? remoteHits.filter((r) => keep.has(r.id)) : remoteHits).filter((r) => !foreign.has(r.id));

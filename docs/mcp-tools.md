@@ -73,7 +73,8 @@ built-in count. Input: `text`, `said_by` (required unless the tier says optional
 `concepts?`, `project?`, `source?`, `type?` and `fields?` (as `oracle_learn` takes them; the tool's tier wins over the
 type's default tier). A date-only `said_at` stays a date. The answer echoes `tier`, `type`, `said_by`, `said_at`. `said_by` is what the caller said, not proof of identity. They are write tools in
 group `knowledge`. Rules: [memory-tiers/SPEC.md](./memory-tiers/SPEC.md). Tier `memory` and content type `memory` are
-separate lists. Only an admin can add or change a tier's `tool`. A tier-made tool is off whenever `oracle_learn` is,
+separate lists. Only an admin can add or change a tier's `tool`, or switch a disabled tier that has one back on.
+Connected clients get `notifications/tools/list_changed` when these tools change (see the SPEC for the limits). A tier-made tool is off whenever `oracle_learn` is,
 can also be switched off by its own name, and `ORACLE_ENABLED_TOOLS` must name it to serve it.
 
 ## Session (2 tools)

@@ -19,7 +19,6 @@ import { createRequestDedupFetch } from './dedup.ts';
 import { createErrorMiddleware } from './errors.ts';
 import { createEtagMiddleware } from './etag.ts';
 import { createParamDecodeMiddleware } from './param-decode.ts';
-import { createRateLimiterMiddleware } from './rate-limiter.ts';
 import { createRequestLoggingMiddleware } from './request-logger.ts';
 import { createResponseFormatMiddleware } from './response-format.ts';
 import { createSecurityHeadersMiddleware } from './security-headers.ts';
@@ -48,7 +47,6 @@ export const APP_MAKERS: Record<string, () => unknown> = {
   'content-type': () => createContentTypeMiddleware(),
   'body-limit': () => createBodyLimitMiddleware(),
   'api-key-auth': () => createApiKeyAuthMiddleware(),
-  'rate-limiter': () => createRateLimiterMiddleware(),
   metrics: () => createMetricsLifecycle(),
   swagger: () => swagger(createOpenApiSwaggerConfig(pkg.version)),
   'response-format': () => createResponseFormatMiddleware(),

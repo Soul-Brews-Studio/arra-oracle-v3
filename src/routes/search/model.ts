@@ -32,6 +32,11 @@ export const SearchQuery = t.Object({
   tag: t.Optional(ListParam),
   /** any (default) | all — how several tags combine. */
   match: t.Optional(t.String()),
+  /** Who said it (one or several), the room, and when (date or ISO datetime, inclusive). */
+  said_by: t.Optional(ListParam),
+  room: t.Optional(ListParam),
+  said_after: t.Optional(t.String()),
+  said_before: t.Optional(t.String()),
   cwd: t.Optional(t.String()),
   model: t.Optional(t.String()),
   asOf: t.Optional(t.String()),
