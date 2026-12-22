@@ -5,6 +5,7 @@ import { isMovedEmbedder, movedEmbedderMessage } from './embedder-moved.ts';
 import { embedTaskText } from './embed-task-text.ts';
 import { KNOWN_DIMS } from './known-dims.ts';
 import { guardSharedEmbedder } from './shared-vector-guard.ts';
+import { errorForLog } from '../util/log-text.ts';
 export type FallbackEvent = { from: string; to?: string; error: string };
 export type EmbeddingProviderOptions = { url?: string; dimensions?: number; fallbackChain?: EmbeddingProviderType[]; fallback?: EmbeddingProviderType };
 export class ChromaDBInternalEmbeddings implements EmbeddingProvider {
@@ -121,8 +122,8 @@ export class FallbackEmbeddings implements EmbeddingProvider {
   }
 }
 function defaultFallbackLogger(event: FallbackEvent): void {
-  if (event.to) console.warn(`[EmbedderFallback] ${event.from} failed: ${event.error}; trying ${event.to}`);
-  else console.warn(`[EmbedderFallback] ${event.from} failed: ${event.error}; no fallback provider left`);
+  if (event.to) console.warn(`[EmbedderFallback] ${event.from} failed: ${errorForLog(event.error)}; trying ${event.to}`);
+  else console.warn(`[EmbedderFallback] ${event.from} failed: ${errorForLog(event.error)}; no fallback provider left`);
 }
 export function createEmbeddingProvider(
   type: EmbeddingProviderType = 'none',

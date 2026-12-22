@@ -18,6 +18,7 @@ import { drainNodeReport, machineName, nodeFieldWriter } from '../content-types/
 import { makeDocWriter } from './write-doc.ts';
 import { makeDupMarker } from './duplicate-marks.ts';
 import { existingRowsById, logTakeovers, refuseTakeovers } from './takeover-guard.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 // The table definition moved with the writer; importers of storage.ts keep their import.
 export { oracleFts } from './write-doc.ts';
@@ -102,7 +103,7 @@ export async function storeDocuments(
       await vectorClient.addDocuments(vectorDocs);
       console.log(`Vector batch ${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(ids.length / BATCH_SIZE)} stored`);
     } catch (error) {
-      console.error(`Vector batch failed:`, error);
+      console.error(`Vector batch failed:`, errorForLog(error));
       vectorSuccess = false;
     }
   }

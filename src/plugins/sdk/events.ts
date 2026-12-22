@@ -9,6 +9,7 @@
  * in one does not reach the other's listeners.
  */
 import { pluginEventBus } from '../event-bus.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 type Listener = (payload: unknown) => void | Promise<void>;
 /** Who emitted: the plugin's name, or `core`. Only core's own listeners (`onPluginEvent`) are told; a plugin's listener gets the payload alone. */
@@ -30,7 +31,7 @@ function subscribe(topic: string, plugin: string | null, fn: MetaListener): () =
 async function dispatch(topic: string, payload: unknown, emitter = 'core'): Promise<number> {
   const listeners = [...(topics.get(topic) ?? [])];
   for (const { fn } of listeners) {
-    try { await fn(payload, { topic, emitter }); } catch (error) { console.error(`[plugin-events] listener for ${topic} failed:`, error instanceof Error ? error.message : String(error)); }
+    try { await fn(payload, { topic, emitter }); } catch (error) { console.error(`[plugin-events] listener for ${topic} failed:`, errorForLog(error)); }
   }
   return listeners.length;
 }

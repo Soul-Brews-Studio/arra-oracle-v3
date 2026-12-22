@@ -55,7 +55,7 @@ export async function handleTrace(input: CreateTraceInput): Promise<ToolResponse
   }
   const { createTenantTrace } = await loadTraceHandler();
   const result = createTenantTrace(input);
-  console.error(`[MCP:TRACE] query="${input.query}" depth=${result.depth} digPoints=${result.summary.totalDigPoints}`);
+  console.error(`[MCP:TRACE] query=${input.query.length} chars depth=${result.depth} digPoints=${result.summary.totalDigPoints}`);
 
   return {
     content: [{
@@ -117,7 +117,7 @@ export async function handleTraceGet(input: GetTraceInput): Promise<ToolResponse
   const trace = getTenantTrace(input.traceId);
   if (!trace) throw new Error(`Trace ${input.traceId} not found`);
 
-  console.error(`[MCP:TRACE_GET] id=${input.traceId} query="${trace.query}"`);
+  console.error(`[MCP:TRACE_GET] id=${input.traceId} query=${trace.query.length} chars`);
 
   let chain = undefined;
   if (input.includeChain) {
