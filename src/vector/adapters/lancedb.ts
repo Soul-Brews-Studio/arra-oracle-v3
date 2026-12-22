@@ -1,4 +1,5 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
+import { refusePrivatePlace } from '../private-root.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
 import { allEmbeddings, allMetadata, metadataByIds, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 
@@ -17,6 +18,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async connect(): Promise<void> {
     if (this.db) return;
 
+    refusePrivatePlace(this.dbPath, this.collectionName); // before connect, which makes the folder (#3436)
     const lancedb = await import('@lancedb/lancedb');
     this.db = await lancedb.connect(this.dbPath);
     console.log('[LanceDB] Connected to local DB');
@@ -26,8 +28,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     try {
       if (this.table && typeof this.table.close === 'function') this.table.close();
     } catch {}
-    // Close the native connection too; dropping the reference alone left its
-    // handles and caches alive until GC (BL-503: 853 connects vs 424 closes).
+    // Close the native connection too: dropping the reference left its handles alive until GC (BL-503).
     try {
       if (this.db && typeof this.db.close === 'function' && this.db.isOpen?.() !== false) this.db.close();
     } catch {}
@@ -39,6 +40,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async ensureCollection(): Promise<void> {
     if (!this.db) await this.connect();
 
+    refusePrivatePlace(this.dbPath, this.collectionName);
     const tableNames = await this.db.tableNames();
     if (tableNames.includes(this.collectionName)) {
       this.table = await this.db.openTable(this.collectionName);
@@ -69,6 +71,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       }
     } catch (e) {
       console.warn('[LanceDB] checkoutLatest failed, reopening table:', e instanceof Error ? e.message : String(e));
+      refusePrivatePlace(this.dbPath, this.collectionName);
       this.table = await this.db.openTable(this.collectionName);
     }
   }
@@ -96,8 +99,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     if (ids.length === 0) return;
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-    // One commit per chunk, not per id: each delete is a new table version, and a
-    // per-id loop is what grew the entity sidecar to ~200k versions (BL-503).
+    // One commit per chunk: a per-id loop grew the entity sidecar to ~200k versions (BL-503).
     for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
       const list = ids.slice(i, i + DELETE_CHUNK).map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
       await this.table.delete(`id IN (${list})`);
@@ -112,6 +114,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   private async openTableIfExists(): Promise<any | null> {
     if (!this.table) {
       if (!this.db) await this.connect();
+      refusePrivatePlace(this.dbPath, this.collectionName);
       const names: string[] = await this.db.tableNames();
       if (!names.includes(this.collectionName)) return null;
       this.table = await this.db.openTable(this.collectionName);
@@ -130,7 +133,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     return maybeRunVersionCleanup(this.cleanupKey, () => this.cleanupVersions());
   }
 
-  /** `table.optimize()`: merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, so a sibling process's open handle stays valid. */
+  /** Merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, for a sibling's open handle. */
   async compact(): Promise<{ before?: number; after?: number }> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
@@ -149,17 +152,11 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
     const { rows, reused } = await buildLanceRows(docs, this.embedder);
 
-    // `table.add` APPENDS, so re-indexing one document left a second row with the same id
-    // and both were returned by search — one deployment grew 3,325 → 3,953 rows while trying
-    // to repair corrupted entries (#2806). `mergeInsert` is LanceDB's native atomic upsert:
-    // one round-trip, and no window where the row is absent.
+    // `table.add` APPENDS: re-indexing left a second row with the same id, and search returned both (#2806).
+    // `mergeInsert` is LanceDB's native atomic upsert: one round-trip, no window where the row is absent.
     //
-    // Safe because ids are unique per row: chunks get `${doc.id}__chunk_${i}`
-    // (`src/indexer/chunker.ts:62`), so two rows never legitimately share an id.
-    //
-    // Fix by @DUMPDUMPY (#2796), adopted here in preference to the delete-then-add this PR
-    // originally used at the daemon level — it is atomic, and it fixes every caller of
-    // addDocuments rather than only the daemon.
+    // Safe because ids are unique per row: chunks get `${doc.id}__chunk_${i}` (`src/indexer/chunker.ts:62`).
+    // Fix by @DUMPDUMPY (#2796): atomic, and it fixes every caller of addDocuments.
     await this.table
       .mergeInsert('id')
       .whenMatchedUpdateAll()
