@@ -25,10 +25,14 @@ test('only private-store.ts asks for the private root', () => {
 });
 
 test('who reads and who writes a private store', () => {
-  expect(naming('privateStoreFor')).toEqual(['src/vector/private-search.ts', 'src/vector/private-store.ts']);
+  expect(naming('privateStoreFor')).toEqual(['src/cli/private-store/backup.ts', 'src/cli/private-store/store-state.ts', 'src/vector/private-search.ts', 'src/vector/private-store.ts']);
   expect(naming('privateVectorHits')).toEqual(['src/routes/search/tenant-hybrid.ts', 'src/tools/search/handler.ts', 'src/vector/private-search.ts']);
   expect(naming('changePrivateStore')).toEqual(['src/vector/private-catch-up.ts', 'src/vector/private-store.ts']);
-  expect(naming('private-store.ts')).toEqual(['src/routes/search/tenant-hybrid.ts', 'src/tools/learn.ts', 'src/tools/search/handler.ts', 'src/vector/lance-store.ts', 'src/vector/private-catch-up.ts', 'src/vector/private-search.ts']);
+  // The person-run commands: a copy of a store, and the lock, for backup and restore only.
+  expect(naming('privateStoreCopy')).toEqual(['src/cli/private-store/backup.ts', 'src/cli/private-store/restore.ts', 'src/vector/private-store.ts']);
+  expect(naming('underPrivateStoreLock')).toEqual(['src/cli/private-store/backup.ts', 'src/cli/private-store/restore.ts', 'src/vector/private-store.ts']);
+  expect(naming('underStoreLock')).toEqual(['src/vector/lance-change.ts', 'src/vector/private-store.ts']);
+  expect(naming('private-store.ts')).toEqual(['src/cli/private-store/backup.ts', 'src/cli/private-store/restore.ts', 'src/cli/private-store/store-state.ts', 'src/routes/search/tenant-hybrid.ts', 'src/tools/learn.ts', 'src/tools/search/handler.ts', 'src/vector/lance-store.ts', 'src/vector/private-catch-up.ts', 'src/vector/private-search.ts']);
   expect(naming('lanceStoreFor')).toEqual(['src/vector/lance-store.ts']);
-  expect(naming('runAsOpenedPrivateSpace')).toEqual(['src/middleware/private-token-mark.ts', 'src/vector/private-catch-up.ts']);
+  expect(naming('runAsOpenedPrivateSpace')).toEqual(['src/cli/private-store/context.ts', 'src/middleware/private-token-mark.ts', 'src/vector/private-catch-up.ts']);
 });

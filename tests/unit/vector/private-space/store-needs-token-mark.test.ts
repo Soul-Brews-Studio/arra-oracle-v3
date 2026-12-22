@@ -40,11 +40,12 @@ test('a store handed to work without the mark does not answer, and its text is n
   const asked = local.asked.length;
   for (const run of [<T>(work: () => T) => work(), <T>(work: () => T) => runWithTenant('relic', work), <T>(work: () => T) => asRelic(() => runWithTenant('cedar', work))]) {
     expect((await errorOf(() => run(() => store.count()))).message).toBe(REFUSED);
+    expect((await errorOf(() => run(() => store.ids()))).message).toBe(REFUSED);
     expect((await errorOf(() => run(() => store.search('amber', 5)))).message).toBe(REFUSED);
   }
   expect(local.asked.length).toBe(asked);
 });
 
-test('it gives out two reads and nothing else', async () => {
-  expect(Object.keys(await asRelic(() => privateStoreFor('relic'))).sort()).toEqual(['count', 'search']);
+test('it gives out three reads and nothing else', async () => {
+  expect(Object.keys(await asRelic(() => privateStoreFor('relic'))).sort()).toEqual(['count', 'ids', 'search']);
 });
