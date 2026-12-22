@@ -71,3 +71,5 @@ export async function masterKit(env: Record<string, string | undefined> = {}) {
   };
 }
 export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+/** The headers of an admin that opened the Studio of this server through `tailscale serve`; `ARRA_ADMIN_LOGINS` names boss@acme.test. */
+export const LOGIN = { 'x-arra-peer-ip': '127.0.0.1', host: 'box.tailnet-name.ts.net:47778', 'x-forwarded-for': '100.64.0.7', 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' };

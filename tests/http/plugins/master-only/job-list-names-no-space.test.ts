@@ -10,7 +10,7 @@ import { setEnv } from '@tests/_support/env-undo.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 import { pluginDir } from '@tests/plugins/_fixtures.ts';
 import { openSdkTestDb } from '@tests/plugins/sdk/_db.ts';
-import { MASTER, bearer } from './kit.ts';
+import { LOGIN, MASTER, bearer } from './kit.ts';
 
 const QUEUE = `const list = async (host) => (await host.indexing.list()).map((job) => job.doc_id).join();
 export const init = (ctx) => { globalThis.zzJobs = { now: list(ctx.host), timer: new Promise((done) => setTimeout(() => done(list(ctx.host)), 5)) }; };
@@ -24,7 +24,7 @@ let runtime: Awaited<ReturnType<typeof loadUnifiedPlugins>>, through: (request: 
 
 beforeAll(async () => {
   env = await openSdkTestDb();
-  undo = setEnv({ ORACLE_MCP_HTTP_TOKEN: MASTER, ARRA_API_TOKEN: undefined, ARRA_API_KEY: undefined, ARRA_ADMIN_LOGINS: undefined, ORACLE_TENANT_TOKENS: 'blue=made-up-blue', ORACLE_TENANT_API_KEYS: undefined, ORACLE_PRIVATE_SPACES: undefined });
+  undo = setEnv({ ORACLE_MCP_HTTP_TOKEN: MASTER, ARRA_API_TOKEN: undefined, ARRA_API_KEY: undefined, ARRA_ADMIN_LOGINS: 'boss@acme.test', ORACLE_TENANT_TOKENS: 'blue=made-up-blue', ORACLE_TENANT_API_KEYS: undefined, ORACLE_PRIVATE_SPACES: undefined });
   const { sqlite } = env.dbMod;
   sqlite.exec("INSERT INTO tenants (id, name, status, created_at, updated_at) VALUES ('blue', 'blue', 'active', 1, 1)");
   for (const space of ['default', 'blue']) sqlite.prepare("INSERT INTO oracle_documents (id, tenant_id, type, source_file, concepts, created_at, updated_at, indexed_at) VALUES (?, ?, 'learning', 'x.md', '[]', 1, 1, 1)").run(`n-${space}`, space);
@@ -44,6 +44,7 @@ test('an open route: no space named is the default space, by the caller as by th
   expect(await ask({ 'x-oracle-tenant': 'default' })).toBe(DEFAULT);
   expect(await ask({ 'x-oracle-tenant': 'blue', 'x-oracle-tenant-token': 'made-up-blue' })).toBe(BLUE);
   expect(await ask(bearer(MASTER))).toBe(EVERY);
+  expect(await ask(LOGIN)).toBe(DEFAULT); // an admin login too
 });
 
 /** One message to the real /mcp route, through the whole chain. */
