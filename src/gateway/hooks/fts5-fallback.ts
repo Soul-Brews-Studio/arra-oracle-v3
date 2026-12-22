@@ -12,7 +12,7 @@
  * route-level fallback is set to something else.
  */
 import { registerHook, type GatewayContext } from '../hooks.ts';
-import { errorForLog } from '../../util/log-text.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 registerHook({
   name: 'fts5-fallback',

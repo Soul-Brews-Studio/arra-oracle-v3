@@ -21,6 +21,7 @@ async function printed(name: string, args: Record<string, unknown>, failed = fal
 
 test.each([undefined, 'cedar', 'relic'])('oracle_search in space %s: ids in the row, no text in the row or on the console', async (space) => {
   process.env.ORACLE_PRIVATE_SPACES = 'relic';
+  process.env.ORACLE_VECTOR_ENABLED = '1';
   const id = `marked-${space ?? 'default'}`, now = Date.now();
   dbMod.db.insert(dbMod.oracleDocuments).values({ id, tenantId: space ?? 'default', type: 'learning', sourceFile: `ψ/memory/${id}.md`, concepts: '[]', createdAt: now, updatedAt: now, indexedAt: now }).run();
   dbMod.sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, `${NOTE} beside ${ASKED}`, '');
@@ -29,6 +30,7 @@ test.each([undefined, 'cedar', 'relic'])('oracle_search in space %s: ids in the 
     const text = await consoleOf(async () => { answer = (await runWithTenant(space, () => handleSearch({ ...ctx, vectorStore: quoting as any }, { query: ASKED, mode }))).content[0].text; });
     expect(answer).toContain(NOTE);
     expect(text).toContain(`query=${ASKED.length} chars`);
+    if (mode === 'hybrid' && space !== 'relic') expect(text).toContain('[Vector ERROR] Error (HTTP 422;'); // the store was asked and quoted the question
     for (const word of [NOTE, ASKED]) expect(text).not.toContain(word);
   }
   const row = dbMod.sqlite.prepare('SELECT query, results FROM search_log WHERE tenant_id = ? ORDER BY id DESC LIMIT 1').get(space ?? 'default') as { query: string; results: string };
@@ -36,6 +38,7 @@ test.each([undefined, 'cedar', 'relic'])('oracle_search in space %s: ids in the 
   expect(row.results).toContain(id);
   expect(row.results).not.toContain(NOTE);
   delete process.env.ORACLE_PRIVATE_SPACES;
+  delete process.env.ORACLE_VECTOR_ENABLED;
 });
 
 test('oracle_search over an MCP session prints no text', async () => {

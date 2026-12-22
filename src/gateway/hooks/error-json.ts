@@ -5,7 +5,7 @@
  * If the error already produced a JSON response, passes through.
  */
 import { registerHook, type GatewayContext } from '../hooks.ts';
-import { errorForLog } from '../../util/log-text.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 registerHook({
   name: 'error-json',

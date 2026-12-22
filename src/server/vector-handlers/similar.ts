@@ -5,7 +5,7 @@ import { EMBEDDING_MODELS, ensureVectorStoreConnected } from '@/vector/factory.t
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
 import type { SearchResult } from '../types.ts';
-import { errorForLog } from '../../util/log-text.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 async function getVectorStore(model?: string): Promise<VectorStoreAdapter> {
   return ensureVectorStoreConnected(model);

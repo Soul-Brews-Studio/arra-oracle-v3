@@ -44,8 +44,7 @@ import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { learnTier } from '../tiers/learn.ts';
-import { errorDetails } from './learn-errors.ts';
-import { errorForLog } from '../util/log-text.ts';
+import { errorDetails, errorForLog } from './learn-errors.ts';
 import { nodeInputProperties, prepareNode } from '../content-types/learn.ts';
 import { nodeFieldWriter } from '../content-types/node.ts';
 
