@@ -83,7 +83,7 @@ const http = (space?: string): Ask => async (question, params) => {
 export const rawMcp = async (question: string, params: Params = {}) => JSON.parse((await handleSearch(
   { db, sqlite, repoRoot: dir, vectorStore: store, vectorStatus: 'connected', version: 'test', entityLinkSearch: () => [] } as never,
   { query: question, limit: 10, ...params } as never)).content[0].text);
-const mcp: Ask = async (question, params) => { const body = await rawMcp(question, params); return answer(body.results, body.metadata.total); };
+export const mcp: Ask = async (question, params) => { const body = await rawMcp(question, params); return answer(body.results, body.metadata.total); };
 
 /** The paged surfaces. */
 export const SURFACES: Record<'http' | 'space' | 'private' | 'all' | 'mcp', Ask> = {
