@@ -19,7 +19,7 @@
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { workSpace } from '@/middleware/server-work.ts';
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
-import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteIsClaimed, noteSpace, withoutPrivateNotes } from './claimed-notes.ts';
+import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteDeleted, noteIsClaimed, noteSpace, withoutPrivateNotes } from './claimed-notes.ts';
 import { configuredVectorModels } from './vector.ts';
 import type { HostIndexed, HostIndexing } from './types.ts';
 
@@ -70,7 +70,7 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false, claims =
       text(docId, 'docText');
       const { sqlite, reads } = await core();
       const space = noteSpace(sqlite, docId);
-      if (space === undefined) return null; // gone
+      if (space === undefined || noteDeleted(sqlite, docId)) return null; // gone
       if (claims.spaceOf(sqlite, docId) === undefined && space !== activeTenantId()) { // no tenant = the default tenant (#3313, #3328), never every tenant
         // A worker would take null for "gone" and complete the job. A request that names a space is told nothing about a note that is not its own, unless it was given the id by its own claim.
         if (claims.claimedInside(docId) || (canWrite && workSpace() === '' && noteIsClaimed(sqlite, docId))) throw new Error(NOTE_ELSEWHERE);

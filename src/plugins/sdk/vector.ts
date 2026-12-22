@@ -102,7 +102,8 @@ export function createHostVector(plugin: string, canWrite: boolean, claims = new
   };
   const refuse = () => new Error(`plugin ${plugin} cannot write vectors: add "host": { "write": ["vector"] } to its plugin.json`);
   /** Write as the space this runs in. `claimed` (the check of a claimed note, asked again at the write): a document that may not be written fails the call, so its job is not completed. */
-  const write = async ({ store, embed }: { store: StoreLike; embed: Embed }, plain: PlainDocument[], claimed?: () => void): Promise<void> => {
+  const write = async ({ store, embed }: { store: StoreLike; embed: Embed }, plain: PlainDocument[], claimed?: () => Map<string, string>): Promise<void> => {
+    let notes = claimed && new Map<string, string>(); // the note of each id, as the last check before the write found it
     const { sqlite } = await import('@/db/index.ts');
     const { dropPrivate } = await import('@/indexer/private-docs.ts');
     const tenant = activeTenantId(); // every vector says whose it is, `default` too: the stamp is this space, never the plugin's word (#3388)
@@ -115,7 +116,7 @@ export function createHostVector(plugin: string, canWrite: boolean, claims = new
     if (!guarded && store.name === 'lancedb') await embedAhead(kept, embed); // LanceDB takes a ready vector: no embedding time inside the lock
     await writeOwned(store, kept.map((d) => d.id), 'nothing was written', { // a write by id replaces what is stored under it
       kind: 'add', plain: () => store.addDocuments(kept), ...(guarded ? { guarded: (guard: StoredGuard) => guarded(kept, guard) } : {}),
-      last: claimed, after: () => leftIn(sqlite, kept.map((d) => d.id), tenant, claimed !== undefined), undo: async (ids) => {
+      last: claimed && (() => { notes = claimed(); }), after: () => leftIn(sqlite, kept.map((d) => d.id), tenant, notes), undo: async (ids) => {
         if (!store.deleteDocuments) throw new Error('this vector store cannot delete single documents');
         await store.deleteDocuments(ids);
       },

@@ -64,7 +64,8 @@ The vector store is one store for every space, so a plugin's write by id is chec
   dropped, never kept. The input is copied into plain values first: a document becomes exactly `id`, `document`,
   `metadata`, `vector`, and no other field or method of the plugin's objects is kept or called. Metadata keeps plain
   strings, numbers and booleans only; an id must be a non-empty, well-formed string (no lone surrogate), a document
-  text a string, a vector an array of finite numbers, or the whole call is refused.
+  text a string, a vector an array of finite numbers, or the whole call is refused. An id takes at most 2048 characters
+  and 16 chunk or entity parts.
 - `addDocuments` and `deleteDocuments` are refused when one of the ids is another space's: its document row, or the
   stored stamp of the vector. A stored stamp that names another space always refuses the call: also when the caller
   has a document row under that id, and also on a single-user server (a store an older build filled). The space

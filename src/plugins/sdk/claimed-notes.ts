@@ -22,6 +22,7 @@ import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import type { ClaimedJob } from '@/indexer/jobs.ts';
 import { GONE_NOTE_JOB, PRIVATE_NOTE_JOB } from '@/indexer/jobs-claim.ts';
 import { noteIdsOf, privateDocIds, rowlessIds } from '@/indexer/private-docs.ts';
+import { ftsContentIn } from '@/search/fts-lookup.ts';
 import type { HostIndexingRow } from './types.ts';
 
 export const NOTE_PRIVATE = 'the note is in a private space: no text and no vector for the shared store';
@@ -34,6 +35,17 @@ export const NOTE_LOST = 'the claim on the note ended before the write: nothing 
 export function noteSpace(sqlite: Database, docId: string): string | undefined {
   const row = sqlite.query('SELECT tenant_id FROM oracle_documents WHERE id = ?').get(docId) as { tenant_id: string | null } | null;
   return row ? canonicalSpaceId(row.tenant_id || 'default') : undefined;
+}
+
+/**
+ * A deleted note whose row stays (`DELETE /api/learn/:id`): marked with no successor, or superseded and without text. A superseded note
+ * that keeps its text is not deleted. The same question as `isDeletedNote` in src/search/successor.ts, which replaces this one when it is here.
+ */
+export function noteDeleted(sqlite: Database, docId: string): boolean {
+  const row = sqlite.query('SELECT superseded_by AS "by", superseded_at AS "at" FROM oracle_documents WHERE id = ?').get(docId) as { by: string | null; at: unknown } | null;
+  if (!row) return false;
+  if (row.by == null) return row.at != null;
+  try { return sqlite.query(ftsContentIn(1)).all(docId).length === 0; } catch { return false; } // no text index says nothing
 }
 
 /** Does any worker hold a job of this note now? */
@@ -75,7 +87,7 @@ export class ClaimedNotes {
     if (here !== '') return undefined;
     for (const [id, claim] of this.held) {
       if (claim.docId !== docId || claim.askedIn !== '') continue;
-      const problem = problemOf(noteSpace(sqlite, docId), claim.space); // before the job: a note's jobs go with it, and an id with no row and no claim would be written as `default`'s
+      const problem = problemOf(noteSpace(sqlite, docId), claim.space, noteDeleted(sqlite, docId)); // before the job: a note's jobs go with it, and an id with no row and no claim would be written as `default`'s
       if (problem === NOTE_GONE) throw new Error(problem);
       if (!sqlite.query("SELECT 1 FROM indexing_jobs WHERE id = ? AND status = 'claimed' AND claimed_at = ?").get(id, claim.claimedAt)) continue;
       if (problem) throw new Error(problem);
@@ -89,37 +101,41 @@ export class ClaimedNotes {
     const out = new Map<string | undefined, T[]>();
     if (this.held.size === 0) return out.set(undefined, docs);
     for (const doc of docs) {
-      const space = this.partOf(sqlite, doc.id, workSpace());
+      const space = this.partOf(sqlite, doc.id, workSpace())?.space;
       out.set(space, [...(out.get(space) ?? []), doc]);
     }
     return out;
   }
 
-  /** Right before the write: throws unless every id is still a claimed note of `space`, or a part of one. Reads only and never waits, so a store can ask inside its transaction. */
-  stillIn(sqlite: Database, ids: string[], space: string, askedIn: string): void {
-    for (const id of ids) if (this.partOf(sqlite, id, askedIn) !== space) throw new Error(NOTE_LOST);
+  /** Right before the write: throws unless every id is still a claimed note of `space`, or a part of one; says which note each id is of. Reads only and never waits, so a store can ask inside its transaction. */
+  stillIn(sqlite: Database, ids: string[], space: string, askedIn: string): Map<string, string> {
+    return new Map(ids.map((id) => {
+      const part = this.partOf(sqlite, id, askedIn);
+      if (part?.space !== space) throw new Error(NOTE_LOST);
+      return [id, part.note];
+    }));
   }
 
   /** The claimed note an id is or is a part of: an id with a row of its own is that note and no other's part. */
-  private partOf(sqlite: Database, id: string, here: string): string | undefined {
+  private partOf(sqlite: Database, id: string, here: string): { note: string; space: string } | undefined {
     for (const one of noteIdsOf(id)) {
       const space = this.spaceOf(sqlite, one, here);
-      if (space !== undefined) return space;
+      if (space !== undefined) return { note: one, space };
       if (noteSpace(sqlite, one) !== undefined) return undefined;
     }
     return undefined;
   }
 }
 
-const problemOf = (now: string | undefined, space: string | undefined): string | undefined =>
-  now === undefined ? NOTE_GONE : isPrivateSpace(now) ? NOTE_PRIVATE : now !== space ? NOTE_MOVED : undefined;
+const problemOf = (now: string | undefined, space: string | undefined, deleted: boolean): string | undefined =>
+  now === undefined || deleted ? NOTE_GONE : isPrivateSpace(now) ? NOTE_PRIVATE : now !== space ? NOTE_MOVED : undefined;
 
-/** After the write: the ids whose note went, moved or became private while the store wrote, and why. Their vectors must go again. With no claim an id may have no note at all (`memory:<id>`), so "gone" is no reason then. */
-export function leftIn(sqlite: Database, ids: string[], space: string, claimed: boolean): { ids: string[]; why: string } | undefined {
+/** After the write: the ids whose note went, moved or became private while the store wrote, and why. Their vectors must go again. `claimed`: the note of each id, from `stillIn`. With no claim an id may have no note at all (`memory:<id>`), so "gone" and "deleted" are no reason then. */
+export function leftIn(sqlite: Database, ids: string[], space: string, claimed?: Map<string, string>): { ids: string[]; why: string } | undefined {
   const bad = ids.flatMap((id) => {
-    const note = noteIdsOf(id).find((one) => noteSpace(sqlite, one) !== undefined);
-    if (note === undefined && !claimed) return [];
-    const why = problemOf(note === undefined ? undefined : noteSpace(sqlite, note), space);
+    const note = claimed ? claimed.get(id) ?? id : noteIdsOf(id).find((one) => noteSpace(sqlite, one) !== undefined);
+    if (note === undefined) return [];
+    const why = problemOf(noteSpace(sqlite, note), space, claimed !== undefined && noteDeleted(sqlite, note));
     return why ? [{ id, why }] : [];
   });
   return bad.length ? { ids: bad.map(({ id }) => id), why: bad[0].why } : undefined;

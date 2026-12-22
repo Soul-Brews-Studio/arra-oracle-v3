@@ -22,13 +22,20 @@ export function privateTenantWrite(): boolean {
 }
 
 const ENTITY = ':entity:';
+export const MAX_ID_LENGTH = 2048;
+export const MAX_ID_PARTS = 16;
+
+/** Too long, or too many chunk and entity parts, to be a real id. Cutting one with thousands of markers held the server for seconds. */
+export const strangeId = (id: string): boolean => id.length > MAX_ID_LENGTH || (id.match(/:entity(?=:)|__chunk_(?=\d)/g)?.length ?? 0) > MAX_ID_PARTS;
 
 /**
  * Every note an id can belong to, the closest (longest) first: the id itself, then what is left without an entity part
  * (`<note>:entity:<key>`) or a chunk part (`<note>__chunk_<n>`). A note's OWN id may hold `:entity:` too, so an id is cut at every
  * marker, not only at the first. An id with a row of its own IS that note: ask for the others only when it has none.
+ * A strange id (`strangeId`) is not cut: whoever asks something about it takes the safe answer.
  */
 export function noteIdsOf(id: string): string[] {
+  if (strangeId(id)) return [id];
   const found = new Set([id]);
   for (const one of found) { // a set grows while it is walked: every shorter id is cut again
     for (let at = one.lastIndexOf(ENTITY); at > 0; at = one.lastIndexOf(ENTITY, at - 1)) found.add(one.slice(0, at));
@@ -38,7 +45,7 @@ export function noteIdsOf(id: string): string[] {
   return [...found].sort((a, b) => b.length - a.length);
 }
 
-/** Of these ids (document, chunk or entity ids), the ones that are a private space's: by the id's own row, and with no such row when ANY note it can belong to is private. */
+/** Of these ids (document, chunk or entity ids), the ones that are a private space's: by the id's own row, and with no such row when ANY note it can belong to is private, or when it is a strange id. */
 export function privateDocIds(sqlite: Db, ids: string[]): Set<string> {
   const priv = new Set(privateIdsLower());
   const out = new Set<string>();
@@ -51,7 +58,7 @@ export function privateDocIds(sqlite: Db, ids: string[]): Set<string> {
       .all(...slice) as Array<{ id: string; space: string | null }>;
     for (const row of rows) hidden.set(row.id, priv.has(row.space ?? ''));
   }
-  for (const id of ids) if (hidden.get(id) ?? noteIdsOf(id).some((one) => hidden.get(one))) out.add(id);
+  for (const id of ids) if (hidden.get(id) ?? (strangeId(id) || noteIdsOf(id).some((one) => hidden.get(one)))) out.add(id);
   return out;
 }
 
