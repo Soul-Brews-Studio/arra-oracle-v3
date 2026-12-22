@@ -19,6 +19,7 @@ export {
   useSpaces,
   pickSpace,
   buildSpaceOptions,
+  spaceRowsOf,
   listTenants,
   listOwnSpaces,
   fetchTenantStats,

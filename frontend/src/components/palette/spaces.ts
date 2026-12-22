@@ -1,6 +1,6 @@
 // ⌘K picks a space by typing (Nat 2026-12-21: "cmd + k should can select tenant by typing"): "arthur" finds that organisation,
 // "space" (or "tenant", "พื้นที่") lists them all. A row's path is "#space:<id>"; the palette switches with pickSpace.
-import { buildSpaceOptions, labelOf, useSpaces, type SpaceOption } from '@ui-oracle/shared-ui';
+import { spaceRowsOf, useSpaces, type SpaceOption } from '@ui-oracle/shared-ui';
 import type { PageMatch } from './menuMatch';
 
 const LIST_ALL = ['space', 'spaces', 'tenant', 'tenants', 'org', 'พื้นที่'];
@@ -24,6 +24,6 @@ export function spaceRows(query: string, options: SpaceOption[], currentId: stri
 /** The spaces the Space picker shows (same data, same labels), with the current one, for the palette. */
 export function usePaletteSpaces(t: (k: string, v?: Record<string, string>) => string): { options: SpaceOption[]; currentId: string } {
   const { spaces, oracles, currentId } = useSpaces();
-  const own = (spaces ?? []).map((s) => ({ ...s, label: labelOf('space.name', s.label, t as never) }));
-  return { options: own.length || oracles.length ? buildSpaceOptions(own, oracles, t('space.all'), currentId) : [], currentId };
+  const own = spaces ?? [];
+  return { options: own.length || oracles.length ? spaceRowsOf(own, oracles, currentId, t as never) : [], currentId };
 }
