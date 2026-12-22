@@ -97,15 +97,9 @@ The part after NOT is what the first search asked for: its matches are in the fi
 - It works the same in the default, a named and a private space, the MCP tool and all spaces. Hub search fills each source's
   list up to its limit. `mode=vector` answered by meaning gets no words: that caller asked for no keyword search. Ask,
   vector compare and the search chain do not use the words.
-- **Paging:** the words start where the first list ends, and `total` is the first list's total plus the words-only notes
-  (the best 100 at most), the same on every page. `GET /api/search` sorts and boosts a page inside a pool of 4 x limit +
-  offset rows, so its later pages could repeat or skip a note. When there are words to append, page 1 is still that page, and
-  later pages go on with the rest of the widest pool (200 rows), so a walk with one limit gives every note once.
-- That costs one more run of the first list (one more meaning search) per page, and up to two on a later page. A keyword
-  answer that fits its pool needs none.
-- More matches than the widest pool are counted in `total` but not reached by paging, as before. While meaning search fills
-  the pool, the words come only after those hits, so they show mostly in keyword mode, in small spaces, and when meaning
-  finds little.
+- **Paging:** every search is one ordered list and a page is a slice of it (docs/search-paging.md). The words are the last part
+  of that list, and `total` counts them (the best 100 at most). While meaning search fills the widest pool, the words come only
+  after those hits, so they show mostly in keyword mode, in small spaces, and when meaning finds little.
 - All spaces: when the first search matches more than 200 notes, no words are appended.
 - A question with no Thai run of several words (English, a number, single Thai words) is searched exactly as before.
 - **Mixed questions:** the first search also finds every note with the English word, and those stay on top. So a common English

@@ -1,10 +1,6 @@
 /**
  * #3436, paging: pages of any size are one big page cut up, also over the boundary where the first list ends and the
  * words-only notes begin; no note twice, none missing, and one total on every page.
- *
- * The first list's own pages are left as they are. GET /api/search sorts (newest, tier) and boosts inside a pool of 4 x
- * limit + offset rows, so with more hits than that its pages overlapped before the words came, and still do: the sorted
- * cases ask about FEW, whose first list fits the smallest pool.
  */
 import { beforeEach, expect, test } from 'bun:test';
 import { SURFACES, control, others, putAll, sqlite, withoutWords, type Note } from '@tests/_support/thai-words-kit.ts';
@@ -63,5 +59,5 @@ test('reading the whole list to find its end is not logged as a search and count
     return { rows: counts().map((n, i) => n - before[i]), asked: control.asked };
   };
   expect(await run(false)).toEqual({ rows: [1, 4], asked: 1 });
-  expect(await run(true)).toEqual({ rows: [1, 4], asked: 2 }); // one more meaning search, no more rows
+  expect(await run(true)).toEqual({ rows: [1, 4], asked: 1 }); // one meaning search for both reads (src/search/nearest.ts)
 });
