@@ -174,7 +174,6 @@ const mcpRestMapEntries = [
   { name: 'oracle_mcp_call', remoteable: false, reason: 'MCP-in helper; proxying it would recurse through MCP' },
 ] as const satisfies readonly McpRestMapEntry[];
 
-export type McpRestToolName = typeof mcpRestMapEntries[number]['name'];
 export const mcpRestMap: readonly McpRestMapEntry[] = mcpRestMapEntries;
 export const remoteableMcpRestMap = mcpRestMap.filter((entry): entry is RemoteableMcpRestEntry => entry.remoteable);
 export const mcpRestMapByName = new Map<string, McpRestMapEntry>(mcpRestMap.map((entry) => [entry.name, entry]));

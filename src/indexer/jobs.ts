@@ -15,7 +15,7 @@
  */
 
 import type Database from 'bun:sqlite';
-import { and, asc, count, eq, lt } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { indexingJobs } from '../db/schema.ts';
@@ -144,37 +144,4 @@ function finish(
     .where(guard)
     .returning({ id: indexingJobs.id })
     .all().length > 0;
-}
-
-/** Reset a stuck `claimed` job back to `pending` — for daemon-crash recovery. */
-export function reclaimStaleJob(conn: JobsDb, id: string): void {
-  const db = asDrizzle(conn);
-  db.update(indexingJobs)
-    .set({ status: 'pending', claimedAt: null })
-    .where(and(eq(indexingJobs.id, id), eq(indexingJobs.status, 'claimed')))
-    .run();
-}
-
-export function jobsByStatus(
-  conn: JobsDb,
-  modelKey?: string,
-): Array<{ status: string; model_key: string; count: number }> {
-  const db = asDrizzle(conn);
-  const where = modelKey ? eq(indexingJobs.modelKey, modelKey) : undefined;
-  const rows = db.select({
-    status: indexingJobs.status,
-    modelKey: indexingJobs.modelKey,
-    count: count(),
-  })
-    .from(indexingJobs)
-    .where(where)
-    .groupBy(indexingJobs.status, indexingJobs.modelKey)
-    .orderBy(modelKey ? asc(indexingJobs.status) : asc(indexingJobs.modelKey), asc(indexingJobs.status))
-    .all();
-
-  return rows.map((row) => ({
-    status: row.status,
-    model_key: row.modelKey,
-    count: row.count,
-  }));
 }
