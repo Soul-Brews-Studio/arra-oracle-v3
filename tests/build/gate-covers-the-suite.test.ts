@@ -33,6 +33,12 @@ test('each skip still exists and says why', () => {
   expect(skips.length).toBeLessThanOrEqual(4);
 });
 
+test('the known failures are few and each says why', async () => {
+  const known = (await Bun.file(join(ROOT, 'scripts/gate.sh')).text()).split("KNOWN='")[1]!.split("'\n")[0]!.split('\n');
+  expect(known.length).toBeLessThanOrEqual(4); // repair one before adding one
+  for (const line of known) expect(line).toMatch(/^.{20,} \| .{10,}$/);
+});
+
 test('a folder that is added is run without a change to the script', () => {
   const script = Bun.file(join(ROOT, 'scripts/gate.sh'));
   return script.text().then((text) => { for (const folder of ['tests/vector/', 'tests/db/', 'tests/search/']) { expect(groups).toContain(folder); expect(text.split('\ncd ')[1]).not.toContain(folder); } });
