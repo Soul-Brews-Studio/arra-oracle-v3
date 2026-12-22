@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Elysia } from 'elysia';
 import { formatRequestLog, startupRequestLogFormat, type RequestLogFormat } from './logger.ts';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
-import { withoutQuery } from '../util/log-text.ts';
+import { isSecretHeader, withoutQuery } from '../util/log-text.ts';
 
 export type StructuredRequestLogEntry = {
   event: 'http_request';
@@ -48,13 +48,12 @@ function requestPath(request: Request): string {
 }
 
 const REDACTED = '[REDACTED]';
-const sensitiveHeaders = new Set(['authorization', 'proxy-authorization']);
 
 function redactHeaders(headers: Headers): Record<string, string> {
   const redacted: Record<string, string> = {};
   headers.forEach((value, key) => {
     const normalized = key.toLowerCase();
-    redacted[normalized] = sensitiveHeaders.has(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
+    redacted[normalized] = isSecretHeader(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
   });
   return redacted;
 }

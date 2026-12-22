@@ -51,3 +51,6 @@ export function errorForLog(error: unknown): string {
 
 /** A URL or path without its query string and fragment: `?q=...` is what the caller typed. */
 export const withoutQuery = (url: string): string => url.replace(/[?#].*$/s, '');
+
+/** A header whose value opens something (a bearer, a space's token, an API key, a cookie), by its name. */
+export const isSecretHeader = (name: string): boolean => /authorization|token|cookie|secret|password|api-?key/i.test(name);
