@@ -37,6 +37,7 @@ test('the sync commit holds only the synced files; strays stay untouched', () =>
   const r = migrate({ dryRun: false, tenantId: 'acme' });
   expect(r.filesCopied).toBeGreaterThan(0);
   const committed = git('show', '--name-only', '--pretty=format:', 'HEAD').split('\n').filter(Boolean);
+  expect(git('log', '-1', '--format=%s')).toStartWith('vault migrate:');
   expect(committed.length).toBe(r.filesCopied);
   expect(committed.some((f) => f.includes('stray') || f.includes('staged-other'))).toBe(false);
   const status = git('status', '--porcelain');

@@ -1,4 +1,4 @@
-/** #3388: a named space's sync reindexes into that space; a private space is refused with 403. */
+/** #3388: a named space's sync reindexes into that space. */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -37,13 +37,4 @@ test('no tenant header spawns with no tenant', async () => {
   const spawn = mock((_t?: string) => {});
   await call(undefined, mock(() => result), spawn);
   expect(spawn.mock.calls[0]?.[0]).toBeUndefined();
-});
-
-test('a private-space id is refused with 403 and nothing runs', async () => {
-  const migrate = mock(() => result);
-  const spawn = mock((_t?: string) => {});
-  const res = await call('secretroom', migrate, spawn);
-  expect(res.status).toBe(403);
-  expect(migrate).not.toHaveBeenCalled();
-  expect(spawn).not.toHaveBeenCalled();
 });

@@ -165,9 +165,21 @@ function migrate(opts: MigrateOptions): MigrateResult {
       const git = (args: string[], input?: string) =>
         execFileSync('git', args, { cwd: vaultPath, encoding: 'utf-8', stdio: 'pipe', input });
       const pathspec = ['--pathspec-from-file=-', '--pathspec-file-nul'];
-      if (written.length) git(['add', ...pathspec], spec);
-      const ours = new Set(written);
-      const staged = written.length ? git(['diff', '--cached', '--name-only', '-z']).split('\0').filter((f) => ours.has(f)) : [];
+      // The vault's .gitignore wins: `git add <ignored path>` exits 1 and would strand the rest of the sync.
+      let ignored = new Set<string>();
+      if (written.length) {
+        try {
+          ignored = new Set(git(['check-ignore', '-z', '--stdin'], spec).split('\0').filter(Boolean));
+        } catch (e: any) {
+          if (e?.status !== 1) throw e; // exit 1 = nothing ignored
+        }
+      }
+      const addable = written.filter((f) => !ignored.has(f));
+      if (addable.length) git(['add', ...pathspec], `${addable.join('\0')}\0`);
+      // git may spell a path differently (core.ignorecase, precomposed unicode): compare normalised.
+      const norm = (f: string) => f.normalize('NFC').toLowerCase();
+      const ours = new Set(addable.map(norm));
+      const staged = addable.length ? git(['diff', '--cached', '--name-only', '-z']).split('\0').filter((f) => f && ours.has(norm(f))) : [];
       const status = staged.length > 0;
 
       if (status) {
