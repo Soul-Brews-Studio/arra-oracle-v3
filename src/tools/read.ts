@@ -12,7 +12,7 @@ import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { projectMatchesTenant } from '../middleware/tenant-project.ts';
 import { notPrivateSql } from '../middleware/private-spaces.ts';
 import { noteRead } from './read-log.ts';
-import { fileOwnedElsewhere, resolvedFileOwnedElsewhere, retargetedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
+import { fileOwnedElsewhere, privateFileForAllSpaces, resolvedFileOwnedElsewhere, retargetedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import { isReadablePath } from '../server/readable-path.ts';
 
@@ -193,6 +193,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
   if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
     const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs it
     const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
+    if (!tenantId && privateFileForAllSpaces(sourceFile!, resolvedPath, roots, sourceProject)) return notFound(sourceFile!);
     if (judgeResolved && (resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)
       || (!!id && retargetedFileOwnedElsewhere(ctx.sqlite, resolvedPath, roots, tenantId)))) return notFound(sourceFile!);
     const content = fs.readFileSync(resolvedPath, 'utf-8');

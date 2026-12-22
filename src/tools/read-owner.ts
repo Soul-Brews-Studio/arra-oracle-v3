@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
-import { privateSpaces } from '../middleware/private-spaces.ts';
+import { privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
 
 /**
  * #3383: a read by path (`file=`) must not return a file only another tenant indexed. A file with no row stays
@@ -87,6 +87,19 @@ export function resolvedFileOwnedElsewhere(
   if (!canonical) return others.length > 0;
   if (tenantId) return !owners.has(tenantId);
   return [...owners].every((o) => hidden.has(o.toLowerCase()));
+}
+
+/**
+ * #3388: an all-spaces read (no tenant) never serves a private space's file, whatever the row type or spelling: not a
+ * file under its ψ/tenants/<id>/ (any depth, any canonical form of the real file), nor one in its project.
+ */
+export function privateFileForAllSpaces(
+  sourceFile: string, real: string, roots: Array<string | null | undefined>, sourceProject: string | null,
+): boolean {
+  const hidden = privateSpaces();
+  if (!hidden.size) return false;
+  if (sourceProject && privateSpaceOfProject(sourceProject)) return true;
+  return [sourceFile, ...canonicalForms(real, roots, sourceFile)].some((f) => hidden.has(tenantPathOwner(f) ?? ''));
 }
 
 /**

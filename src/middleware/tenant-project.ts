@@ -4,17 +4,22 @@
  * name counted as an owner. A project matches when it IS the tenant id, or when its OWNER segment is: the first
  * segment, or the second after a host (`github.com/<owner>/<repo>`). A host-like tenant id (`github.com`) never matches.
  */
-const HOST_LIKE = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/;
+const HOSTS = new Set(['github.com', 'gitlab.com', 'bitbucket.org', 'codeberg.org', 'sr.ht']);
+const DOTTED = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/;
 
+/** A tenant id that names a code host. A dotted id such as `acme.io` is a legitimate space name and is not refused. */
 export function isHostLikeTenant(tenantId: string): boolean {
-  return HOST_LIKE.test(tenantId.trim().toLowerCase());
+  return HOSTS.has(tenantId.trim().toLowerCase());
 }
+
+/** A first segment is a host when it is a known one, or dotted with an owner and a repo after it (self-hosted). */
+const isHostSegment = (seg: string, count: number) => HOSTS.has(seg) || (DOTTED.test(seg) && count >= 3);
 
 /** The owner segment of a project path: `github.com/o/r` and `o/r` give `o`; a bare name has none. */
 export function projectOwner(project: string): string | null {
   const segments = project.trim().toLowerCase().split(/[\\/]+/).filter(Boolean);
   if (segments.length < 2) return null;
-  return HOST_LIKE.test(segments[0]) ? segments[1] ?? null : segments[0];
+  return isHostSegment(segments[0], segments.length) ? segments[1] ?? null : segments[0];
 }
 
 export function projectMatchesTenant(project: string, tenantId: string): boolean {

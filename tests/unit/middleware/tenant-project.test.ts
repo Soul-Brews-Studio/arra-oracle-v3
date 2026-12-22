@@ -26,3 +26,10 @@ test('files and vault migrate use the same helper', () => {
   expect(filesCopy).toBe(projectMatchesTenant);
   expect(migrateCopy).toBe(projectMatchesTenant);
 });
+
+test('a dotted space id is not a host: it matches its own owner segment', () => {
+  expect(projectMatchesTenant('github.com/acme.io/x', 'acme.io')).toBe(true);
+  expect(projectMatchesTenant('acme.io/x', 'acme.io')).toBe(true);
+  expect(projectMatchesTenant('github.com/other/x', 'acme.io')).toBe(false);
+  expect(projectMatchesTenant('github.com/other/x', 'gitlab.com')).toBe(false);
+});

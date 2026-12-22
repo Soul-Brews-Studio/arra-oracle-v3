@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { createTenantFetch } from '@/middleware/tenant.ts';
 import { handleRead } from '@/tools/read.ts';
-import { ctx, dbMod, plant, setup, teardown } from './_read-owner-kit.ts';
+import { ctx, dbMod, plant, root, setup, teardown } from './_read-owner-kit.ts';
 
 beforeEach(async () => { await setup(); process.env.ORACLE_PRIVATE_SPACES = 'relic'; });
 afterEach(teardown);
@@ -45,4 +45,26 @@ test('retargeted learning row on a private tenants dir file with no row of its o
   fs.writeFileSync(path.join(ctx.repoRoot, 'ψ/tenants/relic/s.md'), 'RELIC-SECRET');
   learning('default-s', 'default', 'ψ/tenants/relic/s.md');
   expect(txt(await allSpaces({ id: 'default-s' }))).not.toContain('RELIC-SECRET');
+});
+
+test('all-spaces id read: a private tenants dir file is refused for a nested learnings path and for a non-learning row', async () => {
+  fs.mkdirSync(path.join(ctx.repoRoot, 'ψ/tenants/relic/ψ/memory/learnings'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.repoRoot, 'ψ/tenants/relic/ψ/memory/learnings/t.md'), 'RELIC-SECRET');
+  learning('nested', 'default', 'ψ/tenants/relic/ψ/memory/learnings/t.md');
+  const now = Date.now();
+  dbMod.db.insert(dbMod.oracleDocuments).values({ id: 'retro-1', type: 'retro', sourceFile: 'ψ/tenants/relic/ψ/memory/learnings/t.md', concepts: '[]', createdAt: now, updatedAt: now, indexedAt: now, tenantId: 'default' }).run();
+  expect(txt(await allSpaces({ id: 'nested' }))).not.toContain('RELIC-SECRET');
+  expect(txt(await allSpaces({ id: 'retro-1' }))).not.toContain('RELIC-SECRET');
+});
+
+test('all-spaces id read: an old learning row into a private space project in the ghq root is refused', async () => {
+  const ghq = path.join(root, 'ghq');
+  const saved = process.env.GHQ_ROOT;
+  process.env.GHQ_ROOT = ghq;
+  try {
+    fs.mkdirSync(path.join(ghq, 'github.com/relic/vaultrepo/ψ/memory'), { recursive: true });
+    fs.writeFileSync(path.join(ghq, 'github.com/relic/vaultrepo/ψ/memory/notes.md'), 'RELIC-SECRET');
+    learning('ghq-old', 'default', 'github.com/relic/vaultrepo/ψ/memory/notes.md');
+    expect(txt(await allSpaces({ id: 'ghq-old' }))).not.toContain('RELIC-SECRET');
+  } finally { if (saved === undefined) delete process.env.GHQ_ROOT; else process.env.GHQ_ROOT = saved; }
 });
