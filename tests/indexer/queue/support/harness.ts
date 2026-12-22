@@ -53,7 +53,6 @@ export async function runIndex(h: Harness): Promise<void> {
   const config: IndexerConfig = {
     repoRoot: h.repoRoot,
     dbPath: h.dbPath,
-    chromaPath: path.join(h.dataDir, 'chroma'),
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',

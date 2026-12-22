@@ -15,6 +15,7 @@
  * `tenant_id`, `tenantId` or `tenant` the plugin put in the metadata is never kept.
  */
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
+import { assertSharedVectorAllowed } from '@/vector/shared-vector-guard.ts';
 import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
@@ -92,6 +93,7 @@ async function embedAhead(docs: Array<{ document: string; vector?: number[] }>, 
 
 export function createHostVector(plugin: string, canWrite: boolean): HostVector {
   const open = async (model?: string): Promise<{ store: StoreLike; embed: Embed }> => {
+    assertSharedVectorAllowed('host.vector'); // also when a test or a plugin replaced the backend
     const b = await backend(); const models = b.models(); const key = resolveKey(model, models);
     return { store: tenantScopedStore(await b.store(key, models), 'plugin'), embed: (texts) => b.embedder(key, models).embed(texts, 'passage') }; // narrow every answer (#3383, #3388)
   };
@@ -148,6 +150,7 @@ export function createHostVector(plugin: string, canWrite: boolean): HostVector 
     models: async () => publicModels((await backend()).models()),
     search: async (query, opts) => (await open(opts?.model)).store.query(query, opts?.limit, opts?.where),
     embed: async (texts, opts) => {
+      assertSharedVectorAllowed('host.vector.embed');
       const b = await backend(); const models = b.models();
       return b.embedder(resolveKey(opts?.model, models), models).embed(texts, opts?.type);
     },

@@ -9,7 +9,6 @@ function config(repoRoot: string) {
   return {
     repoRoot,
     dbPath: ':memory:',
-    chromaPath: '',
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',

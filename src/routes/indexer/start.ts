@@ -105,7 +105,6 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
     const config: IndexerConfig = {
       repoRoot,
       dbPath,
-      chromaPath: '',
       sourcePaths: {
         resonance: 'ψ/memory/resonance',
         learnings: 'ψ/memory/learnings',

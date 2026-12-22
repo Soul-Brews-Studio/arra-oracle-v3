@@ -4,7 +4,7 @@ import { Database } from 'bun:sqlite';
 import { indexingVisible, setIndexingStatus } from '@/indexer/status.ts';
 import { tenantIndexerDb } from '@tests/http/indexer/start-kit.ts';
 
-const config = { repoRoot: '/x', dbPath: ':memory:', chromaPath: '', sourcePaths: {} } as never;
+const config = { repoRoot: '/x', dbPath: ':memory:', sourcePaths: {} } as never;
 
 test('the tenant lands on the row', () => {
   const sqlite: Database = tenantIndexerDb();
