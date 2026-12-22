@@ -28,7 +28,26 @@ export function dryRunModels<T extends Preset>(models: Record<string, T>, defaul
   return { kept, skipped };
 }
 
-/** Send identity writes of this process to a temp file, never next to the store. */
-export function isolateIdentityWrites(env = process.env): void {
-  env.ORACLE_VECTOR_IDENTITY_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-purge-dry-')), 'identity.json');
+/** Send identity writes of this process to a temp file, never next to the store. Returns the temp dir; the caller removes it. */
+export function isolateIdentityWrites(env = process.env): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-purge-dry-'));
+  env.ORACLE_VECTOR_IDENTITY_PATH = path.join(dir, 'identity.json');
+  return dir;
+}
+
+/**
+ * Open oracle.db for a dry run without touching its sidecar files. A plain read-only open of a WAL database creates or
+ * rewrites oracle.db-shm / -wal. `immutable=1` writes nothing but also ignores the WAL, so when a non-empty -wal exists
+ * the dry run reads a copy (db + wal) made in `scratch` instead, which sees the same rows and leaves the original alone.
+ */
+export function openDryRunDb<D>(dbPath: string, scratch: string, Database: new (file: string, opts: { readonly: true }) => D): D {
+  const wal = `${dbPath}-wal`;
+  if (fs.existsSync(wal) && fs.statSync(wal).size > 0) {
+    const copy = path.join(scratch, 'oracle-copy.db');
+    fs.copyFileSync(dbPath, copy);
+    fs.copyFileSync(wal, `${copy}-wal`);
+    return new Database(copy, { readonly: true });
+  }
+  const uri = encodeURI(path.resolve(dbPath)).replace(/[?#]/g, (c) => encodeURIComponent(c));
+  return new Database(`file:${uri}?immutable=1`, { readonly: true });
 }

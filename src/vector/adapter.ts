@@ -42,6 +42,8 @@ export interface VectorStoreAdapter {
   addDocuments(docs: VectorDocument[]): Promise<void>;
   /** Delete specific vector rows by document/chunk id without dropping the collection. */
   deleteDocuments?(ids: string[]): Promise<void>;
+  /** Like getStats, but an open error other than "no such table" throws instead of reading as 0 (LanceDB). */
+  getStatsStrict?(): Promise<{ count: number }>;
   /**
    * Replace collection contents without dropping/recreating the table.
    *
