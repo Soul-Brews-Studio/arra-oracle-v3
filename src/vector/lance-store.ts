@@ -52,7 +52,7 @@ export const lanceStoreInPrivateRoot = (spec: LanceStoreSpec): Promise<LanceStor
 
 async function storeFor(spec: LanceStoreSpec, privateAllowed: boolean): Promise<LanceStore> {
   const ready = () => tableOf(spec, privateAllowed);
-  await ready();
+  await safely('the vector store could not be opened', ready);
   return {
     count: () => safely('the vector store could not be read', async () => (await ready()).countRows()),
     search: (text, limit) => safely('the vector store could not be read', async () => {
