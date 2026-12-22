@@ -36,7 +36,12 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => pr
 
 let pass = 0, fail = 0, known = 0, ran = 0;
 const red = (group: string, what: string) => { fail++; console.log(`  RED   ${group} ${what.slice(0, 260)}`); };
-const dirty = (when: string) => { if (full && git('status', '--porcelain').trim()) red('checkout', `not clean ${when}: the result would name a commit it did not test`); };
+const commit = git('rev-parse', 'HEAD').trim();
+const dirty = (when: string) => {
+  if (!full) return;
+  if (git('status', '--porcelain').trim()) red('checkout', `not clean ${when}: the result would name a commit it did not test`);
+  if (git('rev-parse', 'HEAD').trim() !== commit) red('checkout', `another commit ${when} than at the start: the run mixed two versions`);
+};
 
 console.log(`gate ${git('log', '-1', '--format=%h %s').trim().slice(0, 70)}`);
 dirty('at the start');
