@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { formatD, useT, UI } from '@ui-oracle/shared-ui';
 import { fetchProvenance, type Provenance } from '../../api/content-types';
-import { lateness, openHref, orDash, valueText } from './provenanceModel';
+import { lateness, openHref, orDash, saidMs, valueText } from './provenanceModel';
 
 function Row({ label, children, mono = false }: { label: string; children: ReactNode; mono?: boolean }) {
   return (
@@ -24,7 +24,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** The panel itself: pure, takes the facts. Empty values show "—", never hide the row. */
 export function ProvenanceView({ p }: { p: Provenance }) {
   const t = useT();
-  const late = lateness(p.said_at, p.ingested_at);
+  const said = saidMs(p.said_at);
+  const late = lateness(said, p.ingested_at);
   const when = (ms: number | null) => (ms === null ? '—' : formatD(ms, { year: 'numeric', month: 'short', day: 'numeric' }));
   const href = openHref(p.source_ref);
   return (
@@ -44,7 +45,7 @@ export function ProvenanceView({ p }: { p: Provenance }) {
         <Row label={t('provenance.machine')} mono>{orDash(p.machine)}</Row>
       </Group>
       <Group title={t('provenance.when')}>
-        <Row label={t('provenance.said')}>{when(p.said_at)}</Row>
+        <Row label={t('provenance.said')}>{when(said)}</Row>
         <Row label={t('provenance.ingested')}>
           {when(p.ingested_at)}{late && <span className="ml-2 text-text-muted">{late.same ? t('provenance.sameDay') : t('provenance.daysLater', { count: late.days })}</span>}
         </Row>

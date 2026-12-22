@@ -17,7 +17,7 @@ import {
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
 import { resolveDataDir } from './data-dir.ts';
-import { vectorDbEnvProblem } from '../vector/engine-known.ts';
+import { vectorDbEnvProblem } from '../vector/engine-registry.ts';
 
 export class ConfigValidationError extends Error {
   constructor(readonly issues: string[]) {

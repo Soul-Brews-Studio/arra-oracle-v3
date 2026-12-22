@@ -21,7 +21,6 @@ import { vectorProxyEndpoint } from './routes/vector/proxy.ts';
 import { createRoutes as createVectorRoutes } from './routes/vector/routes.gen.ts';
 import { createVectorProxyServer } from './vector/proxy-server.ts';
 import { sidecarHostname } from './vector/sidecar-host.ts';
-import { registerSidecarVectorEngines } from './vector/sidecar-engines.ts';
 import searchRoute from './routes/search/search.ts';
 
 import pkg from '../package.json' with { type: 'json' };
@@ -61,8 +60,6 @@ export function createVectorServerApp() {
     .use(createVectorRoutes({ wholeIndexJob: true }));
 }
 
-// before the app is built: createVectorProxyServer builds its store then, and a plugin engine must already be registered (#3160)
-await registerSidecarVectorEngines({ warn: console.warn });
 const app = createVectorServerApp();
 
 console.log(`

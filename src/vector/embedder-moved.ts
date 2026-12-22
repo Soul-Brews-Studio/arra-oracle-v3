@@ -2,7 +2,7 @@
  * Embedding backends that left core (#3125). A backend's line is here, its `case` is gone from embeddings.ts and its
  * name from `EmbeddingProviderType`. A config file or an environment variable that still names one does not stop the
  * server: the name is kept (so status, health and errors can say it), that embedder is unavailable, and search answers
- * from full text. Same install sentence as src/catalog/moved.ts and engine-moved.ts.
+ * from full text. Same install sentence as src/catalog/moved.ts.
  *
  * `plugin` / `repo`: the plugin whose embedding service (`embed:<plugin>`, src/plugins/embedder-registration.ts) serves
  * the backend now; once it is installed the old name embeds through it (embedder-moved-service.ts). A line without

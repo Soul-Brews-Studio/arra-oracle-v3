@@ -31,9 +31,6 @@ export interface VectorCollectionConfig {
   provider: string;
   adapter?: VectorDBType;
   dataPath?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
   service?: string;
   endpoint?: string;
   enabled?: boolean;
@@ -47,9 +44,6 @@ export interface VectorConfigUpdateCollection {
   provider?: string;
   adapter?: LocalVectorEngine;
   dataPath?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
   primary?: boolean;
 }
 
@@ -87,7 +81,4 @@ export interface VectorModelRegistryEntry {
   provider?: string;
   service?: string;
   endpoint?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
 }
