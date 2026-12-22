@@ -83,6 +83,7 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
 
   const opened: Store[] = [];
   try {
+    const toClear: string[] = [];
     const plans: Array<{ key: string; main: Store; entity: Store; mainIds: string[]; entityIds: string[] }> = [];
     for (const key of keys) {
       const preset = opts.models[key];
@@ -101,12 +102,10 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
       if (mainIds === null || entityIds === null) { report.refused = `${key}: this store cannot list its ids, so private ids cannot be counted`; log(report.refused); return report; }
       // a store that reads empty while the manifest still has rows is not "clean": the table may be unreadable
       const rows = manifestRowCount(opts.sqlite, key);
-      if ((await main.getStats()).count === 0 && rows > 0) {
-        if (opts.clearManifest && opts.apply) {
-          const moved = moveManifestToBackup(opts.sqlite, key);
-          (report.cleared ??= {})[key] = moved;
-          log(`${key}: store is empty; moved ${moved} manifest row(s) to ${BACKUP_TABLE} (re-index to rebuild them)`);
-        } else {
+      // strict count: a transient error must not make a non-empty store look empty
+      if ((await (main.getStatsStrict ?? main.getStats).call(main)).count === 0 && rows > 0) {
+        if (opts.clearManifest && opts.apply) toClear.push(key); // moved in the apply step, after every refusal check
+        else {
           report.refused = `${key}: the store reads as empty but the manifest still has ${rows} row(s) for it; cannot confirm, nothing was changed. `
             + `Next: re-index this model (its manifest then matches the store), or if the store really is empty a person can re-run with --apply --clear-manifest to move those rows to ${BACKUP_TABLE}`;
           log(report.refused); return report;
@@ -123,6 +122,11 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
     const cannot = plans.find((p) => (p.mainIds.length > 0 && !p.main.deleteDocuments) || (p.entityIds.length > 0 && !p.entity.deleteDocuments));
     if (cannot) { report.refused = `${cannot.key}: this store has no deleteDocuments; refusing to purge (a rebuild would be needed)`; log(report.refused); return report; }
 
+    for (const key of toClear) {
+      const moved = moveManifestToBackup(opts.sqlite, key);
+      (report.cleared ??= {})[key] = moved;
+      log(`${key}: store is empty; moved ${moved} manifest row(s) to ${BACKUP_TABLE} (re-index to rebuild them)`);
+    }
     for (const [i, p] of plans.entries()) {
       await deleteBatches(p.main, p.mainIds);
       await deleteBatches(p.entity, p.entityIds);
@@ -149,7 +153,12 @@ const marks = (n: number) => Array(n).fill('?').join(',');
 export const BACKUP_TABLE = 'vector_index_manifest_backup';
 
 export function manifestRowCount(sqlite: Db, modelKey: string): number {
-  return (sqlite.prepare('SELECT count(*) AS n FROM vector_index_manifest WHERE model_key = ?').get(modelKey) as { n: number }).n;
+  try {
+    return (sqlite.prepare('SELECT count(*) AS n FROM vector_index_manifest WHERE model_key = ?').get(modelKey) as { n: number }).n;
+  } catch (error) {
+    if (/no such table/i.test(error instanceof Error ? error.message : String(error))) return 0; // no manifest table: no rows
+    throw error;
+  }
 }
 
 function removeManifestRows(sqlite: Db, modelKey: string, ids: string[]): number {

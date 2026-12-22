@@ -177,13 +177,19 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async getStats(): Promise<{ count: number }> {
+    try { return await this.getStatsStrict(); } catch { return { count: 0 }; }
+  }
+
+  /** Like getStats, but any error except a missing table (SQLITE_BUSY, I/O) is thrown, never read as 0. */
+  async getStatsStrict(): Promise<{ count: number }> {
     if (!this.db) return { count: 0 };
     try {
       const { meta } = this.tables();
       const row = this.db.select({ count: count() }).from(meta).get();
       return { count: Number(row?.count ?? 0) };
-    } catch {
-      return { count: 0 };
+    } catch (error) {
+      if (/no such table/i.test(error instanceof Error ? error.message : String(error))) return { count: 0 };
+      throw error;
     }
   }
 
