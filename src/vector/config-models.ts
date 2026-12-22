@@ -37,9 +37,6 @@ export function configToModels(config: VectorServerConfig): Record<string, Vecto
       provider: col.provider,
       service: col.service,
       endpoint: col.endpoint || resolveServiceEndpoint(config, col.service),
-      pythonVersion: col.pythonVersion,
-      qdrantUrl: col.qdrantUrl,
-      qdrantApiKey: col.qdrantApiKey,
       dataPath: dataPathFor(config, col),
       embedder: embedderFor(config, col),
     };

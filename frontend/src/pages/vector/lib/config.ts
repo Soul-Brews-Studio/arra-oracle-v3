@@ -1,8 +1,8 @@
 // Parser + view-model for /api/v1/vector/config (Settings tab, First-run tab).
 
-export const ADAPTER_OPTIONS = ['sqlite-vec', 'lancedb', 'qdrant', 'chroma', 'cloudflare-vectorize', 'proxy', 'turbovec'] as const;
+export const ADAPTER_OPTIONS = ['sqlite-vec', 'lancedb', 'proxy'] as const;
 export type VectorAdapter = (typeof ADAPTER_OPTIONS)[number];
-export const SWITCHABLE_BACKENDS: VectorAdapter[] = ['sqlite-vec', 'lancedb', 'qdrant', 'chroma'];
+export const SWITCHABLE_BACKENDS: VectorAdapter[] = ['sqlite-vec', 'lancedb'];
 export const VECTOR_PROVIDERS = ['none', 'ollama', 'local', 'remote'] as const;
 export const DEFAULT_ENGINE: VectorAdapter = 'sqlite-vec';
 

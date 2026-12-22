@@ -13,7 +13,7 @@ import {
 import { createVectorStoreForModel } from '@/vector/factory.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
 import type { VectorDBType } from '@/vector/types.ts';
-import { unknownVectorEngineProblem } from '@/vector/engine-known.ts';
+import { unknownVectorEngineProblem } from '@/vector/engine-registry.ts';
 import { movedEmbedderWarning } from '@/vector/embedder-moved-service.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 import { spaceVectorCount } from '@/vector/space-count.ts';

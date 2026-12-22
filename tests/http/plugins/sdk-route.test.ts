@@ -11,7 +11,7 @@ describe('GET /api/plugins/sdk', () => {
     const body = await res.json() as { version: string; features: string[] };
     expect(body.version).toBe(SDK_VERSION);
     expect(body.features).toEqual([...SDK_FEATURES]);
-    expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue']));
+    expect(body.features).toEqual(expect.arrayContaining(['db', 'documents.search', 'events', 'timeoutMs', 'learnIdentity', 'rawBody', 'vectorQueryById', 'indexingQueue']));
   });
 
   test('lists the 0.3.0 features', async () => {

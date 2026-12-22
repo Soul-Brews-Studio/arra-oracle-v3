@@ -3,7 +3,6 @@ import { assertInterfaceIds } from '../federation/interface.ts';
 import { validatePluginConfig, type JsonSchema } from './config-schema.ts';
 import { validateExportFormatManifests, type UnifiedExportFormatManifest } from './export-format-manifest.ts';
 import { validateEmbedderManifest, type UnifiedEmbedderManifest } from './embedder-manifest.ts';
-import { validateVectorEngineManifests, type UnifiedVectorEngineManifest } from './vector-engine-manifest.ts';
 import { validateHostManifest, validateTimeoutMs } from './sdk/manifest.ts';
 import { validateI18nManifest } from './sdk/i18n-manifest.ts';
 import type { PluginHostManifest } from './sdk/types.ts';
@@ -11,7 +10,7 @@ import { asArray, assertAbsolutePath, assertMethods, assertOptionalBoolean, asse
 import { validateDbManifest, type UnifiedDbManifest } from './db-manifest.ts';
 import { parseDepends } from './dependency-spec.ts';
 
-export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats' | 'vectorEngines';
+export type UnifiedPluginSurface = 'mcpTools' | 'apiRoutes' | 'proxy' | 'server' | 'menu' | 'cliSubcommands' | 'exportFormats';
 
 export type UnifiedHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD' | 'ALL';
 
@@ -93,7 +92,6 @@ export interface UnifiedPluginManifest {
   server?: UnifiedServerManifest;
   host?: PluginHostManifest; // what `ctx.host` holds for this plugin (src/plugins/sdk/host.ts)
   i18n?: Record<string, string>; // { en: 'locales/en.json', th: ... }: its catalogs, merged under `<plugin>.*` (sdk/i18n-manifest.ts)
-  vectorEngines?: UnifiedVectorEngineManifest[]; // engines the factory can build, in front of its switch (src/vector/engine-registry.ts)
   embedder?: UnifiedEmbedderManifest; // with `server`: registered as the embedding service embed:<name> (embedder-registration.ts)
   menu?: UnifiedMenuManifest[];
   cliSubcommands?: UnifiedCliSubcommandManifest[];
@@ -115,7 +113,6 @@ export interface NormalizedUnifiedPluginManifest extends Omit<UnifiedPluginManif
   menu: UnifiedMenuManifest[];
   cliSubcommands: UnifiedCliSubcommandManifest[];
   exportFormats: UnifiedExportFormatManifest[];
-  vectorEngines: UnifiedVectorEngineManifest[];
 }
 
 const NAME_RE = /^[a-z0-9-]+$/;
@@ -180,8 +177,6 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
   }
   validateEmbedderManifest(manifest.embedder); validateDbManifest(manifest.db, manifest.name);
   validateHostManifest(manifest.host); validateI18nManifest(manifest.i18n);
-  const vectorEngines = asArray(manifest.vectorEngines);
-  validateVectorEngineManifests(vectorEngines);
   for (const item of menu) {
     assertAbsolutePath(item.path, 'menu.path');
     if (!isNonBlankString(item.label)) throw new Error('menu.label must be a string');
@@ -214,7 +209,6 @@ export function normalizeUnifiedPluginManifest(raw: unknown): NormalizedUnifiedP
     menu,
     cliSubcommands,
     exportFormats,
-    vectorEngines,
   };
 }
 
@@ -227,7 +221,6 @@ export function manifestSurfaces(manifest: NormalizedUnifiedPluginManifest): Uni
   if (manifest.menu.length) surfaces.push('menu');
   if (manifest.cliSubcommands.length) surfaces.push('cliSubcommands');
   if (manifest.exportFormats.length) surfaces.push('exportFormats');
-  if (manifest.vectorEngines.length) surfaces.push('vectorEngines');
   return surfaces;
 }
 

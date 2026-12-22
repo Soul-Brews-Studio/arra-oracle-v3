@@ -25,7 +25,7 @@ type UpdatePayload = Partial<CollectionEntry>;
 
 const HELP = `arra-cli vector-config <subcommand>\n
 Subcommands:\n  list                                      list known vector collections\n  get <collection-key-or-name>              show config for one collection\n  stats [<collection-key-or-name>]          show doc count for collections\n  set <collection> <field> <value>          set model|provider|adapter|enabled|service|endpoint\n  set <collection> [--model <name>] [--provider <name>] [--adapter <name>] [--enabled <true|false>]\n  switch <adapter> [--enabled <true|false>]    set all collection adapters\n  add <name> --model <name> [--collection <name>] [--adapter <name>] [--primary]\n  remove <collection> [--yes]               remove a collection config\n  set-primary <collection>                  mark collection as primary\n  reload                                    reload server vector config cache\n  test <collection-key-or-name>             probe adapter for one collection\n  embedders list|add|test|rm                embedding services (same as: arra-cli vector embedders)\n
-Examples:\n  arra-cli vector-config list\n  arra-cli vector-config add qwen4 --model qwen4-embedding --adapter lancedb\n  arra-cli vector-config set bge-m3 enabled false\n  arra-cli vector-config set bge-m3 --adapter qdrant --provider remote\n  arra-cli vector-config switch sqlite-vec --enabled true\n  arra-cli vector-config set-primary bge-m3\n\nOutput format: default JSON; pass --json or --yml for explicit format.`;
+Examples:\n  arra-cli vector-config list\n  arra-cli vector-config add qwen4 --model qwen4-embedding --adapter lancedb\n  arra-cli vector-config set bge-m3 enabled false\n  arra-cli vector-config set bge-m3 --adapter lancedb --provider remote\n  arra-cli vector-config switch sqlite-vec --enabled true\n  arra-cli vector-config set-primary bge-m3\n\nOutput format: default JSON; pass --json or --yml for explicit format.`;
 
 function usage(message: string): never { throw new Error(message); }
 function hasHelpFlag(args: string[]): boolean { return args.includes("--help") || args.includes("-h"); }
@@ -79,7 +79,7 @@ function parseSetPayload(args: string[]): UpdatePayload {
 
 function parseSwitchPayload(adapter: string | undefined, args: string[], state: VectorPayload): { collections: Record<string, CollectionEntry> } {
   if (!adapter) usage('usage: arra-cli vector-config switch <adapter>');
-  if (!['lancedb', 'qdrant', 'chroma', 'sqlite-vec'].includes(adapter)) usage('switch adapter must be lancedb, qdrant, chroma, or sqlite-vec');
+  if (!['lancedb', 'sqlite-vec'].includes(adapter)) usage('switch adapter must be lancedb or sqlite-vec');
   const enabledIndex = args.indexOf('--enabled');
   const enabled = enabledIndex >= 0 ? parseBoolean(args[enabledIndex + 1]) : undefined;
   return {

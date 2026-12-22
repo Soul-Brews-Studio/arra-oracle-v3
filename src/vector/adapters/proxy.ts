@@ -45,7 +45,7 @@ export class ProxyVectorAdapter implements VectorStoreAdapter {
     private readonly collectionName: string,
     private readonly endpoint: string,
     private readonly requestTimeoutMs = 15_000,
-    /** Sent on every request, under the tenant header (a plugin engine gets `x-arra-collection` here, src/vector/engine-headers.ts). */
+    /** Sent on every request, under the tenant header. */
     private readonly extraHeaders: Record<string, string> = {},
   ) {}
 

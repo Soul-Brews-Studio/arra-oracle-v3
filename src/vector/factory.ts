@@ -14,24 +14,18 @@ import { currentTenantId, runWithTenant, tenantDataPath } from '../middleware/te
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
 import { guardSharedEmbedder, guardSharedStore } from './shared-vector-guard.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
-import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
-import { BUILTIN_VECTOR_ENGINES } from './engine-names.ts';
-import { unknownVectorEngineMessage } from './engine-moved.ts';
+import { getVectorEngine, unknownVectorEngineMessage } from './engine-registry.ts';
 
 export type { VectorStoreAdapter } from './adapter.ts';
 export interface VectorStoreConfig extends EmbeddingChoice {
   type?: VectorDBType;
   collectionName?: string;
   dataPath?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string; qdrantApiKey?: string;
-  cfAccountId?: string; cfApiToken?: string;
   proxyEndpoint?: string;
 }
 export interface EmbeddingModelConfig {
   collection: string; model: string; adapter?: VectorDBType; dataPath?: string; embedder?: EmbedderConfig;
-  provider?: string; endpoint?: string; pythonVersion?: string; qdrantUrl?: string; qdrantApiKey?: string;
-  cfAccountId?: string; cfApiToken?: string;
+  provider?: string; endpoint?: string;
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
   const selection = embeddingSelection(config);
@@ -42,7 +36,7 @@ export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAd
 function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
   const type = (clean(config.type) || clean(process.env.ORACLE_VECTOR_DB) || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase() as VectorDBType;
   const collectionName = clean(config.collectionName) || COLLECTION_NAME;
-  const registered = getVectorEngine(type); // a plugin's `vectorEngines` entry (engine-registry.ts); the built-ins stay in the switch
+  const registered = getVectorEngine(type); // registered by core code (engine-registry.ts); the built-ins stay in the switch
   if (registered) { // guarded like a built-in: a collection written with model A is not queried with model B (#3143)
     const embedder = createConfiguredEmbedder(config);
     return guardVectorStore(registered.create({ name: type, collectionName, config: { ...config, type } }), type, collectionName, embedder, clean(config.proxyEndpoint), config.embeddingModel);
@@ -66,7 +60,7 @@ function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
       return new ProxyVectorAdapter(collectionName, contract.baseUrl, contract.timeoutMs);
     }
     default:
-      throw new Error(unknownVectorEngineMessage(type, [...BUILTIN_VECTOR_ENGINES, ...registeredVectorEngineNames()]));
+      throw new Error(unknownVectorEngineMessage(type));
   }
 }
 function guardVectorStore<T extends VectorStoreAdapter>(
@@ -133,11 +127,6 @@ function vectorStoreConfigFromPreset(preset: EmbeddingModelConfig): VectorStoreC
     ...embeddingChoiceFromPreset(preset),
     proxyEndpoint: preset.endpoint,
     ...(preset.dataPath && { dataPath: preset.dataPath }),
-    ...(preset.pythonVersion && { pythonVersion: preset.pythonVersion }),
-    ...(preset.qdrantUrl && { qdrantUrl: preset.qdrantUrl }),
-    ...(preset.qdrantApiKey && { qdrantApiKey: preset.qdrantApiKey }),
-    ...(preset.cfAccountId && { cfAccountId: preset.cfAccountId }),
-    ...(preset.cfApiToken && { cfApiToken: preset.cfApiToken }),
   };
 }
 export function getVectorStoreConfigByModel(
