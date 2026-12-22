@@ -17,7 +17,8 @@ import { compileRoutes, matchRoute, type CompiledRoute } from './matcher.ts';
 import { proxyToService } from './proxy.ts';
 import { HealthRegistry, type ServiceHealth } from './health.ts';
 import { runHooks, type GatewayContext } from './hooks.ts';
-import { createGatewayState, describeGatewayState, type GatewayState } from './state.ts';
+import { createGatewayState, describeGatewayState, isMcpPath, type GatewayState } from './state.ts';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
 
 // Register built-in hooks (side-effect imports)
 import './hooks/request-logger.ts';
@@ -141,6 +142,7 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
       if (!current) return; // no config loaded — fall through
 
       const url = new URL(request.url);
+      if (privateSpaces().size > 0 && isMcpPath(url.pathname)) return; // also a misspelt /mcp (//mcp, /%6dcp): its call may name a private space (#3436)
       const match = matchRoute(url.pathname, current.compiled);
       if (!match) return; // no match — fall through to local Elysia routes
 
