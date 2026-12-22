@@ -33,6 +33,8 @@ export interface LanceStoreSpec {
 export interface LanceHit { id: string; distance: number; metadata: Record<string, unknown> }
 export interface LanceStore {
   count(): Promise<number>;
+  /** Every row's id and metadata: no vector. */
+  rows(): Promise<Array<{ id: string; metadata: Record<string, unknown> }>>;
   /** Nearest rows first, without their text. */
   search(text: string, limit: number): Promise<LanceHit[]>;
 }
@@ -62,6 +64,8 @@ async function storeFor(spec: LanceStoreSpec, privateAllowed: boolean): Promise<
   await safely('the vector store could not be opened', ready);
   return {
     count: () => safely('the vector store could not be read', async () => (await ready()).countRows()),
+    rows: () => safely('the vector store could not be read', async () => (await (await ready()).query().select(['id', 'metadata']).toArray())
+      .map((row) => ({ id: String(row.id), metadata: JSON.parse(row.metadata || '{}') ?? {} }))),
     search: (text, limit) => safely('the vector store could not be read', async () => {
       if (await (await ready()).countRows() === 0) return [];
       const [vector] = await spec.embedder.embed([text], 'query');

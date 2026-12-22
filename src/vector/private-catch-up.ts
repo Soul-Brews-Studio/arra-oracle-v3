@@ -11,6 +11,7 @@ import { runAsOpenedPrivateSpace, withTokenMark } from '@/middleware/private-tok
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
 import { errorForLog, noteRef } from '@/util/log-text.ts';
+import { clearLastError, keepLastError } from './private-last-error.ts';
 import { changePrivateStore, privateVectorsOpen } from './private-store.ts';
 import { anyDue, countTry, nextDue, stillDue, takeOff, type Due } from './private-todo.ts';
 import { VectorStoreUnavailable } from './store-unavailable.ts';
@@ -34,7 +35,11 @@ function startCatchUp(space: string, token: string): void {
   if (running.has(space)) { askedAgain.add(space); return; }
   // All of it outside, the end too: what follows a promise keeps the context it was written in.
   const job = outside(() => withTokenMark(undefined, new Headers(), () => catchUp(space, token)
-    .catch((error) => console.warn(`[PrivateVectors] stopped until the next call: ${error instanceof VectorStoreUnavailable ? error.message : errorForLog(error)}`))
+    .then(() => clearLastError(space))
+    .catch((error) => {
+      keepLastError(space, error);
+      console.warn(`[PrivateVectors] stopped until the next call: ${error instanceof VectorStoreUnavailable ? error.message : errorForLog(error)}`);
+    })
     .finally(() => { running.delete(space); if (askedAgain.delete(space)) startCatchUp(space, token); })));
   running.set(space, job);
 }

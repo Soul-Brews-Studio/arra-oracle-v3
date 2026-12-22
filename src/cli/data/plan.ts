@@ -19,6 +19,8 @@ const DEBRIS: Array<[RegExp, string]> = [
 const SKIP_TOP_DIRS = new Map([
   ['attic', 'attic (retired files)'],
   ['private-vectors', 'private vectors (rebuilt from the notes)'],
+  ['private-restore', 'private vectors being restored'],
+  ['private-vector-status', 'private vector job status'],
 ]);
 /** Vault trees are large and are rebuilt by the scanner; they travel only with --include-vaults. */
 const VAULT_TOP_DIRS = new Set(['ψ', 'all-vaults']);

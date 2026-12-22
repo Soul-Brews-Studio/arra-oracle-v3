@@ -44,6 +44,13 @@ export function vectorsDue(db: FtsWriter, ids: string[]): void {
   }
 }
 
+/** For ids the store holds that are no live note: vectorsDue() reads the space from the note row, which may be gone. */
+export function listForRemoval(sqlite: Database, space: string, ids: string[]): void {
+  sqlite.query(`INSERT INTO private_vector_todo (tenant_id, doc_id, rev)
+    SELECT ?, value, lower(hex(randomblob(16))) FROM json_each(?) WHERE true
+    ON CONFLICT (tenant_id, doc_id) DO UPDATE SET rev = excluded.rev, tries = 0`).run(space, JSON.stringify(ids));
+}
+
 /** `text` null: the note is gone (or deleted softly, or in another space now), so its vector goes. */
 export interface Due { id: string; rev: string; tries: number; text: string | null }
 

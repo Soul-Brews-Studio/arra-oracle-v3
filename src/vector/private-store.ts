@@ -1,12 +1,13 @@
 /**
  * A private space's own vector store (#3436): the general opener (lance-store.ts) behind the space's token.
  *
- * Two reads, for search (private-search.ts), and one change, for the job that works off the list (private-catch-up.ts).
+ * Reads for search (private-search.ts) and for the person-run commands (src/cli/private-store/), one change, for the job
+ * that works off the list (private-catch-up.ts), and the lock a backup or a restore holds.
  * Every call asks again for the token mark, the switch and the folder: a store handed on to other work does not answer
  * there. Whatever is wrong, the caller gets VectorStoreUnavailable, and never the shared store.
  */
 import { privateTokenAccepted } from '@/middleware/private-token-mark.ts';
-import { changeLanceTable, type LanceChange } from './lance-change.ts';
+import { changeLanceTable, underStoreLock, type LanceChange } from './lance-change.ts';
 import { lanceStoreInPrivateRoot, type LanceHit, type LanceStore, type LanceStoreSpec } from './lance-store.ts';
 import { PrivateEmbedder } from './private-embedder.ts';
 import { privateVectorSpace, type PrivateVectorSpace } from './private-vector-space.ts';
@@ -15,20 +16,40 @@ import { VectorStoreUnavailable } from './store-unavailable.ts';
 export const PRIVATE_COLLECTION = 'private_docs';
 export interface PrivateStore {
   count(): Promise<number>;
+  /** The id of every row; each is checked for this space's stamp. */
+  ids(): Promise<string[]>;
   /** Nearest rows stamped with this space. The caller still checks each id against the space's own documents. */
   search(text: string, limit: number): Promise<LanceHit[]>;
 }
 
-export async function privateStoreFor(spaceId: string): Promise<PrivateStore> {
-  await openStore(openSpace(spaceId));
+export const privateStoreFor = (spaceId: string): Promise<PrivateStore> => storeAt(spaceId);
+
+/** A copy of the space's store in another folder (a backup being made, a restore being staged), behind the same token. */
+export const privateStoreCopy = (spaceId: string, dir: string): Promise<PrivateStore> => storeAt(spaceId, dir);
+
+/** Holds the store's write lock while `work` runs: nothing changes the folder meanwhile. */
+export const underPrivateStoreLock = async <T>(spaceId: string, work: (dir: string) => Promise<T>): Promise<T> => {
+  const { dir } = openSpace(spaceId);
+  return underStoreLock(dir, () => work(dir));
+};
+
+async function storeAt(spaceId: string, copyDir?: string): Promise<PrivateStore> {
+  const at = () => { const space = openSpace(spaceId); return copyDir ? { ...space, dir: copyDir } : space; };
+  // Not a row to skip: something wrote where only this space may write.
+  const own = <T extends { metadata: Record<string, unknown> }>(rows: T[], id: string): T[] => {
+    if (rows.some((row) => row.metadata.tenant_id !== id)) throw new VectorStoreUnavailable('the vector store holds a row that is not of this space');
+    return rows;
+  };
+  await openStore(at());
   return {
-    count: async () => (await openStore(openSpace(spaceId))).count(),
+    count: async () => (await openStore(at())).count(),
+    ids: async () => {
+      const space = at();
+      return own(await (await openStore(space)).rows(), space.id).map((row) => row.id);
+    },
     search: async (text, limit) => {
-      const space = openSpace(spaceId);
-      const hits = await (await openStore(space)).search(text, limit);
-      // Not a row to skip: something wrote where only this space may write.
-      if (hits.some((hit) => hit.metadata.tenant_id !== space.id)) throw new VectorStoreUnavailable('the vector store holds a row that is not of this space');
-      return hits;
+      const space = at();
+      return own(await (await openStore(space)).search(text, limit), space.id);
     },
   };
 }

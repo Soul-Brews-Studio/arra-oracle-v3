@@ -28,8 +28,7 @@ export const changeLanceTable = (spec: LanceStoreSpec, change: LanceChange): Pro
   assertStoresMayOpen();
   assertNotProductionDb(spec.dir, realProductionDataDir());
   if (change.rows.length === 0 && !hasTable(spec)) return change.done(change.gone); // nothing was ever written
-  makeFolders(spec.dir);
-  await underLock(spec.dir, async () => {
+  await underStoreLock(spec.dir, async () => {
     const still = change.still([...change.rows.map(({ id }) => id), ...change.gone]);
     const rows = change.rows.filter(({ id }) => still.has(id)).map((row) => ({ ...row, metadata: JSON.stringify({ tenant_id: change.stamp }) }));
     const gone = change.gone.filter((id) => still.has(id));
@@ -85,8 +84,16 @@ function makeFolders(dir: string): void {
   }
 }
 
+/** Runs `work` while nothing else writes to this store, in this process or another; the folders are made when missing. */
+export async function underStoreLock<T>(dir: string, work: () => Promise<T>): Promise<T> {
+  assertStoresMayOpen();
+  assertNotProductionDb(dir, realProductionDataDir());
+  makeFolders(dir);
+  return underLock(dir, work);
+}
+
 /** The write lock of an empty SQLite file: it holds between processes, and the system lets go of it when its process dies. */
-async function underLock(dir: string, work: () => Promise<void>): Promise<void> {
+async function underLock<T>(dir: string, work: () => Promise<T>): Promise<T> {
   const file = new Database(path.join(dir, 'change.lock'), { create: true });
   try {
     file.exec('PRAGMA busy_timeout = 0');
@@ -97,7 +104,7 @@ async function underLock(dir: string, work: () => Promise<void>): Promise<void> 
       }
       await Bun.sleep(20);
     }
-    await work();
+    return await work();
   } finally { file.close(); }
 }
 
