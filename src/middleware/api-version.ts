@@ -1,17 +1,13 @@
 import { Elysia } from 'elysia';
 import { PEER_IP_HEADER } from '../arra/net.ts';
 import { rememberRequestId, requestIdFor } from './correlation.ts';
-import { allowedCorsOrigin, parseCorsOrigins } from './cors.ts';
+import { allowedCorsOrigin, HOSTED_STUDIO, parseCorsOrigins } from './cors.ts';
 
 export const API_VERSION = 'v1';
 export const API_VERSION_HEADER = 'X-API-Version';
 const API_PREFIX = '/api';
 const VERSIONED_PREFIX = `${API_PREFIX}/${API_VERSION}`;
 const INFRASTRUCTURE_PATHS = ['/api/health'];
-const LEGACY_HOSTED_ORIGINS = new Set([
-  'https://studio.buildwithoracle.com',
-  'https://feed.buildwithoracle.com',
-]);
 const publicPaths = new WeakMap<Request, string>();
 
 type FetchHandler = (request: Request) => Response | Promise<Response>;
@@ -40,7 +36,7 @@ export function apiRequestPath(request: Request): string {
 
 function shouldServeLegacyHostedRequest(request: Request): boolean {
   const origin = allowedCorsOrigin(request.headers.get('origin'), parseCorsOrigins());
-  return Boolean(origin && LEGACY_HOSTED_ORIGINS.has(origin));
+  return origin === HOSTED_STUDIO;
 }
 
 function versionedLocation(request: Request): string | null {

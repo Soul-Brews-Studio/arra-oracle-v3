@@ -33,14 +33,10 @@ describe('CORS middleware origins', () => {
     expect(allowed.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
-  test('allows hosted Studio and Feed origins by default for localhost backends', async () => {
+  test('allows the hosted Studio by default for localhost backends', async () => {
     delete process.env.ARRA_CORS_ORIGINS;
 
-    for (const origin of [
-      'https://arra-oracle-studio.laris.workers.dev',
-      'https://studio.buildwithoracle.com',
-      'https://feed.buildwithoracle.com',
-    ]) {
+    for (const origin of ['https://studio.buildwithoracle.com']) {
       const res = await request('/api/ping', { headers: { origin } });
 
       expect(res.status).toBe(200);

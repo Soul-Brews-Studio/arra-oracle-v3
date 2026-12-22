@@ -8,7 +8,7 @@ origin consumed by `ORACLE_ORIGIN_URL`.
 ## Live Worker URLs
 
 ```text
-Studio: https://arra-oracle-studio.laris.workers.dev
+Studio: https://studio.buildwithoracle.com
 MCP:    https://arra-oracle-mcp.laris.workers.dev/mcp
 ```
 
@@ -18,7 +18,7 @@ MCP:    https://arra-oracle-mcp.laris.workers.dev/mcp
 Browser / Claude / agents
   -> Cloudflare Workers
      1. workers/mcp        /mcp remote MCP proxy
-     2. workers/studio     Studio assets + /api/* and /mcp proxy
+     2. deploy/studio      Studio page (its backend is the visitor's own arra)
      3. workers/federation signed maw/session relay
   -> ORACLE_ORIGIN_URL or TUNNEL_URL
   -> maw arra serve on the origin host
@@ -36,7 +36,7 @@ indexing on the backend/vector plane.
 - `wrangler login` completed for the target Cloudflare account.
 - A backend host that can keep `maw arra serve` and `cloudflared` running.
 - DNS names chosen for the origin; current live Workers already use
-  `https://arra-oracle-studio.laris.workers.dev` and
+  `https://studio.buildwithoracle.com` and
   `https://arra-oracle-mcp.laris.workers.dev/mcp`.
 
 ## 1. Start the Oracle backend
@@ -156,32 +156,24 @@ probe. Select **List Tools** and confirm remoteable tools such as `oracle_search
 and `oracle_stats` appear. If tools return backend errors, re-check
 `ORACLE_ORIGIN_URL` and `ARRA_API_TOKEN` secrets.
 
-## 5. Deploy Worker 2: Studio frontend
+## 5. Deploy Worker 2: hosted Studio
 
-Build the Vite assets, then deploy the Worker that serves assets and proxies
-`/api/*` plus `/mcp`.
+The hosted Studio is a page only: it holds no backend and talks to the arra on
+the visitor's own computer. A production arra serves its own Studio.
 
 ```bash
-cd ../..
-bun install
-cd frontend
+cd ../../frontend
 bun install
 bun run build
-cd ../workers/studio
-bunx tsc --noEmit
-bunx wrangler deploy --config wrangler.jsonc
+cd ..
+bunx wrangler deploy --config deploy/studio/wrangler.json
 ```
 
-Smoke checks:
+Smoke check:
 
 ```bash
-curl -sf https://arra-oracle-studio.laris.workers.dev/__health
-curl -sf https://arra-oracle-studio.laris.workers.dev/api/health
+curl -sf https://studio.buildwithoracle.com/ | head -3
 ```
-
-Open the Studio URL and confirm dashboard/search calls succeed. If `/mcp` should
-use the separate MCP Worker, verify `ORACLE_MCP_URL` is set before redeploying or
-creating a new Worker version.
 
 ## 6. Deploy Worker 3: federation relay
 
@@ -189,7 +181,7 @@ Deploy federation only when remote agents need signed maw/session coordination.
 It does not expose the full backend.
 
 ```bash
-cd ../federation
+cd workers/federation
 bunx wrangler deploy --config wrangler.jsonc
 ```
 
@@ -208,8 +200,7 @@ being forwarded to `TUNNEL_URL`.
 
 - `curl -sf "$ORACLE_ORIGIN_URL/api/health"` succeeds from outside the origin
   host.
-- Studio `GET /__health` and proxied `GET /api/health` both succeed at
-  `https://arra-oracle-studio.laris.workers.dev`.
+- `https://studio.buildwithoracle.com` opens Studio.
 - MCP Inspector can list tools at
   `https://arra-oracle-mcp.laris.workers.dev/mcp`; no Worker `/health` probe is expected.
 - MCP tenant forwarding is configured through auth props/claims, optional D1 tenants, or `ORACLE_TENANT_ID`.
