@@ -33,6 +33,14 @@ test('an apostrophe makes no name, and signs at the ends are not inside', () => 
   expect(shown('fix #3103-b')).toEqual(['[3103-b]', 'fix']);
 });
 
+test('a capital inside a word makes a name too, tested on the word as it is typed', () => {
+  expect(shown('how do I use distillTrace')).toEqual(['[distilltrace]', 'how', 'do', 'use']);
+  expect(shown('GitHub and LanceDB')).toEqual(['[github]', '[lancedb]', 'and']);
+  expect(shown('the HTTP API of Studio')).toEqual(['the', 'http', 'api', 'of', 'studio']); // capitals only, or one in front: no name
+  expect(shown('SessionStartใช้ทำอะไร')[0]).toBe('[sessionstart]');
+  expect(shown('minFtsOverlap minftsoverlap')).toEqual(['[minftsoverlap]']); // the same term once, as the name
+});
+
 test('one letter says nothing; each term once; names stay when a long question is cut', () => {
   expect(shown('a b c')).toEqual([]);
   expect(shown('Heron heron HERON')).toEqual(['heron']);
@@ -45,7 +53,7 @@ test('one letter says nothing; each term once; names stay when a long question i
 // The worked examples of the formula as it was measured: 640 notes, and these counts of notes per term.
 const NOTES = 640;
 const COUNT: Record<string, number> = { 'worker-name': 1, worker: 40, name: 180, คือ: 60, อะไร: 12, is: 210, the: 330, clinic: 3, open: 45, on: 300, sunday: 0 };
-const w = (term: string, name = false) => Math.log(1 + NOTES / (1 + (COUNT[term] ?? 0))) ** 2 * (name ? 5 : 1);
+const w = (term: string, name = false) => Math.log(1 + NOTES / (1 + (COUNT[term] ?? 0))) ** 2 * (name ? 10 : 1);
 function share(question: string, note: string): number {
   const terms = questionTerms(question);
   const counts = { notes: NOTES, holding: (match: string) => COUNT[terms.find((term) => term.match === match)!.text] ?? 0 };
@@ -64,8 +72,8 @@ test('the five worked examples of the measured formula', () => {
   expect(share(open, 'The door is open on both sides.')).toBeLessThan(0.15);
 });
 
-test('a term that stands in no note weighs most and is not left out; a name weighs five times', () => {
+test('a term that stands in no note weighs most and is not left out; a name weighs ten times', () => {
   expect(termWeight(640, 0, false)).toBeGreaterThan(termWeight(640, 1, false));
-  expect(termWeight(640, 7, true)).toBeCloseTo(5 * termWeight(640, 7, false), 12);
+  expect(termWeight(640, 7, true)).toBeCloseTo(10 * termWeight(640, 7, false), 12);
   expect(share('sunday clinic', 'the clinic')).toBeCloseTo(w('clinic') / (w('clinic') + w('sunday')), 12);
 });

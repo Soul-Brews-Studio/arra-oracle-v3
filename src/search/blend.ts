@@ -7,16 +7,18 @@
  *   keyword part = 0.7  x normalized bm25 + 0.3  / (place + 1)
  *   share        = weight of the question's terms found in the note / weight of ALL the question's terms
  *   term         = a word of two letters or more, or a NAME: a piece with a sign inside (worker-name, import/index,
- *                  30-overrides.json), as ONE term; its parts are not counted again
- *   weight       = ln(1 + notes / (1 + notes with the term)) ^ 2, a name five times that; no term is left out
+ *                  30-overrides.json) or a capital inside (distillTrace), as ONE term; its parts are not counted again
+ *   weight       = ln(1 + notes / (1 + notes with the term)) ^ 2, a name ten times that; no term is left out
  *
  * Why the share: a note that holds one common word of the question by chance used to get nearly the whole keyword part,
  * and a bonus for "found by both" on top, because the meaning list is 100 to 200 notes long and holds it somewhere. Now it
  * gets a small part of the keyword part and no bonus. The numbers measured with it are in the pull request of #3521.
  *
  * "Found" and "notes with the term" are what the keyword index says, asked with the same phrase: its stemmer, its Thai
- * words, a name as the phrase of its parts. So both are about the WHOLE text of a note, whatever a door shows of it, and
- * the count holds only notes the caller may read (common-terms.ts): the space of the request, never another one.
+ * words. A NAME must also stand in the text as it is typed, signs included, case ignored: the phrase of its parts alone
+ * also finds notes that hold the parts side by side (`SQLite/FTS5` and "SQLite FTS5"). Both are about the WHOLE text of a
+ * note, whatever a door shows of it, and a count holds only notes the caller may read (common-terms.ts): the space of the
+ * request, never another one.
  *
  * With ONE list (mode=fts, mode=vector, a hybrid question the other search has no answer to) there is nothing to blend:
  * the order is that list's own and the sum is its own score, as before.
@@ -30,13 +32,13 @@ import { spaceSql } from '../middleware/space-id.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { noteCounts, type NoteCounts } from './common-terms.ts';
 import { defaultSpaceSql } from './filters-sql.ts';
-import { ftsPartsIn } from './fts-lookup.ts';
+import { FTS_ORIGINAL_C1, ftsPartsIn } from './fts-lookup.ts';
 import { ftsQueryTerms } from './fts-text.ts';
 
 /** The most terms of one question that are counted: each new term is one count query. A pasted page has hundreds. Names come first. */
 export const MAX_TERMS = 32;
 /** A name weighs this many times a word of the same rarity. */
-export const NAME_WEIGHT = 5;
+export const NAME_WEIGHT = 10;
 const KNEE = 0.9;
 /** The highest value that can reach `scoreOf`: a full sum (1 when halved) and a full pointer hit (0.35) beside it. */
 export const HIGHEST = 1.35;
@@ -46,12 +48,13 @@ export function scoreOf(half: number): number {
   return half <= KNEE ? Math.max(0, half) : KNEE + (Math.min(half, HIGHEST) - KNEE) * (1 - KNEE) / (HIGHEST - KNEE);
 }
 
-export interface Term { text: string; name: boolean; /** the phrase the keyword index is asked with */ match: string }
+export interface Term { /** lowercased */ text: string; name: boolean; /** the phrase the keyword index is asked with */ match: string }
 
 const segmenter = new Intl.Segmenter('th', { granularity: 'word' });
 const RUNS = /\p{Script=Thai}+|[^\p{Script=Thai}\s]+/gu; // a name ends where Thai begins: Thai has no spaces (and its vowel marks are Thai too)
 const ENDS = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;       // signs at the ends are not inside: `notes?`, `(import/index)`
 const SIGN_INSIDE = /[\p{L}\p{N}][_/#.:@-]+[\p{L}\p{N}]/u; // an apostrophe makes no name: what's, don't
+const CAPITAL_INSIDE = /[a-z][A-Z]/;                        // distillTrace, GitHub; not HTTP. Tested on the word as typed.
 const phraseOf = (text: string) => { const parts = ftsQueryTerms(text).map((part) => part.slice(1, -1)); return parts.length ? `"${parts.join(' ')}"` : ''; };
 
 /**
@@ -59,16 +62,15 @@ const phraseOf = (text: string) => { const parts = ftsQueryTerms(text).map((part
  * own; the other terms are the words (Thai is cut into words; a one-character piece says nothing). Each term once, names first.
  */
 export function questionTerms(question: string): Term[] {
-  const low = question.toLowerCase();
   const names = new Set<string>();
-  const rest = low.replace(RUNS, (run) => {
+  const rest = question.replace(RUNS, (run) => {
     const piece = run.replace(ENDS, '');
-    if (!SIGN_INSIDE.test(piece)) return run;
-    names.add(piece);
+    if (!SIGN_INSIDE.test(piece) && !CAPITAL_INSIDE.test(piece)) return run;
+    names.add(piece.toLowerCase());
     return ' ';
   });
-  const words = [...segmenter.segment(rest)].filter((part) => part.isWordLike && part.segment.trim().length > 1).map((part) => part.segment);
-  return [...[...names].map((text) => ({ text, name: true })), ...[...new Set(words)].map((text) => ({ text, name: false }))]
+  const words = [...segmenter.segment(rest.toLowerCase())].filter((part) => part.isWordLike && part.segment.trim().length > 1).map((part) => part.segment);
+  return [...[...names].map((text) => ({ text, name: true })), ...[...new Set(words)].filter((text) => !names.has(text)).map((text) => ({ text, name: false }))]
     .map((term) => ({ ...term, match: phraseOf(term.text) })).filter((term) => term.match).slice(0, MAX_TERMS);
 }
 
@@ -83,7 +85,7 @@ export function shareOf(terms: Term[], counts: NoteCounts, found: (term: Term) =
   let weighed: Array<{ weight: number; in: { has: (id: string) => boolean } }> | undefined, all = 0;
   return (id) => {
     if (!weighed) {
-      weighed = terms.map((term) => ({ weight: termWeight(counts.notes, counts.holding(term.match), term.name), in: found(term) }));
+      weighed = terms.map((term) => ({ weight: termWeight(counts.notes, counts.holding(term.match, term.name ? term.text : undefined), term.name), in: found(term) }));
       all = weighed.reduce((sum, term) => sum + term.weight, 0);
     }
     return all ? weighed.reduce((sum, term) => (term.in.has(id) ? sum + term.weight : sum), 0) / all : 1;
@@ -91,7 +93,16 @@ export function shareOf(terms: Term[], counts: NoteCounts, found: (term: Term) =
 }
 
 type Index = Pick<Database, 'prepare' | 'filename'>;
-/** Which of these notes the keyword index finds for a phrase: one indexed lookup per note, never a walk over every match. */
+const AS_TYPED = `SELECT id AS part FROM oracle_fts_content WHERE id IN (SELECT value FROM json_each(?)) AND instr(lower(${FTS_ORIGINAL_C1}), ?) > 0`;
+const FOUND_TTL_MS = 10 * 60_000, FOUND_PHRASES = 2_000;
+/** Per database and phrase: which rows of the keyword index were asked, and whether they hold it. Kept 10 minutes, like the counts. */
+const asked = new WeakMap<object, Map<string, { at: number; parts: Map<number, boolean> }>>();
+
+/**
+ * Which of these notes the keyword index finds for a term's phrase: one indexed lookup per note, never a walk over every
+ * match. For a name the text of the rows the phrase finds is read too. A row that was asked is remembered, so the same
+ * question again asks nothing (a changed note is a new row).
+ */
 function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
   let parts: Map<number, string> | undefined;
   return (term) => {
@@ -103,9 +114,24 @@ function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
           for (const row of sqlite.prepare(ftsPartsIn(slice.length)).all(...slice) as Array<{ part: number; id: string }>) parts.set(row.part, row.id);
         }
       }
-      const rows = sqlite.prepare('SELECT rowid AS part FROM oracle_fts WHERE oracle_fts MATCH ? AND rowid IN (SELECT value FROM json_each(?))')
-        .all(term.match, JSON.stringify([...parts.keys()])) as Array<{ part: number }>;
-      return new Set(rows.map((row) => parts!.get(row.part)!));
+      let mine = asked.get(sqlite);
+      if (!mine) asked.set(sqlite, (mine = new Map()));
+      const key = `${sqlite.filename}|${term.match}|${term.name ? term.text : ''}`;
+      let known = mine.get(key);
+      if (!known || Date.now() - known.at >= FOUND_TTL_MS) {
+        if (mine.size >= FOUND_PHRASES) mine.clear();
+        mine.set(key, (known = { at: Date.now(), parts: new Map() }));
+      }
+      const fresh = [...parts.keys()].filter((part) => !known.parts.has(part));
+      if (fresh.length) {
+        let rows = sqlite.prepare('SELECT rowid AS part FROM oracle_fts WHERE oracle_fts MATCH ? AND rowid IN (SELECT value FROM json_each(?))')
+          .all(term.match, JSON.stringify(fresh)) as Array<{ part: number }>;
+        // a name: of the rows its phrase finds, those whose text holds it as it is typed
+        if (term.name && rows.length) rows = sqlite.prepare(AS_TYPED).all(JSON.stringify(rows.map((row) => row.part)), term.text) as Array<{ part: number }>;
+        for (const part of fresh) known.parts.set(part, false);
+        for (const row of rows) known.parts.set(row.part, true);
+      }
+      return new Set([...parts].filter(([part]) => known.parts.get(part)).map(([, id]) => id));
     } catch { return new Set(); } // no keyword index: no keyword hit either
   };
 }

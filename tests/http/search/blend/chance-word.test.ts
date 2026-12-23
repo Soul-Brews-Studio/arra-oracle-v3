@@ -9,7 +9,7 @@ note('right', 'how the ferry crew ties up for the night');
 note('near', 'mooring lines at dusk');
 note('chance', 'ledger ledger ledger ledger');
 note('rare', 'pelican count for the ledger');
-for (let i = 0; i < 160; i++) note(`other-${i}`, `ledger entry ${i} of the harbour office`);
+for (let i = 0; i < 160; i++) note(`other-${i}`, i % 4 ? `entry ${i} of the harbour office` : `ledger entry ${i} of the harbour office`); // a common word: 42 notes hold it
 const others = Array.from({ length: 160 }, (_, i) => `other-${i}`);
 store.near = [['near', far(0.82)], ['right', far(0.8)], ...others.slice(0, 146).map((id, i): [string, number] => [id, far(0.5 - i * 0.001)]),
   ['chance', far(0.3)], ['rare', far(0.29)]];

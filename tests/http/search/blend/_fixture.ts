@@ -42,7 +42,7 @@ const inSpace = async <T>(tenant: string | undefined, run: () => Promise<T>): Pr
 
 export async function http(question: string, tenant?: string, more = ''): Promise<Hit[]> {
   const { default: routes } = await import('@/routes/search/routes.gen.ts');
-  const res = await inSpace(tenant, () => routes.handle(new Request(`http://local/api/search?limit=10&q=${encodeURIComponent(question)}${more}`)));
+  const res = await inSpace(tenant, () => routes.handle(new Request(`http://local/api/search?q=${encodeURIComponent(question)}${more.includes('limit=') ? '' : '&limit=10'}${more}`)));
   return ((await res.json()) as { results: Hit[] }).results;
 }
 
