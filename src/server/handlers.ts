@@ -45,7 +45,9 @@ import { spaceVectorCount } from '../vector/space-count.ts';
 import { errorForLog } from '../util/log-text.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
-const FTS_TOKEN_LIMIT = 8;
+// As many words of a question as oracle_search and a named space ask the index for (32). It was 8 here: a longer question
+// then had another keyword list through this door, and so another order after the one blend (#3521).
+const FTS_TOKEN_LIMIT = 32;
 
 /**
  * Convert natural-language input into a punctuation-safe FTS5 MATCH query.
