@@ -68,3 +68,14 @@ test('with gzip, without it, and HEAD: the same file', async () => {
 test('no other name is a file', async () => {
   for (const name of ['SOURCE.json', 'swagger-ui.js.map', 'swagger-ui.css.map', '..%2fdocs-page.ts', 'constructor']) expect((await get(`/api/v1/docs/${name}`)).status).toBe(404);
 });
+
+test('switched off (ORACLE_DISABLE_MIDDLEWARE=swagger): neither the page nor a file of it', async () => {
+  const dir = tempDir('docs-page-off-');
+  const off = await startServer({ timeoutMs: 45_000, env: { HOME: join(dir, 'home'), ORACLE_DATA_DIR: join(dir, 'data'), ORACLE_REPO_ROOT: join(dir, 'repo'), ORACLE_EMBEDDER: 'none', ORACLE_FILE_WATCHER: '0', ORACLE_DISABLE_MIDDLEWARE: 'swagger' } });
+  try {
+    for (const name of ['', '/', '/swagger-ui.js', '/swagger-ui.css', '/start.js', '/page.css']) {
+      const path = `/api/v1/docs${name}`;
+      expect([path, (await get(path)).status, (await fetch(off.baseUrl + path)).status]).toEqual([path, 200, 404]); // the server above has it on
+    }
+  } finally { await off.stop(); }
+}, 50_000);
