@@ -31,6 +31,7 @@ import { keywordPool } from '../search/keyword-pool.ts';
 import { KEYWORD_COUNT, type Counted } from '../search/keyword-count.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
+import { blendRows, noteShare } from '../search/blend.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
 import { ftsContent } from '../search/fts-write.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
@@ -44,8 +45,6 @@ import { spaceVectorCount } from '../vector/space-count.ts';
 import { errorForLog } from '../util/log-text.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
-const FTS_TOKEN_LIMIT = 8;
-
 /**
  * Convert natural-language input into a punctuation-safe FTS5 MATCH query.
  *
@@ -57,7 +56,7 @@ const FTS_TOKEN_LIMIT = 8;
  */
 export function buildFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
   // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
-  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon });
+  return buildFtsMatchQuery(query, { augment: false, isCommon });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
@@ -201,7 +200,7 @@ async function handleSearchUntraced(
   }
 
   // Combine results using hybrid ranking
-  const combined = combineSearchResults(ftsResults, vectorResults);
+  const combined = blendRows(ftsResults, vectorResults, noteShare(sqlite, query, ftsResults));
   // For vector-only mode, ftsTotal is 0 and combined.length is just top-N,
   // so use the vector collection count as the total for accurate display
   let total = Math.max(ftsTotal, combined.length);
@@ -247,54 +246,6 @@ async function handleSearchUntraced(
  * buried its best keyword hit (PR #3029's root cause, still live on delta 2026-11-30). One normalizer with MCP.
  */
 const normalizeRank = normalizeFtsScore;
-
-/**
- * Combine FTS and vector results with rank-fusion hybrid scoring.
- *
- * Raw FTS rank and vector similarity are not calibrated to the same scale. Use
- * each leg's normalized score plus reciprocal rank, then boost overlap. This
- * keeps strong keyword-only hits visible while still letting semantic-only
- * vector hits fill gaps in natural-language recall.
- */
-export function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
-  const seen = new Map<string, SearchResult>();
-  // a pool of files says where each part stood among all parts (keyword-pool.ts)
-  const places = new Map(fts.map((r, index) => [r.id, (r as { place?: number }).place ?? index]));
-
-  const addScore = (base: number | undefined, rank: number, scoreWeight: number, rankWeight: number) => {
-    const score = Math.max(0, Math.min(1, base ?? 0));
-    return score * scoreWeight + (1 / (rank + 1)) * rankWeight;
-  };
-
-  fts.forEach(({ place: _place, ...r }: SearchResult & { place?: number }) => {
-    seen.set(r.id, {
-      ...r,
-      score: addScore(r.score, places.get(r.id)!, 0.7, 0.3),
-    });
-  });
-
-  vector.forEach((r, index) => {
-    const vectorScore = addScore(r.score, index, 0.65, 0.35);
-    const existing = seen.get(r.id);
-    if (existing) {
-      seen.set(r.id, {
-        ...existing,
-        score: Math.min(1, (existing.score || 0) + vectorScore + 0.12),
-        source: 'hybrid' as const,
-        distance: r.distance,
-        model: r.model,
-        ...(r.models ? { models: r.models, ranks: r.ranks } : {}),
-      });
-    } else {
-      seen.set(r.id, {
-        ...r,
-        score: vectorScore,
-      });
-    }
-  });
-
-  return Array.from(seen.values()).sort((a, b) => (b.score || 0) - (a.score || 0));
-}
 
 /**
  * Get database statistics

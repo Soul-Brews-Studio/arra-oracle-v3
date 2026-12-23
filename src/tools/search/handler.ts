@@ -20,6 +20,7 @@ import { attachRowFields } from '@/search/row-fields.ts';
 import { hasWhoSaid } from '@/search/who-said.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
+import { noteShare } from '@/search/blend.ts';
 import { vectorSearch } from './vector.ts';
 import type { ModelOutcome } from '@/vector/multi-search.ts';
 import { checkSearchModel } from './model.ts';
@@ -123,7 +124,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
 
   const ftsResults = mapFtsResults(ftsRawResults);
   const normalizedVectorResults = vectorScoresForBlend(vecResults);
-  const combinedResults = combineResults(ftsResults, normalizedVectorResults, 0.5, 0.5, pointerResults);
+  const combinedResults = combineResults(ftsResults, normalizedVectorResults, pointerResults, noteShare(ctx.sqlite, augmentedQuery, ftsRawResults));
   const entityRankedResults = rerankByEntityLinks(ctx.sqlite, combinedResults, augmentedQuery, currentTenantId());
   const reranked = await rerankCandidates({
     query,
