@@ -1,3 +1,4 @@
+/// <reference path="./files.d.ts" />
 /**
  * The page at /api/docs: Swagger UI from this server, at the version pinned in swagger-ui/SOURCE.json. Nothing on it comes
  * from another host, and no code stands in the page itself, so it carries the page policy of Studio with no exception.
