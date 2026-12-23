@@ -30,6 +30,7 @@
 import type { Database } from 'bun:sqlite';
 import { spaceSql } from '../middleware/space-id.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { fullFormsOf, questionAsTyped } from './acronyms.ts';
 import { noteCounts, type NoteCounts } from './common-terms.ts';
 import { defaultSpaceSql } from './filters-sql.ts';
 import { FTS_ORIGINAL_C1, ftsPartsIn } from './fts-lookup.ts';
@@ -57,6 +58,10 @@ const SIGN_INSIDE = /[\p{L}\p{N}][_/#.:@-]+[\p{L}\p{N}]/u; // an apostrophe make
 const CAPITAL_INSIDE = /[a-z][A-Z]/;                        // distillTrace, GitHub; not HTTP. Tested on the word as typed.
 const phraseOf = (text: string) => { const parts = ftsQueryTerms(text).map((part) => part.slice(1, -1)); return parts.length ? `"${parts.join(' ')}"` : ''; };
 
+/** A name by its phrase. A word by itself or, when it is an acronym, by a spelled-out form of it: a note that says "database" holds `DB`. */
+const matchOf = (term: { text: string; name: boolean }) =>
+  [term.text, ...(term.name ? [] : fullFormsOf(term.text))].map(phraseOf).filter(Boolean).join(' OR ');
+
 /**
  * The terms of a question, the one place that says what a term is. A name is ONE term and its parts are no terms of their
  * own; the other terms are the words (Thai is cut into words; a one-character piece says nothing). Each term once, names first.
@@ -71,7 +76,7 @@ export function questionTerms(question: string): Term[] {
   });
   const words = [...segmenter.segment(rest.toLowerCase())].filter((part) => part.isWordLike && part.segment.trim().length > 1).map((part) => part.segment);
   return [...[...names].map((text) => ({ text, name: true })), ...[...new Set(words)].filter((text) => !names.has(text)).map((text) => ({ text, name: false }))]
-    .map((term) => ({ ...term, match: phraseOf(term.text) })).filter((term) => term.match).slice(0, MAX_TERMS);
+    .map((term) => ({ ...term, match: matchOf(term) })).filter((term) => term.match).slice(0, MAX_TERMS);
 }
 
 /** What one term weighs in a space of `notes` notes of which `holding` hold it. A term in no note weighs most. */
@@ -94,17 +99,14 @@ export function shareOf(terms: Term[], counts: NoteCounts, found: (term: Term) =
 
 type Index = Pick<Database, 'prepare' | 'filename'>;
 const AS_TYPED = `SELECT id AS part FROM oracle_fts_content WHERE id IN (SELECT value FROM json_each(?)) AND instr(lower(${FTS_ORIGINAL_C1}), ?) > 0`;
-const FOUND_TTL_MS = 10 * 60_000, FOUND_PHRASES = 2_000;
-/** Per database and phrase: which rows of the keyword index were asked, and whether they hold it. Kept 10 minutes, like the counts. */
-const asked = new WeakMap<object, Map<string, { at: number; parts: Map<number, boolean> }>>();
 
 /**
  * Which of these notes the keyword index finds for a term's phrase: one indexed lookup per note, never a walk over every
- * match. For a name the text of the rows the phrase finds is read too. A row that was asked is remembered, so the same
- * question again asks nothing (a changed note is a new row).
+ * match. For a name the text of the rows the phrase finds is read too. Asked anew for every question: a note that was
+ * rewritten can stand on the same row number, so what a row held a minute ago says nothing about it now.
  */
 function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
-  let parts: Map<number, string> | undefined;
+  let parts: Map<number, string> | undefined, asked = '';
   return (term) => {
     try {
       if (!parts) {
@@ -113,35 +115,26 @@ function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
           const slice = ids.slice(i, i + 500);
           for (const row of sqlite.prepare(ftsPartsIn(slice.length)).all(...slice) as Array<{ part: number; id: string }>) parts.set(row.part, row.id);
         }
+        asked = JSON.stringify([...parts.keys()]);
       }
-      let mine = asked.get(sqlite);
-      if (!mine) asked.set(sqlite, (mine = new Map()));
-      const key = `${sqlite.filename}|${term.match}|${term.name ? term.text : ''}`;
-      let known = mine.get(key);
-      if (!known || Date.now() - known.at >= FOUND_TTL_MS) {
-        if (mine.size >= FOUND_PHRASES) mine.clear();
-        mine.set(key, (known = { at: Date.now(), parts: new Map() }));
-      }
-      const fresh = [...parts.keys()].filter((part) => !known.parts.has(part));
-      if (fresh.length) {
-        let rows = sqlite.prepare('SELECT rowid AS part FROM oracle_fts WHERE oracle_fts MATCH ? AND rowid IN (SELECT value FROM json_each(?))')
-          .all(term.match, JSON.stringify(fresh)) as Array<{ part: number }>;
-        // a name: of the rows its phrase finds, those whose text holds it as it is typed
-        if (term.name && rows.length) rows = sqlite.prepare(AS_TYPED).all(JSON.stringify(rows.map((row) => row.part)), term.text) as Array<{ part: number }>;
-        for (const part of fresh) known.parts.set(part, false);
-        for (const row of rows) known.parts.set(row.part, true);
-      }
-      return new Set([...parts].filter(([part]) => known.parts.get(part)).map(([, id]) => id));
+      let rows = sqlite.prepare('SELECT rowid AS part FROM oracle_fts WHERE oracle_fts MATCH ? AND rowid IN (SELECT value FROM json_each(?))')
+        .all(term.match, asked) as Array<{ part: number }>;
+      // a name: of the rows its phrase finds, those whose text holds it as it is typed
+      if (term.name && rows.length) rows = sqlite.prepare(AS_TYPED).all(JSON.stringify(rows.map((row) => row.part)), term.text) as Array<{ part: number }>;
+      return new Set(rows.map((row) => parts!.get(row.part)!));
     } catch { return new Set(); } // no keyword index: no keyword hit either
   };
 }
 
-/** The share of each of these keyword hits by id, counted in the space of the request. Nothing is asked of the index until a share is. */
+/**
+ * The share of each of these keyword hits by id, counted in the space of the request, for the question as it was typed: the doors
+ * hand it on with its acronyms spelled out, and those words are nothing the asker said. Nothing is asked of the index until a share is.
+ */
 export function noteShare(sqlite: Index, question: string, notes: Array<{ id: string }>): (id: string) => number {
   const tenant = currentTenantId();
   const named = !!tenant && tenant !== 'default';
   const space = named ? spaceSql('d.tenant_id', tenant) : defaultSpaceSql('d');
-  return shareOf(questionTerms(question), noteCounts(sqlite, { key: named ? tenant : 'default', ...space }), foundAmong(sqlite, notes.map((note) => note.id)));
+  return shareOf(questionTerms(questionAsTyped(question)), noteCounts(sqlite, { key: named ? tenant : 'default', ...space }), foundAmong(sqlite, notes.map((note) => note.id)));
 }
 
 type Listed = { id: string; score?: number };

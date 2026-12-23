@@ -12,7 +12,7 @@
  * lifts the exact-adjacency doc. Queries with no internally-punctuated chunk
  * are byte-identical to the old OR-only output.
  */
-import { augmentQueryWithAcronyms } from './acronyms.ts';
+import { augmentQueryWithAcronyms, questionAsTyped } from './acronyms.ts';
 import { ftsQueryTerms } from './fts-text.ts';
 
 /**
@@ -23,7 +23,7 @@ import { ftsQueryTerms } from './fts-text.ts';
 export const QUESTION_WORDS = 32;
 
 export interface FtsMatchOptions {
-  /** Expand acronyms first (tenant + MCP do; HTTP augments upstream). */
+  /** Expand acronyms first (tenant + MCP do; HTTP augments upstream). Once: a question that came spelled out is not spelled out again. */
   augment?: boolean;
   /**
    * True for a term in so many documents that ORing it in only adds noise ("oracle" in an oracle vault: 407,911
@@ -39,7 +39,7 @@ export function buildFtsMatchQuery(query: string, opts: FtsMatchOptions = {}): s
   const { augment = false } = opts;
   // ftsQueryTerms strips tags, NFKC-normalizes non-Thai text only (NFKC breaks Thai SARA AM)
   // and turns a Thai run into one quoted phrase of segmented words (#3081).
-  const source = (augment ? augmentQueryWithAcronyms(query) : query).replace(/<[^>]*>/g, ' ');
+  const source = (augment ? augmentQueryWithAcronyms(questionAsTyped(query)) : query).replace(/<[^>]*>/g, ' ');
 
   const tokens: string[] = [];
   const phrases: string[] = [];

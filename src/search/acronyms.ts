@@ -81,6 +81,23 @@ export function augmentQueryWithAcronyms(query: string): string {
   return `${query}${sep}${additions.join(sep)}`;
 }
 
+/**
+ * The question without what `augmentQueryWithAcronyms` appended to it. A door hands the spelled-out question on, and a
+ * reader that wants the words as they were typed (the share of blend.ts, a second spelling out) asks here.
+ */
+export function questionAsTyped(question: string): string {
+  const sep = `${ACRONYM_EXPANSION_SEPARATOR} `;
+  for (let end = question.indexOf(sep); end >= 0; end = question.indexOf(sep, end + 1)) {
+    const typed = question.slice(0, end);
+    if (augmentQueryWithAcronyms(typed) === question) return typed;
+  }
+  return question;
+}
+
+/** The spelled-out forms of one acronym (any case); none for any other word. */
+export const fullFormsOf = (word: string): readonly string[] =>
+  EXPANSIONS.find((item) => item.short.toLowerCase() === word.toLowerCase())?.fullForms ?? [];
+
 export function enrichTextWithAcronyms(text: string): string {
   const additions = expansionsForText(text);
   return additions.length ? `${text}\n\nSearch expansions: ${additions.join('; ')}` : text;
