@@ -103,9 +103,10 @@ type Index = Pick<Database, 'prepare' | 'filename'>;
 const AS_TYPED = `SELECT id AS part FROM oracle_fts_content WHERE id IN (SELECT value FROM json_each(?)) AND instr(lower(${FTS_ORIGINAL_C1}), ?) > 0`;
 
 /**
- * Which of these notes the keyword index finds for a term's phrase: one indexed lookup per note, never a walk over every
- * match. For a name the text of the rows the phrase finds is read too. Asked anew for every question: a note that was
- * rewritten can stand on the same row number, so what a row held a minute ago says nothing about it now.
+ * Which of these notes the keyword index finds for a term's phrase: one walk over the term's matches, unranked. The `+` keeps
+ * the index from seeking each note by itself, which gives the same notes ten times slower (100,640 notes, 200 in the list:
+ * 0.25 against 2.7 ms a word). For a name the text of the rows the phrase finds is read too. Asked anew for every question: a
+ * note that was rewritten can stand on the same row number, so what a row held a minute ago says nothing about it now.
  */
 function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
   let parts: Map<number, string> | undefined, asked = '';
@@ -119,7 +120,7 @@ function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
         }
         asked = JSON.stringify([...parts.keys()]);
       }
-      let rows = sqlite.prepare('SELECT rowid AS part FROM oracle_fts WHERE oracle_fts MATCH ? AND rowid IN (SELECT value FROM json_each(?))')
+      let rows = sqlite.prepare('SELECT rowid AS part FROM oracle_fts WHERE oracle_fts MATCH ? AND +rowid IN (SELECT value FROM json_each(?))')
         .all(term.match, asked) as Array<{ part: number }>;
       // a name: of the rows its phrase finds, those whose text holds it as it is typed
       if (term.name && rows.length) rows = sqlite.prepare(AS_TYPED).all(JSON.stringify(rows.map((row) => row.part)), term.text) as Array<{ part: number }>;
