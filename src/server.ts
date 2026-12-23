@@ -29,7 +29,8 @@ import { createStartupSelfTest, runStartupSelfTest } from './lifecycle/self-test
 import { readStartupDbStatus, runtimeMiddleware } from './lifecycle/startup-context.ts';
 import { createNotFoundMiddleware } from './middleware/not-found.ts';
 import { openApiSpecHandler } from './openapi/index.ts';
-import { logMiddlewareSwitches } from './middleware/switches.ts';
+import { logMiddlewareSwitches, mw } from './middleware/switches.ts';
+import docsRoutes from './routes/docs/routes.gen.ts';
 import { useMiddlewareChain, wrapFetchChain } from './middleware/chain.ts';
 import { extensions } from './extensions/index.ts';
 import { EXTENSION_ROUTES } from './extensions/routes.ts';
@@ -121,6 +122,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
   const routeModules = createServerRouteModules(unifiedPlugins, runtimeRef);
   mountRouteModules(app, routeModules);
   app.get('/api/docs/json', openApiSpecHandler(app), { detail: { hide: true } });
+  app.use(mw('swagger', () => docsRoutes) as any); // after the plugin's own page at the same address: the last one answers
   app.use(createUnifiedPluginRouteMount(runtimeRef, { localRoutes: () => app.routes }));
   app.use(createNotFoundMiddleware(() => app.routes));
   return app;
