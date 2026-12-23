@@ -41,7 +41,7 @@ test('the stdio proxy with both reads a session, and still sends the other one f
   expect(sent).toEqual([MASTER, API, API].map((token) => `Bearer ${token}`));
 });
 
-for (const layer of ['ARRA_API_TOKEN', 'ARRA_API_KEY']) test(`the stdio proxy with ${layer} beside it: core's own /api/arra routes get that one, and answer`, async () => {
+for (const layer of ['ARRA_API_TOKEN', 'ARRA_API_KEY']) test(`the stdio proxy with ${layer} beside it: core's own /api/arra routes get the master token, and answer`, async () => {
   kit = await masterKit({ ORACLE_MCP_HTTP_TOKEN: MASTER, [layer]: API });
   const sent: Array<string | null> = [];
   const seen: number[] = [];
@@ -52,6 +52,6 @@ for (const layer of ['ARRA_API_TOKEN', 'ARRA_API_KEY']) test(`the stdio proxy wi
     return res;
   } });
   for (const [tool, args] of [['oracle_status', {}], ['oracle_vault', { action: 'list' }], ['oracle_hub', { action: 'status' }]] as const) await proxyToolCall(`http://127.0.0.1:${server.port}`, tool, args);
-  expect(sent).toEqual([API, API, API].map((token) => `Bearer ${token}`));
+  expect(sent).toEqual([MASTER, MASTER, MASTER].map((token) => `Bearer ${token}`));
   expect(seen.filter(shut)).toEqual([]);
 });

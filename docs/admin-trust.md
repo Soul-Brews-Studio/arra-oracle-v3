@@ -65,7 +65,7 @@ Some plugin routes are for the owner of the server: `src/plugins/master-only.ts`
 - `POST /api/ask` and `oracle_ask` take the token: they use the language model the owner set up. Studio's Ask
   page therefore shows that sentence; `arra-cli ask` sends the token where it is set and the server is on this machine.
 - With `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` (or `ARRA_API_KEY`) both set, `ORACLE_MCP_HTTP_TOKEN` opens these routes by itself. Of
-  core's own `/api/*` routes it then opens two reads, `GET /api/vector/export` and `GET /api/vector/export/formats`, which the export plugin asks for with the token it was given. `ARRA_API_TOKEN` opens none of these plugin routes.
+  core's own `/api/*` routes it then opens `/api/arra/*` and two reads, `GET /api/vector/export` and `GET /api/vector/export/formats`, which the export plugin asks for with the token it was given. `ARRA_API_TOKEN` opens none of these plugin routes.
 - Over `/mcp` a member and a paired oracle neither see nor call the tools that do the same (`src/mcp/owner-tools.ts`).
 - What costs the owner money: switch on `ORACLE_INDEXER_ENQUEUE` with a paid embedder, or `ORACLE_CONSOLIDATION_LLM`, only where you trust everybody who may save a note.
 
@@ -165,9 +165,8 @@ The allow-list is not wider for it, and any other `Origin` gets no `Access-Contr
 
 The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` header,
 `x-forwarded-for`, `x-forwarded-host`, `forwarded` or `cf-connecting-ip` came through `tailscale serve` or Funnel
-(`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server, and a write must not be cross-site). No other
-`x-forwarded-*` header counts as a relay mark (`x-forwarded-proto` alone does not). Before #3388 any such request with no
-`Origin` passed.
+(`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server). No other `x-forwarded-*` header counts as a relay mark.
+A write there, and `PATCH /api/doc/:id`, takes the master token or an admin login from Studio's own page (`src/server/owner-write.ts`), from this machine too; only a server without any credential takes it from the person at the machine. Reads, also those of `POST /api/arra/vault` and `/hub` (`src/arra/read-actions.ts`), need no token on this machine. An MCP process over stdio is the owner.
 
 ## The trust boundary of `tailscale-user-login` (not changed, by design)
 

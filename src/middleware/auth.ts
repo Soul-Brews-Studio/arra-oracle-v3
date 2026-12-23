@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { apiErrorResponse } from './errors.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
 import { isLiveMemberToken } from '../connect/store.ts';
-import { masterReadsVectorExport } from './vector-export-reads.ts';
+import { masterPassesLayer } from './master-beside-layer.ts';
 
 const HEALTH_BYPASS_PATH = '/api/health';
 /** "Connect my AI": a person with no token yet must reach it to get one; each of its routes checks who is asking. */
@@ -68,7 +68,7 @@ export function apiKeyAuthFailure(request: Request): AuthFailureReason | null {
 export function createApiKeyAuthMiddleware() {
   return new Elysia().onBeforeHandle({ as: 'global' }, function authOnBeforeHandle({ request, set }) {
     const failure = apiKeyAuthFailure(request);
-    if (!failure || masterReadsVectorExport(request)) return;
+    if (!failure || masterPassesLayer(request)) return;
     set.status = 401;
     return apiKeyUnauthorizedResponse(failure);
   });

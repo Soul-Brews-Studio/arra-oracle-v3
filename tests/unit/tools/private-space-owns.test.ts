@@ -97,4 +97,6 @@ test('a row of relic that is no copy keeps the note, whatever other rows are the
   expect(owns(file, null, 'default')).toBe(false);
   add(file, 'relic', 'oracle_learn', 'learning_both-2');
   expect(owns(file, null, 'default')).toBe(true);
+  add(`${dir}/plain.md`, 'default', null, 'learning_plain'); add(`${dir}/plain.md`, 'relic', null, 'relic:learning_plain', 'learning', 'h'); // two unsigned rows
+  expect(owns(`${dir}/plain.md`, null, 'default')).toBe(true);
 });

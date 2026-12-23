@@ -15,7 +15,9 @@ import { isLoopbackBase } from '@/arra/loopback-base.ts';
 import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import { isAdminRequest } from '@/connect/identity.ts';
 import { holdsMasterToken } from '@/middleware/all-spaces.ts';
-import { RELAY_HEADERS } from '@/server/store-admin.ts';
+import { configuredMcpHttpToken } from '@/mcp/http-auth.ts';
+import { ownerWriteDenied } from '@/server/owner-write.ts';
+import { noCredentialsConfigured, RELAY_HEADERS, type StoreAdminDenial } from '@/server/store-admin.ts';
 
 /** `tailscale serve` and Funnel connect from loopback and add tailscale-user-* and forwarding headers: the caller is not on this machine (#3388). */
 export function isRelayed(request: Request): boolean {
@@ -28,7 +30,7 @@ export function isRelayed(request: Request): boolean {
  * forwarding headers) is a tailnet user wearing a loopback address, so it is the owner only as an admin (master Bearer or a login in
  * ARRA_ADMIN_LOGINS, counted only when no other site's page asks), and a write must not be cross-site. A browser on this machine also sends an Origin; it must be a
  * loopback page too (the hub UI at http://127.0.0.1:<port>/hub), so a website open in the
- * owner's browser can never make invites or revoke nodes through CORS.
+ * owner's browser can never make invites or revoke nodes through CORS. A write asks for more: writeRefusal below.
  */
 export function isOwnerRequest(request: Request): boolean {
   const ip = peerIp(request);
@@ -48,6 +50,37 @@ export function isOwnerRequest(request: Request): boolean {
     return host === 'localhost' || isLoopback(host);
   }
   catch { return false; }
+}
+
+/** Requests this process made itself (src/tools/arra.ts), known by the object: nothing a client sends can put one in here. */
+const ownRequests = new WeakSet<Request>();
+/** Marks a request of an MCP tool call. Who may call the tool is decided before that (src/mcp/member-policy.ts, peer-policy.ts). */
+export function asOwnProcess(request: Request): Request { ownRequests.add(request); return request; }
+
+const HOW = ' The arra command line and an MCP client send ORACLE_MCP_HTTP_TOKEN (or ARRA_API_TOKEN, ARRA_API_KEY) of the environment they start in: set it there to the master token of this server.';
+const NONE_SET = ' This server has no master token yet: set ORACLE_MCP_HTTP_TOKEN for it as well.';
+
+/**
+ * On a server with a credential a page asks for a write, or for a look around the tailnet, only when it is this server's own: another program's
+ * page on this machine (http://localhost:3000) is let in by isOwnerRequest to read. A page that sends the master token is the owner's tool. Being the
+ * own page gives no right; writeRefusal still asks.
+ */
+export function pageRefusal(request: Request): StoreAdminDenial | null {
+  const refused = noCredentialsConfigured() || holdsMasterToken(request.headers) ? null : crossOriginRefusal(request);
+  return refused ? { status: 403, error: refused } : null;
+}
+
+/**
+ * Why a caller isOwnerRequest lets in may still not write, or null. Being on this machine is enough only where the server has no credential of
+ * any kind; with one, a write takes the master token or an admin's login from Studio's own page (src/server/owner-write.ts).
+ */
+export function writeRefusal(request: Request): StoreAdminDenial | null {
+  if (/^(GET|HEAD|OPTIONS)$/i.test(request.method)) return null;
+  if (ownRequests.has(request) || noCredentialsConfigured()) return null;
+  const refused = ownerWriteDenied(request);
+  if (!refused) return null;
+  const masterSet = !!configuredMcpHttpToken() || !!process.env.ARRA_API_KEY?.trim();
+  return { status: refused.status, error: refused.error + HOW + (masterSet ? '' : NONE_SET) };
 }
 
 export function denied(set: { status?: unknown }, status: 401 | 403, error: string) {

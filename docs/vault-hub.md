@@ -27,7 +27,9 @@ The skill is `.claude/skills/vault/SKILL.md` (a project skill here; elsewhere: `
 | hub | `/vault hub …` | `arra hub invite\|nodes\|revoke`, `arra join`, `arra hubs`, `arra discover` | `arra_hub` | `/api/arra/hub/*`, `/api/arra/join`, `/api/arra/hubs`, `/api/arra/discover` |
 | retire | `/vault retire` | `arra retire <thing> --successor <x\|nothing> --why ".."` | `arra_hub` retire | `POST /api/arra/retire` |
 
-`/api/arra/*` answers loopback callers only (the box owner). Remote nodes use `/api/federation/*`.
+`/api/arra/*` answers loopback callers only (the box owner). Remote nodes use `/api/federation/*`. On a server with a credential a write also
+needs the master token: set `ORACLE_MCP_HTTP_TOKEN` where `arra` or the MCP client starts, or use the Hub page with an admin login
+([admin-trust.md](./admin-trust.md)). `--vault` is the name of a connected vault or a joined hub.
 
 ## Quick start
 

@@ -1,5 +1,5 @@
 // The export plugin asks core for the vector dump with the header its own caller sent. With a second token on the server that header is ORACLE_MCP_HTTP_TOKEN, which core's
-// /api layer does not take. It takes it on these two reads and on nothing else.
+// /api layer does not take. It takes it on these two reads, on /api/arra (tests/http/arra/clients-of-the-owner.test.ts), and on nothing else.
 import { afterEach, expect, test } from 'bun:test';
 import { wrapFetchChain } from '@/middleware/chain.ts';
 import { loadUnifiedPlugins } from '@/plugins/unified-loader.ts';
@@ -37,11 +37,11 @@ for (const layer of LAYERS) {
     expect((await (await fetch(`http://127.0.0.1:${server.port}${FORMATS}`, { headers: bearer(MASTER) })).json() as { formats: unknown[] }).formats.length).toBeGreaterThan(3);
   });
 
-  test(`${layer} beside it: these two reads and nothing else of core`, async () => {
+  test(`${layer} beside it: these two reads, /api/arra, and nothing else of core`, async () => {
     const { app, ask } = await start(layer);
     expect([await ask('GET', FORMATS, bearer(MASTER)), await ask('GET', DUMP, bearer(MASTER))]).toEqual([200, 400]);
     const own = [...new Set((app.routes as Array<{ method: string; path: string }>).map(({ method, path }) => `${method} ${path.replace(/:[^/]+|\*/g, 'x')}`))]
-      .filter((way) => / \/api\//.test(way) && !/ \/api\/(health|docs|connect|openapi\.json)(\/|$)/.test(way)).map((way) => way.split(' ') as [string, string]);
+      .filter((way) => / \/api\//.test(way) && !/ \/api\/(health|docs|connect|openapi\.json|arra)(\/|$)/.test(way)).map((way) => way.split(' ') as [string, string]);
     expect(own.length).toBeGreaterThan(100);
     const opened: string[] = [];
     for (const [method, path] of own) {
@@ -50,7 +50,7 @@ for (const layer of LAYERS) {
       if (![401, 422].includes(status)) opened.push(`${method} ${path} ${status}`); // 422: the body is judged first, nothing ran
     }
     expect(opened).toEqual([]);
-    for (const [method, path] of [['POST', FORMATS], ['HEAD', FORMATS], ['DELETE', '/api/vector/export'], ['GET', '/api/vector/export/progress'], ['GET', '/api/vector/export/formats/x'], ['GET', '/api/vector/export/'], ['GET', '/api//vector/export'], ['GET', '/api/vector/exports'], ['GET', '/api/vector/EXPORT']] as const) {
+    for (const [method, path] of [['POST', FORMATS], ['HEAD', FORMATS], ['DELETE', '/api/vector/export'], ['GET', '/api/vector/export/progress'], ['GET', '/api/vector/export/formats/x'], ['GET', '/api/vector/export/'], ['GET', '/api//vector/export'], ['GET', '/api/vector/exports'], ['GET', '/api/vector/EXPORT'], ['GET', '/api/arrax'], ['GET', '/api/x/arra/status']] as const) {
       expect([method, path, await ask(method, path, bearer(MASTER))]).toEqual([method, path, 401]);
     }
   });

@@ -170,7 +170,7 @@ function proxyHeaders(hasBody: boolean, tenantId?: string, baseUrl?: string | nu
   if (hasBody) headers['content-type'] = 'application/json';
   // ORACLE_MCP_HTTP_TOKEN last: a server that sets only it still needs the proxy to prove it is the master (store-admin gate, #3383)
   // ARRA_API_TOKEN / ARRA_API_KEY go wherever the operator pointed the proxy (as before); ORACLE_MCP_HTTP_TOKEN only to loopback.
-  // A plugin route for the owner only asks for ORACLE_MCP_HTTP_TOKEN where both are set (plugins/route-guard.ts), so to loopback it goes first there.
+  // A plugin route for the owner only, and a write under /api/arra, ask for ORACLE_MCP_HTTP_TOKEN where both are set (plugins/route-guard.ts), so to loopback it goes first there.
   const mcpToken = isLoopbackBase(baseUrl) ? process.env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined;
   const token = (ownerOnly && mcpToken) || process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || mcpToken;
   if (token) headers.authorization = `Bearer ${token}`;
@@ -189,7 +189,7 @@ export async function proxyToolCall(baseUrl: string | null, toolName: string, ar
   const proxyRequest = proxyRequestForTool(toolName, cleanArgs);
   if (!proxyRequest) return null;
   try {
-    const headers = proxyHeaders(proxyRequest.body !== undefined, tenantId, baseUrl, isSessionTool(toolName)); // the only mapped tools a plugin's closed route answers; core's own /api/arra/* asks for the other token
+    const headers = proxyHeaders(proxyRequest.body !== undefined, tenantId, baseUrl, isSessionTool(toolName) || proxyRequest.path.startsWith('/api/arra/')); // a plugin's closed route, and /api/arra (middleware/master-beside-layer.ts)
     const response = await oracleApiFetch(baseUrl, appendQuery(proxyRequest.path, proxyRequest.query), {
       method: proxyRequest.method,
       headers,

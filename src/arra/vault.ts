@@ -27,7 +27,7 @@ export function resolveVault(name?: string): VaultRef {
   const vaults = readConfig()?.vaults ?? [];
   const clean = name?.replace(/^hub:/, '').trim();
   if (clean) {
-    const found = vaults.find((v) => v.name === clean) ?? (fs.existsSync(clean) ? { name: path.basename(path.resolve(clean)), path: path.resolve(clean) } : undefined);
+    const found = vaults.find((v) => v.name === clean);
     if (!found) throw new Error(`no vault named "${clean}" (connected: ${vaults.map((v) => v.name).join(', ') || 'none'}; add one with arra init --vault <path>)`);
     return found;
   }
