@@ -19,7 +19,7 @@ import { isLoopbackBase } from '@/arra/loopback-base.ts';
 import { configuredMcpHttpToken } from '@/mcp/http-auth.ts';
 import { unlistedOriginRefusal } from '@/middleware/cross-site-writes.ts';
 import { loginWriteRefusal } from './login-writes.ts';
-import { holdsMasterToken, pinnedCredential } from '@/middleware/all-spaces.ts';
+import { holdsMasterToken, pinnedCredential, sharedMasterValue } from '@/middleware/all-spaces.ts';
 import { isOneSpacesCredential } from '@/middleware/space-credential.ts';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
 import { TENANT_TOKEN_HEADER, parseTenantApiKeys, parseTenantTokens } from '@/middleware/tenant.ts';
@@ -75,6 +75,8 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
   const headers = request.headers;
   const safe = SAFE_METHODS.test(method.toUpperCase());
   if (holdsMasterToken(headers, env)) return null;
+  const shared = sharedMasterValue(headers, env);
+  if (shared) return deny(403, shared);
   if (isAdminRequest(request, env)) {
     const refused = safe ? null : loginWriteRefusal(request, env);
     return refused ? deny(403, refused) : null;
@@ -96,7 +98,7 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
     const note = noCredentialsConfigured(env) ? ' (no admin is configured here: set ARRA_ADMIN_LOGINS or ORACLE_MCP_HTTP_TOKEN)' : '';
     return deny(403, `Admins only: ${who.login} is not listed in ARRA_ADMIN_LOGINS${note}.`);
   }
-  if (isOneSpacesCredential(bearerOf(headers), env)) return deny(403, 'Admins only: this value is also the credential of one space, so it is that space\'s. Give the master token a value of its own.');
+  if (isOneSpacesCredential(bearerOf(headers), env)) return deny(403, 'Admins only: a tenant token belongs to one space, not to the shared store. Send the master token.');
   const { ARRA_API_TOKEN } = env, other = !!ARRA_API_TOKEN?.trim() && holdsMasterToken(headers, { ARRA_API_TOKEN });
   return deny(403, `Admins only: ${other ? 'ARRA_API_TOKEN is not the master token of this server, ORACLE_MCP_HTTP_TOKEN is: send that one.' : 'this credential is not the master token.'}`);
 }

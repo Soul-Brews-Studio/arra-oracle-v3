@@ -69,10 +69,11 @@ test("the switch set: an admin's login makes an invite, a token from it runs not
 });
 
 test('the master token with the value of a space\'s own token or key opens no session, and with a value of its own it does', async () => {
-  const hello = async () => (await mcp(MASTER, null, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'zz', version: '0' } })).status;
+  const enter = (token = MASTER) => mcp(token, null, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'zz', version: '0' } });
+  const hello = async () => (await enter()).status, says = async (token?: string) => JSON.stringify((await enter(token)).answer).includes('a value of its own');
   for (const [name, value] of [['ORACLE_TENANT_TOKENS', `{"acme":"${MASTER}"}`], ['ORACLE_TENANT_API_KEYS', `{"acme":"${MASTER}"}`]] as const) {
     process.env[name] = value;
-    try { expect([name, await hello()]).toEqual([name, 401]); } finally { delete process.env[name]; }
+    try { expect([name, await hello(), await says(), await says('made-up-guess')]).toEqual([name, 401, true, false]); } finally { delete process.env[name]; }
   }
   expect(await hello()).toBe(200);
 });

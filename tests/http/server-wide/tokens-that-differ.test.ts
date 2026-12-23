@@ -71,3 +71,32 @@ test("the master token beside another space's token opens that space no more tha
     expect((await send(method, 'settings', { ...bearer(MASTER), ...space(id, wrong) }, body)).status).toBeGreaterThanOrEqual(400);
   }
 });
+
+test('the master token with the value of a space, a member or a paired oracle: its sender reads that it needs a value of its own, and nobody else does', async () => {
+  const OWN = 'a value of its own';
+  set({ ARRA_API_TOKEN: '', ARRA_API_KEY: '' });
+  const { token } = mintMemberToken({ login: 'ann@acme.test', displayName: 'Ann', tenantId: 'acme', scope: 'write', createdBy: 'zz' });
+  registerPeerToken('white', PEER, null);
+  const values = [ACME, 'made-up-birch', token, PEER];
+  for (const value of values) {
+    set({ ORACLE_MCP_HTTP_TOKEN: value });
+    for (const headers of [bearer(value), { ...boss, ...bearer(value) }]) {
+      await refused(headers, OWN);
+      expect((await send('GET', 'connect/members', headers)).text).toContain(OWN);
+    }
+    for (const other of [bearer('made-up-guess'), {}, boss, ...values.filter((v) => v !== value).map(bearer), { 'x-oracle-tenant': 'acme', 'x-oracle-tenant-token': value }]) for (const [method, path] of [['POST', 'menu/layout'], ['GET', 'connect/members'], ['GET', 'verify']] as const) {
+      expect([other, (await send(method, path, other, method === 'POST' ? {} : undefined)).text.includes(OWN)]).toEqual([other, false]);
+    }
+  }
+  for (const [id, value] of [['acme', ACME], ['default', 'made-up-default']] as const) { // beside the space's own header, which the default space needs for every request once it has a token
+    set({ ORACLE_MCP_HTTP_TOKEN: value, ORACLE_TENANT_TOKENS: JSON.stringify({ [id]: value }) });
+    const headers = { ...bearer(value), ...space(id, value) };
+    await refused(headers, OWN);
+    expect([id, (await send('GET', 'connect/members', headers)).text]).toEqual([id, expect.stringContaining(OWN)]);
+  }
+  set({ ...ENV, ORACLE_MCP_HTTP_TOKEN: ACME, ARRA_API_KEY: '' });
+  expect((await send('GET', 'stats', bearer(ACME))).text).toContain(OWN);
+  set({ ARRA_API_TOKEN: '', ARRA_API_KEY: KEY });
+  expect((await send('GET', 'stats', bearer(ACME))).text).toContain(OWN);
+  expect((await send('GET', 'stats', bearer('made-up-guess'))).text).not.toContain(OWN);
+});

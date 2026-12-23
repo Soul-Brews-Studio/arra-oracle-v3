@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { apiErrorResponse } from './errors.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
 import { isLiveMemberToken } from '../connect/store.ts';
-import { holdsMcpToken } from './all-spaces.ts';
+import { holdsMcpToken, sharedMasterValue } from './all-spaces.ts';
 
 const HEALTH_BYPASS_PATH = '/api/health';
 /** "Connect my AI": a person with no token yet must reach it to get one; each of its routes checks who is asking. */
@@ -44,12 +44,10 @@ export function isApiKeyAuthorized(request: Request): boolean {
   return token.length > 0 && safeEqual(token, expected);
 }
 
-export function apiKeyUnauthorizedResponse(reason: AuthFailureReason) {
+export function apiKeyUnauthorizedResponse(reason: AuthFailureReason, request?: Request) {
   return apiErrorResponse('api_key_auth_required', 401, {
     reason,
-    message: reason === 'missing'
-      ? 'Authorization: Bearer token required'
-      : 'Invalid API key',
+    message: (request && sharedMasterValue(request.headers)) || (reason === 'missing' ? 'Authorization: Bearer token required' : 'Invalid API key'),
   });
 }
 
@@ -70,6 +68,6 @@ export function createApiKeyAuthMiddleware() {
     const failure = apiKeyAuthFailure(request);
     if (!failure) return;
     set.status = 401;
-    return apiKeyUnauthorizedResponse(failure);
+    return apiKeyUnauthorizedResponse(failure, request);
   });
 }

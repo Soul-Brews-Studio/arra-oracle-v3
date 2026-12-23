@@ -43,3 +43,10 @@ test('the option is for these routes only: settings refuse the hosted Studio her
   expect((await send('POST', 'settings', from(HOSTED), { locale: 'th' })).status).toBe(403);
   expect((await send('POST', 'settings', {}, { locale: 'th' })).status).toBe(200);
 });
+test('a note put into a tier that paired oracles read goes with the tiers: the hosted Studio and the Vite port may, another page may not', async () => {
+  expect((await send('PATCH', 'tiers/retro', {}, { shared: true })).status).toBe(200);
+  for (const [origin, status] of [['https://zz.example.test', 403], [HOSTED, 200], ['http://localhost:3000', 200]] as const) {
+    expect([origin, (await send('PUT', 'learn/zz-note', from(origin), { tier: 'retro' })).status]).toEqual([origin, status]);
+    expect((await send('PUT', 'learn/zz-note', {}, { tier: 'principle' })).status).toBe(200);
+  }
+});

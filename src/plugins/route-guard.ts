@@ -20,10 +20,10 @@ import { noCredentialsConfigured, storeAdminDenied, type StoreAdminDenial } from
  */
 export function pluginAuthFailure(request: Request): Response | undefined {
   const keyFailure = apiKeyAuthFailure(request);
-  if (keyFailure) return unauthorized(request, apiKeyUnauthorizedResponse(keyFailure));
+  if (keyFailure) return unauthorized(request, apiKeyUnauthorizedResponse(keyFailure, request));
   const pathname = new URL(request.url).pathname;
   if (isApiTokenEnabled() && isPluginPathProtected(pathname) && !isApiAuthorized(request)) {
-    return unauthorized(request, unauthorizedApiResponse());
+    return unauthorized(request, unauthorizedApiResponse(request));
   }
   return undefined;
 }

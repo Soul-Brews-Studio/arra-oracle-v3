@@ -3,7 +3,7 @@ import { t } from 'elysia';
 import { DEFAULT_TENANT_ID, tenantIdFor } from '@/middleware/tenant.ts';
 import { bearerOf, identityOf, isAdminRequest, type Identity } from '@/connect/identity.ts';
 import { crossOriginRefusal } from '@/connect/cross-site.ts';
-import { holdsMasterToken } from '@/middleware/all-spaces.ts';
+import { holdsMasterToken, sharedMasterValue } from '@/middleware/all-spaces.ts';
 import { loginWriteRefusal } from '@/server/login-writes.ts';
 import type { MemberRow } from '@/connect/store.ts';
 
@@ -51,6 +51,8 @@ export function adminRefusal(ctx: Extract<ConnectContext, { ok: true }>, request
     const refused = request.method === 'GET' || holdsMasterToken(request.headers, ctx.env) ? null : loginWriteRefusal(request, ctx.env);
     return refused ? fail(set, 403, refused) : null;
   }
+  const shared = sharedMasterValue(request.headers, ctx.env);
+  if (shared) return fail(set, 403, shared);
   if (!ctx.identity && !bearerOf(request.headers)) return fail(set, 401, 'Sign in through Tailscale or send the admin token.');
   return fail(set, 403, 'Admins only. Ask an admin (ARRA_ADMIN_LOGINS) for this.');
 }

@@ -17,9 +17,13 @@ Reads are open. A write in these folders is the owner's unless the folder's `ind
 walks all of them. Open are:
 
 - the dry run of `POST /api/tiers/resolve`, which only counts. A page of another site gets 403 for it too, as for every `POST`;
-- `POST /api/tiers/tool/:verb`, which saves one note, and `POST /api/tiers/move`, which moves one. Moving a note into a tier that paired oracles
-  read, out of one they do not, shares it: that takes the owner;
+- `POST /api/tiers/tool/:verb`, which saves one note, and `POST /api/tiers/move`, which moves one, but for a tier that paired oracles read (below);
 - `POST /api/capture`: it answers `captured: false` with the names of the fields it was sent, and stores and sends nothing.
+
+Putting a note into a tier that paired oracles read is the owner's (`src/server/note-sharing.ts`), over REST and `/mcp`: an existing note, whatever moves
+it there (`tiers/move`, a `tier` or another file in `PUT /api/learn/:id`, a restore from the archive), and a new one whose writer names the tier (`tier`, a
+tier's own tool, a folder with a rule, a `tier:` line in a handoff). A new note that names none goes to its type's own tier and is open to every writer, also
+when that tier is shared; so is naming that same tier by hand.
 
 ### Which token
 
@@ -31,8 +35,8 @@ walks all of them. Open are:
 | `ARRA_API_KEY` beside them | the key and `ORACLE_MCP_HTTP_TOKEN`; with all three set only the latter passes both checks | the key too, where it reaches the route |
 
 A value that is also the credential of one space (its tenant token or API key, a member's token, a paired oracle's) is that space's and never the
-owner's: give the master token a value of its own. A token of blanks is none. Two credentials in one request: the master token decides; beside the
-credential of one space a login counts for nothing.
+owner's: give the master token a value of its own. The refusal says so to whoever sends that value. A token of blanks is none. Two credentials in one
+request: the master token decides; beside the credential of one space a login counts for nothing.
 
 ### What each client sends
 

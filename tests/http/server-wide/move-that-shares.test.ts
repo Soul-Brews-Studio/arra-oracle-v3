@@ -34,6 +34,17 @@ test('a reader more than before: the owner', async () => {
   expect([(await move('memory')).status, tier()]).toEqual([401, 'learning']);
 });
 
+test('a shared tier that is switched off is read by nobody: out of it into one that is on takes the owner, and so does into it, for the day it is switched on', async () => {
+  await share('memory', true); await share('retro', true);
+  const on = async (enabled: boolean) => expect((await send('PATCH', 'tiers/memory', bearer(MASTER), { enabled })).status).toBe(200);
+  await on(false);
+  expect([(await move('memory')).status, tier()]).toEqual([401, 'learning']);
+  sqlite.query("UPDATE oracle_documents SET tier = 'memory' WHERE source_file = ?").run(FILE);
+  expect([(await move('retro')).status, tier()]).toEqual([401, 'memory']);
+  await on(true);
+  expect([(await move('retro')).status, tier()]).toEqual([200, 'retro']);
+});
+
 test('not shared: open, as every other move', async () => {
   expect([(await move('memory')).status, tier()]).toEqual([200, 'memory']);
 });
@@ -43,5 +54,7 @@ test('over /mcp: a member does not share a note, the owner does', async () => {
   const call = (extra: Parameters<typeof withCaller>[0]) => withCaller(extra, () => handleTierMove({ source_file: FILE, tier: 'memory' }));
   const refused = await call(member);
   expect([refused.isError, refused.content[0]!.text.includes('master token'), tier()]).toEqual([true, true, 'learning']);
+  const inside = await withCaller(member, () => send('PUT', 'learn/zz-note', bearer(MASTER), { tier: 'memory' })); // a request that the member's tool call sends on with the server's own token
+  expect([inside.status, tier()]).toEqual([403, 'learning']);
   expect([(await call({ authInfo: { clientId: 'arra-oracle-mcp-http' } })).isError ?? false, tier()]).toEqual([false, 'memory']);
 });
