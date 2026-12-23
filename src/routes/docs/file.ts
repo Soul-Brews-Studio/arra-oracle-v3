@@ -1,4 +1,4 @@
-import { docsFile } from '../../openapi/docs-page.ts';
+import { docsFile } from '@/openapi/docs-page.ts';
 import { route } from '../route.ts';
 
 /** The script and the styles of the API docs page. */

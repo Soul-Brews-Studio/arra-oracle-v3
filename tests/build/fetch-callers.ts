@@ -32,6 +32,7 @@ export const NO_TOKEN: Record<string, string> = {
   'scripts/mcp-from-openapi.ts': 'an API description',
   'scripts/openthai-fetch.ts': 'pypi.org',
   'scripts/psi-ane-index.ts': 'an embedder on this machine',
+  'scripts/swagger-ui-files.ts': 'registry.npmjs.org',
 };
 export const OWN_RULE: Record<string, string> = {
   'src/catalog/index-fetch.ts': "a private index's token: follows a redirect by hand, on the same origin only; asks askDirectly() for the proxy",

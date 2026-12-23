@@ -1,4 +1,4 @@
-import { docsPage } from '../../openapi/docs-page.ts';
+import { docsPage } from '@/openapi/docs-page.ts';
 import { route } from '../route.ts';
 
 /** The API docs page. */

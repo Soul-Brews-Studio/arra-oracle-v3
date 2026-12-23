@@ -6,7 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import source from '../src/openapi/swagger-ui/SOURCE.json' with { type: 'json' };
+import source from '@/openapi/swagger-ui/SOURCE.json' with { type: 'json' };
 
 const dir = join(import.meta.dir, '../src/openapi/swagger-ui');
 const answer = await fetch(source.package);
