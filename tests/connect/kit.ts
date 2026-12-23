@@ -6,7 +6,8 @@ import { db, memberBlocks, memberInvites, memberTokens } from '@/db/index.ts';
 export const MASTER = 'master-token-for-tests';
 /** The socket peer the server stamps (src/arra/net.ts): a loopback peer is `tailscale serve` talking to us. */
 export const LOOPBACK = { 'x-arra-peer-ip': '127.0.0.1' };
-export const asLogin = (login: string, name?: string): Record<string, string> => ({ ...LOOPBACK, 'tailscale-user-login': login, ...(name ? { 'tailscale-user-name': name } : {}) });
+/** A person in the Studio this server serves: the login, and what a browser and Studio's own fetch add. */
+export const asLogin = (login: string, name?: string): Record<string, string> => ({ ...LOOPBACK, 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio', 'tailscale-user-login': login, ...(name ? { 'tailscale-user-name': name } : {}) });
 export const asMaster = (): Record<string, string> => ({ authorization: `Bearer ${MASTER}` });
 
 export const ENV = { ORACLE_MCP_HTTP_TOKEN: MASTER, ARRA_ADMIN_LOGINS: 'boss@acme.test' };

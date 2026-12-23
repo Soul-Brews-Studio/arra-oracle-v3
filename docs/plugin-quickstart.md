@@ -215,7 +215,7 @@ several, and one can be private. Sources, first match wins:
 
 ```json
 {
-  "indexes": [{ "name": "fleet", "url": "https://raw.githubusercontent.com/acme/plugins/main/index.json", "tokenEnv": "ARRA_FLEET_INDEX_TOKEN" }],
+  "indexes": [{ "name": "fleet", "url": "https://raw.githubusercontent.com/acme/plugins/main/index.json", "tokenEnv": "ARRA_PLUGIN_INDEX_TOKEN_FLEET" }],
   "includeDefault": true
 }
 ```

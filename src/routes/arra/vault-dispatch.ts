@@ -1,10 +1,13 @@
 /** POST /api/arra/vault: one entry point for the MCP arra_vault tool, { action, ...args } → the vault and search actions. */
 import { route } from '../route.ts';
-import { failed } from './guard.ts';
+import { isReadAction } from '@/arra/read-actions.ts';
+import { denied, failed, writeRefusal } from './guard.ts';
 import { isBareSnapshotName, shareNote, snapshotAction, syncAll } from './vault-actions.ts';
 import { readDoc, searchAction } from './search-actions.ts';
 
-export default route('POST /api/arra/vault', (app, path) => app.post(path, async ({ body, set }) => {
+export default route('POST /api/arra/vault', (app, path) => app.post(path, async ({ body, set, request }) => {
+  const refused = isReadAction('vault', body) ? null : writeRefusal(request);
+  if (refused) return denied(set, refused.status, refused.error);
   const { action, ...args } = (body ?? {}) as Record<string, any>;
   try {
     if (action === 'share') return await shareNote(args);

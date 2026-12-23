@@ -1,4 +1,4 @@
-/** #3388: passkeys are store-wide, so a session (one space) no longer enrols or removes one; an admin or a setup code does. */
+/** Passkeys are store-wide (#3388): a session (one space) enrols and removes none; the master token does, and a setup code enrols. */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';

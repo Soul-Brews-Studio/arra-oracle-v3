@@ -17,7 +17,7 @@ import path from 'path';
 import { headSha } from './git.ts';
 import { extractParts, vetArchive, vettedParts, VECTOR_PARTS } from './snapshot-extract.ts';
 import { snapshotDestOrThrow, snapshotFileOrThrow } from './snapshot-confine.ts';
-import { readConfig, readHubs, dataDir } from './state.ts';
+import { dataDir, howToConnect, readConfig, readHubs } from './state.ts';
 import { docCountsBySource, embedderInfo, SELF } from './status.ts';
 
 export interface SnapshotKey { model: string; sha: string }
@@ -37,7 +37,7 @@ export function currentKey(dir = dataDir(), vaultName?: string): SnapshotKey {
   const vault = config?.vaults.find((v) => !vaultName || v.name === vaultName.replace(/^hub:/, ''));
   const hub = readHubs(dir).find((h) => !vaultName || h.name === vaultName.replace(/^hub:/, ''));
   const sha = (vault && headSha(vault.path)) || hub?.lastSyncSha;
-  if (!sha) throw new Error('no vault commit known: connect a vault (arra init --vault) or arra sync a hub first');
+  if (!sha) throw new Error(`no vault commit known: sync a joined hub first (arra sync), or connect a vault: ${howToConnect(undefined, dir)}`);
   return { model: embedderInfo().model, sha };
 }
 

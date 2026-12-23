@@ -30,5 +30,5 @@ export function indexRunDenied(request: Request, space: string, env: Env = proce
   if (!denied) return null;
   if (canonicalSpaceId(space) === DEFAULT_TENANT_ID) return { status: denied.status, error: `A run over this server's projects is for admins. ${denied.error}` };
   if (showsSpaceCredential(request.headers, space, env)) return null;
-  return { status: denied.status, error: `A run for the space "${space}" needs that space's own token, or an admin.` };
+  return { status: denied.status, error: `A run for the space "${space}" needs that space's own token, or an admin. ${denied.error}` };
 }

@@ -52,5 +52,5 @@ export async function mount(env: Env = {}) {
   const me = async (host: string, headers: Record<string, string> = {}) => (await (await ask('GET', '/api/v1/connect/me', host, headers)).json()) as any;
   /** A store-admin gated write. `{}` is not a valid body, so a caller the gate lets through gets a 4xx that is neither 401 nor 403. */
   const write = (host: string, headers: Record<string, string> = {}, path = '/api/v1/settings/tools/toggle') => ask('POST', path, host, headers);
-  return { ask, me, write };
+  return { ask, me, write, serve };
 }

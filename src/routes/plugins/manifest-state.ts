@@ -61,6 +61,13 @@ function manifestPathFor(name: string, dirs: Dirs): string | null {
   return null;
 }
 
+/** The plugin's own name for `name` as a caller wrote it (its folder may be called otherwise): the one that switching it is judged by. */
+export function pluginNameOf(name: string, dirs?: Dirs): string {
+  const path = manifestPathFor(name, dirs);
+  const own = path ? readJson(path)?.name : undefined;
+  return typeof own === 'string' && own ? own : name;
+}
+
 export function readPluginEnabled(name: string, dirs?: Dirs): boolean | undefined {
   const path = manifestPathFor(name, dirs);
   if (!path) return undefined;

@@ -1,14 +1,13 @@
 import { t } from 'elysia';
 import { checkSetupCode } from '@/auth/passkey-store.ts';
-import { verifyRegistration } from '@/auth/passkey.ts';
+import { dropChallenge, verifyRegistration } from '@/auth/passkey.ts';
 import { route } from '../route.ts';
-import { detail, fail, mayEnrol, view } from './passkey-model.ts';
+import { detail, fail, passkeyRefusal, view } from './passkey-model.ts';
 
-export default route('POST /api/auth/passkey/register/verify', (app, path) => app.post(path, async ({ body, server, request, cookie, set }) => {
-  if (!mayEnrol(server, request, cookie, body.setupCode)) {
-    set.status = 401;
-    return { success: false, error: 'not allowed to enrol a passkey' };
-  }
+export default route('POST /api/auth/passkey/register/verify', (app, path) => app.post(path, async ({ body, server, request, set }) => {
+  // Asked again: the options may have been given to somebody else, or before the sign-in was switched on. What is refused here is used up.
+  const refused = passkeyRefusal('add', server, request, body.setupCode);
+  if (refused) { dropChallenge(body.response); return fail(set, refused); }
   try {
     const key = await verifyRegistration(request, body.response, body.label ?? '');
     if (body.setupCode) checkSetupCode(body.setupCode, true);

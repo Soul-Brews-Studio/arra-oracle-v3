@@ -29,7 +29,8 @@ import { createStartupSelfTest, runStartupSelfTest } from './lifecycle/self-test
 import { readStartupDbStatus, runtimeMiddleware } from './lifecycle/startup-context.ts';
 import { createNotFoundMiddleware } from './middleware/not-found.ts';
 import { openApiSpecHandler } from './openapi/index.ts';
-import { logMiddlewareSwitches } from './middleware/switches.ts';
+import { logMiddlewareSwitches, mw } from './middleware/switches.ts';
+import docsRoutes from './routes/docs/routes.gen.ts';
 import { useMiddlewareChain, wrapFetchChain } from './middleware/chain.ts';
 import { extensions } from './extensions/index.ts';
 import { EXTENSION_ROUTES } from './extensions/routes.ts';
@@ -42,13 +43,13 @@ import profileRoutes from './routes/profile/routes.gen.ts';
 import searchRoutes from './routes/search/routes.gen.ts';
 import filesRoutes from './routes/files/routes.gen.ts';
 import { createRoutes as createPluginsRouter } from './routes/plugins/index.ts';
-import { createRoutes as createMenuRoutes } from './routes/menu/routes.gen.ts';
+import { createMenuRoutes } from './routes/menu/index.ts';
 import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.ts';
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/index.ts';
 import auditRoutes from './routes/audit/routes.gen.ts'; import federationRoutes from './routes/federation/routes.gen.ts';
-import { tierRoutes as tiersRoutes } from './routes/tiers/index.ts'; import contentTypesRoutes from './routes/content-types/routes.gen.ts'; import connectRoutes from './routes/connect/routes.gen.ts';
+import { tierRoutes as tiersRoutes } from './routes/tiers/index.ts'; import { contentTypesRoutes } from './routes/content-types/index.ts'; import connectRoutes from './routes/connect/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
 import { cachedFtsCounts } from './db/fts-counts.ts'; import { startTailnetProbe } from './runtime/machine.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
@@ -121,6 +122,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
   const routeModules = createServerRouteModules(unifiedPlugins, runtimeRef);
   mountRouteModules(app, routeModules);
   app.get('/api/docs/json', openApiSpecHandler(app), { detail: { hide: true } });
+  app.use(mw('swagger', () => docsRoutes) as any); // after the plugin's own page at the same address: the last one answers
   app.use(createUnifiedPluginRouteMount(runtimeRef, { localRoutes: () => app.routes }));
   app.use(createNotFoundMiddleware(() => app.routes));
   return app;

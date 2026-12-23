@@ -4,12 +4,17 @@ import { REPO_ROOT } from '@/config.ts';
 import { tenantSql } from '@/middleware/tenant.ts';
 import { moveDocument } from '@/tiers/move.ts';
 import { loadHumanMove, loadTiers } from '@/tiers/store.ts';
+import { moveShares } from '@/tiers/sharing.ts';
+import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
+import { sharingDenied } from '@/server/note-sharing.ts';
 import { viaMcp } from '../learn/tier.ts';
 import { route } from '../route.ts';
 
 export interface MoveOptions {
   /** The vault root a note's source_file is relative to; defaults to ORACLE_REPO_ROOT, then the configured root. */
   repoRoot?: () => string;
+  /** Set on the server's mount, where the request says who asks; without it a tool calls, for its own caller. */
+  applyAdmin?: { env?: Record<string, string | undefined> };
 }
 
 /**
@@ -30,6 +35,8 @@ export default route('POST /api/tiers/move', (app, path, options: MoveOptions = 
     set.status = 403;
     return { ok: false, error: 'moving is agent-only', hint: 'Delete and Restore stay open; switch on human_move to let people move notes' };
   }
+  const denied = sharingDenied(moveShares(sqlite, body.source_file, body.tier), options.applyAdmin && request, options.applyAdmin?.env); // no option: a tool's own request
+  if (denied) return denyStoreAdmin(request, set, denied);
   const root = options.repoRoot?.() ?? (process.env.ORACLE_REPO_ROOT || REPO_ROOT);
   const result = moveDocument(sqlite, { sourceFile: body.source_file, tier: body.tier }, loadTiers(getSetting), root);
   if (!result.ok) {

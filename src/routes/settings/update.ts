@@ -2,11 +2,13 @@ import { getScopedSetting, setScopedSetting } from '@/db/scoped-settings.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
 import { LOCALE_SETTING } from '@/plugins/sdk/i18n.ts';
 import { I18N_LOCALE } from '@/plugins/sdk/i18n-manifest.ts';
+import { holdsMasterToken } from '@/middleware/all-spaces.ts';
+import { passkeysThatOpen } from '../auth/passkey-model.ts';
 import { passwordMatches, usablePassword } from '../auth/session.ts';
 import { UpdateSettingsBody } from './model.ts';
 import { route } from '../route.ts';
 
-export default route('POST /api/settings/', (app, path) => app.post(path, async ({ body, set }) => {
+export default route('POST /api/settings/', (app, path) => app.post(path, async ({ body, set, request }) => {
   const nextPassword = usablePassword(body.newPassword);
   const currentPassword = usablePassword(body.currentPassword);
 
@@ -22,7 +24,7 @@ export default route('POST /api/settings/', (app, path) => app.post(path, async 
 
   if (nextPassword) {
     const existingHash = getScopedSetting('auth_password_hash');
-    if (existingHash) {
+    if (existingHash && !holdsMasterToken(request.headers)) { // the owner's token stands in for a password that is lost
       if (!currentPassword) {
         set.status = 400;
         return { error: 'Current password required' };
@@ -39,7 +41,7 @@ export default route('POST /api/settings/', (app, path) => app.post(path, async 
 
   if (body.removePassword === true) {
     const existingHash = getScopedSetting('auth_password_hash');
-    if (existingHash) {
+    if (existingHash && !holdsMasterToken(request.headers)) { // the owner's token stands in for a password that is lost
       if (!currentPassword) {
         set.status = 400;
         return { error: 'Current password required' };
@@ -82,6 +84,7 @@ export default route('POST /api/settings/', (app, path) => app.post(path, async 
     localBypass: getScopedSetting('auth_local_bypass') !== 'false',
     hasPassword: !!getScopedSetting('auth_password_hash'),
     tenantId: activeTenantId(),
+    ...(body.authEnabled === true ? passkeysThatOpen() : {}),
   };
 }, {
   body: UpdateSettingsBody,

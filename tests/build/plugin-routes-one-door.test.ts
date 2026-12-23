@@ -31,7 +31,7 @@ test('only the mount reads the runtime\'s routes and hands a request to one', ()
   expect(filesWith(/\b(runtime|runtimeRef|unifiedPlugins|current)\??\.routes\b/i)).toEqual(['src/plugins/runtime-routes.ts']);
   const mount = sources.find(({ file }) => file === 'src/plugins/runtime-routes.ts')!.text;
   expect(mount.match(/\.(handle|fetch)\(/g)).toEqual(['.handle(']);
-  expect(mount).toMatch(/const refused = pluginAuthFailure\(request, masterOnly\) \?\? \(masterOnly \? masterOnlyFailure\(request, owner\?\.loginReads === true\) : undefined\);\s*if \(refused\) return refused;\s*const run = \(\) => askedBy\(standingOf\(request\), \(\) => app\.handle\(withSpace\(request\)\)\);\s*return withCoreHeaders\(await \(masterOnly && !holdsMasterToken\(request\.headers\) \? inOneSpace\(run\) : run\(\)\)\);/);
+  expect(mount).toMatch(/const refused = pluginAuthFailure\(request\) \?\? \(masterOnly \? masterOnlyFailure\(request, owner\?\.loginReads === true\) : undefined\);\s*if \(refused\) return refused;\s*const run = \(\) => askedBy\(standingOf\(request\), \(\) => app\.handle\(withSpace\(request\)\)\);\s*return withCoreHeaders\(await \(masterOnly && !holdsMasterToken\(request\.headers\) \? inOneSpace\(run\) : run\(\)\)\);/);
 });
 
 test('every route the loader pushes has an owner', async () => {

@@ -6,6 +6,10 @@ import { FTS_DELETE_BY_ID } from '@/search/fts-lookup.ts';
 import { ftsContent } from '@/search/fts-write.ts';
 import { PostDocBody, tenantFilter } from './doc-model.ts';
 import { documentSource } from './doc-source.ts';
+import { REPO_ROOT } from '@/config.ts';
+import { sharingDenied } from '@/server/note-sharing.ts';
+import { fileHead } from '@/tiers/resolve-all.ts';
+import { newNoteShares } from '@/tiers/sharing.ts';
 import { route } from '../route.ts';
 
 export default route('POST /api/doc', (app, path) => app.post(
@@ -35,6 +39,14 @@ export default route('POST /api/doc', (app, path) => app.post(
       if ('error' in source) {
         set.status = source.status;
         return { error: source.error };
+      }
+
+      const root = process.env.ORACLE_REPO_ROOT || REPO_ROOT; // the row's text is no file: a `tier:` line counts from the file that is named
+      const note = { sourceFile: source.sourceFile, type: data.type, text: fileHead(root, source.sourceFile), root, usual: `imported/${id}.md` };
+      const denied = sharingDenied(newNoteShares(sqlite, note), request);
+      if (denied) {
+        set.status = denied.status;
+        return { error: denied.error };
       }
 
       const tenantId = tenantIdForWrite();
