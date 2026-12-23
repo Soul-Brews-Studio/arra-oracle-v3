@@ -35,9 +35,9 @@ with that variable set, every other `/api` path needs the Bearer, for an admin l
 | Route | What |
 |---|---|
 | `GET /api/connect/me` | who I am, admin or not, the space, my tokens (ids and dates, never a secret) |
-| `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite) |
+| `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite). Without an invite, from Studio's own page only: a login alone, as a script or a link carries it, is a 403 |
 | `GET /api/connect/members` | the space's tokens, each with `blocked`, and `blocked: [{login, blocked_at, blocked_by}]` (admin) |
-| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login or by sending the token itself as Bearer, which is how an invite member does it). `{revoked, id, blocked}`: `blocked` is true when an admin removed another person |
+| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login from Studio's own page or by sending the token itself as Bearer, which is how an invite member does it). `{revoked, id, blocked}`: `blocked` is true when an admin removed another person |
 | `POST /api/connect/members/:id/unblock` | lift the block on the login that token id belongs to (any of their ids, revoked ones too), so they may connect again (admin) |
 | `POST /api/connect/members/:id/scope` `{scope}` | `read` or `write` (admin) |
 | `POST /api/connect/invites` `{scope?, days?}` | a one-time link, `{code, url}` (admin) |

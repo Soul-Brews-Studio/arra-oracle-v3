@@ -4,16 +4,19 @@
 
 import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
+import { sqlite } from '@/db/index.ts';
 import { tenantDataPath } from '@/middleware/tenant.ts';
 import { HandoffBody } from './model.ts';
 import { relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '@/knowledge/handoff.ts';
+import { sharingDenied } from '@/server/note-sharing.ts';
+import { newNoteShares, typeOfText } from '@/tiers/sharing.ts';
 import { route } from '../route.ts';
 
 const repoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 const inboxDir = () => tenantDataPath(path.join(repoRoot(), 'ψ/inbox'));
 export default route('POST /api/handoff', (app, routePath) => app.post(
   routePath,
-  ({ body, set }) => {
+  ({ body, set, request }) => {
     try {
       const data = (body ?? {}) as Record<string, any>;
       if (typeof data.content !== 'string' || !data.content.trim()) {
@@ -22,6 +25,12 @@ export default route('POST /api/handoff', (app, routePath) => app.post(
       }
 
       const dirPath = path.join(inboxDir(), 'handoff');
+      const note = { sourceFile: relativeKnowledgePath(repoRoot(), path.join(dirPath, 'handoff.md')), type: typeOfText(data.content), text: data.content, root: repoRoot() };
+      const denied = sharingDenied(newNoteShares(sqlite, note), request);
+      if (denied) {
+        set.status = denied.status;
+        return { error: denied.error };
+      }
       const filePath = writeHandoffFile(dirPath, data.content, safeHandoffSlug(data.slug, data.content));
 
       set.status = 201;

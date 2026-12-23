@@ -18,10 +18,11 @@ for (const [method, path] of WRITES) {
     expect((await send(app(TENANTS_ONLY_ENV), method, path, {}, {})).status).toBe(401);
     expect((await send(app(ADMIN_ENV), method, path, asLogin('guest@acme.test'), {})).status).toBe(403);
   });
-  test(`${method} ${path}: master and an admin login pass the gate`, async () => {
+  const byToken = path.includes('/indexes'); // where plugins are listed: no login sets it
+  test(`${method} ${path}: the master passes the gate, an admin login ${byToken ? 'does not' : 'too'}`, async () => {
     for (const headers of [asMaster(), asLogin('boss@acme.test')]) {
       const { status } = await send(app(ADMIN_ENV), method, path, headers, {});
-      expect([401, 403]).not.toContain(status);
+      expect([401, 403].includes(status)).toBe(byToken && !('authorization' in headers));
     }
   });
 }

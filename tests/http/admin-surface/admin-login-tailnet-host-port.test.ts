@@ -38,7 +38,7 @@ const owner = async (host: string, login: string | null = LOGIN) => (await serve
 /** A store-admin gated write (storeAdminDenied): POST /api/settings/tools/toggle. */
 const write = async (host: string, login: string | null = LOGIN) => (await serve(new Request(`http://${host}/api/v1/settings/tools/toggle`, {
   method: 'POST', body: '{}',
-  headers: { 'x-arra-peer-ip': '127.0.0.1', host, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(login ? { 'tailscale-user-login': login } : {}) },
+  headers: { 'x-arra-peer-ip': '127.0.0.1', host, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio', ...(login ? { 'tailscale-user-login': login } : {}) },
 }))).status;
 
 const TAILNET = 'box.tailnet-name.ts.net:47778';

@@ -228,6 +228,28 @@ A brief, high-level description of the project's purpose and goals.
 -   Always confirm before deleting files.
 -   Use safe file operations that can be reversed.
 
+### Act without fear, retire with a record: `/fearless` and `/trinity` (Nat, 2026-12-23)
+
+Nat: "ไม่ต้องกลัว". The two skills are how this repo treats anything that cannot be undone: a delete, a deploy, a migration,
+a cleanup of live data.
+
+-   **Doubt stays, fear goes.** Doubt asks "is this true?" and ends with a measurement. Fear only defers, and it is nearly
+    always a missing fact. Never reassure ("it should be fine"); find the fact, then act in the same session.
+    1.  Write the action as one command.
+    2.  Count what could be lost: files, rows, unpushed commits, who still reaches it. Do not imagine it.
+    3.  Prove the way back with output seen today: open the backup and read from it. A path is not proof.
+    4.  A row that cannot be proven is the next task (push it, copy it, write it down), not a reason to stop.
+-   **Retiring takes three written steps, in the same change** (เกิดขึ้น · ตั้งอยู่ · ดับไป). Two of three is not retired.
+    1.  **Stop it:** nothing live reaches it any more.
+    2.  **Keep a record:** `mv` the only copy to a tombstone, never `rm`; print its path and the restore command. What can
+        be rebuilt may simply go; say how it is rebuilt.
+    3.  **Name the successor:** what does its job now, or `nothing` and why. One row in `docs/RETIRED.md`.
+-   **A boundary is not a fear.** Someone else's data, a decision that is the owner's (deleting live data, stopping a live
+    server, publishing), secrets, and every force operation stay where they are. Say which one in a sentence, bring the
+    numbers and the proven way back, and hand it over. A yes covers what was asked and nothing else.
+-   **Measure before you ask for a yes.** On 2026-12-23 two folders were reported as 10.7 GB to free; they were APFS clones
+    and deleting them would have freed 0.07 GB. `du` counts shared blocks; ask the file system what only that folder holds.
+
 ### Package Manager Operations
 -   Never use `[package-manager] install --force`.
 -   Never use `[package-manager] update` without specifying packages.

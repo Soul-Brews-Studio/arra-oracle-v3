@@ -45,6 +45,8 @@ test('without the token the reads answer a caller on this machine, and a refused
   expect(status).toBe(401);
   expect(text).toContain('ORACLE_MCP_HTTP_TOKEN');
   expect(text).not.toContain('no master token yet');
+  const byLogin = await ask('POST', 'arra/hub/invite', asLink, { for: '1h' }); // it is told what a login can do
+  expect([byLogin.status, byLogin.text.includes('A login saves only in the Studio'), byLogin.text.includes('The arra command line')]).toEqual([403, true, false]);
 });
 
 for (const set of [{ ORACLE_TENANT_TOKENS: '{"acme":"made-up-acme"}' }, { ORACLE_TENANT_API_KEYS: '{"acme":"made-up-acme"}' }, { ORACLE_PRIVATE_SPACES: 'relic' }, { ARRA_ADMIN_LOGINS: 'boss@acme.test' }]) {
@@ -60,7 +62,7 @@ for (const set of [{ ORACLE_TENANT_TOKENS: '{"acme":"made-up-acme"}' }, { ORACLE
 
 test('an open local server: the person at the machine writes, also from a page of this machine; nobody else', async () => {
   undo = setEnv(OPEN_LOCAL);
-  for (const headers of [{}, { host: 'localhost:47778', origin: 'http://localhost:3999' }]) for (const [path, body, changes] of WRITES()) {
+  for (const headers of [{}, { host: 'localhost:47778', origin: 'http://localhost:3000' }]) for (const [path, body, changes] of WRITES()) { // on the CORS list by default
     sowHub();
     const before = effects();
     expect([path, (await ask('POST', path, headers, body)).status]).toEqual([path, 200]);

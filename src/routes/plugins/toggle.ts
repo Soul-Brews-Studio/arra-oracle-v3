@@ -1,3 +1,5 @@
+import { codeStartedBy } from '@/catalog/turn-on.ts';
+import { loginPluginRefusal } from '@/server/login-writes.ts';
 import { t } from 'elysia';
 import { route } from '../route.ts';
 import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
@@ -7,7 +9,7 @@ import { forgetPluginChoice } from '@/catalog/state.ts';
 import { forgetInstalledScan } from '@/catalog/installed.ts';
 import { readCatalog } from '@/catalog/catalog.ts';
 import { neededBy } from '@/catalog/dependents.ts';
-import { readPluginEnabled, writePluginEnabled } from './manifest-state.ts';
+import { readPluginEnabled, pluginNameOf, writePluginEnabled } from './manifest-state.ts';
 
 type ToggleRuntime = Pick<UnifiedRuntime, 'mcpTools' | 'reload' | 'dirs'>;
 
@@ -28,7 +30,7 @@ function mcpToolNames(runtime: Pick<UnifiedRuntime, 'mcpTools'>, plugin: string)
 export default route('POST /api/plugins/:name/toggle', (app, path, options: PluginToggleRouteOptions = {}) => {
   return app.post(
     path,
-    async ({ params, body, set }) => {
+    async ({ params, body, request, set }) => {
       const runtime = options.runtimeRef?.current ?? options.runtime;
       if (!runtime) {
         set.status = 503;
@@ -37,6 +39,11 @@ export default route('POST /api/plugins/:name/toggle', (app, path, options: Plug
       const requested = (body as ToggleBody)?.enabled;
       const current = readPluginEnabled(params.name, runtime.dirs);
       const nextEnabled = requested ?? !(current ?? true);
+      const refused = loginPluginRefusal(request, () => codeStartedBy([{ name: pluginNameOf(params.name, runtime.dirs), choice: { enabled: nextEnabled } }]));
+      if (refused) {
+        set.status = 403;
+        return { ok: false, error: refused };
+      }
       const needed = nextEnabled === false && current !== false ? neededBy(params.name, readCatalog(), 'turning it off', (body as ToggleBody)?.force) : null; // #3162
       if (needed) {
         set.status = needed.status;

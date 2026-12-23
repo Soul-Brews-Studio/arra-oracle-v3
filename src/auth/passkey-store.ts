@@ -4,7 +4,7 @@
  * one-time setup codes are stored only as hashes.
  *
  *   passkeys    credential id, public key (base64url), counter, transports, label, used-at
- *   setupCodes  one-use codes that let a browser enrol its FIRST passkey without a session;
+ *   setupCodes  one-use codes that let a browser enrol a passkey without the master token;
  *               10 minutes, handed out only to a direct localhost request
  */
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
@@ -73,7 +73,7 @@ export function touchPasskey(id: string, counter: number, file = passkeyFile()):
   saveState(state, file);
 }
 
-/** Removing a passkey is the owner's call from a signed-in session; the row is gone from the file. */
+/** The row is gone from the file. Who may: passkeyRefusal in src/routes/auth/passkey-model.ts. */
 export function removePasskey(id: string, file = passkeyFile()): boolean {
   const state = loadState(file);
   const before = state.passkeys.length;

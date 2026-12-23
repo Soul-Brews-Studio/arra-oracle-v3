@@ -16,13 +16,7 @@ import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import { isAdminRequest } from '@/connect/identity.ts';
 import { holdsMasterToken } from '@/middleware/all-spaces.ts';
 import { ownerWriteDenied } from '@/server/owner-write.ts';
-import { noCredentialsConfigured, RELAY_HEADERS, type StoreAdminDenial } from '@/server/store-admin.ts';
-
-/** `tailscale serve` and Funnel connect from loopback and add tailscale-user-* and forwarding headers: the caller is not on this machine (#3388). */
-export function isRelayed(request: Request): boolean {
-  const names = [...request.headers.keys()].map((name) => name.toLowerCase());
-  return names.some((name) => name.startsWith('tailscale-') || RELAY_HEADERS.includes(name) || name === 'cf-connecting-ip');
-}
+import { isRelayed, noCredentialsConfigured, type StoreAdminDenial } from '@/server/store-admin.ts';
 
 /** Is this Origin a page of this machine, on any port? */
 function ofThisMachine(origin: string): boolean {
@@ -62,8 +56,9 @@ export function asOwnProcess(request: Request): Request { ownRequests.add(reques
 /**
  * May the page that sends this ask for a write, or for a look around the tailnet? On a server with a credential only this server's own page may:
  * another program's page on this machine (http://localhost:3000) is let in by isOwnerRequest to read. Without any credential a page of this
- * machine is the person at it, and a page of another site is refused here as well, also where it sends no Origin (a picture, a link). A page
- * that sends the master token is the owner's tool. Being the own page gives no right: writeRefusal still asks.
+ * machine is the person at it (for a write its origin is on the CORS list, src/middleware/cross-site-writes.ts), and a page of another site is
+ * refused here as well, also where it sends no Origin (a picture, a link). A page that sends the master token is the owner's tool. Being the own
+ * page gives no right: writeRefusal still asks.
  */
 export function pageRefusal(request: Request): StoreAdminDenial | null {
   const refused = holdsMasterToken(request.headers) ? null : crossOriginRefusal(request);

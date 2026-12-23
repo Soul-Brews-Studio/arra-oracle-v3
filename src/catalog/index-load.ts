@@ -1,9 +1,8 @@
 /** One plugin index, loaded: from disk under an hour old, else fetched; the last good copy when the fetch fails. */
-import { SERVER_CREDENTIAL_ENV } from './index-config.ts';
 import { readCache, writeCache } from './index-cache.ts';
 import { fetchIndex, mask } from './index-fetch.ts';
 import type { IndexEntry } from './index-parse.ts';
-import { redactUrl, type IndexSource } from './index-sources.ts';
+import { INDEX_TOKEN_PREFIX, isIndexTokenEnv, redactUrl, type IndexSource } from './index-sources.ts';
 
 export const INDEX_TTL_MS = 60 * 60 * 1000;
 const RETRY_AFTER_FAIL_MS = 60 * 1000;
@@ -54,7 +53,7 @@ async function load(source: IndexSource, token: string | undefined, now: number)
 /** The token a source asks for: its value from the environment, and a warning (naming the variable only) when it is unset. */
 function tokenFor(source: IndexSource): { token?: string; warning?: string } {
   if (!source.tokenEnv) return {};
-  if (SERVER_CREDENTIAL_ENV.test(source.tokenEnv)) return { warning: `${source.tokenEnv} names a server credential and is never sent; the index "${source.name}" is fetched without a token` };
+  if (!isIndexTokenEnv(source.tokenEnv)) return { warning: `the index "${source.name}" is fetched without a token: its tokenEnv is not a variable named ${INDEX_TOKEN_PREFIX}<NAME>, and only such a one is sent` };
   const token = process.env[source.tokenEnv]?.trim();
   return token ? { token } : { warning: `${source.tokenEnv} is not set; the private index "${source.name}" is fetched without a token` };
 }

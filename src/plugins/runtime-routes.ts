@@ -48,7 +48,7 @@ export function createUnifiedPluginRouteMount(
     const match = runtimeRouteFor(runtimeRef.current.routes, request);
     if (match.kind === 'none') return;
     if (match.kind === 'method-not-allowed') { // no plugin is asked: the owner of a closed route learns the methods too
-      return loggedRoute(request, match.path, async () => pluginAuthFailure(request, true) ?? withCoreHeaders(Response.json(methodNotAllowedResponse(request, match.allowed), {
+      return loggedRoute(request, match.path, async () => pluginAuthFailure(request) ?? withCoreHeaders(Response.json(methodNotAllowedResponse(request, match.allowed), {
         status: 405,
         headers: { Allow: match.allowed.join(', ') },
       })));
@@ -60,7 +60,7 @@ export function createUnifiedPluginRouteMount(
 // Fail closed: the token check runs before the plugin handler, and the answer gets core's security headers (#3152).
 async function guarded(request: Request, app: ElysiaApp): Promise<Response> {
   const owner = ownerOf(app, request), masterOnly = owner?.masterOnly !== false;
-  const refused = pluginAuthFailure(request, masterOnly) ?? (masterOnly ? masterOnlyFailure(request, owner?.loginReads === true) : undefined);
+  const refused = pluginAuthFailure(request) ?? (masterOnly ? masterOnlyFailure(request, owner?.loginReads === true) : undefined);
   if (refused) return refused;
   const run = () => askedBy(standingOf(request), () => app.handle(withSpace(request)));
   return withCoreHeaders(await (masterOnly && !holdsMasterToken(request.headers) ? inOneSpace(run) : run()));

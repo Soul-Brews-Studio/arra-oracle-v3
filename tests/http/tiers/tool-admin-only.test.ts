@@ -21,8 +21,10 @@ test('a space token, no credential and a non-admin login are refused and nothing
   expect((await send('PUT', '/api/v1/tiers', master, whole('other'))).status).toBe(200);
 });
 
-test('an edit that leaves every tool as it is stays open: the Studio round trip', async () => {
+test('an edit that leaves every tool as it is asks for the admin too: the Studio round trip', async () => {
   const { tiers } = (await send('GET', '/api/v1/tiers', master)).body;
-  expect((await send('PUT', '/api/v1/tiers', {}, { tiers })).status).toBe(200);
-  expect((await send('PATCH', '/api/v1/tiers/retro', {}, { label: 'Looking back' })).status).toBe(200);
+  for (const [headers, status] of [[{}, 401], [master, 200]] as const) {
+    expect((await send('PUT', '/api/v1/tiers', headers, { tiers })).status).toBe(status);
+    expect((await send('PATCH', '/api/v1/tiers/retro', headers, { label: 'Looking back' })).status).toBe(status);
+  }
 });

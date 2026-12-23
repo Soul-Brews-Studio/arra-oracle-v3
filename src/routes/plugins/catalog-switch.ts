@@ -4,6 +4,9 @@
  * required plugins are skipped when turning off, a plugin others still need is refused unless force. The installed
  * plugins' runtime reloads once, at the end. The MCP tool oracle_plugin_switch answers the same.
  */
+import { codeStartedBy } from '@/catalog/turn-on.ts';
+import { loginPluginRefusal } from '@/server/login-writes.ts';
+import { readCatalog } from '@/catalog/catalog.ts';
 import { t } from 'elysia';
 import { switchPlugins } from '@/catalog/switch.ts';
 import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
@@ -14,7 +17,15 @@ export interface CatalogSwitchRouteOptions {
   runtimeRef?: UnifiedRuntimeRef<Pick<UnifiedRuntime, 'reload'>>;
 }
 
-export default route('POST /api/plugins/catalog-switch', (app, path, options: CatalogSwitchRouteOptions = {}) => app.post(path, async ({ body, set }) => {
+export default route('POST /api/plugins/catalog-switch', (app, path, options: CatalogSwitchRouteOptions = {}) => app.post(path, async ({ body, request, set }) => {
+  // One plugin with code of its own in the list: the whole request takes the token, and nothing of it is saved.
+  const { enabled, names, all, except } = body ?? {};
+  const listed = (value: unknown): string[] => Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : [];
+  const refused = typeof enabled !== 'boolean' ? null : loginPluginRefusal(request, () => {
+    const wanted = all === true ? readCatalog().map(({ name }) => name) : listed(names);
+    return codeStartedBy(wanted.filter((name) => !listed(except).includes(name)).map((name) => ({ name, choice: { enabled } })));
+  });
+  if (refused) { set.status = 403; return { error: refused }; }
   const result = switchPlugins(body ?? {});
   if (!result.ok) {
     set.status = result.status;

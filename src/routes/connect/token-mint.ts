@@ -1,9 +1,11 @@
 import { t } from 'elysia';
 import { db } from '@/db/index.ts';
+import { ownPageRefusal } from '@/connect/cross-site.ts';
 import { cleanText } from '@/connect/identity.ts';
 import { BLOCKED_MESSAGE, isBlocked } from '@/connect/blocks.ts';
 import { consumeInvite } from '@/connect/invites.ts';
 import { heldScope, mintMemberToken } from '@/connect/store.ts';
+import { holdsMasterToken } from '@/middleware/all-spaces.ts';
 import { canonicalSpaceId } from '@/middleware/space-id.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { route } from '../route.ts';
@@ -32,6 +34,9 @@ export default route('POST /api/connect/token', (app, path, options: ConnectOpti
   const typed = cleanText(body?.name, 80);
   if (!ctx.identity && !code) return fail(set, 401, 'Not identified. Open this page through Tailscale, or use an invite link from an admin.');
   if (!ctx.identity && !typed) return fail(set, 400, 'Type your name to use an invite.');
+  // It ends the token this login has here, and the AI that uses it: a login mints from Studio's own page. An invite code is a credential of its own.
+  const refused = code || holdsMasterToken(request.headers, ctx.env) ? null : ownPageRefusal(request);
+  if (refused) return fail(set, 403, refused);
   const name = ctx.identity?.name ?? typed;
   if (!code && isPrivateSpace(ctx.tenant)) return fail(set, 403, PRIVATE_SPACE_REFUSAL(ctx.tenant));
   if (!code && !ctx.admin && !spaceOpen(ctx.tenant, ctx.env)) return fail(set, 403, `The space "${ctx.tenant}" is not open to join. Ask an admin for an invite link.`);

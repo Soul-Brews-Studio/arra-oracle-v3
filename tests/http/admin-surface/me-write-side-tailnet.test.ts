@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { HOSTED, TAILNET, mount } from './mounted.ts';
 
 const { me, write } = await mount({ ARRA_ADMIN_LOGINS: 'boss@acme.test' });
-const BOSS = { 'tailscale-user-login': 'boss@acme.test' };
+const BOSS = { 'tailscale-user-login': 'boss@acme.test', 'x-requested-with': 'arra-studio' };
 
 test('same-origin Studio on the tailnet Host: storeAdmin, and the write passes the gate', async () => {
   const page = { ...BOSS, origin: `https://${TAILNET}`, 'sec-fetch-site': 'same-origin' };

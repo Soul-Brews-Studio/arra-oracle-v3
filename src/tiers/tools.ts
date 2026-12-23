@@ -37,11 +37,6 @@ const verbOf = (tier: Tier): unknown => (tier.tool as { verb?: unknown } | undef
 
 const changedTool = (tier: Tier, before: readonly Tier[]): boolean => !!tier.tool && JSON.stringify(tier.tool) !== JSON.stringify(before.find((t) => t.key === tier.key)?.tool);
 
-const switchedOn = (tier: Tier, before: readonly Tier[]): boolean => !!tier.tool && tier.enabled && before.find((t) => t.key === tier.key)?.enabled === false;
-
-/** Does the new list add or change a tool that agents would be shown, or switch on a tier that brings one? */
-export const publishesTool = (next: readonly Tier[], before: readonly Tier[]): boolean => next.some((tier) => changedTool(tier, before) || switchedOn(tier, before));
-
 /** Why the new list may not be saved: judged for each `tool` that differs from the saved one, so an old bad value blocks no other edit. */
 export function toolSetErrors(next: readonly Tier[], before: readonly Tier[], taken: ReadonlySet<string> = takenToolNames()): string[] {
   return next.flatMap((tier) => {

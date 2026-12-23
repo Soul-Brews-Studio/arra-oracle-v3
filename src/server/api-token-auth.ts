@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'crypto';
-import { holdsMcpToken } from '../middleware/all-spaces.ts';
+import { holdsMcpToken, sharedMasterValue } from '../middleware/all-spaces.ts';
 import { apiErrorResponse } from '../middleware/errors.ts';
 
 /** /api/connect answers for itself (src/routes/connect/): a person with no token yet must reach it to GET one; its admin routes check the master token or an admin login. */
@@ -36,6 +36,6 @@ export function isApiAuthorized(request: Request) {
   return Boolean(bearer && safeEqual(bearer, configured)) || holdsMcpToken(request.headers);
 }
 
-export function unauthorizedApiResponse() {
-  return apiErrorResponse('api_auth_required', 401, { message: 'ARRA API token required' });
+export function unauthorizedApiResponse(request?: Request) {
+  return apiErrorResponse('api_auth_required', 401, { message: (request && sharedMasterValue(request.headers)) || 'ARRA API token required' });
 }

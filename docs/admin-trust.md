@@ -6,17 +6,16 @@ answers "may this caller change the whole store?" for every route below.
 ## Who is an admin
 
 1. The master token as Bearer: `ORACLE_MCP_HTTP_TOKEN`, or `ARRA_API_KEY`. `ARRA_API_TOKEN` is the master token only when
-   `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`); with both set it opens `/api/*` and is no admin credential.
-   Not ambient, so no cross-site check.
+   `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`). The table with both: [server-wide-writes.md](./server-wide-writes.md), "Which token".
 2. A Tailscale login listed in `ARRA_ADMIN_LOGINS`. The login rides on every browser request, so it counts for
-   nothing on a request from another site's page, reads included. A write on an admin-gated route is a 403 there that says so.
-   A request with neither `Origin` nor `Sec-Fetch-Site` counts (curl, the CLI): a page of another site can read an
-   answer only through a CORS request, and that carries `Origin`.
-3. Open local mode: no credential of any kind is configured, and the caller is on this machine: a loopback peer, no
-   `tailscale-user-login`, no Cloudflare or forwarding header (`tailscale serve` and Funnel add those), and a loopback `Host`
+   nothing on a request from another site's page, reads included. A read with neither `Origin` nor `Sec-Fetch-Site` counts.
+   A write counts only with the marks of Studio's own page, which a program can type as well: [server-wide-writes.md](./server-wide-writes.md), "A write by a
+   login". Beside one space's credential, sent as a Bearer or as `X-API-Key`, it counts for nothing; the token of the space picked in Studio
+   (`X-Oracle-Tenant-Token`) leaves it as it is. Anything else sends the master token.
+3. Open local mode: no token, key, admin login, tenant credential or private space is configured (a password does not count), and the caller is on this machine: a known loopback peer, no
+   header of a relay (`tailscale-*`, `x-forwarded-for`, `x-forwarded-host`, `forwarded`, `x-real-ip`, `via`, `cf-*`), and a loopback `Host`
    header (`localhost`, `127.x`, `[::1]`). A DNS-rebound page keeps its own host name in `Host`, so it is not the owner (#3388).
-   A request with no `Host` at all (an in-process call, never a browser) is not refused for that.
-   `Host: 0.0.0.0` is not loopback and does not count as local; use `localhost` or `127.0.0.1`.
+   A request with no `Host` at all (an in-process call, never a browser) is not refused for that. `Host: 0.0.0.0` is not loopback and does not count as local; use `localhost` or `127.0.0.1`.
    A write must not be cross-site here either (403): there is no credential to tell the owner from a page the owner has open.
 4. Anything else: a member, peer, tenant-token or tenant-API-key credential belongs to one space and is a 403.
 
@@ -26,23 +25,23 @@ answers "may this caller change the whole store?" for every route below.
 |---|---|
 | vector, indexer, tenants (#3383) | see `src/routes/vector/index.ts`, `src/routes/indexer/index.ts`, `src/routes/tenants/index.ts` |
 | settings | `POST /api/settings/`, `PUT /api/settings/tools`, `POST /api/settings/tools/toggle` (`src/routes/settings/index.ts`) |
+| menu, tiers, content types | every write that all spaces see: [server-wide-writes.md](./server-wide-writes.md), also for the rule on pages of another site |
 | plugins | `POST install, uninstall, catalog-switch, catalog/:name, indexes, indexes/action`, `PUT indexes/default`, `DELETE indexes/:name`, `PATCH :name/state`, `POST :name/toggle` (`src/routes/plugins/index.ts`) |
-| passkeys | `POST /api/auth/passkey/register/options` and `/verify`, `DELETE /api/auth/passkeys/:id` |
+| passkeys: the master token, no login | `POST /api/auth/passkey/register/options` and `/verify` (or a setup code), `DELETE /api/auth/passkeys/:id` |
 
-Why passkeys: the file is one per store, and a passkey sign-in gives a session in whichever space the request names. A session
-is per space (a named space may set its own password), so it no longer proves ownership. Enrolling takes a live setup code (only
-handed to a direct localhost request that no other site's page sent), an admin, or (password auth off) the owner's own machine,
-again not through a page from another origin. A code typed by hand works from any Studio. Reading the list and the whole
-login ceremony (`login/options`, `login/verify`) are unchanged.
+Why passkeys: the file is one per store, and a passkey sign-in gives a session in whichever space the request names. So neither a login nor a session is
+enough, whatever is locked (`passkeyRefusal`, `src/routes/auth/passkey-model.ts`). Adding one takes the master token or a live setup code, asked in both steps;
+the code goes only to a direct localhost request that no other site's page sent, and works from any Studio. Removing one takes the master token. While the
+sign-in is off the person at the machine adds without a code, and removes where the server holds no credential at all. The list and the sign-in itself are open.
+Passkeys made before a sign-in is switched on open it too: Settings and the answer of `POST /api/settings/` list them at that moment, so look at the list.
 
-`POST /api/settings/` is the exception: it writes the password, auth switch and locale of the space the request names, so a named
-space keeps control of its own and only the default space (no tenant header, or `default`) needs an admin.
+`POST /api/settings/` writes the password, auth switch and locale of the space the request names: a named space's own token, API key or sign-in (where its lock is on) opens it, anything else needs an admin.
 
 Over `/mcp` the same writes run in-process and the HTTP gate never sees them, so `src/mcp/member-policy.ts` refuses them to every
 member token (read or write scope): `oracle_plugin_index` (not `list`), `oracle_tools` (not `list`), `oracle_plugin_set` with
-`enabled`, `config` or `reset`, `oracle_plugin_switch`, `oracle_plugin_install`, `oracle_plugin_uninstall`. A paired oracle never
-sees them (no federation interface). An index's `tokenEnv` may not name a server credential (`ORACLE_*`, `ARRA_API*`,
-`ARRA_ADMIN*`, `ARRA_MCP*`, `ARRA_TENANT*`, or anything with MCP, MASTER, ADMIN or SECRET_KEY in it), when it is added and when the index loads.
+`enabled`, `config` or `reset`, `oracle_plugin_switch`, `oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_menu_set`, `oracle_tier_set`, `oracle_type_set`, `oracle_tier_resolve` with `dry_run: false`, `oracle_vault` but for `search`, `read` and `snapshot_list`, and all of `oracle_hub`. A paired oracle never
+sees them (no federation interface). An index's `tokenEnv` names a variable
+`ARRA_PLUGIN_INDEX_TOKEN_<NAME>` and no other, when it is added and when the index loads.
 
 ## Plugin routes for the owner only
 
@@ -137,8 +136,8 @@ fetch chain):
 `GET /api/connect/me` answers `storeAdmin`: would a store-wide write from this caller pass the gate? The server runs the same check as
 for a POST, with the request's own `Origin`, `Sec-Fetch-Site`, `Host` and credentials (`src/routes/connect/me.ts`). Studio shows its
 admin controls on `storeAdmin` alone (`frontend/src/hooks/useIsAdmin.ts`). `isAdmin` and `identity` count a login only on a page of this server.
-`storeAdmin` covers this gate only: on a server with `ARRA_API_TOKEN` or `ARRA_API_KEY` set, a request must also carry that Bearer,
-and Studio sends none, so a write answers 401 even where `storeAdmin` is true (see the last section).
+`storeAdmin` covers this gate only: on a server with `ARRA_API_TOKEN` or `ARRA_API_KEY` set, a request must also carry that Bearer or `ORACLE_MCP_HTTP_TOKEN`,
+and Studio sends none, so a write answers 401 even where `storeAdmin` is true (see "The `ARRA_API_TOKEN` layer").
 
 A write is not cross-site when `Sec-Fetch-Site` is `same-origin` or `none`, or, with no such header, when `Origin` is this `Host`
 (`src/connect/cross-site.ts`). So:
@@ -162,9 +161,9 @@ The allow-list is not wider for it, and any other `Origin` gets no `Access-Contr
 
 ## `/api/arra/*`
 
-The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` header,
-`x-forwarded-for`, `x-forwarded-host`, `forwarded` or `cf-connecting-ip` came through `tailscale serve` or Funnel
-(`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server). No other `x-forwarded-*` header counts as a relay mark.
+The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` or `cf-*` header, `x-forwarded-for`,
+`x-forwarded-host`, `forwarded`, `x-real-ip` or `via` came through `tailscale serve`, Funnel or another proxy (`isRelayed`, `src/server/store-admin.ts`): it
+is the owner only as an admin. A read counts for the login as it is, unless a page of another site sent it. No other `x-forwarded-*` header is a relay mark.
 A write there, `GET /api/arra/discover` (the server asks other machines for it) and `PATCH /api/doc/:id` take the master token or an admin login from Studio's own page (`src/server/owner-write.ts`), from this machine too; only a server without any credential takes them from the person at the machine. The other reads, also those of `POST /api/arra/vault` and `/hub` (`src/arra/read-actions.ts`), need no token on this machine. An MCP process over stdio is the owner.
 
 ## The trust boundary of `tailscale-user-login` (not changed, by design)
@@ -177,10 +176,11 @@ from one a local process types itself:
   would sit in the same process environment the attacker already reads.
 
 So for the store-admin gate a process on this machine is trusted like the relay: it can send the login header itself, and with a
-listed login it is an admin there. Admin-by-login is exactly as strong as "every process on this machine is trusted", the same
-assumption as open local mode. Do not run untrusted code or untrusted containers with host networking on a box that uses
+listed login it is an admin there. The same holds for a program on another machine whose requests arrive through the relay with an admin's
+login: it types the marks of Studio's page itself. Admin-by-login is as strong as "every program on this machine, and on every machine that carries an
+admin's login, is trusted"; open local mode assumes the first half. Do not run untrusted code or untrusted containers with host networking on a box that uses
 `ARRA_ADMIN_LOGINS`. A master token in `Authorization` has no such limit: use it where that matters. On a shared machine set
-`ARRA_API_TOKEN`: that layer takes no login (see below), so a local process without the token stops there.
+`ARRA_API_TOKEN`: that layer takes no login (see below), so a local process without the token stops there, but at `/api/connect`: a typed admin's login makes an invite there, and the member token it gives reads and writes notes over `/mcp`.
 
 ## The Host a login must arrive on
 
@@ -218,13 +218,13 @@ other header, and some proxies rewrite it to the backend address anyway. On a bo
 ## The `ARRA_API_TOKEN` layer
 
 When `ARRA_API_TOKEN` is set, `src/server/api-token-auth.ts` runs before every route: all of `/api/*` (and every plugin route)
-except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer. Nothing else passes but `ORACLE_MCP_HTTP_TOKEN`: no Bearer, or a wrong one, is a 401
+except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer, or `ORACLE_MCP_HTTP_TOKEN` where that is set too ([server-wide-writes.md](./server-wide-writes.md), "Which token"). Nothing else passes: no Bearer, or a wrong one, is a 401
 whatever login header, `Host` or peer the request has.
 
 `ARRA_ADMIN_LOGINS` does not apply here. It applies to the store-admin gate (`storeAdminDenied`) and the other admin checks
 (`/api/arra` through the relay, the `/api/connect` admin routes). The reason is the trust boundary above: the server cannot tell
 the relay's login header from one a process on the same machine sends, and the machine may be shared. A local process must not
-get through this layer by sending a header, so the layer accepts only the token, which such a process does not have.
+get through this layer by sending a header, so the layer accepts only a token, which such a process does not have.
 
 What this means for Studio: on a server with `ARRA_API_TOKEN`, Studio needs the token on every `/api` request, for an admin login
 too. It is meant to be pasted once into a Settings field of the same kind as the Space token (`TenantTokenCard`, which keeps the
@@ -243,7 +243,7 @@ its own process, and every process that runs plugins (the server, the stdio MCP 
 
 Open local mode ends as soon as any credential exists, and `ORACLE_PRIVATE_SPACES` alone counts. Studio never sends a Bearer, so
 on such a box (without `ARRA_API_TOKEN`; with it see the section above) the owner at `http://localhost` is not an admin: settings save, plugin switches, install, index edits, MCP tool
-switches and passkey add/remove all answer 401 or 403 (a setup code still lets anyone enrol a first passkey). Administration then
+switches and removing a passkey all answer 401 or 403 (adding one works there, with a setup code while the sign-in is on). Administration then
 needs `ARRA_ADMIN_LOGINS` reached through `tailscale serve`, or the master token. A password session does not count (it is per space).
 Option if wanted: treat a direct local caller (loopback peer, no relay headers, loopback Host, not cross-site) with a valid default-space
 session as admin. It is not done here because it makes "every local process is trusted" true even with credentials configured.

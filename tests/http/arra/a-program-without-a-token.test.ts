@@ -73,10 +73,12 @@ for (const [box, dir] of Object.entries(BOXES)) {
   }, 30_000);
 
   test(`a data dir ${box}: with the token each of them does its work`, async () => {
-    for (const [method, path, body, changes] of SIX) {
+    for (const [method, path, body, withArraJson] of SIX) {
+      const noHub = dir === bare && path === 'arra/hub/invite'; // without arra.json it has no name to invite to
+      const changes = noHub ? { asked: [], files: false, rows: false } : withArraJson;
       heard.length = 0;
       const before = [files(dir), tables(dir)].map((all) => JSON.stringify(all));
-      expect([path, (await ask(dir, method, path, body, master)).status]).toEqual([path, 200]);
+      expect([path, (await ask(dir, method, path, body, master)).status]).toEqual([path, noHub ? 400 : 200]);
       const [filesNow, rowsNow] = [files(dir), tables(dir)].map((all) => JSON.stringify(all));
       expect([path, { asked: heard, files: filesNow !== before[0], rows: rowsNow !== before[1] }]).toEqual([path, changes]);
     }
