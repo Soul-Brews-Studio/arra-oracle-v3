@@ -26,13 +26,13 @@ answers "may this caller change the whole store?" for every route below.
 | settings | `POST /api/settings/`, `PUT /api/settings/tools`, `POST /api/settings/tools/toggle` (`src/routes/settings/index.ts`) |
 | menu, tiers, content types | every write that all spaces see: [server-wide-writes.md](./server-wide-writes.md), also for the rule on pages of another site |
 | plugins | `POST install, uninstall, catalog-switch, catalog/:name, indexes, indexes/action`, `PUT indexes/default`, `DELETE indexes/:name`, `PATCH :name/state`, `POST :name/toggle` (`src/routes/plugins/index.ts`) |
-| passkeys | `POST /api/auth/passkey/register/options` and `/verify`, `DELETE /api/auth/passkeys/:id` |
+| passkeys: the master token, no login | `POST /api/auth/passkey/register/options` and `/verify` (or a setup code), `DELETE /api/auth/passkeys/:id` |
 
-Why passkeys: the file is one per store, and a passkey sign-in gives a session in whichever space the request names. A session
-is per space (a named space may set its own password), so it no longer proves ownership. Enrolling takes a live setup code (only
-handed to a direct localhost request that no other site's page sent), an admin, or (password auth off) the owner's own machine,
-again not through a page from another origin. A code typed by hand works from any Studio. Reading the list and the whole
-login ceremony (`login/options`, `login/verify`) are unchanged.
+Why passkeys: the file is one per store, and a passkey sign-in gives a session in whichever space the request names. So neither a login nor a session is
+enough, whatever is locked (`passkeyRefusal`, `src/routes/auth/passkey-model.ts`). Adding one takes the master token or a live setup code, asked in both steps;
+the code goes only to a direct localhost request that no other site's page sent, and works from any Studio. Removing one takes the master token. While the
+sign-in is off the person at the machine adds without a code, and removes where the server holds no credential at all. The list and the sign-in itself are open.
+Passkeys made before a sign-in is switched on open it too: Settings and the answer of `POST /api/settings/` list them at that moment, so look at the list.
 
 `POST /api/settings/` writes the password, auth switch and locale of the space the request names: a named space's own token, API key or sign-in (where its lock is on) opens it, anything else needs an admin.
 
@@ -242,7 +242,7 @@ its own process, and every process that runs plugins (the server, the stdio MCP 
 
 Open local mode ends as soon as any credential exists, and `ORACLE_PRIVATE_SPACES` alone counts. Studio never sends a Bearer, so
 on such a box (without `ARRA_API_TOKEN`; with it see the section above) the owner at `http://localhost` is not an admin: settings save, plugin switches, install, index edits, MCP tool
-switches and passkey add/remove all answer 401 or 403 (a setup code still lets anyone enrol a first passkey). Administration then
+switches and removing a passkey all answer 401 or 403 (adding one works there, with a setup code while the sign-in is on). Administration then
 needs `ARRA_ADMIN_LOGINS` reached through `tailscale serve`, or the master token. A password session does not count (it is per space).
 Option if wanted: treat a direct local caller (loopback peer, no relay headers, loopback Host, not cross-site) with a valid default-space
 session as admin. It is not done here because it makes "every local process is trusted" true even with credentials configured.

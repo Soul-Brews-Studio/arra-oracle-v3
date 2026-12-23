@@ -128,6 +128,10 @@ The master token reads and changes the settings of a locked space, and is not as
 (`{"authEnabled": false}` or `{"removePassword": true}`), `/api/settings/tools`. From any machine, for the default space and for a named one. It opens the lock, not the space:
 a space with a token of its own (`ORACLE_TENANT_TOKENS`), a private one above all, asks for that token as well, and nothing here stands in for it. A login is asked for the sign-in like anybody.
 
+One passkey signs in to every space. So a login adds and removes none, whatever is locked: adding takes the setup code of the machine or the master token,
+removing takes the master token ([admin-trust.md](./admin-trust.md), "Why passkeys"). Passkeys made before a sign-in was switched on open it too: look at the
+list (Settings > Passkeys, `GET /api/auth/passkeys`) before you switch it on.
+
 ## A write from a page of another site
 
 `src/middleware/cross-site-writes.ts` answers 403 to every `POST`, `PUT`, `PATCH` and `DELETE` that a browser marks as sent by another site

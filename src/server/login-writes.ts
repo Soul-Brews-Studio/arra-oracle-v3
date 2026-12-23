@@ -27,7 +27,7 @@ export const RUNS_OR_SENDS: ReadonlyArray<RegExp> = [
 ];
 /** The switch: with ARRA_RUNS_TAKE_TOKEN=1 the routes above take the master token and no login opens them. Off by default: a login does, from Studio's own page. */
 export const runsTakeToken = (env: Env = process.env): boolean => /^(1|true|on|yes)$/i.test(env.ARRA_RUNS_TAKE_TOKEN?.trim() ?? '');
-/** No login opens these, whatever the switch says: where plugins are listed, and the variable whose value goes there as a Bearer. */
+/** No login opens these, whatever the switch says: where plugins are listed, and the variable whose value goes there as a Bearer. Nor a passkey: src/routes/auth/passkey-model.ts. */
 export const TOKEN_ONLY: ReadonlyArray<RegExp> = [/^(POST|PUT|PATCH|DELETE) plugins\/indexes(\/.*)?$/];
 
 const named = (list: ReadonlyArray<RegExp>, request: Request): boolean => list.some((route) => route.test(routeName(request)));

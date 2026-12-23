@@ -83,7 +83,7 @@ test('a plain fetch of any page here carries the mark, on every route that Studi
   await expect(typeSwitch(page)).toBeVisible();
   const closed = tokenOnly().map(([method, path]) => `${method} ${path}`);
   const asked = ([['POST', '/api/settings', { locale: 'en' }], ['PUT', '/api/settings/tools', {}], ['POST', '/api/plugins/install', {}], 
-    ['POST', '/api/vector/config/reload'], ['PATCH', '/api/vector/config', {}], ['POST', '/api/vector/index/start', {}], ['POST', '/api/indexer/vaults/ingest', {}], ['POST', '/api/connect/invites', {}], ['DELETE', '/api/auth/passkeys/zz']] as Ask[]).filter(([method, path]) => !closed.includes(`${method} ${path}`));
+    ['POST', '/api/vector/config/reload'], ['PATCH', '/api/vector/config', {}], ['POST', '/api/vector/index/start', {}], ['POST', '/api/indexer/vaults/ingest', {}], ['POST', '/api/connect/invites', {}]] as Ask[]).filter(([method, path]) => !closed.includes(`${method} ${path}`));
   const got = await askFrom(page, asked);
   expect(got.filter(({ status }) => status === 401 || status === 403)).toEqual([]);
   expect(writes.length).toBeGreaterThanOrEqual(asked.length);
@@ -111,4 +111,32 @@ test('the same login on a plain request saves nothing, and a login that is no ad
   await page.goto(`${base}/settings/content-types`);
   await typeSwitch(page).click();
   await expect(page.getByRole('alert')).toContainText('ann@acme.test');
+});
+
+test('Settings: the login adds a passkey with the code of the machine only and removes none, and switching the sign-in on shows it first', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  const master = (body: unknown) => fetch(`${arra.baseUrl}/api/settings/`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer made-up-master' }, body: JSON.stringify(body) });
+  expect((await master({ newPassword: 'zz-made-up-word' })).status).toBe(200);
+  await page.goto(`${base.replace('127.0.0.1', 'localhost')}/settings`); // a passkey wants https or localhost
+  const add = page.getByRole('button', { name: 'Add a passkey' }), dialog = page.getByRole('dialog');
+  await page.getByPlaceholder('Name for this passkey').fill('Made-up laptop');
+  await add.click();
+  await expect(page.getByText('Adding a passkey takes the 8-digit setup code or the master token')).toBeVisible();
+  const { code } = await (await fetch(`${arra.baseUrl}/api/auth/passkey/setup-code`)).json() as { code: string }; // at the machine
+  await page.getByPlaceholder('Setup code (8 digits)').fill(code);
+  await add.click();
+  await expect(page.getByText('Added "Made-up laptop" for localhost.')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText('Removing a passkey takes the master token')).toBeVisible();
+  writes.length = 0;
+  await page.getByRole('button', { name: 'Disabled', exact: true }).click();
+  await expect(dialog).toContainText('Passkeys made before the sign-in is switched on open it too');
+  await expect(dialog).toContainText(/Made-up laptop · localhost · made \d/);
+  expect(writes).toEqual([]);
+  await dialog.getByRole('button', { name: 'Switch it on' }).click();
+  await saved('/api/settings');
+  expect((await master({ removePassword: true })).status).toBe(200);
 });

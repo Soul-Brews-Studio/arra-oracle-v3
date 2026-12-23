@@ -3,6 +3,7 @@ import { activeTenantId } from '@/middleware/tenant.ts';
 import { LOCALE_SETTING } from '@/plugins/sdk/i18n.ts';
 import { I18N_LOCALE } from '@/plugins/sdk/i18n-manifest.ts';
 import { holdsMasterToken } from '@/middleware/all-spaces.ts';
+import { passkeysThatOpen } from '../auth/passkey-model.ts';
 import { passwordMatches, usablePassword } from '../auth/session.ts';
 import { UpdateSettingsBody } from './model.ts';
 import { route } from '../route.ts';
@@ -83,6 +84,7 @@ export default route('POST /api/settings/', (app, path) => app.post(path, async 
     localBypass: getScopedSetting('auth_local_bypass') !== 'false',
     hasPassword: !!getScopedSetting('auth_password_hash'),
     tenantId: activeTenantId(),
+    ...(body.authEnabled === true ? passkeysThatOpen() : {}),
   };
 }, {
   body: UpdateSettingsBody,

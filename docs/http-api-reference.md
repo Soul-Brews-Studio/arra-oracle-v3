@@ -14,7 +14,7 @@ Writes of the menu, the tiers and the content types are for the owner, and a wri
 | POST | `/api/auth/login` | `{ password }` | Sets `oracle_session`; `{ success: true }` |
 | POST | `/api/auth/logout` | Session cookie. | Clears session; `{ success: true }` |
 | GET | `/api/settings` | Session auth. | Settings object. |
-| POST | `/api/settings` | Partial settings JSON. | Updated settings. |
+| POST | `/api/settings` | Partial settings JSON. | Updated settings; with `authEnabled: true` also `passkeys`, the ones that open it too. |
 | GET | `/api/settings/system` | Session auth. | Storage, embedder, migration status. |
 
 ## Health, metrics, dashboard
