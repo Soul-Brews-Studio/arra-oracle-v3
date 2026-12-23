@@ -16,13 +16,7 @@ import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import { isAdminRequest } from '@/connect/identity.ts';
 import { holdsMasterToken } from '@/middleware/all-spaces.ts';
 import { loginWriteRefusal, runsOrSends } from '@/server/login-writes.ts';
-import { RELAY_HEADERS } from '@/server/store-admin.ts';
-
-/** `tailscale serve` and Funnel connect from loopback and add tailscale-user-* and forwarding headers: the caller is not on this machine (#3388). */
-export function isRelayed(request: Request): boolean {
-  const names = [...request.headers.keys()].map((name) => name.toLowerCase());
-  return names.some((name) => name.startsWith('tailscale-') || RELAY_HEADERS.includes(name) || name === 'cf-connecting-ip');
-}
+import { isRelayed } from '@/server/store-admin.ts';
 
 /** A read opens to a login as it is, but not one that asks other machines (GET /api/arra/discover is on the list of login-writes.ts). */
 const plainRead = (request: Request): boolean => /^(GET|HEAD|OPTIONS)$/i.test(request.method) && !runsOrSends(request);

@@ -13,13 +13,15 @@ type Asked = [method: string, path: string, body?: unknown];
 /** Runs, sends, and saves an address text is sent to. */
 const RUNS: Asked[] = [
   ['POST', 'indexer/reindex', {}], ['POST', 'indexer/start', { model: 'zz' }], ['POST', 'indexer/vaults/ingest', { projects: ['github.com/zz/zz'] }], ['POST', 'vector/index/start', { model: 'zz' }], ['POST', 'vault/sync', {}],
-  ['POST', 'plugins/install', { source: 'zz' }], ['POST', 'plugins/uninstall', { name: 'zz' }],
+  ['POST', 'plugins/install', { source: 'zz' }], ['POST', 'plugins/uninstall', { name: 'zz' }], ['POST', 'menu/source', { url: 'https://gist.github.com/zz/abcdef0123456789' }], ['DELETE', 'menu/source'], ['POST', 'menu/reload'],
   ['POST', 'arra/snapshot/create', {}], ['POST', 'arra/sync', {}], ['POST', 'arra/share', { vault: 'zz', title: 'zz', content: 'zz' }], ['POST', 'arra/vault', { action: 'zz' }], ['POST', 'arra/join', { url: 'http://zz.example.test', code: 'zz' }], ['POST', 'arra/hub', { action: 'zz' }], ['POST', 'arra/hub/invite', {}], ['POST', 'arra/hub/revoke', { id: 'zz' }], ['POST', 'arra/hubs/leave', { name: 'zz' }], ['POST', 'arra/retire', { thing: 'zz', successor: 'zy', why: 'zz' }], ['GET', 'arra/discover'], ['POST', 'send', {}],
   ['POST', 'vector/config/zz/primary'], ['DELETE', 'vector/config/zz'], ['DELETE', 'vector/collections/zz'], ['DELETE', 'vector/embedders/zz'],
   ['PATCH', 'vector/config', { embeddingEndpoint: 'http://zz.example.test' }], ['POST', 'vector/config/zz', { model: 'zz' }], ['PUT', 'vector/config/zz', { embedderService: 'zz' }], ['POST', 'vector/collections', { name: 'zz', model: 'zz' }], ['POST', 'vector/embedders/register', { name: 'zz', endpoint: 'http://zz.example.test' }], ['POST', 'vector/providers/test', { provider: 'ollama', url: 'http://zz.example.test' }],
 ];
-const SAVES: Asked[] = [['POST', 'settings'], ['POST', 'menu/nav'], ['PUT', 'tiers'], ['PUT', 'content-types/decision'], ['PUT', 'settings/tools'], ['POST', 'plugins/indexes'], ['POST', 'plugins/catalog/zz'], ['POST', 'plugins/catalog-switch'], ['POST', 'plugins/zz/toggle'], ['PATCH', 'plugins/zz/state'], // judged by what they start: plugin-with-code.test.ts
+const SAVES: Asked[] = [['POST', 'settings'], ['POST', 'menu/nav'], ['PUT', 'tiers'], ['PUT', 'content-types/decision'], ['PUT', 'settings/tools'], ['POST', 'plugins/catalog/zz'], ['POST', 'plugins/catalog-switch'], ['POST', 'plugins/zz/toggle'], ['PATCH', 'plugins/zz/state'], // judged by what they start: plugin-with-code.test.ts
   ['POST', 'tenants'], ['POST', 'indexer/stop'], ['POST', 'vector/index/stop'], ['POST', 'vector/config/reload'], ['POST', 'vector/config/zz/test'], ['PATCH', 'vector/collections/zz'], ['POST', 'vector/embedders/zz/test']];
+/** Where plugins are listed: no login opens these, whatever the switch says. */
+const INDEXES: Asked[] = [['POST', 'plugins/indexes', { name: 'zz', url: 'https://example.invalid/i.json' }], ['POST', 'plugins/indexes/action', { action: 'default', include: false }], ['PUT', 'plugins/indexes/default', { include: false }], ['DELETE', 'plugins/indexes/zz']];
 const judge = (method: string, path: string, headers: Headers_, on: boolean) =>
   storeAdminDenied(new Request(`http://${HOST}/api/${path}`, { method, headers: { host: HOST, 'x-arra-peer-ip': '127.0.0.1', ...headers } }), { ARRA_ADMIN_LOGINS: 'boss@acme.test', ORACLE_MCP_HTTP_TOKEN: MASTER, ...(on ? { ARRA_RUNS_TAKE_TOKEN: '1' } : {}) });
 const WRITES = RUNS.filter(([method]) => method !== 'GET'); // GET /api/arra/discover is judged by the owner check of /api/arra alone, below
@@ -35,6 +37,18 @@ test('the rule, route by route: the switch closes the list to a login and nothin
     expect([method, path, on, judge(method, path, boss, on)?.status]).toEqual([method, path, on, 403]);
     expect([method, path, on, judge(method, path, bearer(MASTER), on)]).toEqual([method, path, on, null]);
   }
+});
+
+test('the plugin indexes take the master token in both positions, and a server without a credential leaves them to the person at the machine', async () => {
+  for (const on of [false, true]) for (const [method, path, body] of INDEXES) {
+    if (on) process.env.ARRA_RUNS_TAKE_TOKEN = '1'; else delete process.env.ARRA_RUNS_TAKE_TOKEN;
+    const got = await send(method, path, { ...boss, ...OWN_PAGE }, body);
+    expect([path, on, got.status, got.text]).toEqual([path, on, 403, expect.stringContaining('takes the master token')]);
+    expect(got.text).toContain('oracle_plugin_index');
+    expect([path, on, [401, 403].includes((await send(method, path, bearer(MASTER), { zz: 1 })).status)]).toEqual([path, on, false]);
+    expect(storeAdminDenied(new Request(`http://${HOST}/api/${path}`, { method, headers: { host: HOST, 'x-arra-peer-ip': '127.0.0.1' } }), {})).toBeNull();
+  }
+  expect((await send('GET', 'plugins/indexes')).status).toBe(200);
 });
 
 test('every entry of the list has a route in the test', () => {

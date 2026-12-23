@@ -8,17 +8,17 @@
  */
 
 import { oracleApiBase } from "./config.ts";
-import { isLoopbackBase, ownerRoute, tokenFetch } from "../../../src/arra/loopback-base.ts";
+import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from "../../../src/arra/loopback-base.ts";
 
 export { oracleApiBase };
 
 /**
  * The master token from the environment, for the routes only an admin may call (vector config, reindex with a path, #3383).
  * Never logged, never put in an error message. A caller's own Authorization header is not replaced.
- * Where the server asks for its owner it takes ORACLE_MCP_HTTP_TOKEN when both are set, so it goes first there (ownerRoute, or `ownerOnly` for a plugin route).
+ * `ownerOnly`: the server asks for its owner there (ownerRoute, or a plugin route).
  */
 function masterBearer(ownerOnly: boolean): string | undefined {
-  const token = (ownerOnly && process.env.ORACLE_MCP_HTTP_TOKEN?.trim()) || process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || process.env.ORACLE_MCP_HTTP_TOKEN?.trim();
+  const token = tokenToSend(process.env, { loopback: true, owner: ownerOnly });
   return token ? `Bearer ${token}` : undefined;
 }
 
@@ -31,9 +31,12 @@ export function withMasterBearer(base: string, path: string, opts?: RequestInit,
   return { ...opts, headers };
 }
 
-/** A refusal by a server on another machine, which gets no token from here: says so on stderr and hands the answer on. */
+/** A refusal to a request that carried no token: says on stderr which one is missing, and hands the answer on. A server on another machine gets none from here. */
 export function sayNoTokenSent(base: string, response: Response, opts?: RequestInit): Response {
-  if ((response.status === 401 || response.status === 403) && !isLoopbackBase(base) && !new Headers(opts?.headers).has("authorization")) {
+  if ((response.status !== 401 && response.status !== 403) || new Headers(opts?.headers).has("authorization")) return response;
+  if (isLoopbackBase(base)) {
+    if (!tokenToSend(process.env, { loopback: true })) console.error(`arra-cli sent no token to ${new URL(base).origin}: ORACLE_MCP_HTTP_TOKEN is not set here. Set it to the value that server was started with.`);
+  } else {
     console.error(`arra-cli sent no token to ${new URL(base).origin}: it sends the master token to a server on this machine only. Run arra-cli on that machine with ORACLE_MCP_HTTP_TOKEN set, use the Studio it serves, or its /mcp address with the master token.`);
   }
   return response;

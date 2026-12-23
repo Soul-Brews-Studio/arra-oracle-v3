@@ -7,8 +7,9 @@
  * The dirs are set at server start (configureInstalledPlugins); until then, and in tests, the list is empty. A scan is
  * kept for a few seconds, since the header asks on every page load.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { readManifestJson } from '../plugins/manifest-file.ts';
 import { isContainedPluginPath } from '../plugins/path-containment.ts';
 import { providesOf } from '../plugins/provides.ts';
 import { manifestSurfaces, normalizeUnifiedPluginManifest } from '../plugins/unified-manifest.ts';
@@ -121,7 +122,7 @@ function configOf(schema: unknown, values: unknown): Record<string, ConfigField>
 /** One plugin dir as a catalog definition, or null when its plugin.json does not pass the loader's checks. */
 export function readInstalled(dir: string): InstalledPlugin | null {
   let raw: unknown;
-  try { raw = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')); } catch { return null; }
+  try { raw = readManifestJson(join(dir, 'plugin.json')); } catch { return null; }
   let manifest: ReturnType<typeof normalizeUnifiedPluginManifest>;
   try { manifest = normalizeUnifiedPluginManifest(raw); } catch { return null; }
   const extra = raw as Record<string, unknown>;

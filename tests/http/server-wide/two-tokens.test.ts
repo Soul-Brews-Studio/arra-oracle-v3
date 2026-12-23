@@ -20,8 +20,8 @@ const WRITES: Array<[method: string, path: string, body: object, tool: string, a
   ['PUT', 'content-types/decision', { enabled: false }, 'oracle_type_set', { key: 'decision', enabled: true }],
 ];
 
-for (const [name, tokens] of Object.entries({ both: [MCP, API], 'only ORACLE_MCP_HTTP_TOKEN': [MCP, ''], 'only ARRA_API_TOKEN': ['', API] } as Record<string, [string, string]>)) test(`${name}: the owner saves by every way`, async () => {
-  const env = { ORACLE_MCP_HTTP_TOKEN: tokens[0], ARRA_API_TOKEN: tokens[1], ARRA_API_KEY: '', ORACLE_TENANT_TOKENS: '', ORACLE_PRIVATE_SPACES: '' };
+for (const [name, tokens] of Object.entries({ both: [MCP, API], 'all three': [MCP, API, 'made-up-key'], 'only ORACLE_MCP_HTTP_TOKEN': [MCP, ''], 'only ARRA_API_TOKEN': ['', API] } as Record<string, [mcp: string, api: string, key?: string]>)) test(`${name}: the owner saves by every way`, async () => {
+  const env = { ORACLE_MCP_HTTP_TOKEN: tokens[0], ARRA_API_TOKEN: tokens[1], ARRA_API_KEY: tokens[2] ?? '', ORACLE_TENANT_TOKENS: '', ORACLE_PRIVATE_SPACES: '' };
   const dir = join(root, name.replace(/ /g, '-'));
   const server = await startServer({ timeoutMs: 45_000, env: { ...env, ORACLE_DATA_DIR: dir, ORACLE_DB_PATH: join(dir, 'oracle.db'), ORACLE_REPO_ROOT: join(root, 'repo'), ORACLE_EMBEDDER: 'none', ORACLE_FILE_WATCHER: '0' } });
   stops.push(() => server.stop());
@@ -31,12 +31,14 @@ for (const [name, tokens] of Object.entries({ both: [MCP, API], 'only ORACLE_MCP
     expect([path, (await send(method, path, master, body))[0]]).toEqual([path, 200]);
     if (name === 'both') expect([path, ...(await send(method, path, API, body))]).toEqual([path, 403, expect.stringContaining('ORACLE_MCP_HTTP_TOKEN is: send that one')]);
   }
-  for (const token of [master, ...(tokens[1] ? [API] : [])]) expect((await send('GET', 'stats', token))[0]).toBe(200);
+  for (const token of [master, ...(tokens[1] && !tokens[2] ? [API] : [])]) expect((await send('GET', 'stats', token))[0]).toBe(200);
 
   const cli = await runCli(['menu', 'add', '--path', '/zz-cli', '--label', 'ZZ'], { ...env, HOME: join(root, 'home'), ORACLE_API: server.baseUrl });
   expect([cli.code, cli.stderr]).toEqual([0, expect.not.stringContaining('HTTP')]);
 
   undo = setEnv(env);
   for (const [, , , tool, args] of WRITES) { const got = await proxyToolCall(server.baseUrl, tool, args); expect([tool, got?.isError ?? false, got?.content[0]?.text]).toEqual([tool, false, expect.any(String)]); }
+  expect((await proxyToolCall(server.baseUrl, 'oracle_stats', {}))?.isError ?? false).toBe(false); // a route that is not the owner's
+  expect((await runCli(['menu', 'list'], { ...env, HOME: join(root, 'home'), ORACLE_API: server.baseUrl })).code).toBe(0);
   expect(JSON.parse((await send('GET', 'menu/layout', master))[1])).toMatchObject({ source: 'set' });
 }, 90_000);

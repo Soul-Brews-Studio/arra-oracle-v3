@@ -21,6 +21,7 @@ for (const origin of ['https://zz.example.test', 'https://studio.buildwithoracle
 const ELSEWHERE: Array<[string, Headers_]> = [
   ['a peer that is not loopback', { 'x-arra-peer-ip': '192.168.1.9' }], ['a tailnet login', login('ann@acme.test')], ['a relay', { 'x-forwarded-for': '100.64.0.9' }], ['a relay that names its host', { 'x-forwarded-host': 'box.zz.ts.net' }],
   ['tailscale without a login', { 'tailscale-headers-info': 'https://tailscale.com/s/serve-headers' }], ['a tunnel', { 'cf-connecting-ip': '203.0.113.9' }], ['another Host', { host: 'box.zz.test:4000' }],
+  ['a peer the server does not know', { 'x-arra-peer-ip': '' }], ['any Cloudflare header', { 'cf-visitor': 'zz' }], ['a proxy that names the caller', { 'x-real-ip': '192.168.1.9' }], ['a proxy that names itself', { via: '1.1 zz' }],
 ];
 for (const [who, headers] of ELSEWHERE) {
   test(`from another machine (${who}): refused with a listed origin and with none`, async () => {

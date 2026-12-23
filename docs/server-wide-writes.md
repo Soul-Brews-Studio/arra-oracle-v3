@@ -9,49 +9,66 @@ Studio, or, on a server without any credential, the person at the machine.
 | Area | Routes |
 |---|---|
 | menu (`src/routes/menu/index.ts`) | every `POST`, `PUT`, `PATCH`, `DELETE` under `/api/menu` |
-| tiers (`src/routes/tiers/index.ts`) | `PUT /api/tiers`, `PATCH /api/tiers/:key`, `POST /api/tiers/resolve` with `dry_run: false` |
-| content types (`src/routes/content-types/index.ts`) | `PUT /api/content-types/:key` |
+| tiers (`src/routes/tiers/index.ts`) | every write under `/api/tiers` but those below |
+| content types (`src/routes/content-types/index.ts`) | every write under `/api/content-types` |
+| spaces, compatibility (`src/routes/tenants/index.ts`, `src/routes/compat/index.ts`) | every write under `/api/tenants` and `/api/send` |
 
-Reads are open as before, and so is the dry run of `POST /api/tiers/resolve`. `POST /api/tiers/move` and `POST /api/tiers/tool/:verb` work
-on one note and are not in this list.
+Reads are open. A write in these folders is the owner's unless the folder's `index.ts` names it as open; `tests/http/server-wide/routes-walk.test.ts`
+walks all of them. Open are:
+
+- the dry run of `POST /api/tiers/resolve`, which only counts. A page of another site gets 403 for it too, as for every `POST`;
+- `POST /api/tiers/tool/:verb`, which saves one note, and `POST /api/tiers/move`, which moves one. Moving a note into a tier that paired oracles
+  read, out of one they do not, shares it: that takes the owner;
+- `POST /api/capture`: it answers `captured: false` with the names of the fields it was sent, and stores and sends nothing.
+
+### Which token
+
+| Set on the server | `/api` takes | The owner's routes take |
+|---|---|---|
+| `ORACLE_MCP_HTTP_TOKEN` | no token asked | `ORACLE_MCP_HTTP_TOKEN` |
+| `ARRA_API_TOKEN` | `ARRA_API_TOKEN` | `ARRA_API_TOKEN` |
+| both, two values | either | `ORACLE_MCP_HTTP_TOKEN`; the refusal of the other one names it |
+| `ARRA_API_KEY` beside them | the key and `ORACLE_MCP_HTTP_TOKEN`; with all three set only the latter passes both checks | the key too, where it reaches the route |
+
+A value that is also the credential of one space (its tenant token or API key, a member's token, a paired oracle's) is that space's and never the
+owner's: give the master token a value of its own. A token of blanks is none. Two credentials in one request: the master token decides; beside the
+credential of one space a login counts for nothing.
 
 ### What each client sends
 
 | Client | Credential | Result on a server with credentials |
 |---|---|---|
-| Studio from the server itself, through `tailscale serve` | the login and Studio's mark | an admin's login saves; any other sees the reason on the page |
+| Studio from the server itself, through `tailscale serve` | the login | an admin's login saves; any other sees the reason on the page |
 | a script or `arra-cli` through `tailscale serve` | the login alone | 403; send the master token |
 | Studio on `http://localhost` | none | 401; use the admin login, the command line or MCP |
-| Studio from another origin | none that counts | 401 |
-| `arra-cli menu ...` | `ARRA_API_TOKEN`, `ARRA_API_KEY` or `ORACLE_MCP_HTTP_TOKEN` of its environment, to a server on this machine | saves with the master token |
-| stdio MCP in front of a server (`ORACLE_HTTP_URL`) | the same three; `ORACLE_MCP_HTTP_TOKEN` to this machine only | saves with the master token; without one the answer says which variable to set |
+| Studio from another origin | none that counts | 401, or 403 where a login came along |
+| `arra-cli`, `maw arra`, to a server on this machine | `ORACLE_MCP_HTTP_TOKEN` first for a route of the owner, else `ARRA_API_TOKEN`, `ARRA_API_KEY`, `ORACLE_MCP_HTTP_TOKEN` | saves with the master token |
+| stdio MCP in front of a server (`ORACLE_HTTP_URL`) | the same order; `ORACLE_MCP_HTTP_TOKEN` to this machine only | saves with the master token; without one the answer says which variable to set |
 | stdio MCP with its own database | none needed: it is the operator's process | saves |
-| `/mcp` | the Bearer | the master token saves; a member token and a paired oracle are refused (`src/mcp/member-policy.ts`, `src/mcp/peer-policy.ts`) |
+| `/mcp` | the Bearer of each call, whoever opened the session | the master token saves; a member token and a paired oracle are refused (`src/mcp/member-policy.ts`, `src/mcp/peer-policy.ts`) |
 
 The tools are `oracle_menu_set`, `oracle_tier_set`, `oracle_type_set` and `oracle_tier_resolve` with `dry_run: false`. `oracle_vector_set` and
-`oracle_vector_test` follow the same line: the operator's stdio process and the master token.
+`oracle_vector_test` follow the same line: the operator's stdio process and the master token. So does every route of the list below: `tests/unit/mcp/list-over-mcp.test.ts`
+walks it through the tools. Of `oracle_vault` a member has `search`, `read` and `snapshot_list`, of `oracle_hub` nothing.
 
 ### The option `listedOrigins`
 
-In open local mode (no credential of any kind on the server) a Studio served from another origin may save the menu, the tiers and the types
+In open local mode (no token, key, admin login, tenant credential or private space is configured) a Studio served from another origin may save the menu, the tiers and the types
 when its exact origin is on the CORS list (`ARRA_CORS_ORIGINS`, by default the hosted Studio and the local ports 3000 and 4321). It holds only for a request from the
 machine itself: a loopback peer, a loopback `Host`, and none of the headers a relay adds (`tailscale-*`, `x-forwarded-for`, `x-forwarded-host`,
-`forwarded`, `cf-*`). An `Origin` alone opens nothing. Once a credential is configured the option has no effect.
+`forwarded`, `x-real-ip`, `via`, `cf-*`). The password of a sign-in lock is none of these credentials: a server with only a password is still in open local mode. An `Origin` alone opens nothing. Once a credential is configured the option has no effect.
 
 It is one constant, `WITH_LISTED_ORIGINS` in `src/server/store-admin.ts`; `{}` there closes it. The other admin routes (settings, plugins,
 vector, index) do not use it.
 
 ## A write by a login
 
-`tailscale serve` adds the login to every request that person's machines send. For a write on any admin route (settings, plugins, menu, tiers,
-types, vector, index runs, tenants, `/api/arra`, Connect's admin buttons) the login therefore counts only when the request
+A write with a login on any admin route (settings, plugins, menu, tiers, types, vector, index runs, tenants, `/api/arra`, Connect's admin buttons)
+comes from a page of this server and is sent by Studio's own code. Any other is a 403 that says what to do, also one that came through the relay from
+a page of another origin. What must not depend on a login takes the master token. `src/server/login-writes.ts` holds the rule.
+A sign-in session, from a password or a passkey, opens its own space's lock and is never the owner of the server.
 
-- comes from a page of this server: `Sec-Fetch-Site: same-origin`, or without that header an `Origin` or `Referer` of this `Host`; and
-- carries the mark `X-Requested-With: arra-studio`, which Studio's own `fetch` adds (`frontend/shared-ui/src/space.ts`).
-
-Otherwise it is a 403 that says what to do. The mark is no secret and no proof: it stops accidents, links and scripts that do not mean it. A
-program that wants to can type both headers. What must not depend on that takes the master token, which needs no page and no mark.
-`src/server/login-writes.ts` holds the rule.
+A refusal names the command and the tool that send the token for that route, where there is one (`src/server/token-ways.ts`).
 
 `arra-cli` and `maw arra` send `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_KEY` to a server on this machine only. For a server on another machine `maw arra`
 sends `ARRA_API_TOKEN`: set it to that server's master token. `arra-cli` sends no token there and says so when it is refused: run it on that
@@ -63,6 +80,7 @@ machine with `ORACLE_MCP_HTTP_TOKEN` set, or use the Studio it serves, or `/mcp`
 
 - index runs: `POST indexer/reindex`, `indexer/start`, `indexer/vaults/ingest`, `vector/index/start`;
 - plugins: `POST plugins/install` and `uninstall`;
+- the menu read from an address: `POST` and `DELETE menu/source`, `POST menu/reload`;
 - vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault`, `arra/join`, `arra/hub`,
   `arra/hub/invite`, `arra/hub/revoke`, `arra/hubs/leave`, `arra/retire`, `GET arra/discover`;
 - the embedding service that note and question text goes to: `PATCH vector/config`, `POST` and `PUT vector/config/:collection`,
@@ -85,9 +103,26 @@ be an address; a number, a yes or no, and a choice from a list do not.
 | not set (default) | opens them | opens them |
 | `1` | 403: the sentence names the master token | opens them |
 
-The switch is about a login; who else a route lets in, such as a program on this machine on `/api/arra`, stays that route's own rule.
 A plain request with only the login is refused in both. A space's own token still starts a run over that space's own projects, and a server
 without any credential keeps working for the person at the machine.
+
+The switch is about a login. Who else a route lets in stays that route's own rule. Addresses saved while the switch was off stay saved and are used: look at the
+embedding services and the menu source when you set it. Two routes send something and are not in the list:
+
+- `GET /api/arra/read` asks a joined hub for a note of that hub which is not here: a read, to an address the owner joined;
+- `POST /api/vector/embedders/:name/test` sends a fixed text to a service that is saved already.
+
+### The plugin indexes
+
+`POST plugins/indexes`, `plugins/indexes/action`, `PUT plugins/indexes/default` and `DELETE plugins/indexes/:name` take the master token, whatever the
+switch says (`TOKEN_ONLY`). An index's `tokenEnv` names a variable made for it, `ARRA_PLUGIN_INDEX_TOKEN_<NAME>`: that is checked when the index is saved and
+when it is asked. An index in the file with another name is asked without a token, and the list says so.
+
+## A lost password
+
+The master token reads and changes the settings of a locked space, and is not asked for the current password: `GET` and `POST /api/settings/`
+(`{"authEnabled": false}` or `{"removePassword": true}`), `/api/settings/tools`. From any machine, for the default space and for a named one. It opens the lock, not the space:
+a space with a token of its own (`ORACLE_TENANT_TOKENS`), a private one above all, asks for that token as well, and nothing here stands in for it. A login is asked for the sign-in like anybody.
 
 ## A write from a page of another site
 

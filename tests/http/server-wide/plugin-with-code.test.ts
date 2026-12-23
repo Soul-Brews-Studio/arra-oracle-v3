@@ -79,6 +79,32 @@ test('by a side way: a plugin that waits for this one, and what was chosen forgo
   expect([await ask(boss, ['POST', 'plugins/catalog/zz-hook', { reset: true }]), on('zz-hook')]).toEqual([{ status: 403, error: expect.stringContaining(WHY) }, false]);
 });
 
+/** On, with code, waiting for zz-show, and something the catalog holds against it; the second of each pair is what else is installed. */
+const HELD: Record<string, [object | string, Record<string, object>]> = {
+  'a page path that another one serves': [{ pages: [{ path: '/zz-taken', bundle: 'zz.mjs' }] }, { 'zz-a-first': { pages: [{ path: '/zz-taken', bundle: 'zz.mjs' }], menu: [{ label: 'ZZ', path: '/zz-taken' }], enabled: true } }],
+  'a plugin it extends that is off': [{ extends: 'zz-server' }, {}],
+  'a plugin it extends that is not there': [{ extends: 'zz-nowhere' }, {}],
+  'a wait of two steps': [{ depends: ['zz-middle'] }, { 'zz-middle': { ...page, pages: [{ path: '/zz-middle', bundle: 'zz.mjs' }], menu: [], depends: ['zz-show'], enabled: true } }],
+};
+for (const [what, [manifest, beside]] of Object.entries(HELD)) test(`one that waits for this one counts as started, also with ${what}`, async () => {
+  for (const [name, other] of Object.entries({ ...beside, 'zz-waits': { lifecycle: { init: 'init' }, depends: ['zz-show'], enabled: true, ...(manifest as object) } })) write(name, other);
+  const got = await ask(boss, WAYS.catalog!('zz-show', true));
+  for (const name of Object.keys(beside)) write(name, { enabled: false });
+  expect([got.status, got.error, on('zz-show')]).toEqual([403, expect.stringContaining('zz-waits'), false]);
+});
+
+test('a plugin.json that begins with a byte order mark is read as the loader reads it', async () => {
+  write('zz-waits', `\uFEFF${JSON.stringify({ name: 'zz-waits', version: '1.0.0', entry: './index.js', enabled: true, lifecycle: { init: 'init' }, depends: ['zz-show'] })}`);
+  expect((await ask(boss, WAYS.catalog!('zz-show', true))).error).toContain('(zz-waits)');
+});
+
+test('a setting with the name of something every object has is one nobody declared', async () => {
+  for (const key of ['constructor', 'toString', '__proto__']) {
+    const got = await send('POST', 'plugins/catalog/zz-show', boss, JSON.parse(`{"config":{"${key}":"http://zz.example.test"}}`));
+    expect([key, got.status, getSetting(PLUGIN_STATE_SETTING) || null]).toEqual([key, 403, null]);
+  }
+});
+
 test('one that cannot be read, is not there, or has another name than its folder counts as one with code', async () => {
   for (const name of ['zz-unreadable', 'zz-nowhere']) for (const to of Object.values(WAYS)) expect([name, (await ask(boss, to(name, true))).error]).toEqual([name, expect.stringContaining(WHY)]);
   const before = readFileSync(join(dirs, 'zz-other-folder/plugin.json'), 'utf8');

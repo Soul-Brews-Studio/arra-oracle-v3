@@ -53,7 +53,7 @@ it with `-e NAME` from your shell or `--env-file`.
 
 | Variable | Effect |
 | --- | --- |
-| `ARRA_API_TOKEN` | When set, every `/api/*` path except `/api/health`, `/api/docs` and `/api/connect` needs `Authorization: Bearer <token>` [`server/api-token-auth.ts`]. It is the master token only when `ORACLE_MCP_HTTP_TOKEN` is unset; if both are set, `ARRA_API_TOKEN` opens `/api/*` but admin routes want the `ORACLE_MCP_HTTP_TOKEN` value [`mcp/http-auth.ts`, `middleware/all-spaces.ts`]. |
+| `ARRA_API_TOKEN` | When set, every `/api/*` path except `/api/health`, `/api/docs` and `/api/connect` needs `Authorization: Bearer <token>` [`server/api-token-auth.ts`]. It is the master token only when `ORACLE_MCP_HTTP_TOKEN` is unset; if both are set, either opens `/api/*` and admin routes want the `ORACLE_MCP_HTTP_TOKEN` value [`mcp/http-auth.ts`, `middleware/all-spaces.ts`]. |
 | `ORACLE_MCP_HTTP_TOKEN` | Bearer token for the MCP HTTP endpoint; it is read first, `ARRA_API_TOKEN` second [`mcp/http-auth.ts`]. It is a master token too. |
 | `ARRA_ADMIN_LOGINS` | Comma list of Tailscale logins that count as admin [`connect/identity.ts`]. Admin routes (vector config, index runs, store export, Connect admin) need the master token or one of these logins [`server/store-admin.ts`]. |
 | `ORACLE_TENANT_TOKENS` | One token per space: `space=token,other=token`, or a JSON object [`middleware/tenant.ts`]. |

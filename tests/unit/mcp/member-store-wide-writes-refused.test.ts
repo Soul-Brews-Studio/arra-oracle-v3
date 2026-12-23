@@ -11,7 +11,7 @@ const master = { authInfo: { clientId: 'arra-oracle-mcp-http' } };
 const peer = { authInfo: { clientId: 'peer:white' } };
 
 const WRITES: Array<[string, Record<string, unknown>]> = [
-  ['oracle_plugin_index', { action: 'add', name: 'zz', url: 'https://example.invalid/index.json', tokenEnv: 'FLEET_INDEX_TOKEN' }],
+  ['oracle_plugin_index', { action: 'add', name: 'zz', url: 'https://example.invalid/index.json', tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_FLEET' }],
   ['oracle_plugin_index', { action: 'remove', name: 'zz' }],
   ['oracle_plugin_index', { action: 'default', include: false }],
   ['oracle_tools', { action: 'disable', tools: ['oracle_search'] }],

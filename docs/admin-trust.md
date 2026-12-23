@@ -6,14 +6,13 @@ answers "may this caller change the whole store?" for every route below.
 ## Who is an admin
 
 1. The master token as Bearer: `ORACLE_MCP_HTTP_TOKEN`, or `ARRA_API_KEY`. `ARRA_API_TOKEN` is the master token only when
-   `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`); with both set it opens `/api/*` and is no admin credential.
-   Not ambient, so no cross-site check.
+   `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`). The table with both: [server-wide-writes.md](./server-wide-writes.md), "Which token".
 2. A Tailscale login listed in `ARRA_ADMIN_LOGINS`. The login rides on every browser request, so it counts for
    nothing on a request from another site's page, reads included. A read with neither `Origin` nor `Sec-Fetch-Site` counts.
-   A write counts only from Studio's own page (`src/server/login-writes.ts`): the page check and the mark of
-   [server-wide-writes.md](./server-wide-writes.md), "A write by a login". Anything else sends the master token.
-3. Open local mode: no credential of any kind is configured, and the caller is on this machine: a loopback peer, no
-   `tailscale-*` header, no Cloudflare or forwarding header (`tailscale serve` and Funnel add those), and a loopback `Host`
+   A write counts only from Studio's own page: [server-wide-writes.md](./server-wide-writes.md), "A write by a login". Beside the credential of one
+   space it counts for nothing. Anything else sends the master token.
+3. Open local mode: no token, key, admin login, tenant credential or private space is configured (a password does not count), and the caller is on this machine: a known loopback peer, no
+   header of a relay (`tailscale-*`, `x-forwarded-*`, `forwarded`, `x-real-ip`, `via`, `cf-*`), and a loopback `Host`
    header (`localhost`, `127.x`, `[::1]`). A DNS-rebound page keeps its own host name in `Host`, so it is not the owner (#3388).
    A request with no `Host` at all (an in-process call, never a browser) is not refused for that. `Host: 0.0.0.0` is not loopback and does not count as local; use `localhost` or `127.0.0.1`.
    A write must not be cross-site here either (403): there is no credential to tell the owner from a page the owner has open.
@@ -39,9 +38,9 @@ login ceremony (`login/options`, `login/verify`) are unchanged.
 
 Over `/mcp` the same writes run in-process and the HTTP gate never sees them, so `src/mcp/member-policy.ts` refuses them to every
 member token (read or write scope): `oracle_plugin_index` (not `list`), `oracle_tools` (not `list`), `oracle_plugin_set` with
-`enabled`, `config` or `reset`, `oracle_plugin_switch`, `oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_menu_set`, `oracle_tier_set`, `oracle_type_set`, `oracle_tier_resolve` with `dry_run: false`. A paired oracle never
-sees them (no federation interface). An index's `tokenEnv` may not name a server credential (`ORACLE_*`, `ARRA_API*`,
-`ARRA_ADMIN*`, `ARRA_MCP*`, `ARRA_TENANT*`, or anything with MCP, MASTER, ADMIN or SECRET_KEY in it), when it is added and when the index loads.
+`enabled`, `config` or `reset`, `oracle_plugin_switch`, `oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_menu_set`, `oracle_tier_set`, `oracle_type_set`, `oracle_tier_resolve` with `dry_run: false`, `oracle_vault` but for `search`, `read` and `snapshot_list`, and all of `oracle_hub`. A paired oracle never
+sees them (no federation interface). An index's `tokenEnv` names a variable
+`ARRA_PLUGIN_INDEX_TOKEN_<NAME>` and no other, when it is added and when the index loads.
 
 ## Plugin routes for the owner only
 
@@ -63,8 +62,7 @@ Some plugin routes are for the owner of the server: `src/plugins/master-only.ts`
 - Everything under `/api/export` takes the token, also a read. Studio's Export page therefore shows that sentence; export with `arra export` or the maw plugin where the token is set. `ORACLE_MCP_HTTP_TOKEN` is sent to a server on this machine only; `ARRA_API_TOKEN` goes to the server you name.
 - `POST /api/ask` and `oracle_ask` take the token: they use the language model the owner set up. Studio's Ask
   page therefore shows that sentence; `arra-cli ask` sends the token where it is set and the server is on this machine.
-- With `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` (or `ARRA_API_KEY`) both set, `ORACLE_MCP_HTTP_TOKEN` opens these routes by itself. Of
-  core's own `/api/*` routes it then opens two reads, `GET /api/vector/export` and `GET /api/vector/export/formats`, which the export plugin asks for with the token it was given. `ARRA_API_TOKEN` opens none of these plugin routes.
+- With `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` (or `ARRA_API_KEY`) both set, `ORACLE_MCP_HTTP_TOKEN` opens these routes and core's own. `ARRA_API_TOKEN` opens none of these plugin routes.
 - Over `/mcp` a member and a paired oracle neither see nor call the tools that do the same (`src/mcp/owner-tools.ts`).
 - What costs the owner money: switch on `ORACLE_INDEXER_ENQUEUE` with a paid embedder, or `ORACLE_CONSOLIDATION_LLM`, only where you trust everybody who may save a note.
 

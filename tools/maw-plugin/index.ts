@@ -4,7 +4,7 @@ import { apiArgsToCliArgs } from './api.ts';
 import { resolveServePort, runServe, type ServeDeps } from './serve.ts';
 import { LOCAL_CLI_HELP, resolveLocalCliName, runLocalCli, withoutTokens } from './local-cli.ts';
 import { runVectorConfig, VECTOR_CONFIG_HELP } from './vector-config.ts';
-import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts'; import { isLoopbackBase, ownerRoute, tokenFetch } from './loopback-base.ts';
+import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts'; import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from './loopback-base.ts';
 type InvokeContext = { source?: string; args?: string[] | Record<string, unknown>; writer?: (...args: unknown[]) => void };
 type InvokeResult = { ok: boolean; output?: string; error?: string };
 type Requester = (path: string, init?: RequestInit) => Promise<unknown>;
@@ -74,7 +74,7 @@ function openUrl(url: string): void {
 
 const byGuest = new AsyncLocalStorage<boolean>(); export function authHeaders(env: Record<string, string | undefined> = process.env, owner = false): Record<string, string> { if (byGuest.getStore()) return {}; // an HTTP or MCP caller: the token is the command line's, never lent
   const loopback = isLoopbackBase(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach; where the server asks for its owner ORACLE_MCP_HTTP_TOKEN goes first
-  const token = (owner && loopback && env.ORACLE_MCP_HTTP_TOKEN?.trim()) || env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+  const token = tokenToSend(env, { loopback, owner });
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

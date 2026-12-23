@@ -22,7 +22,14 @@ export function codeStartedBy(change: Array<{ name: string; choice: PluginSaved 
   const before = new Map(readCatalog().map((plugin) => [plugin.name, plugin.enabled])), was = switchedOnIn(saved), will = switchedOnIn(next);
   const started = new Set(catalogFor(next).filter(({ name, enabled }) => enabled && !before.get(name)).map(({ name }) => name));
   for (const name of will) if (!was.has(name)) started.add(name);
-  const code = new Set(installedPlugins().filter((plugin) => plugin.runsCode).map(({ def }) => def.name));
+  // One that is switched on and has a dependency in there was waiting for it, whatever else the catalog holds against it (a page path that is taken,
+  // a plugin it extends that is off): the loader has rules of its own, so it counts as started.
+  const installed = installedPlugins();
+  for (let size = -1; size !== started.size;) {
+    size = started.size;
+    for (const { def } of installed) if (will.has(def.name) && def.depends?.some((name) => started.has(name))) started.add(def.name);
+  }
+  const code = new Set(installed.filter((plugin) => plugin.runsCode).map(({ def }) => def.name));
   const unread = change.filter(({ name, choice }) => choice?.enabled !== false && !before.has(name)).map(({ name }) => name);
   return [...new Set([...unread, ...[...started].filter((name) => code.has(name))])];
 }
@@ -31,5 +38,5 @@ export function codeStartedBy(change: Array<{ name: string; choice: PluginSaved 
 export function textSettings(name: string, config: unknown): string[] {
   if (typeof config !== 'object' || config === null) return [];
   const fields = readCatalog().find((plugin) => plugin.name === name)?.config ?? {};
-  return Object.keys(config).filter((key) => !fields[key] || (fields[key].type === 'string' && !fields[key].enum));
+  return Object.keys(config).filter((key) => !Object.hasOwn(fields, key) || (fields[key].type === 'string' && !fields[key].enum));
 }

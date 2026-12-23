@@ -2,7 +2,7 @@ import type { ToolResponse } from '../tools/types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { mcpTenantHeaders, mcpTenantTokenHeaders, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest-map.ts';
-import { isLoopbackBase, ownerRoute, tokenFetch } from '../arra/loopback-base.ts';
+import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from '../arra/loopback-base.ts';
 import { isSessionTool } from './session-files-policy.ts';
 import { withProxiedSearchTrace } from './proxy-search-trace.ts';
 
@@ -168,11 +168,7 @@ function proxyHeaders(hasBody: boolean, tenantId?: string, baseUrl?: string | nu
   // The tenant's token rides along (#3316): a token-protected tenant, or default with a default token, is refused without it.
   const headers: Record<string, string> = { ...mcpTenantHeaders(tenant), ...mcpTenantTokenHeaders(tenant), 'x-arra-client': 'mcp' };
   if (hasBody) headers['content-type'] = 'application/json';
-  // ORACLE_MCP_HTTP_TOKEN last: a server that sets only it still needs the proxy to prove it is the master (store-admin gate, #3383)
-  // ARRA_API_TOKEN / ARRA_API_KEY go wherever the operator pointed the proxy (as before); ORACLE_MCP_HTTP_TOKEN only to loopback.
-  // Where the server asks for its owner it takes ORACLE_MCP_HTTP_TOKEN when both are set, so to loopback it goes first there.
-  const mcpToken = isLoopbackBase(baseUrl) ? process.env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined;
-  const token = (ownerOnly && mcpToken) || process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || mcpToken;
+  const token = tokenToSend(process.env, { loopback: isLoopbackBase(baseUrl), owner: ownerOnly, keyAnywhere: true });
   if (token) headers.authorization = `Bearer ${token}`;
   return Object.keys(headers).length ? headers : undefined;
 }

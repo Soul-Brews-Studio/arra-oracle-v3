@@ -6,6 +6,7 @@ import { Elysia } from 'elysia';
 import { storeAdminGate, isRead } from '@/server/store-admin-gate.ts';
 import { getScopedSetting } from '@/db/scoped-settings.ts';
 import { SESSION_COOKIE_NAME, isAuthenticated, verifySessionToken } from '../auth/session.ts';
+import { holdsMasterToken } from '@/middleware/all-spaces.ts';
 import { DEFAULT_TENANT_ID, TENANT_API_KEY_HEADER, TENANT_TOKEN_HEADER, parseTenantApiKeys, parseTenantTokens, tenantIdFromHeaders, validateTenantToken } from '@/middleware/tenant.ts';
 import settingsRouteList from './routes.gen.ts';
 
@@ -53,7 +54,8 @@ export function createSettingsRoutes(env?: Record<string, string | undefined>) {
     .use(storeAdminGate('settings-store-admin', (method, path, request) => needsSettingsAdmin(method, path, request, env), env))
     .onBeforeHandle(({ server, request, cookie, set }) => {
       const sessionValue = cookie[SESSION_COOKIE_NAME]?.value as string | undefined;
-      if (!isAuthenticated(server, request, sessionValue)) {
+      // The owner's token repairs a space whose password is lost. A login does not: it reads and writes behind the lock like anybody.
+      if (!holdsMasterToken(request.headers, env) && !isAuthenticated(server, request, sessionValue)) {
         set.status = 401;
         return { error: 'Unauthorized', requiresAuth: true };
       }

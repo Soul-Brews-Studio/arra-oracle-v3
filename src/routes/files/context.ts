@@ -6,7 +6,7 @@ import { route } from '../route.ts';
 
 export default route('GET /api/context', (app, path) => app.get(path,
   ({ query, request, set }) => {
-    // git runs in the folder, with that folder's own settings: only the owner of the server names one. For anybody else it is the server's own.
+    // Only the owner of the server names a folder. For anybody else it is the server's own.
     const result = handleContext(query.cwd && storeAdminDenied(request, process.env, 'POST') === null ? query.cwd : undefined);
     if ('ghqPath' in result && !projectAllowedForTenant(result.ghqPath)) {
       set.status = 404;

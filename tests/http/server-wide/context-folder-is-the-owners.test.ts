@@ -1,4 +1,4 @@
-// GET /api/context starts git in a folder. A folder of the request counts for the owner of the server only; anybody else gets the server's own.
+// GET /api/context: a folder of the request counts for the owner of the server only; anybody else gets the server's own.
 import { expect, test } from 'bun:test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';

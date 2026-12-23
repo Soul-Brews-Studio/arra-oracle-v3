@@ -8,8 +8,9 @@ for (const [name, auth] of [['maw-plugin', (e: Record<string, string>, owner = f
   test(`${name}: ORACLE_MCP_HTTP_TOKEN alone is the Bearer`, () => {
     expect(Object.values(auth({ ORACLE_MCP_HTTP_TOKEN: ' mcp ' }))).toEqual(['Bearer mcp']);
   });
-  test(`${name}: ARRA_API_TOKEN wins, then ARRA_API_KEY`, () => {
-    expect(Object.values(auth({ ORACLE_MCP_HTTP_TOKEN: 'mcp', ARRA_API_KEY: 'key', ARRA_API_TOKEN: 'tok' }))).toEqual(['Bearer tok']);
+  test(`${name}: ARRA_API_TOKEN goes first, then ARRA_API_KEY; both set, neither opens the other's door and the master token goes`, () => {
+    expect(Object.values(auth({ ORACLE_MCP_HTTP_TOKEN: 'mcp', ARRA_API_TOKEN: 'tok' }))).toEqual(['Bearer tok']);
+    expect(Object.values(auth({ ORACLE_MCP_HTTP_TOKEN: 'mcp', ARRA_API_KEY: 'key', ARRA_API_TOKEN: 'tok' }))).toEqual(['Bearer mcp']);
     expect(Object.values(auth({ ORACLE_MCP_HTTP_TOKEN: 'mcp', ARRA_API_KEY: 'key' }))).toEqual(['Bearer key']);
   });
   test(`${name}: where the server asks for its owner ORACLE_MCP_HTTP_TOKEN goes first, to this machine only`, () => {

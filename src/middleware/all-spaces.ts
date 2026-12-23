@@ -21,6 +21,7 @@ import { sqlite } from '../db/index.ts';
 import { isLiveMemberToken } from '../connect/store.ts';
 import { configuredMcpHttpToken } from '../mcp/http-auth.ts';
 import { isPrivateSpace } from './private-spaces.ts';
+import { isOneSpacesCredential } from './space-credential.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
 import {
   DEFAULT_TENANT_ID, LEGACY_TENANT_HEADER, ORG_HEADER, TENANT_API_KEY_HEADER, parseTenantApiKeys, parseTenantTokens, validateTenantToken,
@@ -47,12 +48,12 @@ function same(a: string, b: string): boolean {
 }
 
 /** A master token as Bearer: Connect's admin token (ORACLE_MCP_HTTP_TOKEN, else ARRA_API_TOKEN) or the REST key
- *  api-key-auth checks (ARRA_API_KEY): the server owner's own credentials. */
+ *  api-key-auth checks (ARRA_API_KEY): the server owner's own credentials. A value that is also one space's credential is that space's. */
 export function holdsMasterToken(headers: Headers, env: Env = process.env): boolean {
   const given = bearer(headers);
   if (!given) return false;
   return [configuredMcpHttpToken(env), env.ARRA_API_KEY?.trim() ?? ''] // ARRA_API_KEY: the key auth.ts configuredApiKey() reads
-    .some((master) => !!master && same(given, master));
+    .some((master) => !!master && same(given, master)) && !isOneSpacesCredential(given, env);
 }
 
 /** ORACLE_MCP_HTTP_TOKEN as Bearer. It opens /api beside an ARRA_API_TOKEN or ARRA_API_KEY of another value too: a request carries one Bearer. */

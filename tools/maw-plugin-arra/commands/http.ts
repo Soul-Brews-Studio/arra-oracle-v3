@@ -1,4 +1,4 @@
-import { isLoopbackBase, ownerRoute, tokenFetch } from './loopback-base.ts';
+import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from './loopback-base.ts';
 
 const DEFAULT_API_BASE = 'http://localhost:47778';
 
@@ -39,7 +39,7 @@ export function resolveApiBase(env: Record<string, string | undefined> = process
 export function authHeaders(env: Record<string, string | undefined> = process.env, owner = false): Record<string, string> {
   // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN (the store-admin credentials) go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
   const loopback = isLoopbackBase(resolveApiBase(env));
-  const token = (owner && loopback && env.ORACLE_MCP_HTTP_TOKEN?.trim()) || env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+  const token = tokenToSend(env, { loopback, owner });
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 

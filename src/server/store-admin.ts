@@ -20,6 +20,7 @@ import { configuredMcpHttpToken } from '@/mcp/http-auth.ts';
 import { unlistedOriginRefusal } from '@/middleware/cross-site-writes.ts';
 import { loginWriteRefusal } from './login-writes.ts';
 import { holdsMasterToken, pinnedCredential } from '@/middleware/all-spaces.ts';
+import { isOneSpacesCredential } from '@/middleware/space-credential.ts';
 import { privateSpaces } from '@/middleware/private-spaces.ts';
 import { TENANT_TOKEN_HEADER, parseTenantApiKeys, parseTenantTokens } from '@/middleware/tenant.ts';
 
@@ -36,9 +37,9 @@ export interface StoreAdminOptions { listedOrigins?: boolean }
 export const WITH_LISTED_ORIGINS: StoreAdminOptions = { listedOrigins: true };
 
 const SAFE_METHODS = /^(GET|HEAD|OPTIONS)$/;
-const FOREIGN_PROXY_HEADERS = ['cf-connecting-ip', 'cf-ray'];
-/** tailscale serve and Funnel relay a remote caller from loopback and add these; a direct local curl or Vite's dev proxy does not. */
-export const RELAY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'forwarded'];
+/** A proxy on this machine connects from loopback and names the real caller in one of these; a direct local curl or Vite's dev proxy does not. */
+const RELAY_HEADER = /^(x-forwarded-(for|host)|forwarded|x-real-ip|via|cf-.+|tailscale-.+)$/i;
+export const isRelayed = (request: Request): boolean => [...request.headers.keys()].some((name) => RELAY_HEADER.test(name));
 const deny = (status: 401 | 403, error: string): StoreAdminDenial => ({ status, error });
 
 function configured(read: () => unknown): boolean {
@@ -55,16 +56,15 @@ export function noCredentialsConfigured(env: Env = process.env): boolean {
     && privateSpaces(env.ORACLE_PRIVATE_SPACES ?? '').size === 0;
 }
 
-/** Open local mode: nothing configured, and the caller is on this machine with no tailnet login, no Cloudflare hop and no relay (tailscale serve / Funnel). */
+/** Open local mode: nothing configured, and the caller is on this machine with no relay in between (tailscale serve, Funnel, Cloudflare, any proxy that says so). */
 function openLocal(request: Request, env: Env): boolean {
   if (!noCredentialsConfigured(env)) return false;
   const h = request.headers;
-  const peer = h.get('x-arra-peer-ip')?.trim();
-  if (peer && !isLoopback(peer)) return false;
-  if ([...h.keys()].some((name) => name.startsWith('tailscale-'))) return false; // whatever tailscale serve adds, as isRelayed (routes/arra/guard.ts)
+  const peer = h.get('x-arra-peer-ip')?.trim(); // '' = the server does not know who is at the other end; no header at all = an in-process call
+  if (peer !== undefined && !isLoopback(peer)) return false;
   const host = h.get('host')?.trim();
   if (host && !isLoopbackBase(`http://${host}`)) return false; // DNS rebinding: the page's own name, not localhost. No Host at all = in-process call.
-  return ![...FOREIGN_PROXY_HEADERS, ...RELAY_HEADERS].some((name) => h.has(name));
+  return !isRelayed(request);
 }
 
 /**
@@ -96,6 +96,7 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
     const note = noCredentialsConfigured(env) ? ' (no admin is configured here: set ARRA_ADMIN_LOGINS or ORACLE_MCP_HTTP_TOKEN)' : '';
     return deny(403, `Admins only: ${who.login} is not listed in ARRA_ADMIN_LOGINS${note}.`);
   }
+  if (isOneSpacesCredential(bearerOf(headers), env)) return deny(403, 'Admins only: this value is also the credential of one space, so it is that space\'s. Give the master token a value of its own.');
   const { ARRA_API_TOKEN } = env, other = !!ARRA_API_TOKEN?.trim() && holdsMasterToken(headers, { ARRA_API_TOKEN });
   return deny(403, `Admins only: ${other ? 'ARRA_API_TOKEN is not the master token of this server, ORACLE_MCP_HTTP_TOKEN is: send that one.' : 'this credential is not the master token.'}`);
 }
