@@ -20,7 +20,7 @@ test('from another site: 403 with the reason on every route, and nothing is writ
   expect(notes()).toBe(before);
 });
 test('no browser, this server\'s own page and a listed origin are not touched by it', async () => {
-  for (const headers of [{}, OWN_PAGE, from(HOSTED), from('http://localhost:3000')] as Headers_[]) for (const [method, path] of WRITES.filter(([, path]) => path !== 'menu/1')) {
+  for (const headers of [{}, OWN_PAGE, from(HOSTED), from('http://localhost:3000')] as Headers_[]) for (const [method, path] of WRITES.filter(([, path]) => path !== 'menu/1' && path !== 'verify')) { // these two ask for the owner, whose rule has the same sentence
     expect([path, (await send(method, path, headers, {})).text.includes('Refused: this request came from')]).toEqual([path, false]);
   }
   expect((await send('POST', 'learn', from(HOSTED), { pattern: 'a made-up note', id: 'zz-from-hosted' })).status).toBeLessThan(300);

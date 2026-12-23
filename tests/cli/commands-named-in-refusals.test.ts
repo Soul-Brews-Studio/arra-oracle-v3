@@ -17,7 +17,7 @@ const env = { HOME: tempDir('zz-ways-'), ORACLE_API: `http://127.0.0.1:${server.
 
 /** The rest of the line, for one route each command is named for. */
 const LINES: Record<string, [route: string, more: string[]]> = {
-  reindex: ['POST indexer/reindex', ['--no-wait']], 'vault sync': ['POST vault/sync', []], 'menu gist-url': ['POST menu/source', ['https://gist.github.com/zz/abc']], 'menu gist-clear': ['DELETE menu/source', []], 'menu gist-reload': ['POST menu/reload', []],
+  'vault sync': ['POST vault/sync', []], 'menu gist-url': ['POST menu/source', ['https://gist.github.com/zz/abc']], 'menu gist-clear': ['DELETE menu/source', []], 'menu gist-reload': ['POST menu/reload', []],
   'plugin index': ['DELETE plugins/indexes/zz', ['rm', 'zz']], snapshot: ['POST arra/snapshot/create', ['create']], sync: ['POST arra/sync', []], share: ['POST arra/share', ['--text', 'zz']], join: ['POST arra/join', ['http://zz.example.test', '--code', 'zz']],
   hub: ['POST arra/hub/invite', ['invite']], 'hubs --leave': ['POST arra/hubs/leave', ['zz']], retire: ['POST arra/retire', ['zz', '--successor', 'zy', '--why', 'zz']], discover: ['GET arra/discover', []],
   'vector embedders': ['DELETE vector/embedders/zz', ['rm', 'zz']], 'vector-config': ['POST vector/config/zz/primary', ['set-primary', 'zz']],

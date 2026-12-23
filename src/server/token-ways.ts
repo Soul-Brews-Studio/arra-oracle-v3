@@ -5,7 +5,6 @@
 export interface Way { cli?: string; tool?: string }
 
 const WAYS: ReadonlyArray<[route: RegExp, way: Way]> = [
-  [/^POST indexer\/reindex$/, { cli: 'reindex' }],
   [/^POST vault\/sync$/, { cli: 'vault sync' }],
   [/^POST menu\/source$/, { cli: 'menu gist-url' }], [/^DELETE menu\/source$/, { cli: 'menu gist-clear' }], [/^POST menu\/reload$/, { cli: 'menu gist-reload' }],
   [/^POST plugins\/install$/, { tool: 'oracle_plugin_install' }], [/^POST plugins\/uninstall$/, { tool: 'oracle_plugin_uninstall' }],
