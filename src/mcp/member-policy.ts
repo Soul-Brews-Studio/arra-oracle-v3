@@ -19,8 +19,8 @@ export function memberOf(extra: Extra): MemberCall | null {
 /** The company space a member is pinned to: it beats the X-Oracle-Tenant header and any tenant argument. */
 export const memberTenant = (extra: Extra): string | undefined => memberOf(extra)?.tenant;
 
-/** Tools that administer the SHARED store (embedders, collection config): no member token sees or runs them, whatever its scope (#3383). */
-export const STORE_ADMIN_TOOLS: ReadonlySet<string> = new Set(['oracle_vector_set', 'oracle_vector_test']);
+/** Tools that administer the SHARED store (embedders, collection config, the check of its files against its rows): no member token sees or runs them, whatever its scope (#3383). */
+export const STORE_ADMIN_TOOLS: ReadonlySet<string> = new Set(['oracle_vector_set', 'oracle_vector_test', 'oracle_verify']);
 
 /**
  * Tools that write store-wide state (the plugin set, the search indexes, the MCP tool switch, the menu, the tiers, the content types): no member token runs their write
@@ -55,6 +55,6 @@ export function memberRefusal(extra: Extra, tool: Pick<RuntimeMcpToolManifest, '
   }
   if (memberOf(extra) && isStoreWideWrite(tool.name, args)) return `Error: Tool "${tool.name}" changes the whole server (plugins, indexes, MCP tools, menu, tiers, types) and needs the master token; a member token cannot run it.`;
   if (memberSees(extra, tool)) return undefined;
-  if (STORE_ADMIN_TOOLS.has(tool.name)) return `Error: Tool "${tool.name}" is admin only (master token): it changes the shared store, not your space.`;
+  if (STORE_ADMIN_TOOLS.has(tool.name)) return `Error: Tool "${tool.name}" is admin only (master token): it works on the shared store, not on your space.`;
   return `Error: Tool "${tool.name}" changes data and your token is read-only. Ask a Studio admin to switch it to write (Studio > Connect).`;
 }

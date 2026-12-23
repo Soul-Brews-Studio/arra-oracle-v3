@@ -13,9 +13,8 @@ test('sign-in and sign-out, whatever the body', async () => {
   expect(await postOnlyReads(req('/api/auth/logout'))).toBe(true);
 });
 
-test('verify: a report unless check is false', async () => {
-  for (const body of [{}, { check: true }, { type: 'learning' }]) expect(await postOnlyReads(req('/api/verify', body))).toBe(true);
-  for (const body of [{ check: false }, { check: 'false' }, { check: null }, { check: 1 }]) expect(await postOnlyReads(req('/api/verify', body))).toBe(false);
+test('verify is for the owner: no body makes it a read here', async () => {
+  for (const body of [{}, { check: true }, { check: false }]) expect(await postOnlyReads(req('/api/verify', body))).toBe(false);
 });
 
 test('tiers/resolve: a dry run unless dry_run is false; no body is a dry run', async () => {
@@ -29,25 +28,25 @@ test('connect/token: only with an invite code', async () => {
 });
 
 test('any doubt is a write: not JSON, not an object, another content type, too large', async () => {
-  expect(await postOnlyReads(req('/api/verify', '{check:true'))).toBe(false);
-  expect(await postOnlyReads(req('/api/verify', [{ check: true }]))).toBe(false);
-  expect(await postOnlyReads(req('/api/verify', '"check"'))).toBe(false);
-  expect(await postOnlyReads(req('/api/verify', { check: true }, { type: 'text/plain' }))).toBe(false);
-  expect(await postOnlyReads(req('/api/verify', { check: true }, { type: null }))).toBe(false);
-  expect(await postOnlyReads(req('/api/verify', { check: true, pad: 'x'.repeat(70_000) }))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', '{dry_run:true'))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', [{ dry_run: true }]))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', '"dry_run"'))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', { dry_run: true }, { type: 'text/plain' }))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', { dry_run: true }, { type: null }))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', { dry_run: true, pad: 'x'.repeat(70_000) }))).toBe(false);
 });
 
 test('the last duplicate key decides, as it does for the route', async () => {
-  expect(await postOnlyReads(req('/api/verify', '{"check":true,"check":false}'))).toBe(false);
+  expect(await postOnlyReads(req('/api/tiers/resolve', '{"dry_run":true,"dry_run":false}'))).toBe(false);
 });
 
 test('exact paths and POST only', async () => {
-  for (const path of ['/api/verify/', '/api/verify/x', '/api/auth/login/x', '/api/v1/verify', '/api/learn', '/api/plugins/arra', '/api/toString']) expect(await postOnlyReads(req(path, {}))).toBe(false);
-  for (const method of ['PUT', 'PATCH', 'DELETE']) expect(await postOnlyReads(req('/api/verify', { check: true }, { method }))).toBe(false);
+  for (const path of ['/api/tiers/resolve/', '/api/tiers/resolve/x', '/api/auth/login/x', '/api/v1/verify', '/api/learn', '/api/plugins/arra', '/api/toString']) expect(await postOnlyReads(req(path, {}))).toBe(false);
+  for (const method of ['PUT', 'PATCH', 'DELETE']) expect(await postOnlyReads(req('/api/tiers/resolve', { dry_run: true }, { method }))).toBe(false);
 });
 
 test('the route still reads the body afterwards', async () => {
-  const request = req('/api/verify', { check: true });
+  const request = req('/api/tiers/resolve', { dry_run: true });
   expect(await postOnlyReads(request)).toBe(true);
-  expect(await request.json()).toEqual({ check: true });
+  expect(await request.json()).toEqual({ dry_run: true });
 });

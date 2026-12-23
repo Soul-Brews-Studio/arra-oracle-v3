@@ -26,6 +26,8 @@ Two environment variables, both set in the SERVER environment only:
   and a matching `relic=<token>` entry in its own `ORACLE_TENANT_TOKENS` (with `ORACLE_PRIVATE_SPACES` set), or the
   local check refuses it. Proxied tools are enforced again by the upstream server, which is the real gate.
 - `POST /api/indexer/vaults/ingest` never writes vault notes into it (403), and a body-named space needs its token.
+- A file it owns (a row of its own, `ψ/tenants/<id>/`, a project of its name, or another name of the same real file) is read
+  and moved through no other space's row, whoever wrote that row and when (`src/tools/file-owner.ts`).
 - Indexer, reindex, the Huginn sweep and the JSON/CSV export with no header cover the default space only, so they never
   read or erase a private space.
 - A named space that is not an admin indexes its own projects only (the projects under its owner name): `POST

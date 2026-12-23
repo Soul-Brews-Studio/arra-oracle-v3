@@ -97,7 +97,7 @@ fetch chain):
 | Any `POST`, `PUT`, `PATCH`, `DELETE` under an unknown space | not an admin | 403 `space "<id>" does not exist on this server; an admin creates it`, nothing stored |
 | The same | an admin (the three kinds above) | as before: the write runs and the row is made |
 | `GET`, `HEAD` under an unknown space | anyone | as before: 200 and empty, no row made (search, audit and access logs still take their rows) |
-| A `POST` that only reads, under an unknown space | anyone | as before: `POST /api/verify` unless `check` is `false`, `POST /api/tiers/resolve` unless `dry_run` is `false` |
+| A `POST` that only reads, under an unknown space | anyone | as before: `POST /api/tiers/resolve` unless `dry_run` is `false` |
 | `POST /api/auth/login`, `POST /api/auth/logout` under an unknown space | anyone | as before: nothing is stored, and a browser with a stale space id can still sign out |
 | `POST /api/connect/token` with an invite code, under an unknown space | anyone | as before: the invite names its own space. Without a code it is a 403 (the token would be for the header's space) |
 | A write the auth layer refuses anyway (no or wrong `ARRA_API_KEY` / `ARRA_API_TOKEN` on a protected path, no master token on `/mcp`) | not an admin | that layer's 401, the same for every space id |

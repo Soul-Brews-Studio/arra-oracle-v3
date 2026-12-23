@@ -6,7 +6,6 @@
  *   - POST /api/auth/login, /api/auth/logout, /api/auth/passkey/login/options and .../verify: a session cookie; nothing
  *     is stored under the space. A browser holding a stale space id
  *     must still be able to sign out.
- *   - POST /api/verify: a report unless `check` is false (that one repairs rows).
  *   - POST /api/tiers/resolve: a dry run unless `dry_run` is false.
  *   - POST /api/connect/token with an invite code: the invite names its own space, the header's space is not used.
  *     Without a code the token is minted for the header's space, so that stays refused.
@@ -23,7 +22,6 @@ const READS: Record<string, ((body: Body) => boolean) | true> = {
   '/api/auth/logout': true,
   '/api/auth/passkey/login/options': true, // a challenge in memory and a cookie: nothing under the space
   '/api/auth/passkey/login/verify': true,
-  '/api/verify': (body) => unsetOrTrue(body.check),
   '/api/tiers/resolve': (body) => unsetOrTrue(body.dry_run),
   '/api/connect/token': (body) => typeof body.invite === 'string' && body.invite.trim() !== '',
 };

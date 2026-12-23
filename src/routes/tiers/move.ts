@@ -1,6 +1,7 @@
 import { t } from 'elysia';
 import { getSetting, sqlite } from '@/db/index.ts';
 import { REPO_ROOT } from '@/config.ts';
+import { tenantSql } from '@/middleware/tenant.ts';
 import { moveDocument } from '@/tiers/move.ts';
 import { loadHumanMove, loadTiers } from '@/tiers/store.ts';
 import { sharedWith } from '@/tiers/validate.ts';
@@ -8,7 +9,6 @@ import type { TierShare } from '@/tiers/types.ts';
 import { callerIsGuest } from '@/mcp/caller.ts';
 import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
 import { WITH_LISTED_ORIGINS, storeAdminDenied } from '@/server/store-admin.ts';
-import { tenantSql } from '@/middleware/tenant.ts';
 import { viaMcp } from '../learn/tier.ts';
 import { route } from '../route.ts';
 
@@ -37,8 +37,9 @@ function moveShares(sourceFile: string, target: string): boolean {
  */
 function personMayMove(sourceFile: string, target: string): boolean {
   if (target === 'archive') return true;
-  const row = sqlite.query('SELECT tier, previous_tier FROM oracle_documents WHERE source_file = ? LIMIT 1')
-    .get(sourceFile) as { tier: string | null; previous_tier: string | null } | null;
+  const { clause, params } = tenantSql('d');
+  const row = sqlite.query(`SELECT tier, previous_tier FROM oracle_documents d WHERE d.source_file = ? ${clause} LIMIT 1`)
+    .get(sourceFile, ...params) as { tier: string | null; previous_tier: string | null } | null;
   return row?.tier === 'archive' && (target === row.previous_tier || target === 'learning');
 }
 
