@@ -96,5 +96,6 @@ export function storeAdminDenied(request: Request, env: Env = process.env, metho
     const note = noCredentialsConfigured(env) ? ' (no admin is configured here: set ARRA_ADMIN_LOGINS or ORACLE_MCP_HTTP_TOKEN)' : '';
     return deny(403, `Admins only: ${who.login} is not listed in ARRA_ADMIN_LOGINS${note}.`);
   }
-  return deny(403, 'Admins only: this credential is not the master token.');
+  const { ARRA_API_TOKEN } = env, other = !!ARRA_API_TOKEN?.trim() && holdsMasterToken(headers, { ARRA_API_TOKEN });
+  return deny(403, `Admins only: ${other ? 'ARRA_API_TOKEN is not the master token of this server, ORACLE_MCP_HTTP_TOKEN is: send that one.' : 'this credential is not the master token.'}`);
 }

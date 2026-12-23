@@ -8,23 +8,23 @@
  */
 
 import { oracleApiBase } from "./config.ts";
-import { isLoopbackBase, tokenFetch } from "../../../src/arra/loopback-base.ts";
+import { isLoopbackBase, ownerRoute, tokenFetch } from "../../../src/arra/loopback-base.ts";
 
 export { oracleApiBase };
 
 /**
  * The master token from the environment, for the routes only an admin may call (vector config, reindex with a path, #3383).
  * Never logged, never put in an error message. A caller's own Authorization header is not replaced.
- * A plugin route for the owner only takes ORACLE_MCP_HTTP_TOKEN where both are set (src/plugins/route-guard.ts), so it goes first there.
+ * Where the server asks for its owner it takes ORACLE_MCP_HTTP_TOKEN when both are set, so it goes first there (ownerRoute, or `ownerOnly` for a plugin route).
  */
 function masterBearer(ownerOnly: boolean): string | undefined {
   const token = (ownerOnly && process.env.ORACLE_MCP_HTTP_TOKEN?.trim()) || process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || process.env.ORACLE_MCP_HTTP_TOKEN?.trim();
   return token ? `Bearer ${token}` : undefined;
 }
 
-export function withMasterBearer(base: string, opts?: RequestInit, ownerOnly = false): RequestInit | undefined {
+export function withMasterBearer(base: string, path: string, opts?: RequestInit, ownerOnly = false): RequestInit | undefined {
   // Loopback only: the base may come from a repo-local .arra/config.json or --at, and must never get the master token (#3383).
-  const bearer = isLoopbackBase(base) ? masterBearer(ownerOnly) : undefined;
+  const bearer = isLoopbackBase(base) ? masterBearer(ownerOnly || ownerRoute(path, opts?.method)) : undefined;
   if (!bearer) return opts;
   const headers = new Headers(opts?.headers);
   if (!headers.has("authorization")) headers.set("authorization", bearer);
@@ -44,7 +44,7 @@ export async function apiFetch(path: string, opts?: RequestInit, { ownerOnly = f
   const baseUrl = oracleApiBase();
   const url = `${baseUrl}${path}`;
   try {
-    return sayNoTokenSent(baseUrl, await tokenFetch(url, withMasterBearer(baseUrl, opts, ownerOnly)), opts);
+    return sayNoTokenSent(baseUrl, await tokenFetch(url, withMasterBearer(baseUrl, path, opts, ownerOnly)), opts);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(

@@ -4,7 +4,7 @@ import { apiArgsToCliArgs } from './api.ts';
 import { resolveServePort, runServe, type ServeDeps } from './serve.ts';
 import { LOCAL_CLI_HELP, resolveLocalCliName, runLocalCli, withoutTokens } from './local-cli.ts';
 import { runVectorConfig, VECTOR_CONFIG_HELP } from './vector-config.ts';
-import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts'; import { isLoopbackBase, tokenFetch } from './loopback-base.ts';
+import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts'; import { isLoopbackBase, ownerRoute, tokenFetch } from './loopback-base.ts';
 type InvokeContext = { source?: string; args?: string[] | Record<string, unknown>; writer?: (...args: unknown[]) => void };
 type InvokeResult = { ok: boolean; output?: string; error?: string };
 type Requester = (path: string, init?: RequestInit) => Promise<unknown>;
@@ -72,14 +72,14 @@ function openUrl(url: string): void {
   spawn(cmd, [url], { detached: true, stdio: 'ignore' }).unref();
 }
 
-const byGuest = new AsyncLocalStorage<boolean>(); export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> { if (byGuest.getStore()) return {}; // an HTTP or MCP caller: the token is the command line's, never lent
-  const loopback = isLoopbackBase(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
-  const token = env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+const byGuest = new AsyncLocalStorage<boolean>(); export function authHeaders(env: Record<string, string | undefined> = process.env, owner = false): Record<string, string> { if (byGuest.getStore()) return {}; // an HTTP or MCP caller: the token is the command line's, never lent
+  const loopback = isLoopbackBase(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach; where the server asks for its owner ORACLE_MCP_HTTP_TOKEN goes first
+  const token = (owner && loopback && env.ORACLE_MCP_HTTP_TOKEN?.trim()) || env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function requestJson(path: string, init: RequestInit = {}): Promise<unknown> {
-  const headers = { ...(init.body ? { 'content-type': 'application/json' } : {}), ...authHeaders(), ...(init.headers as Record<string, string> | undefined) };
+  const headers = { ...(init.body ? { 'content-type': 'application/json' } : {}), ...authHeaders(process.env, ownerRoute(path, init.method)), ...(init.headers as Record<string, string> | undefined) };
   const base = resolveBaseUrl();
   let res: Response;
   try { res = await tokenFetch(`${base}${path}`, { ...init, headers }); }
@@ -224,14 +224,14 @@ export async function runArra(args: string[], request: Requester = requestJson, 
   if (sub === 'mcp_call') return runMcpCall(args.slice(1), env);
   if (sub === 'serve' || sub === 'server') return runServe(parsed, runner, env, serveDeps);
   if (resolveLocalCliName(sub)) return runLocalCli(sub, args.slice(1), runner, byGuest.getStore() ? withoutTokens(env) : env);
-  if (sub === 'vector_config') return runVectorConfig(parsed, request, authHeaders);
+  if (sub === 'vector_config') return runVectorConfig(parsed, request, () => authHeaders(process.env, true));
   const spec = COMMANDS[sub];
   if (!spec) return usage();
   try {
     const built = spec.build(parsed);
     const init: RequestInit = { method: spec.method };
     if (built.body && Object.keys(built.body).length > 0) init.body = JSON.stringify(built.body);
-    if (spec.write) init.headers = authHeaders();
+    if (spec.write) init.headers = authHeaders(process.env, ownerRoute(built.path, spec.method));
     const data = await request(qs(built.path, built.query), init);
     return { ok: true, output: (spec.format ?? ((d) => preview(d)))(data, parsed) };
   } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }

@@ -16,6 +16,14 @@ export function isLoopbackBase(base: string | null | undefined): boolean {
 }
 
 /**
+ * Does the server ask for its owner here (src/server/store-admin.ts)? A client that holds two tokens sends ORACLE_MCP_HTTP_TOKEN first on such a
+ * path, to a server on this machine. By path only: every write under these, and the reads named here. `path` may carry /v1 and a query.
+ */
+const OWNER_WRITES = /^\/api\/(v1\/)?(menu|tiers|content-types|settings|plugins|vector|indexer|vault|tenants|send|verify|arra|connect|auth\/passkeys?)(\/|\?|$)/;
+const OWNER_READS = /^\/api\/(v1\/)?(vector\/export(\/.*)?|verify|arra\/discover)\/?(\?|$)/;
+export const ownerRoute = (path: string, method = 'GET'): boolean => (/^(GET|HEAD)$/i.test(method) ? OWNER_READS : OWNER_WRITES).test(path);
+
+/**
  * From now on this process asks the host of `url` directly, if it is this machine: Bun sends a request to 127.0.0.1 through HTTP_PROXY, http_proxy
  * and the like too, unless NO_PROXY names the host as it is written in the URL. `proxy: ''` in the fetch options does not switch it off. Bun reads the
  * variables at each request and takes no_proxy where both are set, so both get the host, and one that is not set starts from the other.

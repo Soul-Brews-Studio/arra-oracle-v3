@@ -9,7 +9,7 @@ export function sessionApiBase(): string {
 export async function sessionFetch(path: string, opts?: RequestInit): Promise<Response> {
   const url = `${sessionApiBase()}${path}`;
   try {
-    return sayNoTokenSent(sessionApiBase(), await tokenFetch(url, withMasterBearer(sessionApiBase(), opts)), opts);
+    return sayNoTokenSent(sessionApiBase(), await tokenFetch(url, withMasterBearer(sessionApiBase(), path, opts)), opts);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(

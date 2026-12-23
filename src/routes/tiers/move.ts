@@ -3,12 +3,31 @@ import { getSetting, sqlite } from '@/db/index.ts';
 import { REPO_ROOT } from '@/config.ts';
 import { moveDocument } from '@/tiers/move.ts';
 import { loadHumanMove, loadTiers } from '@/tiers/store.ts';
+import { sharedWith } from '@/tiers/validate.ts';
+import type { TierShare } from '@/tiers/types.ts';
+import { callerIsGuest } from '@/mcp/caller.ts';
+import { denyStoreAdmin } from '@/server/store-admin-gate.ts';
+import { WITH_LISTED_ORIGINS, storeAdminDenied } from '@/server/store-admin.ts';
+import { tenantSql } from '@/middleware/tenant.ts';
 import { viaMcp } from '../learn/tier.ts';
 import { route } from '../route.ts';
 
 export interface MoveOptions {
   /** The vault root a note's source_file is relative to; defaults to ORACLE_REPO_ROOT, then the configured root. */
   repoRoot?: () => string;
+  /** Set on the server's mount, where a move that shares a note asks for a store admin. */
+  applyAdmin?: { env?: Record<string, string | undefined> };
+}
+
+/** Would a paired oracle read this note in `target` that cannot read it in the tier it is in? A note is shared by moving it, and sharing is the owner's. */
+function moveShares(sourceFile: string, target: string): boolean {
+  const tiers = loadTiers(getSetting);
+  const share = (key: string | null): TierShare | undefined => tiers.find((t) => t.key === key && t.enabled)?.shared;
+  const to = tiers.find((t) => t.key === target)?.shared; // switched off or not: a note stays there when the tier is switched on
+  if (to !== true && !to?.length) return false;
+  const { clause, params } = tenantSql('d');
+  const rows = sqlite.query(`SELECT DISTINCT d.tier FROM oracle_documents d WHERE d.source_file = ? ${clause}`).all(sourceFile, ...params) as Array<{ tier: string | null }>;
+  return rows.some(({ tier }) => { const now = share(tier); return to === true ? now !== true : to.some((peer) => !sharedWith(now, peer)); });
 }
 
 /**
@@ -27,6 +46,11 @@ export default route('POST /api/tiers/move', (app, path, options: MoveOptions = 
   if (!viaMcp(request) && !loadHumanMove(getSetting) && !personMayMove(body.source_file, body.tier)) {
     set.status = 403;
     return { ok: false, error: 'moving is agent-only', hint: 'Delete and Restore stay open; switch on human_move to let people move notes' };
+  }
+  if (moveShares(body.source_file, body.tier)) {
+    if (callerIsGuest()) { set.status = 403; return { ok: false, error: 'this tier is shared with paired oracles: moving a note into it needs the master token' }; }
+    const denied = options.applyAdmin ? storeAdminDenied(request, options.applyAdmin.env ?? process.env, request.method, WITH_LISTED_ORIGINS) : null;
+    if (denied) return denyStoreAdmin(request, set, denied);
   }
   const root = options.repoRoot?.() ?? (process.env.ORACLE_REPO_ROOT || REPO_ROOT);
   const result = moveDocument(sqlite, { sourceFile: body.source_file, tier: body.tier }, loadTiers(getSetting), root);

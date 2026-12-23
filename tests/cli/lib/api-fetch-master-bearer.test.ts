@@ -25,11 +25,13 @@ test('ORACLE_MCP_HTTP_TOKEN rides as Bearer', async () => {
   expect(auth).toBe('Bearer mcp-master');
 });
 
-test('ARRA_API_TOKEN wins over ORACLE_MCP_HTTP_TOKEN', async () => {
+test('both set: ARRA_API_TOKEN, and ORACLE_MCP_HTTP_TOKEN where the server asks for its owner', async () => {
   process.env.ORACLE_MCP_HTTP_TOKEN = 'mcp-master';
   process.env.ARRA_API_TOKEN = 'api-token';
-  await apiFetch('/api/vector/config', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  await apiFetch('/api/learn', { method: 'POST', body: '{}' });
   expect(auth).toBe('Bearer api-token');
+  await apiFetch('/api/vector/config', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  expect(auth).toBe('Bearer mcp-master');
 });
 
 test('a caller-set Authorization is kept', async () => {

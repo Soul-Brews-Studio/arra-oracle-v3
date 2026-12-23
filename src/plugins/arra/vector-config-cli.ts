@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { isLoopbackBase, tokenFetch } from "@/arra/loopback-base.ts";
+import { isLoopbackBase, ownerRoute, tokenFetch } from "@/arra/loopback-base.ts";
 type CliResult = { ok: boolean; output?: string; error?: string };
 const VECTOR_ENDPOINT = "/api/v1/vector/config";
 
@@ -45,7 +45,8 @@ async function request(
   const init: RequestInit = { method };
   const headers: Record<string, string> = {};
   // The master token, for the store-admin gate (#3383). Never printed.
-  const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || process.env.ORACLE_MCP_HTTP_TOKEN?.trim();
+  const mcpToken = process.env.ORACLE_MCP_HTTP_TOKEN?.trim(); // first where the server asks for its owner
+  const token = (ownerRoute(path, method) && mcpToken) || process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || mcpToken;
   if (token && !withoutToken.getStore() && isLoopbackBase(apiBase())) headers.authorization = `Bearer ${token}`;
   if (body !== undefined) {
     headers["content-type"] = "application/json";
