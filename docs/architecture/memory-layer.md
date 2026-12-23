@@ -38,10 +38,12 @@ suggest-only or explicit supersede, never hard delete.**
    `sum = meaning part + keyword part x share`, with
    `meaning part = 0.65 x similarity + 0.35 / (place + 1)`,
    `keyword part = 0.7 x normalized bm25 + 0.3 / (place + 1)` (places from 0) and
-   `share` = the weight of the question's words that stand in the note over the
-   weight of all its known words, a word's weight being
-   `ln(1 + notes / (1 + notes with the word))^2`, counted in the caller's own
-   space. There is no bonus for a note of both lists and no cut: `score` is half
+   `share` = the weight of the question's terms found in the note over the
+   weight of all its terms. A term is a word, or a name (a piece with a sign
+   or a capital inside, `worker-name`, `distillTrace`) as one term; its weight
+   is `ln(1 + notes / (1 + notes with the term))^2`, ten times that for a
+   name, counted in the caller's own space and asked of the keyword index.
+   There is no bonus for a note of both lists and no cut: `score` is half
    the sum, on 0..1. With one list only the order and the score are that list's.
 3. `/api/ask` (the `ask` plugin, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), since #3136) reuses the search
    path through `host.documents.retrieve`, which applies asOf, entity rerank
