@@ -70,7 +70,9 @@ async function relicStaysShut() {
 }
 /** A caller without a token points older learned rows at the paths the private space's next notes will get; no file is there yet. */
 async function pointedAhead(round: string) {
-  const date = notes.at(-1)!.file.split('/').pop()!.slice(0, 10), tails = ['rest', 'mcp'].map((how) => `${date}_ahead-of-relic-${how}-${round.replace(' ', '-')}`);
+  // each way of learning has its own date in the name: UTC over REST, local time over MCP; relic's last two notes are one of each
+  const date = (note: Note) => note.file.split('/').pop()!.slice(0, 10), last = notes.slice(-2);
+  const tails = ['rest', 'mcp'].map((how, i) => `${date(last[i]!)}_ahead-of-relic-${how}-${round.replace(' ', '-')}`);
   for (const [i, tail] of tails.entries()) for (const id of [`zz${i}_${tail}`]) {
     expect((await ask('POST', 'learn', {}, { pattern: `bait ${id}`, id })).status).toBe(200);
     expect((await ask('PUT', `learn/${id}`, {}, { sourceFile: `${L}/${tail}.md` })).status).toBe(200);
