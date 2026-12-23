@@ -48,12 +48,12 @@ const obsidian = (id: string | null): Call => [`import-obsidian, ${id ? 'a note 
 }];
 
 /** They take either token. */
-const READS: Call[] = [cli('status'), cli('hub', 'nodes'), cli('hubs'), cli('find', 'zz'), cli('open', 'zz-note'), cli('snapshot', 'list'), cli('graph'), cli('ontology'), cli('discover', '--hosts', 'zz'), mcp('oracle_status'),
-  ...['search', 'read', 'snapshot_list'].map((action) => mcp('oracle_vault', { action, q: 'zz', id: 'zz-note' })), ...['nodes', 'hubs', 'discover'].map((action) => mcp('oracle_hub', { action, hosts: 'zz' }))];
-/** They take the owner. */
+const READS: Call[] = [cli('status'), cli('hub', 'nodes'), cli('hubs'), cli('find', 'zz'), cli('open', 'zz-note'), cli('snapshot', 'list'), cli('graph'), cli('ontology'), mcp('oracle_status'),
+  ...['search', 'read', 'snapshot_list'].map((action) => mcp('oracle_vault', { action, q: 'zz', id: 'zz-note' })), ...['nodes', 'hubs'].map((action) => mcp('oracle_hub', { action }))];
+/** They take the owner; discover asks other machines (none under test). */
 const WRITES = (): Call[] => [
   cli('hub', 'invite', '--for', '1h'), cli('hub', 'revoke', 'zz-node'), cli('hubs', '--leave', 'zz-hub'), cli('join', 'http://127.0.0.1:9', '--code', 'ZZZZ-ZZZZ-ZZZZ'), cli('retire', `zz ${n++}`, '--successor', 'nothing', '--why', 'zz'),
-  cli('share', '--text', `zz ${n++}`, '--vault', 'org'), cli('sync', '--vault', 'org'), cli('snapshot', 'create'), cli('snapshot', 'push', snaps), cli('snapshot', 'pull', snaps),
+  cli('discover', '--hosts', 'zz'), mcp('oracle_hub', { action: 'discover', hosts: 'zz' }), cli('share', '--text', `zz ${n++}`, '--vault', 'org'), cli('sync', '--vault', 'org'), cli('snapshot', 'create'), cli('snapshot', 'push', snaps), cli('snapshot', 'pull', snaps),
   mcp('oracle_vault', { action: 'share', text: `zz ${n++}`, vault: 'org' }), mcp('oracle_vault', { action: 'sync', vault: 'org' }), mcp('oracle_vault', { action: 'snapshot_create' }), mcp('oracle_vault', { action: 'snapshot_push', dest: 'hub:zz-hub' }), mcp('oracle_vault', { action: 'snapshot_pull', src: 'hub:zz-hub' }),
   mcp('oracle_hub', { action: 'invite', for: '1h' }), mcp('oracle_hub', { action: 'revoke', id: 'zz-node' }), mcp('oracle_hub', { action: 'leave', name: 'zz-hub' }), mcp('oracle_hub', { action: 'join', url: 'http://127.0.0.1:9', code: 'ZZZZ-ZZZZ-ZZZZ' }), mcp('oracle_hub', { action: 'retire', thing: `zz ${n++}`, successor: 'nothing', why: 'zz' }),
   obsidian('zz-note'),

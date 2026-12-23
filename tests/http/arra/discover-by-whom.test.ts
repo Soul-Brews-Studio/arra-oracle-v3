@@ -37,15 +37,17 @@ const LOGINS: Callers = {
   "the admin's login, a plain request": login, "the admin's login, a link in another program": { ...login, 'sec-fetch-site': 'none' }, "the admin's login, a picture in a note": { ...login, 'sec-fetch-site': 'same-origin' },
   "the admin's login, a link on another site": { ...login, ...link }, 'a login that is no admin': { ...admin, 'tailscale-user-login': 'ann@acme.test' },
 };
-const HERE: Callers = { 'the person at the machine': {}, 'an address typed into the browser': { 'sec-fetch-site': 'none' }, "this server's own page": { 'sec-fetch-site': 'same-origin' }, 'the master token': master };
+/** On this machine and no page of another program: with a credential on the server they need the token as well, without any they are the person at it. */
+const HERE: Callers = { 'a program on this machine': {}, 'an address typed into the browser': { 'sec-fetch-site': 'none' }, "this server's own page": { 'sec-fetch-site': 'same-origin' } };
 
-for (const [who, headers] of Object.entries({ ...ANOTHER_SITE, ...OTHER_PROGRAMS, ...LOGINS })) test(`credentials set, ${who}: nothing is asked, however the address is written`, async () => {
+for (const [who, headers] of Object.entries({ ...ANOTHER_SITE, ...OTHER_PROGRAMS, ...LOGINS, ...HERE })) test(`credentials set, ${who}: nothing is asked, however the address is written`, async () => {
+  const refused = who in HERE ? 401 : 403;
   for (const path of SPELLED) for (const method of ['GET', 'HEAD']) {
     const { status } = await go('credentials', path, headers, method);
-    expect([method, path, status, heard.length]).toEqual([method, path, SERVED.includes(path) ? 403 : expect.any(Number), 0]);
+    expect([method, path, status, heard.length]).toEqual([method, path, SERVED.includes(path) ? refused : expect.any(Number), 0]);
   }
   const door = await fetch(`${servers.credentials.baseUrl}/api/v1/arra/hub/`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'discover', hosts: '127.0.0.1', port: hub.port }) });
-  expect([door.status, heard.length]).toEqual([403, 0]);
+  expect([door.status, heard.length]).toEqual([refused, 0]);
 });
 
 for (const [who, headers] of Object.entries({ ...ANOTHER_SITE, 'a login where no admin is set': admin, 'a rebound name': { host: 'zz.example.test' } })) test(`no credential set, ${who}: nothing is asked`, async () => {
@@ -55,8 +57,8 @@ for (const [who, headers] of Object.entries({ ...ANOTHER_SITE, 'a login where no
   }
 });
 
-for (const [server, callers] of [['credentials', { ...HERE, "an admin's login from Studio's page": admin, 'the master token from a page of another program': { ...OTHER_PROGRAMS['a page of another program here'], ...master } }], ['none', { ...HERE, ...OTHER_PROGRAMS }]] as Array<[keyof typeof servers, Callers]>) {
-  test(`${server === 'none' ? 'no credential' : 'credentials'} set: the owner and this server's own page ask around, with and without the slash`, async () => {
+for (const [server, callers] of [['credentials', { 'the master token': master, "an admin's login from Studio's page": admin, 'the master token from a page of another program': { ...OTHER_PROGRAMS['a page of another program here'], ...master } }], ['none', { ...HERE, ...OTHER_PROGRAMS }]] as Array<[keyof typeof servers, Callers]>) {
+  test(`${server === 'none' ? 'no credential' : 'credentials'} set: the owner asks around, with and without the slash`, async () => {
     for (const [who, headers] of Object.entries(callers)) for (const path of SERVED) {
       heard.length = 0;
       const res = await go(server, path, headers);

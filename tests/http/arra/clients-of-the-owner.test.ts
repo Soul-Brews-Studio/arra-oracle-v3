@@ -21,7 +21,7 @@ beforeAll(async () => {
 afterAll(async () => { for (const server of Object.values(servers)) await server.stop(); });
 
 async function cli(server: string, env: Record<string, string | undefined>, ...args: string[]) {
-  const proc = Bun.spawn(['bun', 'cli/src/cli.ts', ...args], { cwd: REPO_ROOT, env: { ...process.env, ...TOKENS, ORACLE_API: servers[server]!.baseUrl, ...env }, stdout: 'pipe', stderr: 'pipe' });
+  const proc = Bun.spawn(['bun', 'cli/src/cli.ts', ...args], { cwd: REPO_ROOT, env: { ...process.env, ...TOKENS, ORACLE_DB_PATH: SETTINGS.ORACLE_DB_PATH, ORACLE_API: servers[server]!.baseUrl, ...env }, stdout: 'pipe', stderr: 'pipe' });
   const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   return { code, said: out + err };
 }

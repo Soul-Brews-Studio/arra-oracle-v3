@@ -165,8 +165,7 @@ The allow-list is not wider for it, and any other `Origin` gets no `Access-Contr
 The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` header,
 `x-forwarded-for`, `x-forwarded-host`, `forwarded` or `cf-connecting-ip` came through `tailscale serve` or Funnel
 (`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server). No other `x-forwarded-*` header counts as a relay mark.
-A write there, and `PATCH /api/doc/:id`, takes the master token or an admin login from Studio's own page (`src/server/owner-write.ts`), from this machine too; only a server without any credential takes it from the person at the machine. Reads, also those of `POST /api/arra/vault` and `/hub` (`src/arra/read-actions.ts`), need no token on this machine. An MCP process over stdio is the owner.
-`GET /api/arra/discover`, and the action of that name, makes the server ask other machines: a page has to be this server's own (without any credential: one of this machine), and a login counts only from Studio's own page.
+A write there, `GET /api/arra/discover` (the server asks other machines for it) and `PATCH /api/doc/:id` take the master token or an admin login from Studio's own page (`src/server/owner-write.ts`), from this machine too; only a server without any credential takes them from the person at the machine. The other reads, also those of `POST /api/arra/vault` and `/hub` (`src/arra/read-actions.ts`), need no token on this machine. An MCP process over stdio is the owner.
 
 ## The trust boundary of `tailscale-user-login` (not changed, by design)
 

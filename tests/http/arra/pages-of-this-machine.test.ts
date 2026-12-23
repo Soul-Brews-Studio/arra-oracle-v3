@@ -54,18 +54,14 @@ for (const runs of ['', '1']) {
   }, 30_000);
 }
 
-test("this server's own page: it asks around without a token, but gets no write by being that page", async () => {
+test("this server's own page, and a caller that is no page: the reads need no token, the writes and the look around the tailnet do", async () => {
   sowHub();
   const before = effects();
-  for (const page of [{ host, origin: `http://${host}` }, { host, 'sec-fetch-site': 'same-origin' }] as Record<string, string>[]) {
-    expect((await ask('GET', 'arra/discover', page)).status).toBe(200);
-    expect((await ask('POST', 'arra/hub', page, { action: 'nodes' })).status).toBe(200);
-    for (const [path, body] of WRITES()) expect([path, (await ask('POST', path, page, body)).status]).toEqual([path, 401]);
+  for (const caller of [{ host, origin: `http://${host}` }, { host, 'sec-fetch-site': 'same-origin' }, {}] as Record<string, string>[]) {
+    expect((await ask('POST', 'arra/hub', caller, { action: 'nodes' })).status).toBe(200);
+    for (const [method, path, body] of [...WRITES().map(([path, body]) => ['POST', path, body] as const), ['GET', 'arra/discover', undefined] as const, ['POST', 'arra/hub', { action: 'discover' }] as const]) {
+      expect([caller, path, body, (await ask(method, path, caller, body)).status]).toEqual([caller, path, body, 401]);
+    }
   }
   expect(effects()).toEqual(before);
-});
-
-test('a caller that is no page asks around without a token, as `arra discover` does', async () => {
-  expect((await ask('GET', 'arra/discover')).status).toBe(200);
-  expect((await ask('POST', 'arra/hub', {}, { action: 'discover' })).status).toBe(200);
 });

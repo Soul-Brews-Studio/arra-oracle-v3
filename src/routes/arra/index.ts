@@ -14,7 +14,7 @@ import routes from './routes.gen.ts';
 
 /**
  * Their body says whether it is a write, and a hook must not take the body (tests/build/no-hook-takes-parsed-body.test.ts): these two ask writeRefusal
- * themselves. Named by the route that answers (`route`), not by the address as it was written. GET /discover asks lookAroundRefusal itself.
+ * themselves. Named by the route that answers (`route`), not by the address as it was written. GET /discover asks for the same as a write, itself.
  */
 const ACTION_DOORS = new Set(['/api/arra/vault', '/api/arra/hub']);
 

@@ -12,7 +12,7 @@
 
 import { isLoopback, peerIp } from '@/arra/net.ts';
 import { isLoopbackBase } from '@/arra/loopback-base.ts';
-import { crossOriginRefusal, ownPageRefusal } from '@/connect/cross-site.ts';
+import { crossOriginRefusal } from '@/connect/cross-site.ts';
 import { isAdminRequest } from '@/connect/identity.ts';
 import { holdsMasterToken } from '@/middleware/all-spaces.ts';
 import { ownerWriteDenied } from '@/server/owner-write.ts';
@@ -71,16 +71,6 @@ export function pageRefusal(request: Request): StoreAdminDenial | null {
   const origin = request.headers.get('origin');
   const ofHere = origin ? ofThisMachine(origin) : request.headers.get('sec-fetch-site') !== 'cross-site';
   return ofHere && noCredentialsConfigured() ? null : { status: 403, error: refused };
-}
-
-/**
- * Why a caller may not start a look around the tailnet (GET /discover, and the hub door's action of that name), or null. It reads, but the server
- * sends a request to every machine for it. So the page is asked for as on a write, and an admin's login opens it from Studio's own page only.
- */
-export function lookAroundRefusal(request: Request): StoreAdminDenial | null {
-  const byLoginOnly = isAdminRequest(request) && !holdsMasterToken(request.headers);
-  const refused = byLoginOnly ? ownPageRefusal(request) : null;
-  return refused ? { status: 403, error: refused } : pageRefusal(request);
 }
 
 /**
