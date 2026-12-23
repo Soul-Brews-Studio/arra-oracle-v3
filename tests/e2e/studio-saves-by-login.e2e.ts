@@ -62,17 +62,46 @@ test('the pages save: a content type, the tiers, the menu, a plugin', async ({ p
   await saved('/api/plugins/catalog/');
 });
 
+type Ask = [method: string, path: string, body?: unknown];
+/** The routes of core that no login opens: TOKEN_ONLY (src/server/login-writes.ts) over the route files, read in a process of its own with a made-up home. */
+function tokenOnly(): Ask[] {
+  const code = `const { scanRoutes } = await import('./scripts/gen-routes.ts'), { TOKEN_ONLY } = await import('./src/server/login-writes.ts');
+    console.log('ROUTES ' + JSON.stringify(scanRoutes().routes.map((r) => [r.method, r.path]).filter(([m, p]) => TOKEN_ONLY.some((one) => one.test(m + ' ' + p.replace('/api/', ''))))));`;
+  const run = Bun.spawnSync([process.execPath, '-e', code], { cwd: REPO_ROOT, env: { ...process.env, HOME: join(dir, 'home'), ORACLE_DATA_DIR: join(dir, 'list') }, stdout: 'pipe', stderr: 'pipe' });
+  const line = run.stdout.toString().split('\n').find((one) => one.startsWith('ROUTES '));
+  expect(line, run.stderr.toString()).toBeTruthy();
+  return (JSON.parse(line!.slice(7)) as Array<[string, string]>).map(([method, path]) => [method, path.replace(/:\w+/g, 'zz'), {}]);
+}
+/** Each sent by the page itself with a plain fetch: method, path, status and the answer's error. */
+const askFrom = (page: Page, list: Ask[]) => page.evaluate((all) => Promise.all(all.map(async ([method, path, body]) => {
+  const res = await fetch(path, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+  return { route: `${method} ${path}`, status: res.status, error: String((await res.json().catch(() => null))?.error ?? '') };
+})), list);
+
 test('a plain fetch of any page here carries the mark, on every route that Studio writes', async ({ page }) => {
   await page.goto(`${base}/settings/content-types`);
   await expect(typeSwitch(page)).toBeVisible();
-  const asked: Array<[string, string, unknown?]> = [['POST', '/api/settings', { locale: 'en' }], ['PUT', '/api/settings/tools', {}], ['POST', '/api/plugins/install', {}], ['POST', '/api/plugins/indexes', {}], ['PUT', '/api/plugins/indexes/default', {}],
-    ['POST', '/api/vector/config/reload'], ['PATCH', '/api/vector/config', {}], ['POST', '/api/vector/index/start', {}], ['POST', '/api/indexer/vaults/ingest', {}], ['POST', '/api/connect/invites', {}], ['DELETE', '/api/auth/passkeys/zz']];
-  const got = await page.evaluate(async (list) => Promise.all(list.map(async ([method, path, body]) => {
-    const res = await fetch(path, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
-    return [path, res.status];
-  })), asked);
-  expect(got.filter(([, status]) => status === 401 || status === 403)).toEqual([]);
+  const closed = tokenOnly().map(([method, path]) => `${method} ${path}`);
+  const asked = ([['POST', '/api/settings', { locale: 'en' }], ['PUT', '/api/settings/tools', {}], ['POST', '/api/plugins/install', {}], 
+    ['POST', '/api/vector/config/reload'], ['PATCH', '/api/vector/config', {}], ['POST', '/api/vector/index/start', {}], ['POST', '/api/indexer/vaults/ingest', {}], ['POST', '/api/connect/invites', {}], ['DELETE', '/api/auth/passkeys/zz']] as Ask[]).filter(([method, path]) => !closed.includes(`${method} ${path}`));
+  const got = await askFrom(page, asked);
+  expect(got.filter(({ status }) => status === 401 || status === 403)).toEqual([]);
+  expect(writes.length).toBeGreaterThanOrEqual(asked.length);
   expect(writes.filter((w) => w.mark !== 'arra-studio')).toEqual([]);
+});
+
+test('the routes that take the master token only: the page sends the mark there too, and the login is refused with a sentence that names the token', async ({ page }) => {
+  const asked = tokenOnly();
+  expect(asked.map(([method, path]) => `${method} ${path}`)).toContain('POST /api/plugins/indexes');
+  await page.goto(`${base}/settings/content-types`);
+  await expect(typeSwitch(page)).toBeVisible();
+  writes.length = 0;
+  for (const { route, status, error } of await askFrom(page, asked)) {
+    expect([route, status, error]).toEqual([route, 403, expect.stringContaining('it takes the master token')]);
+    expect(error).toContain('ORACLE_MCP_HTTP_TOKEN');
+  }
+  const sent = writes.map((w) => `${w.method} ${w.path} ${w.mark} ${w.status}`);
+  expect(sent.sort()).toEqual(asked.map(([method, path]) => `${method} ${path} arra-studio 403`).sort());
 });
 
 test('the same login on a plain request saves nothing, and a login that is no admin reads why on the page', async ({ page, request }) => {
