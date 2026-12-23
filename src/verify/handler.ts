@@ -8,12 +8,12 @@
  */
 
 import path from 'path';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { privateSpaces } from '../middleware/private-spaces.ts';
 import { discoverCrewPsiDirs, discoverProjectPsiDirs } from '../indexer/discovery.ts';
-import { walkMarkdownFiles } from './files.ts';
+import { fileIsGone, walkMarkdownFiles } from './files.ts';
 import { normalizeSourceFile } from './paths.ts';
 
 export interface VerifyResult {
@@ -53,7 +53,9 @@ export function verifyKnowledgeBase(opts: {
   const memorySubdirs = ['resonance', 'learnings', 'retrospectives'];
   const diskFiles = new Map<string, number>(); // relativePath -> mtimeMs
 
+  const walked: string[] = [];
   const walkInto = (fullDir: string) => {
+    walked.push(fullDir);
     for (const f of walkMarkdownFiles(fullDir, repoRoot)) {
       diskFiles.set(f.relativePath, f.mtimeMs);
     }
@@ -80,6 +82,8 @@ export function verifyKnowledgeBase(opts: {
     sourceFile: oracleDocuments.sourceFile,
     indexedAt: oracleDocuments.indexedAt,
     type: oracleDocuments.type,
+    supersededBy: oracleDocuments.supersededBy,
+    supersededAt: oracleDocuments.supersededAt,
   };
   const hiddenIds = [...privateSpaces()];
   const dbRows = db.select(fields)
@@ -101,9 +105,11 @@ export function verifyKnowledgeBase(opts: {
   // Build map: sourceFile -> { indexedAt, ids[] }
   // Multiple DB entries can point to the same source file (chunked docs)
   const dbFileMap = new Map<string, { indexedAt: number; ids: string[] }>();
+  const liveIds = new Map<string, string[]>(); // the rows nothing replaced or deleted yet
   for (const row of dbRows) {
     const sourceFile = normalizeSourceFile(row.sourceFile, repoRoot);
     if (!sourceFile) continue;
+    if (!row.supersededBy && !row.supersededAt) liveIds.set(sourceFile, [...(liveIds.get(sourceFile) ?? []), row.id]);
     const existing = dbFileMap.get(sourceFile);
     if (existing) {
       existing.ids.push(row.id);
@@ -143,15 +149,10 @@ export function verifyKnowledgeBase(opts: {
     }
   }
 
-  // Check each DB entry for orphans (in DB, not on disk)
-  const seenDbFiles = new Set<string>();
-  for (const [sourceFile] of dbFileMap) {
-    if (seenDbFiles.has(sourceFile)) continue;
-    seenDbFiles.add(sourceFile);
-
-    if (!diskFiles.has(sourceFile)) {
-      orphaned.push(sourceFile);
-    }
+  // Orphans: a live row whose file is gone from a folder this run walked. A document from anywhere else (an import, a mine, a
+  // vault that is not mounted, a linked folder) is not judged, and a row that is superseded already is left as it is.
+  for (const sourceFile of liveIds.keys()) {
+    if (!diskFiles.has(sourceFile) && fileIsGone(path.resolve(repoRoot, sourceFile), walked)) orphaned.push(sourceFile);
   }
 
   // 4. Count untracked files outside indexed dirs.
@@ -167,7 +168,7 @@ export function verifyKnowledgeBase(opts: {
     for (const fullDir of untrackedRoots) {
       const files = walkMarkdownFiles(fullDir, repoRoot);
       for (const f of files) {
-        untracked.push(f.relativePath);
+        if (!foreign.has(f.relativePath)) untracked.push(f.relativePath);
       }
     }
   }
@@ -177,22 +178,17 @@ export function verifyKnowledgeBase(opts: {
   if (!check && orphaned.length > 0) {
     const now = Date.now();
     for (const sourceFile of orphaned) {
-      const entry = dbFileMap.get(sourceFile);
-      if (entry) {
-        for (const id of entry.ids) {
-          const where = scope
-            ? and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, scope))
-            : eq(oracleDocuments.id, id);
-          db.update(oracleDocuments)
-            .set({
-              supersededBy: '_verified_orphan',
-              supersededAt: now,
-              supersededReason: 'File missing from disk (oracle_verify)',
-            })
-            .where(where)
-            .run();
-          fixedOrphans++;
-        }
+      for (const id of liveIds.get(sourceFile) ?? []) {
+        const live = and(eq(oracleDocuments.id, id), isNull(oracleDocuments.supersededBy), isNull(oracleDocuments.supersededAt));
+        db.update(oracleDocuments)
+          .set({
+            supersededBy: '_verified_orphan',
+            supersededAt: now,
+            supersededReason: 'File missing from disk (oracle_verify)',
+          })
+          .where(scope ? and(live, eq(oracleDocuments.tenantId, scope)) : live)
+          .run();
+        fixedOrphans++;
       }
     }
   }
@@ -217,7 +213,7 @@ export function verifyKnowledgeBase(opts: {
   const dbDetails = (sourceFile: string) => dbFileMap.get(sourceFile) ?? {};
   const mismatches: VerifyMismatch[] = [
     ...missing.map((sourceFile) => ({ kind: 'missing' as const, sourceFile, mtimeMs: diskFiles.get(sourceFile) })),
-    ...orphaned.map((sourceFile) => ({ kind: 'orphaned' as const, sourceFile, ...dbDetails(sourceFile) })),
+    ...orphaned.map((sourceFile) => ({ kind: 'orphaned' as const, sourceFile, ...dbDetails(sourceFile), ids: liveIds.get(sourceFile) })),
     ...drifted.map((sourceFile) => ({
       kind: 'drifted' as const,
       sourceFile,

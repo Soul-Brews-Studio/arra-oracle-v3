@@ -4,7 +4,7 @@ OpenAPI-style route inventory for Elysia modules under `src/routes/`.
 Most `/api/*` endpoints are also reachable as `/api/v1/*`; unversioned infrastructure paths such as `/api/health` remain direct.
 Common error body: `{ "error": string }` or route-specific `{ success: false, error: string }`.
 Protected routes may require API token/session auth; tenant-aware routes honor `X-Oracle-Tenant`.
-A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report, `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
+A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report (the owner's), `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
 
 ## Auth and settings
 
@@ -98,7 +98,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/vector/models` | None. | Model registry alias. |
 | POST | `/api/vector/index/start` | `{ model?, batchSize? }` | `{ jobId, status, model, batchSize }` |
 | GET | `/api/vector/index/status` | None. | Current index job status. An admin sees the whole job; a space sees the state and counts of its own job only (else an idle job). |
-| GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. |
+| GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. `roots`, `root` and `psiDir` are filled for the owner only. |
 | GET | `/api/indexer/config` | None. | Indexer config/status. |
 | POST | `/api/indexer/scan` | Scan request body; for admins. | The markdown files under the server's root, or under `sourcePath`. |
 | POST | `/api/indexer/start` | Start request body. | Start result. |
@@ -140,7 +140,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/read` | `path` | File text. |
 | GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |
 | PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
-| POST | `/api/doc` | Document body. | Created doc. |
+| POST | `/api/doc` | Document body. `source_file`: a note under `ψ/memory/`, a new `.md` path under `imported/`, or left out (`imported/<id>.md`); any other relative path takes the owner. Never a file of another space. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |
 
 `/api/canvas/plugins`, `/api/canvas/plugins/:id`, `/api/canvas/registry`, `/api/plugins/canvas` and `/api/plugins/canvas/:id` are not core routes: the installed plugin `canvas` ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) answers them, and `GET /api/plugins?kind=canvas` stays core's.

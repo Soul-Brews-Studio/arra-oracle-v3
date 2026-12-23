@@ -17,3 +17,12 @@ test('no noise: the clone share is green, not amber', () => {
   const html = drawVaults({ scan: { ...SCAN, vaults: clean, totals: { ...SCAN.totals, noiseIndexed: 0 } }, rows: clean });
   expect(html).toMatch(/data-summary="of those came from clones \(0\)"[^>]*><div[^>]*color:#34D399/);
 });
+
+test('no folders in the answer (the caller is not the owner): the line says when it was scanned, and nothing before it', () => {
+  const vaults = VAULTS.map((v) => ({ ...v, root: '', psiDir: '' }));
+  const html = drawVaults({ scan: { ...SCAN, roots: [], vaults }, rows: vaults });
+  const line = html.match(/<p[^>]*data-scan-roots[^>]*>(.*?)<\/p>/)![0];
+  expect(line).not.toContain('title=');
+  expect(line.replace(/<[^>]*>/g, '')).toMatch(/^\S[^·]*7[^·]*$/);
+  expect(html).toContain('noisy-oracle');
+});

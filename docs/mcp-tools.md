@@ -124,7 +124,7 @@ the plugin a call answers `Tool "oracle_thread" moved to plugin "forum" ... whic
 | Tool | Description |
 |------|-------------|
 | `oracle_reflect` | Get a random principle or learning for reflection. |
-| `oracle_verify` | Verify integrity: compare `ψ/` files on disk vs DB index. Detect missing/orphaned docs. |
+| `oracle_verify` | Verify integrity: compare `ψ/` files on disk vs DB index. Detect missing/orphaned docs. For the owner: a member token has no such tool. |
 
 ## Guide + bridge (3 tools)
 

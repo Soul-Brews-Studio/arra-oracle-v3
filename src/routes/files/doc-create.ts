@@ -5,11 +5,12 @@ import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { FTS_DELETE_BY_ID } from '@/search/fts-lookup.ts';
 import { ftsContent } from '@/search/fts-write.ts';
 import { PostDocBody, tenantFilter } from './doc-model.ts';
+import { documentSource } from './doc-source.ts';
 import { route } from '../route.ts';
 
 export default route('POST /api/doc', (app, path) => app.post(
   path,
-  ({ body, set }) => {
+  ({ body, set, request }) => {
     try {
       const data = (body ?? {}) as Record<string, any>;
       const now = Date.now();
@@ -30,18 +31,24 @@ export default route('POST /api/doc', (app, path) => app.post(
         ? Array.from(new Set(data.concepts.filter((c: any) => typeof c === 'string' && c).map((c: string) => c.toLowerCase())))
         : [];
 
+      const source = documentSource(id, data.source_file, request);
+      if ('error' in source) {
+        set.status = source.status;
+        return { error: source.error };
+      }
+
       const tenantId = tenantIdForWrite();
       db.insert(oracleDocuments).values({
         id,
         tenantId,
         type: data.type,
-        sourceFile: data.source_file ?? `imported/${id}.md`,
+        sourceFile: source.sourceFile,
         concepts: JSON.stringify(conceptsArr),
         createdAt: now,
         updatedAt: now,
         indexedAt: now,
         project: typeof data.project === 'string' ? data.project.toLowerCase() : null,
-        createdBy: 'import-obsidian',
+        createdBy: source.createdBy,
       }).run();
 
       sqlite.prepare(FTS_DELETE_BY_ID).run(id);
