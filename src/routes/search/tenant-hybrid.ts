@@ -1,6 +1,6 @@
 /**
  * Meaning search inside a named space (X-Oracle-Tenant). handleTenantSearch is the keyword leg (SQLite/FTS, tenant clause
- * in SQL); this adds the vector leg and fuses the two with the default space's own fusion (combineSearchResults).
+ * in SQL); this adds the vector leg and blends the two with the one blend of every door (src/search/blend.ts).
  *
  * Where the vectors are: ONE store per collection, keyed by document id. The indexer worker (plugin) has no tenant, and
  * core opens the model stores outside any tenant (src/vector/factory.ts), so a tenant's chunks sit beside the default
@@ -14,7 +14,7 @@ import { filterResultsAsOf } from '@/search/bitemporal.ts';
 import type { SearchFilters } from '@/search/filters.ts';
 import { legacyFilters, singleType } from '@/search/filters.ts';
 import { sqlite } from '@/db/index.ts';
-import { combineSearchResults } from '@/server/handlers.ts';
+import { blendRows, noteShare } from '@/search/blend.ts';
 import { localVectorOperations } from '@/server/vector-operations.ts';
 import type { SearchResponse, SearchResult } from '@/server/types.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
@@ -71,7 +71,7 @@ export async function handleTenantHybridSearch(
     const fallback = keyword ?? (handleTenantSearch(query, type, limit, offset, asOfMs, scope) as TenantAnswer | null);
     return fallback && keywordOnly(fallback, reason);
   }
-  const combined = combineSearchResults(keyword?.results ?? [], hits);
+  const combined = blendRows(keyword?.results ?? [], hits, noteShare(sqlite, query, keyword?.results ?? []));
   const { warning: _isolation, ...rest } = keyword ?? { results: [], total: 0, limit, offset, query, mode, vectorAvailable: true } as TenantAnswer;
   return { ...rest, results: combined, total: Math.max(keyword?.total ?? 0, combined.length), mode, vectorAvailable: true, ...(model ? { model } : {}) };
 }

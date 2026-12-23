@@ -1,7 +1,7 @@
 // The keyword leg of a search as parts or as files (#3466): the file pool holds the best part of each file, in the same order.
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { combineSearchResults } from '@/server/handlers.ts';
+import { blendRows } from '@/search/blend.ts';
 import { onePerSourceFile } from '@/search/one-per-file.ts';
 import { keywordPool } from '@/search/keyword-pool.ts';
 
@@ -61,8 +61,9 @@ test('notes without a file are each their own file, also past the best parts', (
   expect(pool.map((row) => row.place)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]); // equal scores: the order of the index
 });
 
-test('the fusion scores a part by its place, and the place stays inside', () => {
-  const [row] = combineSearchResults([{ id: 'x', score: 0.5, source: 'fts', place: 299 } as never], []);
-  expect(row!.score).toBeCloseTo(0.5 * 0.7 + 0.3 / 300, 10);
+test('the blend scores a part by its place, and the place stays inside', () => {
+  const rows = blendRows([{ id: 'x', score: 0.5, source: 'fts', place: 299 }], [{ id: 'y', score: 0.1, source: 'vector' }], () => 1);
+  const row = rows.find((hit) => hit.id === 'x');
+  expect(row!.score).toBeCloseTo((0.5 * 0.7 + 0.3 / 300) / 2, 10);
   expect(row).not.toHaveProperty('place');
 });
