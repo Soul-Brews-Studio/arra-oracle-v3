@@ -26,9 +26,11 @@ for (const [who, headers, id] of [['the master token', master, 'zz-note'], ["an 
   expect(stored()).toContain(`zz by ${who}`);
 });
 
-test('the refusal says what to set', async () => {
+test('the refusal says what to set, and that a server has no master token where it has none', async () => {
   const { status, text } = await patch('zz-note', {});
-  expect([status, text.includes('ORACLE_MCP_HTTP_TOKEN')]).toEqual([401, true]);
+  expect([status, text.includes('ORACLE_MCP_HTTP_TOKEN'), text.includes('no master token yet')]).toEqual([401, true, false]);
+  undo = setEnv({ ...OPEN_LOCAL, ORACLE_PRIVATE_SPACES: 'relic' });
+  expect((await patch('zz-note', {})).text).toContain('no master token yet: set ORACLE_MCP_HTTP_TOKEN');
 });
 
 test('an open local server: the person at the machine replaces it, a page of another site does not', async () => {

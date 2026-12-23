@@ -12,7 +12,7 @@ import type { Database } from 'bun:sqlite';
 import fs from 'fs';
 import path from 'path';
 import { git, gitOrThrow, hasUpstream, headSha } from './git.ts';
-import { readConfig, type VaultRef } from './state.ts';
+import { howToConnect, readConfig, type VaultRef } from './state.ts';
 import { indexVaultFiles, readVaultFiles, type IndexReport } from './vault-index.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import { isReadablePath } from '../server/readable-path.ts';
@@ -28,11 +28,11 @@ export function resolveVault(name?: string): VaultRef {
   const clean = name?.replace(/^hub:/, '').trim();
   if (clean) {
     const found = vaults.find((v) => v.name === clean);
-    if (!found) throw new Error(`no vault named "${clean}" (connected: ${vaults.map((v) => v.name).join(', ') || 'none'}; add one with arra init --vault <path>)`);
+    if (!found) throw new Error(`no vault named "${clean}" (connected: ${vaults.map((v) => v.name).join(', ') || 'none'}); a vault is given by its name. To connect it: ${howToConnect(clean)}`);
     return found;
   }
   if (vaults.length === 1) return vaults[0];
-  throw new Error(vaults.length ? `several vaults connected; pick one with --vault (${vaults.map((v) => v.name).join(', ')})` : 'no vault connected: arra init --vault <path>');
+  throw new Error(vaults.length ? `several vaults connected; pick one with --vault (${vaults.map((v) => v.name).join(', ')})` : `no vault connected. To connect one: ${howToConnect()}`);
 }
 
 export function slug(text: string): string {

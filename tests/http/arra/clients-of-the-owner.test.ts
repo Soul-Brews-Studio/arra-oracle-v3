@@ -1,8 +1,10 @@
 // The owner's clients against a started server: the arra command line, the MCP process in front of a server, and the tools of a process that holds the data itself.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import fs from 'node:fs';
+import { join } from 'node:path';
 import { proxyToolCall } from '@/mcp/http-proxy.ts';
 import { effects, sowHub } from '@tests/_support/arra-writes-kit.ts';
-import { appHere, MASTER, SETTINGS } from '@tests/_support/file-owner-kit.ts';
+import { appHere, beforeTheServer, MASTER, root, rows, SETTINGS, sow } from '@tests/_support/file-owner-kit.ts';
 import { setEnv } from '@tests/_support/env-undo.ts';
 import { REPO_ROOT, startServer, type StartedServer } from '@tests/_support/started-server.ts';
 
@@ -10,10 +12,11 @@ const API = 'made-up-api-token';
 const TOKENS = { ORACLE_MCP_HTTP_TOKEN: undefined, ARRA_API_TOKEN: undefined, ARRA_API_KEY: undefined };
 const servers: Record<string, StartedServer> = {};
 beforeAll(async () => {
+  await beforeTheServer((sqlite) => sow(sqlite, [{ id: 'zz-note', file: 'ψ/memory/learnings/zz.md', by: 'indexer' }]));
   await appHere();
   sowHub();
-  servers['one token'] = await startServer({ env: { ...SETTINGS, ORACLE_DB_PATH: undefined } });
-  servers['two tokens'] = await startServer({ env: { ...SETTINGS, ORACLE_DB_PATH: undefined, ARRA_API_TOKEN: API } });
+  servers['one token'] = await startServer({ env: SETTINGS });
+  servers['two tokens'] = await startServer({ env: { ...SETTINGS, ARRA_API_TOKEN: API } });
 }, 60_000);
 afterAll(async () => { for (const server of Object.values(servers)) await server.stop(); });
 
@@ -55,6 +58,18 @@ test('ARRA_API_TOKEN beside a master token is no master token here', async () =>
   const before = invites();
   expect((await cli('two tokens', { ARRA_API_TOKEN: API }, 'hub', 'invite', '--for', '1h')).code).toBe(1);
   expect(invites()).toBe(before);
+}, 60_000);
+
+test('import-obsidian: with both tokens it replaces the text of a note, and without one it prints the whole reason', async () => {
+  const dir = join(root, 'obsidian');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(join(dir, 'zz.md'), '---\narra_id: zz-note\narra_type: learning\n---\n# ZZ\n\nzz from obsidian\n');
+  const run = (env: Record<string, string>) => cli('two tokens', env, 'import-obsidian', '--in', dir, '--all'), text = () => rows<{ content: string }>("SELECT content FROM oracle_fts WHERE id = 'zz-note'")[0]!.content;
+  const refused = await cli('one token', {}, 'import-obsidian', '--in', dir, '--all');
+  expect([refused.code, refused.said.includes('arra command line'), refused.said.includes('(or ARRA_API_TOKEN, ARRA_API_KEY)'), text().includes('from obsidian')]).toEqual([1, true, true, false]);
+  expect([(await run({ ARRA_API_TOKEN: API })).code, text().includes('from obsidian')]).toEqual([1, false]);
+  const made = await run({ ORACLE_MCP_HTTP_TOKEN: MASTER, ARRA_API_TOKEN: API });
+  expect([made.code, made.said.includes('applied:    1'), text().includes('from obsidian')]).toEqual([0, true, true]);
 }, 60_000);
 
 test('the tools of the process that holds the data write without a header, and a client cannot ask the way they do', async () => {

@@ -64,8 +64,7 @@ Some plugin routes are for the owner of the server: `src/plugins/master-only.ts`
 - Everything under `/api/export` takes the token, also a read. Studio's Export page therefore shows that sentence; export with `arra export` or the maw plugin where the token is set. `ORACLE_MCP_HTTP_TOKEN` is sent to a server on this machine only; `ARRA_API_TOKEN` goes to the server you name.
 - `POST /api/ask` and `oracle_ask` take the token: they use the language model the owner set up. Studio's Ask
   page therefore shows that sentence; `arra-cli ask` sends the token where it is set and the server is on this machine.
-- With `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` (or `ARRA_API_KEY`) both set, `ORACLE_MCP_HTTP_TOKEN` opens these routes by itself. Of
-  core's own `/api/*` routes it then opens `/api/arra/*` and two reads, `GET /api/vector/export` and `GET /api/vector/export/formats`, which the export plugin asks for with the token it was given. `ARRA_API_TOKEN` opens none of these plugin routes.
+- With `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` (or `ARRA_API_KEY`) both set, `ORACLE_MCP_HTTP_TOKEN` opens these routes and core's own. `ARRA_API_TOKEN` opens none of these plugin routes.
 - Over `/mcp` a member and a paired oracle neither see nor call the tools that do the same (`src/mcp/owner-tools.ts`).
 - What costs the owner money: switch on `ORACLE_INDEXER_ENQUEUE` with a paid embedder, or `ORACLE_CONSOLIDATION_LLM`, only where you trust everybody who may save a note.
 
@@ -167,6 +166,7 @@ The owner is a loopback caller that no proxy relayed. A loopback request that ca
 `x-forwarded-for`, `x-forwarded-host`, `forwarded` or `cf-connecting-ip` came through `tailscale serve` or Funnel
 (`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server). No other `x-forwarded-*` header counts as a relay mark.
 A write there, and `PATCH /api/doc/:id`, takes the master token or an admin login from Studio's own page (`src/server/owner-write.ts`), from this machine too; only a server without any credential takes it from the person at the machine. Reads, also those of `POST /api/arra/vault` and `/hub` (`src/arra/read-actions.ts`), need no token on this machine. An MCP process over stdio is the owner.
+`GET /api/arra/discover`, and the action of that name, makes the server ask other machines: a page has to be this server's own (without any credential: one of this machine), and a login counts only from Studio's own page.
 
 ## The trust boundary of `tailscale-user-login` (not changed, by design)
 
@@ -219,7 +219,7 @@ other header, and some proxies rewrite it to the backend address anyway. On a bo
 ## The `ARRA_API_TOKEN` layer
 
 When `ARRA_API_TOKEN` is set, `src/server/api-token-auth.ts` runs before every route: all of `/api/*` (and every plugin route)
-except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer. Nothing else passes (but for `ORACLE_MCP_HTTP_TOKEN` on the owner-only plugin routes and the two vector export reads above): no Bearer, or a wrong one, is a 401
+except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer. Nothing else passes but `ORACLE_MCP_HTTP_TOKEN`: no Bearer, or a wrong one, is a 401
 whatever login header, `Host` or peer the request has.
 
 `ARRA_ADMIN_LOGINS` does not apply here. It applies to the store-admin gate (`storeAdminDenied`) and the other admin checks

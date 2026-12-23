@@ -12,17 +12,17 @@ import { Elysia } from 'elysia';
 import { denied, isOwnerRequest, pageRefusal, writeRefusal } from './guard.ts';
 import routes from './routes.gen.ts';
 
-/** Their body says whether it is a write, and a hook must not take the body (tests/build/no-hook-takes-parsed-body.test.ts): these two ask writeRefusal themselves. */
+/**
+ * Their body says whether it is a write, and a hook must not take the body (tests/build/no-hook-takes-parsed-body.test.ts): these two ask writeRefusal
+ * themselves. Named by the route that answers (`route`), not by the address as it was written. GET /discover asks lookAroundRefusal itself.
+ */
 const ACTION_DOORS = new Set(['/api/arra/vault', '/api/arra/hub']);
 
-/** A GET that does something: it asks every machine of the tailnet. */
-const ASKS_AROUND = '/api/arra/discover';
-
 export const arraRoutes = new Elysia()
-  .onBeforeHandle(({ request, path, set }) => {
+  .onBeforeHandle(({ request, route, set }) => {
     if (!isOwnerRequest(request)) return denied(set, 403, '/api/arra is for this machine only; remote nodes use /api/federation');
-    const reads = /^(GET|HEAD|OPTIONS)$/i.test(request.method) && path !== ASKS_AROUND;
-    const refused = (reads ? null : pageRefusal(request)) ?? (ACTION_DOORS.has(path) ? null : writeRefusal(request));
+    if (/^(GET|HEAD|OPTIONS)$/i.test(request.method)) return;
+    const refused = pageRefusal(request) ?? (ACTION_DOORS.has(route) ? null : writeRefusal(request));
     if (refused) return denied(set, refused.status, refused.error);
   })
   .use(routes);

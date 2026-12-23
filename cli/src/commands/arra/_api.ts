@@ -7,7 +7,7 @@ export async function callApi<T = Record<string, unknown>>(method: string, path:
     method,
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
-  }, { ownerOnly: true });
+  });
   const data = await res.json().catch(() => null) as (T & { error?: string }) | null;
   if (!res.ok || !data) {
     const message = data && typeof data === "object" && "error" in data ? String(data.error) : `HTTP ${res.status}`;

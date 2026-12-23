@@ -30,10 +30,12 @@ export function sowHub(): void {
   write('hubs.json', [HUB]);
 }
 
-/** What the writes leave behind: the hub's own files, the two repos' commits, the rows. */
+/** The last commit, from the file git keeps it in (asked hundreds of times in a test: no process each time), and the files that lie there. */
+const repo = (dir: string) => [fs.readFileSync(join(dir, '.git/refs/heads/main'), 'utf8').trim(), ...(fs.readdirSync(dir, { recursive: true }) as string[]).filter((file) => !file.startsWith('.git')).sort()].join('\n');
+/** What the writes leave behind: the hub's own files, the two repos, the rows. */
 export const effects = () => ({
-  hubState: state('hub-state.json'), hubs: state('hubs.json'), config: state('arra.json'),
-  vault: git(vault, 'log', '--format=%H %s'), stray: git(stray, 'log', '--format=%H %s'), rows: rows<{ n: number }>('SELECT count(*) n FROM oracle_documents')[0]!.n,
+  hubState: state('hub-state.json'), hubs: state('hubs.json'), config: state('arra.json'), vault: repo(vault), stray: repo(stray),
+  rows: rows<{ n: number }>('SELECT count(*) n FROM oracle_documents')[0]!.n,
 });
 
 type Write = [path: string, body: Record<string, unknown>, changes: 'hubState' | 'hubs' | 'vault' | 'rows'];
@@ -51,7 +53,8 @@ export const WRITES = (): Write[] => [
 export const OTHER_WRITES: Array<[path: string, body: Record<string, unknown>]> = [
   ['arra/join', { url: 'http://127.0.0.1:9', code: 'ZZZZ-ZZZZ-ZZZZ' }], ['arra/hub', { action: 'join' }], ['arra/hub', { action: ['nodes'] }], ['arra/hub', {}],
   ['arra/snapshot/create', {}], ['arra/snapshot/push', {}], ['arra/snapshot/pull', {}], ['arra/snapshot/list', {}],
-  ['arra/vault', { action: 'sync', vault: 'org' }], ['arra/vault', { action: 'snapshot_create' }], ['arra/vault', {}],
+  ['arra/vault', { action: 'sync', vault: 'org' }], ['arra/vault', {}],
+  ...['create', 'push', 'pull', 'zz', 'list '].map((name): [string, Record<string, unknown>] => ['arra/vault', { action: `snapshot_${name}` }]), ['arra/vault', { action: ['search'] }],
 ];
 /** Reads, two of them through the dispatch doors. */
 export const READS: Array<[method: string, path: string, body?: Record<string, unknown>]> = [

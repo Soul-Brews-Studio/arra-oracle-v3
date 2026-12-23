@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { apiErrorResponse } from './errors.ts';
 import { peerForToken } from '../mcp/peer-tokens.ts';
 import { isLiveMemberToken } from '../connect/store.ts';
-import { masterPassesLayer } from './master-beside-layer.ts';
+import { holdsMcpToken } from './all-spaces.ts';
 
 const HEALTH_BYPASS_PATH = '/api/health';
 /** "Connect my AI": a person with no token yet must reach it to get one; each of its routes checks who is asking. */
@@ -53,12 +53,12 @@ export function apiKeyUnauthorizedResponse(reason: AuthFailureReason) {
   });
 }
 
-/** Why a request fails the ARRA_API_KEY check, or null when it passes (no key set, health path, or the right bearer). */
+/** Why a request fails the ARRA_API_KEY check, or null when it passes (no key set, health path, the right bearer, or the master token). */
 export function apiKeyAuthFailure(request: Request): AuthFailureReason | null {
   const key = configuredApiKey();
   if (!key || isApiKeyAuthBypassed(new URL(request.url).pathname)) return null;
   const auth = bearerAuth(request);
-  if (auth.token && safeEqual(auth.token, key)) return null;
+  if ((auth.token && safeEqual(auth.token, key)) || holdsMcpToken(request.headers)) return null;
   // A paired oracle carries its own token, not the API key: it may reach /mcp only, where the MCP verifier and the
   // peer policy decide (src/mcp/peer-policy.ts). Without this a server with ARRA_API_KEY refused every peer (#3167).
   if (auth.token && new URL(request.url).pathname.replace(/\/+$/, '') === '/mcp' && (peerForToken(auth.token) || isLiveMemberToken(auth.token))) return null;
@@ -68,7 +68,7 @@ export function apiKeyAuthFailure(request: Request): AuthFailureReason | null {
 export function createApiKeyAuthMiddleware() {
   return new Elysia().onBeforeHandle({ as: 'global' }, function authOnBeforeHandle({ request, set }) {
     const failure = apiKeyAuthFailure(request);
-    if (!failure || masterPassesLayer(request)) return;
+    if (!failure) return;
     set.status = 401;
     return apiKeyUnauthorizedResponse(failure);
   });

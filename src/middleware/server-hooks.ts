@@ -1,14 +1,13 @@
 // The two hooks server.ts used to write inline, as named middleware so they sit in the one ordered list
 // (src/middleware/switches.ts) like every other: the /api token check and the no-store response headers.
 import { Elysia } from 'elysia';
-import { masterPassesLayer } from './master-beside-layer.ts';
 import { isApiAuthorized, isApiPathProtected, unauthorizedApiResponse } from '../server/api-token-auth.ts';
 
 export function createApiTokenMiddleware() {
   return new Elysia({ name: 'api-token' })
     .onBeforeHandle({ as: 'global' }, function apiTokenOnBeforeHandle({ request, set }) {
       const pathname = new URL(request.url).pathname;
-      if (isApiPathProtected(pathname) && !isApiAuthorized(request) && !masterPassesLayer(request)) { set.status = 401; return unauthorizedApiResponse(); }
+      if (isApiPathProtected(pathname) && !isApiAuthorized(request)) { set.status = 401; return unauthorizedApiResponse(); }
     });
 }
 

@@ -79,6 +79,12 @@ export function dataDir(): string {
 
 export const statePath = (file: string, dir = dataDir()) => path.join(dir, file);
 
+/** How a vault is connected to this data dir, for one who asked for `given`, a name or the folder. The file is read on each call. (`arra init --vault` connects one to a data dir of its own, `<dir>/.arra`.) */
+export function howToConnect(given = '<name>', dir = dataDir()): string {
+  const [name, folder] = path.isAbsolute(given) ? [path.basename(given), given] : [given, '<the folder of its git checkout>'];
+  return `add { "name": ${JSON.stringify(name)}, "path": ${JSON.stringify(folder)} } to "vaults" in ${statePath('arra.json', dir)}; no restart is needed`;
+}
+
 export function readJson<T>(file: string, fallback: T, dir = dataDir()): T {
   try {
     return JSON.parse(fs.readFileSync(statePath(file, dir), 'utf-8')) as T;

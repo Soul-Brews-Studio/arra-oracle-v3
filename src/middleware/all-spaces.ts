@@ -55,6 +55,12 @@ export function holdsMasterToken(headers: Headers, env: Env = process.env): bool
     .some((master) => !!master && same(given, master));
 }
 
+/** ORACLE_MCP_HTTP_TOKEN as Bearer. It opens /api beside an ARRA_API_TOKEN or ARRA_API_KEY of another value too: a request carries one Bearer. */
+export function holdsMcpToken(headers: Headers): boolean {
+  const { ORACLE_MCP_HTTP_TOKEN } = process.env;
+  return !!ORACLE_MCP_HTTP_TOKEN?.trim() && holdsMasterToken(headers, { ORACLE_MCP_HTTP_TOKEN });
+}
+
 /** A credential that belongs to one space: a member token, a paired oracle's token, or a per-tenant API key. */
 export function pinnedCredential(headers: Headers): string | null {
   const keys = parseTenantApiKeys();

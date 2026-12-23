@@ -12,10 +12,12 @@ afterEach(() => { undo(); undo = () => {}; });
 
 const host = 'localhost:47778';
 const PAGES = ['http://localhost:3000', 'http://localhost:4321', 'http://127.0.0.1:3000', 'http://127.0.0.1:4321'].flatMap((origin) => [{ host, origin }, { host, origin, 'sec-fetch-site': 'same-site' }]) as Record<string, string>[];
+/** What a picture, a link or a frame on another site sends: no Origin. */
+const ELSEWHERE = { host, 'sec-fetch-site': 'cross-site' } as Record<string, string>;
 /** Every write, the reads of the two POST doors, and the GET that asks around. Under test nobody is asked (src/arra/discover.ts). */
 const requests = (): Array<[method: string, path: string, body?: Record<string, unknown>]> => [
   ...[...WRITES(), ...OTHER_WRITES].map(([path, body]) => ['POST', path, body] as ['POST', string, Record<string, unknown>]),
-  ['POST', 'arra/hub', { action: 'discover' }], ['POST', 'arra/vault', { action: 'search', q: 'zz' }], ['GET', 'arra/discover'],
+  ['POST', 'arra/hub', { action: 'discover' }], ['POST', 'arra/vault', { action: 'search', q: 'zz' }], ['GET', 'arra/discover'], ['GET', 'arra/discover/'], ['HEAD', 'arra/discover'], ['HEAD', 'arra/discover/'],
 ];
 
 for (const runs of ['', '1']) {
@@ -23,7 +25,7 @@ for (const runs of ['', '1']) {
     undo = setEnv({ ARRA_RUNS_TAKE_TOKEN: runs });
     sowHub();
     const before = effects();
-    for (const page of PAGES) for (const headers of [page, { ...page, authorization: 'Bearer made-up-wrong' }]) for (const [method, path, body] of requests()) {
+    for (const page of [...PAGES, ELSEWHERE]) for (const headers of [page, { ...page, authorization: 'Bearer made-up-wrong' }]) for (const [method, path, body] of requests()) {
       expect([page, path, body, (await ask(method, path, headers, body)).status]).toEqual([page, path, body, 403]);
     }
     expect(effects()).toEqual(before);
@@ -32,7 +34,7 @@ for (const runs of ['', '1']) {
       expect([page, (await ask('POST', 'arra/hub/invite', { ...page, ...master }, { for: '1h' })).status]).toEqual([page, 200]);
       expect([page, (await ask('GET', 'arra/discover', { ...page, ...master })).status]).toEqual([page, 200]);
     }
-  });
+  }, 30_000);
 
   test(`without any credential (ARRA_RUNS_TAKE_TOKEN=${runs || 'not set'}): the page writes and asks around`, async () => {
     undo = setEnv({ ...OPEN_LOCAL, ARRA_RUNS_TAKE_TOKEN: runs });
@@ -45,7 +47,11 @@ for (const runs of ['', '1']) {
       }
       expect((await ask('GET', 'arra/discover', page)).status).toBe(200);
     }
-  });
+    sowHub();
+    const before = effects();
+    for (const [method, path, body] of requests()) expect([method, path, body, (await ask(method, path, ELSEWHERE, body)).status]).toEqual([method, path, body, 403]);
+    expect(effects()).toEqual(before);
+  }, 30_000);
 }
 
 test("this server's own page: it asks around without a token, but gets no write by being that page", async () => {

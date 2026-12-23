@@ -20,7 +20,7 @@ export default route('PATCH /api/doc/:id', (app, path) => app.patch(
       const space = readTenantId() ?? DEFAULT_TENANT_ID;
       if (denied && (space === DEFAULT_TENANT_ID || !showsSpaceCredential(request.headers, space))) {
         set.status = denied.status;
-        return { error: `Replacing the text of a note is for the owner of this server. ${denied.error} arra-cli sends ORACLE_MCP_HTTP_TOKEN (or ARRA_API_TOKEN, ARRA_API_KEY) of its environment.` };
+        return { error: `Replacing the text of a note is for the owner of this server. ${denied.error}` };
       }
 
       const filter = tenantFilter('d');
