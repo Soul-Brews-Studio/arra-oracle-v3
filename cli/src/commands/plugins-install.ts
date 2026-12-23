@@ -330,8 +330,8 @@ export async function doInstall(
 
 export function printInstallHelp(): void {
   console.log("arra-cli plugin install <url-or-path> [flags]");
-  console.log("");
-  console.log("Sources:");
+  console.log("A plugin runs with your rights, and its Studio page is trusted like Studio itself: install only what you trust.");
+  console.log("\nSources:");
   console.log("  https://github.com/owner/repo");
   console.log("  github.com/owner/repo");
   console.log("  git@github.com:owner/repo.git");

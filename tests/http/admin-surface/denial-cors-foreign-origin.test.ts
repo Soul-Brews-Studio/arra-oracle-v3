@@ -10,7 +10,7 @@ const acHeaders = (res: Response) => [...res.headers.keys()].filter((name) => na
 for (const origin of ['https://evil.example', 'http://localhost:9999', 'https://buildwithoracle.com.evil.example', 'null']) {
   test(`a denial to Origin ${origin} carries no Access-Control header`, async () => {
     const denied = await write(BOX, { origin, 'sec-fetch-site': 'cross-site' });
-    expect(denied.status).toBe(401);
+    expect(denied.status).toBe(403);
     expect(acHeaders(denied)).toEqual([]);
   });
 }

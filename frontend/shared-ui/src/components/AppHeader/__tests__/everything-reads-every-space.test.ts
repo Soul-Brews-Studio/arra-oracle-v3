@@ -34,7 +34,7 @@ const ask = async (path: string, method = 'GET') => {
 
 test('Everything: search and the feed ask every space; other pages and every write do not', async () => {
   space.setTenant('blue-river');
-  spaces.pickSpace('all', { id: 'tenant:blue-river', label: 'blue-river', docs: 1, role: 'oracle' });
+  spaces.pickSpace('all');
   expect(space.getTenant()).toBe(space.ALL_SPACES);
   expect(space.getSpace()).toBe('all');
   expect(await ask('/api/list?type=all&limit=20&offset=0')).toBe('*');
@@ -45,18 +45,18 @@ test('Everything: search and the feed ask every space; other pages and every wri
 });
 
 test('picking an organisation, then Everything again, then this machine', async () => {
-  spaces.pickSpace('tenant:cedar', { id: 'all', label: 'Everything', docs: 3, role: null });
+  spaces.pickSpace('tenant:cedar');
   expect(await ask('/api/list')).toBe('cedar');
   expect(await ask('/api/stats')).toBe('cedar');
-  spaces.pickSpace('all', { id: 'tenant:cedar', label: 'cedar', docs: 1, role: 'oracle' });
+  spaces.pickSpace('all');
   expect(await ask('/api/list')).toBe('*');
-  spaces.pickSpace('self', { id: 'all', label: 'Everything', docs: 3, role: null });
+  spaces.pickSpace('self');
   expect(space.getTenant()).toBe('');
   expect(await ask('/api/list')).toBeNull();
 });
 
 test('Everything also opens a card: GET /api/doc/<id> asks every space; an explicit tenant header is kept', async () => {
-  spaces.pickSpace('all', { id: 'self', label: 'x', docs: 1, role: null });
+  spaces.pickSpace('all');
   expect(space.getTenant()).toBe(space.ALL_SPACES);
   expect(await ask(`/api/v1/doc/${encodeURIComponent('plugin_library_demo#12')}`)).toBe('*');
   expect(await ask('/api/doc/a/b')).toBeNull();

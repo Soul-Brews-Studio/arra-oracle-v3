@@ -6,10 +6,10 @@ const write = { authInfo: { clientId: 'member:ann', extra: { tenant: 'default', 
 const master = { authInfo: { clientId: 'arra-oracle-mcp-http' } };
 const vault = { name: 'oracle_vault', readOnly: false };
 
-test.each(['share', 'snapshot_push'])('a write-scope member is refused %s', (action) => {
+test.each(['share', 'sync', 'snapshot_push', 'snapshot_pull', 'snapshot_create', 'zz-new', undefined])('a write-scope member is refused %s', (action) => {
   expect(memberRefusal(write, vault, { action })).toContain('needs the owner');
 });
-test.each(['sync', 'search', 'read', 'snapshot_list'])('a write-scope member may still %s', (action) => {
+test.each(['search', 'read', 'snapshot_list'])('a write-scope member may still %s', (action) => {
   expect(memberRefusal(write, vault, { action })).toBeUndefined();
 });
 test('the master token and a plain client may share', () => {

@@ -7,16 +7,14 @@ import {
   TENANT_TOKEN_HEADER,
 } from './tenant.ts';
 
+/** The one hosted Studio: the only public page a server trusts without being told. */
+export const HOSTED_STUDIO = 'https://studio.buildwithoracle.com';
 const DEFAULT_ORIGINS = [
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   'http://localhost:4321',
   'http://127.0.0.1:4321',
-  'https://god.buildwithoracle.com',
-  'https://arra-oracle-studio.laris.workers.dev',
-  'https://studio.buildwithoracle.com',
-  'https://feed.buildwithoracle.com',
-  'https://v4.buildwithoracle.com',
+  HOSTED_STUDIO,
 ] as const;
 const ALLOWED_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
 const ALLOWED_HEADERS = [
@@ -90,12 +88,10 @@ export function parseCorsOrigins(value = configuredOrigins()): CorsPolicy {
 /**
  * The origin when it is on the list, else null. The list is exact: DEFAULT_ORIGINS, or ARRA_CORS_ORIGINS when set (comma separated,
  * it replaces the defaults). There is no wildcard and no suffix rule: an allowed origin may send credentials and read answers, so
- * each one is named.
+ * each one is named. The header is compared as sent, not tidied first: a browser always sends an origin in one form.
  */
 export function allowedCorsOrigin(origin: string | null | undefined, policy = parseCorsOrigins()): string | null {
-  const normalized = origin ? normalizeOrigin(origin) : null;
-  if (!normalized) return null;
-  return policy.origins.includes(normalized) ? normalized : null;
+  return origin && policy.origins.includes(origin) ? origin : null;
 }
 
 type MutableHeaders = Record<string, string | number | string[]>;

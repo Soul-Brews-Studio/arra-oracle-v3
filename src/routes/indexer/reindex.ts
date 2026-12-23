@@ -3,6 +3,7 @@ import { runOracleReindex, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
 import { indexRetrospectives, indexRetroFile } from '@/indexer/retro-index.ts';
 import { ownVaultOfRetro, ownVaults, reindexOwnProjects, type OwnFilter } from '@/indexer/own-projects.ts';
 import { DEFAULT_TENANT_ID, activeTenantId, currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { indexRunDenied } from '@/server/index-run-rule.ts';
 import { storeAdminDenied } from '@/server/store-admin.ts';
 import { errorForLog } from '@/util/log-text.ts';
 import { route } from '../route.ts';
@@ -19,6 +20,8 @@ export interface ReindexDeps {
   runRetroFile: (repoRoot: string, filePath: string) => Promise<ReindexResult>;
   /** May this request index every project under the root? Default: the store admin (src/server/store-admin.ts). */
   isAdmin?: (request: Request) => boolean;
+  /** May this request start a run for the space at all? (src/server/index-run-rule.ts) */
+  denied?: typeof indexRunDenied;
 }
 
 const NEEDS_FILE = 'filePath is required for scope=retro-file';
@@ -44,8 +47,10 @@ export default route('POST /api/indexer/reindex', (app, path, deps: ReindexDeps 
     const jobKey = activeTenantId();
     const activeJob = activeJobs.get(jobKey) ?? null;
     // #3388: with no path, a named space that is not the store admin indexes its own projects only (one run from the root that
-    // collects only those, append mode). Every project under the root is the default space's run, or an admin's. A path is the gate's (index.ts).
+    // collects only those, append mode). Every project under the root is an admin's run, in the default space too. A path is the gate's (index.ts).
     const isAdmin = deps.isAdmin ?? ((req: Request) => storeAdminDenied(req) === null);
+    const denied = (deps.denied ?? indexRunDenied)(request, jobKey);
+    if (denied) { set.status = denied.status; return { ok: false, error: denied.error }; }
     const ownOnly = jobKey !== DEFAULT_TENANT_ID && !requested.repoRoot?.trim() && !isAdmin(request);
     const ownRetro = ownOnly && scope === 'retro-file' && requested.filePath
       ? ownVaultOfRetro(ownVaults(repoRoot, jobKey), requested.filePath) : undefined;

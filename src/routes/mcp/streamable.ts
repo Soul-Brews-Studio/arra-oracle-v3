@@ -7,6 +7,7 @@ import { createHttpOracleMcpServer } from '@/mcp/http-server.ts';
 import { requireMcpBearerAuth } from '@/mcp/http-auth.ts';
 import { loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 import { route } from '../route.ts';
+import { inCallOf } from '@/plugins/call-log.ts';
 import { errorForLog } from '@/util/log-text.ts';
 
 type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: OracleMCPServer };
@@ -96,7 +97,7 @@ export default route('ALL /mcp', (app, path, options: McpStreamableRoutesOptions
       set.status = 404;
       return { error: 'Not Found' };
     }
-    return manager.handle(request);
+    return inCallOf(request, () => manager.handle(request));
   }, {
     detail: { tags: ['mcp'], menu: { group: 'hidden' }, summary: 'Streamable HTTP MCP endpoint' },
   });

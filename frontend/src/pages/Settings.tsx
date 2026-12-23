@@ -4,6 +4,7 @@ import { getSettings, updateSettings, type Settings as SettingsType } from '../a
 import { useAuth } from '../contexts/AuthContext';
 import { OwnSettingsOnly } from '../components/OwnSettingsOnly';
 import { PasskeysCard } from '../components/PasskeysCard';
+import { okToLock } from '../components/PasskeysOpenToo';
 import { TenantTokenCard } from '../components/TenantTokenCard';
 import { DisplayCards } from '../components/DisplayCards';
 
@@ -102,11 +103,10 @@ export function Settings() {
 
   async function handleToggleAuth(enabled: boolean) {
     setMessage(null);
+    if (enabled && !(await okToLock())) return;
     setSaving(true);
-
     try {
       const result = await updateSettings({ authEnabled: enabled });
-
       if (result.error) {
         setMessage({ type: 'error', text: result.error });
       } else {

@@ -41,3 +41,8 @@ test('a request path names a note by its hash, whatever the spelling, and keeps 
     ['/api/v1/search', '/api/v1/search'], ['/api/traces/0b5b3a52-7a51-4a4e-9d0c-2f4be0a1c111/chain', '/api/traces/0b5b3a52-7a51-4a4e-9d0c-2f4be0a1c111/chain'],
   ] as const) expect(pathForLog(path)).toBe(shown);
 });
+
+test('a path part that only looks like a hashed note is hashed as well', () => {
+  expect(pathForLog('/api/x/note:0123456789ab')).toBe('/api/x/note:0123456789ab');
+  for (const part of [`note:${'made-up-words-'.repeat(4)}`, `note:${'0123456789ab'.repeat(4)}`]) expect(pathForLog(`/api/x/${part}`)).toMatch(/^\/api\/x\/note:[0-9a-f]{12}$/);
+});

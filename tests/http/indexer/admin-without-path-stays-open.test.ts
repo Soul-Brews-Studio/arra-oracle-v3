@@ -1,16 +1,18 @@
-// Without a path, reindex and scan stay in the caller's own space and are not admin routes.
+// The gate in front of the indexer routes: a reindex without a path goes on to the route, which has a rule of its own
+// (index-run-is-admin.test.ts); a scan is an admin's with and without a path.
 import { expect, test } from 'bun:test';
-import { SPACE, TENANTS_ONLY_ENV, post } from './admin-kit.ts';
+import { ADMIN_ENV, SPACE, TENANTS_ONLY_ENV, asMaster, post } from './admin-kit.ts';
 
-for (const path of ['/api/indexer/reindex', '/api/indexer/scan']) {
-  test(`${path}: a space token with no path reaches the handler`, async () => {
-    expect((await post(TENANTS_ONLY_ENV, path, {}, SPACE)).status).toBe(200);
-    expect((await post(TENANTS_ONLY_ENV, path, { scope: 'retros', types: ['md'] }, SPACE)).status).toBe(200);
-  });
-  test(`${path}: no body at all reaches the handler`, async () => {
-    expect((await post(TENANTS_ONLY_ENV, path, undefined, SPACE)).status).toBe(200);
-  });
-  test(`${path}: an empty path counts as none`, async () => {
-    expect((await post(TENANTS_ONLY_ENV, path, { repoRoot: '', sourcePath: '' }, SPACE)).status).toBe(200);
-  });
-}
+const BODIES = [{}, { scope: 'retros', types: ['md'] }, undefined, { repoRoot: '', sourcePath: '' }]; // an empty path counts as none
+
+test('/api/indexer/reindex: a space token with no path reaches the route', async () => {
+  for (const body of BODIES) expect((await post(TENANTS_ONLY_ENV, '/api/indexer/reindex', body, SPACE)).status).toBe(200);
+});
+
+test('/api/indexer/scan: an admin only, with no path too', async () => {
+  for (const body of BODIES) {
+    expect((await post(TENANTS_ONLY_ENV, '/api/indexer/scan', body, SPACE)).status).toBe(403);
+    expect((await post(ADMIN_ENV, '/api/indexer/scan', body)).status).toBe(401);
+    expect((await post(ADMIN_ENV, '/api/indexer/scan', body, asMaster())).status).toBe(200);
+  }
+});

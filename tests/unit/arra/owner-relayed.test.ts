@@ -22,11 +22,12 @@ describe('isOwnerRequest behind tailscale serve', () => {
       expect(isOwnerRequest(req({ [header]: '203.0.113.9' }))).toBe(false);
     }
   });
-  test('a listed admin login is the owner, a write only when it is not cross-site', () => {
+  test('a listed admin login is the owner, a write only from the own page of Studio', () => {
     process.env.ARRA_ADMIN_LOGINS = 'boss@acme.test';
     const boss = { 'tailscale-user-login': 'boss@acme.test' };
     expect(isOwnerRequest(req(boss))).toBe(true);
-    expect(isOwnerRequest(req({ ...boss, 'sec-fetch-site': 'same-origin' }, 'POST'))).toBe(true);
+    expect(isOwnerRequest(req({ ...boss, 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' }, 'POST'))).toBe(true);
+    for (const plain of [{}, { 'sec-fetch-site': 'same-origin' }, { 'x-requested-with': 'arra-studio' }] as Record<string, string>[]) expect(isOwnerRequest(req({ ...boss, ...plain }, 'POST'))).toBe(false);
     expect(isOwnerRequest(req({ ...boss, 'sec-fetch-site': 'cross-site' }, 'POST'))).toBe(false);
     expect(isOwnerRequest(req({ 'tailscale-user-login': 'guest@acme.test' }))).toBe(false);
   });

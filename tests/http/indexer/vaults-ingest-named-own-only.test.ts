@@ -1,5 +1,5 @@
-// POST /api/indexer/vaults/ingest (#3388): a named space that is not an admin picks only its own projects; an admin and
-// the default space pick any.
+// POST /api/indexer/vaults/ingest (#3388): a named space that is not an admin picks only its own projects; only an admin picks any,
+// into the default space too.
 import { afterAll, expect, test } from 'bun:test';
 import { createTenantFetch, TENANT_HEADER, TENANT_TOKEN_HEADER } from '@/middleware/tenant.ts';
 import { MASTER, asMaster } from '@tests/connect/kit.ts';
@@ -55,8 +55,10 @@ test('an admin ingests any project into a named space', async () => {
   expect(has('acme', 'theirs.md')).toBe(true);
 });
 
-test('the default space picks any project', async () => {
-  const res = await ingest({}, ['github.com/other/their-oracle']);
+test('the default space picks any project, asked by an admin', async () => {
+  expect((await ingest({}, ['github.com/other/their-oracle'])).status).toBe(401);
+  expect(kit.files('default')).toEqual([]);
+  const res = await ingest(asMaster(), ['github.com/other/their-oracle']);
   expect(res.status).toBe(200);
   expect(has('default', 'theirs.md')).toBe(true);
 });

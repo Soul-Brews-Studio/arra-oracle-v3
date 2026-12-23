@@ -43,7 +43,7 @@ const DEFAULT_NAV: NavSet = {
           .map(([label, plugin]) => ({ path: '/', label, studio: 'canvas.buildwithoracle.com', query: { plugin } })),
       ],
     },
-    { path: '/', label: 'Feed', studio: 'feed.buildwithoracle.com' },
+    { path: '/feed', label: 'Feed' },
   ],
   tools: [
     { path: '/', label: 'Schedule', studio: 'schedule.buildwithoracle.com' },

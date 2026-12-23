@@ -214,7 +214,7 @@ Set `TUNNEL_URL` and `FEDERATION_TOKEN` for federation. See
 | `ORACLE_ORIGIN_URL` / `ORACLE_URL` | Workers | Backend origin for MCP and Studio Workers. |
 | `ORACLE_MCP_URL` | Studio Worker | Split remote MCP URL for Studio `/mcp/*`. |
 | `TUNNEL_URL`, `FEDERATION_TOKEN` | federation | Signed federation relay origin and HMAC secret. |
-| `ARRA_CORS_ORIGINS` | HTTP | Allowed browser origins. |
+| `ARRA_CORS_ORIGINS` | HTTP | Allowed browser origins. Replaces the default list (the hosted Studio, the local dev ports). |
 | `ARRA_PLUGIN_SCRIPT_ORIGINS` | HTTP | Other origins whose script Studio's page may run (comma separated, default none). |
 
 ## 9. Traps and fixes

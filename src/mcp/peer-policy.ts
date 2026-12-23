@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
+import { memberOf } from './member-policy.ts';
 import { INTERFACES } from '../federation/interfaces.ts';
 
 /**
@@ -21,7 +22,7 @@ export async function sharedTierKeys(peer: string): Promise<string[]> {
   } catch { return []; }
 }
 
-type Extra = { authInfo?: { clientId?: string } } | undefined;
+type Extra = { authInfo?: { clientId?: string; extra?: Record<string, unknown> } } | undefined;
 
 /** `peer:<name>` from the bearer verifier, else null (the server's own token, stdio, a person). */
 export function peerOf(extra: Extra): string | null {
@@ -38,10 +39,13 @@ export function peerRefusal(extra: Extra, tool: RuntimeMcpToolManifest): string 
   return `Error: Tool "${tool.name}" is not offered to paired oracles (only tools that implement a federation interface).`;
 }
 
-/** Narrow a peer's arguments (search -> shared tiers) and write the audit row. Others pass through untouched. */
+/** Narrow a peer's arguments (search -> shared tiers) and write the audit row. Who sends a chat message is arra's word, for a member too. Others pass through untouched. */
 export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>, shared: readonly string[] = []): Record<string, unknown> {
   const peer = peerOf(extra);
-  if (!peer) return args;
+  if (!peer) {
+    const member = memberOf(extra); // a member's message says so: another name in `from` would pass for a paired oracle in the owner's session
+    return member && tool.implements?.includes('arra.chat/1') ? { ...args, from: `member:${member.login}` } : args;
+  }
   args = interfaceArgs(tool, args);
   const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: shared.length ? [...shared] : [NOTHING_SHARED] }
     : tool.implements?.includes('arra.chat/1') ? { ...args, from: peer } // who sent it is arra's word, never the caller's

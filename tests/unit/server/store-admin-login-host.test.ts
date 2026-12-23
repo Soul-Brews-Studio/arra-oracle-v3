@@ -6,7 +6,7 @@ import { storeAdminDenied } from '@/server/store-admin.ts';
 const env = { ARRA_ADMIN_LOGINS: 'boss@acme.test' };
 const req = (headers: Record<string, string>, method = 'POST') =>
   new Request('http://local/api/settings/tools/toggle', {
-    method, headers: { [PEER_IP_HEADER]: '127.0.0.1', 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'same-origin', ...headers },
+    method, headers: { [PEER_IP_HEADER]: '127.0.0.1', 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio', ...headers },
   });
 
 describe('storeAdminDenied, an admin login and the Host header', () => {

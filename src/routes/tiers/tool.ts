@@ -3,6 +3,8 @@ import { t } from 'elysia';
 import pkg from '../../../package.json' with { type: 'json' };
 import { REPO_ROOT } from '@/config.ts';
 import { db, getSetting, sqlite } from '@/db/index.ts';
+import { sharingDenied } from '@/server/note-sharing.ts';
+import { newNoteShares, usualLearning } from '@/tiers/sharing.ts';
 import { loadTiers } from '@/tiers/store.ts';
 import { tierTools } from '@/tiers/tools.ts';
 import { handleTierTool } from '@/tools/tier-tool.ts';
@@ -23,7 +25,10 @@ export default route('POST /api/tiers/tool/:verb', (app, path) => app.post(path,
   const tier = tierTools(loadTiers(getSetting)).find((t) => t.tool.verb === params.verb);
   const refused = tier && createTierRefusal(tier.key, viaMcp(request)); // agents-only, as POST /api/learn
   if (refused) { set.status = refused.status; return refused.body; }
-  const response = await handleTierTool(context(), params.verb, body);
+  const root = process.env.ORACLE_REPO_ROOT || REPO_ROOT, type = typeof body.type === 'string' && body.type ? body.type : 'learning';
+  const denied = tier && sharingDenied(newNoteShares(sqlite, { sourceFile: usualLearning('note.md'), type, text: `---\ntier: ${tier.key}\n---`, root }), request); // the tool names its tier
+  if (denied) { set.status = denied.status; return { error: denied.error }; }
+  const response = await handleTierTool(context(), params.verb, body, request);
   set.status = response.isError ? 400 : 200;
   return JSON.parse(response.content[0].text);
 }, {

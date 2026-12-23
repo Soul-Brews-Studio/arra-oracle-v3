@@ -4,7 +4,7 @@ OpenAPI-style route inventory for Elysia modules under `src/routes/`.
 Most `/api/*` endpoints are also reachable as `/api/v1/*`; unversioned infrastructure paths such as `/api/health` remain direct.
 Common error body: `{ "error": string }` or route-specific `{ success: false, error: string }`.
 Protected routes may require API token/session auth; tenant-aware routes honor `X-Oracle-Tenant`.
-A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report, `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
+Writes of the menu, the tiers and the content types are for the owner, and a write from a page of another site is `403`: [server-wide-writes.md](./server-wide-writes.md). A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report (the owner's), `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
 
 ## Auth and settings
 
@@ -14,7 +14,7 @@ A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this serve
 | POST | `/api/auth/login` | `{ password }` | Sets `oracle_session`; `{ success: true }` |
 | POST | `/api/auth/logout` | Session cookie. | Clears session; `{ success: true }` |
 | GET | `/api/settings` | Session auth. | Settings object. |
-| POST | `/api/settings` | Partial settings JSON. | Updated settings. |
+| POST | `/api/settings` | Partial settings JSON. | Updated settings; with `authEnabled: true` also `passkeys`, the ones that open it too. |
 | GET | `/api/settings/system` | Session auth. | Storage, embedder, migration status. |
 
 ## Health, metrics, dashboard
@@ -36,7 +36,7 @@ A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this serve
 
 ## Search, knowledge, learn, memory
 
-`POST /api/ask` (cited answers: `{ question | q, llm?, limit?, type?, project?, cwd?, model?, asOf? }`) is the installed plugin `ask`'s, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), not a core route: without the plugin it answers the moved-to-plugin hint.
+`POST /api/ask` (for the owner of the server: the master token, see [admin-trust.md](./admin-trust.md); cited answers: `{ question | q, llm?, limit?, type?, project?, cwd?, model?, asOf? }`) is the installed plugin `ask`'s, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), not a core route: without the plugin it answers the moved-to-plugin hint.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
@@ -51,7 +51,7 @@ A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this serve
 | POST | `/api/handoff` | Handoff JSON payload. | Persisted handoff result. |
 | GET | `/api/inbox` | None. | Inbox/knowledge messages. |
 
-`/api/memory/*` is the installed plugin `memory-tiers`' ([arra-memory-tiers](https://github.com/Soul-Brews-Studio/arra-memory-tiers)), not a core route; without it these paths answer a 404 that names the plugin. `POST /api/memory/save` (`{ content, title?, tags?, source? }` answers `{ success, memory, vector }`) and `/api/memory/closeout` (`{ summary, title?, next?, blockers?, artifacts?, tags? }`), `GET /api/memory/recall` (`q?, limit?`), `/search` (`q` required), `/morning-tape` (`limit?, format=json|markdown|md`), `/fanout` (`q, limit?`), `/stats`, `/tiers`, `/worker`, and the review `GET /api/memory/consolidation/pending|suggestions` with `POST .../:id/approve|reject`: the same URLs and bytes core answered.
+`/api/memory/*` is the installed plugin `memory-tiers`' ([arra-memory-tiers](https://github.com/Soul-Brews-Studio/arra-memory-tiers)), not a core route; without it these paths answer a 404 that names the plugin. `POST /api/memory/save` (`{ content, title?, tags?, source? }` answers `{ success, memory, vector }`) and `/api/memory/closeout` (`{ summary, title?, next?, blockers?, artifacts?, tags? }`), `GET /api/memory/recall` (`q?, limit?`), `/search` (`q` required), `/morning-tape` (`limit?, format=json|markdown|md`), `/fanout` (`q, limit?`), `/stats`, `/tiers`, `/worker`, and the review `GET /api/memory/consolidation/pending|suggestions` with `POST .../:id/approve|reject`: the same URLs and bytes core answered. `recall`, `search`, `morning-tape`, `fanout` and `tiers` take the master token, `stats` the token or an admin login ([admin-trust.md](./admin-trust.md)).
 
 ### Search filters
 
@@ -98,9 +98,9 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/vector/models` | None. | Model registry alias. |
 | POST | `/api/vector/index/start` | `{ model?, batchSize? }` | `{ jobId, status, model, batchSize }` |
 | GET | `/api/vector/index/status` | None. | Current index job status. An admin sees the whole job; a space sees the state and counts of its own job only (else an idle job). |
-| GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. |
+| GET | `/api/indexer/vaults` | None. | Vault scanner: each vault's notes per area, clones, links out, and what the index holds. Read only. `roots`, `root` and `psiDir` are filled for the owner only. |
 | GET | `/api/indexer/config` | None. | Indexer config/status. |
-| POST | `/api/indexer/scan` | Scan request body. | Scan result/jobs. |
+| POST | `/api/indexer/scan` | Scan request body; for admins. | The markdown files under the server's root, or under `sourcePath`. |
 | POST | `/api/indexer/start` | Start request body. | Start result. |
 | GET | `/api/indexer/progress` | None. | Indexing progress. |
 | POST | `/api/indexer/stop` | None. | Stop result. |
@@ -135,12 +135,14 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | PATCH | `/api/plugins/:name/state` | `{ enabled }` | Enable/disable state. |
 | GET | `/api/mcp/tools` | None. | Core + plugin MCP tools. |
 | GET | `/api/graph` | None. | Knowledge graph data. |
-| GET | `/api/context` | Query context selector. | Context file/metadata. |
+| GET | `/api/context` | `cwd`: a folder, for the owner of the server only. | Project and git state of that folder, else of the server's own. |
+| GET | `/api/capture` | - | `{ captured: false, captures: [], total: 0 }` |
+| POST | `/api/capture` | any body | A compatibility answer: `{ captured: false, accepted: true, fields }`, `fields` being the names sent. Nothing is stored or sent. |
 | GET | `/api/file` | `path` | File metadata/content. |
 | GET | `/api/read` | `path` | File text. |
 | GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |
 | PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
-| POST | `/api/doc` | Document body. | Created doc. |
+| POST | `/api/doc` | Document body. `source_file`: a note under `ψ/memory/`, a new `.md` path under `imported/`, or left out (`imported/<id>.md`); any other relative path takes the owner. Never a file of another space. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |
 
 `/api/canvas/plugins`, `/api/canvas/plugins/:id`, `/api/canvas/registry`, `/api/plugins/canvas` and `/api/plugins/canvas/:id` are not core routes: the installed plugin `canvas` ([arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) answers them, and `GET /api/plugins?kind=canvas` stays core's.
@@ -149,7 +151,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 
 `/api/threads`, `/api/thread`, `/api/thread/:id` and `/api/thread/:id/status` are not core routes: the installed plugin `forum` ([arra-forum](https://github.com/Soul-Brews-Studio/arra-forum)) answers them, with the same status codes and bytes core did. Without it they answer a 404 that names the plugin.
 
-`GET /api/lens/status`, `GET /api/lens/sessions`, `GET /api/lens/sessions/:id`, `GET /api/lens/search` (the recorded Claude and Codex sessions) and `POST /api/session/:id/summary` (body `{ summary, oracle? }`: 201, 400, 409) are not core routes: the installed plugin `sessions` ([arra-sessions](https://github.com/Soul-Brews-Studio/arra-sessions)) answers them, with the same status codes and bytes core did. Without it they answer a 404 that names the plugin. `GET /api/sessions` and `GET /api/session/stats` stay core's.
+`GET /api/lens/status`, `GET /api/lens/sessions`, `GET /api/lens/sessions/:id`, `GET /api/lens/search` (the recorded Claude and Codex sessions) and `POST /api/session/:id/summary` (body `{ summary, oracle? }`: 201, 400, 409) are not core routes: the installed plugin `sessions` ([arra-sessions](https://github.com/Soul-Brews-Studio/arra-sessions)) answers them. The `/api/lens` routes are for the owner of the server only: the master token, not an admin login (401 or 403 for everyone else, see [admin-trust.md](admin-trust.md)); the summary route keeps the status codes and bytes core had. Without the plugin they answer a 404 that names it. `GET /api/sessions` and `GET /api/session/stats` stay core's.
 
 The activity feed (`GET` and `POST /api/feed/`: list and append events) is the plugin `feed` (`Soul-Brews-Studio/arra-feed`), not core; a server without it answers 404 `moved to plugin`.
 
@@ -163,7 +165,7 @@ The activity feed (`GET` and `POST /api/feed/`: list and append events) is the p
 | POST | `/api/traces/:id/link` | Link body. | Link result. |
 | DELETE | `/api/traces/:id/link` | Link selector. | Unlink result. |
 | POST | `/api/traces/:id/distill` | Distill body; optional `finding`/`metadata`. | Distillation result. |
-| POST | `/api/vault/sync` | Sync request body. | Vault sync result. `reindex` from a named space indexes that space's own projects only (`reindexScope: "own-projects"`). |
+| POST | `/api/vault/sync` | Sync request body. | Vault sync result. For admins; a named space's sync needs that space's own token (401/403 before anything is read or copied). `reindex` from a named space indexes that space's own projects only (`reindexScope: "own-projects"`). |
 | GET | `/api/supersede` | Filters optional. | Supersede records. |
 | POST | `/api/supersede` | Supersede create body. | Created supersede link. |
 | GET | `/api/supersede/chain/:path` | Encoded path. | Supersede chain. |
@@ -182,7 +184,7 @@ need the Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set, the same a
 The four `/api/federation` mesh routes are served by the plugin `arra-federation` (install it with
 `maw plugin install Soul-Brews-Studio/arra-federation`); core answers 404 for them without it. The hub door under the
 same prefix is core's. Every plugin route needs `Authorization: Bearer <value>` when `ARRA_API_TOKEN` or `ARRA_API_KEY`
-is set.
+is set. A plugin route for the owner of the server takes the master token in any case: [admin-trust.md](./admin-trust.md).
 
 | Method | Path | Request | Response |
 |---|---|---|---|
@@ -191,7 +193,7 @@ is set.
 | GET | `/api/federation/mesh/nodes` | Bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh nodes. |
 | POST | `/api/federation/mesh/nodes/register` | Mesh node body; bearer token when `ARRA_API_TOKEN` or `ARRA_API_KEY` is set. | Registered mesh node or 400 error. |
 | GET | `/api/indexer-daemon/health` | Plugin `indexer-daemon` (was the daemon's own port, `/health`). | Indexer daemon health/queue depth. |
-| POST | `/api/indexer-daemon/index` | `{ doc_id, model_key? }` | Enqueued daemon jobs. |
-| GET | `/api/indexer-daemon/jobs` | `status?, model?, limit?` | Recent daemon jobs. |
-| GET | `/api/indexer-daemon/events` | SSE client. | Worker event stream. |
-| POST | `/api/indexer-daemon/drain` | None. | Request daemon drain (stop taking work). |
+| POST | `/api/indexer-daemon/index` | `{ doc_id, model_key? }`; the master token. | Enqueued daemon jobs. |
+| GET | `/api/indexer-daemon/jobs` | `status?, model?, limit?`; the master token or an admin login. | Recent daemon jobs of the space the request names; with none named the default space, and for the master token every space. The id of a private space's note is not shown. |
+| GET | `/api/indexer-daemon/events` | SSE client; the master token. | Worker event stream. |
+| POST | `/api/indexer-daemon/drain` | The master token. | Request daemon drain (stop taking work). |

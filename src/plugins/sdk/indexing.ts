@@ -16,7 +16,8 @@
  * act in the space of the note (claimed-notes.ts). `docText` answers null only for a note that is gone or was never the caller's to
  * see; a claimed note it may not give throws, so the worker fails the job instead of completing it with no vector.
  */
-import { activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
+import { callerMay } from '../standing.ts';
+import { DEFAULT_TENANT_ID, activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
 import { workSpace } from '@/middleware/server-work.ts';
 import { isPrivateSpace } from '@/middleware/private-spaces.ts';
 import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteDeleted, noteIsClaimed, noteSpace, withoutPrivateNotes } from './claimed-notes.ts';
@@ -63,7 +64,9 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false, claims =
       const limit = filter.limit ?? 100;
       if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('host.indexing.list: limit must be an integer from 1 to 1000');
       const { sqlite, reads } = await core();
-      return withoutPrivateNotes(sqlite, reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit }));
+      // no space named is every open space for the owner and the server's own work only; anybody else gets the default space, as with enqueue and docText
+      const space = currentTenantId() ?? (callerMay(false) ? undefined : DEFAULT_TENANT_ID);
+      return withoutPrivateNotes(sqlite, reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit, space }));
     },
     depth: async (modelKey) => { const { sqlite, reads } = await core(); return reads.queueDepth(sqlite, modelKey); },
     docText: async (docId) => {

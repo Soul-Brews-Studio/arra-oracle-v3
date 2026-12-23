@@ -46,10 +46,10 @@ address you type under **Change host** is your answer already.
    arra-oracle-v3 serve
    ```
 
-2. Open hosted Studio with an optional host override:
+2. Open hosted Studio (it talks to `localhost:47778` by itself):
 
    ```text
-   https://studio.buildwithoracle.com/?host=localhost:47901
+   https://studio.buildwithoracle.com
    ```
 
 3. If the backend is not reachable, use Change host to enter a local host
@@ -82,8 +82,15 @@ Access-Control-Allow-Private-Network: true
 ```
 
 The allowed origins are an exact list: the defaults in `src/middleware/cors.ts`
-(the hosted Studio and Feed origins and the local dev ports), with no wildcard
-and no subdomain rule. Operators replace the list with `ARRA_CORS_ORIGINS`
-(comma separated; legacy `ORACLE_CORS_ORIGIN`, `CORS_ORIGIN`); include the
-hosted Studio origin when using custom values. An allowed origin may send
+(the hosted Studio and the local dev ports), with no wildcard and no subdomain
+rule. `ARRA_CORS_ORIGINS` (comma separated; legacy `ORACLE_CORS_ORIGIN`,
+`CORS_ORIGIN`) REPLACES that list, it does not add to it: name the hosted Studio
+and the dev ports in it too when you use them. An allowed origin may send
 credentials and read answers, so name only origins you run.
+
+The hosted Studio is the only public page on the default list. Whoever opens
+another page against this server names it, for example:
+
+```bash
+ARRA_CORS_ORIGINS=https://studio.buildwithoracle.com,https://studio.example.com
+```

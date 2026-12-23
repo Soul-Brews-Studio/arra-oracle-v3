@@ -10,7 +10,8 @@
  *   3. state directories (~/.config, ~/.ssh, ...) are never readable;
  *   4. a path with a `.git` segment (requested or real) is never readable, and a requested path with a `..` segment is not
  *      judged at all (it would name one place and be tested as another);
- *   5. the path must be notes: a ψ segment in the requested or the real path, or an indexed document's source_file.
+ *   5. the path must be notes: a ψ segment in the requested or the real path, or the source_file of a document the indexer or the owner
+ *      wrote (indexed-source.ts). Whose file it is, is asked separately (src/tools/read-owner.ts, file-owner.ts).
  *      Every legitimate caller (Studio DocDetail, the read CLI plugin, maw) passes a document's source_file.
  */
 import fs from 'fs';
@@ -44,7 +45,7 @@ function dataDirs(): string[] {
 export interface ReadableOptions {
   /** The path as the caller named it (a source_file), for the ψ-segment rule. */
   requested?: string;
-  /** True when this path is an indexed document's source_file. */
+  /** True when the indexer or the owner made this path a document (countsAsIndexed). */
   indexed?: (requested: string) => boolean;
 }
 

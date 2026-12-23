@@ -3,7 +3,7 @@
  *
  *   1. `ORACLE_PLUGIN_INDEX`: one URL, or several separated by commas or whitespace. Those and nothing else.
  *   2. `<oracle data dir>/plugin-indexes.json`: `{ "indexes": [{ "name": "fleet", "url": "https://…/index.json",
- *      "tokenEnv": "ARRA_FLEET_INDEX_TOKEN" }], "includeDefault": true }`. `name` defaults to the URL's host.
+ *      "tokenEnv": "ARRA_PLUGIN_INDEX_TOKEN_FLEET" }], "includeDefault": true }`. `name` defaults to the URL's host.
  *      `tokenEnv` names the environment variable that holds that index's bearer token (the file never holds a token;
  *      see index-fetch.ts). `includeDefault` defaults to true and appends the public default index LAST.
  *   3. The public default index alone.
@@ -22,7 +22,10 @@ export const INDEXES_FILE = 'plugin-indexes.json';
 
 /** `origin`: where the source came from (the env list, plugin-indexes.json, or the built-in default). */
 export interface IndexSource { name: string; url: string; origin: 'env' | 'file' | 'default'; tokenEnv?: string }
-export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+/** Only a variable made for it is sent to an index's host, so no other token of this server's environment can be named. Judged when an index is saved and when it is asked. */
+export const INDEX_TOKEN_PREFIX = 'ARRA_PLUGIN_INDEX_TOKEN_';
+export const isIndexTokenEnv = (name: string): boolean => name.startsWith(INDEX_TOKEN_PREFIX) && /^[A-Z0-9_]{1,76}$/.test(name.slice(INDEX_TOKEN_PREFIX.length));
 /** The env list wins over the file: true when ORACLE_PLUGIN_INDEX names at least one URL. */
 export const envListSet = (): boolean => (process.env.ORACLE_PLUGIN_INDEX ?? '').split(/[\s,]+/).some(Boolean);
 

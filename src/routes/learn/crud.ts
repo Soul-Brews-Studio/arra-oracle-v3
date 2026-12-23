@@ -23,8 +23,10 @@ import { ftsContent as ftsSearchText } from '@/search/fts-write.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { tenantDocumentError } from '@/routes/supersede/model.ts';
 import { SOURCE_FILE_OTHER_SPACE, sourceFileTaken } from './claim.ts';
-import { createTierRefusal, moveLearningTo, updateTierRefusal } from './tier.ts';
+import { createTierRefusal, moveLearningTo, tierMoveRefusal, updateTierRefusal } from './tier.ts';
 import { storedProject } from '@/tools/project-name.ts';
+import { sharingDenied } from '@/server/note-sharing.ts';
+import { createShares, updateShares } from './shares.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 const oracleFts = sqliteTable('oracle_fts', {
   id: text('id'),
@@ -103,7 +105,8 @@ export function rowById(id: string): LearnDoc | undefined {
 export function responseRow(row: LearnDoc) {
   return { ...row, concepts: conceptsFrom(row.concepts) };
 }
-export function createLearning(body: LearnCreateBody, agent = false) {
+/** `request`: who asks, for a note that paired oracles would read. */
+export function createLearning(body: LearnCreateBody, agent = false, request?: Request) {
   const pattern = body.pattern?.trim();
   if (!pattern) return { status: 400, body: { error: 'Missing required field: pattern' } };
   const refused = createTierRefusal(body.tier, agent);
@@ -125,6 +128,8 @@ export function createLearning(body: LearnCreateBody, agent = false) {
     return { status: 409, body: { error: 'Learning id unavailable' } };
   }
   const content = learningContent(pattern, concepts, body.source, body.tier || undefined);
+  const denied = sharingDenied(createShares(identity.sourceFile, content), request);
+  if (denied) return { status: denied.status, body: { error: denied.error } };
   const written = writeLearningFile(identity.sourceFile, content, !requestedSourceFile);
   if (written === 'invalid') return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
   if (written === 'exists') return { status: 409, body: { error: 'Learning sourceFile already exists' } };
@@ -161,7 +166,7 @@ export function createLearning(body: LearnCreateBody, agent = false) {
   announceCoreEvent('core:document-learned', { id: identity.id, file: identity.sourceFile, pattern, source: body.source, project: body.project }); // host.events (#3133)
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
 }
-export function updateLearning(id: string, body: LearnUpdateBody) {
+export function updateLearning(id: string, body: LearnUpdateBody, request?: Request) {
   const existing = rowById(id);
   if (!existing) return { status: 404, body: { error: 'Learning not found' } };
   const refused = updateTierRefusal(body.tier);
@@ -182,6 +187,12 @@ export function updateLearning(id: string, body: LearnUpdateBody) {
     if (!learningSourcePath(sourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } };
     set.sourceFile = sourceFile;
   }
+  if (body.tier && !set.sourceFile) { // a new sourceFile was judged above
+    const notMine = tierMoveRefusal(existing.sourceFile);
+    if (notMine) return { status: notMine.status, body: { error: notMine.error } };
+  }
+  const denied = sharingDenied(updateShares(existing, set.sourceFile, body.tier), request); // the last question before anything is written
+  if (denied) return { status: denied.status, body: { error: denied.error } };
   if (body.concepts !== undefined) set.concepts = JSON.stringify(conceptsFrom(body.concepts));
   if (body.origin !== undefined) set.origin = body.origin;
   if (project?.ok && body.project !== undefined) set.project = project.project ?? null;

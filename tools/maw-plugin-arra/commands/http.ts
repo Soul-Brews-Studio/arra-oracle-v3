@@ -1,3 +1,5 @@
+import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from './loopback-base.ts';
+
 const DEFAULT_API_BASE = 'http://localhost:47778';
 
 export type Args = string[];
@@ -33,10 +35,11 @@ export function resolveApiBase(env: Record<string, string | undefined> = process
   return (env.ARRA_API || env.ORACLE_API || DEFAULT_API_BASE).replace(/\/+$/, '');
 }
 
-export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
+/** `owner`: the server asks for its owner there, so ORACLE_MCP_HTTP_TOKEN goes first. */
+export function authHeaders(env: Record<string, string | undefined> = process.env, owner = false): Record<string, string> {
   // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN (the store-admin credentials) go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
-  const loopback = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?(\/|$)/i.test(resolveApiBase(env));
-  const token = env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+  const loopback = isLoopbackBase(resolveApiBase(env));
+  const token = tokenToSend(env, { loopback, owner });
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
@@ -52,9 +55,9 @@ export async function requestText(path: string, init: RequestInit = {}): Promise
   const base = resolveApiBase();
   let response: Response;
   try {
-    response = await fetch(`${base}${path}`, {
+    response = await tokenFetch(`${base}${path}`, {
       ...init,
-      headers: { accept: '*/*', ...authHeaders(), ...(init.headers as Record<string, string> | undefined) },
+      headers: { accept: '*/*', ...authHeaders(process.env, ownerRoute(path, init.method)), ...(init.headers as Record<string, string> | undefined) },
     });
   } catch (error) {
     throw new Error(`Cannot reach ARRA at ${base}: ${error instanceof Error ? error.message : String(error)}`);
@@ -67,7 +70,8 @@ export async function requestText(path: string, init: RequestInit = {}): Promise
   } catch {
     payload = null;
   }
-  throw new Error(`${path} returned ${response.status}: ${messageFromPayload(payload, text || response.statusText)}`);
+  const unsent = (response.status === 401 || response.status === 403) && !isLoopbackBase(base) && !authHeaders().authorization;
+  throw new Error(`${path} returned ${response.status}: ${messageFromPayload(payload, text || response.statusText)}${unsent ? " Set ARRA_API_TOKEN to that server's master token where maw runs: no other token goes to another machine." : ''}`);
 }
 
 export async function requestJson<T>(path: string): Promise<T> {

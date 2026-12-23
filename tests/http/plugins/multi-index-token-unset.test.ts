@@ -4,15 +4,15 @@ import { indexOf, multiIndexEnv, plug } from './multi-index-fixture.ts';
 
 const env = multiIndexEnv();
 const priv = env.serve(indexOf(plug('secret-tool')));
-delete process.env.ARRA_TEST_UNSET_TOKEN;
-env.writeIndexes({ indexes: [{ name: 'priv', url: priv.url, tokenEnv: 'ARRA_TEST_UNSET_TOKEN' }], includeDefault: false });
+delete process.env.ARRA_PLUGIN_INDEX_TOKEN_UNSET;
+env.writeIndexes({ indexes: [{ name: 'priv', url: priv.url, tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_UNSET' }], includeDefault: false });
 afterAll(() => env.restore());
 
 test('no Authorization header, a warning that names the variable', async () => {
   const { json } = await env.get();
   expect(priv.hits.auth).toEqual([null]);
   expect(json.warnings).toHaveLength(1);
-  expect(json.warnings[0]).toContain('ARRA_TEST_UNSET_TOKEN is not set');
+  expect(json.warnings[0]).toContain('ARRA_PLUGIN_INDEX_TOKEN_UNSET is not set');
   expect(json.plugins.map((p: { name: string }) => p.name)).toEqual(['secret-tool']);
 });
 

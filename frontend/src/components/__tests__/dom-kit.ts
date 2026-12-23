@@ -22,7 +22,9 @@ function node(nodeType: number, nodeName: string, document: Fake): Fake {
       return child;
     },
     removeChild(child: Fake) { self.childNodes.splice(self.childNodes.indexOf(child), 1); child.parentNode = null; return child; },
+    remove() { self.parentNode?.removeChild(self); },
     get children() { return self.childNodes.filter((child: Fake) => child.nodeType === 1); },
+    get options() { return self.children; }, // of a <select>
     get firstChild() { return self.childNodes[0] ?? null; },
     get textContent(): string { return nodeType === 3 ? self.nodeValue : self.childNodes.map((child: Fake) => child.textContent).join(''); },
     set textContent(value: string) { self.childNodes.length = 0; if (value) self.appendChild(document.createTextNode(value)); },
@@ -49,23 +51,27 @@ const { createRoot } = await import('react-dom/client');
 
 const all = (from: Fake): Fake[] => [from, ...from.childNodes.flatMap(all)];
 const props = (el: Fake): Fake => el[Object.keys(el).find((key) => key.startsWith('__reactProps'))!] ?? {};
+const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 20)));
+async function pressIn(from: Fake, words: string) {
+  const button = all(from).find((el) => el.nodeName === 'BUTTON' && el.textContent === words);
+  if (!button) throw new Error(`no button "${words}"`);
+  await act(async () => { props(button).onClick({ preventDefault: nothing }); });
+  await settle();
+}
+
+/** What a page draws beside itself, into the body: the kit's dialogs. */
+export const dialog = { text: () => document.body.textContent as string, press: (words: string) => pressIn(document.body, words) };
 
 /** Renders inside a router and lets the effects and their fetches finish. */
 export async function mount(element: ReactNode, at = '/') {
   const container = document.createElement('div');
   const root = createRoot(container as never);
-  const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 20)));
   await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: [at] }, element)); });
   await settle();
   return {
     text: () => container.textContent as string,
     /** Calls the onClick of the button with these words. */
-    async press(words: string) {
-      const button = all(container).find((el) => el.nodeName === 'BUTTON' && el.textContent === words);
-      if (!button) throw new Error(`no button "${words}"`);
-      await act(async () => { props(button).onClick({ preventDefault: nothing }); });
-      await settle();
-    },
+    press: (words: string) => pressIn(container, words),
     unmount: () => act(async () => root.unmount()),
   };
 }

@@ -9,11 +9,11 @@
  */
 
 import { Elysia } from 'elysia';
-import { denied, isOwnerRequest } from './guard.ts';
+import { denied, isOwnerRequest, relayedLoginRefusal } from './guard.ts';
 import routes from './routes.gen.ts';
 
 export const arraRoutes = new Elysia()
   .onBeforeHandle(({ request, set }) => {
-    if (!isOwnerRequest(request)) return denied(set, 403, '/api/arra is for this machine only; remote nodes use /api/federation');
+    if (!isOwnerRequest(request)) return denied(set, 403, relayedLoginRefusal(request) ?? '/api/arra is for this machine only; remote nodes use /api/federation');
   })
   .use(routes);

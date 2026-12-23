@@ -5,6 +5,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { PageHeader, PageShell, UI, askConfirm, askText, loadSections, setSidebarExpandAll } from '@ui-oracle/shared-ui';
+import { saveNav } from '../api/menu-nav';
 import { API_BASE } from '../api/oracle';
 import { MenuLegend } from '../components/menu/MenuLegend';
 import { SectionBlock } from '../components/menu/SectionBlock';
@@ -64,10 +65,7 @@ export function MenuEditor() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/menu/nav`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error ?? `save ${res.status}`);
-      take(json);
+      take(await saveNav<NavState>(body));
       await loadSections(true); // the header above redraws from what was saved
       say(done);
     } catch (e) {

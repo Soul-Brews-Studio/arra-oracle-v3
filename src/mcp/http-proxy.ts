@@ -2,7 +2,8 @@ import type { ToolResponse } from '../tools/types.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { mcpTenantHeaders, mcpTenantTokenHeaders, stripMcpTenantArgs, tenantIdFromMcpArgs } from './tenant.ts';
 import { mcpRestMapByName, type RemoteableMcpRestEntry } from '../tools/mcp-rest-map.ts';
-import { isLoopbackBase } from '../arra/loopback-base.ts';
+import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from '../arra/loopback-base.ts';
+import { isSessionTool } from './session-files-policy.ts';
 import { withProxiedSearchTrace } from './proxy-search-trace.ts';
 
 const EMBEDDED_API_VALUES = new Set(['embedded', 'embed', 'off', 'none', 'false', '0']);
@@ -135,7 +136,7 @@ export function proxyRequestForTool(toolName: string, args: Record<string, unkno
 
 async function oracleApiFetch(baseUrl: string, apiPath: string, opts?: RequestInit): Promise<Response> {
   try {
-    return await fetch(`${baseUrl}${apiPath}`, opts);
+    return await tokenFetch(`${baseUrl}${apiPath}`, opts);
   } catch (err) {
     throw new OracleApiUnavailableError(baseUrl, err);
   }
@@ -154,23 +155,28 @@ function toToolResponse(payload: unknown, isError = false): ToolResponse {
   };
 }
 
-function proxyHeaders(hasBody: boolean, tenantId?: string, baseUrl?: string | null): Record<string, string> | undefined {
+/** The server wants its owner and this process had no token to show: say which one it reads, not only that it was refused. */
+function withTokenHint(payload: unknown, status: number, sent: Record<string, string> | undefined, baseUrl: string): unknown {
+  if ((status !== 401 && status !== 403) || sent?.authorization) return payload;
+  const said = (payload as { error?: unknown } | null)?.error ?? payload;
+  return `${typeof said === 'string' ? said : JSON.stringify(said)}\nThis MCP process sent no token to ${baseUrl.replace(/\/\/[^/@]*@/, '//')}. Set ARRA_API_TOKEN to that server's master token where this process starts (ORACLE_MCP_HTTP_TOKEN is sent only to a server on this machine), or connect to its /mcp address with the token instead.`;
+}
+
+function proxyHeaders(hasBody: boolean, tenantId?: string, baseUrl?: string | null, ownerOnly = false): Record<string, string> | undefined {
   // x-arra-client: the call is an agent's (an agents-only memory tier accepts new notes from it, src/routes/learn/tier.ts)
   const tenant = tenantId ?? currentTenantId();
   // The tenant's token rides along (#3316): a token-protected tenant, or default with a default token, is refused without it.
   const headers: Record<string, string> = { ...mcpTenantHeaders(tenant), ...mcpTenantTokenHeaders(tenant), 'x-arra-client': 'mcp' };
   if (hasBody) headers['content-type'] = 'application/json';
-  // ORACLE_MCP_HTTP_TOKEN last: a server that sets only it still needs the proxy to prove it is the master (store-admin gate, #3383)
-  // ARRA_API_TOKEN / ARRA_API_KEY go wherever the operator pointed the proxy (as before); ORACLE_MCP_HTTP_TOKEN only to loopback.
-  const token = process.env.ARRA_API_TOKEN?.trim() || process.env.ARRA_API_KEY?.trim() || (isLoopbackBase(baseUrl) ? process.env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+  const token = tokenToSend(process.env, { loopback: isLoopbackBase(baseUrl), owner: ownerOnly, keyAnywhere: true });
   if (token) headers.authorization = `Bearer ${token}`;
   return Object.keys(headers).length ? headers : undefined;
 }
 
 /** One request to the server that owns the data, as the agent it is (tier-made tools, src/mcp/tier-tools.ts). */
-export async function proxyRest(baseUrl: string, method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ ok: boolean; payload: unknown }> {
-  const response = await oracleApiFetch(baseUrl, path, { method, headers: proxyHeaders(body !== undefined, currentTenantId(), baseUrl), body: body === undefined ? undefined : JSON.stringify(body) });
-  return { ok: response.ok, payload: await readHttpPayload(response) };
+export async function proxyRest(baseUrl: string, method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<{ ok: boolean; status: number; payload: unknown }> {
+  const response = await oracleApiFetch(baseUrl, path, { method, headers: proxyHeaders(body !== undefined, currentTenantId(), baseUrl, ownerRoute(path, method)), body: body === undefined ? undefined : JSON.stringify(body), signal });
+  return { ok: response.ok, status: response.status, payload: await readHttpPayload(response) };
 }
 
 export async function proxyToolCall(baseUrl: string | null, toolName: string, args: Record<string, unknown>, tenantId = tenantIdFromMcpArgs(args)): Promise<ToolResponse | null> {
@@ -179,12 +185,13 @@ export async function proxyToolCall(baseUrl: string | null, toolName: string, ar
   const proxyRequest = proxyRequestForTool(toolName, cleanArgs);
   if (!proxyRequest) return null;
   try {
+    const headers = proxyHeaders(proxyRequest.body !== undefined, tenantId, baseUrl, isSessionTool(toolName) || ownerRoute(proxyRequest.path, proxyRequest.method)); // the session tools: the only mapped ones a plugin's closed route answers
     const response = await oracleApiFetch(baseUrl, appendQuery(proxyRequest.path, proxyRequest.query), {
       method: proxyRequest.method,
-      headers: proxyHeaders(proxyRequest.body !== undefined, tenantId, baseUrl),
+      headers,
       body: proxyRequest.body === undefined ? undefined : JSON.stringify(proxyRequest.body),
     });
-    const payload = await readHttpPayload(response);
+    const payload = withTokenHint(await readHttpPayload(response), response.status, headers, baseUrl);
     if (toolName !== 'oracle_search' || !response.ok) return toToolResponse(payload, !response.ok);
     return toToolResponse(await withProxiedSearchTrace(cleanArgs, payload, async (path, body) => {
       const saved = await oracleApiFetch(baseUrl, path, { method: 'POST', headers: proxyHeaders(true, tenantId, baseUrl), body: JSON.stringify(body) });

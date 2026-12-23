@@ -43,6 +43,7 @@ export type RuntimeMcpHandler = (input: unknown, runtime: Runtime) => Promise<To
 export interface RuntimeMcpToolManifest extends Omit<UnifiedMcpToolManifest, 'handler'> {
   handler: RuntimeMcpHandler;
   handlerId: string;
+  plugin?: string; // the plugin it comes from; unset on core's own
 }
 
 type ToolDef = { name: string; description: string; inputSchema: Record<string, unknown> };

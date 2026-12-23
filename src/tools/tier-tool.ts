@@ -41,7 +41,7 @@ export function tierToolDef(tier: Tier & { tool: TierTool }) {
 const refuse = (error: string): ToolResponse => ({ content: [{ type: 'text', text: JSON.stringify({ success: false, error }, null, 2) }], isError: true });
 const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && !v.trim());
 
-export async function handleTierTool(ctx: ToolContext, verb: string, input: unknown): Promise<ToolResponse> {
+export async function handleTierTool(ctx: ToolContext, verb: string, input: unknown, request?: Request): Promise<ToolResponse> {
   const tiers = loadTiers(sqliteSettingReader(ctx.sqlite));
   const tier = tierTools(tiers).find((t) => t.tool.verb === verb);
   if (!tier?.enabled) return refuse(noTierToolMessage(tiers, verb));
@@ -54,7 +54,7 @@ export async function handleTierTool(ctx: ToolContext, verb: string, input: unkn
   }
   const filled = blank(said_at) ? dateSlug(new Date()) : undefined; // the server's local day
   const learning = { pattern: text, concepts, project, source, type, fields, said_by: blank(said_by) ? undefined : said_by, posted_by, said_at: filled ?? said_at, room, tier: tier.key };
-  const response = await handleLearn(ctx, learning);
+  const response = await handleLearn(ctx, learning, undefined, request);
   if (response.isError) return response;
   announceLearned(response, learning); // core:document-learned (#3133), as oracle_learn does
   const said = JSON.parse(response.content[0].text);

@@ -1,5 +1,6 @@
 import type { UnifiedRuntime } from '../plugins/unified-loader.ts';
 import type { ToolResponse } from '../tools/types.ts';
+import { callerIsGuest } from './caller.ts';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
 
 function isToolResponse(value: unknown): value is ToolResponse {
@@ -42,7 +43,9 @@ export function pluginMcpToolsFrom(runtime: UnifiedRuntime, reservedNames = new 
       remote: tool.remote,
       ...(tool.implements?.length ? { implements: tool.implements } : {}), // a plugin's federation tool (arra.chat/1): peers only see tools that declare one (#3168)
       enabledByDefault: tool.enabledByDefault !== false,
+      plugin: tool.plugin,
+      ...(tool.masterOnly && { masterOnly: true }),
       handlerId: `${tool.plugin}:${tool.handler}`,
-      handler: async (input) => toToolResponse(await runtime.callMcpTool(tool.name, input, limits)),
+      handler: async (input) => toToolResponse(await runtime.callMcpTool(tool.name, input, callerIsGuest() ? { ...limits, guest: true } : limits)),
     }));
 }

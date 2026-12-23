@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
+import { join } from 'node:path'; import { AsyncLocalStorage } from 'node:async_hooks';
 import { apiArgsToCliArgs } from './api.ts';
 import { resolveServePort, runServe, type ServeDeps } from './serve.ts';
-import { LOCAL_CLI_HELP, resolveLocalCliName, runLocalCli } from './local-cli.ts';
+import { LOCAL_CLI_HELP, resolveLocalCliName, runLocalCli, withoutTokens } from './local-cli.ts';
 import { runVectorConfig, VECTOR_CONFIG_HELP } from './vector-config.ts';
-import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts';
+import { MCP_CLIENT_HELP, runMcpCall } from './mcp-client.ts'; import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from './loopback-base.ts';
 type InvokeContext = { source?: string; args?: string[] | Record<string, unknown>; writer?: (...args: unknown[]) => void };
 type InvokeResult = { ok: boolean; output?: string; error?: string };
 type Requester = (path: string, init?: RequestInit) => Promise<unknown>;
@@ -72,23 +72,23 @@ function openUrl(url: string): void {
   spawn(cmd, [url], { detached: true, stdio: 'ignore' }).unref();
 }
 
-export function authHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
-  const loopback = /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?(\/|$)/i.test(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach
-  const token = env.ARRA_API_TOKEN?.trim() || (loopback ? env.ARRA_API_KEY?.trim() || env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined);
+const byGuest = new AsyncLocalStorage<boolean>(); export function authHeaders(env: Record<string, string | undefined> = process.env, owner = false): Record<string, string> { if (byGuest.getStore()) return {}; // an HTTP or MCP caller: the token is the command line's, never lent
+  const loopback = isLoopbackBase(resolveBaseUrl(env)); // ARRA_API_KEY and ORACLE_MCP_HTTP_TOKEN go to loopback only (#3383, #3388); ARRA_API_TOKEN keeps its reach; where the server asks for its owner ORACLE_MCP_HTTP_TOKEN goes first
+  const token = tokenToSend(env, { loopback, owner });
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function requestJson(path: string, init: RequestInit = {}): Promise<unknown> {
-  const headers = { ...(init.body ? { 'content-type': 'application/json' } : {}), ...authHeaders(), ...(init.headers as Record<string, string> | undefined) };
+  const headers = { ...(init.body ? { 'content-type': 'application/json' } : {}), ...authHeaders(process.env, ownerRoute(path, init.method)), ...(init.headers as Record<string, string> | undefined) };
   const base = resolveBaseUrl();
   let res: Response;
-  try { res = await fetch(`${base}${path}`, { ...init, headers }); }
+  try { res = await tokenFetch(`${base}${path}`, { ...init, headers }); }
   catch (error) { throw new Error(`Cannot reach ARRA at ${base}: ${error instanceof Error ? error.message : String(error)}`); }
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  const text = await res.text(), data = text ? JSON.parse(text) : null;
   if (!res.ok) {
     const message = data && typeof data === 'object' && 'error' in data ? String((data as { error: unknown }).error) : text;
-    throw new Error(`HTTP ${res.status}${message ? `: ${message}` : ''}`);
+    const unsent = (res.status === 401 || res.status === 403) && !byGuest.getStore() && !isLoopbackBase(base) && !new Headers(headers).has('authorization') ? " Set ARRA_API_TOKEN to that server's master token where maw runs: no other token goes to another machine." : '';
+    throw new Error(`HTTP ${res.status}${message ? `: ${message}` : ''}${unsent}`);
   }
   return data;
 }
@@ -223,15 +223,15 @@ export async function runArra(args: string[], request: Requester = requestJson, 
   if (sub === 'studio') return runStudio(parsed, runner, env);
   if (sub === 'mcp_call') return runMcpCall(args.slice(1), env);
   if (sub === 'serve' || sub === 'server') return runServe(parsed, runner, env, serveDeps);
-  if (resolveLocalCliName(sub)) return runLocalCli(sub, args.slice(1), runner, env);
-  if (sub === 'vector_config') return runVectorConfig(parsed, request, authHeaders);
+  if (resolveLocalCliName(sub)) return runLocalCli(sub, args.slice(1), runner, byGuest.getStore() ? withoutTokens(env) : env);
+  if (sub === 'vector_config') return runVectorConfig(parsed, request, () => authHeaders(process.env, true));
   const spec = COMMANDS[sub];
   if (!spec) return usage();
   try {
     const built = spec.build(parsed);
     const init: RequestInit = { method: spec.method };
     if (built.body && Object.keys(built.body).length > 0) init.body = JSON.stringify(built.body);
-    if (spec.write) init.headers = authHeaders();
+    if (spec.write) init.headers = authHeaders(process.env, ownerRoute(built.path, spec.method));
     const data = await request(qs(built.path, built.query), init);
     return { ok: true, output: (spec.format ?? ((d) => preview(d)))(data, parsed) };
   } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
@@ -241,7 +241,7 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
   const args = apiArgsToCliArgs(ctx.args);
   if (ctx.source === 'mcp' && args.length && !MCP_COMMANDS.has(key(args[0]))) return { ok: false, error: 'MCP surface exposes read-only commands only' };
   if (ctx.source !== 'cli' && args.length === 0) return registryPayload(ctx.source);
-  const result = await runArra(args);
+  const result = await byGuest.run(ctx.source !== 'cli', () => runArra(args));
   if (ctx.source === 'cli' && ctx.writer && result.ok && result.output) {
     ctx.writer(result.output);
     return { ok: true };

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { Elysia } from 'elysia';
 import type { UnifiedApiRouteManifest } from './unified-manifest.ts';
 import type { LoadedUnifiedPlugin } from './unified-discovery.ts';
+import { notFoundResponse } from '../middleware/not-found.ts';
 import { runPluginWithErrorContainment } from './error-containment.ts';
 import { responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
 import { pluginDbBlock, pluginHasNoLocalDb } from './plugin-db.ts';
@@ -76,7 +77,7 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
   return result.ok ? result.value : { ok: false, error: result.error };
 }
 
-export function apiRoute(plugin: LoadedUnifiedPlugin, route: UnifiedApiRouteManifest, defaultTimeoutMs: number, callPlugin?: PluginCaller): ElysiaApp {
+export function apiRoute(plugin: LoadedUnifiedPlugin, route: UnifiedApiRouteManifest, defaultTimeoutMs: number, callerOf?: (request: Request) => PluginCaller, isOn: () => boolean = () => true): ElysiaApp {
   const timeoutMs = route.timeoutMs ?? defaultTimeoutMs; // the route's own `timeoutMs` in plugin.json wins
   const app = new Elysia({ name: `unified:${plugin.manifest.name}:api:${route.path}` });
   const handle = async ({ request, params, query, body }: any) => {
@@ -86,6 +87,7 @@ export function apiRoute(plugin: LoadedUnifiedPlugin, route: UnifiedApiRouteMani
       if (read instanceof Response) return read;
       rawBody = read;
     }
+    if (!isOn()) return Response.json(notFoundResponse(request), { status: 404 }); // switched off while the body was still coming in
     const result = await invoke(plugin, route.handler, {
       source: 'api',
       plugin: plugin.manifest.name,
@@ -95,7 +97,7 @@ export function apiRoute(plugin: LoadedUnifiedPlugin, route: UnifiedApiRouteMani
       query,
       body,
       ...(rawBody && { rawBody }),
-    }, timeoutMs, callPlugin);
+    }, timeoutMs, callerOf?.(request));
     return responseFromPluginResult(result);
   };
   for (const method of route.methods?.length ? route.methods : ['GET']) {

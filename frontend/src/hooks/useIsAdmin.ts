@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { connectClient, type ConnectMe } from '../api/connect';
 
 /**
- * Can this page change the store (install plugins, edit settings, manage passkeys)? Only `storeAdmin` from /api/connect/me counts: the server
+ * Can this page change the store (install plugins, edit settings)? Only `storeAdmin` from /api/connect/me counts: the server
  * computes it as "would a write from this page pass". On a Studio served from another origin a login does not count, and `storeAdmin` is false.
  */
 export const canAdmin = (me: Pick<ConnectMe, 'storeAdmin'> | null | undefined): boolean => !!me && me.storeAdmin === true;

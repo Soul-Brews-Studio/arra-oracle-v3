@@ -21,6 +21,7 @@
   "schemaVersion": 1,
   "help": "maw arra <commands|backup|canvas-plugins|canvas-serve|changelog|completions|config|doctor|export|export-obsidian|huginn|import|import-obsidian|migrate|peers|plugin|release|seed|session|use|vault|frontend|ui|open|serve|server|studio|search|learn|stats|health|index|scan|plugins|settings|feed|menu|vector|vector-config|vector_index|vector_status|vector_stop|vector_models|trace|trace_list|trace_get|trace_link|trace_unlink|trace_chain|concepts|handoff|inbox|list|read|reflect|supersede|supersede_list|supersede_chain|thread|thread_read|thread_update|threads|schedule|schedule_add|vault_sync|mcp_tools|mcp-call|verify>",
   "api": {
+    "masterOnly": true,
     "path": "/api/arra",
     "methods": [
       "GET",
@@ -28,6 +29,7 @@
     ]
   },
   "server": {
+    "masterOnly": true,
     "command": "bun",
     "args": [
       "server.ts"
@@ -89,7 +91,7 @@
   ],
   "artifact": {
     "path": "./index.ts",
-    "sha256": "35d415d284020ad45ca331a0987eaa1374ae376457aa84f04ffe48275c7b80a1"
+    "sha256": "51ce7959a9659536d2432e89129d7fd28e1a7269348e5ad642cc55ebea955ce7"
   },
   "mcpTools": [
     {
