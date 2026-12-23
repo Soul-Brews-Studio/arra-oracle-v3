@@ -15,17 +15,15 @@ import type { May } from './standing.ts';
 import { noCredentialsConfigured, storeAdminDenied, type StoreAdminDenial } from '../server/store-admin.ts';
 
 /**
- * A 401 when the request fails ARRA_API_KEY or ARRA_API_TOKEN auth, else undefined. Nothing set = never blocks. A `masterOnly` route takes
- * ORACLE_MCP_HTTP_TOKEN here too: a request carries one Bearer, and masterOnlyFailure asks for that one (docs/admin-trust.md).
+ * A 401 when the request fails ARRA_API_KEY or ARRA_API_TOKEN auth, else undefined. Nothing set = never blocks.
+ * ORACLE_MCP_HTTP_TOKEN passes both, as on core's own routes (docs/admin-trust.md).
  */
-export function pluginAuthFailure(request: Request, masterOnly = false): Response | undefined {
-  const { ORACLE_MCP_HTTP_TOKEN } = process.env;
-  if (masterOnly && ORACLE_MCP_HTTP_TOKEN?.trim() && holdsMasterToken(request.headers, { ORACLE_MCP_HTTP_TOKEN })) return undefined;
+export function pluginAuthFailure(request: Request): Response | undefined {
   const keyFailure = apiKeyAuthFailure(request);
-  if (keyFailure) return unauthorized(request, apiKeyUnauthorizedResponse(keyFailure));
+  if (keyFailure) return unauthorized(request, apiKeyUnauthorizedResponse(keyFailure, request));
   const pathname = new URL(request.url).pathname;
   if (isApiTokenEnabled() && isPluginPathProtected(pathname) && !isApiAuthorized(request)) {
-    return unauthorized(request, unauthorizedApiResponse());
+    return unauthorized(request, unauthorizedApiResponse(request));
   }
   return undefined;
 }

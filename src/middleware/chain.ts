@@ -14,6 +14,7 @@ import { createCompressMiddleware } from './compress.ts';
 import { createContentTypeMiddleware } from './content-type.ts';
 import { createCorrelationMiddleware } from './correlation.ts';
 import { createCorsMiddleware, createPrivateNetworkPreflightMiddleware } from './cors.ts';
+import { createCrossSiteWritesFetch } from './cross-site-writes.ts';
 import { createDbContextFetch } from './db-context.ts';
 import { createRequestDedupFetch } from './dedup.ts';
 import { createErrorMiddleware } from './errors.ts';
@@ -66,6 +67,7 @@ export const FETCH_WRAPS: Record<string, (next: FetchHandler) => FetchHandler> =
   timeout: (next) => createRequestTimeoutFetch(next),
   dedup: (next) => createRequestDedupFetch(next),
   'api-versioned': createApiVersionedFetch,
+  'cross-site-writes': createCrossSiteWritesFetch,
   // X-Oracle-Tenant: * gate (#3299); a no-tenant request shows the default tenant's token where one is set (#3316)
   'tenant-fetch': (next) => createDefaultTenantFetch(createTenantFetch(next, (request) => allSpacesRefusal(request))),
   'space-create': createSpaceCreateFetch, // a write under an unknown space is an admin's (#3388)

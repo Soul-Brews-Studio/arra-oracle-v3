@@ -10,9 +10,9 @@
  *
  * It can only close: an old row is read only where it says `auth_enabled = true`. Where two old spellings both turned a
  * lock on, nobody can say whose password is the space's, so the space is locked, local bypass is off, and no password
- * signs in until the lock is saved again: sign in with an enrolled passkey (a store admin can enrol one) and save a new
- * password. The master token alone does not open the settings of a locked space. The default space takes no lock from a `Default` spelling: it has
- * always been reachable with no header, so its own keys are the only place its lock was ever set.
+ * signs in until the lock is saved again: save a new password with the master token (src/routes/settings/index.ts), or
+ * sign in with a passkey. The default space takes no lock from a `Default` spelling: it has always been reachable with
+ * no header, so its own keys are the only place its lock was ever set.
  */
 import { eq, like } from 'drizzle-orm';
 import { db, settings } from './index.ts';

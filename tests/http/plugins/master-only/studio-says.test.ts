@@ -39,13 +39,14 @@ const PEOPLE: Record<string, [headers: Record<string, string>, reads: RegExp | n
   'the owner on a page of another site': [{ ...PAGE, 'tailscale-user-login': 'boss@acme.test', 'sec-fetch-site': 'cross-site' }, /^Refused: this request came from another site/],
 };
 for (const [person, [headers, reads]] of Object.entries(PEOPLE)) {
-  test(`${person}: ${reads ? 'a sentence that says why' : 'the data'}, and for a button that does something always the sentence about the token`, async () => {
+  const elsewhere = 'sec-fetch-site' in headers && headers['sec-fetch-site'] === 'cross-site';
+  test(`${person}: ${reads ? 'a sentence that says why' : 'the data'}, and for a button that does something the sentence about the token${elsewhere ? ', or the same one' : ''}`, async () => {
     kit = await masterKit({ ARRA_ADMIN_LOGINS: 'boss@acme.test', ORACLE_MCP_HTTP_TOKEN: MASTER });
     for (const [method, path] of READS) {
       const got = await shown(method, path, headers);
       expect([path, got]).toEqual([path, reads ? expect.stringMatching(reads) : { plugin: expect.any(String) }]);
     }
-    for (const [method, path] of ACTS) expect([path, await shown(method, path, headers)]).toEqual([path, expect.stringMatching(NEEDS_TOKEN)]);
+    for (const [method, path] of ACTS) expect([path, await shown(method, path, headers)]).toEqual([path, expect.stringMatching(elsewhere && method !== 'GET' ? reads! : NEEDS_TOKEN)]);
     expect(kit.ran()).toBe(reads ? 0 : READS.length);
   });
 }

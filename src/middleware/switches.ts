@@ -14,6 +14,7 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'timeout', layer: 'fetch', what: 'answers 503 when a request runs past its deadline' },
   { name: 'dedup', layer: 'fetch', what: 'one in-flight GET shared by identical concurrent GETs' },
   { name: 'api-versioned', layer: 'fetch', what: '/api/v1/* rewrite', required: 'routing: /api/v1 paths would 404' },
+  { name: 'cross-site-writes', layer: 'fetch', what: 'answers 403 to a write that a page of another site sends', required: 'browser security: such a page must not write here' },
   { name: 'tenant-fetch', layer: 'fetch', what: 'tenant context per request', required: 'tenant isolation' },
   { name: 'space-create', layer: 'fetch', what: 'answers 403 to a write under a space this server does not know, unless an admin sent it', required: 'tenant isolation: a new space is made by an admin' },
   { name: 'db-context', layer: 'fetch', what: 'per-tenant database per request', required: 'tenant isolation' },

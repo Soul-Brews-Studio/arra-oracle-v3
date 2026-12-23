@@ -35,9 +35,15 @@ function choicesFor(installed: ReturnType<typeof installedPlugins>): PluginState
   return savedChoices() ?? Object.fromEntries(others().map(({ name }) => [name, { enabled: false }]));
 }
 
+/** The catalog as it would be with these choices saved. */
+export function catalogFor(saved: PluginStateMap, installed = installedPlugins()): CatalogPlugin[] {
+  const states = extensionStates();
+  return resolveCatalog({ builtin: BUILTIN_PLUGINS, installed, saved, extensionOff: (ext) => extensionOff(states, ext) });
+}
+
 export function readCatalog(): CatalogPlugin[] {
   const states = extensionStates(), installed = installedPlugins();
-  const list = resolveCatalog({ builtin: BUILTIN_PLUGINS, installed, saved: choicesFor(installed), extensionOff: (ext) => extensionOff(states, ext) });
+  const list = catalogFor(choicesFor(installed), installed);
   for (const plugin of list) {
     const owned = (plugin.extensions ?? []).flatMap((ext) => states.filter((s) => s.name === ext));
     if (!owned.length) continue;

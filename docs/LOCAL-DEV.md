@@ -75,6 +75,8 @@ if requests are blocked:
 CORS_ORIGIN=http://localhost:4321 ORACLE_PORT=47778 bun run src/server.ts
 ```
 
+The dev page opened over plain `http` on a LAN address needs `ARRA_CORS_ORIGINS=http://<that address>:3000` on the server, or its saves are refused as another site's.
+
 **Fallback:** if you can't touch the server, set `FRONTEND_PROXY_TARGET` on the
 frontend dev command to direct `/api` calls:
 

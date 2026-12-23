@@ -4,7 +4,7 @@ OpenAPI-style route inventory for Elysia modules under `src/routes/`.
 Most `/api/*` endpoints are also reachable as `/api/v1/*`; unversioned infrastructure paths such as `/api/health` remain direct.
 Common error body: `{ "error": string }` or route-specific `{ success: false, error: string }`.
 Protected routes may require API token/session auth; tenant-aware routes honor `X-Oracle-Tenant`.
-A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report (the owner's), `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
+Writes of the menu, the tiers and the content types are for the owner, and a write from a page of another site is `403`: [server-wide-writes.md](./server-wide-writes.md). A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this server does not know is `403` unless an admin sends it; a read of such a space is `200` and empty, also when the read is a `POST` (`/api/verify` report (the owner's), `/api/tiers/resolve` dry run). Without a valid credential on a protected server the answer is the usual `401`, whatever the space (`docs/admin-trust.md`).
 
 ## Auth and settings
 
@@ -14,7 +14,7 @@ A write (`POST`, `PUT`, `PATCH`, `DELETE`) under an `X-Oracle-Tenant` this serve
 | POST | `/api/auth/login` | `{ password }` | Sets `oracle_session`; `{ success: true }` |
 | POST | `/api/auth/logout` | Session cookie. | Clears session; `{ success: true }` |
 | GET | `/api/settings` | Session auth. | Settings object. |
-| POST | `/api/settings` | Partial settings JSON. | Updated settings. |
+| POST | `/api/settings` | Partial settings JSON. | Updated settings; with `authEnabled: true` also `passkeys`, the ones that open it too. |
 | GET | `/api/settings/system` | Session auth. | Storage, embedder, migration status. |
 
 ## Health, metrics, dashboard
@@ -135,7 +135,9 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | PATCH | `/api/plugins/:name/state` | `{ enabled }` | Enable/disable state. |
 | GET | `/api/mcp/tools` | None. | Core + plugin MCP tools. |
 | GET | `/api/graph` | None. | Knowledge graph data. |
-| GET | `/api/context` | Query context selector. | Context file/metadata. |
+| GET | `/api/context` | `cwd`: a folder, for the owner of the server only. | Project and git state of that folder, else of the server's own. |
+| GET | `/api/capture` | - | `{ captured: false, captures: [], total: 0 }` |
+| POST | `/api/capture` | any body | A compatibility answer: `{ captured: false, accepted: true, fields }`, `fields` being the names sent. Nothing is stored or sent. |
 | GET | `/api/file` | `path` | File metadata/content. |
 | GET | `/api/read` | `path` | File text. |
 | GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |
