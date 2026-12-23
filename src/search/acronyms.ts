@@ -98,6 +98,21 @@ export function questionAsTyped(question: string): string {
 export const fullFormsOf = (word: string): readonly string[] =>
   EXPANSIONS.find((item) => item.short.toLowerCase() === word.toLowerCase())?.fullForms ?? [];
 
+/** The spelled-out forms of `question` that hold `piece`, one word or more of them, as whole words. */
+const formsWith = (item: AcronymExpansion, piece: string, question: string) => {
+  const text = normalize(question), part = ` ${normalize(piece)} `;
+  return [...item.fullForms, ...(item.triggers ?? [])].filter((form) => text.includes(normalize(form)) && ` ${normalize(form)} `.includes(part));
+};
+
+/** The acronyms a typed word may stand for: `database` for DB, each word of `full text search` for FTS. None for a word outside such a form. */
+export const shortFormsOf = (word: string, question: string): string[] =>
+  EXPANSIONS.filter((item) => formsWith(item, word, question).length).map((item) => item.short);
+
+const HYPHENATED = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+$/u;
+/** True for `cross-origin` or `full-text`: words of a spelled-out form that is written with spaces, joined by hyphens. `SQLite/FTS5` is a name. */
+export const isSpelledOut = (piece: string, question: string): boolean =>
+  HYPHENATED.test(piece) && EXPANSIONS.some((item) => formsWith(item, piece, question).some((form) => form.includes(' ')));
+
 export function enrichTextWithAcronyms(text: string): string {
   const additions = expansionsForText(text);
   return additions.length ? `${text}\n\nSearch expansions: ${additions.join('; ')}` : text;

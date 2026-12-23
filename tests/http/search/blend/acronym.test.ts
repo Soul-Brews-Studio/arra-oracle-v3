@@ -30,3 +30,16 @@ test('a note that only spells it out holds the acronym too', async () => {
   expect(ids(found).slice(0, 2).sort()).toEqual(['right', 'spelled-out']);
   expect(ids(await mcp('CORS'))).toEqual(ids(found));
 });
+
+test('a question that spells it out finds the note that says the acronym, with a hyphen and without', async () => {
+  const words = [['database backup', 'DB backup runs at night'], ['cross-origin preflight', 'CORS preflight is answered by the proxy'], ['full text search tokenizer', 'the FTS tokenizer cuts words at signs']] as const;
+  for (const [k, [question, text]] of words.entries()) {
+    note(`short-${k}`, text);
+    const common = question.split(' ').at(-1)!;
+    for (let i = 0; i < 12; i++) note(`common-${k}-${i}`, `${common} of another thing ${k} ${i}`);
+    for (let i = 0; i < 6; i++) note(`close-${k}-${i}`, `close in meaning ${k} ${i}`);
+    store.near = [...Array.from({ length: 6 }, (_, i): [string, number] => [`close-${k}-${i}`, far(0.62 - i * 0.01)]), [`short-${k}`, far(0.5)], [`common-${k}-0`, far(0.45)]];
+    expect((await http(question))[0]!.id, `http ${question}`).toBe(`short-${k}`);
+    expect((await mcp(question))[0]!.id, `mcp ${question}`).toBe(`short-${k}`);
+  }
+});

@@ -38,3 +38,17 @@ test('an acronym is one term, found by its short form or by a spelled-out one; o
   expect(questionTerms('VECTOR_URL')).toEqual([{ text: 'vector_url', name: true, match: '"vector url"' }]);
   expect(fullFormsOf('walnut')).toEqual([]);
 });
+
+test('a spelled-out form is its words, each found by the acronym too; a name stays a name', () => {
+  const shown = (question: string) => questionTerms(question).map((term) => `${term.name ? 'name ' : ''}${term.text}: ${term.match}`);
+  expect(shown('database backup')).toEqual(['database: "database" OR "DB"', 'backup: "backup"']);
+  const search = ['full: "full" OR "FTS" OR "FTS5"', 'text: "text" OR "FTS" OR "FTS5"', 'search: "search" OR "FTS" OR "FTS5"'];
+  expect(shown('full text search')).toEqual(search);
+  expect(shown('full-text search')).toEqual(search);
+  expect(shown('cross-origin rules')).toEqual(['cross: "cross" OR "CORS"', 'origin: "origin" OR "CORS"', 'rules: "rules"']);
+  // words of a form that does not stand in the question whole, and names that are listed as forms
+  expect(shown('text of the origin')).toEqual(['text: "text"', 'of: "of"', 'the: "the"', 'origin: "origin"']);
+  expect(shown('Access-Control-Allow-Origin')).toEqual(['name access-control-allow-origin: "access control allow origin"']);
+  expect(shown('vectorAvailable')).toEqual(['name vectoravailable: "vectoravailable"']);
+  expect(shown('SQLite/FTS5')).toEqual(['name sqlite/fts5: "sqlite fts5"']);
+});

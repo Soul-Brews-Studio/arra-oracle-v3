@@ -32,7 +32,7 @@
 import type { Database } from 'bun:sqlite';
 import { spaceSql } from '../middleware/space-id.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
-import { fullFormsOf, questionAsTyped } from './acronyms.ts';
+import { fullFormsOf, isSpelledOut, questionAsTyped, shortFormsOf } from './acronyms.ts';
 import { noteCounts, type NoteCounts } from './common-terms.ts';
 import { defaultSpaceSql } from './filters-sql.ts';
 import { FTS_ORIGINAL_C1, ftsPartsIn } from './fts-lookup.ts';
@@ -60,9 +60,9 @@ const SIGN_INSIDE = /[\p{L}\p{N}][_/#.:@-]+[\p{L}\p{N}]/u; // an apostrophe make
 const CAPITAL_INSIDE = /[a-z][A-Z]/;                        // distillTrace, GitHub; not HTTP. Tested on the word as typed.
 const phraseOf = (text: string) => { const parts = ftsQueryTerms(text).map((part) => part.slice(1, -1)); return parts.length ? `"${parts.join(' ')}"` : ''; };
 
-/** A name by its phrase. A word by itself or, when it is an acronym, by a spelled-out form of it: a note that says "database" holds `DB`. */
-const matchOf = (term: { text: string; name: boolean }) =>
-  [term.text, ...(term.name ? [] : fullFormsOf(term.text))].map(phraseOf).filter(Boolean).join(' OR ');
+/** A name by its phrase. A word by itself or by the other form of an acronym: a note that says "database" holds `DB`, and one that says DB holds `database`. */
+const matchOf = (term: { text: string; name: boolean }, question: string) =>
+  [term.text, ...(term.name ? [] : [...fullFormsOf(term.text), ...shortFormsOf(term.text, question)])].map(phraseOf).filter(Boolean).join(' OR ');
 
 /**
  * The terms of a question, the one place that says what a term is. A name is ONE term and its parts are no terms of their
@@ -72,13 +72,13 @@ export function questionTerms(question: string): Term[] {
   const names = new Set<string>();
   const rest = question.replace(RUNS, (run) => {
     const piece = run.replace(ENDS, '');
-    if (!SIGN_INSIDE.test(piece) && !CAPITAL_INSIDE.test(piece)) return run;
+    if ((!SIGN_INSIDE.test(piece) && !CAPITAL_INSIDE.test(piece)) || isSpelledOut(piece, question)) return run;
     names.add(piece.toLowerCase());
     return ' ';
   });
   const words = [...segmenter.segment(rest.toLowerCase())].filter((part) => part.isWordLike && part.segment.trim().length > 1).map((part) => part.segment);
   return [...[...names].map((text) => ({ text, name: true })), ...[...new Set(words)].filter((text) => !names.has(text)).map((text) => ({ text, name: false }))]
-    .map((term) => ({ ...term, match: matchOf(term) })).filter((term) => term.match).slice(0, MAX_TERMS);
+    .map((term) => ({ ...term, match: matchOf(term, question) })).filter((term) => term.match).slice(0, MAX_TERMS);
 }
 
 /** What one term weighs in a space of `notes` notes of which `holding` hold it. A term in no note weighs most. */
