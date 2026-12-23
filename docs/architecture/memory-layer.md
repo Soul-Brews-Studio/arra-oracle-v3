@@ -44,7 +44,8 @@ suggest-only or explicit supersede, never hard delete.**
    is `ln(1 + notes / (1 + notes with the term))^2`, ten times that for a
    name, counted in the caller's own space and asked of the keyword index.
    There is no bonus for a note of both lists and no cut: `score` is half
-   the sum, on 0..1. With one list only the order and the score are that list's.
+   the sum, on 0..1. With one list only (a Thai question without spaces has no
+   keyword hit) the sum is that list's part alone, and the order is the list's.
 3. `/api/ask` (the `ask` plugin, [arra-ask](https://github.com/Soul-Brews-Studio/arra-ask), since #3136) reuses the search
    path through `host.documents.retrieve`, which applies asOf, entity rerank
    and supersede attachment (`src/search/ask-evidence.ts`); the plugin then

@@ -20,8 +20,10 @@
  * note, whatever a door shows of it, and a count holds only notes the caller may read (common-terms.ts): the space of the
  * request, never another one.
  *
- * With ONE list (mode=fts, mode=vector, a hybrid question the other search has no answer to) there is nothing to blend:
- * the order is that list's own and the sum is its own score, as before.
+ * With ONE list (mode=fts, mode=vector, a question the other search has no answer to) the sum is that list's part alone, share
+ * 1: the order is the list's own. That is the main road for Thai: a question typed without spaces is one phrase to the keyword
+ * index and finds no note there. The list's bare scores would not do: two similarities lie 0.02 apart, and what comes after the
+ * blend (a boosted tier is x 1.25) is made for the distances of the parts above.
  *
  * `score` is the sum on 0..1 and rises strictly with it: two different sums never become one score (the old cut at 1
  * made every strong note a tie). It is half the sum up to 0.9. A sum cannot pass 2; the tool adds what a pointer hit is
@@ -144,18 +146,17 @@ const inUnit = (score: number | undefined) => Math.max(0, Math.min(1, Number(sco
 
 /**
  * `keyword` and `meaning` best first. A keyword hit may say its `place` among all ranked parts (keyword-pool.ts), else it
- * is its index. `share` is asked for keyword hits only, and only when there are two lists. Best first; equal sums keep the
- * order keyword list, then meaning list.
+ * is its index. `share` is asked for keyword hits only, and only when there is a meaning list to weigh them against. Best
+ * first; equal sums keep the order keyword list, then meaning list.
  */
 export function blend<K extends Listed & { place?: number }, M extends Listed>(keyword: K[], meaning: M[], share: (id: string) => number): Array<Blended<K, M>> {
-  const both = keyword.length > 0 && meaning.length > 0;
   const rows = new Map<string, Blended<K, M> & { sum: number }>();
   keyword.forEach((hit, index) => {
-    const part = both ? (0.7 * inUnit(hit.score) + 0.3 / ((hit.place ?? index) + 1)) * share(hit.id) : inUnit(hit.score);
+    const part = (0.7 * inUnit(hit.score) + 0.3 / ((hit.place ?? index) + 1)) * (meaning.length ? share(hit.id) : 1);
     rows.set(hit.id, { id: hit.id, keyword: hit, sum: part, half: 0, score: 0 });
   });
   meaning.forEach((hit, index) => {
-    const part = both ? 0.65 * inUnit(hit.score) + 0.35 / (index + 1) : inUnit(hit.score);
+    const part = 0.65 * inUnit(hit.score) + 0.35 / (index + 1);
     const row = rows.get(hit.id);
     if (row) { row.meaning ??= hit; if (row.meaning === hit) row.sum += part; } else rows.set(hit.id, { id: hit.id, meaning: hit, sum: part, half: 0, score: 0 });
   });

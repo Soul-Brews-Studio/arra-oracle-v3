@@ -42,8 +42,9 @@ function vectorBlockedReason(model?: string): string | undefined {
   return reasons[0];
 }
 
-/** A keyword answer on the blend's scale: one list, so its own order and half its own score, as in the default space and the tool. */
-const alone = <T extends TenantAnswer | null>(answer: T): T => answer && { ...answer, results: blendRows(answer.results, [], () => 1) };
+/** A keyword answer on the blend's scale: one list, so its own order, as in the default space and the tool. A later page goes on where it starts. */
+const alone = <T extends TenantAnswer | null>(answer: T): T =>
+  answer && { ...answer, results: blendRows(answer.results.map((row, i) => ({ ...row, place: answer.offset + i })), [], () => 1) };
 
 const keywordOnly = (answer: TenantAnswer, reason: string): TenantAnswer =>
   ({ ...alone(answer), vectorAvailable: false, warning: [answer.warning, `vector search: ${reason}`, 'keyword results only'].filter(Boolean).join('; ') });
