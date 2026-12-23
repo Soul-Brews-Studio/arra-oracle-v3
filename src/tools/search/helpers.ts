@@ -2,8 +2,6 @@ import { blend, scoreOf } from '@/search/blend.ts';
 import { buildFtsMatchQuery } from '@/search/fts-query.ts';
 import type { CombinedSearchResult, FtsResult, PointerResult, SearchConfidence, SearchProvenance, VectorResult } from './types.ts';
 
-const FTS_TOKEN_LIMIT = 32;
-
 /**
  * Weight of a pointer-index-only hit (no FTS, no vector). It was 0.7, so a common pointer
  * (`docker`, a date; score ~0.86) scored ~0.6 and beat EVERY FTS-only hit, whose ceiling is
@@ -15,7 +13,7 @@ export const POINTER_ONLY_WEIGHT = Number(process.env.ORACLE_POINTER_ONLY_WEIGHT
 
 /** Sanitize FTS5 query — shared builder (OR + phrase clause per opaque token). */
 export function sanitizeFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
-  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT, isCommon });
+  return buildFtsMatchQuery(query, { augment: true, isCommon });
 }
 
 /**

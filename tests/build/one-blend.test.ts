@@ -41,6 +41,11 @@ test('the marks are alive: the blend itself and the two old formulas are found b
   expect(hits('score: Math.min(1, (existing.score || 0) + vectorScore + 0.12),')).toBe(1);
 });
 
+test('one place says for how many words of a question the keyword index is asked', () => {
+  const says = sources('src').filter((file) => /\btokenLimit\b|\bFTS_TOKEN_LIMIT\b|\bQUESTION_WORDS\b/.test(read(file)));
+  expect(says).toEqual(['src/search/fts-query.ts']);
+});
+
 test('only the blend and the tool\'s rows call it', () => {
   const callers = sources('src').filter((file) => /\bblend(Rows)?\(/.test(read(file).replace(/^\s*(\/\/|\*).*$/gm, '')));
   expect(callers.sort()).toEqual(['src/routes/search/tenant-hybrid.ts', BLEND, 'src/server/handlers.ts', 'src/tools/search/helpers.ts']);
