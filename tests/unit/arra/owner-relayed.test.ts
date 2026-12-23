@@ -1,7 +1,7 @@
 /** #3388: a loopback request that came through `tailscale serve` (tailscale-user-* / forwarding headers) is a tailnet user, not the box owner. */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { PEER_IP_HEADER } from '@/arra/net.ts';
-import { isOwnerRequest } from '@/routes/arra/guard.ts';
+import { isOwnerRequest, writeRefusal } from '@/routes/arra/guard.ts';
 
 const saved = { logins: process.env.ARRA_ADMIN_LOGINS, master: process.env.ORACLE_MCP_HTTP_TOKEN };
 afterEach(() => {
@@ -22,12 +22,13 @@ describe('isOwnerRequest behind tailscale serve', () => {
       expect(isOwnerRequest(req({ [header]: '203.0.113.9' }))).toBe(false);
     }
   });
-  test('a listed admin login is the owner, a write only from the own page of Studio', () => {
+  test('a listed admin login is the owner, and writes only from the own page of Studio', () => {
     process.env.ARRA_ADMIN_LOGINS = 'boss@acme.test';
     const boss = { 'tailscale-user-login': 'boss@acme.test' };
     expect(isOwnerRequest(req(boss))).toBe(true);
-    expect(isOwnerRequest(req({ ...boss, 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' }, 'POST'))).toBe(true);
-    for (const plain of [{}, { 'sec-fetch-site': 'same-origin' }, { 'x-requested-with': 'arra-studio' }] as Record<string, string>[]) expect(isOwnerRequest(req({ ...boss, ...plain }, 'POST'))).toBe(false);
+    const studio = req({ ...boss, 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' }, 'POST');
+    expect([isOwnerRequest(studio), writeRefusal(studio)]).toEqual([true, null]);
+    for (const plain of [{}, { 'sec-fetch-site': 'same-origin' }, { 'x-requested-with': 'arra-studio' }] as Record<string, string>[]) expect(writeRefusal(req({ ...boss, ...plain }, 'POST'))?.status).toBe(403);
     expect(isOwnerRequest(req({ ...boss, 'sec-fetch-site': 'cross-site' }, 'POST'))).toBe(false);
     expect(isOwnerRequest(req({ 'tailscale-user-login': 'guest@acme.test' }))).toBe(false);
   });

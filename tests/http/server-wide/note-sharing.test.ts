@@ -70,7 +70,7 @@ test('an existing id or file is not written over by a new note, and a `tier:` li
   const LINE = '---\ntier: retro\n---\n\nzz text';
   expect((await send('POST', 'learn', bearer(MASTER), { pattern: 'zz', id: 'zz-note', tier: 'retro' })).status).toBe(409);
   expect((await send('POST', 'learn', bearer(MASTER), { pattern: 'zz', sourceFile: FILE, tier: 'retro' })).status).toBe(409);
-  for (const [method, path, body] of [['PUT', 'learn/zz-note', { pattern: LINE }], ['PATCH', 'doc/zz-note', { content: LINE, title: 'zz' }]] as const) expect([path, (await send(method, path, {}, body)).status]).toEqual([path, 200]);
+  for (const [method, path, body, headers] of [['PUT', 'learn/zz-note', { pattern: LINE }, {}], ['PATCH', 'doc/zz-note', { content: LINE, title: 'zz' }, bearer(MASTER)]] as const) expect([path, (await send(method, path, headers, body)).status]).toEqual([path, 200]);
   expect(readFileSync(join(root, FILE), 'utf-8')).not.toContain('tier:');
   expect(JSON.parse((await send('POST', 'tiers/resolve', {}, { dry_run: true })).text).moves.filter((m: { to: string }) => m.to === 'retro')).toEqual([]);
 });

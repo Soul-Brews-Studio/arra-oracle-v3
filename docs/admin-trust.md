@@ -163,9 +163,8 @@ The allow-list is not wider for it, and any other `Origin` gets no `Access-Contr
 
 The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` or `cf-*` header, `x-forwarded-for`,
 `x-forwarded-host`, `forwarded`, `x-real-ip` or `via` came through `tailscale serve`, Funnel or another proxy (`isRelayed`, `src/server/store-admin.ts`): it
-is the owner only as an admin. A read counts for the login as it is, unless a page of another site sent it; a write and `GET /api/arra/discover` count only
-with the marks of Studio's own page. No other `x-forwarded-*` header is a relay mark (`x-forwarded-proto` alone is not). Before #3388 any such request with
-no `Origin` passed.
+is the owner only as an admin. A read counts for the login as it is, unless a page of another site sent it. No other `x-forwarded-*` header is a relay mark.
+A write there, `GET /api/arra/discover` (the server asks other machines for it) and `PATCH /api/doc/:id` take the master token or an admin login from Studio's own page (`src/server/owner-write.ts`), from this machine too; only a server without any credential takes them from the person at the machine. The other reads, also those of `POST /api/arra/vault` and `/hub` (`src/arra/read-actions.ts`), need no token on this machine. An MCP process over stdio is the owner.
 
 ## The trust boundary of `tailscale-user-login` (not changed, by design)
 

@@ -6,11 +6,23 @@ import { ftsContent } from '@/search/fts-write.ts';
 import { docParams } from './model.ts';
 import { docWhere, PatchDocBody, tenantFilter } from './doc-model.ts';
 import { route } from '../route.ts';
+import { DEFAULT_TENANT_ID, readTenantId } from '@/middleware/tenant.ts';
+import { showsSpaceCredential } from '@/server/index-run-rule.ts';
+import { ownerWriteDenied } from '@/server/owner-write.ts';
 
 export default route('PATCH /api/doc/:id', (app, path) => app.patch(
   path,
-  ({ params, body, set }) => {
+  ({ params, body, set, request }) => {
     try {
+      // It replaces a note's search text in place and keeps no copy. The one client is the owner's `arra-cli import-obsidian`; a named space
+      // that shows its own credential may do it to its own notes.
+      const denied = ownerWriteDenied(request);
+      const space = readTenantId() ?? DEFAULT_TENANT_ID;
+      if (denied && (space === DEFAULT_TENANT_ID || !showsSpaceCredential(request.headers, space))) {
+        set.status = denied.status;
+        return { error: `Replacing the text of a note is for the owner of this server. ${denied.error}` };
+      }
+
       const filter = tenantFilter('d');
       const existing = sqlite
         .prepare(`SELECT id FROM oracle_documents d WHERE d.id = ? ${filter.clause}`)

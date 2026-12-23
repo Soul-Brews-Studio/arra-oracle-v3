@@ -11,18 +11,22 @@ import type { ToolResponse } from './types.ts';
 
 type Handle = { handle(request: Request): Promise<Response> };
 let routes: Handle | null = null;
+let own: (request: Request) => Request;
 async function arraApi(): Promise<Handle> {
-  routes ??= (await import('../routes/arra/index.ts')).arraRoutes;
+  if (!routes) {
+    ({ asOwnProcess: own } = await import('../routes/arra/guard.ts'));
+    routes = (await import('../routes/arra/index.ts')).arraRoutes;
+  }
   return routes;
 }
 
 export async function callArraRoute(method: 'GET' | 'POST', path: string, body?: unknown): Promise<ToolResponse> {
   const api = await arraApi();
-  const res = await api.handle(new Request(`http://arra.local${path}`, {
+  const res = await api.handle(own(new Request(`http://arra.local${path}`, {
     method,
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-  }));
+  })));
   const text = await res.text();
   return { content: [{ type: 'text', text }], ...(res.ok ? {} : { isError: true }) };
 }

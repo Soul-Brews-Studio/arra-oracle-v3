@@ -1,4 +1,4 @@
-// Connect's admin buttons take an admin's login from Studio's own page only (src/server/login-writes.ts); a person's own token does not depend on it.
+// Connect's admin buttons take an admin's login from Studio's own page only (src/server/login-writes.ts). A person's own token: own-token-from-studio.test.ts.
 import { expect, test } from 'bun:test';
 import { asLogin, asMaster, call, connect } from '@tests/connect/kit.ts';
 

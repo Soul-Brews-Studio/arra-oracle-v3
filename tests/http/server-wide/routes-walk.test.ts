@@ -1,6 +1,6 @@
 // Every route of core, asked with ARRA_API_TOKEN on a server whose owner is ORACLE_MCP_HTTP_TOKEN: which ones ask for the owner, whether the clients
 // send the owner's token there, and which writes of the server-wide folders are open. The whole server as it is mounted, made-up data.
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { ownerRoute } from '@/arra/loopback-base.ts';
 import { HOST, MASTER, bearer } from './kit.ts';
 import { mount } from '@tests/http/admin-surface/mounted.ts';
@@ -8,6 +8,9 @@ import { scanRoutes } from '../../../scripts/gen-routes.ts';
 
 const API = 'made-up-api';
 const { ask } = await mount({ ORACLE_MCP_HTTP_TOKEN: MASTER, ARRA_API_TOKEN: API });
+const real = globalThis.fetch; // a read among them asks for the list of plugins: nobody is asked here
+globalThis.fetch = Object.assign(async () => Response.json({}), real) as typeof fetch;
+afterAll(() => { globalThis.fetch = real; });
 const ROUTES = scanRoutes().routes.filter((r) => r.method !== 'WS').map(({ dir, method, path }) => ({ dir, method: method === 'ALL' ? 'POST' : method, path, at: path.replace(/:tier/, 'inbox').replace(/:\w+\??|\*/g, 'zz') }));
 const isWrite = (method: string) => method !== 'GET';
 /** The answer names the token that opens it: the route asked for the owner. */
@@ -27,11 +30,14 @@ test('the server-wide folders: every write asks for the owner but the ones named
   expect(open.sort()).toEqual([...OPEN].sort());
 }, 60_000);
 
+/** Its one client says so itself: import-obsidian, `ownerOnly` (tests/http/arra/owner-clients-two-tokens.test.ts). */
+const SAID_BY_ITS_CLIENT = ['PATCH /api/doc/:id'];
+
 test('where the server asks for the owner, the clients send the owner\'s token first', async () => {
   const owners: string[] = [], missed: string[] = [];
   for (const { method, path, at } of ROUTES) if (await asksOwner(method, at)) { owners.push(path); if (!ownerRoute(at, method)) missed.push(`${method} ${path}`); }
   expect(owners.length).toBeGreaterThan(50);
-  expect(missed).toEqual([]);
+  expect(missed).toEqual(SAID_BY_ITS_CLIENT);
 }, 120_000);
 
 test('a method or a path below these folders that no route has asks for the owner too', async () => {

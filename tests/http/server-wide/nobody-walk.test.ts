@@ -9,7 +9,7 @@ const { serve } = await mount({ ORACLE_MCP_HTTP_TOKEN: MASTER, ARRA_ADMIN_LOGINS
 
 const NOTE = 'a note, a link or a trace of the space it names; a space with a credential of its own asks for it', OWN_LOCK = 'the way in and out of a sign-in';
 const OPEN: Record<string, string> = {
-  ...Object.fromEntries(['POST /api/learn', 'PUT /api/learn/:id', 'DELETE /api/learn/:id', 'POST /api/doc', 'PATCH /api/doc/:id', 'POST /api/handoff', 'POST /api/research/note', 'POST /api/supersede', 'POST /api/supersede/document',
+  ...Object.fromEntries(['POST /api/learn', 'PUT /api/learn/:id', 'DELETE /api/learn/:id', 'POST /api/doc', 'POST /api/handoff', 'POST /api/research/note', 'POST /api/supersede', 'POST /api/supersede/document',
     'POST /api/traces', 'POST /api/traces/from-search', 'POST /api/traces/:id/distill', 'POST /api/traces/:id/link', 'DELETE /api/traces/:id/link', 'POST /api/tiers/tool/:verb'].map((name) => [name, NOTE])),
   'POST /api/tiers/move': 'one note; into a tier that paired oracles read it asks for the owner (move-that-shares.test.ts)',
   'POST /api/tiers/resolve': 'a dry run counts; with dry_run false it asks for the owner (below)',
@@ -17,7 +17,7 @@ const OPEN: Record<string, string> = {
   'POST /api/capture': 'answers that nothing was captured; stores and sends nothing (below)',
   ...Object.fromEntries(['POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/passkey/login/options', 'POST /api/auth/passkey/login/verify'].map((name) => [name, OWN_LOCK])),
 };
-/** A person of the tailnet mints a token of their own, read only: Connect. */
+/** A person of the tailnet mints a token of their own, read only, on Studio's Connect page. */
 const OWN_TOKEN = 'POST /api/connect/token';
 /** Where the shape of the body is read before the caller is judged: a good one. */
 const BODY: Record<string, object> = {
@@ -27,7 +27,7 @@ const BODY: Record<string, object> = {
 const WRITES = scanRoutes().routes.filter((r) => !['GET', 'WS'].includes(r.method)).map((r) => ({ name: `${r.method} ${r.path}`, method: r.method === 'ALL' ? 'POST' : r.method, at: r.path.replace(/^\/api\/(v1\/)?/, '/api/v1/').replace(/:\w+\??|\*/g, 'zz') }));
 const ask = (method: string, at: string, headers: Record<string, string>, body: object) => serve(new Request(`http://${HOST}${at}`, { method, headers: { host: HOST, 'x-arra-peer-ip': '127.0.0.1', 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }));
 const NOBODY: Array<[string, Record<string, string>, string[]]> = [
-  ['a person of the tailnet who is no admin', login('ann@acme.test'), [OWN_TOKEN]], ["the same from Studio's own page", { ...login('ann@acme.test'), ...OWN_PAGE }, [OWN_TOKEN]],
+  ['a person of the tailnet who is no admin', login('ann@acme.test'), []], ["the same from Studio's own page", { ...login('ann@acme.test'), ...OWN_PAGE }, [OWN_TOKEN]],
   ['another machine, no login', { 'x-arra-peer-ip': '192.168.1.9' }, []],
 ];
 

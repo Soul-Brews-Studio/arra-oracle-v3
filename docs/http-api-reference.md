@@ -141,7 +141,7 @@ Example: `GET /api/search?q=deploy&org=laris-co&type=finding,learning&tag=ops,in
 | GET | `/api/file` | `path` | File metadata/content. |
 | GET | `/api/read` | `path` | File text. |
 | GET | `/api/doc/:id` | `id` path. Under `X-Oracle-Tenant: *` it finds the note in any space. | Document detail. |
-| PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. |
+| PATCH | `/api/doc/:id` | Partial doc body. | Updated doc. For the owner, or a named space with its own token on its own note ([admin-trust.md](./admin-trust.md)). |
 | POST | `/api/doc` | Document body. `source_file`: a note under `ψ/memory/`, a new `.md` path under `imported/`, or left out (`imported/<id>.md`); any other relative path takes the owner. Never a file of another space. | Created doc. |
 | GET | `/api/logs` | `lines?` | Log tail. |
 

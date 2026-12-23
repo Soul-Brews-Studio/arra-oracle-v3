@@ -1,6 +1,6 @@
 /**
  * /api/arra/* — the owner's own arra: status, vault share/sync, snapshots, grouped search,
- * hubs joined, retire. Loopback only (see guard.ts). The CLI, MCP tools and skills all call
+ * hubs joined, retire. Loopback only, and a write takes more than that (see guard.ts). The CLI, MCP tools and skills all call
  * these routes, so the four doors always agree (#3110).
  *
  * No route list here: every route is its own file and routes.gen.ts mounts them. This file only
@@ -9,11 +9,20 @@
  */
 
 import { Elysia } from 'elysia';
-import { denied, isOwnerRequest, relayedLoginRefusal } from './guard.ts';
+import { denied, isOwnerRequest, pageRefusal, writeRefusal } from './guard.ts';
 import routes from './routes.gen.ts';
 
+/**
+ * Their body says whether it is a write, and a hook must not take the body (tests/build/no-hook-takes-parsed-body.test.ts): these two ask writeRefusal
+ * themselves. Named by the route that answers (`route`), not by the address as it was written. GET /discover asks for the same as a write, itself.
+ */
+const ACTION_DOORS = new Set(['/api/arra/vault', '/api/arra/hub']);
+
 export const arraRoutes = new Elysia()
-  .onBeforeHandle(({ request, set }) => {
-    if (!isOwnerRequest(request)) return denied(set, 403, relayedLoginRefusal(request) ?? '/api/arra is for this machine only; remote nodes use /api/federation');
+  .onBeforeHandle(({ request, route, set }) => {
+    if (!isOwnerRequest(request)) return denied(set, 403, '/api/arra is for this machine only; remote nodes use /api/federation');
+    if (/^(GET|HEAD|OPTIONS)$/i.test(request.method)) return;
+    const refused = pageRefusal(request) ?? (ACTION_DOORS.has(route) ? null : writeRefusal(request));
+    if (refused) return denied(set, refused.status, refused.error);
   })
   .use(routes);

@@ -18,6 +18,7 @@ export function isLoopbackBase(base: string | null | undefined): boolean {
 /**
  * Does the server ask for its owner here (src/server/store-admin.ts)? A client that holds two tokens sends ORACLE_MCP_HTTP_TOKEN first on such a
  * path, to a server on this machine. By path only: every write under these, and the reads named here. `path` may carry /v1 and a query.
+ * `PATCH /api/doc/:id` asks for the owner too and is not here, since a new note under /api/doc is anybody's: its one client, import-obsidian, says so itself.
  */
 const OWNER_WRITES = /^\/api\/(v1\/)?(menu|tiers|content-types|settings|plugins|vector|indexer|vault|tenants|send|verify|arra|connect|auth\/passkeys?)(\/|\?|$)/;
 const OWNER_READS = /^\/api\/(v1\/)?(vector\/export(\/.*)?|verify|arra\/discover)\/?(\?|$)/;

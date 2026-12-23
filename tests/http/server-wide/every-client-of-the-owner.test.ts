@@ -35,7 +35,7 @@ const stdio = (env: Record<string, string>) => ({ command: 'bun', args: ['src/in
 
 test('/mcp: the master token writes; a member with a write token is refused, also for the two vector tools', async () => {
   await reset();
-  const login = (who: string) => ({ 'tailscale-user-login': who, 'content-type': 'application/json' });
+  const login = (who: string) => ({ 'tailscale-user-login': who, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' }); // Studio's Connect page
   const member = await (await fetch(`${server.baseUrl}/api/v1/connect/token`, { method: 'POST', headers: login('ann@acme.test'), body: '{}' })).json() as { token: string; id?: string };
   const { members } = await (await fetch(`${server.baseUrl}/api/v1/connect/members`, { headers: { authorization: `Bearer ${MASTER}` } })).json() as { members: Array<{ id: string }> };
   expect((await fetch(`${server.baseUrl}/api/v1/connect/members/${members[0]!.id}/scope`, { method: 'POST', headers: { authorization: `Bearer ${MASTER}`, 'content-type': 'application/json' }, body: '{"scope":"write"}' })).status).toBe(200);

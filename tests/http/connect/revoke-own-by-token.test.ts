@@ -1,7 +1,7 @@
 // A person who joined by invite has no Tailscale login; holding the token is the proof that it is theirs to revoke. Only their own.
 import { beforeEach, expect, test } from 'bun:test';
 import { db, memberTokens } from '@/db/index.ts';
-import { asMaster, call, connect, mintFor, resetConnectTables } from '@tests/connect/kit';
+import { asLogin, asMaster, call, connect, mintFor, resetConnectTables } from '@tests/connect/kit';
 
 beforeEach(resetConnectTables);
 const LOOP = { 'x-arra-peer-ip': '127.0.0.1' };
@@ -21,7 +21,7 @@ test('an invite member revokes their own token with the token itself', async () 
 
 test('a member token cannot revoke someone else\'s token', async () => {
   const zed = await joinByInvite('Zed');
-  const ann = (await call(connect(), 'POST', '/api/connect/token', { headers: { ...LOOP, 'tailscale-user-login': 'ann@acme.test' } })).body;
+  const ann = (await call(connect(), 'POST', '/api/connect/token', { headers: asLogin('ann@acme.test') })).body;
   const { status } = await call(connect(), 'POST', `/api/connect/members/${ann.id}/revoke`, { headers: { authorization: `Bearer ${zed.token}` } });
   expect(status).toBe(403);
   expect(revoked(ann.id)).toBe(false);

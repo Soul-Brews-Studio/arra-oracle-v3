@@ -73,7 +73,7 @@ vector, index) do not use it.
 
 ## A write by a login
 
-A write with a login on any admin route (settings, plugins, menu, tiers, types, vector, index runs, tenants, `/api/arra`, Connect's admin buttons)
+A write with a login on any admin route (settings, plugins, menu, tiers, types, vector, index runs, tenants, `/api/arra`, Connect's admin buttons, and there a new token without an invite and revoking one's own)
 comes from a page of this server and is sent by Studio's own code. Any other is a 403 that says what to do, also one that came through the relay from
 a page of another origin. What must not depend on a login takes the master token. `src/server/login-writes.ts` holds the rule.
 A sign-in session, from a password or a passkey, opens its own space's lock and is never the owner of the server.
@@ -96,7 +96,7 @@ machine with `ORACLE_MCP_HTTP_TOKEN` set, or use the Studio it serves, or `/mcp`
 - index runs: `POST indexer/reindex`, `indexer/start`, `indexer/vaults/ingest`, `vector/index/start`;
 - plugins: `POST plugins/install` and `uninstall`;
 - the menu read from an address: `POST` and `DELETE menu/source`, `POST menu/reload`;
-- vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault`, `arra/join`, `arra/hub`,
+- vault, snapshots and hubs: `POST vault/sync`, `arra/snapshot/*`, `arra/sync`, `arra/share`, `arra/vault` and `arra/hub` but for their reads, `arra/join`,
   `arra/hub/invite`, `arra/hub/revoke`, `arra/hubs/leave`, `arra/retire`, `GET arra/discover`;
 - the embedding service that note and question text goes to: `PATCH vector/config`, `POST` and `PUT vector/config/:collection`,
   `POST vector/collections`, `vector/embedders/register`, `vector/providers/test`; and which one is used: `POST vector/config/:collection/primary`,
