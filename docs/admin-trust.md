@@ -9,8 +9,9 @@ answers "may this caller change the whole store?" for every route below.
    `ORACLE_MCP_HTTP_TOKEN` is unset (`src/mcp/http-auth.ts`). The table with both: [server-wide-writes.md](./server-wide-writes.md), "Which token".
 2. A Tailscale login listed in `ARRA_ADMIN_LOGINS`. The login rides on every browser request, so it counts for
    nothing on a request from another site's page, reads included. A read with neither `Origin` nor `Sec-Fetch-Site` counts.
-   A write counts only from Studio's own page: [server-wide-writes.md](./server-wide-writes.md), "A write by a login". Beside the credential of one
-   space it counts for nothing. Anything else sends the master token.
+   A write counts only with the marks of Studio's own page, which a program can type as well: [server-wide-writes.md](./server-wide-writes.md), "A write by a
+   login". Beside one space's credential, sent as a Bearer or as `X-API-Key`, it counts for nothing; the token of the space picked in Studio
+   (`X-Oracle-Tenant-Token`) leaves it as it is. Anything else sends the master token.
 3. Open local mode: no token, key, admin login, tenant credential or private space is configured (a password does not count), and the caller is on this machine: a known loopback peer, no
    header of a relay (`tailscale-*`, `x-forwarded-*`, `forwarded`, `x-real-ip`, `via`, `cf-*`), and a loopback `Host`
    header (`localhost`, `127.x`, `[::1]`). A DNS-rebound page keeps its own host name in `Host`, so it is not the owner (#3388).
@@ -160,11 +161,11 @@ The allow-list is not wider for it, and any other `Origin` gets no `Access-Contr
 
 ## `/api/arra/*`
 
-The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` header,
-`x-forwarded-for`, `x-forwarded-host`, `forwarded` or `cf-connecting-ip` came through `tailscale serve` or Funnel
-(`isRelayed`, `src/routes/arra/guard.ts`): it is the owner only as an admin (a login counts only on a page of this server, and a write must not be cross-site). No other
-`x-forwarded-*` header counts as a relay mark (`x-forwarded-proto` alone does not). Before #3388 any such request with no
-`Origin` passed.
+The owner is a loopback caller that no proxy relayed. A loopback request that carries any `tailscale-*` or `cf-*` header, `x-forwarded-for`,
+`x-forwarded-host`, `forwarded`, `x-real-ip` or `via` came through `tailscale serve`, Funnel or another proxy (`isRelayed`, `src/server/store-admin.ts`): it
+is the owner only as an admin. A read counts for the login as it is, unless a page of another site sent it; a write and `GET /api/arra/discover` count only
+with the marks of Studio's own page. No other `x-forwarded-*` header is a relay mark (`x-forwarded-proto` alone is not). Before #3388 any such request with
+no `Origin` passed.
 
 ## The trust boundary of `tailscale-user-login` (not changed, by design)
 
@@ -176,8 +177,9 @@ from one a local process types itself:
   would sit in the same process environment the attacker already reads.
 
 So for the store-admin gate a process on this machine is trusted like the relay: it can send the login header itself, and with a
-listed login it is an admin there. Admin-by-login is exactly as strong as "every process on this machine is trusted", the same
-assumption as open local mode. Do not run untrusted code or untrusted containers with host networking on a box that uses
+listed login it is an admin there. The same holds for a program on another machine whose requests arrive through the relay with an admin's
+login: it types the marks of Studio's page itself. Admin-by-login is as strong as "every program on this machine, and on every machine that carries an
+admin's login, is trusted"; open local mode assumes the first half. Do not run untrusted code or untrusted containers with host networking on a box that uses
 `ARRA_ADMIN_LOGINS`. A master token in `Authorization` has no such limit: use it where that matters. On a shared machine set
 `ARRA_API_TOKEN`: that layer takes no login (see below), so a local process without the token stops there.
 
@@ -217,13 +219,13 @@ other header, and some proxies rewrite it to the backend address anyway. On a bo
 ## The `ARRA_API_TOKEN` layer
 
 When `ARRA_API_TOKEN` is set, `src/server/api-token-auth.ts` runs before every route: all of `/api/*` (and every plugin route)
-except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer. Nothing else passes (but for `ORACLE_MCP_HTTP_TOKEN` on the owner-only plugin routes and the two vector export reads above): no Bearer, or a wrong one, is a 401
+except `/api/health`, `/api/docs` and `/api/connect` needs that Bearer, or `ORACLE_MCP_HTTP_TOKEN` where that is set too ([server-wide-writes.md](./server-wide-writes.md), "Which token"). Nothing else passes: no Bearer, or a wrong one, is a 401
 whatever login header, `Host` or peer the request has.
 
 `ARRA_ADMIN_LOGINS` does not apply here. It applies to the store-admin gate (`storeAdminDenied`) and the other admin checks
 (`/api/arra` through the relay, the `/api/connect` admin routes). The reason is the trust boundary above: the server cannot tell
 the relay's login header from one a process on the same machine sends, and the machine may be shared. A local process must not
-get through this layer by sending a header, so the layer accepts only the token, which such a process does not have.
+get through this layer by sending a header, so the layer accepts only a token, which such a process does not have.
 
 What this means for Studio: on a server with `ARRA_API_TOKEN`, Studio needs the token on every `/api` request, for an admin login
 too. It is meant to be pasted once into a Settings field of the same kind as the Space token (`TenantTokenCard`, which keeps the

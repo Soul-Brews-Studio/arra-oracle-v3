@@ -35,8 +35,11 @@ when that tier is shared; so is naming that same tier by hand.
 | `ARRA_API_KEY` beside them | the key and `ORACLE_MCP_HTTP_TOKEN`; with all three set only the latter passes both checks | the key too, where it reaches the route |
 
 A value that is also the credential of one space (its tenant token or API key, a member's token, a paired oracle's) is that space's and never the
-owner's: give the master token a value of its own. The refusal says so to whoever sends that value. A token of blanks is none. Two credentials in one
-request: the master token decides; beside the credential of one space a login counts for nothing.
+owner's: give the master token a value of its own. The refusal says so to whoever sends that value. A token of blanks is none.
+
+Two credentials in one request: the master token decides. One space's credential sent as a Bearer or as `X-API-Key` takes the login beside it away. The
+token of the space picked in Studio travels in a header of its own (`X-Oracle-Tenant-Token`): it opens that space and leaves the login as it is, so the
+owner saves the menu with a private space picked. A Bearer this server does not know leaves the login as it is too.
 
 ### What each client sends
 
@@ -53,7 +56,10 @@ request: the master token decides; beside the credential of one space a login co
 
 The tools are `oracle_menu_set`, `oracle_tier_set`, `oracle_type_set` and `oracle_tier_resolve` with `dry_run: false`. `oracle_vector_set` and
 `oracle_vector_test` follow the same line: the operator's stdio process and the master token. So does every route of the list below: `tests/unit/mcp/list-over-mcp.test.ts`
-walks it through the tools. Of `oracle_vault` a member has `search`, `read` and `snapshot_list`, of `oracle_hub` nothing.
+walks it through the tools. Four plugin tools take one thing more over `/mcp`, from the master token as well: `oracle_plugin_set` with `enabled`, `oracle_plugin_switch`,
+`oracle_plugin_install` and `oracle_plugin_uninstall` are served there only when the server has `ARRA_MCP_ALLOW_PLUGIN_ADMIN=1`; without it use Studio or a stdio
+client. `oracle_plugin_index` needs the token only. Of `oracle_vault` a member with a write token has
+`search`, `read` and `snapshot_list`, with a read token nothing; of `oracle_hub` no member has anything.
 
 ### The option `listedOrigins`
 
@@ -71,6 +77,11 @@ A write with a login on any admin route (settings, plugins, menu, tiers, types, 
 comes from a page of this server and is sent by Studio's own code. Any other is a 403 that says what to do, also one that came through the relay from
 a page of another origin. What must not depend on a login takes the master token. `src/server/login-writes.ts` holds the rule.
 A sign-in session, from a password or a passkey, opens its own space's lock and is never the owner of the server.
+
+The server knows Studio's page by headers, `Sec-Fetch-Site` (or `Origin`, `Referer`) and `X-Requested-With: arra-studio`. A page of another site cannot send
+them; a program can type them. So the rule stops other sites, and scripts and tools that only carry the login along; it does not stop a program written to
+pass for Studio, on any machine whose requests arrive with an admin's login. `ARRA_RUNS_TAKE_TOKEN=1` puts the list below behind the master token for that
+reason; the menu, the tiers, the types and the settings stay with the login.
 
 A refusal names the command and the tool that send the token for that route, where there is one (`src/server/token-ways.ts`).
 

@@ -65,6 +65,16 @@ test("a login beside a space's credential does not lift it", async () => {
   }
 });
 
+test("the token of the space picked in Studio leaves the login as it is; as a Bearer or a key it takes the login away", async () => {
+  set({ ARRA_API_TOKEN: '', ARRA_API_KEY: '' });
+  for (const picked of [space('acme', ACME), space('hidden', HIDDEN), { 'x-oracle-tenant-token': HIDDEN }, bearer('made-up-unknown')]) {
+    expect([picked, (await save({ ...boss, ...picked })).status]).toEqual([picked, 200]);
+    await send('POST', 'menu/layout', bearer(MASTER), { reset: true });
+    await refused({ ...OWN_PAGE, ...picked }); // the same without the login
+  }
+  for (const token of [ACME, HIDDEN]) for (const beside of [bearer(token), { 'x-api-key': token }]) await refused({ ...boss, ...beside });
+});
+
 test("the master token beside another space's token opens that space no more than without it, and mends a locked one but no private one", async () => {
   for (const [id, wrong] of [['acme', HIDDEN], ['hidden', ACME]] as const) for (const [method, body] of [['GET', undefined], ['POST', { authEnabled: false }]] as const) {
     expect([id, method, (await send(method, 'settings', { ...bearer(MASTER), ...space(id, wrong) }, body)).status]).toEqual([id, method, expect.any(Number)]);
