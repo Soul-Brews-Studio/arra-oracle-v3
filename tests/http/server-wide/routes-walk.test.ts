@@ -35,7 +35,7 @@ test('where the server asks for the owner, the clients send the owner\'s token f
 }, 120_000);
 
 test('a method or a path below these folders that no route has asks for the owner too', async () => {
-  for (const [method, at] of [['DELETE', '/api/tiers'], ['POST', '/api/tiers'], ['PUT', '/api/tiers/learning'], ['DELETE', '/api/tiers/learning'], ['POST', '/api/tiers/zz/more'], ['DELETE', '/api/tenants/zz'], ['PATCH', '/api/tenants/zz'], ['PUT', '/api/capture'], ['DELETE', '/api/send']] as const) {
+  for (const [method, at] of [['DELETE', '/api/tiers'], ['POST', '/api/tiers'], ['PUT', '/api/tiers/learning'], ['DELETE', '/api/tiers/learning'], ['POST', '/api/tiers/zz'], ['POST', '/api/tiers/zz/more'], ['DELETE', '/api/tenants/zz'], ['PATCH', '/api/tenants/zz'], ['PUT', '/api/capture'], ['DELETE', '/api/send']] as const) {
     expect([method, at, await asksOwner(method, at)]).toEqual([method, at, true]);
   }
 });
