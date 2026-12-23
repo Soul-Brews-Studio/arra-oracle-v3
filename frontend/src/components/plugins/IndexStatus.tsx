@@ -75,7 +75,7 @@ export function IndexStatus({ indexes, onChanged, onNote, onError, admin: given 
               <input className={`${FIELD} w-72`} required type="url" placeholder="https://…/index.json" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
             </label>
             <label className="flex flex-col gap-1">{t('plugins.index.token')}
-              <input className={FIELD} pattern="[A-Z_][A-Z0-9_]*" placeholder="ARRA_FLEET_INDEX_TOKEN" value={form.tokenEnv} onChange={(e) => setForm({ ...form, tokenEnv: e.target.value })} />
+              <input className={FIELD} pattern="ARRA_PLUGIN_INDEX_TOKEN_[A-Z0-9_]+" placeholder="ARRA_PLUGIN_INDEX_TOKEN_FLEET" value={form.tokenEnv} onChange={(e) => setForm({ ...form, tokenEnv: e.target.value })} />
             </label>
             <button type="submit" disabled={busy} className={BUTTON}>{t('common.add')}</button>
             {!hasDefault && <button type="button" disabled={busy} className={BUTTON} onClick={() => void run(restoreDefaultIndex, t('plugins.index.restored'))}>{t('plugins.index.restore')}</button>}

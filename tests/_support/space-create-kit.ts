@@ -23,7 +23,7 @@ export const secret = (label: string): string => `${label}-${randomUUID()}`;
 export const bearer = (value: string) => ({ authorization: `Bearer ${value}` });
 export const asSpace = (id: string, spaceToken?: string) => ({ 'x-oracle-tenant': id, ...(spaceToken ? { 'x-oracle-tenant-token': spaceToken } : {}) });
 /** An ARRA_ADMIN_LOGINS login as `tailscale serve` relays it: from loopback, on the tailnet Host, same-origin. */
-export const adminLogin = () => ({ host: TAILNET, 'tailscale-user-login': ADMIN_LOGIN, 'x-forwarded-for': '100.64.0.7', 'sec-fetch-site': 'same-origin' });
+export const adminLogin = () => ({ host: TAILNET, 'tailscale-user-login': ADMIN_LOGIN, 'x-forwarded-for': '100.64.0.7', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' });
 
 /** `pluginDirs`: plugin folders the real loader loads (their routes are mounted); none = no plugin. */
 export async function mount(env: Env = {}, pluginDirs: string[] = []) {

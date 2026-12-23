@@ -8,7 +8,7 @@ test('an admin login with sec-fetch-site: cross-site is 403', async () => {
 });
 
 test('an admin login whose Origin is another host is 403', async () => {
-  const res = await write(ADMIN_ENV, { ...asLogin('boss@acme.test'), origin: 'https://evil.test', host: 'box.tail1234.ts.net' }); // a Host the relay carries; any other Host has no login at all (#3388)
+  const res = await write(ADMIN_ENV, { 'x-arra-peer-ip': '127.0.0.1', 'tailscale-user-login': 'boss@acme.test', origin: 'https://evil.test', host: 'box.tail1234.ts.net' }); // a Host the relay carries; any other Host has no login at all (#3388)
   expect(res.status).toBe(403);
 });
 

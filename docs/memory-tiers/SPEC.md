@@ -52,8 +52,8 @@ HTTP proxy the list is read from `GET /api/tiers` and the call runs at `POST /ap
   The description may not hold invisible characters (controls other than tab and newline, format and private-use
   characters, line separators, blank fillers); this also refuses a joined emoji.
 - Over HTTP, `PATCH /api/tiers/:key` and `PUT /api/tiers` need a store admin (master token, `ARRA_ADMIN_LOGINS`, or open
-  local mode) to add or change a `tool`, or to switch a disabled tier that has one back on (a member token cannot
-  either); edits that leave every tool as it is do not. The generated description names the tier by key, never by label.
+  local mode) for every edit ([server-wide-writes.md](../server-wide-writes.md)); a member token cannot run
+  `oracle_tier_set`. The generated description names the tier by key, never by label.
 - When the served tools change (a tool added, changed or removed, or its tier switched on or off), connected MCP
   clients get `notifications/tools/list_changed`. A client with no open stream misses it and sees the change at its
   next `tools/list`. Over the HTTP proxy only the proxy's own `oracle_tier_set` is noticed.

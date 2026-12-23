@@ -19,6 +19,8 @@ export async function menuRemove(args: string[]): Promise<number> {
   }
   if (!res.ok && res.status !== 404) {
     console.error(`\x1b[31m✗\x1b[0m DELETE /api/menu/custom failed: HTTP ${res.status}`);
+    const text = await res.text();
+    if (text) console.error(`  ${text}`);
     return 1;
   }
 

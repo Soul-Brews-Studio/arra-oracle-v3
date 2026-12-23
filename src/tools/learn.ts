@@ -15,7 +15,7 @@ import { ftsContent } from '../search/fts-write.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
 import { defaultLearnLocation, identityFileClaimed, PROJECT_FOLDER_LEAVES_VAULT, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
 import { explicitProject, extractProjectFromSource, normalizeProject, projectNameOrNull } from './project-name.ts';
-import { OUTSIDE_ROOT } from '../util/dir-inside.ts';
+import { OUTSIDE_ROOT } from '../util/dir-inside.ts'; import { newNoteShares } from '../tiers/sharing.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
 // error in consumers that import learnToolDef synchronously (the tools
@@ -86,11 +86,10 @@ export const learnToolDef = {
 };
 
 // The project helpers live in project-name.ts; exported here as before.
-export { normalizeProject, extractProjectFromSource };
-export { errorDetails };
+export { normalizeProject, extractProjectFromSource, errorDetails };
 
-/** `identity` is for the plugin SDK (`host.documents.learn`): oracle_learn over MCP never sets it. */
-export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, identity?: LearnIdentity): Promise<ToolResponse> {
+/** `identity` is for the plugin SDK (`host.documents.learn`): oracle_learn over MCP never sets it. `request`: a REST call, for who asks. */
+export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, identity?: LearnIdentity, request?: Request): Promise<ToolResponse> {
   // Null-guard: MCP clients sometimes call with no args. Show usage instead of crashing.
   if (input == null || typeof input !== 'object') {
     return {
@@ -109,8 +108,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
 
   const { pattern, source, concepts, project: projectInput } = input;
 
-  // Validate pattern: must be a non-empty string before any string ops or filename derivation.
-  // (Cast through `unknown` so the runtime check survives even when callers pass undefined despite TS typing.)
+  // A non-empty string before any string ops or filename derivation (cast through `unknown` so the runtime check survives even when callers pass undefined despite TS typing.)
   if (typeof (pattern as unknown) !== 'string' || (pattern as string).trim().length === 0) {
     return {
       content: [{
@@ -188,6 +186,9 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     project,
   });
 
+  const shares = newNoteShares(ctx.sqlite, { sourceFile: sourceFileRel, type: node.node.type, text: render(id), root: vaultRoot ?? ctx.repoRoot });
+  const refused = shares && (await import('../server/note-sharing.ts')).sharingRefused(shares, request);
+  if (refused) return refused;
   // an exclusive write: a name taken since it was picked gives the next free one, never a write over what is there
   const written = writeLearnNote({ id, filePath, sourceFileRel }, render, custom?.id ? undefined : () => defaultLearnLocation(place));
   ({ id, filePath, sourceFileRel } = written);
@@ -269,8 +270,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
       type: 'text',
       text: JSON.stringify({
         success: true,
-        // Absolute: a caller cannot know which root a relative path meant (#2931); sourceFileRel below
-        // stays root-relative for the dashboard's /api/file.
+        // Absolute: a caller cannot know which root a relative path meant (#2931)
         file: filePath,
         id,
         embedding: embeddingStatus,

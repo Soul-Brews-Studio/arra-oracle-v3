@@ -10,8 +10,8 @@ export interface ResolveMove { from: string; to: string; count: number }
 /** `moves`: one entry per from→to pair, biggest first; `count` is rows. */
 export interface ResolveReport { moves: ResolveMove[]; total: number; applied: boolean }
 
-/** `tier:` in the first 4 KB of a note under the vault root, or undefined (no file, outside the root, no key). */
-function frontmatterHint(root: string, sourceFile: string): string | undefined {
+/** The first 4 KB of a note under the vault root, or undefined (no file, outside the root). */
+export function fileHead(root: string, sourceFile: string): string | undefined {
   if (path.isAbsolute(sourceFile)) return undefined;
   const abs = path.resolve(root, sourceFile);
   const rel = path.relative(path.resolve(root), abs);
@@ -21,10 +21,13 @@ function frontmatterHint(root: string, sourceFile: string): string | undefined {
     try {
       const buf = Buffer.alloc(4096);
       const n = fs.readSync(fd, buf, 0, buf.length, 0);
-      return parseFrontmatterString(buf.subarray(0, n).toString('utf-8'), ['tier']) ?? undefined;
+      return buf.subarray(0, n).toString('utf-8');
     } finally { fs.closeSync(fd); }
   } catch { return undefined; }
 }
+
+/** The `tier:` line of that file, or undefined. */
+const frontmatterHint = (root: string, sourceFile: string): string | undefined => parseFrontmatterString(fileHead(root, sourceFile) ?? '', ['tier']) ?? undefined;
 
 const SLICE = 400;
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));

@@ -10,6 +10,7 @@ import fs from 'fs';
 import { detectProject } from '../server/project-detect.ts';
 import { slugifyTitle } from '../util/slug.ts';
 import { containedHandoffFile } from '../knowledge/handoff.ts';
+import { newNoteShares, typeOfText } from '../tiers/sharing.ts';
 import { dirInside } from '../util/dir-inside.ts';
 import type { ToolContext, ToolResponse, OracleHandoffInput } from './types.ts';
 
@@ -126,6 +127,9 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
     sourceFileRel = `ψ/inbox/handoff/${filename}`;
   }
 
+  const shares = newNoteShares(ctx.sqlite, { sourceFile: sourceFileRel, type: typeOfText(content), text: content, root: vaultRoot ?? ctx.repoRoot });
+  const refused = shares && (await import('../server/note-sharing.ts')).sharingRefused(shares);
+  if (refused) return refused;
   fs.mkdirSync(dirPath, { recursive: true });
   fs.writeFileSync(containedHandoffFile(dirPath, filename), content, 'utf-8');
 
