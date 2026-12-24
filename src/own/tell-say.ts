@@ -5,13 +5,12 @@
 import { ownPlace } from './place-and-day.ts';
 import { at, faint, say } from './say.ts';
 import { tell } from './tell.ts';
-import { trouble, whyNotWritten } from './trouble.ts';
+import { trouble } from './trouble.ts';
 
 export async function tellCommand(text: string): Promise<number> {
-  if (!text.trim()) { say('There were no words to keep. Type it like this: arra remember "The spare key is with Muai."'); return 1; }
   let kept: ReturnType<typeof tell>;
   try { kept = tell(text); } catch (error) {
-    say(`I could NOT keep that. ${whyNotWritten(error)}`, 'Here are your words again, so that they are not lost:', '', text.trim());
+    say(`I could NOT keep that. ${trouble(error)}`, 'Here are your words again, so that they are not lost:', '', text.trim());
     return 1;
   }
   say(...(kept.again ? [`I have that already: ${at(kept.file)}`] : ['Kept.', faint(`   ${at(kept.file)}`)]));

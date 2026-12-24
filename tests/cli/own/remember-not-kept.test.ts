@@ -26,7 +26,7 @@ describe('words that could not be written', () => {
   test('a full disk: no beginning of a note is left behind', async () => {
     const own = await withArra('not-kept-full'), told = path.join(own.root, 'told'), before = fs.readdirSync(told);
     const { code, out } = await own.arra(['remember', WORDS], { preload: path.resolve(import.meta.dir, '../../_support/full-disk.ts') });
-    expect(out).toBe(NOT_KEPT('The disk is full. Make room, and tell me again.'));
+    expect(out).toBe(NOT_KEPT('The disk is full. Your notes are not touched. Make room. Then type the same once more.'));
     expect(code).toBe(1);
     expect(fs.readdirSync(told)).toEqual(before);
   });

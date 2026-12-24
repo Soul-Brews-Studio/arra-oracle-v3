@@ -38,9 +38,12 @@ function write(file: string, text: string): boolean {
   return true;
 }
 
+/** What an agent keeps for the person lies apart from what the person told: whoever reads an answer must know whose words these are (folders.ts, `toldBy`). */
+const BY_AGENTS = 'ψ/memory/learnings';
+
 /** `again`: these words lie there already, in this file. */
-export function tell(text: string): { file: string; again: boolean } {
-  const dir = path.join(ownPlace(), TOLD), name = slugifyTitle(text.trim(), 50) || 'note';
+export function tell(text: string, by: 'you' | 'agent' = 'you'): { file: string; again: boolean } {
+  const dir = path.join(ownPlace(), by === 'agent' ? BY_AGENTS : TOLD), name = slugifyTitle(text.trim(), 50) || 'note';
   fs.mkdirSync(dir, { recursive: true });
   const all = fs.readdirSync(dir).filter((one) => /\.(?:md|txt)$/i.test(one)).map((one) => path.join(dir, one));
   const same = all.filter((file) => path.basename(file).normalize('NFC').includes(name.normalize('NFC')) && says(file, text));

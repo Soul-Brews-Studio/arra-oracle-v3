@@ -49,14 +49,21 @@ describe('a damaged index', () => {
       own.put('notes/key.md', 'The spare key is with Muai.\n');
       await own.arra(['notes']);
       change(own, sql);
-      const told = await own.arra(['remember', 'The gate code is 4711.']);
-      expect(told.out).toMatch(/^Kept\.\n.+\n\(I do not find it yet\. .+ If that stays so, type: arra again\)\n$/);
       const { code, out } = await own.arra(['again']);
-      expect(out).toStartWith('My index was damaged. I made a new one from your files: 2 notes, in ');
+      expect(out).toStartWith('My index was damaged. I made a new one from your files: 1 note, in ');
       expect(code).toBe(0);
-      expect((await own.arra(['what', 'is', 'the', 'gate', 'code'])).out).toContain('4711');
+      expect((await own.arra(['who', 'has', 'the', 'spare', 'key'])).out).toContain('Muai');
     });
   }
+
+  test('whoever meets such an index first is told of the way out', async () => {
+    const own = ownArra('unusable-told');
+    await own.arra(['remember', 'The spare key is with Muai.']);
+    change(own, 'DROP TABLE oracle_fts');
+    expect((await own.arra(['remember', 'The gate code is 4711.'])).out).toMatch(/^Kept\.\n.+\n\(I do not find it yet\. .+ If that stays so, type: arra again\)\n$/);
+    expect((await own.arra(['again'])).code).toBe(0);
+    expect((await own.arra(['what', 'is', 'the', 'gate', 'code'])).out).toContain('4711');
+  });
 
   test('there is none any more: a new one is made, and nothing is said of an old one', async () => {
     const own = ownArra('no-index');

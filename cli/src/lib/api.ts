@@ -7,7 +7,8 @@
  * Override: ORACLE_API=http://localhost:47778 arra-cli <cmd>
  */
 
-import { oracleApiBase } from "./config.ts";
+import { DEFAULT_ORACLE_API, oracleApiBase } from "./config.ts";
+import { noneHere } from "./make-arra.ts";
 import { ownArra } from "./own-arra.ts";
 import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from "../../../src/arra/loopback-base.ts";
 
@@ -43,19 +44,27 @@ export function sayNoTokenSent(base: string, response: Response, opts?: RequestI
   return response;
 }
 
+/** Your own arra answers in this process, without a server. */
+async function askOwn(path: string, opts?: RequestInit): Promise<Response> {
+  const [{ askOwnArra }, { troubleLines }] = await Promise.all([import("../../../src/own/app.ts"), import("../../../src/own/trouble.ts")]);
+  return askOwnArra(path, opts).catch((error) => { throw new Error(troubleLines(error)); });
+}
+
 /** `ownerOnly`: the path is a plugin route that only the owner of the server may call. */
 export async function apiFetch(path: string, opts?: RequestInit, { ownerOnly = false } = {}): Promise<Response> {
-  if (ownArra()) return (await import("../../../src/own/app.ts")).askOwnArra(path, withMasterBearer("http://127.0.0.1", path, opts, ownerOnly));
+  if (ownArra()) return askOwn(path, opts);
   const baseUrl = oracleApiBase();
   const url = `${baseUrl}${path}`;
   try {
     return sayNoTokenSent(baseUrl, await tokenFetch(url, withMasterBearer(baseUrl, path, opts, ownerOnly)), opts);
   } catch (err) {
+    const newHere = baseUrl === DEFAULT_ORACLE_API && noneHere();
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(
       `Cannot reach ARRA Oracle at ${baseUrl}\n` +
       `  → Is the server running? Try: bun run server  (in arra-oracle-v3 repo)\n` +
       `  → Override with ORACLE_API=http://localhost:<port> or arra --at <target> <command>\n` +
+      (newHere ? `  → Notes of your own need no server: arra help\n` : "") +
       `  Original: ${msg}`
     );
   }

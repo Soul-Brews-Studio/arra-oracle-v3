@@ -28,16 +28,22 @@ export interface OwnArra {
   put(name: string, text: string): string;
   /** The requests to the live port that were refused. */
   refused(): string[];
+  /** What each program here finds in its environment, for a test that starts another one itself. */
+  environment(extra?: Record<string, string>): Record<string, string>;
 }
 
-/** `embedder`: the address of a made-up one. Without it none is found: the usual two ports are asked nothing. */
-export function ownArra(name: string, { embedder }: { embedder?: string } = {}): OwnArra {
+/**
+ * `embedder`: the address of a made-up one. Without it none is found: the usual two ports are asked nothing.
+ * `liveServer`: a stand-in (stand-in-server.ts) that answers at the live port, as on a machine that has an arra already. Without it nobody answers there.
+ */
+export function ownArra(name: string, { embedder, liveServer }: { embedder?: string; liveServer?: string } = {}): OwnArra {
   const home = fs.realpathSync(tempDir(`own-${name}-`)), log = path.join(home, '.refused');
   const environment = (extra: Record<string, string> = {}, preload?: string) => ({
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !NAMES.test(key))) as Record<string, string>,
     HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1', REFUSED_LOG: log,
     BUN_OPTIONS: `--preload ${path.join(REPO, 'tests/_support/refuse-live-port.ts')}${preload ? ` --preload ${preload}` : ''}`,
     ARRA_EMBEDDERS: embedder ?? 'none',
+    ...(liveServer && { LIVE_STAND_IN: liveServer }),
     ...extra,
   });
   const program = [process.execPath, path.join(REPO, 'cli/src/cli.ts')];
@@ -51,7 +57,7 @@ export function ownArra(name: string, { embedder }: { embedder?: string } = {}):
     return { code, out, err };
   };
   return {
-    home, root: path.join(home, 'arra'), start,
+    home, root: path.join(home, 'arra'), start, environment,
     arra: (words, options = {}) => toItsEnd(start(words, options), options.input),
     type(line, options = {}) {
       const bin = tempDir('own-bin-');

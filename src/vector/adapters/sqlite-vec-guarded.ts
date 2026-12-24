@@ -48,11 +48,15 @@ export function writeDocuments(db: Db, { meta, vec }: Tables, docs: VectorDocume
 }
 
 export function removeDocuments(db: Db, { meta, vec }: Tables, ids: string[], guard?: StoredGuard): void {
-  db.transaction((tx) => {
-    guard?.((asked) => stored(tx, meta, asked));
-    for (const id of ids) {
-      tx.delete(meta).where(eq(meta.id, id)).run();
-      tx.delete(vec).where(eq(vec.id, id)).run();
-    }
-  }, mode(guard));
+  try {
+    db.transaction((tx) => {
+      guard?.((asked) => stored(tx, meta, asked));
+      for (const id of ids) {
+        tx.delete(meta).where(eq(meta.id, id)).run();
+        tx.delete(vec).where(eq(vec.id, id)).run();
+      }
+    }, mode(guard));
+  } catch (error) {
+    if (!missingTable(error)) throw error; // no collection yet: nothing is stored
+  }
 }

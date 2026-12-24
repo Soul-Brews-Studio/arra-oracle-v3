@@ -79,10 +79,10 @@ async function understandAnew(): Promise<Again['meaning']> {
 class Unusable extends Error {}
 /** The first look into it: here the program brings the tables up to date, and may fail. Later on an error is no reason to give this index up. */
 async function open(): Promise<void> {
-  try {
+  try { // `guard` waits for whoever is building the tables just now: here nobody is, so they are looked at before it
+    await quietly(() => { for (const table of ['oracle_documents', 'oracle_fts', 'vector_index_manifest']) sqlite.query(`SELECT 1 FROM ${table}`).get(); });
     await guard();
-    for (const table of ['oracle_documents', 'oracle_fts', 'vector_index_manifest']) sqlite.query(`SELECT 1 FROM ${table}`).get();
-  } catch (error) { throw [null, 'damaged'].includes(troubleOf(error)) ? new Unusable(trouble(error, '', '')) : error; }
+  } catch (error) { throw [null, 'damaged'].includes(troubleOf(error)) ? new Unusable(trouble(error)) : error; }
 }
 
 async function again(): Promise<Again> {
@@ -115,7 +115,7 @@ if (import.meta.main) {
   setInterval(() => { if (process.ppid !== parent) process.kill(-process.pid, 'SIGKILL'); }, 300); // nobody waits for it any more: it and what it started end
   let said: Said;
   try { said = await (process.argv[2] === 'back' ? back() : again()); } catch (error) {
-    said = error instanceof Unusable ? { stop: error.message, unusable: true } : { stop: trouble(error, 'Type this again in a moment.', '') };
+    said = error instanceof Unusable ? { stop: error.message, unusable: true } : { stop: trouble(error) };
   }
   console.log(JSON.stringify(said));
   process.exit(0);

@@ -81,7 +81,7 @@ describe('again changes nothing', () => {
     const own = await withNotes('refuse-private');
     fs.mkdirSync(path.join(own.root, 'ψ/tenants/hers'), { recursive: true });
     fs.writeFileSync(path.join(own.root, 'ψ/tenants/hers/.gitignore'), '*\n');
-    expect(await refused(own)).toStartWith('I hold notes of a private space, and this shell does not say which spaces are private: I open nothing.');
+    expect(await refused(own)).toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened.');
     expect((await own.arra(['again'], { env: { ORACLE_PRIVATE_SPACES: 'hers' } })).code).toBe(0);
   });
 

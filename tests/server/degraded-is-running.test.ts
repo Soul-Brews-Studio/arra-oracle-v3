@@ -1,5 +1,5 @@
-// "Is my arra running?" is asked by `arra serve start` and by every agent session. A server that says `degraded` (no program for
-// the meaning of words answers, say) is running: taking it for a dead one cost 15 seconds and "failed to start server" each time.
+// "Is my arra running?" is asked by `arra serve start` and by every agent session. A server that says `degraded` (a plugin did
+// not load, say) is running: taking it for a dead one cost 15 seconds and "failed to start server" each time.
 import { afterAll, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';

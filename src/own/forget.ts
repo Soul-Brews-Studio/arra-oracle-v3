@@ -38,9 +38,14 @@ function rowsFrom(file: string): string[] {
 export interface Gone { file: string; aside: string | null; words: string }
 
 export async function forgetThat(): Promise<Gone | null> {
-  const said = readJson<{ file: string | null }>(LAST, { file: null }).file;
-  if (!said) return null;
-  const file = path.resolve(said), there = fs.existsSync(file);
+  const said = readJson<{ file: string | null }>(LAST, { file: null }).file, gone = said ? await forgetNote(said) : null;
+  if (gone?.aside !== null) meant(null);
+  return gone;
+}
+
+/** Null: neither its file nor the index had any words of it. */
+export async function forgetNote(named: string): Promise<Gone | null> {
+  const file = path.resolve(named), there = fs.existsSync(file);
   if (!toldBy(file)) return { file, aside: null, words: '' };
   const rows = rowsFrom(file);
   let aside: string | undefined;
@@ -50,7 +55,6 @@ export async function forgetThat(): Promise<Gone | null> {
     fs.renameSync(file, aside);
   } else aside = putAside(rows); // its file is gone already, only the index had its words
   removeDocuments({ sqlite, db }, rows);
-  meant(null);
   await dropVectors(rows);
   return aside ? { file, aside, words: indexableBody(fs.readFileSync(aside, 'utf8')) } : null;
 }
