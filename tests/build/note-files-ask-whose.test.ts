@@ -40,11 +40,12 @@ const NEED_NOT: Record<string, string[]> = {
   ],
   'moves private files into their own folders (the files are picked in private-files.ts)': ['src/cli/notes/move-private.ts', 'src/cli/notes/full-backup.ts', 'src/cli/notes/journal.ts', 'src/cli/notes/take-away.ts', 'src/cli/notes/backup.ts', 'src/cli/notes/undo-move.ts', 'src/cli/notes/unnamed-files.ts', 'src/cli/notes/ownerless.ts'],
   'transcripts go to a space that may keep them (src/huginn/target-space.ts); a markdown file is stored through storeDocuments, which asks': ['src/huginn/capture.ts', 'src/huginn/sweep.ts'],
-  'names of folders, repos or vector stores only, no note': ['src/cli/notes/vector-files.ts', 'src/indexer/discovery.ts', 'src/indexer/project-pages.ts', 'src/indexer/scan.ts', 'src/middleware/space-dir.ts', 'src/vault/cli.ts', 'src/vault/ghq.ts', 'src/vault/private-setting.ts'],
+  'names of folders, repos or vector stores only, no note': ['src/cli/notes/vector-files.ts', 'src/indexer/discovery.ts', 'src/indexer/project-pages.ts', 'src/indexer/scan.ts', 'src/middleware/space-dir.ts', 'src/own/private-ground.ts', 'src/vault/cli.ts', 'src/vault/ghq.ts', 'src/vault/private-setting.ts'],
   'an arra of your own (docs/OWN-ARRA.md): it writes only below its own folder and into one packed file; src/own/walk.ts, which it reads folders with, opens no folder of a private space': [
-    'src/own/again.ts', 'src/own/forget.ts', 'src/own/friend/live.ts', 'src/own/friend/measure.ts', 'src/own/put-aside.ts', 'src/own/start-page.ts', 'src/own/take.ts',
-    'src/own/tell.ts', 'src/own/walk.ts',
+    'src/own/again.ts', 'src/own/arrived.ts', 'src/own/forget.ts', 'src/own/friend/live.ts', 'src/own/friend/measure.ts', 'src/own/notes-file.ts', 'src/own/put-aside.ts',
+    'src/own/start-page.ts', 'src/own/take.ts', 'src/own/tell.ts', 'src/own/walk.ts',
   ],
+  'what leaves the machine: src/own/stays.ts asks for each note whose it is, before it goes into the file': ['src/own/pack.ts'],
 };
 const known = Object.values(NEED_NOT).flat();
 const textOf = (file: string) => { try { return readFileSync(join(ROOT, file), 'utf8'); } catch { return ''; } };

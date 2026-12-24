@@ -11,7 +11,8 @@ const REPO = path.resolve(import.meta.dir, '../..');
 const NAMES = /^(?:ORACLE_|ARRA_|NEO_ARRA_|OLLAMA_|DATABASE_URL$|BUN_OPTIONS$|XDG_|NODE_ENV$)/;
 
 export interface Said { code: number; out: string; err: string }
-export interface Options { cwd?: string; env?: Record<string, string>; input?: string }
+/** `terminal`, for `start`: the program sits at one, not in pipes. */
+export interface Options { cwd?: string; env?: Record<string, string>; input?: string; terminal?: Bun.TerminalOptions }
 
 export interface OwnArra {
   home: string;
@@ -37,8 +38,10 @@ export function ownArra(name: string, { embedder }: { embedder?: string } = {}):
     ARRA_EMBEDDERS: embedder ?? 'none',
     ...extra,
   });
-  const start = (words: string[], { cwd = home, env }: Options = {}) =>
-    Bun.spawn([process.execPath, path.join(REPO, 'cli/src/cli.ts'), ...words], { cwd, env: environment(env), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+  const start = (words: string[], { cwd = home, env, terminal }: Options = {}) =>
+    Bun.spawn([process.execPath, path.join(REPO, 'cli/src/cli.ts'), ...words], {
+      cwd, env: environment(env), ...(terminal ? { terminal } : { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' }),
+    }) as Bun.Subprocess<'pipe', 'pipe', 'pipe'>;
   return {
     home, root: path.join(home, 'arra'), start,
     async arra(words, options = {}) {
