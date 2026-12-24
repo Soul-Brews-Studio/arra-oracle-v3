@@ -14,12 +14,6 @@ export interface HealthView {
   subsystems?: Record<string, SubsystemHealth | undefined>;
 }
 
-export interface VectorProxyService {
-  name: string; type?: string; endpoint?: string; status?: string; available?: boolean;
-  health?: { status?: string; error?: string; checkedAt?: string };
-}
-export interface VectorHealthView { status?: string; proxy?: string; error?: string; engines?: unknown[]; services?: VectorProxyService[] }
-
 export type Tone = 'ok' | 'warn' | 'bad';
 
 export function statusTone(status?: string): Tone {
@@ -66,26 +60,6 @@ export function databasePath(health: HealthView): string | undefined {
   const dbPath = typeof health.db === 'object' && health.db ? health.db.path : undefined;
   const sub = health.subsystems?.database?.data?.path ?? health.subsystems?.db?.data?.path;
   return health.dbCheck?.path ?? dbPath ?? (typeof sub === 'string' ? sub : undefined);
-}
-
-export interface ProxyRow { name: string; status: string; endpoint: string; detail: string }
-
-export function vectorProxyRows(vector: VectorHealthView | null): ProxyRow[] {
-  const services = (vector?.services ?? []).filter((service) => service.type === 'proxy');
-  if (services.length) {
-    return services.map((service) => ({
-      name: service.name,
-      status: service.health?.status ?? service.status ?? (service.available ? 'up' : 'unknown'),
-      endpoint: service.endpoint ?? 'not configured',
-      detail: service.health?.error ?? service.health?.checkedAt ?? 'proxy service registered',
-    }));
-  }
-  return vector?.proxy ? [{
-    name: 'VECTOR_URL',
-    status: vector.status ?? 'unknown',
-    endpoint: vector.proxy,
-    detail: vector.error ?? `${vector.engines?.length ?? 0} local engines bypassed by proxy health check`,
-  }] : [];
 }
 
 export interface SubsystemRow { key: string; label: string; status: string; detail: string; critical: boolean }

@@ -8,6 +8,7 @@ import { createHash } from "crypto";
 
 const USER_PLUGIN_DIR = join(homedir(), ".arra", "plugins");
 
+const TRUST = "a plugin runs with your rights, and its Studio page is trusted like Studio itself: install only what you trust";
 const USAGE = `arra-cli plugin — manage plugins
 
 Usage: arra-cli plugin <subcommand> [args]
@@ -15,7 +16,8 @@ Usage: arra-cli plugin <subcommand> [args]
 Subcommands:
   init <name>             Scaffold a new plugin in ~/.arra/plugins/<name>/
   list                    List installed plugins (bundled + user)
-  install <path> [--link] Install plugin dir by copy (--link to symlink for dev)
+  install <path> [--link] Install plugin dir by copy (--link to symlink for dev);
+                          ${TRUST}
   build [path]            Hash entry file, update plugin.json artifact field
   remove <name>           Archive then remove user plugin (Principle 1: Nothing is Deleted)`;
 
@@ -88,10 +90,10 @@ async function cmdInstall(args: string[]): Promise<InvokeResult> {
 
   if (link) {
     symlinkSync(src, dest);
-    return { ok: true, output: `✓ linked '${name}' → ${dest}\n  symlink to ${src}` };
+    return { ok: true, output: `✓ linked '${name}' → ${dest}\n  symlink to ${src}\n  ${TRUST}` };
   }
   cpSync(src, dest, { recursive: true });
-  return { ok: true, output: `✓ installed '${name}' → ${dest}` };
+  return { ok: true, output: `✓ installed '${name}' → ${dest}\n  ${TRUST}` };
 }
 
 async function cmdBuild(pathArg: string): Promise<InvokeResult> {

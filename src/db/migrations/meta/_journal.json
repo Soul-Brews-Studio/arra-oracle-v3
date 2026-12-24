@@ -372,6 +372,76 @@
       "when": 1796821200000,
       "tag": "0052_documents_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1796907600000,
+      "tag": "0053_indexing_jobs_claim_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1796994000000,
+      "tag": "0054_documents_tier_source_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "6",
+      "when": 1797080400000,
+      "tag": "0055_content_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1797166800000,
+      "tag": "0056_documents_index_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1797253200000,
+      "tag": "0057_text_fingerprint",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1797339600000,
+      "tag": "0058_member_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1797426000000,
+      "tag": "0059_member_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "6",
+      "when": 1797598800000,
+      "tag": "0060_trace_created_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1797685200000,
+      "tag": "0061_audit_tenant",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1797771600000,
+      "tag": "0062_indexing_status_tenant",
+      "breakpoints": true
     }
   ]
 }

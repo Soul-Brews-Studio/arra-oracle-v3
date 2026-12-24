@@ -11,57 +11,56 @@ Schema changes must flow through `src/db/schema.ts`, generated migrations in
 - `schema`: `./src/db/drizzle-schema.ts` (CLI barrel; excludes FTS5 virtual tables)
 - `out`: `./src/db/migrations`
 - `dialect`: `sqlite`
-- DB path: `ORACLE_DB_PATH`, or `${ORACLE_DATA_DIR}/oracle.db`, or
-  `~/.oracle/oracle.db`
+- DB path: only a scratch file named in `ORACLE_DB_PATH` and inside the temp folder. `push`, `migrate`, `pull` and `studio` are
+  refused without it, and for every other place (`src/db/drizzle-guard.ts`)
 - `tablesFilter`: managed app tables only; FTS5 support stays in migrations.
 
 ## Change workflow
 
-1. Edit `src/db/schema.ts` with Drizzle ORM table/index definitions, then export managed non-FTS tables through `src/db/drizzle-schema.ts`.
-2. Generate a migration:
+The server applies the committed migrations to its own database when it starts. Nothing else changes a live schema.
+**`drizzle-kit push` is not a migration step**: it makes a database look like the schema file and proposes `DROP TABLE` for what it does
+not know. It is for a scratch database only.
 
-   ```bash
-   bun db:generate
-   ```
-
-   Use a descriptive name when helpful:
-
-   ```bash
-   bun run db:generate -- --name add_example_column
-   ```
-
-3. Review the generated SQL before commit. It must be safe for an existing DB
-   and a fresh DB. Do not add runtime raw SQL in `src/db/*` or `src/storage/*`.
-4. Keep generated files reviewable. If a generated snapshot is huge, minify the
-   JSON snapshot after generation; drizzle-kit reads valid JSON either way.
-5. Verify a fresh DB can be created from the current schema:
-
-   ```bash
-   tmp=$(mktemp -d /tmp/arra-db-push-XXXXXX)
-   ORACLE_DATA_DIR="$tmp" ORACLE_DB_PATH="$tmp/oracle.db" bun db:push
-   ```
-
-6. Verify committed SQL migrations can replay from empty state:
-
-   ```bash
-   tmp=$(mktemp -d /tmp/arra-db-migrate-XXXXXX)
-   ORACLE_DATA_DIR="$tmp" ORACLE_DB_PATH="$tmp/oracle.db" bun db:migrate
-   ```
-
-7. Run the normal gates before opening a PR:
+1. Edit `src/db/schema.ts` (or the other `src/db/*schema.ts` files). Export a new table through `src/db/drizzle-schema.ts` and
+   name it in `tablesFilter`. `tests/build/drizzle-tables-filter.test.ts` compares the schema files, that export, `tablesFilter`
+   and the tables the migrations make.
+2. Add the migration: `src/db/migrations/<next number>_<name>.sql` and its entry in `meta/_journal.json`. Additive SQL only.
+   `bun db:generate -- --name <name>` can draft it, but the snapshots stop at 0030, so today the draft recreates the whole
+   schema and drops the tables of the forum and schedule plugins (see the end of this page). It also adds itself to the journal, and
+   the next server start from that folder runs it. Keep only the lines of your change, before you start a server.
+   `tests/build/migrations-add-only.test.ts` refuses a migration that drops, renames or remakes a table or a column, or deletes rows.
+3. Review the SQL before commit. It must be safe for an existing DB and a fresh DB. Do not add runtime raw SQL in `src/db/*` or
+   `src/storage/*`.
+4. Check that the migrations replay from empty: `bun test --isolate tests/unit/db/ tests/build/drizzle`.
+5. Run the normal gates before opening a PR:
 
    ```bash
    bun run build
    bun test --isolate tests/storage/
    ```
 
+To try something by hand, name a scratch file in the temp folder (from the repo: an installed `arra-cli` may be older):
+
+```bash
+ORACLE_DB_PATH="$(mktemp -d)/oracle.db" bun cli/src/cli.ts migrate      # runs drizzle-kit push
+```
+
+There is no short command for `push`, `migrate`, `pull` or `studio`; only `db:generate` is left in `package.json`.
+
+**The guard stops accidents, not someone who types these.** Three ways past it are known. Do not use them:
+
+1. `drizzle-kit push --url=<file> --dialect=... --schema=...`. With these flags drizzle-kit never reads `drizzle.config.ts`, so
+   the guard is not asked and the command reaches **any** database, the live one too. Never pass `--url`.
+2. A hard link in the temp folder to a database outside the two standard data folders.
+3. `TMPDIR` set to a data folder: everything in it then counts as scratch.
+
 ## Snapshot alignment migrations
 
 Migrations `0008` through `0017` existed as SQL before matching Drizzle snapshot
 metadata was committed. Migration `0018_volatile_jimmy_woo.sql` is therefore a
-no-op alignment migration: its snapshot records the current schema so future
-`bun db:generate` runs diff from the right baseline, while `SELECT 1;` keeps the
-CLI migrator happy on fresh replay.
+no-op alignment migration: its snapshot recorded the schema of that time, and
+`SELECT 1;` keeps the CLI migrator happy on fresh replay. Later migrations have
+no snapshots after 0030, so `bun db:generate` has no right baseline today.
 
 ## Plugin-owned tables (#3132)
 
@@ -91,12 +90,12 @@ Design and rules: `docs/design/plugin-db.md`.
 7. Worked examples: forum (`arra-forum`) and fleet-log (`Soul-Brews-Studio/arra-fleet-log`, #3147). The second one shows
    the whole removal order: re-record the golden answers from core, adopt the tables in the plugin, then in ONE core
    change delete the routes and drop the schema exports AND the names from `drizzle.config.ts` `tablesFilter` (a name left
-   in `tablesFilter` with no schema entry makes `bun db:push` propose `DROP TABLE`). Core's `0041_fleet_log.sql` and its
+   in `tablesFilter` with no schema entry makes `drizzle-kit push` propose `DROP TABLE`). Core's `0041_fleet_log.sql` and its
    journal entry stay; the plugin's `0000_adopt.sql` repeats the DDL with `IF NOT EXISTS`.
    `arra-export` (#3146) is the exception: `export_jobs` keeps its drizzle schema (`src/db/export-schema.ts`) and its `tablesFilter`
    name in core, because `introspectDrizzleTables` (the CLI backup, `tools/export-app`, and the plugin's table list) reads every
-   drizzle table; only the routes, page and tests left. Nothing for `bun db:push` to propose.
+   drizzle table; only the routes, page and tests left. Nothing for `drizzle-kit push` to propose.
 
 `bun db:generate` note: `meta/` holds snapshots only up to 0030, so a plain `bun db:generate` today emits a
-124-line diff that recreates the schema (checked 2026-12-08, #3132). Do not treat "empty diff" as a gate until a
+124-line diff that recreates the schema (checked 2026-12-08, #3132) and drops tables that left it for a plugin (#3480). Do not treat "empty diff" as a gate until a
 fresh snapshot baseline is committed.

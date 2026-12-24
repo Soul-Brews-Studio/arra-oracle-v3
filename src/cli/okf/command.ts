@@ -4,6 +4,7 @@ import { ORACLE_DATA_DIR, REPO_ROOT } from '@/config.ts';
 import { stringifyMarkdown } from './frontmatter.ts';
 import { generateIndexes } from './index-gen.ts';
 import { rewriteWikilinks } from './links.ts';
+import { openNotes } from './open-notes.ts';
 import { mapToOkf, type OkfDocument, type SourceDocument } from './mapper.ts';
 
 export interface OkfExportOptions {
@@ -21,6 +22,7 @@ export function okfHelp(): string {
   return [
     'Usage: arra-oracle okf export [--out <dir>] [--source <vault-root>]',
     'Export a ψ vault as an Open Knowledge Format v0.1 bundle.',
+    'A bundle is made to be handed out: notes in ψ/tenants/ and notes of a private space are left out.',
     '',
     `Defaults: --source ${path.join(REPO_ROOT, 'ψ')}`,
     `          --out ${path.join(ORACLE_DATA_DIR, 'exports', 'okf')}`,
@@ -69,7 +71,7 @@ export function exportOkfBundle(options: OkfExportOptions = {}): OkfExportResult
   assertDirectory(sourceDir, 'source');
   assertOutIsOutsideSource(sourceDir, outDir);
 
-  const sourceDocs = collectMarkdown(sourceDir);
+  const sourceDocs = openNotes(sourceDir, collectMarkdown(sourceDir));
   const docs = sourceDocs.map(mapToOkf);
   for (const doc of docs) doc.body = rewriteWikilinks(doc.body, docs);
 

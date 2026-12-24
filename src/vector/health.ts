@@ -9,12 +9,12 @@ import { DB_PATH } from '../config.ts';
 import { isVectorSectionEnabled } from './config.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from './cpu-capabilities.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
-import type { HealthStatus, RegisteredVectorService } from './service-registry.ts';
 import { withYieldingTimeout } from '../util/yielding-timeout.ts';
 import { span } from '../telemetry/otel.ts';
 import { countDocumentStats, type DocumentStats } from '../db/document-stats.ts';
 import { backgroundCached, countOnWorker } from '../db/background-count.ts';
 import { withBusyTimeout } from '../db/busy-timeout.ts';
+import { spaceVectorCount } from './space-count.ts';
 
 export type VectorBackendEngine = {
   key: string;
@@ -24,6 +24,8 @@ export type VectorBackendEngine = {
   embeddingProvider: string;
   /** The registered embedding service this collection embeds through (`embedder.service`), when it chose one. */
   embedderService?: string;
+  /** The registered service that embeds this collection's queries (`embedder.queryService`), when it chose one. */
+  queryEmbedderService?: string;
   connectionStatus: 'connected' | 'error';
   count: number;
   ok: boolean;
@@ -45,12 +47,6 @@ export type VectorStorageHealth = {
   detail?: string;
 };
 
-export type VectorServiceHealth = RegisteredVectorService & {
-  status: 'green' | 'yellow' | 'red';
-  available: boolean;
-  health: HealthStatus;
-};
-
 export type VectorFreshness = {
   status: 'fresh' | 'empty' | 'stale';
   totalIndexed: number;
@@ -66,7 +62,6 @@ export type VectorBackendHealth = {
   checked_at: string;
   providers?: VectorProviderHealth[];
   freshness?: VectorFreshness;
-  services?: VectorServiceHealth[];
   storage?: VectorStorageHealth[];
 };
 
@@ -74,7 +69,6 @@ export type VectorBackendHealth = {
 export function attachVectorDashboardHealth(
   health: VectorBackendHealth,
   providers: Array<{ type: string; available: boolean; error?: string; detail?: string }> = [],
-  services: VectorServiceHealth[] = [],
 ): VectorBackendHealth {
   return {
     ...health,
@@ -86,24 +80,8 @@ export function attachVectorDashboardHealth(
       detail: provider.error ?? provider.detail,
     })),
     freshness: health.freshness ?? buildVectorFreshness(health.engines),
-    services: health.services ?? services,
     storage: health.storage ?? buildVectorStorageHealth(health.engines),
   };
-}
-
-export function buildVectorServiceHealth(
-  services: RegisteredVectorService[],
-  health: Map<string, HealthStatus>,
-): VectorServiceHealth[] {
-  return services.map((service) => {
-    const serviceHealth = health.get(service.name) ?? { status: 'unknown' as const, checkedAt: new Date().toISOString() };
-    return {
-      ...service,
-      available: serviceHealth.status === 'up',
-      status: serviceHealth.status === 'up' ? 'green' : serviceHealth.status === 'down' ? 'red' : 'yellow',
-      health: serviceHealth,
-    };
-  });
 }
 
 export function buildVectorStorageHealth(
@@ -149,6 +127,7 @@ function vectorEngineDetails(preset: EmbeddingModelConfig) {
     adapter: preset.adapter || 'lancedb',
     embeddingProvider: preset.embedder?.backend ?? resolveEmbeddingProviderType(),
     ...(preset.embedder?.service && { embedderService: preset.embedder.service }),
+    ...(preset.embedder?.queryService && { queryEmbedderService: preset.embedder.queryService }),
   };
 }
 
@@ -168,15 +147,16 @@ export async function readVectorBackendHealth(): Promise<VectorBackendHealth> {
           collectionName: preset.collection,
         });
       if (unavailable) throw new Error(unavailable);
-      const store = await span('vector.connect', () => ensureVectorStoreConnected(key), { model: key });
-      const stats = await span('vector.stats', () => withYieldingTimeout(store.getStats(), timeout), { model: key });
+      const connected = () => span('vector.connect', () => ensureVectorStoreConnected(key), { model: key });
+      // one limit for both: a busy or closing store makes a connect wait as well
+      const stats = await withYieldingTimeout(connected().then((store) => span('vector.stats', () => store.getStats(), { model: key })), timeout);
       return {
         key,
         model: preset.model,
         collection: preset.collection,
         ...details,
         connectionStatus: 'connected' as const,
-        count: stats.count,
+        count: spaceVectorCount(stats.count),
         ok: true,
       };
     } catch (error) {

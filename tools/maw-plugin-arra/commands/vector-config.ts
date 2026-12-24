@@ -4,13 +4,13 @@ const usage = [
   'usage: maw arra vector-config list|get [collection]',
   '       maw arra vector-config set <collection> <field> <value>',
   '       maw arra vector-config add <collection> --model <model> [--adapter <adapter>]',
-  '       maw arra vector-config switch <lancedb|qdrant|chroma|sqlite-vec> [--enabled true|false]',
+  '       maw arra vector-config switch <lancedb|sqlite-vec> [--enabled true|false]',
   '       maw arra vector-config remove|set-primary|test <collection>',
   '       maw arra vector-config reload',
 ].join('\n');
-const adapters = new Set(['chroma', 'sqlite-vec', 'lancedb', 'qdrant', 'cloudflare-vectorize', 'proxy', 'turbovec']);
-const switchableAdapters = new Set(['chroma', 'sqlite-vec', 'lancedb', 'qdrant']);
-const updateFields = new Set(['adapter', 'model', 'provider', 'service', 'endpoint', 'enabled', 'primary', 'embedder']);
+const adapters = new Set(['sqlite-vec', 'lancedb']);
+const switchableAdapters = new Set(['sqlite-vec', 'lancedb']);
+const updateFields = new Set(['adapter', 'model', 'provider', 'enabled', 'primary', 'embedder']);
 const createFields = new Set([...updateFields, 'collection']);
 
 type JsonObject = Record<string, unknown>;
@@ -98,7 +98,7 @@ function table(payload: JsonObject): string {
 function flagUpdates(parsed: ParsedArgs, fields = updateFields): JsonObject {
   const updates: JsonObject = {};
   for (const field of fields) {
-    const raw = flag(parsed, field === 'endpoint' ? 'url' : field) ?? flag(parsed, field);
+    const raw = flag(parsed, field);
     if (raw !== undefined) updates[field] = parseValue(field, raw);
   }
   return updates;
@@ -169,7 +169,7 @@ function requiredCollection(parsed: ParsedArgs): string {
 async function switchBackend(parsed: ParsedArgs): Promise<JsonObject> {
   const adapter = parseValue('adapter', requiredCollection(parsed));
   if (typeof adapter !== 'string' || !switchableAdapters.has(adapter)) {
-    throw new Error('switch adapter must be lancedb, qdrant, chroma, or sqlite-vec');
+    throw new Error('switch adapter must be lancedb or sqlite-vec');
   }
   const enabledRaw = flag(parsed, 'enabled');
   const enabled = enabledRaw === undefined ? undefined : bool(enabledRaw);

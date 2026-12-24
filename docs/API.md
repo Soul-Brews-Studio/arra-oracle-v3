@@ -16,6 +16,14 @@ the 308 redirect. Swagger UI is `/api/docs`; JSON is `/api/docs/json`.
   bypassed. Do not set the two guards to different values for the same server.
 - Tenant scope: `X-Oracle-Tenant: <id>`. If `ORACLE_TENANT_TOKENS` is set, also
   send `X-Oracle-Tenant-Token`; tenant API keys may be supplied with `X-API-Key`.
+- A space is created by an admin (`POST /api/tenants`). A write under an id the server does not know is a 403 for anyone else;
+  a read of it is 200 and empty (#3388, `docs/admin-trust.md`).
+- Every space at once (Studio's Everything, #3299): `X-Oracle-Tenant: *` on `GET /api/search` and `GET /api/list`.
+  Each row carries `tenant`; search is keyword (FTS) only and says so when hybrid/vector was asked. Allowed on an
+  open server (no `ORACLE_TENANT_TOKENS`), with a master token (`ORACLE_MCP_HTTP_TOKEN`, `ARRA_API_TOKEN` or
+  `ARRA_API_KEY` as Bearer), or a tenant token every tenant accepts; else 403, decided after authentication (a caller
+  with no API key gets 401 first). Member, peer and tenant-API-key tokens get 403; writes and every other route get
+  400. MCP never reads all spaces. An all-spaces search writes no `search_log` row.
 - Common errors are `{ "error": "..." }` or structured `{ success: false,
   error, code?, details? }` from middleware.
 
@@ -32,12 +40,12 @@ Base `createApp()` with no dynamic plugins/gateway config exposes the route inve
 
 | Family | Methods and paths |
 | --- | --- |
-| Root/docs | `GET /`, `/swagger*` redirects, `GET /api/docs`, `/api/docs/json`, `/api/openapi.json` |
+| Root/docs | `GET /`, `/swagger*` redirects, `GET /api/docs`, `/api/docs/:file`, `/api/docs/json`, `/api/openapi.json` |
 | Auth/settings | `GET /api/auth/status`; `POST /api/auth/login`, `/api/auth/logout`; `GET/POST /api/settings/`; `GET /api/settings/system` |
 | Health/runtime | `GET /api/health`, `/api/health/deep`, `/api/stats`, `/api/metrics`, `/api/dashboard*`, `/api/session/stats`, `/api/oracles*`, `/api/gateway/*` |
 | Search/knowledge | `GET /api/search`, `/api/read`, `/api/list`, `/api/concepts`, `/api/reflect`; `GET/POST/PUT/DELETE /api/learn*`; `POST /api/handoff`, `/api/research/note`, `/api/verify`; `GET /api/inbox`, `/api/verify` |
 | Memory (plugin `memory-tiers`: `POST /api/plugins/install {"source":"Soul-Brews-Studio/arra-memory-tiers"}`) | `POST /api/memory/save`, `/api/memory/closeout`; `GET /api/memory/morning-tape`, `/api/memory/recall`, `/api/memory/search`, `/api/memory/fanout` |
-| Vector/indexer | `GET /api/vector/*`, `/api/similar`, `/api/compare`, `/api/map`, `/api/map3d`; `POST/PATCH/PUT/DELETE /api/vector/config*`, `/api/vector/collections*`, `/api/vector/services*`, `/api/vector/providers/test`, `/api/vector/costs/usage`, `/api/vector/index/*`; `ALL /api/vector-db*`; `GET/POST /api/indexer/*` |
+| Vector/indexer | `GET /api/vector/*`, `/api/similar`, `/api/compare`, `/api/map`, `/api/map3d`; `POST/PATCH/PUT/DELETE /api/vector/config*`, `/api/vector/collections*`, `/api/vector/providers/test`, `/api/vector/index/*`; `GET/POST /api/indexer/*` |
 | Export/import | `GET /api/export*`; `POST /api/export`, `/api/export/run`, `/api/export/app/run`, `/api/export/batch`, `/api/export/import`, `/api/export/test-connection`: served by the plugin `arra-export` (install: `maw plugin install Soul-Brews-Studio/arra-export`) |
 | Menu/plugins | `GET/POST/PUT/PATCH/DELETE /api/menu*`; `GET/PATCH/POST /api/plugins*`; (`/api/canvas/*` and `/api/plugins/canvas*` are the `canvas` plugin's, [arra-canvas](https://github.com/Soul-Brews-Studio/arra-canvas)) |
 | Files/vault | `GET /api/context`, `/api/file`, `/api/graph`, `/api/logs`, `/api/doc/:id`; `POST /api/doc`, `/api/vault/sync`; `PATCH /api/doc/:id` |
@@ -112,6 +120,10 @@ curl -s "${AUTH[@]}" -H 'content-type: application/json' \
 ```json
 { "jobId": "vidx-1718582400000", "status": "started", "model": "bge-m3", "batchSize": 50, "source": "auto" }
 ```
+
+To embed a collection's documents on one registered service and its queries on another serving the same model
+(`{"embedderService":"…","queryEmbedderService":"…"}` on `PUT /api/vector/config/:collection`), see
+[Query-side embedder](design/embedder-contract.md#query-side-embedder-3178).
 
 ### Menu and plugin state
 

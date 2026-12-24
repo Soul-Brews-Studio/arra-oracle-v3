@@ -12,7 +12,7 @@ describe('modular backend architecture doc', () => {
     expect(doc).toContain('```mermaid');
     expect(doc).toContain('Layer 1: CF Workers edge');
     expect(doc).toContain('Layer 2: maw arra plugin backend');
-    expect(doc).toContain('Layer 3: vector server');
+    expect(doc).toContain('Layer 3: vector store');
     expect(doc).toContain('Layer 4: MCP plugin packages');
   });
 
@@ -21,10 +21,8 @@ describe('modular backend architecture doc', () => {
 
     for (const phrase of [
       'maw arra serve --port 47778',
-      'ORACLE_PROXY_VECTOR_URL',
-      'POST   /vectors/query',
       'InvokeContext',
-      'Workers -> backend -> vector server -> plugin MCP',
+      'Workers -> backend -> plugin MCP',
     ]) expect(doc).toContain(phrase);
   });
 

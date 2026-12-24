@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { isMovedEmbedder } from './embedder-moved.ts';
 import type { EmbedderConfig } from './types.ts';
 import type { VectorCollectionConfig, VectorModelRegistryEntry, VectorServerConfig } from './config-types.ts';
 
@@ -13,16 +14,10 @@ function embedderFor(config: VectorServerConfig, col: VectorCollectionConfig): E
   const provider = col.provider.toLowerCase();
   if (provider === 'ollama') return { backend: 'ollama', model: col.model };
   if (provider === 'local') return { backend: 'local', model: col.model };
-  if (provider === 'openai' || provider === 'gemini' || provider === 'cloudflare-ai') return { backend: provider, model: col.model };
+  if (isMovedEmbedder(provider)) return { backend: provider, model: col.model }; // left core: the name is kept, the resolver answers for it
   if (provider === 'remote') return { backend: 'remote', model: col.model };
   if (provider === 'none') return { backend: 'none' };
   return undefined;
-}
-
-export function resolveServiceEndpoint(config: VectorServerConfig, serviceName?: string): string | undefined {
-  if (!serviceName) return undefined;
-  const svc = config.storage?.services[serviceName];
-  return svc?.type === 'proxy' ? svc.endpoint : undefined;
 }
 
 export function configToModels(config: VectorServerConfig): Record<string, VectorModelRegistryEntry> {
@@ -34,11 +29,6 @@ export function configToModels(config: VectorServerConfig): Record<string, Vecto
       model: col.model,
       adapter: col.adapter || 'lancedb',
       provider: col.provider,
-      service: col.service,
-      endpoint: col.endpoint || resolveServiceEndpoint(config, col.service),
-      pythonVersion: col.pythonVersion,
-      qdrantUrl: col.qdrantUrl,
-      qdrantApiKey: col.qdrantApiKey,
       dataPath: dataPathFor(config, col),
       embedder: embedderFor(config, col),
     };

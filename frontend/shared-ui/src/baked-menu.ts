@@ -34,12 +34,12 @@ const baked: BakedMenu = {
     "studio": "studio.buildwithoracle.com"
   },
   {
-    "path": "/",
+    "path": "/feed",
     "label": "Feed",
     "group": "main",
     "order": 30,
     "source": "api",
-    "studio": "feed.buildwithoracle.com"
+    "studio": "studio.buildwithoracle.com"
   },
   {
     "path": "/map",
@@ -75,13 +75,6 @@ const baked: BakedMenu = {
     "order": 70,
     "source": "api",
     "studio": "studio.buildwithoracle.com"
-  },
-  {
-    "path": "/hub",
-    "label": "Hub",
-    "group": "main",
-    "order": 75,
-    "source": "api"
   },
   {
     "path": "/",

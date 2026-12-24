@@ -11,10 +11,18 @@
  * `errors` and never stop the others. A document that already has a `pending` or `claimed` job for a model is not queued
  * again for it (`skipped` counts those), the rule `host.documents.index` (#3145) follows. That call stores a ψ/learn file
  * and queues it; this one is the lower call, for documents a plugin has already written some other way.
+ *
+ * A worker has no space of its own, a job has its note's: for a job this host has claimed, `docText` (and `host.vector`'s write)
+ * act in the space of the note (claimed-notes.ts). `docText` answers null only for a note that is gone or was never the caller's to
+ * see; a claimed note it may not give throws, so the worker fails the job instead of completing it with no vector.
  */
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { callerMay } from '../standing.ts';
+import { DEFAULT_TENANT_ID, activeTenantId, currentTenantId } from '@/middleware/tenant.ts';
+import { workSpace } from '@/middleware/server-work.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { ClaimedNotes, NOTE_ELSEWHERE, NOTE_PRIVATE, noteDeleted, noteIsClaimed, noteSpace, withoutPrivateNotes } from './claimed-notes.ts';
 import { configuredVectorModels } from './vector.ts';
-import type { HostIndexed, HostIndexing, HostIndexingJob } from './types.ts';
+import type { HostIndexed, HostIndexing } from './types.ts';
 
 export const MAX_ENQUEUE_IDS = 1000;
 export const MAX_CLAIM = 100;
@@ -35,7 +43,7 @@ function wholeMs(value: unknown, call: string, what: string): number | undefined
   return value as number;
 }
 
-export function createHostIndexing(plugin = 'plugin', canWrite = false): HostIndexing {
+export function createHostIndexing(plugin = 'plugin', canWrite = false, claims = new ClaimedNotes()): HostIndexing {
   const write = () => { if (!canWrite) throw new Error(`plugin ${plugin} cannot claim or finish jobs: add "host": { "write": ["indexing"] } to its plugin.json`); };
   return {
     claim: async (modelKey, limit = 1, leaseMs) => {
@@ -45,29 +53,33 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false): HostInd
       const ms = wholeMs(leaseMs, 'claim', 'the lease');
       if (ms !== undefined && (ms < 1 || ms > MAX_LEASE_MS)) throw new Error(`host.indexing.claim: the lease is 1 to ${MAX_LEASE_MS} ms, got ${ms}`);
       const { sqlite, jobs } = await core();
-      const claimed: HostIndexingJob[] = [];
-      for (let i = 0; i < limit; i++) { // one atomic claim per job, so another worker never gets the same row
-        const job = jobs.claimNextJob(sqlite, modelKey, Date.now(), ms);
-        if (!job) break;
-        claimed.push(job);
-      }
+      const claimed = jobs.claimJobs(sqlite, modelKey, limit, Date.now(), ms); // one atomic UPDATE for all `limit` rows, so another worker never gets the same one
+      claims.hold(sqlite, claimed);
       return claimed;
     },
-    complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); return jobs.markJobDone(sqlite, jobId, claimedAt); },
-    fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },
+    complete: async (jobId, claimedAt) => { write(); text(jobId, 'complete'); const { sqlite, jobs } = await core(); claims.release(jobId, claimedAt); return jobs.markJobDone(sqlite, jobId, claimedAt); },
+    fail: async (jobId, error, claimedAt) => { write(); text(jobId, 'fail'); const { sqlite, jobs } = await core(); claims.release(jobId, claimedAt); return jobs.markJobError(sqlite, jobId, String(error), claimedAt); },
     prune: async (keepMs) => { write(); const ms = wholeMs(keepMs, 'prune', 'keepMs'); const { sqlite, jobs } = await core(); return jobs.pruneFinishedJobs(sqlite, Date.now(), ms); },
     list: async (filter = {}) => {
       const limit = filter.limit ?? 100;
       if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('host.indexing.list: limit must be an integer from 1 to 1000');
       const { sqlite, reads } = await core();
-      return reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit });
+      // no space named is every open space for the owner and the server's own work only; anybody else gets the default space, as with enqueue and docText
+      const space = currentTenantId() ?? (callerMay(false) ? undefined : DEFAULT_TENANT_ID);
+      return withoutPrivateNotes(sqlite, reads.listJobs(sqlite, { status: filter.status, modelKey: filter.modelKey, limit, space }));
     },
     depth: async (modelKey) => { const { sqlite, reads } = await core(); return reads.queueDepth(sqlite, modelKey); },
     docText: async (docId) => {
       text(docId, 'docText');
       const { sqlite, reads } = await core();
-      const tenant = currentTenantId();
-      if (tenant && !sqlite.query('SELECT 1 FROM oracle_documents WHERE id = ? AND tenant_id = ?').get(docId, tenant)) return null;
+      const space = noteSpace(sqlite, docId);
+      if (space === undefined || noteDeleted(sqlite, docId)) return null; // gone
+      if (claims.spaceOf(sqlite, docId) === undefined && space !== activeTenantId()) { // no tenant = the default tenant (#3313, #3328), never every tenant
+        // A worker would take null for "gone" and complete the job. A request that names a space is told nothing about a note that is not its own, unless it was given the id by its own claim.
+        if (claims.claimedInside(docId) || (canWrite && workSpace() === '' && noteIsClaimed(sqlite, docId))) throw new Error(NOTE_ELSEWHERE);
+        return null;
+      }
+      if (isPrivateSpace(space)) throw new Error(NOTE_PRIVATE); // this is the text a job embeds, and a private note has no job (#3383)
       return reads.jobDocText(sqlite, docId);
     },
     enqueue: async (docIds, models) => {
@@ -78,19 +90,19 @@ export function createHostIndexing(plugin = 'plugin', canWrite = false): HostInd
       const unknown = (models ?? []).filter((key) => !registry[key]);
       if (unknown.length) throw new Error(`host.indexing.enqueue: no embedding model ${unknown.map((key) => `"${key}"`).join(', ')} (configured: ${Object.keys(registry).join(', ') || 'none'})`);
       const [{ sqlite }, { enqueueIndexJob }] = await Promise.all([import('@/db/index.ts'), import('@/indexer/jobs.ts')]);
-      const tenant = currentTenantId();
+      const tenant = activeTenantId();
       const found = new Set<string>();
       for (let i = 0; i < ids.length; i += CHUNK) {
         const part = ids.slice(i, i + CHUNK);
         const marks = part.map(() => '?').join(',');
-        const rows = sqlite.query(`SELECT id FROM oracle_documents WHERE id IN (${marks})${tenant ? ' AND tenant_id = ?' : ''}`).all(...part, ...(tenant ? [tenant] : [])) as Array<{ id: string }>;
+        const rows = sqlite.query(`SELECT id FROM oracle_documents WHERE id IN (${marks}) AND tenant_id = ?`).all(...part, tenant) as Array<{ id: string }>;
         for (const row of rows) found.add(row.id);
       }
       const jobs: HostIndexed[] = []; const errors: string[] = []; let skipped = 0;
       const targets = models?.length ? [...new Set(models)] : Object.keys(registry);
       const active = sqlite.query(`SELECT COUNT(*) AS n FROM indexing_jobs WHERE doc_id = ? AND model_key = ? AND status IN ('pending', 'claimed')`);
       for (const docId of ids) {
-        if (!found.has(docId)) { errors.push(`${docId}: no such document${tenant ? ` in tenant ${tenant}` : ''}`); continue; }
+        if (!found.has(docId)) { errors.push(`${docId}: no such document${currentTenantId() ? ` in tenant ${tenant}` : ''}`); continue; }
         for (const modelKey of targets) {
           try {
             if (((active.get(docId, modelKey) as { n: number } | null)?.n ?? 0) > 0) { skipped += 1; continue; }

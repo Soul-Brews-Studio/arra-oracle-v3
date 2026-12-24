@@ -29,7 +29,7 @@ describe('ctx.host in a fixture plugin', () => {
   test('holds exactly the members the manifest named, plus the always-on ones', async () => {
     const body = await probe();
     expect(body.members).toEqual(['audit', 'config', 'db', 'documents', 'entities', 'events', 'indexing', 'llm', 'log', 'plugin', 'sdk', 'settings', 'tenant', 'vector']);
-    expect(body.sdk).toBe('0.2.7');
+    expect(body.sdk).toBe('0.3.0');
     expect(body.hasLog).toBe(true);
     expect(body.hasNothing).toBe(false);
     expect(body.plugin).toEqual({ name: 'host-probe', version: '1.0.0' });
@@ -66,7 +66,7 @@ describe('ctx.host in a fixture plugin', () => {
 
   test('host.tenant answers the active tenant', async () => {
     const body = await probe();
-    expect(body.tenant).toEqual({ id: 'default', where: { clause: '', params: [] } });
+    expect(body.tenant).toEqual({ id: 'default', where: { clause: 'AND d.tenant_id = ?', params: ['default'] } });
   });
 
   test('host.config.get() and ctx.config are the manifest config, and signal is live', async () => {

@@ -1,0 +1,14 @@
+/* ↑ ↑ ↓ ↓ mode burst (ModeBurst.tsx) */
+.mode-burst-flash { position: absolute; inset: 0; background: radial-gradient(circle at center, rgb(255 255 255 / 0.35), transparent 60%); animation: mode-burst-flash 0.5s ease-out forwards; }
+.mode-burst-ring { position: absolute; width: 40px; height: 40px; border-radius: 9999px; border: 4px solid #f59e0b; animation: mode-burst-ring 0.8s ease-out forwards; }
+.mode-burst-spark { position: absolute; width: 8px; height: 8px; border-radius: 9999px; animation: mode-burst-spark 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.mode-burst-label { animation: mode-burst-label 1.2s ease-out forwards; }
+@keyframes mode-burst-flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mode-burst-ring { from { transform: scale(0.2); opacity: 1; } to { transform: scale(9); opacity: 0; } }
+@keyframes mode-burst-spark { from { transform: rotate(var(--a)) translateX(0) scale(1.4); opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2); opacity: 0; } }
+@keyframes mode-burst-label { 0% { transform: scale(0.4); opacity: 0; } 25% { transform: scale(1.12); opacity: 1; } 40% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mode-burst-flash, .mode-burst-ring, .mode-burst-spark { display: none; }
+  .mode-burst-label { animation: mode-burst-fade 1.2s linear forwards; }
+  @keyframes mode-burst-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}

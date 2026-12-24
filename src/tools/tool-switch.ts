@@ -15,7 +15,7 @@ const reply = (payload: unknown, isError = false): ToolResponse => ({ content: [
 
 export const toolsToolDef = {
   name: 'oracle_tools',
-  description: 'Switch this Oracle\'s own MCP tools on and off, like Studio Settings > MCP tools. action = list (groups, each tool on/off, config_path), enable / disable (tools = tool names or a group name such as "knowledge"; only those change, the rest stay as they are) or set (tools = the FULL list that should be on, everything else goes off). oracle_tools itself and the always-on tools (oracle_mcp_list_tools, oracle_mcp_call) can never be disabled: that is refused. Unknown names are refused with the list. The answer says what changed and that it takes effect on the next tools/list (hot reload), or that a restart is needed when ORACLE_TOOL_GROUPS_HOT_RELOAD=0. Same as GET /api/settings/tools and POST /api/settings/tools/toggle.',
+  description: 'Switch this Oracle\'s own MCP tools on and off, like Studio Settings > MCP tools. action = list (groups, each tool on/off, config_path), enable / disable (tools = tool names or a group name such as "knowledge"; only those change, the rest stay as they are) or set (tools = the FULL list that should be on, everything else goes off). oracle_tools itself and the always-on tools (oracle_mcp_list_tools, oracle_mcp_call) can never be disabled: disable refuses them, and set keeps them on even when its list leaves them out (kept_on in the answer). Unknown names are refused with the list. The answer says what changed and that it takes effect on the next tools/list (hot reload), or that a restart is needed when ORACLE_TOOL_GROUPS_HOT_RELOAD=0. Same as GET /api/settings/tools and POST /api/settings/tools/toggle.',
   inputSchema: {
     type: 'object',
     properties: {

@@ -4,13 +4,15 @@
 
 import fs from 'fs';
 import path from 'path';
+import { realProjectResolver } from './real-project.ts';
 
 /**
  * Discover project-first psi directories in vault.
  * Scans {host}/{org}/{repo}/psi/ at repoRoot for github.com, gitlab.com, bitbucket.org.
- * Returns absolute paths to each project's psi directory.
+ * Returns absolute paths to each project's psi directory, in sorted order (a run's first-wins rule for a
+ * duplicate id must not depend on readdir order). `keep` (IndexerConfig.onlyProjects) narrows it to the projects it accepts.
  */
-export function discoverProjectPsiDirs(repoRoot: string): string[] {
+export function discoverProjectPsiDirs(repoRoot: string, keep?: (project: string) => boolean): string[] {
   const dirs: string[] = [];
   const hosts = ['github.com', 'gitlab.com', 'bitbucket.org'];
 
@@ -18,12 +20,13 @@ export function discoverProjectPsiDirs(repoRoot: string): string[] {
     const hostDir = path.join(repoRoot, host);
     if (!fs.existsSync(hostDir)) continue;
 
-    for (const org of fs.readdirSync(hostDir)) {
+    for (const org of fs.readdirSync(hostDir).sort()) {
       const orgDir = path.join(hostDir, org);
       if (!fs.statSync(orgDir).isDirectory()) continue;
 
-      for (const repo of fs.readdirSync(orgDir)) {
+      for (const repo of fs.readdirSync(orgDir).sort()) {
         const psiDir = path.join(orgDir, repo, '\u03c8');
+        if (keep && !keep(`${host}/${org}/${repo}`.toLowerCase())) continue;
         if (fs.existsSync(psiDir) && fs.statSync(psiDir).isDirectory()) {
           dirs.push(psiDir);
         }
@@ -35,6 +38,27 @@ export function discoverProjectPsiDirs(repoRoot: string): string[] {
     console.log(`Discovered ${dirs.length} project-first \u03c8/ directories`);
   }
   return dirs;
+}
+
+const PROJECT_FIRST = /^(github\.com|gitlab\.com|bitbucket\.org)\/([^/]+\/[^/]+)\/\u03c8\//;
+
+/**
+ * The documents of the project-first vaults `keep` accepts, by their source path AND by where the file really is under
+ * `repoRoot`: a file reached through a link into a vault `keep` refuses (or out of the root) is dropped. Anything else
+ * (the root's own ψ) is dropped too.
+ */
+export function documentsOfProjects<T extends { source_file: string }>(documents: T[], keep: (project: string) => boolean, repoRoot: string): T[] {
+  const realProject = realProjectResolver(repoRoot);
+  const verdicts = new Map<string, boolean>(); // one file gives many documents
+  return documents.filter((doc) => {
+    const known = verdicts.get(doc.source_file);
+    if (known !== undefined) return known;
+    const match = doc.source_file.split('\\').join('/').match(PROJECT_FIRST);
+    const real = match && keep(`${match[1]}/${match[2]}`.toLowerCase()) ? realProject(path.resolve(repoRoot, doc.source_file)) : null;
+    const verdict = !!real && keep(real);
+    verdicts.set(doc.source_file, verdict);
+    return verdict;
+  });
 }
 
 /**
@@ -77,7 +101,7 @@ export function discoverCrewPsiDirs(repoRoot: string): string[] {
   const crewRoot = path.join(repoRoot, 'ψ', 'crew');
   if (!fs.existsSync(crewRoot)) return dirs;
 
-  for (const member of fs.readdirSync(crewRoot)) {
+  for (const member of fs.readdirSync(crewRoot).sort()) {
     const memberDir = path.join(crewRoot, member);
     let stat: fs.Stats;
     try {

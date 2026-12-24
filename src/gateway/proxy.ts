@@ -7,6 +7,7 @@
 import type { ServiceConfig } from './config.ts';
 import { currentTenantId, TENANT_HEADER, tenantIdFor } from '../middleware/tenant.ts';
 import { cloneRetryableBody, retryableRequestBody, retryUpstreamRequest } from '../middleware/retry.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
@@ -63,7 +64,7 @@ export async function proxyToService(
     const msg = e instanceof Error ? e.message : String(e);
     const isTimeout = msg.includes('timeout') || msg.includes('aborted');
 
-    console.warn(`[Gateway] proxy to ${targetBase} failed: ${msg}`);
+    console.warn(`[Gateway] proxy to ${targetBase} failed: ${errorForLog(e)}`);
 
     if (isTimeout) {
       return new Response(JSON.stringify({ error: 'Gateway timeout', target: targetBase }), {

@@ -68,7 +68,7 @@ test('GET and PUT /api/v1/vector/config expose and update vector-server.json', a
     adapter: 'lancedb',
   });
   expect(getRes.body.collections[0].count).toEqual(expect.any(Number));
-  expect(getRes.body.options.embeddingProviders).toContain('gemini');
+  expect(getRes.body.options.embeddingProviders).toEqual(['ollama', 'chromadb-internal']); // the cloud backends left core (#3125)
 
   const testRes = await call('/api/v1/vector/config/phase1/test', { method: 'POST' });
   expect(testRes.status).toBe(200);
@@ -148,7 +148,7 @@ test('GET and PUT /api/v1/vector/config expose and update vector-server.json', a
       collection: 'phase2_collection',
       model: 'phase2-model',
       primary: true,
-      embedder: { backend: 'gemini', fallback: 'openai' },
+      embedder: { backend: 'local', fallback: 'remote' },
     }),
   });
   expect(addRes.status).toBe(200);
@@ -158,7 +158,7 @@ test('GET and PUT /api/v1/vector/config expose and update vector-server.json', a
     provider: 'none',
     adapter: 'lancedb',
     primary: true,
-    embedder: { backend: 'gemini', fallback: 'openai' },
+    embedder: { backend: 'local', fallback: 'remote' },
   });
   expect(addRes.body.config.collections.phase1.primary).toBe(false);
 
@@ -175,11 +175,11 @@ test('GET and PUT /api/v1/vector/config expose and update vector-server.json', a
   const patchRes = await call('/api/v1/vector/config', {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ embedder: { default: 'ollama', fallback: 'openai' } }),
+    body: JSON.stringify({ embedder: { default: 'ollama', fallback: 'remote' } }),
   });
   expect(patchRes.status).toBe(200);
   expect(patchRes.body).toMatchObject({ success: true, reloaded: true, source: 'file' });
-  expect(patchRes.body.config.embedder).toMatchObject({ default: 'ollama', fallback: 'openai' });
+  expect(patchRes.body.config.embedder).toMatchObject({ default: 'ollama', fallback: 'remote' });
 
   const reloadRes = await call('/api/v1/vector/config/reload', { method: 'POST' });
   expect(reloadRes.status).toBe(200);

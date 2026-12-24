@@ -11,6 +11,7 @@
  * (see fts-lookup.ts). Above the cap the total is a floor and the caller reports it as "10,000+".
  */
 import type { Database } from 'bun:sqlite';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export const FTS_COUNT_CAP = 10_000;
 
@@ -29,7 +30,7 @@ export function countFtsMatches(
       JOIN oracle_fts_content c ON c.id = f.rowid
       JOIN oracle_documents d ON d.id = c.c0
       ${joinSql}
-      WHERE oracle_fts MATCH ? AND ${filterSql}
+      WHERE oracle_fts MATCH ? AND ${filterSql}${openRows(sqlite as Database)}
       LIMIT ${FTS_COUNT_CAP + 1}
     )
   `);

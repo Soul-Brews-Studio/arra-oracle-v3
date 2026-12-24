@@ -27,8 +27,12 @@ Measured on m5, 2026-12-08:
 writes private unless shared, one search with a source column, hub down = local answers. It follows the
 Tailscale-only rule and nothing leaves the tailnet.
 
-**Tier scope decides what can leave a device** — shared tiers (Principle, Bible, Religion) may go to a hub or a
-peer; personal tiers (Resonance, Learning, Retro, Dream) never do. Sharing a personal note goes through the
+**Tier scope decides what can leave a device** — a peer searches only the tiers marked **Shared** in Edit tiers
+(`shared: true`; Nat 2026-12-08: "can we selective share?"). Nothing is shared by default: make a tier (e.g. Shared),
+switch it on, and move a note there to share it. Archive is never shared. A peer whose owner shares no tier gets no
+hits (its search is pinned to a key no tier has, never to "every tier"). A tier may also be shared with named peers
+only (`shared: ["white"]`, #3170 step 3): white then searches it, neo does not. Settings > Federation
+(`GET /api/federation/peers`) shows, per peer, the tiers shared with it, their note counts and its last calls. Sharing a personal note goes through the
 review gate (memory tiers phase 2). Laris-internal notes are refused before any upload.
 
 **P2P pairing is the `arra-signal` plugin: signaling + a Cloudflare quick tunnel, open only while pairing**
@@ -50,7 +54,8 @@ takes ~10-40 s to appear is normal. Paper F8.
 is dynamic, we can register the method, edit / remove and logging audit"; then "no need oracle_share, it should be
 oracle_pair"). Tools on every arra:
 - `oracle_pair {}` → a pairing code (6 words, 10 min); `oracle_pair {code, for}` → paired, each side gets an expiring
-  token for the other. Same handshake over the tailnet hub or the P2P plugin. `oracle_unpair {peer}` ends it.
+  token for the other. Same handshake over the tailnet hub or the P2P plugin. `oracle_unpair {peer}` ends it, and
+  first sends the peer a bye signed with the pairing token (`arra.bye/1`, arra-signal), so the other side drops it too.
 - **MCP talks to MCP** (Nat: "mcp talk to mcp with same interface from discoverable method"). No federation API:
   each arra is an MCP server (its /mcp) and an MCP client of its peers, using only `tools/list` (discover) and
   `tools/call` (call), with the pairing token as the bearer. The client is the MCP SDK's Streamable HTTP client that

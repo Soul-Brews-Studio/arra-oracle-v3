@@ -6,7 +6,8 @@ import {
 } from './config.ts';
 import { detectDefaultVectorBackend } from '../config/defaults.ts';
 import type { DetectedEmbeddingProvider } from './provider-detection.ts';
-import type { EmbeddingProviderType, VectorDBType } from './types.ts';
+import type { EmbedderName } from './embedder-moved.ts';
+import type { VectorDBType } from './types.ts';
 
 export type ConfigSource = 'file' | 'defaults';
 export type ResolutionSource = 'config' | 'env' | 'detect' | 'first-run-default';
@@ -25,7 +26,7 @@ export interface VectorBackendResolution {
 }
 
 export interface EmbeddingProviderResolution {
-  provider: EmbeddingProviderType;
+  provider: EmbedderName;
   source: ResolutionSource;
   local: boolean;
   returningUser: boolean;
@@ -73,7 +74,7 @@ function backend(engine: VectorDBType, source: ResolutionSource, dataPath: strin
   };
 }
 
-function provider(providerName: EmbeddingProviderType, source: ResolutionSource, returningUser: boolean, reason: string): EmbeddingProviderResolution {
+function provider(providerName: EmbedderName, source: ResolutionSource, returningUser: boolean, reason: string): EmbeddingProviderResolution {
   return {
     provider: providerName, source, returningUser, reason,
     local: providerName === 'ollama' || providerName === 'local' || providerName === 'none',
@@ -86,8 +87,8 @@ function safeLocal(engine: VectorDBType): boolean {
   return isLocalVectorEngine(engine) && SAFE_LOCAL_ENGINES.has(engine);
 }
 
-function primaryProvider(config: VectorServerConfig): EmbeddingProviderType | undefined {
+function primaryProvider(config: VectorServerConfig): EmbedderName | undefined {
   const primary = Object.values(config.collections).find((item) => item.primary)
     ?? Object.values(config.collections)[0];
-  return (primary?.provider ?? primary?.embedder?.backend ?? config.embedder?.backend) as EmbeddingProviderType | undefined;
+  return (primary?.provider ?? primary?.embedder?.backend ?? config.embedder?.backend) as EmbedderName | undefined;
 }

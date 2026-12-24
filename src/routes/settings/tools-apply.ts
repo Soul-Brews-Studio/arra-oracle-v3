@@ -21,6 +21,7 @@ import {
 } from '@/config/tool-groups.ts';
 import { warnDeprecatedAlias } from '@/config/tool-alias-warn.ts';
 import { retiredAliasNotice } from '@/mcp/aliases.ts';
+import { currentTierToolNames } from '@/tiers/tool-names.ts';
 import { ALL_TOOL_LIST, readExistingConfig, repoRoot, serializeToolConfig } from './tools-config.ts';
 
 export interface ToolChangeRequest { enable?: string[]; disable?: string[]; set?: string[] }
@@ -47,13 +48,14 @@ export function resolveToolNames(names: string[], groups: boolean): ResolvedTool
   const out = new Set<string>();
   const fromGroup = new Set<string>();
   const unknown: string[] = [];
+  let tierNames: Set<string> | undefined; // tier-made tools (#3432) may be named too
   for (const raw of names) {
     if (groups && isGroup(raw)) {
       for (const tool of TOOL_GROUPS[raw]) { out.add(tool); fromGroup.add(tool); }
       continue;
     }
     const name = normalizeToolName(raw);
-    if (ALL_TOOL_NAMES.has(name)) out.add(name);
+    if (ALL_TOOL_NAMES.has(name) || (name.startsWith('oracle_') && (tierNames ??= currentTierToolNames()).has(name))) out.add(name);
     else if (!unknown.includes(name)) unknown.push(name);
   }
   if (!unknown.length) return { ok: true, names: [...out], fromGroup };
@@ -61,16 +63,23 @@ export function resolveToolNames(names: string[], groups: boolean): ResolvedTool
   return { ok: false, status: 400, error: 'Unknown MCP tools', unknown, ...(notices.length ? { notices } : {}) };
 }
 
-/** Writes the final selection: BOTH lists, because `enabled_tools` alone is additive (#2822). */
-export function writeToolSelection(selection: Iterable<string>): void {
+/** A config entry that is no core tool but may be a tier's (#3432): kept across writes, which list core names only. */
+const otherNames = (list: unknown): string[] => (Array.isArray(list) ? list : []).filter((n): n is string => typeof n === 'string' && n.startsWith('oracle_') && !ALL_TOOL_NAMES.has(n));
+
+/**
+ * Writes the final selection: BOTH lists, because `enabled_tools` alone is additive (#2822). A tier's tool follows
+ * oracle_learn and is listed only when blocked by name: `off` blocks, a name in `selection` unblocks.
+ */
+export function writeToolSelection(selection: Iterable<string>, off: readonly string[] = []): void {
   const filePath = resolveToolConfigSource(repoRoot()).path;
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const { allowed_tools: _dead, ...existing } = readExistingConfig(filePath);
   const selected = new Set(selection);
+  const blocked = [...new Set([...otherNames(existing.disabled_tools), ...off])].filter((name) => !selected.has(name));
   const next = {
     ...existing,
-    enabled_tools: ALL_TOOL_LIST.filter((name) => selected.has(name)),
-    disabled_tools: ALL_TOOL_LIST.filter((name) => !selected.has(name)),
+    enabled_tools: [...ALL_TOOL_LIST.filter((name) => selected.has(name)), ...otherNames(existing.enabled_tools).filter((name) => !off.includes(name))],
+    disabled_tools: [...ALL_TOOL_LIST.filter((name) => !selected.has(name)), ...blocked],
   };
   fs.writeFileSync(filePath, JSON.stringify(next, null, 2) + '\n');
 }
@@ -90,10 +99,14 @@ export function changeTools(req: ToolChangeRequest): ToolChangeSuccess | ToolCha
   const before = new Set(getEnabledToolNames(loadToolGroupConfig(repoRoot())));
   let next: Set<string>;
   let kept: string[] = [];
+  const tierOn = (full?.ok ? full.names : on?.ok ? on.names : []).filter((name) => !ALL_TOOL_NAMES.has(name));
+  const tierOff = (off?.ok ? off.names : []).filter((name) => !ALL_TOOL_NAMES.has(name));
   if (full?.ok) {
     next = new Set(full.names);
-    const missing = ALWAYS_ON_TOOLS.filter((name) => !next.has(name));
-    if (missing.length) return failure(400, `set must keep ${missing.join(', ')} on: they can never be disabled here (an agent must not lock itself out)`, { locked: missing });
+    // The always-on tools stay on even when the list leaves them out (an agent must not lock itself out). This refused
+    // the whole set until 2026-12-09, so "keep only these" needed the caller to know and name them; now it says so.
+    kept = ALWAYS_ON_TOOLS.filter((name) => !next.has(name));
+    for (const name of kept) next.add(name);
   } else {
     if (envToolList('ORACLE_ENABLED_TOOLS') || envToolList('ORACLE_DISABLED_TOOLS')) {
       return failure(409, 'ORACLE_ENABLED_TOOLS / ORACLE_DISABLED_TOOLS is set and beats the config file: unset it, or change it, to switch tools');
@@ -109,9 +122,10 @@ export function changeTools(req: ToolChangeRequest): ToolChangeSuccess | ToolCha
     for (const name of turnOff) if (!ALWAYS_ON_TOOLS.includes(name)) next.delete(name);
   }
 
-  const enabledNow = ALL_TOOL_LIST.filter((name) => next.has(name) && !before.has(name));
-  const disabledNow = ALL_TOOL_LIST.filter((name) => !next.has(name) && before.has(name));
-  if (full || enabledNow.length || disabledNow.length) writeToolSelection(next);
+  const wasBlocked = new Set(otherNames(readExistingConfig(resolveToolConfigSource(repoRoot()).path).disabled_tools));
+  const enabledNow = [...ALL_TOOL_LIST.filter((name) => next.has(name) && !before.has(name)), ...tierOn.filter((name) => wasBlocked.has(name))];
+  const disabledNow = [...ALL_TOOL_LIST.filter((name) => !next.has(name) && before.has(name)), ...tierOff.filter((name) => !wasBlocked.has(name))];
+  if (full || enabledNow.length || disabledNow.length) writeToolSelection([...next].filter((name) => !tierOff.includes(name)), tierOff);
 
   const hotReload = process.env.ORACLE_TOOL_GROUPS_HOT_RELOAD !== '0';
   return {
@@ -119,7 +133,7 @@ export function changeTools(req: ToolChangeRequest): ToolChangeSuccess | ToolCha
     body: {
       success: true,
       changed: { enabled: enabledNow, disabled: disabledNow },
-      ...(kept.length ? { kept_on: kept, kept_on_note: 'part of a group you switched off, but always on' } : {}),
+      ...(kept.length ? { kept_on: kept, kept_on_note: full ? 'not in your list, but always on' : 'part of a group you switched off, but always on' } : {}),
       hot_reload: hotReload,
       restart_needed: !hotReload,
       note: hotReload

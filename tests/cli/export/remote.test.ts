@@ -46,7 +46,23 @@ describe("export CLI remote engine", () => {
       "http://oracle.test/api/v1/export/app/run",
       "http://oracle.test/api/v1/export/app/download/job-1",
     ]);
-    expect((calls[0]!.init!.headers as Record<string, string>).authorization).toBe("Bearer secret");
+    expect(calls.map((call) => (call.init!.headers as Record<string, string>).authorization)).toEqual(["Bearer secret", "Bearer secret"]);
+  });
+
+  test("the server's master token goes to a server on this machine, never to another origin", async () => {
+    const sent = async (url: string, downloadUrl: string, env: Record<string, string>) => {
+      const seen: unknown[] = [];
+      const fetcher = async (input: string, init?: RequestInit): Promise<Response> => {
+        seen.push((init?.headers as Record<string, string> | undefined)?.authorization);
+        return input.endsWith("/run") ? Response.json({ downloadUrl }) : new Response("{}");
+      };
+      await runRemoteExportCommand(["--url", url, "--collection", "c", "--format", "jsonl", "--output", tempFile("c.jsonl")], { fetch: fetcher, env });
+      return seen;
+    };
+    const both = { ORACLE_MCP_HTTP_TOKEN: "made-up-master", ARRA_API_TOKEN: "made-up-api" };
+    expect(await sent("http://127.0.0.1:4100", "/d", both)).toEqual(["Bearer made-up-master", "Bearer made-up-master"]);
+    expect(await sent("http://oracle.test", "/d", both)).toEqual(["Bearer made-up-api", "Bearer made-up-api"]);
+    expect(await sent("http://127.0.0.1:4100", "http://evil.test/d", both)).toEqual(["Bearer made-up-master", undefined]);
   });
 
   test("supports CSV remote export downloads", async () => {

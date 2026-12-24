@@ -7,7 +7,7 @@ export function createApiTokenMiddleware() {
   return new Elysia({ name: 'api-token' })
     .onBeforeHandle({ as: 'global' }, function apiTokenOnBeforeHandle({ request, set }) {
       const pathname = new URL(request.url).pathname;
-      if (isApiPathProtected(pathname) && !isApiAuthorized(request)) { set.status = 401; return unauthorizedApiResponse(); }
+      if (isApiPathProtected(pathname) && !isApiAuthorized(request)) { set.status = 401; return unauthorizedApiResponse(request); }
     });
 }
 

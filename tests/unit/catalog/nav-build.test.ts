@@ -20,7 +20,7 @@ const drawn = (sections: { tabs: { path: string }[] }[]) => sections.flatMap((s)
 test('no layout: every tab where its plugin puts it; a hidden-by-default tab is listed, not drawn', () => {
   const { rows, sections } = buildNav(catalog(), null);
   expect(sections).toEqual(DEFAULT_NAV);
-  expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'hub', 'settings']); // workspace holds only the hidden sample now: listed in rows, not drawn
+  expect(sections.map((s) => s.key)).toEqual(['overview', 'search', 'memory', 'system', 'settings']); // workspace holds only the hidden sample now: listed in rows, not drawn
   expect(row(rows, 'hidden-sample:/hidden-sample')).toMatchObject({ section: 'workspace', hidden: true, marks: ['hidden'], plugin: 'hidden-sample', tier: 'standard' });
   expect(drawn(sections)).not.toContain('/hidden-sample');
   expect(row(rows, 'search:/search')).toMatchObject({ marks: [], also: ['/doc'], manifest: { label: 'Search', section: 'search' } });
@@ -30,9 +30,9 @@ test('a layout moves and renames: marked edited; a tab the layout never saw show
   const layout: Layout = { sections: [{ key: 'overview', label: 'Home', tabs: [{ id: 'dashboard:/', label: 'Start' }, { id: 'search:/vector' }] }], hidden: [] };
   const { rows, sections } = buildNav(catalog(), layout);
   expect(sections[0]).toMatchObject({ key: 'overview', label: 'Home' });
-  expect(sections[0].tabs.slice(0, 3)).toEqual([{ label: 'Start', path: '/' }, { label: 'Vector', path: '/vector' }, { label: 'Activity', path: '/activity' }]);
+  expect(sections[0].tabs.slice(0, 3)).toEqual([{ label: 'Start', path: '/', also: ['/activity'] }, { label: 'Vector', path: '/vector' }, { label: 'Pulse', path: '/pulse' }]);
   expect(row(rows, 'dashboard:/')).toMatchObject({ section: 'overview', label: 'Start', marks: ['edited'] });
-  expect(row(rows, 'dashboard:/activity')).toMatchObject({ section: 'overview', marks: ['new'] });
+  expect(row(rows, 'pulse:/pulse')).toMatchObject({ section: 'overview', marks: ['new'] });
   expect(row(rows, 'search:/vector')).toMatchObject({ section: 'overview', marks: ['edited'] });
   expect(row(rows, 'search:/search')).toMatchObject({ section: 'search', marks: ['new'] });
   expect(row(rows, 'hidden-sample:/hidden-sample')?.marks).toEqual(['hidden']); // hidden by its plugin: not new
@@ -60,12 +60,12 @@ test('a section the layout does not have yet goes before Settings; an empty sect
 });
 
 test('a saved tab whose plugin is gone, or a custom tab with a bad path, is dropped rather than drawn', () => {
-  const layout: Layout = { sections: [{ key: 'x', label: 'X', tabs: [{ id: 'gone:/gone' }, { id: 'custom:bad', label: 'Bad', path: '//evil.example' }, { id: 'hub:/hub' }] }], hidden: [] };
+  const layout: Layout = { sections: [{ key: 'x', label: 'X', tabs: [{ id: 'gone:/gone' }, { id: 'custom:bad', label: 'Bad', path: '//evil.example' }, { id: 'admin:/plugins' }] }], hidden: [] };
   const { rows } = buildNav(catalog(), layout);
-  expect(rows.find((s) => s.key === 'x')?.rows.map((r) => r.id)).toEqual(['hub:/hub']);
+  expect(rows.find((s) => s.key === 'x')?.rows.map((r) => r.id)).toEqual(['admin:/plugins']);
 });
 
-test('a tab that names no section goes beside the Plugins page, wherever the layout put that page (not into Hub)', () => {
+test('a tab that names no section goes beside the Plugins page, wherever the layout put that page ', () => {
   const arra = { name: 'arra', what: 'A plugin whose only page is its settings', tier: 'extra' as const, menu: [{ label: 'ARRA Oracle', path: '/plugins/arra' }] };
   const withArra = resolveCatalog({ builtin: [...BUILTIN_PLUGINS, arra] });
   expect(row(buildNav(withArra, null).rows, 'arra:/plugins/arra')).toMatchObject({ section: 'settings', marks: [] });
@@ -73,9 +73,8 @@ test('a tab that names no section goes beside the Plugins page, wherever the lay
   const { rows, sections } = buildNav(withArra, layout);
   expect(row(rows, 'arra:/plugins/arra')).toMatchObject({ section: 'plugins', marks: ['new'], manifest: { section: 'plugins' } });
   expect(sections.find((s) => s.key === 'plugins')?.tabs.map((t) => t.label)).toEqual(['Plugins', 'ARRA Oracle']);
-  // Hub's tray is the hub plugin's own tabs only; the page no longer draws a second row into it.
-  expect(sections.find((s) => s.key === 'hub')?.tabs.map((t) => t.label))
-    .toEqual(['Status', 'Topology', 'Nodes', 'History', 'Search', 'Graph', 'Ontology', 'Invite']);
+  // The Hub tabs left with the page (arra-hub supplies them once installed): no hub section in the default nav.
+  expect(sections.find((s) => s.key === 'hub')).toBeUndefined();
 });
 
 // ask left core for the arra-ask plugin (#3136): the plugin keeps the name `ask`, so a layout saved with the tab `ask:/ask`

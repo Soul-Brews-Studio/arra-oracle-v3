@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import '../../src/db/sqlite-runtime.ts'; // first: extension-capable SQLite before any Database (#3056)
 
+import { askThisMachineDirectly } from "../../src/arra/loopback-base.ts";
 import { discoverPlugins } from "./plugin/loader.ts";
 import { registerPlugins, resolveCommand, listCommands } from "./plugin/registry.ts";
 import { invokePluginCommand } from "./plugin/invoke.ts";
@@ -48,6 +49,7 @@ function printScopedBuiltinHelp(command: string, args: string[]): boolean {
 }
 
 async function main() {
+  askThisMachineDirectly(); // first: a plugin's command runs in this process and may ask the server with a token
   const args = process.argv.slice(2);
   const atIndex = args.indexOf("--at");
   if (atIndex >= 0) {

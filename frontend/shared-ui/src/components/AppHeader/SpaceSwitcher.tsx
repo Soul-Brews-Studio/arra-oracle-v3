@@ -1,118 +1,35 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { apiUrl } from '../../host';
-import { getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
+import { activeOrigin } from '../../host';
 import { labelOf, useT } from '../../i18n';
-
-interface SpaceInfo { id: string; label: string; docs: number; role: 'self' | 'owner' | 'joined' | 'oracle'; expired?: boolean }
+import { SpaceDropdown } from './SpaceDropdown';
+import { DEFAULT_ID, spaceRowsOf } from './space-options';
+import { pickSpace, useSpaces } from './use-spaces';
 
 /**
- * Header space picker (#3110): a button + list, not the browser's select (Nat: "drop down is not
- * cool"). All spaces · This machine · each hub, with its role and note count. Keyboard: Enter or
- * Space opens, arrows move, Enter picks, Escape closes. Shown whenever /api/arra/spaces answers (the
- * owner's machine) or another oracle is hosted here. With one space it is a plain read-only chip, so
- * every page still says where its data comes from (Nat 2026-12-06: "แสดงตลอด").
+ * The Space picker (#3110), one component for the sidebar top and the header: a chip naming the current space that opens
+ * the list of every space with its note count (the avatar row of 2026-12-21 was taken back the same day). Where the server does not
+ * list its own spaces to this page, its default space is offered and, on a Studio of another address, one line says where the list is. With one space it is a plain read-only chip, so every page
+ * still says where its data comes from (Nat 2026-12-06: "แสดงตลอด"). `wrap`: the sidebar's list takes the sidebar width.
  */
-export function SpaceSwitcher() {
+export function SpaceSwitcher({ wrap = false }: { wrap?: boolean }) {
+  return <SpacePicker {...useSpaces()} wrap={wrap} />;
+}
+
+/** `currentId` is what the requests carry; the chip and the ticked row say that, whatever the lists answered. */
+export function SpacePicker({ spaces, oracles, listed, currentId, wrap }: ReturnType<typeof useSpaces> & { wrap: boolean }) {
   const t = useT();
-  const role = { self: t('space.role.self'), owner: t('space.role.owner'), joined: t('space.role.joined'), oracle: t('space.role.oracle') };
-  const [spaces, setSpaces] = useState<SpaceInfo[] | null>(null);
-  const [space, setLocal] = useState(getSpace);
-  const [open, setOpen] = useState(false);
-  const [cursor, setCursor] = useState(0);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => onSpaceChange(setLocal), []);
-  const [oracles, setOracles] = useState<SpaceInfo[]>([]);
-  useEffect(() => {
-    fetch(apiUrl('/api/v1/arra/spaces'), { headers: { accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null)).then((b) => setSpaces(b?.spaces ?? null)).catch(() => setSpaces(null));
-    // Tenants = other oracles hosted by this arra; count each one's documents as that tenant.
-    fetch(apiUrl('/api/v1/tenants'), { headers: { accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(async (b) => {
-        const ids: string[] = (b?.tenants ?? []).map((t: { id: string }) => t.id).filter((id: string) => id !== 'default');
-        const rows = await Promise.all(ids.map(async (id) => {
-          const st = await fetch(apiUrl('/api/v1/stats'), { headers: { accept: 'application/json', 'X-Oracle-Tenant': id } }).then((r) => r.json()).catch(() => null);
-          return { id: `tenant:${id}`, label: id, docs: Number(st?.total ?? st?.data?.total ?? 0), role: 'oracle' as const };
-        }));
-        setOracles(rows);
-      }).catch(() => setOracles([]));
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
   if (!spaces && oracles.length === 0) return null;
-  const chip = 'flex max-w-[220px] items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 py-1 text-[12px] text-text-primary';
-  if ((spaces?.length ?? 0) < 2 && oracles.length === 0) {
-    const only = labelOf('space.name', spaces?.[0]?.label ?? 'This machine', t);
+  const own = spaces ?? [];
+  const note = !listed && activeOrigin !== window.location.origin ? t('space.onlyThere', { host: activeOrigin }) : undefined;
+  const single = own.length + oracles.length < 2;
+  if (!note && single && oracles.length === 0 && (currentId === DEFAULT_ID || own.some((s) => s.id === currentId))) {
+    const only = labelOf('space.name', own[0]?.label ?? 'This machine', t);
     return (
-      <div className={`${chip} font-sans`} role="status" aria-label={t('space.current', { space: only })} title={t('space.only')}>
+      <div className="flex max-w-[220px] items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 py-1 font-sans text-[12px] text-text-primary" role="status" aria-label={t('space.current', { space: only })} title={t('space.only')}>
         <span className="text-text-secondary">{t('space.label')}</span>
         <span className="truncate font-medium">{only}</span>
       </div>
     );
   }
-
-  const own = (spaces ?? []).map((s) => ({ ...s, label: labelOf('space.name', s.label, t) }));
-  const options = [{ id: 'all', label: t('space.all'), docs: own.reduce((s, x) => s + x.docs, 0), role: null as SpaceInfo['role'] | null, expired: false }, ...own, ...oracles];
-  const tenant = getTenant();
-  const current = options.find((o) => o.id === (tenant ? `tenant:${tenant}` : space)) ?? options[0];
-  // Pages load their data once on mount: reload so every list and search re-runs in the new space.
-  const pick = (id: string) => {
-    setOpen(false);
-    if (id === current.id) return;
-    if (id.startsWith('tenant:')) { setTenant(id.slice(7)); setSpace('all'); } else { setTenant(''); setSpace(id); }
-    window.location.reload();
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { setOpen(false); return; }
-    if (!open && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) { e.preventDefault(); setCursor(Math.max(0, options.indexOf(current))); setOpen(true); return; }
-    if (!open) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); setCursor((c) => Math.min(options.length - 1, c + 1)); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)); }
-    if (e.key === 'Enter') { e.preventDefault(); pick(options[cursor].id); }
-  };
-
-  return (
-    <div ref={root} className="relative font-sans" onKeyDown={onKey}>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={t('space.current', { space: current.label })}
-        onClick={() => { setCursor(Math.max(0, options.indexOf(current))); setOpen((o) => !o); }}
-        className={`${chip} cursor-pointer transition-colors hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}
-      >
-        <span className="text-text-secondary">{t('space.label')}</span>
-        <span className="truncate font-medium">{current.label}</span>
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 text-text-secondary transition-transform duration-150 ${open ? 'rotate-180' : ''}`}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </button>
-      {open && (
-        <ul role="listbox" aria-label={t('space.list')} className="absolute left-0 top-[calc(100%+6px)] z-[60] min-w-[260px] overflow-hidden rounded-lg border border-border bg-bg-card p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
-          {options.map((o, i) => {
-            const selected = o.id === current.id;
-            const firstOracle = o.role === 'oracle' && options[i - 1]?.role !== 'oracle';
-            return (<>
-              {firstOracle && <li role="presentation" className="mt-1 border-t border-border px-2.5 pb-1 pt-2 text-[11px] uppercase tracking-wide text-text-secondary">{t('space.oracles')}</li>}
-              <li
-                key={o.id}
-                role="option"
-                aria-selected={selected}
-                onMouseEnter={() => setCursor(i)}
-                onClick={() => pick(o.id)}
-                className={`flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-[13px] ${i === cursor ? 'bg-white/[0.05]' : ''} ${selected ? 'text-accent' : 'text-text-primary'}`}
-              >
-                <span className="w-3 shrink-0 text-accent">{selected ? '✓' : ''}</span>
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {o.role && <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-text-secondary">{o.expired ? t('space.expired') : role[o.role]}</span>}
-                <span className="w-12 shrink-0 text-right font-mono text-[11px] text-text-secondary">{o.docs}</span>
-              </li>
-            </>);
-          })}
-        </ul>
-      )}
-    </div>
-  );
+  const options = spaceRowsOf(own, oracles, currentId, t).filter((o) => !single || o.id !== 'all' || currentId === 'all');
+  return <SpaceDropdown note={note} options={options} currentId={currentId} wrap={wrap} onPick={pickSpace} />;
 }

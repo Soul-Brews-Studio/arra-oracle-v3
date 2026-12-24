@@ -1,10 +1,9 @@
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-search-http-'));
+const tempRoot = tempDir('arra-search-http-');
 const stamp = `${Date.now()}${Math.random().toString(16).slice(2)}`;
 const tenantA = `tenant-a-${stamp}`;
 const tenantB = `tenant-b-${stamp}`;

@@ -36,6 +36,11 @@ export function ftsContentIn(count: number): string {
   return `SELECT c0 AS id, ${FTS_ORIGINAL_C1} AS content FROM oracle_fts_content WHERE c0 IN (${Array(count).fill('?').join(',')})`;
 }
 
+/** FTS rowid (`part`) + id for `count` ids in one indexed pass, without their text: bind the ids in order. */
+export function ftsPartsIn(count: number): string {
+  return `SELECT id AS part, c0 AS id FROM oracle_fts_content WHERE c0 IN (${Array(count).fill('?').join(',')})`;
+}
+
 /** Original text for a MATCH query over `oracle_fts f`: use in place of `f.content`. */
 export const FTS_MATCH_CONTENT = 'COALESCE((SELECT o.content FROM oracle_document_content o WHERE o.id = f.id), f.content)';
 

@@ -59,5 +59,5 @@ function normalizeTenantId(tenantId: string): string {
   const trimmed = typeof tenantId === 'string' ? tenantId.trim() : '';
   const normalized = trimmed || DEFAULT_TENANT_ID;
   if (!TENANT_PATTERN.test(normalized)) throw new Error('invalid tenant id');
-  return normalized;
+  return normalized.toLowerCase(); // one spelling per space (#3388): one directory under tenants/
 }

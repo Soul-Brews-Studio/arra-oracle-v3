@@ -9,7 +9,6 @@ const health = async (env: Record<string, string>) => {
   const registry = createExtensionRegistry(BUILTIN_EXTENSIONS, env, { warn: () => {} });
   const app = createHealthRoutes({ extensions: () => registry,
     vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: 'x' }),
-    vectorServerHealth: async () => ({ configured: false, status: 'ok' }),
     embedderRuntime: async () => ({ status: 'ok', provider: 'none' }),
     entityCoverage: () => ({ docsIndexed: 1, docsLinked: 1, ratio: 1 }) } as any);
   return (await app.handle(new Request('http://127.0.0.1/api/health'))).json() as Promise<Record<string, any>>;

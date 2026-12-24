@@ -1,9 +1,8 @@
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { startOwnedServer, type LiveServer } from "./_live-server.ts";
 
-const PORT = 47791;
 let server: LiveServer;
-const BASE_URL = `http://localhost:${PORT}`;
+let BASE_URL = '';
 const SEED_TAG = `yellow-http-test-${Date.now()}`;
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -20,7 +19,8 @@ describe("HTTP Contract — search / knowledge / supersede", () => {
     // This suite OWNS its server — see _live-server.ts for why that matters. It used to begin
     // with `if (await isUp()) return;`, adopting whatever was listening and seeding it, which
     // put 432 `yellow-http-test-*` documents into the live corpus.
-    server = await startOwnedServer(PORT, "knowledge-http");
+    server = await startOwnedServer("knowledge-http");
+    BASE_URL = server.baseUrl;
   }, 30_000);
 
   afterAll(() => {

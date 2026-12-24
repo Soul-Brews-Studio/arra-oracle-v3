@@ -98,6 +98,17 @@ name, only while the plugin is on.
 - **Fold**: the chevron (or `host.chrome.subnav('collapsed')`) hides the page-tab row, leaving two menu levels above
   the scene. Leaving the scene unfolds it.
 
+**Sidebar mode** is the default (Nat 2026-12-09); the user can move the same menu to a header instead (Settings, Menu layout; `html[data-chrome="sidebar"]`,
+`localStorage` `arra:chrome-layout`). The host draws it: sections are groups, pages are rows, and a plugin's `menu` entries
+(`plugin.json`) appear in it with no plugin code, exactly as they appear in the header. The page, title row and scene sit to
+its right, so a plugin changes nothing: it still fills `host.title` and `host.controls` and never draws a menu. Differences a
+plugin can see: there is no page-tab tray (`chrome.subnav` has nothing to fold; the title row's chevron is hidden), the sidebar
+folds to an icon rail (`host.chrome.sidebar('collapsed')` asks for it, e.g. a full-bleed canvas; the user's saved choice is not
+touched, and leaving the page restores it), and below 1024 px it is a drawer opened from a Menu button, so the page gets the full
+width. Full-screen scenes keep using `SCENE_HEIGHT`: `--app-header-h` is 0 beside a sidebar (48 px for the phone bar). The
+components (`AppShell`, `AppSidebar`, `useChromeLayout`) are in `@arra/ui` for a host app; a plugin page does not mount them.
+The sidebar's CSS is `sb-*` classes and `[data-sb]` attributes only, so a plugin sheet cannot override it (see Styles).
+
 ## A page module
 
 `plugin.json` names it in `pages[]` and every file it loads beside it in `ui[]`:
@@ -140,6 +151,7 @@ export default {
 | `data(name, params?)` | a named dataset the host fetches once and shares: `map3d oracles stats metrics search` | `DATASETS`, cached 60 s |
 | `navigate(path)` | go to another Studio page | history + popstate |
 | `chrome.subnav('collapsed' \| 'shown')` | fold or show the page-tab row | `html[data-subnav]` |
+| `chrome.sidebar('collapsed' \| 'shown')` | fold the sidebar to its icon rail or show it (sidebar layout only; not saved, lifted when the page unmounts) | `html[data-sidebar]` |
 | `config.get()` / `config.set(values)` | read or change this plugin's own settings | `POST /api/plugins/catalog/:name` |
 | `menu.get()` / `menu.set(sections)` | read or save the whole header menu | `/api/menu/nav` (`oracle_menu_set`) |
 | `t(key, vars?)` | text in the user's language: `<plugin>.<key>` from this plugin's own catalog (`plugin.json` `i18n`), then core's `<key>`, then `en`, then the key (0.2.6, [i18n.md](i18n.md)) | `shared-ui/src/i18n/` |
@@ -192,7 +204,7 @@ Real brain (10,322 files, 15,304 links): identical in bun and Chrome 158; Chrome
 - Its hub page (`web/hub.html`) is replaced by the title row and the controls slot (app picker as a select).
 - `?app=` selection becomes a plugin setting (`configSchema`), so the Plugins page and `oracle_plugin_set` switch it.
 
-## The server half: `ctx.host` (SDK 0.2.7)
+## The server half: `ctx.host` (SDK 0.2.8)
 
 Everything above is the browser half. Handlers on the server get one `ctx.host` object (db, documents, vector, entities, audit, llm,
 indexing, health, i18n, events, settings, tenant, menu, other plugins), numbered by the same SDK version: see [plugin-sdk-server.md](plugin-sdk-server.md).
@@ -202,6 +214,11 @@ indexing, health, i18n, events, settings, tenant, menu, other plugins), numbered
 A plugin's files come only from local plugin folders (`~/.arra/plugins`, `~/.oracle/plugins`). A plugin there
 already runs server code with full rights, so its browser module is no new trust level. A plugin from somewhere less
 trusted would need an iframe and postMessage in front of the same `host` calls; not built.
+
+**Page policy.** Studio's page runs script files of the server that serves it (`/api/plugins/:name/ui/...`) and compiles
+WebAssembly. It runs no inline `<script>`, no `eval`, and nothing from a CDN; an iframe made with `srcdoc` has the same
+rule. Put such script in a file under `ui[]` and take its address from `host.ui(file)`. More origins only by the server's
+owner: `ARRA_PLUGIN_SCRIPT_ORIGINS` (`docs/hosted-studio-local-backend.md`).
 
 ## Next
 

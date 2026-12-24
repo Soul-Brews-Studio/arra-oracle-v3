@@ -166,7 +166,7 @@ export function Debug() {
   const backendReachable = !actionsDown || !errorsDown;
 
   return (
-    <PageShell width="full" maxWidth="1700px" className="text-text-primary">
+    <PageShell width="wide" className="text-text-primary">
       <div>
         <PageHeader
           title={<span className="flex items-center gap-2 flex-wrap">HUGINN

@@ -4,6 +4,7 @@ import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 import { entityKey } from '@/search/entity-ranking.ts';
 import { extractEntities } from '@/vector/entities.ts';
 import { memoryConfidence, type ConfidenceInput } from '@/search/memory-confidence.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export const ENTITY_BOOST_CAP_SETTING = 'vector.entity_boost_cap';
 export const ENTITY_ALIASES_SETTING = 'vector.entity_aliases';
@@ -118,7 +119,7 @@ function readDocs(db: Database, ids: string[], tenantId: string): Map<string, Do
       SELECT id, source_file AS sourceFile, concepts, created_at AS createdAt, updated_at AS updatedAt,
         usage_count AS usageCount, last_accessed_at AS lastAccessedAt
       FROM oracle_documents
-      WHERE tenant_id = ? AND id IN (${marks(ids)})
+      WHERE tenant_id = ? AND id IN (${marks(ids)})${openRows(db, 'oracle_documents')}
     `).all(tenantId, ...ids);
     for (const row of rows) out.set(row.id, row);
   } catch (error) {

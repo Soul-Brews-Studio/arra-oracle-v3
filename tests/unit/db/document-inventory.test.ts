@@ -36,8 +36,11 @@ test('an unreadable FTS table is reported, not thrown', () => {
   expect(inventory.ftsError).toContain('oracle_fts_content');
 });
 
-test('a space counts live documents only: self is everything not from a hub', () => {
+test('a space counts live documents only: self is everything not from a hub, of one tenant or of all', () => {
   const db = fixture();
+  expect(countSpace(db, 'self', 'default')).toEqual({ total: 1, total_docs: 1, by_type: { learning: 1 } });
+  expect(countSpace(db, 'hub:white', 'default')).toEqual({ total: 1, total_docs: 1, by_type: { learning: 1 } });
+  expect(countSpace(db, 'hub:white', 'other')).toEqual({ total: 0, total_docs: 0, by_type: {} });
   expect(countSpace(db, 'self')).toEqual({ total: 2, total_docs: 2, by_type: { learning: 2 } });
   expect(countSpace(db, 'hub:white')).toEqual({ total: 1, total_docs: 1, by_type: { learning: 1 } });
 });

@@ -1,14 +1,16 @@
 import { Elysia } from 'elysia';
 import type { UnifiedProxyManifest } from './unified-manifest.ts';
 import { cloneRetryableBody, retryableRequestBody, retryUpstreamRequest } from '../middleware/retry.ts';
+import { notFoundResponse } from '../middleware/not-found.ts';
+import { badUpstreamPath, upstreamHeaders, upstreamUrl } from './upstream.ts';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.ARRA_PLUGIN_PROXY_TIMEOUT_MS ?? 15_000);
 type ElysiaApp = Elysia<any, any, any, any, any, any, any>;
 
-export function createUnifiedProxyRoute(plugin: string, proxy: UnifiedProxyManifest): ElysiaApp {
+export function createUnifiedProxyRoute(plugin: string, proxy: UnifiedProxyManifest, isOn: () => boolean = () => true): ElysiaApp {
   const app = new Elysia({ name: `unified:${plugin}:proxy:${proxy.path}` });
   (app as any).route('ALL', `${normalize(proxy.path)}*`, ({ request }: any) =>
-    proxyRequestForManifest(request, [proxy]));
+    proxyRequestForManifest(request, [proxy], process.env, plugin, isOn));
   return app;
 }
 
@@ -16,6 +18,8 @@ export async function proxyRequestForManifest(
   request: Request,
   manifests: UnifiedProxyManifest[],
   env: NodeJS.ProcessEnv = process.env,
+  plugin = '',
+  isOn: () => boolean = () => true,
 ): Promise<Response | undefined> {
   const url = new URL(request.url);
   const manifest = manifests.find((item) => pathMatches(url.pathname, item.path));
@@ -35,7 +39,8 @@ export async function proxyRequestForManifest(
   const targetPath = manifest.stripPrefix
     ? (url.pathname.slice(normalize(manifest.path).length) || '/')
     : url.pathname;
-  return forward(request, `${targetBase}${targetPath.startsWith('/') ? targetPath : `/${targetPath}`}${url.search}`);
+  const target = upstreamUrl(targetBase, targetPath, url.search);
+  return target ? forward(request, target, upstreamHeaders(request, plugin, env), isOn) : badUpstreamPath();
 }
 
 function targetBaseFrom(raw: string | undefined): string | null | undefined {
@@ -63,20 +68,20 @@ function normalize(pathname: string): string {
   return rooted.length > 1 ? rooted.replace(/\/+$/, '') : rooted;
 }
 
-async function forward(request: Request, target: string): Promise<Response> {
+async function forward(request: Request, target: URL, headers: Headers, isOn: () => boolean): Promise<Response> {
   try {
-    const headers = new Headers(request.headers);
-    headers.delete('host');
     const body = await retryableRequestBody(request);
+    if (!isOn()) return Response.json(notFoundResponse(request), { status: 404 }); // switched off while the body was still coming in
     const res = await retryUpstreamRequest(() => fetch(target, {
       method: request.method,
       headers: new Headers(headers),
       body: cloneRetryableBody(body),
       signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
       duplex: 'half',
+      redirect: 'manual', // the caller gets the 3xx: followed here, it would be this server asking an address the target names
     }));
     const responseHeaders = new Headers(res.headers);
-    responseHeaders.set('x-unified-proxy-target', new URL(target).origin);
+    responseHeaders.set('x-unified-proxy-target', target.origin);
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: responseHeaders });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

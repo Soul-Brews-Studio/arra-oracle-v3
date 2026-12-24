@@ -14,37 +14,47 @@ import fs from 'fs';
 import path from 'path';
 import { Database } from 'bun:sqlite';
 import { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { and, eq, or, isNull, inArray, type SQL } from 'drizzle-orm';
+import { and, count, eq, or, isNull, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { oracleDocuments } from '../db/schema.ts';
 import { createDatabase } from '../db/index.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { detectProject } from '../server/project-detect.ts';
 import type { OracleDocument, IndexerConfig } from '../types.ts';
 
 import { setIndexingStatus } from './status.ts';
 import { backupDatabase } from './backup.ts';
-import { parseResonanceFile, parseLearningFile, parseRetroFile, parseDistillationFile } from './parser.ts';
 import { getEmbeddingModels } from '../vector/factory.ts';
-import { collectDocuments, collectPsiLearn, collectSecurityCorpus } from './collectors.ts';
-import { collectPsiInbox } from './collect-inbox.ts';
-import { collectVaultExtraDocuments } from './collect-vault-extras.ts';
-import {
-  changedDocumentIds,
-  enqueueVectorReindexJobs,
-  snapshotActiveIndexerDocs,
-  supersedeReplacedSourceDocs,
-} from './reindex-state.ts';
+import { leaveOutOthers } from './leave-out.ts';
+import { documentsOfRun } from './collect-all.ts';
+import { noteMadeHere } from './read-here.ts';
+import { smartDeleteStaleDocs } from './smart-delete.ts';
+import { supersedeReplacedSourceDocs } from './reindex-state.ts';
+import { markRekeyedRetros } from './retro-rekey.ts';
+import { changedDocumentIds } from './changed-docs.ts';
+import { planRun, stampHashes } from './skip-unchanged.ts';
+import { startVectorQueue } from './vector-queue.ts';
+import { withoutMarkedCopies } from './duplicate-marks.ts';
 import { yieldToEventLoop } from './storage.ts';
-import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { storeDocuments } from './storage.ts';
 import { chunkDocumentsForIndexing, DEFAULT_CHUNK_CHARS } from './chunker.ts';
 import { primeThaiSegments } from '../nlp/thai-chunks.ts';
-import { removeDocumentPointers } from '../search/pointer-index.ts';
 import { loadOverrides } from '../tiers/store.ts';
+import { documentTierResolver, sqliteSettingReader } from '../tiers/for-docs.ts';
+import { closedAmong, refreshAfterRun } from '@/indexer/closed-notes.ts';
+import { removedVectors } from '@/indexer/vectors-to-remove.ts';
+import { endOfRun, othersHaveNotes } from './left-for.ts';
+import type { Said } from './other-space-notes.ts';
+import { pointToSuccessors } from './replaced-notes.ts';
 
 export interface IndexOptions {
   append?: boolean;
+  /** false: skip the database backup this run (a batch, e.g. a vault ingest, backs up once at its start). */
+  backup?: boolean;
+  /** The answer goes to the owner of the server: it may name spaces and files. */
+  names?: boolean;
+  /** Started in a shell (cli.ts), which may not say where the notes are. */
+  byHand?: boolean;
 }
 
 export class OracleIndexer {
@@ -63,30 +73,31 @@ export class OracleIndexer {
     console.log(`[Indexer] Detected project: ${this.project || '(universal)'}`);
   }
 
-  /**
-   * Main indexing workflow
-   */
-  async index(options: IndexOptions = {}): Promise<void> {
+  /** Main indexing workflow. Answers what it says at its end about files it left to others (left-for.ts), in numbers unless `names` is set. */
+  async index(options: IndexOptions = {}): Promise<string[]> {
     const append = options.append === true;
-    const tenantId = currentTenantId();
+    // No tenant (bun run index, a no-header POST /api/indexer/reindex) = the default tenant, the one the rows are written
+    // to (storage.ts). Undefined here once meant "every tenant" to smart delete and the supersede step (#3328).
+    const tenantId = tenantIdForWrite();
     const indexerOwnedWhere = tenantScopedWhere(
       or(eq(oracleDocuments.createdBy, 'indexer'), isNull(oracleDocuments.createdBy))!,
       tenantId,
     );
     console.log(append ? 'Starting Oracle indexing in append mode...' : 'Starting Oracle indexing...');
     this.seenContentHashes.clear();
+    const runStart = Date.now(); // a time at or after it on a chunk is a parse-time stamp, not the file's (index-hash.ts)
 
-    setIndexingStatus(this.db, this.config, true, 0, 100);
-    backupDatabase(this.sqlite, this.config);
+    setIndexingStatus(this.db, this.config, true, 0, 100, undefined, tenantId);
+    if (options.backup !== false) backupDatabase(this.sqlite, this.config);
 
     // Safety: verify the source directory layout exists. If ψ/memory/ is
     // completely missing, abort before smart-delete to prevent wiping the DB
     // when the indexer is launched from the wrong working directory.
     const psiMemoryDir = path.join(this.config.repoRoot, '\u03c8', 'memory');
-    const existingIndexerDocCount = this.db.select({ id: oracleDocuments.id })
+    const existingIndexerDocCount = this.db.select({ n: count() })
       .from(oracleDocuments)
       .where(indexerOwnedWhere)
-      .all().length;
+      .get()?.n ?? 0;
 
     if (!append && !fs.existsSync(psiMemoryDir) && existingIndexerDocCount > 0) {
       throw new Error(
@@ -95,23 +106,8 @@ export class OracleIndexer {
       );
     }
 
-    const beforeDocs = snapshotActiveIndexerDocs(this.db, tenantId);
-
     // Collect documents from all source types
-    const shared = { config: this.config, seenContentHashes: this.seenContentHashes };
-    const documents: OracleDocument[] = [
-      ...collectDocuments({ ...shared, subdir: 'resonance', parseFn: parseResonanceFile, label: 'resonance' }),
-      ...collectDocuments({ ...shared, subdir: 'learnings', parseFn: parseLearningFile, label: 'learning' }),
-      ...collectDocuments({ ...shared, subdir: 'retrospectives', parseFn: parseRetroFile, label: 'retrospective' }),
-      ...collectDocuments({ ...shared, subdir: 'distillations', parseFn: parseDistillationFile, label: 'distillation' }),
-      ...collectPsiLearn(shared),
-      ...collectPsiInbox(shared),
-      // Last of the markdown collectors on purpose: it is the catch-all for ψ/outbox and the
-      // non-memory crew trees, so every more specific parser gets first claim on a content
-      // hash before this one sees it.
-      ...collectVaultExtraDocuments(shared),
-      ...collectSecurityCorpus(shared),
-    ];
+    const documents: OracleDocument[] = documentsOfRun(this.sqlite, this.config, tenantId, this.seenContentHashes);
 
     // Safety: if we found zero source documents but the DB has existing
     // indexer-created content, abort rather than smart-deleting everything.
@@ -122,105 +118,84 @@ export class OracleIndexer {
       );
     }
 
-    // Ids come from the relative path (resonance_ψ/memory/resonance/oracle_0...), and every vault has the
-    // same paths. With a global primary key, a tenant import overwrote other tenants' rows (2026-11-25:
-    // default lost 420 rows to pulse/nexus). Non-default tenants get their own id namespace.
-    if (tenantId && tenantId !== 'default') {
-      for (const d of documents) if (!d.id.startsWith(`${tenantId}:`)) d.id = `${tenantId}:${d.id}`;
+    // Also on a new database: a run that says "complete" there passes for a rebuild, and the time it writes down (private-since.ts) is not the one beside the notes.
+    if (options.byHand && documents.length === 0 && !othersHaveNotes(this.config.repoRoot, tenantId)) {
+      const why = `Refusing to index: no note was found below ${path.join(path.resolve(this.config.repoRoot), 'ψ')}. Set ORACLE_REPO_ROOT to the folder that holds the ψ of the notes.`;
+      setIndexingStatus(this.db, this.config, false, 0, 0, why, tenantId);
+      throw new Error(why);
     }
+
     await primeThaiSegments(this.sqlite, documents.map((d) => d.content), DEFAULT_CHUNK_CHARS);
     const indexDocuments = chunkDocumentsForIndexing(documents);
     if (indexDocuments.length !== documents.length) {
       console.log(`Chunked ${documents.length} source documents into ${indexDocuments.length} index chunks`);
     }
 
+    // Which chunks already are what the file says (index_hash): those are not written, queued or stamped again.
+    const tierOverrides = loadOverrides(this.config.repoRoot);
+    const tierOf = documentTierResolver(sqliteSettingReader(this.sqlite), tierOverrides);
+    const said = new Map<string, Said>();
+    const shut = closedAmong(this.sqlite, indexDocuments.map((doc) => doc.id)); // before anything here makes a new list
+    const ownDocuments = leaveOutOthers(this.sqlite, this.db, indexDocuments, tenantId, this.config.repoRoot, said);
+    const plan = await planRun(this.sqlite, ownDocuments, { project: this.project, tenantId, runStart, tierOf });
+    // Before smart delete and before storeDocuments overwrite anything: the stored text of the chunks to write, by id.
+    const changedIds = await changedDocumentIds(this.sqlite, plan.write);
+
     if (append) {
       console.log('Append mode: skipping smart delete (preserving existing docs from other repo roots)');
     } else {
-      // Smart deletion: remove indexer-created docs whose source file no longer exists.
-      //
-      // Deletion MUST be scoped to what this run actually produced. Writes are
-      // project-scoped (storage.ts tags every row with doc.project || project), so an
-      // unscoped delete pulls in every OTHER project's rows and marks them stale purely
-      // because their sourceFile does not resolve under *this* repoRoot — silently
-      // destroying a shared oracle.db from an unrelated repo. See arra-oracle-v3#2996.
-      //
-      // Scoping by `project === this.project` alone would be wrong: a run legitimately
-      // emits docs for OTHER projects (e.g. ψ/learn/<org>/<repo>/ is tagged with that
-      // nested repo). So the owned set is "every project this run just produced", which
-      // both covers nested projects and excludes projects this repoRoot never writes.
-      const runProjects = new Set(
-        indexDocuments.map(doc => (doc.project ?? this.project)?.toLowerCase() ?? null),
-      );
-
-      const allIndexerDocs = this.db.select({
-        id: oracleDocuments.id,
-        sourceFile: oracleDocuments.sourceFile,
-        project: oracleDocuments.project,
-      })
-        .from(oracleDocuments)
-        .where(indexerOwnedWhere)
-        .all()
-        // Trade-off: rows for a project this run no longer emits are never reclaimed
-        // (they leak as staleness). That is deliberate — leaking a stale row is
-        // recoverable, deleting another repo's index is not.
-        .filter(d => runProjects.has(d.project ?? null));
-
-      const idsToDelete = allIndexerDocs
-        .filter(d => !fs.existsSync(path.join(this.config.repoRoot, d.sourceFile)))
-        .map(d => d.id);
-
-      // Safety: if smart-delete would drop more than half of existing indexer
-      // docs, we're almost certainly running from the wrong repoRoot — the docs
-      // on disk at this repoRoot just don't match what's in the DB. Abort rather
-      // than wiping historical data. Set ORACLE_FORCE_REINDEX=1 to override.
-      const forceFlag = process.env.ORACLE_FORCE_REINDEX === '1';
-      if (
-        !forceFlag &&
-        allIndexerDocs.length > 0 &&
-        idsToDelete.length / allIndexerDocs.length > 0.5
-      ) {
-        throw new Error(
-          `Refusing to delete ${idsToDelete.length}/${allIndexerDocs.length} docs (>50%). ` +
-          `repoRoot="${this.config.repoRoot}" likely doesn't match the source files this DB was built from. ` +
-          `Set ORACLE_REPO_ROOT to the correct path, or ORACLE_FORCE_REINDEX=1 to override.`
-        );
-      }
-
-      console.log(`Smart delete: ${idsToDelete.length} stale docs (preserving oracle_learn)`);
-
-      if (idsToDelete.length > 0) {
-        this.db.delete(oracleDocuments).where(inArray(oracleDocuments.id, idsToDelete)).run();
-        const BATCH_SIZE = 500;
-        const deleteFts = this.sqlite.prepare(FTS_DELETE_BY_ID);
-        for (let i = 0; i < idsToDelete.length; i += BATCH_SIZE) {
-          const batch = idsToDelete.slice(i, i + BATCH_SIZE);
-          for (const id of batch) deleteFts.run(id); // by rowid: oracle_fts.id is UNINDEXED
-          removeDocumentPointers(this.sqlite, tenantId, batch);
-        }
-      }
+      smartDeleteStaleDocs({ db: this.db, sqlite: this.sqlite, config: this.config, project: this.project, tenantId, indexerOwnedWhere, indexDocuments });
     }
-
-    const changedIds = changedDocumentIds(beforeDocs, indexDocuments);
 
     // Store in SQLite + FTS5 first. Vector work is queued afterwards so
     // embedding failures cannot roll back the source-of-truth text index.
-    await storeDocuments(this.sqlite, this.db, null, this.project, indexDocuments, { tenantId, tierOverrides: loadOverrides(this.config.repoRoot) });
-    const superseded = supersedeReplacedSourceDocs(this.db, indexDocuments, tenantId);
+    const refused = await storeDocuments(this.sqlite, this.db, null, this.project, plan.write, { tenantId, tierOverrides, hashed: true, root: this.config.repoRoot });
+    // A document the takeover guard refused was not written: it must not queue jobs. An unchanged one is still current: it keeps its source's other chunks from being superseded.
+    const writtenDocuments = refused.size ? plan.write.filter((d) => !refused.has(d.id)) : plan.write;
+    const currentDocuments = refused.size ? ownDocuments.filter((d) => !refused.has(d.id)) : ownDocuments;
+    noteMadeHere(this.sqlite, { space: tenantId, root: this.config.repoRoot, own: this.project }, currentDocuments, !append && !this.config.onlyProjects && !this.config.onlyFiles);
+    const lost = pointToSuccessors(this.sqlite, tenantId, ownDocuments);
+    // First the precise step: an old-shape retro row of the same file is replaced chunk to chunk and tagged (retro-rekey.ts).
+    // Run after it, the generic step below finds those rows already marked and leaves them alone.
+    const rekeyed = await markRekeyedRetros(this.sqlite, currentDocuments, tenantId, yieldToEventLoop);
+    const superseded = supersedeReplacedSourceDocs(this.db, currentDocuments, tenantId);
     // In slices with a yield between them: one pass over every chunk blocked the loop for tens of seconds (#3039).
     const vectorJobs = { queued: 0, skipped: 0, failed: 0 };
-    for (let i = 0; i < indexDocuments.length; i += 200) {
-      const r = safeEnqueueVectorJobs(this.db, indexDocuments.slice(i, i + 200), changedIds);
+    let markedCopies = 0; // chunks marked as copies of another vault's note: the first copy carries the vector
+    const queue = startVectorQueue(this.db, getEmbeddingModels); // models and the table are read once per run
+    const clean: string[] = []; // written rows whose pointers and jobs are committed: stamped last (skip-unchanged.ts)
+    for (let i = 0; i < writtenDocuments.length; i += 200) {
+      const written = writtenDocuments.slice(i, i + 200);
+      const slice = withoutMarkedCopies(this.sqlite, written);
+      markedCopies += slice.marked;
+      const r = queue.enqueue(slice.kept, changedIds);
       vectorJobs.queued += r.queued; vectorJobs.skipped += r.skipped; vectorJobs.failed += r.failed;
+      if (r.failed === 0) for (const d of written) clean.push(d.id); // a slice whose jobs failed stays '' and is written again next run
+      await yieldToEventLoop();
+    }
+    await stampHashes(this.sqlite, plan.hashes, clean);
+    const ids = ownDocuments.map((doc) => doc.id); // a run that took out and stored nothing leaves the list right, unless a row of its own is on it: the note that closed that one may be gone
+    if (!append || writtenDocuments.length + rekeyed + superseded > 0 || closedAmong(this.sqlite, ids).size > 0) refreshAfterRun(this.sqlite, ids);
+    // A closed row got no job above, nor in the run that stored it. What is open again is written down (vectors-to-remove.ts), and its vector, if it has one, may be of other words.
+    const removed = removedVectors(this.sqlite), opened = removed ? ownDocuments.filter((doc) => removed.now(doc.id) === 'open') : [];
+    for (let i = 0; i < opened.length; i += 200) {
+      const r = queue.enqueue(withoutMarkedCopies(this.sqlite, opened.slice(i, i + 200)).kept, new Set([...changedIds, ...shut]));
+      vectorJobs.queued += r.queued; vectorJobs.failed += r.failed;
       await yieldToEventLoop();
     }
 
-    setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length);
-    console.log(`Indexed ${indexDocuments.length} chunks (SQLite + FTS5)`);
+    setIndexingStatus(this.db, this.config, false, indexDocuments.length, indexDocuments.length, undefined, tenantId);
+    console.log(`Indexed ${ownDocuments.length} chunks (SQLite + FTS5): ${writtenDocuments.length} written, ${plan.unchanged} unchanged, ${plan.adopted} adopted (hash stamped only), ${plan.tierUpdated} tier-only updates`);
+    if (rekeyed > 0) console.log(`Re-keyed ${rekeyed} old-shape retro row(s): superseded by the row that carries the path`);
     if (superseded > 0) console.log(`Superseded ${superseded} stale document ids from reindexed sources`);
     console.log(`Queued ${vectorJobs.queued} vector job(s); skipped ${vectorJobs.skipped}`);
+    if (markedCopies > 0) console.log(`Marked ${markedCopies} chunk(s) as copies of a note in another vault (no vector job, search shows the first copy)`);
     if (vectorJobs.failed > 0) console.warn(`Failed to queue ${vectorJobs.failed} vector job(s); FTS5 index remains current`);
     console.log('Indexing complete!');
+    // A run a space started for its own projects is not the owner's (own-projects.ts).
+    const end = { root: this.config.repoRoot, space: tenantId, said, lost, docs: ownDocuments }, whole = !this.config.onlyProjects && !this.config.onlyFiles;
+    for (const line of endOfRun(this.sqlite, { ...end, owner: whole })) console.log(line);
+    return endOfRun(this.sqlite, { ...end, owner: options.names === true });
   }
 
   /** Close database connections */
@@ -229,14 +204,6 @@ export class OracleIndexer {
   }
 }
 
-function tenantScopedWhere(base: SQL, tenantId: string | undefined): SQL {
-  return tenantId ? and(base, eq(oracleDocuments.tenantId, tenantId))! : base;
-}
-
-function safeEnqueueVectorJobs(db: BunSQLiteDatabase<typeof schema>, documents: OracleDocument[], changedIds: Set<string>) {
-  try {
-    return enqueueVectorReindexJobs(db, documents, getEmbeddingModels(), changedIds);
-  } catch {
-    return { queued: 0, skipped: 0, failed: documents.length };
-  }
+function tenantScopedWhere(base: SQL, tenantId: string): SQL {
+  return and(base, eq(oracleDocuments.tenantId, tenantId))!;
 }

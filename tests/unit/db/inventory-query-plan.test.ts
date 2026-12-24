@@ -14,7 +14,7 @@ process.env.ORACLE_DB_PATH = dbPath;
 
 const dbMod = await import('@/db/index.ts');
 dbMod.resetDefaultDatabaseForTests(dbPath);
-const { NEWEST_INDEXED_SQL, SOURCE_COUNTS_SQL, spaceCountsSql } = await import('@/db/document-inventory.ts');
+const { NEWEST_INDEXED_SQL, sourceCountsSql, spaceCountsSql } = await import('@/db/document-inventory.ts');
 const { laneFor } = await import('@/db/background-count.ts');
 
 function plan(sql: string, ...args: string[]): string {
@@ -42,11 +42,13 @@ test('the newest indexed time across tenants reads that index alone', () => {
 // The header's space switcher asks on every page load. Reading the rows for their origin took 11.3 s cold, and Bun
 // closed the first request after a restart before the count came back (2026-12-07).
 test("the header's per-source counts read one covering index, never the document rows", () => {
-  expect(plan(SOURCE_COUNTS_SQL, 'default')).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=? AND tenant_id=?)');
+  expect(plan(sourceCountsSql(), 'default')).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=? AND tenant_id=?)');
 });
 
 test("this machine's space counts read the same index", () => {
-  expect(plan(spaceCountsSql('self'))).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=?)');
+  expect(plan(spaceCountsSql('self'), 'default')).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=? AND tenant_id=?)');
+  expect(plan(spaceCountsSql('hub:white'), 'default', 'hub:white')).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=? AND tenant_id=? AND origin=?)');
+  expect(plan(spaceCountsSql('self', '', false))).toContain('COVERING INDEX idx_documents_live_tenant_origin_type (superseded_by=?)');
 });
 
 // A worker answers one message at a time: a quick count queued behind the 56 s concept scan made /api/stats wait

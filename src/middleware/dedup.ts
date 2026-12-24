@@ -1,11 +1,3 @@
-import {
-  LEGACY_TENANT_HEADER,
-  ORG_HEADER,
-  TENANT_API_KEY_HEADER,
-  TENANT_HEADER,
-  TENANT_TOKEN_HEADER,
-} from './tenant.ts';
-
 type FetchHandler = (request: Request) => Response | Promise<Response>;
 type DedupKey = string | null;
 type DedupKeyFn = (request: Request) => DedupKey;
@@ -23,23 +15,18 @@ export type RequestDedupOptions = {
 };
 
 const COALESCED_METHODS = new Set(['GET', 'HEAD']);
-const VARIANT_HEADERS = [
-  'accept',
-  'accept-encoding',
-  'accept-language',
-  'authorization',
-  'cookie',
-  'range',
-  TENANT_HEADER,
-  LEGACY_TENANT_HEADER,
-  ORG_HEADER,
-  TENANT_TOKEN_HEADER,
-  TENANT_API_KEY_HEADER,
-];
 const defaultStore = new Map<string, Promise<ResponseSnapshot | null>>();
 
+/**
+ * Every header of the request, sorted. Two requests share an answer only when nothing in them differs: the gates decide by
+ * header (Bearer, tenant, the relayed login, Host, Origin, the peer address the server stamps), so a key that left one out
+ * would hand one caller's answer to another. A list of names goes stale when a gate reads a new header; all of them cannot.
+ */
 function variantScope(request: Request): string {
-  return VARIANT_HEADERS.map((name) => `${name.toLowerCase()}:${request.headers.get(name) ?? ''}`).join('\n');
+  return [...request.headers.entries()]
+    .map(([name, value]) => `${name.toLowerCase()}:${value}`)
+    .sort()
+    .join('\n');
 }
 
 export function requestDedupKey(request: Request): DedupKey {

@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { apiRequestPath } from './api-version.ts';
+import { errorForLog } from '../util/log-text.ts';
 import { REQUEST_ID_HEADER, RESPONSE_TIME_HEADER, requestIdFor, responseTimeFor } from './correlation.ts';
 
 export type ApiErrorResponse = {
@@ -136,7 +137,7 @@ export function createErrorMiddleware(logger: ErrorLogger = defaultErrorLogger) 
     set.headers[REQUEST_ID_HEADER] = id;
     set.headers[RESPONSE_TIME_HEADER] = responseTimeFor(request);
     set.headers['x-correlation-id'] = id;
-    logSafely(logger, { requestId: id, statusCode, code: String(code), message });
+    logSafely(logger, { requestId: id, statusCode, code: String(code), message: errorForLog(error) });
     return apiErrorResponse(error instanceof HttpError ? error.error : statusLabel(statusCode), statusCode, {
       message,
       correlationId: id,

@@ -20,7 +20,7 @@ test('a plugin tool sees the MCP caller\'s tenant through host.tenant, and the s
   expect(body).toEqual({ id: 'tenant-b', where: { clause: 'AND d.tenant_id = ?', params: ['tenant-b'] }, args: [{ keep: true }] });
 });
 
-test('no tenant argument: the default tenant, no clause', async () => {
+test('no tenant argument: the default tenant, narrowed by its clause', async () => {
   const body = await callAs({});
-  expect(body).toMatchObject({ id: 'default', where: { clause: '', params: [] } });
+  expect(body).toMatchObject({ id: 'default', where: { clause: 'AND d.tenant_id = ?', params: ['default'] } });
 });

@@ -1,10 +1,14 @@
 import { t } from 'elysia';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { sqlite } from '@/db/index.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import { createVectorStoreForModel, getEmbeddingModels, type EmbeddingModelConfig } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
+import { tenantFilterHits } from './tenant-filter-hits.ts';
 
 type EntityStore = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'query'> & Partial<Pick<VectorStoreAdapter, 'close'>>;
 
@@ -34,7 +38,7 @@ function limitOf(value: string | undefined): number {
 function resolvePreset(name: string | undefined, models: Record<string, EmbeddingModelConfig>): EmbeddingModelConfig | undefined {
   if (name && models[name]) return models[name];
   if (name) return Object.values(models).find((preset) => preset.collection === name);
-  return models['bge-m3'] ?? Object.values(models)[0];
+  return models[primaryModelKey(models)];
 }
 
 function metadataAt(result: VectorQueryResult, index: number): Record<string, unknown> {
@@ -78,7 +82,8 @@ export default route('GET /api/vector/entities/search', (app, path, deps: Entity
     const entityCollection = entityCollectionName(preset.collection);
     const tenantId = currentTenantId();
     const filters = tenantId ? { tenant_id: tenantId } : undefined;
-    const store = createStore({ ...preset, collection: entityCollection });
+    // Opened outside any tenant: named runs write the shared entity store (#3388); the filter above narrows the read.
+    const store = runWithTenant(undefined, () => createStore({ ...preset, collection: entityCollection }));
 
     try {
       await store.connect();
@@ -90,7 +95,10 @@ export default route('GET /api/vector/entities/search', (app, path, deps: Entity
         collection: entityCollection,
         model: query.model ?? query.collection ?? null,
         filters: { metadata: filters ?? {} },
-        results: toHits(result),
+        // No tenant header = the default tenant's entities only (#3313); legacy rows with no tenant_id are kept.
+        results: readsDefaultByOmission()
+          ? defaultTenantHits(sqlite, toHits(result), (hit) => hit.sourceDocId, (hit) => hit.metadata)
+          : tenantFilterHits(toHits(result), (hit) => hit.sourceDocId, (hit) => hit.metadata, 'own'), // the stamp says which run made it, not whose note it is of
       };
     } catch (error) {
       set.status = 400;

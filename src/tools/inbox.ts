@@ -6,6 +6,9 @@
 
 import path from 'path';
 import fs from 'fs';
+import { hiddenFiles, noteFolder } from '../vault/space-files.ts';
+import { readTenantId } from '../middleware/tenant.ts';
+import { ownFolder, readOwnPage } from '../server/readable-path.ts';
 import type { ToolContext, ToolResponse, OracleInboxInput } from './types.ts';
 
 export const inboxToolDef = {
@@ -46,20 +49,22 @@ export async function handleInbox(ctx: ToolContext, input: OracleInboxInput): Pr
   if (!['all', 'handoff'].includes(type)) {
     throw new Error('Invalid inbox type: must be one of all, handoff');
   }
-  const inboxDir = path.join(ctx.repoRoot, 'ψ/inbox');
+  const folder = noteFolder(ctx.repoRoot, 'inbox/handoff', { row: false });
   const results: Array<{ filename: string; path: string; created: string; preview: string; type: string }> = [];
 
   if (type === 'all' || type === 'handoff') {
-    const handoffDir = path.join(inboxDir, 'handoff');
-    if (fs.existsSync(handoffDir)) {
-      const files = fs.readdirSync(handoffDir)
-        .filter(f => f.endsWith('.md'))
+    const handoffDir = folder.dir;
+    if (fs.existsSync(handoffDir) && ownFolder(path.join(ctx.repoRoot, 'ψ'), handoffDir)) { // a link in it, or on the way to it, is not a page of the folder
+      const names = fs.readdirSync(handoffDir).filter(f => f.endsWith('.md'));
+      const hidden = hiddenFiles(ctx.sqlite, names.map(f => `${folder.rel}/${f}`), readTenantId(), ctx.repoRoot);
+      const files = names
+        .filter(f => !hidden.has(`${folder.rel}/${f}`))
         .sort()
         .reverse();
 
       for (const file of files) {
-        const filePath = path.join(handoffDir, file);
-        const content = fs.readFileSync(filePath, 'utf-8');
+        const content = readOwnPage(path.join(handoffDir, file));
+        if (content === null) continue;
         const dateMatch = file.match(/^(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})/);
         const created = dateMatch
           ? `${dateMatch[1]}T${dateMatch[2].replace('-', ':')}:00`
@@ -67,7 +72,7 @@ export async function handleInbox(ctx: ToolContext, input: OracleInboxInput): Pr
 
         results.push({
           filename: file,
-          path: `ψ/inbox/handoff/${file}`,
+          path: `${folder.rel}/${file}`,
           created,
           preview: content.substring(0, 500),
           type: 'handoff',

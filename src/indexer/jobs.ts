@@ -8,17 +8,19 @@
  * Plug-and-play invariants:
  *   - One row per (doc_id, model_key) — adding a model adds queue entries,
  *     never touches oracle_documents or other models' collections
- *   - claimNextJob() is atomic via UPDATE...RETURNING with WHERE status filter
+ *   - claimJobs() is atomic: one UPDATE...RETURNING over a SELECT...LIMIT n (see jobs-claim.ts)
  *   - markJobError() preserves the row (no destruction); attempts increments
  *
  * Design rationale: ψ/lab/indexer-cli/DESIGN.md in arra-mcp-installation-guide-oracle
  */
 
 import type Database from 'bun:sqlite';
-import { and, asc, count, eq, gte, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { indexingJobs } from '../db/schema.ts';
+import { notEmbeddable } from './private-docs.ts';
+import { privateSpaces } from '../middleware/private-spaces.ts';
 
 export interface EnqueueOptions {
   docId: string;
@@ -38,11 +40,16 @@ export interface EnqueuedJob {
 const RANDOM_SUFFIX_LENGTH = 6;
 type JobsDb = Database | BunSQLiteDatabase<typeof schema>;
 
-function jobId(modelKey: string): string {
-  // "idx-<ms>-<modelKey>-<rand>" — short, sortable, unique enough for our scale.
+let jobCounter = 0;
+
+/**
+ * "idx-<ms>-<modelKey>-<rand><n>" — short, sortable. The per-process counter `n` keeps ids apart inside one
+ * batch insert, where a primary-key clash would abort the whole transaction.
+ */
+export function jobId(modelKey: string): string {
   const safe = modelKey.replace(/[^a-z0-9]/gi, '');
   const rand = Math.random().toString(36).slice(2, 2 + RANDOM_SUFFIX_LENGTH);
-  return `idx-${Date.now()}-${safe}-${rand}`;
+  return `idx-${Date.now()}-${safe}-${rand}${(jobCounter++).toString(36)}`;
 }
 
 function asDrizzle(conn: JobsDb): BunSQLiteDatabase<typeof schema> {
@@ -50,6 +57,13 @@ function asDrizzle(conn: JobsDb): BunSQLiteDatabase<typeof schema> {
     return conn as BunSQLiteDatabase<typeof schema>;
   }
   return drizzle(conn as Database, { schema });
+}
+
+/** True when the document (or the document an entity id points at) lives in a private space. One lookup, and only when a space is private. */
+export function isPrivateDoc(conn: JobsDb, docId: string): boolean {
+  if (privateSpaces().size === 0) return false;
+  const sqlite = ('$client' in conn ? (conn as { $client: Database }).$client : conn) as Database;
+  return notEmbeddable(sqlite, [docId]).size > 0; // a failed lookup counts as private
 }
 
 /**
@@ -67,6 +81,7 @@ export function enqueueIndexJob(conn: JobsDb, opts: EnqueueOptions): EnqueuedJob
     : Object.entries(opts.models).map(([key, { collection }]) => ({ key, collection }));
 
   if (targets.length === 0) return [];
+  if (isPrivateDoc(conn, opts.docId)) return []; // a private space is keyword-only (#3383): its text never reaches the shared store
 
   const db = asDrizzle(conn);
 
@@ -86,90 +101,9 @@ export function enqueueIndexJob(conn: JobsDb, opts: EnqueueOptions): EnqueuedJob
   return out;
 }
 
-/** Lease length: a `claimed` job older than this is assumed orphaned (worker died). */
-export const LEASE_MS = 10 * 60_000;
-/** Retry delay after the Nth failed attempt = BACKOFF_BASE_MS * 2^(N-1), capped. */
-export const BACKOFF_BASE_MS = 30_000;
-export const BACKOFF_MAX_MS = 60 * 60_000;
-/** After this many attempts an `error` row is final (dead) and never re-claimed. */
-export const MAX_ATTEMPTS = 5;
-/** Error string written by the CLI cancel path (arra-indexer.ts); such rows are never retried. */
-const CANCELLED = 'cancelled by CLI';
-
-export interface ClaimedJob extends EnqueuedJob {
-  /** Lease token — pass back to markJobDone/markJobError so a stale worker can't overwrite. */
-  claimedAt: number;
-  attempts: number;
-}
-
-/**
- * Atomically claim the next runnable job for a worker. Runnable =
- *   - `pending`, or
- *   - `claimed` whose lease expired (worker crashed) and attempts < MAX, or
- *   - `error` whose backoff elapsed and attempts < MAX (not CLI-cancelled).
- * Uses UPDATE…RETURNING so SQLite gives us exactly one row even under
- * concurrent claimers (only one wins per row).
- * ponytail: no schema change — lease = claimed_at, backoff clock = finished_at.
- * Ceiling: an expired claim already at MAX stays `claimed`; add a dead-sweep if it shows up.
- *
- * `leaseMs` (default LEASE_MS) is how long a claim lasts before another worker may take the job over.
- * Returns null when nothing is runnable for that model.
- */
-export function claimNextJob(
-  conn: JobsDb,
-  modelKey: string,
-  now: number = Date.now(),
-  leaseMs: number = LEASE_MS,
-): ClaimedJob | null {
-  const db = asDrizzle(conn);
-  // Dead-sweep: a claim whose lease ran out on its last attempt can never be re-claimed; close it as an error
-  // so it shows up as dead instead of sitting in `claimed` forever (the ceiling #3097 named).
-  db.update(indexingJobs)
-    .set({ status: 'error', error: 'lease expired on the last attempt', finishedAt: now })
-    .where(and(eq(indexingJobs.modelKey, modelKey), eq(indexingJobs.status, 'claimed'),
-      lte(indexingJobs.claimedAt, now - leaseMs), gte(indexingJobs.attempts, MAX_ATTEMPTS)))
-    .run();
-  const runnable = or(
-    eq(indexingJobs.status, 'pending'),
-    and(
-      eq(indexingJobs.status, 'claimed'),
-      lte(indexingJobs.claimedAt, now - leaseMs),
-      lt(indexingJobs.attempts, MAX_ATTEMPTS),
-    ),
-    and(
-      eq(indexingJobs.status, 'error'),
-      gte(indexingJobs.attempts, 1),
-      lt(indexingJobs.attempts, MAX_ATTEMPTS),
-      ne(sql`coalesce(${indexingJobs.error}, '')`, CANCELLED),
-      sql`${indexingJobs.finishedAt} + min(${BACKOFF_BASE_MS} * (1 << (${indexingJobs.attempts} - 1)), ${BACKOFF_MAX_MS}) <= ${now}`,
-    ),
-  );
-  const next = db.select({ id: indexingJobs.id })
-    .from(indexingJobs)
-    .where(and(eq(indexingJobs.modelKey, modelKey), runnable))
-    .orderBy(asc(indexingJobs.createdAt))
-    .limit(1);
-
-  const row = db.update(indexingJobs)
-    .set({
-      status: 'claimed',
-      claimedAt: now,
-      attempts: sql`${indexingJobs.attempts} + 1`,
-    })
-    .where(inArray(indexingJobs.id, next))
-    .returning({
-      id: indexingJobs.id,
-      docId: indexingJobs.docId,
-      modelKey: indexingJobs.modelKey,
-      collection: indexingJobs.collection,
-      claimedAt: indexingJobs.claimedAt,
-      attempts: indexingJobs.attempts,
-    })
-    .get();
-
-  if (!row || row.claimedAt === null) return null;
-  return { ...row, claimedAt: row.claimedAt };
-}
+// Claiming (lease, backoff, dead-sweep, batch claim) lives in jobs-claim.ts; every caller keeps importing it from here.
+export { LEASE_MS, BACKOFF_BASE_MS, BACKOFF_MAX_MS, MAX_ATTEMPTS, claimJobs, claimNextJob } from './jobs-claim.ts';
+export type { ClaimedJob } from './jobs-claim.ts';
 
 /** Returns false when the lease was lost (another worker re-claimed) — the write is skipped. */
 export function markJobDone(conn: JobsDb, id: string, claimedAt?: number): boolean {
@@ -210,37 +144,4 @@ function finish(
     .where(guard)
     .returning({ id: indexingJobs.id })
     .all().length > 0;
-}
-
-/** Reset a stuck `claimed` job back to `pending` — for daemon-crash recovery. */
-export function reclaimStaleJob(conn: JobsDb, id: string): void {
-  const db = asDrizzle(conn);
-  db.update(indexingJobs)
-    .set({ status: 'pending', claimedAt: null })
-    .where(and(eq(indexingJobs.id, id), eq(indexingJobs.status, 'claimed')))
-    .run();
-}
-
-export function jobsByStatus(
-  conn: JobsDb,
-  modelKey?: string,
-): Array<{ status: string; model_key: string; count: number }> {
-  const db = asDrizzle(conn);
-  const where = modelKey ? eq(indexingJobs.modelKey, modelKey) : undefined;
-  const rows = db.select({
-    status: indexingJobs.status,
-    modelKey: indexingJobs.modelKey,
-    count: count(),
-  })
-    .from(indexingJobs)
-    .where(where)
-    .groupBy(indexingJobs.status, indexingJobs.modelKey)
-    .orderBy(modelKey ? asc(indexingJobs.status) : asc(indexingJobs.modelKey), asc(indexingJobs.status))
-    .all();
-
-  return rows.map((row) => ({
-    status: row.status,
-    model_key: row.modelKey,
-    count: row.count,
-  }));
 }

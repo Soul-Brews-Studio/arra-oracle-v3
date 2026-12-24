@@ -1,7 +1,7 @@
 // View-model for the Vector overview: collection cards and health summaries.
 import type {
   LoadState, VectorFreshness, VectorHealthResponse, VectorIndexModelEntry, VectorIndexModelsResponse,
-  VectorProviderHealth, VectorServiceHealthRow, VectorStorageHealth,
+  VectorProviderHealth, VectorStorageHealth,
 } from './types';
 
 export interface VectorCollectionCard {
@@ -81,11 +81,6 @@ export function providerSummary(providers: VectorProviderHealth[] = []): string 
   return `${providers.filter((p) => p.available).length}/${providers.length} providers available`;
 }
 
-export function serviceSummary(services: VectorServiceHealthRow[] = []): string {
-  if (!services.length) return 'Service registry unavailable';
-  return `${services.filter((s) => s.available).length}/${services.length} services up`;
-}
-
 export function storageSummary(storage: VectorStorageHealth[] = []): string {
   if (!storage.length) return 'Storage status unavailable';
   return `${storage.filter((s) => s.status === 'green').length}/${storage.length} storage backends healthy`;
@@ -100,12 +95,6 @@ export function pendingLine(freshness?: VectorFreshness): string {
   if (!freshness || typeof freshness.docsPending !== 'number') return 'Pending count unavailable';
   const source = typeof freshness.sourceDocs === 'number' ? ` of ${freshness.sourceDocs.toLocaleString()} source docs` : '';
   return `${freshness.docsPending.toLocaleString()} pending${source}`;
-}
-
-export function serviceDetail(service: VectorServiceHealthRow): string {
-  const status = service.health?.status ?? (service.available ? 'up' : 'unknown');
-  const error = service.health?.error ? ` · ${service.health.error}` : '';
-  return `${service.name}: ${status}${error}`;
 }
 
 /** A time the API sends as epoch milliseconds ("1787249089868") or ISO text, shown as local date and minute. */

@@ -33,7 +33,7 @@ test('every tier tool has a definition with a name, a description and an object 
 
 test('oracle_tiers: the ladder in order with counts, the superseded count and the views', async () => {
   const body = await out(t.handleTiers());
-  expect(body.tiers.map((x: { key: string }) => x.key)).toEqual(['resonance', 'principle', 'learning', 'retro', 'dream', 'bible', 'experience', 'religion', 'inbox', 'handoff', 'archive']);
+  expect(body.tiers.map((x: { key: string }) => x.key)).toEqual(['resonance', 'principle', 'memory', 'learning', 'retro', 'dream', 'bible', 'experience', 'religion', 'inbox', 'handoff', 'archive']);
   expect(body.tiers.map((x: { key: string; count: number }) => [x.key, x.count]).filter(([, n]: [string, number]) => n > 0)).toEqual([['resonance', 1], ['learning', 3]]);
   expect(body.tiers[0]).toMatchObject({ label: 'Resonance', enabled: true, search: 'boost', fade: 'never' });
   expect(body.superseded).toBe(1);

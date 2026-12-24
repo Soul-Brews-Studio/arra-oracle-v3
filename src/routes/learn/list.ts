@@ -1,7 +1,8 @@
 import { and, count, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '@/db/index.ts';
 import { ftsContentIn } from '@/search/fts-lookup.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 type LearnDoc = typeof oracleDocuments.$inferSelect;
 
@@ -70,7 +71,7 @@ function learnEntry(row: LearnDoc & { ftsContent: string | null }) {
 
 function learnFilters(): SQL[] {
   const filters: SQL[] = [eq(oracleDocuments.type, 'learning'), isNull(oracleDocuments.supersededAt)];
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   if (tenantId) filters.push(eq(oracleDocuments.tenantId, tenantId));
   return filters;
 }
@@ -104,7 +105,7 @@ function contentByIds(ids: string[]): Map<string, string> {
  * the server at 100% CPU indefinitely, so a plain GET was a denial of service.
  */
 export function listLearnEntries(limit = DEFAULT_LEARN_LIMIT, offset = 0) {
-  const filters = learnFilters();
+  const filters = [...learnFilters(), openRow(db)];
   const rows = db.select().from(oracleDocuments)
     .where(and(...filters))
     .orderBy(desc(oracleDocuments.updatedAt))
@@ -124,4 +125,11 @@ export function listLearnEntries(limit = DEFAULT_LEARN_LIMIT, offset = 0) {
     limit,
     offset,
   };
+}
+
+/** One note for GET /api/learn/:id: the stored row plus the title and content the list gives (the Edit panel reads them;
+ *  without them it opened on an undefined title and /memory crashed). */
+export function learnDetail(row: LearnDoc) {
+  const entry = learnEntry({ ...row, ftsContent: contentByIds([row.id]).get(row.id) ?? '' });
+  return { title: entry.title, content: entry.content };
 }

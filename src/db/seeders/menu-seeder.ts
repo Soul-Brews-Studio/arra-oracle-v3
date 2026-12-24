@@ -25,7 +25,7 @@ export interface RouteMenuRow {
   position: number;
   access: string;
   icon?: string | null;
-  studio?: string | null; // host subdomain (e.g. feed.buildwithoracle.com); null = legacy studio.*
+  studio?: string | null; // host subdomain (e.g. forum.buildwithoracle.com); null = legacy studio.*
 }
 
 type SeenRouteMenuRow = RouteMenuRow & { apiPath: string };

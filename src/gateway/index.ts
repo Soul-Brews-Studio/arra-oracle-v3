@@ -1,7 +1,7 @@
 /**
  * Gateway Elysia plugin — wires config + matcher + proxy + hooks into onRequest.
  *
- * If no config file and no VECTOR_URL → no-op (all routes local).
+ * If no config file → no-op (all routes local).
  * If matched service = "local" → fall through to Elysia handlers.
  * If matched service has a URL → proxy to upstream.
  *
@@ -10,20 +10,22 @@
  *   onResponse → runs after proxy response
  *   onError    → runs when proxy or hook throws
  */
+import { requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
 import { Elysia } from 'elysia';
-import { discoverGatewayVectorServices, loadGatewayConfig, watchGatewayConfig, type GatewayConfig } from './config.ts';
+import { loadGatewayConfig, watchGatewayConfig, type GatewayConfig } from './config.ts';
 import { compileRoutes, matchRoute, type CompiledRoute } from './matcher.ts';
 import { proxyToService } from './proxy.ts';
 import { HealthRegistry, type ServiceHealth } from './health.ts';
 import { runHooks, type GatewayContext } from './hooks.ts';
-import { createGatewayState, describeGatewayState, type GatewayState } from './state.ts';
+import { createGatewayState, describeGatewayState, isMcpPath, type GatewayState } from './state.ts';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
 
 // Register built-in hooks (side-effect imports)
 import './hooks/request-logger.ts';
 import './hooks/error-json.ts';
 import './hooks/auth-guard.ts';
 import './hooks/fts5-fallback.ts';
-import './hooks/rate-limit.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 export { loadGatewayConfig, compileRoutes, matchRoute, proxyToService, HealthRegistry };
 export type { GatewayConfig, CompiledRoute, ServiceHealth };
@@ -63,8 +65,7 @@ function serviceUnavailableResponse(service: string): Response {
 }
 
 function gatewayErrorHandlerFailure(error: unknown): Response {
-  const message = error instanceof Error ? error.message : String(error);
-  console.warn(`[Gateway] error hook failed: ${message}`);
+  console.warn(`[Gateway] error hook failed: ${errorForLog(error)}`);
   return new Response(JSON.stringify({ error: 'Gateway error handler failed', gateway: true }), {
     status: 502,
     headers: { 'Content-Type': 'application/json' },
@@ -79,8 +80,8 @@ async function runErrorHooks(state: GatewayState, ctx: GatewayContext): Promise<
   }
 }
 
-export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
-  const initial = loadGatewayConfig(dataDir, vectorUrl, discoverGatewayVectorServices());
+export function gatewayPlugin(dataDir: string) {
+  const initial = loadGatewayConfig(dataDir);
 
   if (!initial && process.env.ORACLE_GATEWAY_HOT_RELOAD === '0') {
     // No config + no hot-reload — pure no-op
@@ -109,8 +110,6 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
           console.log('[Gateway] Reloaded — disabled (no config)');
         }
       },
-      vectorUrl,
-      discoverGatewayVectorServices,
     );
   }
 
@@ -140,11 +139,13 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
       if (!current) return; // no config loaded — fall through
 
       const url = new URL(request.url);
+      if (privateSpaces().size > 0 && isMcpPath(url.pathname)) return; // also a misspelt /mcp (//mcp, /%6dcp): its call may name a private space (#3436)
       const match = matchRoute(url.pathname, current.compiled);
       if (!match) return; // no match — fall through to local Elysia routes
 
       const service = current.config.services[match.service];
       if (!service || match.service === 'local') return; // "local" = handle locally
+      if (requestNamesPrivateSpace(request)) return; // a private space is never sent to a remote service: the local routes answer it (#3436)
 
       // If health registry says service is down, return fallback immediately
       if (!current.registry.isUp(match.service)) {
@@ -189,7 +190,7 @@ export function gatewayPlugin(dataDir: string, vectorUrl?: string) {
 
       // proxyToService converts network/timeout failures into 502/504
       // responses. Apply route-level fallback here too; otherwise a down
-      // VECTOR_URL would bypass the intended FTS5/empty degradation path.
+      // remote service would bypass the intended FTS5/empty degradation path.
       if (response.status === 502 || response.status === 504) {
         const fallback = match.fallback ?? 'error';
         if (fallback === 'empty') return emptyFallbackResponse(url.pathname);

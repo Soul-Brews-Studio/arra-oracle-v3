@@ -3,7 +3,8 @@
  * same number as `window.arraHost.sdk.version`.
  *
  * Rule while below 1.0 (Nat, 2026-12-08): ADDITIVE = PATCH. A new member, need or method that nothing already running can
- * notice is a patch; a minor is only for a removal or a change of behaviour a running plugin could notice. A plugin that
+ * notice is a patch; a minor is only for a removal or a change of behaviour a running plugin could notice. From 0.3.0 a caret
+ * `^0.2.N` (N <= 9) is still accepted (`sdkRangeProblem`), so plugins pinned under 0.2 keep loading. A plugin that
  * needs a member says `sdk: "^0.2.N"` for the patch that added it, so an older server refuses it instead of running it
  * without the member; a plugin that needs nothing new keeps `^0.2.0` and loads on every 0.2.x. A plugin that declares what
  * it needs from the host (a `host` block in plugin.json) must also declare an `sdk` range this version satisfies.
@@ -26,17 +27,29 @@
  * 0.2.7 `host.auth.registerPeerToken(peer, token, expiresAt)` and `host.auth.revokePeer(peer)` (needs `auth`): let a paired oracle
  * into /mcp as `peer:<name>` (shared tiers only, interface tools only, audited; src/mcp/peer-policy.ts). arra-signal pins `^0.2.7`.
  *
+ * 0.2.8 `host.vector.connect().compact()` (needs `host.write: ["vector"]`, #3185): merges the table's small fragments (LanceDB `optimize()`) and reports
+ * fragment counts and ms; a store without it answers `{ ms: 0, skipped: true }`. arra-indexer-daemon pins `^0.2.8`.
+ *
+ * 0.2.9 `host.documents.put(docs)` (needs `documents.put`): a plugin stores documents of its own with a type of its own (a library's
+ * `book`), ids `plugin_<name>_<id>`, under the active tenant, full-text at once and queued for vectors. arra's library plugin pins `^0.2.9`.
+ *
+ * 0.3.0 (minor, #3374). Behaviour a running plugin can notice: with no tenant, host.tenant.where() and current() read the default tenant (#3313/#3314, shipped under 0.2.9's number); host.documents.put throws under an all-spaces request; a plugin may no longer adopt trace_log (db.adopts). New: host.traces put/list (needs traces, traces.put, traces.list), traces.adopt (by name only), documents.put supersedes/supersedeReason, a `superseded` result and `{ vectors: false }`; the d.ts no longer has an import(). Compat: a ^0.2.N range (N <= 9) still loads on 0.3.x; a plugin using a 0.3.0 member pins ^0.3.0.
+ *
+ * #3461 removed the `vectorEngines` and `engineHeaders` features with the engine plugins; only those four retired plugins could
+ * notice, so the number did not move.
+ *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
-export const SDK_VERSION = '0.2.7';
+export const SDK_VERSION = '0.3.0';
 
 /** Members of `ctx.host` that every plugin gets without asking. */
 export const ALWAYS_ON = ['sdk', 'plugin', 'config', 'log'] as const;
 
-/** What a `host.needs` entry may name. A `documents` entry means all eight documents.* calls. */
+/** What a `host.needs` entry may name. A `documents` entry means all nine documents.* calls. */
 export const NEEDS = [
   'db', 'tenant', 'events', 'settings', 'menu', 'plugins', 'auth', 'vector', 'entities', 'audit', 'llm', 'indexing', 'health', 'i18n',
-  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve',
+  'documents', 'documents.search', 'documents.get', 'documents.list', 'documents.learn', 'documents.supersede', 'documents.index', 'documents.bumpUsage', 'documents.retrieve', 'documents.put',
+  'traces', 'traces.put', 'traces.list', 'traces.adopt',
 ] as const;
 
 /**
@@ -47,7 +60,7 @@ export const NEEDS = [
 export const WRITES = ['db', 'menu', 'vector', 'indexing'] as const;
 
 /** Everything `host.sdk.has()` answers yes to, and what GET /api/plugins/sdk lists. */
-export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue'];
+export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'learnIdentity', 'rawBody', 'vectorQueryById', 'indexingQueue', 'vectorCompact', 'documentsPut', 'tracesPut', 'tracesAdopt', 'putSupersedes', 'putNoVectors', 'putRefusesAllSpaces'];
 
 export type HostNeed = typeof NEEDS[number];
 export type HostWrite = typeof WRITES[number];
@@ -56,6 +69,7 @@ export type HostWrite = typeof WRITES[number];
 export function sdkRangeProblem(plugin: string, range: string, version = SDK_VERSION): string | undefined {
   let ok = false;
   try { ok = Bun.semver.satisfies(version, range); } catch { /* a range semver cannot read is a range nothing satisfies */ }
+  if (!ok && /^0\.3\./.test(version)) { const m = /^\^0\.2\.(\d+)$/.exec(range.trim()); if (m && Number(m[1]) <= 9) ok = true; }
   return ok ? undefined : `plugin "${plugin}" asks for SDK ${range} but this server has ${version}`;
 }
 

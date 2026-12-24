@@ -1,8 +1,9 @@
-import { currentTenantId } from '../middleware/tenant.ts';
+import { readTenantId } from '../middleware/tenant.ts';
 import { MCP_SERVER_NAME } from '../const.ts';
 import type { ToolContext, ToolResponse, OracleRecapInput } from './types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type RecapRow = {
   id: string;
@@ -47,7 +48,7 @@ export const recapToolDef = {
 export async function handleRecap(ctx: ToolContext, input: OracleRecapInput = {}): Promise<ToolResponse> {
   const limit = boundedNumber(input.limit, DEFAULT_TOP_N, 1, MAX_TOP_N);
   const maxTokens = boundedNumber(input.maxTokens, DEFAULT_MAX_TOKENS, 200, MAX_TOKENS);
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const rows = fetchRows(ctx, Math.max(limit * 6, 30), tenantId);
   const ranked = rows.map((row) => rankRow(row)).sort((a, b) => b.rank - a.rank).slice(0, limit);
   const text = fitBudget(renderRecap(ctx, ranked, rows.length, maxTokens, tenantId), ranked, ctx, rows.length, maxTokens, tenantId);
@@ -61,7 +62,7 @@ function fetchRows(ctx: ToolContext, limit: number, tenantId: string | undefined
       d.project, d.usage_count, d.last_accessed_at, f.content
     FROM oracle_documents d
     LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
-    WHERE d.superseded_by IS NULL ${tenantClause}
+    WHERE d.superseded_by IS NULL ${tenantClause}${openRows(ctx.sqlite)}
     ORDER BY d.usage_count DESC, COALESCE(d.last_accessed_at, d.updated_at) DESC
     LIMIT ?
   `).all(...(tenantId ? [tenantId] : []), limit) as RecapRow[];

@@ -10,15 +10,13 @@
  * In `knowledge.test.ts` the early `return` skipped **past** the temp data directory created
  * two lines below, so the isolation only ever applied on the path that did not need it.
  *
- * The rule this encodes: **a test never writes to a database it did not create.** An occupied
- * port is an error, not an invitation.
+ * The rule this encodes: **a test never writes to a database it did not create.** The server takes a port from the OS and
+ * says which one, so the address below is always the child's own.
  */
-import type { Subprocess } from 'bun';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-
-const REPO_ROOT = path.resolve(import.meta.dir, '../..');
+import { startServer } from '@tests/_support/started-server.ts';
 
 export interface LiveServer {
   baseUrl: string;
@@ -27,43 +25,20 @@ export interface LiveServer {
   post(route: string, body: unknown): Promise<Response>;
 }
 
-async function healthy(baseUrl: string): Promise<boolean> {
-  try {
-    return (await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(2000) })).ok;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Start a server this suite owns.
  *
- * @param port  must be unique per test file — sharing one is what raced `core.test.ts`
- *              against `compare.test.ts` and produced a mid-run 503 in CI.
  * @param label prefix for the temp data directory, so a leftover is traceable to its suite.
  */
 export async function startOwnedServer(
-  port: number,
   label: string,
-  /** Extra env for suites that need more isolation than port + data dir. */
+  /** Extra env for suites that need more isolation than a data dir. */
   extraEnv: Record<string, string> = {},
 ): Promise<LiveServer> {
-  const baseUrl = `http://localhost:${port}`;
-
-  if (await healthy(baseUrl)) {
-    throw new Error(
-      `Port ${port} is already in use. This suite must own its server — refusing to seed data into someone else's.`,
-    );
-  }
-
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `${label}-`));
-  const proc: Subprocess = Bun.spawn(['bun', 'run', 'src/server.ts'], {
-    cwd: REPO_ROOT,
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const removeData = () => fs.rmSync(dataDir, { recursive: true, force: true });
+  const { baseUrl, proc } = await startServer({
     env: {
-      ...process.env,
-      ORACLE_PORT: String(port),
       ORACLE_DATA_DIR: dataDir,
       ORACLE_DB_PATH: path.join(dataDir, 'oracle.db'),
       // Also point the repo root at the temp dir so a spawned server cannot read or write
@@ -72,30 +47,20 @@ export async function startOwnedServer(
       ORACLE_CHROMA_TIMEOUT: '3000',
       ...extraEnv,
     },
-  });
-
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    if (await healthy(baseUrl)) {
-      return {
-        baseUrl,
-        dataDir,
-        stop() {
-          proc.kill();
-          fs.rmSync(dataDir, { recursive: true, force: true });
-        },
-        post(route, body) {
-          return fetch(`${baseUrl}${route}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          });
-        },
-      };
-    }
-    await Bun.sleep(500);
-  }
-
-  proc.kill();
-  fs.rmSync(dataDir, { recursive: true, force: true });
-  throw new Error(`Server on ${baseUrl} failed to become healthy within 15s`);
+  }).catch((error) => { removeData(); throw error; });
+  return {
+    baseUrl,
+    dataDir,
+    stop() {
+      proc.kill();
+      removeData();
+    },
+    post(route, body) {
+      return fetch(`${baseUrl}${route}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    },
+  };
 }

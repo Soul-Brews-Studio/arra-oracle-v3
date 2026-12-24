@@ -4,11 +4,12 @@
  *
  * Moves indexing out of the main server so LanceDB writes don't contend
  * with oracle.db reads/writes on the same process. oracle.db is opened
- * READ-ONLY here (inherits ORACLE_VECTOR_READONLY=1 from the sidecar env).
+ * READ-ONLY here (ORACLE_VECTOR_READONLY=1).
  *
  * Routes: index-start.ts, index-status.ts, index-stop.ts, index-models.ts, models.ts.
  */
 
+import { runWithTenant } from '@/middleware/tenant.ts';
 import {
   createVectorStoreForModel,
   getEmbeddingModels,
@@ -16,7 +17,6 @@ import {
 } from '@/vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 import { loadVectorIndexDocuments, type VectorIndexSource } from './indexer-source.ts';
-import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { localVectorOperations } from '@/server/vector-operations.ts';
 import type { RebuildStrategy } from '@/server/vector-operation-types.ts';
 
@@ -53,7 +53,7 @@ async function readVectorModels(options: VectorModelsEndpointOptions = {}) {
 
     let store: Pick<VectorStoreAdapter, 'connect' | 'getStats' | 'close'> | undefined;
     try {
-      store = createStore(preset);
+      store = runWithTenant(undefined, () => createStore(preset)); // the shared store, where every run writes (#3388)
       await store.connect();
       const stats = await store.getStats();
       entry.count = stats.count;
@@ -82,6 +82,8 @@ export interface IndexJob {
   source?: Exclude<VectorIndexSource, 'auto'>;
   repoRoot?: string;
   models?: string[];
+  /** The space whose request started the job (#3388); a job from before this field reads as the default space's. */
+  space?: string;
 }
 
 /** The one indexing job this process runs, and the job id an operator asked to stop. */
@@ -104,7 +106,7 @@ export const rebuildVectorCollection = localVectorOperations.rebuildCollection.b
   onProgress?: (current: number) => void,
 ) => Promise<{ strategy: RebuildStrategy }>;
 
-export async function runIndexJob(jobId: string, input: StartBody, modelKeys: string[], batchSize: number) {
+export async function runIndexJob(jobId: string, input: StartBody, modelKeys: string[], batchSize: number, shared = true) {
   try {
     const loaded = loadVectorIndexDocuments({ source: input.source, repoRoot: input.repoRoot });
     indexer.job.source = loaded.source;
@@ -116,9 +118,12 @@ export async function runIndexJob(jobId: string, input: StartBody, modelKeys: st
       const { store } = localVectorOperations.createStoreForModel(key);
       try {
         const offset = modelIndex * loaded.docs.length;
-        const rebuild = await localVectorOperations.rebuildCollection(store, loaded.docs, batchSize, current => {
-          indexer.job.current = offset + current;
-        });
+        const progress = (current: number) => { indexer.job.current = offset + current; };
+        // The shared store also holds other spaces' vectors: add this run's documents, never replace it (#3374).
+        // A named run also writes the shared store (#3388), so it upserts too: its docs carry tenant_id metadata.
+        const rebuild = !shared || loaded.othersHaveDocs
+          ? await localVectorOperations.upsertCollection(store, loaded.docs, batchSize, progress)
+          : await localVectorOperations.rebuildCollection(store, loaded.docs, batchSize, progress);
         indexer.job.strategy = rebuild.strategy;
       } finally {
         try { await store.close(); } catch {}
@@ -147,15 +152,29 @@ export function jobStatus() {
   return { ...indexer.job, docsPerSec, eta };
 }
 
+const IDLE_VIEW = { jobId: '', model: '', status: 'idle' as IndexJob['status'], current: 0, total: 0, startedAt: 0, docsPerSec: 0, eta: 0 };
+const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+const STATES = ['indexing', 'stopping', 'completed', 'error', 'idle', 'stopped'];
+
+/**
+ * What a caller who is not the store admin sees of a job (#3388): its state and counts when the job is its own space's,
+ * else an idle job (`jobSpace` null: nobody's). Never the model, the source path, the error text or the timing. The other keys keep the response's
+ * shape for Studio and are always empty. `job` may be the sidecar's answer, so nothing in it is trusted to be there.
+ */
+export function spaceJobView(job: unknown, jobSpace: string | null, viewer: string) {
+  const j = (job && typeof job === 'object' ? job : {}) as Record<string, unknown>;
+  if (jobSpace !== viewer) return { ...IDLE_VIEW };
+  const status = (STATES.includes(j.status as string) ? j.status : 'idle') as IndexJob['status'];
+  return { ...IDLE_VIEW, status, current: count(j.current), total: count(j.total) };
+}
+
 /**
  * The handler of GET /api/vector/index/models and GET /api/vector/models. With getModels or createStore
  * (tests) it reads those models directly; otherwise it asks the vector proxy first, then the local stores.
  */
 export function modelsHandler(options: VectorModelsEndpointOptions = {}) {
   if (options.getModels || options.createStore) return () => readVectorModels(options);
-  return async ({ set }: { set: { status?: number | string } }) => {
-    const remote = await proxyVectorIndexer('models', set);
-    if (remote) return remote;
+  return async () => {
     return { models: await localVectorOperations.modelStats() };
   };
 }

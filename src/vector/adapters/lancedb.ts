@@ -1,18 +1,26 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
+import { CLOSE_WAIT_MS, counted, InFlight, StoreClosing } from '../lance-inflight.ts';
+import { allEmbeddings, allMetadata, documentsByIds, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+import { compactTable, listIdsByPrefixIn, maybeRunVersionCleanup, runningCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
+export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
+
+const DELETE_CHUNK = 500;
+/** What works on the handle: a close waits for these. */
+export const HANDLE_METHODS = ['connect', 'ensureCollection', 'deleteCollection', 'deleteDocuments', 'cleanupVersions', 'compact', 'addDocuments', 'replaceDocuments',
+  'query', 'queryById', 'queryByVector', 'getStatsStrict', 'listIdsByPrefix', 'getAllEmbeddings', 'getAllMetadata', 'getMetadataByIds', 'getDocumentsByIds'];
 
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
   private db: any = null;
   private table: any = null;
-  private dbPath: string;
-  private collectionName: string;
-  private embedder: EmbeddingProvider;
 
-  constructor(collectionName: string, dbPath: string, embedder: EmbeddingProvider) {
-    this.collectionName = collectionName;
-    this.dbPath = dbPath;
-    this.embedder = embedder;
+  private readonly inFlight = new InFlight();
+  /** How long a close waits for the work on the handle before it leaves it open. */
+  closeWaitMs = CLOSE_WAIT_MS;
+
+  constructor(private collectionName: string, private dbPath: string, private embedder: EmbeddingProvider) {
+    counted(this, this.inFlight, HANDLE_METHODS);
   }
 
   async connect(): Promise<void> {
@@ -23,13 +31,16 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     console.log('[LanceDB] Connected to local DB');
   }
 
+  /** Closes when nothing is at work on the handle, a running version cleanup too; work that comes meanwhile waits (lance-inflight.ts). */
   async close(): Promise<void> {
-    try {
-      if (this.table && typeof this.table.close === 'function') this.table.close();
-    } catch {}
-    this.db = null;
-    this.table = null;
-    console.error('[LanceDB] Closed');
+    const closed = await this.inFlight.close(() => {
+      try { this.table?.close?.(); } catch {}
+      // Close the native connection too: without it handles and caches lived until GC (BL-503: 853 connects vs 424 closes).
+      try { if (this.db?.isOpen?.() !== false) this.db?.close?.(); } catch {}
+      this.db = this.table = null;
+      console.error('[LanceDB] Closed');
+    }, this.closeWaitMs);
+    if (!closed) console.warn(`[LanceDB] ${this.collectionName} is still working after ${this.closeWaitMs} ms: left open, closed when it is done`);
   }
 
   async ensureCollection(): Promise<void> {
@@ -49,12 +60,8 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       await this.table.delete('id = "__init__"');
     }
 
-    try {
-      const count = await this.table.countRows();
-      console.error(`[LanceDB] Vector collection ready (${count} items)`);
-    } catch {
-      console.error('[LanceDB] Vector collection ready');
-    }
+    const count = await this.table.countRows().then((rows: number) => ` (${rows} items)`, () => '');
+    console.error(`[LanceDB] Vector collection ready${count}`);
   }
 
   private async checkoutLatest(): Promise<void> {
@@ -69,15 +76,9 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     }
   }
 
-  private rowsToQueryResult(rows: any[]): VectorQueryResult {
-    return {
-      ids: rows.map((r: any) => r.id), documents: rows.map((r: any) => r.text),
-      distances: rows.map((r: any) => r._distance ?? 0), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
-    };
-  }
-
   async deleteCollection(): Promise<void> {
-    if (!this.db) throw new Error('LanceDB not connected');
+    await this.connect(); // a close may have come between the caller's connect and this
+    await runningCleanup(this.cleanupKey, this.closeWaitMs); // a table is not dropped under its own cleanup
 
     try {
       await this.db.dropTable(this.collectionName);
@@ -92,8 +93,46 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     if (ids.length === 0) return;
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-    for (const id of ids) await this.table.delete(`id = '${id.replaceAll("'", "''")}'`);
+    // One commit per chunk, not per id: each delete is a new table version, and a
+    // per-id loop is what grew the entity sidecar to ~200k versions (BL-503).
+    for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
+      const list = ids.slice(i, i + DELETE_CHUNK).map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
+      await this.table.delete(`id IN (${list})`);
+    }
     console.error(`[LanceDB] Deleted ${ids.length} documents`);
+    void this.maybeCleanupVersions();
+  }
+
+  private get cleanupKey(): string { return `${this.dbPath}::${this.collectionName}`; }
+
+  /** The table, opened if it exists (null if not), checked out at its latest version. */
+  private async openTableIfExists(): Promise<any | null> {
+    if (!this.table) {
+      if (!this.db) await this.connect();
+      const names: string[] = await this.db.tableNames();
+      if (!names.includes(this.collectionName)) return null;
+      this.table = await this.db.openTable(this.collectionName);
+    }
+    await this.checkoutLatest();
+    return this.table;
+  }
+
+  /** Prune table versions older than `olderThanMs` (and compact); never throws (lancedb-versions.ts). */
+  cleanupVersions(olderThanMs = versionCleanupConfig().olderThanMs): Promise<boolean> {
+    return runVersionCleanup(this.cleanupKey, this.collectionName, () => this.openTableIfExists(), olderThanMs);
+  }
+
+  /** Run cleanupVersions if this table has not been cleaned within the interval. */
+  maybeCleanupVersions(): Promise<boolean> {
+    if (this.inFlight.isClosing) return Promise.resolve(false);
+    return maybeRunVersionCleanup(this.cleanupKey, () => this.cleanupVersions());
+  }
+
+  /** `table.optimize()`: merges the one-fragment-per-write tail (#3185). The default prune keeps versions younger than 7 days, so a sibling process's open handle stays valid. */
+  async compact(): Promise<{ before?: number; after?: number }> {
+    if (!this.table) await this.ensureCollection();
+    await this.checkoutLatest();
+    return compactTable(this.table);
   }
 
   async addDocuments(docs: VectorDocument[]): Promise<void> {
@@ -120,6 +159,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       .whenNotMatchedInsertAll()
       .execute(rows);
     console.error(`[LanceDB] Upserted ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
+    void this.maybeCleanupVersions();
   }
 
   async replaceDocuments(docs: VectorDocument[]): Promise<void> {
@@ -136,75 +176,40 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
     await this.table.add(rows, { mode: 'overwrite' });
     console.error(`[LanceDB] Replaced collection with ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
+    void this.maybeCleanupVersions();
   }
 
   async query(text: string, limit: number = 10, where?: Record<string, any>): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');
-
-    // Fetch extra results if filtering in JS (metadata is stored as string, not binary)
-    const fetchLimit = where ? limit * 3 : limit;
-    const results = await this.table.search(queryEmbedding).distanceType('cosine').limit(fetchLimit).toArray();
-
-    // Filter metadata in JavaScript (LanceDB json_extract requires LargeBinary, not Utf8)
-    let filtered = results;
-    if (where) {
-      filtered = results.filter((r: any) => {
-        const meta = JSON.parse(r.metadata || '{}');
-        return Object.entries(where).every(([k, v]) => meta[k] === v);
-      }).slice(0, limit);
-    }
-
-    return this.rowsToQueryResult(filtered);
+    return rowsToQueryResult(await searchByEmbedding(this.table, queryEmbedding, limit, where));
   }
 
   async queryById(id: string, nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
-
-    // Get the document's vector using filter query (not vector search)
-    const rows = await this.table.query().where(`id = '${id}'`).limit(1).toArray();
-    if (rows.length === 0) {
-      throw new Error(`No embedding found for document: ${id}`);
-    }
-
-    const vector = Array.from(rows[0].vector);
-    const results = await this.table.search(vector).distanceType('cosine').limit(nResults + 1).toArray();
-    const filtered = results.filter((r: any) => r.id !== id).slice(0, nResults);
-    return this.rowsToQueryResult(filtered);
+    return rowsToQueryResult(await searchNearId(this.table, id, nResults));
   }
 
   async queryByVector(vector: number[], nResults: number = 5): Promise<VectorQueryResult> {
     if (!this.table) await this.ensureCollection();
     await this.checkoutLatest();
     const results = await this.table.search(vector).distanceType('cosine').limit(nResults).toArray();
-    return this.rowsToQueryResult(results);
+    return rowsToQueryResult(results);
   }
 
   async getStats(): Promise<{ count: number }> {
-    if (!this.table) {
-      if (!this.db) {
-        try { await this.connect(); } catch {}
-      }
-      // Try to open existing table
-      if (this.db) {
-        try {
-          const tableNames = await this.db.tableNames();
-          if (tableNames.includes(this.collectionName)) {
-            this.table = await this.db.openTable(this.collectionName);
-          }
-        } catch {}
-      }
-      if (!this.table) return { count: 0 };
-    }
-    await this.checkoutLatest();
-    try {
-      const count = await this.table.countRows();
-      return { count };
-    } catch {
+    try { return await this.getStatsStrict(); } catch (error) {
+      if (error instanceof StoreClosing) throw error; // never 0 for a store that could not be asked
       return { count: 0 };
     }
+  }
+
+  /** Like getStats, but an open error other than "no such table" throws instead of reading as 0 (purge must not take 0 for clean). */
+  async getStatsStrict(): Promise<{ count: number }> {
+    const table = await this.openTableIfExists();
+    return { count: table ? await table.countRows() : 0 };
   }
 
   async getCollectionInfo(): Promise<{ count: number; name: string }> {
@@ -212,24 +217,29 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     return { count: stats.count, name: this.collectionName };
   }
 
+  async listIdsByPrefix(prefixes: string[]): Promise<string[]> {
+    if (prefixes.length === 0) return [];
+    const table = await this.openTableIfExists();
+    return table ? listIdsByPrefixIn(table, prefixes) : [];
+  }
+
   async getAllEmbeddings(limit: number = 5000): Promise<{ ids: string[]; embeddings: number[][]; metadatas: any[]; documents: string[] }> {
-    if (!this.table) return { ids: [], documents: [], embeddings: [], metadatas: [] };
-    await this.checkoutLatest();
-
-    const rows = await this.table.query().limit(limit).toArray();
-
-    return {
-      ids: rows.map((r: any) => r.id),
-      documents: rows.map((r: any) => r.text),
-      embeddings: rows.map((r: any) => Array.from(r.vector)),
-      metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')),
-    };
+    const table = await this.openTableIfExists(); // a handle a close has just dropped is opened again: never read as empty
+    return table ? allEmbeddings(table, limit) : { ids: [], documents: [], embeddings: [], metadatas: [] };
   }
 
   async getAllMetadata(limit: number = 5000): Promise<{ ids: string[]; metadatas: any[] }> {
-    if (!this.table) return { ids: [], metadatas: [] };
-    await this.checkoutLatest();
-    const rows = await this.table.query().select(['id', 'metadata']).limit(limit).toArray();
-    return { ids: rows.map((r: any) => r.id), metadatas: rows.map((r: any) => JSON.parse(r.metadata || '{}')) };
+    const table = await this.openTableIfExists();
+    return table ? allMetadata(table, limit) : { ids: [], metadatas: [] };
+  }
+
+  async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {
+    const table = ids.length ? await this.openTableIfExists() : null;
+    return table ? metadataByIds(table, ids) : { ids: [], metadatas: [] };
+  }
+
+  async getDocumentsByIds(ids: string[]): Promise<{ ids: string[]; documents: string[]; metadatas: unknown[] }> {
+    const table = ids.length ? await this.openTableIfExists() : null;
+    return table ? documentsByIds(table, ids) : { ids: [], documents: [], metadatas: [] };
   }
 }

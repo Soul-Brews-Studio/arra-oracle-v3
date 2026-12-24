@@ -1,38 +1,40 @@
-import { useState, useRef, useCallback, useEffect, memo } from 'react';
-import { useNavTo } from '@ui-oracle/shared-ui';
+import { useState, useRef, useCallback, useEffect, useMemo, memo } from 'react';
+import { pickSpace, useChromeLayout, useNavTo, useNavNodes, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import { search } from '../api/oracle';
 import type { Document } from '../api/oracle';
+import { fetchPaletteCollections, type PaletteCollection } from './palette/collections';
+import { matchPages } from './palette/menuMatch';
+import { isAction, paletteActions } from './palette/actions';
+import { SPACE_PREFIX, spaceRows, usePaletteSpaces } from './palette/spaces';
+import { autoPick } from './palette/autoselect';
+import { PagesGroup } from './palette/PagesGroup';
+import { ResultCard } from './palette/ResultCard';
 import styles from './CommandPalette.module.css';
+import { countLabel } from '../pages/search/countLabel';
 
 interface CommandPaletteProps {
   onClose: () => void;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  learning: '#60a5fa',
-  principle: '#c084fc',
-  retro: '#4ade80',
-  trace: '#38bdf8',
-  thread: '#a78bfa',
-  resonance: '#fb7185',
-  handoff: '#22d3ee',
-};
-
 const MODES = ['hybrid', 'fts', 'vector'] as const;
-const MODELS = [
-  { key: 'bge-m3', label: 'BGE-M3' },
-  { key: 'nomic', label: 'Nomic' },
-  { key: 'multi', label: 'Multi' },
-] as const;
 
 export const CommandPalette = memo(function CommandPalette({ onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
-  const [total, setTotal] = useState(0);
+  const [count, setCount] = useState<Parameters<typeof countLabel>[0]>({ total: 0 });
   const [searched, setSearched] = useState(false);
   const [mode, setMode] = useState<'hybrid' | 'fts' | 'vector'>('hybrid');
-  const [model, setModel] = useState<string>('bge-m3');
+  const [models, setModels] = useState<PaletteCollection[]>([]);
+  const [model, setModel] = useState<string>('');
+  const [error, setError] = useState('');
+  const [pageIdx, setPageIdx] = useState(-1);
+  const t = useT();
+  const nodes = useNavNodes();
+  const [studioMode, setStudioMode] = useStudioMode();
+  const [layout, setLayout] = useChromeLayout();
+  const spaces = usePaletteSpaces(t);
+  const pages = useMemo(() => [...paletteActions(query, studioMode, layout, t), ...spaceRows(query, spaces.options, spaces.currentId, t), ...matchPages(nodes, query)], [nodes, query, studioMode, layout, t, spaces.options, spaces.currentId]);
   const [selectedIdx, setSelectedIdx] = useState(-1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchTime, setSearchTime] = useState(0);
@@ -40,44 +42,65 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const navigate = useNavTo();
+  // a page row goes there; an action row (#mode, #layout) flips the setting
+  const pick = (path: string) => {
+    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length)); return; }
+    if (isAction(path)) { if (path === '#mode') setStudioMode(studioMode === 'advanced' ? 'oracle' : 'advanced'); else setLayout(layout === 'sidebar' ? 'header' : 'sidebar'); }
+    else navigate(path);
+    onClose();
+  };
 
   useEffect(() => {
     inputRef.current?.focus();
     // Double-focus for mobile
     setTimeout(() => inputRef.current?.click(), 50);
+    // The model list is the server's: enabled collections only, the primary first. None enabled means no vector mode.
+    fetchPaletteCollections().then((c) => {
+      setModels(c.options);
+      setModel(c.primary ?? '');
+      if (!c.primary) setMode((m) => (m === 'vector' ? 'hybrid' : m));
+    }).catch(() => {});
   }, []);
 
   const doSearch = useCallback(async (q: string, m: typeof mode, mod: string) => {
-    if (!q.trim()) { setResults([]); setSearched(false); setTotal(0); return; }
+    if (!q.trim()) { setResults([]); setSearched(false); setCount({ total: 0 }); return; }
     abortRef.current?.abort();
     const ac = new AbortController();
     abortRef.current = ac;
     setLoading(true);
     setSearched(true);
+    setError('');
     setSelectedIdx(-1);
     setExpandedId(null);
     const start = performance.now();
     try {
-      const data = await search(q.trim(), 'all', 20, m, mod);
+      const data = await search(q.trim(), 'all', 20, m, mod || undefined);
       if (ac.signal.aborted) return;
-      setResults(data.results || []);
-      setTotal(data.total || 0);
+      setResults(Array.isArray(data?.results) ? data.results : []);
+      setCount({ ...data, total: data?.total || 0 });
       setSearchTime(Math.round(performance.now() - start));
     } catch (e: any) {
       if (e.name !== 'AbortError') {
         setResults([]);
-        setTotal(0);
+        setCount({ total: 0 });
+        setError(e?.message || 'search failed');
       }
     } finally {
       if (!ac.signal.aborted) setLoading(false);
     }
   }, []);
 
+  // the first matching row is chosen while typing (Enter goes there); Shift+Enter searches the notes
+  useEffect(() => { setPageIdx(autoPick(query, pages.length)); }, [query, pages.length]);
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter') {
       e.preventDefault();
-      if (selectedIdx >= 0 && results[selectedIdx]) {
+      if (e.shiftKey) { doSearch(query, mode, model); return; }   // Shift+Enter: always search the notes
+      if (pageIdx >= 0 && pages[pageIdx]) {
+        pick(pages[pageIdx].path);
+      } else if (selectedIdx >= 0 && results[selectedIdx]) {
         navigate(`/doc/${encodeURIComponent(results[selectedIdx].id)}`);
         onClose();
       } else {
@@ -87,15 +110,19 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      if (selectedIdx < 0 && pageIdx < pages.length - 1) { setPageIdx(i => i + 1); return; }
+      if (selectedIdx < 0 && results.length) setPageIdx(-1);
       setSelectedIdx(i => Math.min(i + 1, results.length - 1));
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIdx(i => Math.max(i - 1, -1));
+      if (selectedIdx === 0 && pages.length) { setSelectedIdx(-1); setPageIdx(pages.length - 1); return; }
+      if (selectedIdx < 0) { setPageIdx(i => Math.max(i - 1, -1)); return; }
+      setSelectedIdx(i => i - 1);
       return;
     }
-  }, [query, mode, model, results, selectedIdx, doSearch, onClose, navigate]);
+  }, [query, mode, model, results, selectedIdx, pageIdx, pages, doSearch, onClose, navigate, pick]);
 
   // Scroll selected into view
   useEffect(() => {
@@ -105,16 +132,8 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
     }
   }, [selectedIdx]);
 
-  const scoreDisplay = (doc: Document) => {
-    const parts: string[] = [];
-    if (doc.score != null) parts.push(`${Math.round(doc.score * 100)}%`);
-    if (doc.distance != null) parts.push(`d=${Math.round(doc.distance)}`);
-    if (doc.model) parts.push(doc.model);
-    return parts.join(' · ');
-  };
-
   return (
-    <div className={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Command palette" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={styles.palette}>
         {/* Search bar */}
         <div className={styles.searchBar}>
@@ -126,7 +145,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             ref={inputRef}
             type="text"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => { setQuery(e.target.value); setSelectedIdx(-1); }}
             onKeyDown={handleKeyDown}
             className={styles.input}
             placeholder="Search Oracle..."
@@ -140,7 +159,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
         {/* Controls bar */}
         <div className={styles.controlsBar}>
           <div className={styles.toggleGroup}>
-            {MODES.map(m => (
+            {MODES.filter(m => m !== 'vector' || models.length > 0).map(m => (
               <button
                 key={m}
                 className={`${styles.toggleBtn} ${mode === m ? styles.toggleActive : ''}`}
@@ -151,7 +170,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             ))}
           </div>
           <div className={styles.toggleGroup}>
-            {MODELS.map(m => (
+            {models.map(m => (
               <button
                 key={m.key}
                 className={`${styles.toggleBtn} ${model === m.key ? styles.toggleActive : ''}`}
@@ -166,13 +185,15 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
         {/* Meta bar */}
         {searched && !loading && (
           <div className={styles.metaBar}>
-            <span>{total.toLocaleString()} results</span>
+            <span>{countLabel(count)}</span>
             <span>{searchTime}ms</span>
           </div>
         )}
 
         {/* Results */}
         <div className={styles.resultList} ref={listRef}>
+          <PagesGroup title={t('palette.pages')} pages={pages} selected={pageIdx} onPick={pick} />
+          {error && <div className={styles.empty} role="alert">{t('palette.searchFailed', { error })}</div>}
           {!searched && !loading && (
             <div className={styles.hints}>
               <div className={styles.hintsLabel}>Try searching</div>
@@ -190,50 +211,20 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
             </div>
           )}
 
-          {searched && !loading && results.length === 0 && (
+          {searched && !loading && !error && results.length === 0 && (
             <div className={styles.empty}>No results for "{query}"</div>
           )}
 
-          {results.map((doc, i) => {
-            const isSelected = i === selectedIdx;
-            const isExpanded = expandedId === doc.id;
-            const content = doc.content || '';
-            const typeColor = TYPE_COLORS[doc.type] || '#888';
-
-            return (
-              <div
-                key={doc.id}
-                className={`${styles.resultCard} ${isSelected ? styles.resultSelected : ''}`}
-                onClick={() => setExpandedId(isExpanded ? null : doc.id)}
-                onDoubleClick={() => { navigate(`/doc/${encodeURIComponent(doc.id)}`); onClose(); }}
-              >
-                <div className={styles.resultHeader}>
-                  <span className={styles.rank}>#{i + 1}</span>
-                  <span className={styles.typeBadge} style={{ background: `${typeColor}20`, color: typeColor }}>
-                    {doc.type}
-                  </span>
-                  <span className={styles.resultMeta}>{scoreDisplay(doc)}</span>
-                  {doc.source && doc.source !== 'fts' && (
-                    <span className={styles.sourceBadge}>{doc.source}</span>
-                  )}
-                </div>
-                <div className={styles.resultContent} style={{ maxHeight: isExpanded ? 'none' : '2.8em' }}>
-                  {isExpanded ? content : content.slice(0, 150)}
-                  {!isExpanded && content.length > 150 ? '...' : ''}
-                </div>
-                {doc.source_file && (
-                  <div className={styles.resultSource}>
-                    {doc.source_file.length > 60 ? '...' + doc.source_file.slice(-57) : doc.source_file}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {results.map((doc, i) => (
+            <ResultCard key={doc.id} doc={doc} rank={i + 1} selected={i === selectedIdx} expanded={expandedId === doc.id}
+              onToggle={() => setExpandedId(expandedId === doc.id ? null : doc.id)}
+              onOpen={() => { navigate(`/doc/${encodeURIComponent(doc.id)}`); onClose(); }} />
+          ))}
         </div>
 
         {/* Footer */}
         <div className={styles.footer}>
-          <span><kbd>Enter</kbd> search · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
+          <span><kbd>Enter</kbd> go · <kbd>Shift</kbd>+<kbd>Enter</kbd> search notes · <kbd>↑↓</kbd> navigate · <kbd>Esc</kbd> close · double-click → detail</span>
           <span>arra-oracle</span>
         </div>
       </div>

@@ -26,6 +26,9 @@ export type VectorResult = {
   score: number;
   distance: number;
   model: string;
+  /** `model=multi`: every collection that found it, best rank first, and its rank in each (#3176). */
+  models?: string[];
+  ranks?: Record<string, number>;
   source: 'vector';
 };
 
@@ -55,6 +58,8 @@ export type CombinedSearchResult = {
   pointerMatches?: string[];
   distance?: number;
   model?: string;
+  models?: string[];
+  ranks?: Record<string, number>;
   entity_score?: number;
   entity_matches?: string[];
   entityLinkScore?: number;

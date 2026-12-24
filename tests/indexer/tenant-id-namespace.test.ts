@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const ROOT = path.resolve(import.meta.dir, '../..');
 function vault(root: string, text: string) {
@@ -20,7 +20,7 @@ function index(repo: string, dataDir: string, tenant?: string) {
 }
 
 test('default, mother and pulse with the same ψ/memory/resonance/oracle.md keep their own rows and text', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenant-ids-'));
+  const tmp = tempDir('tenant-ids-');
   const data = path.join(tmp, 'data');
   fs.mkdirSync(data);
   const repos = ['self', 'mother', 'pulse'].map((n) => { const d = path.join(tmp, n); vault(d, `${n} wisdom`); return d; });

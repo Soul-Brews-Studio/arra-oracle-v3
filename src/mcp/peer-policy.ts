@@ -5,12 +5,24 @@
  */
 import { createHash } from 'node:crypto';
 import type { RuntimeMcpToolManifest } from '../tools/mcp-manifest.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
+import { memberOf } from './member-policy.ts';
 import { INTERFACES } from '../federation/interfaces.ts';
 
-/** Tiers a peer may read. Personal tiers (resonance, learning, retro, dream) never answer a peer. */
-export const SHARED_TIERS = ['principle', 'bible', 'religion'] as const;
+/**
+ * Tiers `peer` may read: the enabled tiers shared with every peer (`shared: true`) or with this peer by name
+ * (`shared: ["white"]`, issue #3170 step 3). A note is shared by moving it there. No shared tier = a key no tier has,
+ * so a peer's search finds nothing instead of everything.
+ */
+export const NOTHING_SHARED = '-nothing-shared-';
+export async function sharedTierKeys(peer: string): Promise<string[]> {
+  try {
+    const [{ getSetting }, { loadTiers }, { sharedWith }] = await Promise.all([import('../db/index.ts'), import('../tiers/store.ts'), import('../tiers/validate.ts')]);
+    return loadTiers(getSetting).filter((t) => t.enabled && sharedWith(t.shared, peer)).map((t) => t.key);
+  } catch { return []; }
+}
 
-type Extra = { authInfo?: { clientId?: string } } | undefined;
+type Extra = { authInfo?: { clientId?: string; extra?: Record<string, unknown> } } | undefined;
 
 /** `peer:<name>` from the bearer verifier, else null (the server's own token, stdio, a person). */
 export function peerOf(extra: Extra): string | null {
@@ -27,12 +39,15 @@ export function peerRefusal(extra: Extra, tool: RuntimeMcpToolManifest): string 
   return `Error: Tool "${tool.name}" is not offered to paired oracles (only tools that implement a federation interface).`;
 }
 
-/** Narrow a peer's arguments (search -> shared tiers) and write the audit row. Others pass through untouched. */
-export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>): Record<string, unknown> {
+/** Narrow a peer's arguments (search -> shared tiers) and write the audit row. Who sends a chat message is arra's word, for a member too. Others pass through untouched. */
+export function peerArgs(extra: Extra, tool: RuntimeMcpToolManifest, args: Record<string, unknown>, shared: readonly string[] = []): Record<string, unknown> {
   const peer = peerOf(extra);
-  if (!peer) return args;
+  if (!peer) {
+    const member = memberOf(extra); // a member's message says so: another name in `from` would pass for a paired oracle in the owner's session
+    return member && tool.implements?.includes('arra.chat/1') ? { ...args, from: `member:${member.login}` } : args;
+  }
   args = interfaceArgs(tool, args);
-  const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: [...SHARED_TIERS] }
+  const narrowed = tool.implements?.includes('arra.search/1') ? { ...args, tier: shared.length ? [...shared] : [NOTHING_SHARED] }
     : tool.implements?.includes('arra.chat/1') ? { ...args, from: peer } // who sent it is arra's word, never the caller's
     : args;
   void auditPeerCall(peer, tool, args);
@@ -62,6 +77,6 @@ async function auditPeerCall(peer: string, tool: RuntimeMcpToolManifest, args: R
   try {
     const [{ db }, { auditLog }] = await Promise.all([import('../db/index.ts'), import('../storage/audit-log.ts')]);
     const argsHash = createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0, 16);
-    db.insert(auditLog).values({ who: `peer:${peer}`, what: JSON.stringify({ type: 'peer.call', tool: tool.name, interface: tool.implements ?? [], args_sha256: argsHash }), when: Date.now(), requestId: null }).run();
+    db.insert(auditLog).values({ who: `peer:${peer}`, what: JSON.stringify({ type: 'peer.call', tool: tool.name, interface: tool.implements ?? [], args_sha256: argsHash }), when: Date.now(), requestId: null, tenantId: activeTenantId() }).run();
   } catch { /* the audit must never break the call */ }
 }
