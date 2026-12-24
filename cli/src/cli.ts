@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import '../../src/db/sqlite-runtime.ts'; // first: extension-capable SQLite before any Database (#3056)
+import './lib/enter-own-arra.ts'; import '../../src/db/sqlite-runtime.ts'; // first: which arra, then extension-capable SQLite before any Database (#3056)
 
 import { askThisMachineDirectly } from "../../src/arra/loopback-base.ts";
 import { discoverPlugins } from "./plugin/loader.ts";
@@ -26,13 +26,13 @@ import { serveCommand, serveCommandPlan } from "./commands/serve.ts";
 import { vectorConfigCommand } from "./commands/vector-config.ts";
 import { CLI_VERSION, builtinHelpFor, hasHelpFlag, renderCommandHelp, renderRootHelp } from "../../src/cli/help.ts";
 
-async function loadAll() {
+async function loadAll(say = console.log) {
   const { plugins, bundled, user } = await discoverPlugins();
   registerPlugins(plugins);
   const total = bundled + user;
   const parts: string[] = [`${bundled} bundled`];
   if (user > 0) parts.push(`${user} user`);
-  console.log(`loaded ${total} plugin${total !== 1 ? "s" : ""} (${parts.join(", ")})`);
+  say(`loaded ${total} plugin${total !== 1 ? "s" : ""} (${parts.join(", ")})`);
 }
 
 function printBuiltinHelp(command: string | undefined): boolean {
@@ -69,6 +69,7 @@ async function main() {
   }
 
   if (!cmd || (cmd === "--help" || cmd === "-h") && !args[1]) {
+    const own = cmd ? null : await (await import("./commands/own.ts")).ownCommand([]); if (own !== null) process.exit(own);
     await loadAll();
     const commands = listCommands().map(c => ({ command: c.command, help: c.help }));
     console.log(renderRootHelp(commands));
@@ -76,13 +77,7 @@ async function main() {
   }
 
   if (cmd === "-h") {
-    const subcmd = args[1]?.toLowerCase();
-    if (!subcmd) {
-      await loadAll();
-      const commands = listCommands().map(c => ({ command: c.command, help: c.help }));
-      console.log(renderRootHelp(commands));
-      return;
-    }
+    const subcmd = args[1]!.toLowerCase(); // `-h` alone was answered above
     if (printBuiltinHelp(subcmd)) return;
     await loadAll();
     const command = resolveCommand(subcmd);
@@ -254,9 +249,11 @@ async function main() {
     process.exit(1);
   }
 
-  await loadAll();
+  let loaded = ""; await loadAll((line: string) => { loaded = line; });
 
   const command = resolveCommand(cmd);
+  const own = command ? null : await (await import("./commands/own.ts")).ownCommand(args); if (own !== null) process.exit(own);
+  console.log(loaded);
   if (!command) {
     console.error(`\x1b[31m✗\x1b[0m unknown command: ${args[0]}`);
     console.error(`  run 'arra-cli --help' to see available commands`);

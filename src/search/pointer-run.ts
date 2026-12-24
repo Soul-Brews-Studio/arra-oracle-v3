@@ -108,7 +108,7 @@ export async function replacePointersForRun(sqlite: Database, tenantId: string |
             const row = read.get(id) as { doc_ids: string } | null;
             write.run(id, tenant, e.kind, e.key, JSON.stringify(mergeSortedIds(parseIds(row?.doc_ids), e.ids)), now);
           }
-        })();
+        }).immediate(); // it reads before it writes: begun as a reader it would fail at once when another process wrote in between, however long it may wait
         await yieldToEventLoop();
       }
     }

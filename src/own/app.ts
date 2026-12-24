@@ -1,0 +1,48 @@
+/**
+ * An arra of your own answers inside the process that asks: the server's app with its whole chain of checks, and no port, no process that has
+ * to be started, nothing left running. The MCP process of an agent opens the same files.
+ */
+import path from 'node:path';
+import { askThisMachineDirectly } from '@/arra/loopback-base.ts';
+
+type Handle = (request: Request) => Response | Promise<Response>;
+let opened: Promise<Handle> | undefined;
+
+const SAYS = ['log', 'info', 'warn', 'error'] as const;
+let loud: Partial<Pick<Console, (typeof SAYS)[number]>> = {}, depth = 0;
+
+/** What the server's parts say while they work is for a server's log, not for the person who asked. `ARRA_VERBOSE=1` shows it. */
+export async function quietly<T>(work: () => T | Promise<T>): Promise<T> {
+  if (process.env.ARRA_VERBOSE === '1') return work();
+  if (depth++ === 0) { // as they are now: an agent's process has turned them away from its output
+    loud = Object.fromEntries(SAYS.map((name) => [name, console[name]]));
+    for (const name of SAYS) console[name] = () => {};
+  }
+  try {
+    const result = await work();
+    await new Promise((done) => setImmediate(done)); // the line about a request is written after its answer
+    return result;
+  } finally { if (--depth === 0) Object.assign(console, loud); }
+}
+
+/** Which spaces are private is said in the shell only: where that is missing, nothing is opened, read or shown. */
+export async function guard(): Promise<void> {
+  const [{ REPO_ROOT }, { sqlite }, { assertPrivateListSet, assertPrivateSpacesKnown }] = await Promise.all([import('../config.ts'), import('../db/index.ts'), import('../vault/private-setting.ts')]);
+  assertPrivateSpacesKnown(path.join(REPO_ROOT, 'ψ'));
+  assertPrivateListSet(sqlite);
+}
+
+async function open(): Promise<Handle> {
+  process.env.ORACLE_EMBED_ATTEMPTS ??= '1'; // an embedder on this machine that does not answer at once is not there: a question does not wait for it
+  await guard();
+  askThisMachineDirectly(); // before a plugin is loaded, as every process that runs them
+  const [{ createApp }, { wrapFetchChain }, { loadUnifiedPlugins }] = await Promise.all([
+    import('../server.ts'), import('../middleware/chain.ts'), import('../plugins/unified-loader.ts')]);
+  const app = createApp({ unifiedPlugins: await loadUnifiedPlugins({ dirs: [], warn: () => {} }) });
+  return wrapFetchChain((request: Request) => app.fetch(request));
+}
+
+export const askOwnArra = (route: string, init?: RequestInit): Promise<Response> => quietly(async () => {
+  const handle = await (opened ??= open());
+  return handle(new Request(`http://127.0.0.1${route.replace(/^\/api\/(?!v1\/)/, '/api/v1/')}`, init));
+});

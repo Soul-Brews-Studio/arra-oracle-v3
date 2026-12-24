@@ -1,0 +1,33 @@
+{"id":"Q01","kind":"plain","lang":"th","q":"รหัสไวไฟห้องแขกคืออะไร","answer":"B21"}
+{"id":"Q02","kind":"plain","lang":"en","q":"What does the accountant want by the 7th?","answer":"B06"}
+{"id":"Q03","kind":"plain","lang":"th","q":"ปั๊มน้ำประกันกี่ปี","answer":"B07"}
+{"id":"Q04","kind":"plain","lang":"en","q":"Which oil does the motorbike need?","answer":"B14"}
+{"id":"Q05","kind":"plain","lang":"th","q":"โมจิฉีดวัคซีนพิษสุนัขบ้าวันไหน","answer":"B11"}
+{"id":"Q06","kind":"plain","lang":"en","q":"How long does the banana bread bake?","answer":"B16"}
+{"id":"Q07","kind":"plain","lang":"th","q":"สงกรานต์เราปิดกี่วัน","answer":"B15"}
+{"id":"Q08","kind":"plain","lang":"en","q":"When does Martin's visa run out?","answer":"B02"}
+{"id":"Q09","kind":"otherwords","lang":"en","q":"Why did we leave the travel portal?","answer":"B10"}
+{"id":"Q10","kind":"otherwords","lang":"th","q":"ทำไมลูกถึงไม่ยอมลงสระ","answer":"B05"}
+{"id":"Q11","kind":"otherwords","lang":"en","q":"Which herb must I leave out when I cook for my husband?","answer":"B08"}
+{"id":"Q12","kind":"otherwords","lang":"th","q":"ค่าไฟแพงเพราะอะไร","answer":"B25"}
+{"id":"Q13","kind":"otherwords","lang":"en","q":"What was wrong with the coffee maker?","answer":"B20"}
+{"id":"Q14","kind":"otherwords","lang":"th","q":"คุณย่าของลีโอควรนอนห้องไหน","answer":"B17"}
+{"id":"Q15","kind":"otherwords","lang":"en","q":"What did the physician tell him about his spine?","answer":"B27"}
+{"id":"Q16","kind":"otherlang","lang":"en","q":"What do we do in the smoky season?","answer":"B13"}
+{"id":"Q17","kind":"otherlang","lang":"th","q":"ทำไมเราไม่เช่าร้านข้าง ๆ","answer":"B18"}
+{"id":"Q18","kind":"otherlang","lang":"en","q":"Why does Aum need time off?","answer":"B19"}
+{"id":"Q19","kind":"otherlang","lang":"th","q":"ลีโอเปิดเทอมวันไหน ใส่ชุดอะไร","answer":"B23"}
+{"id":"Q20","kind":"otherlang","lang":"en","q":"Why did we decide against a bigger kitchen?","answer":"B28"}
+{"id":"Q21","kind":"otherlang","lang":"th","q":"ใครจองชั้นบนช่วงลอยกระทง","answer":"B30"}
+{"id":"Q22","kind":"changed","lang":"th","q":"รหัสประตูรั้วเลขอะไร","answer":"B29","old":"B03"}
+{"id":"Q23","kind":"changed","lang":"en","q":"What do we pay Pa Kham for a kilo of green beans?","answer":"B24","old":"B04"}
+{"id":"Q24","kind":"changed","lang":"en","q":"When is Leo's guitar lesson?","answer":"B26","old":"B12"}
+{"id":"Q25","kind":"changed","lang":"th","q":"ใครส่งผ้าปูที่นอนให้เรา","answer":"B22","old":"B09"}
+{"id":"Q26","kind":"none","lang":"th","q":"เบอร์โทรคุณอาร์มเบอร์อะไร","answer":null}
+{"id":"Q27","kind":"none","lang":"en","q":"What is Helga's blood type?","answer":null}
+{"id":"Q28","kind":"none","lang":"th","q":"ลีโอแพ้ยาอะไรบ้าง","answer":null}
+{"id":"Q29","kind":"none","lang":"en","q":"How much did the roof repair cost?","answer":null}
+{"id":"Q30","kind":"none","lang":"th","q":"ประกันรถยนต์หมดเมื่อไหร่","answer":null}
+{"id":"Q31","kind":"none","lang":"en","q":"What time does the night train to Bangkok leave?","answer":null}
+{"id":"Q32","kind":"none","lang":"th","q":"วันเกิดมาร์ตินวันไหน","answer":null}
+{"id":"Q33","kind":"none","lang":"en","q":"Who won the football match last night?","answer":null}

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { ownArra } from "../lib/own-arra.ts";
 
 export function printMcpHelp(): void {
   console.log("Usage: arra mcp [--read-only]");
@@ -32,6 +33,7 @@ export async function mcpCommand(args: string[]): Promise<number> {
   try {
     const { main } = await import("../../../src/index.ts");
     await main(); // connected: from here stdout belongs to the agent, so console.log stays on stderr
+    if (ownArra()) (await import("../../../src/own/up-to-date.ts")).followAnAgent();
     return 0;
   } catch (error) {
     console.log = originalLog;

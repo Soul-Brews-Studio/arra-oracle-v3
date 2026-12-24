@@ -34,6 +34,9 @@ const WRITERS: Record<string, Entry> = {
 for (const file of ['auth/passkey-store.ts', 'catalog/index-cache.ts', 'catalog/index-config.ts', 'catalog/install-fs.ts', 'catalog/install.ts', 'content-types/api.ts',
   'db/map3d-disk.ts', 'indexer/backup-ledger.ts', 'indexer/backup.ts', 'menu/custom-store.ts', 'process-manager/pid.ts', 'routes/plugins/manifest-state.ts',
   'routes/settings/tools-apply.ts', 'routes/vector/config-api-utils.ts', 'server/start-lock.ts', 'util/state-file.ts']) WRITERS[file] = { why: 'state of the server, a plugin or a database copy, never in ψ' };
+// an arra of your own (docs/OWN-ARRA.md): one space, one person
+Object.assign(WRITERS, { 'own/pack.ts': { rule: /closedToReader\(whoseFile\(/ } } satisfies Record<string, Entry>);
+for (const file of ['own/again.ts', 'own/forget.ts', 'own/friend/live.ts', 'own/friend/measure.ts', 'own/put-aside.ts', 'own/take.ts', 'own/tell.ts']) WRITERS[file] = { why: 'below the own folder of an arra that has one space' };
 
 const WALKERS: Record<string, Entry> = {
   'tools/inbox.ts': { rule: /hiddenFiles\(/ }, 'routes/indexer/scan.ts': { rule: /hiddenPlaces\(/ }, 'verify/handler.ts': { rule: /hiddenPaths\(/ },
@@ -49,6 +52,9 @@ const WALKERS: Record<string, Entry> = {
 };
 for (const file of ['catalog/installed.ts', 'content-types/api.ts', 'content-types/registry.ts', 'db/map3d-disk.ts', 'menu/index.ts', 'middleware/space-dir.ts',
   'routes/plugins/manifest-state.ts', 'routes/plugins/model.ts']) WALKERS[file] = { why: 'folders of plugins, types, menus, caches or spaces, no note file' };
+Object.assign(WALKERS, { 'own/walk.ts': { rule: /assertPrivateSpacesKnown\(/ }, 'own/pack.ts': { rule: /closedToReader\(whoseFile\(/ } } satisfies Record<string, Entry>);
+WALKERS['own/start-page.ts'] = { why: 'names of the folders in the home, for the first page; their notes are counted by own/walk.ts' };
+for (const file of ['own/again.ts', 'own/tell.ts']) WALKERS[file] = { why: 'below the own folder of an arra that has one space' };
 
 for (const [what, calls, list] of [['writes a file', WRITE, WRITERS], ['walks a folder', WALK, WALKERS]] as const) {
   test(`every source file that ${what} is listed, and one that handles notes uses the shared rule`, () => {

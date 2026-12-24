@@ -27,7 +27,7 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.next', '.t
 const MAX_MINE_FILE_BYTES = 2 * 1024 * 1024;
 const BINARY_SAMPLE_BYTES = 4096;
 
-export interface MineOptions { dir: string; dbPath?: string; dryRun?: boolean }
+export interface MineOptions { dir: string; dbPath?: string; dryRun?: boolean; /** Only these files below `dir`, not all of them. */ files?: string[] }
 export interface MineResult { scanned: number; stored: number; skipped: number; project: string; root: string }
 export interface MineWatchOptions extends MineOptions { signal?: AbortSignal; debounceMs?: number }
 
@@ -65,7 +65,7 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
     throw new Error(`mine target must be a directory: ${options.dir}`);
   }
   const scope = vaultScope(root); // a private space's folder or project vault inside the target is not this caller's
-  const files = collectMineFiles(root).filter((file) => scope.reads(file));
+  const files = (options.files ?? collectMineFiles(root)).filter((file) => scope.reads(file));
   const project = projectFromRoot(root) ?? path.basename(root).toLowerCase();
   const tenant = tenantIdForWrite(); // mine reads and deletes only inside the caller's space (#3383)
   const { sqlite, db, storage } = createDatabase(options.dbPath);

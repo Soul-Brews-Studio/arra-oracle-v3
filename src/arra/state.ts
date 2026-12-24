@@ -26,6 +26,10 @@ export interface ArraConfig {
   createdAt: string;
   vaults: VaultRef[];
   hub?: { name: string; vault?: string };
+  /** The folders whose notes this arra reads by itself (src/own/folders.ts). Not there: only what `arra init` or `arra mine` read. */
+  folders?: string[];
+  /** This machine had another arra when this one was made: the older commands go on asking that one, except inside this one's folder. */
+  apart?: boolean;
 }
 
 export interface JoinedHub {

@@ -8,6 +8,7 @@
  */
 
 import { oracleApiBase } from "./config.ts";
+import { ownArra } from "./own-arra.ts";
 import { isLoopbackBase, ownerRoute, tokenFetch, tokenToSend } from "../../../src/arra/loopback-base.ts";
 
 export { oracleApiBase };
@@ -44,6 +45,7 @@ export function sayNoTokenSent(base: string, response: Response, opts?: RequestI
 
 /** `ownerOnly`: the path is a plugin route that only the owner of the server may call. */
 export async function apiFetch(path: string, opts?: RequestInit, { ownerOnly = false } = {}): Promise<Response> {
+  if (ownArra()) return (await import("../../../src/own/app.ts")).askOwnArra(path, withMasterBearer("http://127.0.0.1", path, opts, ownerOnly));
   const baseUrl = oracleApiBase();
   const url = `${baseUrl}${path}`;
   try {
