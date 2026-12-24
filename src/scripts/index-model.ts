@@ -15,7 +15,7 @@ import {
 } from '../indexer/vector-index-manifest.ts';
 import { verifyVectorIndex } from '../indexer/vector-index-verify.ts';
 import type { VectorDocument } from '../vector/types.ts';
-import { manifestPrivateIds, replaceRefusal, selectVectorRows, type DbVectorRow } from './index-model-rows.ts';
+import { manifestPrivateIds, replaceRefusal, selectVectorRows, vectorDoc, type DbVectorRow } from './index-model-rows.ts';
 import { applyVectorIndexPlanAhead } from '../indexer/vector-index-ahead.ts';
 import { filterVectorDocs } from '../indexer/vector-doc-filter.ts';
 import { resolveEndpointEmbedder } from '../vector/embedder-resolver.ts';
@@ -120,20 +120,6 @@ async function main() {
     await store.close();
     sqlite.close();
   }
-}
-
-function vectorDoc(row: DbVectorRow): VectorDocument {
-  return {
-    id: row.id,
-    document: row.content,
-    metadata: {
-      type: row.type,
-      source_file: row.source_file,
-      concepts: row.concepts,
-      tenant_id: row.tenant_id,
-      ...(row.project && { project: row.project }),
-    },
-  };
 }
 
 function logProgress(label: string, indexed: number, total: number, startTime: number): void {

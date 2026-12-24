@@ -15,9 +15,10 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
   let source: string | undefined;
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--concepts" && args[i + 1]) {
+    const value = args[i + 1]?.startsWith("--") ? undefined : args[i + 1];
+    if (args[i] === "--concepts" && value) {
       concepts = args[++i].split(",").map(c => c.trim()).filter(Boolean);
-    } else if (args[i] === "--source" && args[i + 1]) {
+    } else if (args[i] === "--source" && value) {
       source = args[++i];
     } else if (args[i].startsWith("--")) {
       return { ok: false, error: `learn has no option ${args[i]}, or its value is missing\n${USAGE}` }; // never store half a sentence
@@ -46,5 +47,6 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
 
   const data = await res.json() as any;
   const id = data.id ?? data.docId ?? "unknown";
-  return { ok: true, output: `Learned: ${id}\n  "${pattern}"` };
+  const byWords = data.embedding === "failed" ? "\n  (found by its words only until the next index run: no embedder answered)" : "";
+  return { ok: true, output: `Learned: ${id}\n  "${pattern}"${byWords}` };
 }
