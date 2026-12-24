@@ -14,12 +14,14 @@
 import type { Database } from 'bun:sqlite';
 import { privateTenantWrite } from '@/indexer/private-docs.ts';
 import { filterVectorDocs } from '@/indexer/vector-doc-filter.ts';
-import { planVectorIndex, writeVectorIndexManifest } from '@/indexer/vector-index-manifest.ts';
+import { planVectorIndex, vectorManifestId, writeVectorIndexManifest } from '@/indexer/vector-index-manifest.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import { selectVectorRows, vectorDoc } from '@/scripts/index-model-rows.ts';
 import { errorDetails, errorForLog } from '@/tools/learn-errors.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 import { isVectorSectionEnabled } from '@/vector/config.ts';
 import { ensureVectorStoreConnected, getEmbeddingModels } from '@/vector/factory.ts';
+import { manifestKeyFor } from '@/vector/manifest-key.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import { getVectorRuntimeStatus } from '@/vector/runtime-status.ts';
 
@@ -36,28 +38,54 @@ const ANSWER_WITHIN_MS = 3000; // `arra learn` gives up after 5 s, a request aft
 let enqueueJob: Promise<Enqueue | null> | undefined;
 const loadEnqueue = () => enqueueJob ??= import('@/indexer/jobs.ts').then((jobs) => jobs.enqueueIndexJob as Enqueue, () => null);
 
-const modelOfNotes = () => process.env.ORACLE_EMBEDDING_MODEL || primaryModelKey(getEmbeddingModels());
+/** ORACLE_EMBEDDING_MODEL may be the name of a model, as psi-ane-index.ts prints it, and no collection: the primary one then, as the store does. */
+function modelOfNotes(): string {
+  const models = getEmbeddingModels(), asked = process.env.ORACLE_EMBEDDING_MODEL;
+  return asked && models[asked] ? asked : primaryModelKey(models);
+}
 /** What an index run would embed of this note. Nothing when the note is gone, or is too short for a vector. */
 const documentOf = (sqlite: Database, id: string) => filterVectorDocs(selectVectorRows(sqlite, id).map(vectorDoc)).kept[0];
 
-/** Out of every collection: an index run fills the one it is asked for, and the daemon behind ORACLE_INDEXER_ENQUEUE all of them. */
+/**
+ * Out of every collection: an index run fills the one it is asked for, and the daemon behind ORACLE_INDEXER_ENQUEUE all of them.
+ * A collection that fails keeps the vector until its next run; it must not cost the note its new one.
+ */
 async function dropEverywhere(id: string): Promise<void> {
   const drop = async (model: string) => (await ensureVectorStoreConnected(model)).deleteDocuments?.([id]);
-  for (const done of await Promise.allSettled(Object.keys(getEmbeddingModels()).map(drop))) if (done.status === 'rejected') throw done.reason;
+  for (const done of await Promise.allSettled(Object.keys(getEmbeddingModels()).map(drop))) {
+    if (done.status === 'rejected') console.warn(`[learn] an old vector stays until the next index run: ${errorForLog(done.reason)}`);
+  }
+}
+
+/**
+ * Before new words. Off the lists of the index runs too: a row there may hold the very words the note has now (saved again, or put
+ * back), and a run would take its vector for written.
+ */
+async function dropOldWords(sqlite: Database, id: string): Promise<void> {
+  await dropEverywhere(id);
+  const drop = sqlite.query('DELETE FROM vector_index_manifest WHERE id = ?'), space = currentTenantId();
+  for (const model of Object.keys(getEmbeddingModels())) {
+    for (const key of [model, manifestKeyFor(model, space)]) drop.run(vectorManifestId(key, id));
+  }
 }
 
 async function embedNow(sqlite: Database, id: string, changed: boolean): Promise<NoteVector> {
   try {
-    const doc = documentOf(sqlite, id);
+    let doc = documentOf(sqlite, id);
     if (!doc && !changed) return { embedding: 'skipped' };
-    if (changed) await dropEverywhere(id); // first: without an embedder the note has no vector, not the one of its old words
+    if (changed) await dropOldWords(sqlite, id); // first: without an embedder the note has no vector, not the one of its old words
     if (!doc) return { embedding: 'skipped' };
     const model = modelOfNotes(), store = await ensureVectorStoreConnected(model); // awaited: before its connect() is through, a write fails (#2931)
-    await store.addDocuments([doc]);
-    if (!documentOf(sqlite, id)) { // deleted while the embedder was asked
-      await store.deleteDocuments?.([id]);
-      return { embedding: 'skipped' };
-    }
+    let embedded: string;
+    do { // corrected while the embedder was asked: once more, with the words it has now
+      embedded = JSON.stringify(doc);
+      await store.addDocuments([doc]);
+      doc = documentOf(sqlite, id);
+      if (!doc) { // deleted while the embedder was asked
+        await store.deleteDocuments?.([id]);
+        return { embedding: 'skipped' };
+      }
+    } while (embedded !== JSON.stringify(doc));
     // Before the first index run there is no list, and that run writes every vector anew.
     if (sqlite.query('SELECT 1 FROM vector_index_manifest WHERE model_key = ? LIMIT 1').get(model)) writeVectorIndexManifest(sqlite, planVectorIndex([doc], new Map(), model));
     return { embedding: 'ok' };
@@ -74,6 +102,8 @@ export async function writeNoteVector(sqlite: Database, id: string, { changed = 
   if (privateTenantWrite()) return { embedding: 'skipped' };
   if (enqueue) {
     try {
+      // The daemon may be long in coming.
+      if (changed && searchedByMeaning()) await withYieldingTimeout(dropOldWords(sqlite, id), ANSWER_WITHIN_MS).catch(() => undefined);
       enqueue(sqlite, { docId: id, models: getEmbeddingModels() });
       return { embedding: 'enqueued' };
     } catch (err) {
