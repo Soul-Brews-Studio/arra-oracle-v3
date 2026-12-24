@@ -42,7 +42,12 @@ export function createMcpPluginRuntime(options: McpPluginRuntimeOptions = {}): M
       ref ??= createUnifiedRuntimeRef(runtime);
       return runtime;
     });
-  const current = async (askSwitch = true) => { if (askSwitch) await asked?.ask(); return ref?.current ?? await ready; };
+  // Asked after the folders are read: an answer that came first left a plugin that is off out of the runtime, and switching it on showed nothing.
+  const current = async (askSwitch = true) => {
+    const loaded = await ready;
+    if (askSwitch) await asked?.ask();
+    return ref?.current ?? loaded;
+  };
 
   const explicitWatch = typeof options.watch === 'function';
   if ((explicitWatch || (!options.runtime && !options.runtimeRef)) && options.watch !== false && process.env.ARRA_PLUGIN_HOT_RELOAD !== '0') {

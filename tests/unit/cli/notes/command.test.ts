@@ -94,11 +94,14 @@ test('--apply is refused while another program has the database open, and change
   } finally { server.kill(); await server.exited; }
   const cli = path.resolve(import.meta.dir, '../../../../src/cli/index.ts');
   const both = [1, 2].map((n) => Bun.spawn([process.execPath, 'run', cli, 'notes', 'move-private-files', '--data-dir', busy, '--apply', '--backup', path.join(root, `two-${n}`), '--full-backup', FULL], { env: ENV, stdout: 'pipe', stderr: 'pipe' }));
-  await Promise.all(both.map((child) => child.exited)); // two movers at once: one is refused, or comes after the other
-  const text = (await Promise.all(both.flatMap((child) => [new Response(child.stdout).text(), new Response(child.stderr).text()]))).join('\n');
-  expect(text.match(/Moved 1 file/g)?.length).toBe(1);
-  expect(text.includes('Another program') || text.includes('Moved 0 file')).toBe(true);
-  expect(fs.readdirSync(path.join(busy, 'ψ/tenants/relic/memory/learnings')).length).toBe(1);
+  // two movers at once: one is refused or comes after the other, or each finds the other there and both are refused; never do two move
+  const said = await Promise.all(both.map(async (child) => (await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()])).join('\n')));
+  const moved = said.filter((text) => text.includes('Moved 1 file')).length;
+  const others = said.filter((text) => text.includes('Another program') || text.includes('Moved 0 file')).length;
+  expect({ moved, others, said: moved + others === 2 ? '' : said }).toEqual({ moved: moved && 1, others: moved ? 1 : 2, said: '' });
+  expect(fs.existsSync(path.join(busy, FILE))).toBe(moved === 0);
+  const at = path.join(busy, 'ψ/tenants/relic/memory/learnings');
+  expect(fs.existsSync(at) ? fs.readdirSync(at).length : 0).toBe(moved);
 }, 30_000);
 
 test('a database that is a link out of the data dir is refused', () => {

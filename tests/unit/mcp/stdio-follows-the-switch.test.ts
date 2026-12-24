@@ -46,6 +46,17 @@ test('proxy mode: the server decides, and its last word stands while it is silen
   expect(said.filter((line) => line.includes('did not say'))).toHaveLength(1);
 });
 
+test('proxy mode: a plugin that is off while the folders are still being read appears when it is switched on', async () => {
+  let on = false;
+  server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => Response.json({ plugins: [{ name: 'zz-one', enabled: on }, { name: 'zz-two', enabled: true }] }) });
+  const root = plugins();
+  for (let i = 0; i < 400; i += 1) pluginDir(root, `aa-${i}`, {}); // read before the two: the server's answer is here first
+  const runtime = createMcpPluginRuntime({ dirs: [root], watch: false, proxyMode: true, serverUrl: `http://127.0.0.1:${server.port}`, warn: () => {} });
+  expect(await names(runtime)).toEqual(['zz_two_tool']);
+  on = true;
+  expect(await names(runtime)).toEqual(['zz_one_tool', 'zz_two_tool']);
+});
+
 test('proxy mode, pinned to a space of a server whose default space has a token too: it asks as that space', async () => {
   const tokens = 'default=made-up-default,relic=made-up-relic';
   server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: (request) => {
