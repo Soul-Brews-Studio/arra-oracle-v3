@@ -36,7 +36,7 @@ export function MemoryTiers({ client = tiersClient }: { client?: TiersClient }) 
   const tabs = (
     <>
       <TierTabs tiers={tiers} counts={counts} active={view} supersededOn={views.superseded.enabled} />
-      <TierShareBar tiers={tiers} counts={counts} />
+      <TierShareBar tiers={tiers} counts={counts} active={view} />
     </>
   );
   return (
