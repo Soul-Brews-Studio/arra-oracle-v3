@@ -40,13 +40,19 @@ const modelOfNotes = () => process.env.ORACLE_EMBEDDING_MODEL || primaryModelKey
 /** What an index run would embed of this note. Nothing when the note is gone, or is too short for a vector. */
 const documentOf = (sqlite: Database, id: string) => filterVectorDocs(selectVectorRows(sqlite, id).map(vectorDoc)).kept[0];
 
+/** Out of every collection: an index run fills the one it is asked for, and the daemon behind ORACLE_INDEXER_ENQUEUE all of them. */
+async function dropEverywhere(id: string): Promise<void> {
+  const drop = async (model: string) => (await ensureVectorStoreConnected(model)).deleteDocuments?.([id]);
+  for (const done of await Promise.allSettled(Object.keys(getEmbeddingModels()).map(drop))) if (done.status === 'rejected') throw done.reason;
+}
+
 async function embedNow(sqlite: Database, id: string, changed: boolean): Promise<NoteVector> {
   try {
     const doc = documentOf(sqlite, id);
     if (!doc && !changed) return { embedding: 'skipped' };
-    const model = modelOfNotes(), store = await ensureVectorStoreConnected(model); // awaited: before its connect() is through, a write fails (#2931)
-    if (changed) await store.deleteDocuments?.([id]); // first: without an embedder the note has no vector, not the one of its old words
+    if (changed) await dropEverywhere(id); // first: without an embedder the note has no vector, not the one of its old words
     if (!doc) return { embedding: 'skipped' };
+    const model = modelOfNotes(), store = await ensureVectorStoreConnected(model); // awaited: before its connect() is through, a write fails (#2931)
     await store.addDocuments([doc]);
     if (!documentOf(sqlite, id)) { // deleted while the embedder was asked
       await store.deleteDocuments?.([id]);
@@ -91,6 +97,5 @@ export async function writeNoteVectorIfSearched(sqlite: Database, id: string, op
 /** A deleted note is not found by its meaning either, and not only after the next index run. */
 export async function dropNoteVector(id: string): Promise<void> {
   if (!searchedByMeaning()) return;
-  const drop = async () => (await ensureVectorStoreConnected(modelOfNotes())).deleteDocuments?.([id]);
-  try { await withYieldingTimeout(drop(), ANSWER_WITHIN_MS); } catch (err) { console.warn(`[learn] the vector of a deleted note stays until the next index run: ${errorForLog(err)}`); }
+  try { await withYieldingTimeout(dropEverywhere(id), ANSWER_WITHIN_MS); } catch (err) { console.warn(`[learn] the vector of a deleted note stays until the next index run: ${errorForLog(err)}`); }
 }

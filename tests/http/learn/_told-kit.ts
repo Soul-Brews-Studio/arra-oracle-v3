@@ -17,10 +17,12 @@ const server = Bun.serve({ port: 0, hostname: '127.0.0.1', idleTimeout: 60, fetc
   return Response.json({ embeddings: input.map((text) => Array.from({ length: DIMENSIONS }, (_, i) => 1 + [...text].filter((c) => c.charCodeAt(0) % DIMENSIONS === i).length)) });
 } });
 
-/** vector-server.json as `PUT /api/vector/config` leaves it. */
-export const configure = (enabled = true) => writeFileSync(join(DATA, 'vector-server.json'), JSON.stringify({ version: '1.0', enabled: true, host: '127.0.0.1', port: 8081, collections: { [KEY]: {
-  collection: 'made_up_notes', model: MODEL, provider: 'ollama', adapter: 'sqlite-vec', primary: true, enabled, embedder: { backend: 'ollama', model: MODEL, url: `http://127.0.0.1:${server.port}`, dimensions: DIMENSIONS },
-} } }));
+const collection = (name: string, primary: boolean, enabled: boolean) => ({
+  collection: name, model: MODEL, provider: 'ollama', adapter: 'sqlite-vec', primary, enabled, embedder: { backend: 'ollama', model: MODEL, url: `http://127.0.0.1:${server.port}`, dimensions: DIMENSIONS },
+});
+/** vector-server.json as `PUT /api/vector/config` leaves it. `more`: a second collection beside the one that search asks. */
+export const configure = ({ enabled = true, more = '' } = {}) => writeFileSync(join(DATA, 'vector-server.json'), JSON.stringify({ version: '1.0', enabled: true, host: '127.0.0.1', port: 8081,
+  collections: { [KEY]: collection('made_up_notes', true, enabled), ...(more && { [more]: collection(`${more}_notes`, false, enabled) }) } }));
 
 const NAMES = ['ORACLE_REPO_ROOT', 'ORACLE_EMBEDDER', 'OLLAMA_BASE_URL', 'ORACLE_EMBEDDING_MODEL', 'ORACLE_PRIVATE_SPACES', 'ORACLE_TENANT_TOKENS'];
 const saved = Object.fromEntries(NAMES.map((name) => [name, process.env[name]]));
@@ -51,11 +53,11 @@ export async function tell(pattern: string, headers: Record<string, string> = {}
 }
 export const correct = async (id: string, pattern: string) => (await handle(new Request(`http://local/api/learn/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pattern }) }))).status;
 export const forget = async (id: string) => (await handle(new Request(`http://local/api/learn/${encodeURIComponent(id)}`, { method: 'DELETE' }))).status;
-const store = () => factory.ensureVectorStoreConnected();
+export const store = (key?: string) => factory.ensureVectorStoreConnected(key);
 /** As an index run leaves it: from here on a told note is embedded at once. */
 export const startVectors = async () => { await (await store()).ensureCollection(); };
 /** The notes that have a vector. */
-export const stored = async () => (await (await store()).getAllEmbeddings!()).ids;
+export const stored = async (key?: string) => (await (await store(key)).getAllEmbeddings!()).ids;
 /** What search by meaning has to give: the words beside the vectors. */
 export const storedWords = async () => (await (await store()).query('any', 50)).documents;
 
