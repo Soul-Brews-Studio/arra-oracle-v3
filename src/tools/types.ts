@@ -99,3 +99,8 @@ export interface OracleScheduleListInput {
   status?: 'pending' | 'done' | 'cancelled' | 'all';
   limit?: number;
 }
+
+export interface OracleReadInput {
+  file?: string;
+  id?: string;
+}

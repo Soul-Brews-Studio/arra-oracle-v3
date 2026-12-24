@@ -851,7 +851,9 @@ export function handleLearn(
     .replace(/^-|-$/g, '');
 
   const filename = `${dateStr}_${slug}.md`;
-  const filePath = path.join(REPO_ROOT, 'ψ/memory/learnings', filename);
+  const learningsDir = path.join(REPO_ROOT, 'ψ/memory/learnings');
+  fs.mkdirSync(learningsDir, { recursive: true });
+  const filePath = path.join(learningsDir, filename);
 
   // Check if file already exists
   if (fs.existsSync(filePath)) {
