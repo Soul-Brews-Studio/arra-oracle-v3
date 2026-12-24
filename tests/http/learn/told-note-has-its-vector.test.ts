@@ -46,6 +46,6 @@ test('when the embedder is gone the note is stored all the same, and the answer 
 }, 20_000);
 
 test('with every collection switched off the note is stored, and that is no error', async () => {
-  configure(false);
+  configure({ enabled: false });
   try { expect(await tell('The bakery is closed on Mondays.')).toMatchObject({ status: 200, embedding: 'skipped' }); } finally { configure(); }
 });
