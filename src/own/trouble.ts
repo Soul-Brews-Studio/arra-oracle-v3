@@ -48,8 +48,8 @@ export function whyNotWritten(error: unknown): string {
   }
 }
 
-/** `later`: what to do about a trouble that passes by itself. */
-export function trouble(error: unknown, later = 'Type it again in a moment.'): string {
+/** `later`: what to do about a trouble that passes by itself. `other`: about one that has no line of its own here; starting over is a way out of nearly all. */
+export function trouble(error: unknown, later = 'Type it again in a moment.', other = '. If that stays so, type: arra again'): string {
   if (error instanceof Refused) return error.message;
   switch (troubleOf(error)) {
     case 'damaged': return 'My index is damaged. Your notes are files and are not touched. To make it anew: arra again';
@@ -58,6 +58,6 @@ export function trouble(error: unknown, later = 'Type it again in a moment.'): s
     case 'closed': return letMe();
     case 'private': return 'I hold notes of a private space, and this shell does not say which spaces are private: I open nothing. '
       + 'Type it with their names: ORACLE_PRIVATE_SPACES="their,names" arra ...';
-    default: return `My index did not answer: ${line(error)}`;
+    default: return `My index did not answer: ${line(error)}${other}`;
   }
 }

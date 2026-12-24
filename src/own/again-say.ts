@@ -81,7 +81,7 @@ export async function againCommand(dataDir: string, root: string, { back = false
     lines = back ? wentBack(await goBack(dataDir, root, show)) : made(await again(dataDir, root, show), dataDir, (performance.now() - started) / 1000);
     lines.push(...howMany(dataDir));
   } catch (error) {
-    lines = [`I changed nothing. ${trouble(error, 'Type this again in a moment.')}`];
+    lines = [`I changed nothing. ${trouble(error, 'Type this again in a moment.', '')}`];
     code = 1;
   }
   if (isPerson()) process.stdout.write('\r\x1b[K');

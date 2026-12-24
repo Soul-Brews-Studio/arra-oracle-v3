@@ -36,13 +36,13 @@ describe('trouble', () => {
     ['ENOSPC', 'The disk is full, and my index needs room. Your notes are not touched. Make room, then type: arra'],
     ['SQLITE_READONLY', `I may not write in ${dir}. To let me: chmod -R u+rwX ${dir}`],
     ['EACCES', `I may not write in ${dir}. To let me: chmod -R u+rwX ${dir}`],
-    ['SQLITE_IOERR_READ', 'My index did not answer: something'],
+    ['SQLITE_IOERR_READ', 'My index did not answer: something. If that stays so, type: arra again'],
   ];
   for (const [code, line] of LINES) test(code, () => expect(trouble(behind(coded(code)))).toBe(line));
 
   test('a refusal says its own words, and an unknown error those of whoever saw it first', () => {
     expect(trouble(new Refused('No.'))).toBe('No.');
-    expect(trouble(behind(new Error('the moon is full\nat line 3')))).toBe('My index did not answer: the moon is full');
+    expect(trouble(behind(new Error('the moon is full\nat line 3')))).toBe('My index did not answer: the moon is full. If that stays so, type: arra again');
   });
 
   test('a file that could not be written', () => {

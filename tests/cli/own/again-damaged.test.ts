@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
-import { dataDir, goBack, indexFile, look, notesIn } from '@tests/_support/own-index.ts';
+import { change, dataDir, goBack, indexFile, look, notesIn } from '@tests/_support/own-index.ts';
 
 function spoilPages(file: string, from: number, to: number): void {
   const open = fs.openSync(file, 'r+'), page = Buffer.alloc(4096, 'x');
@@ -38,6 +38,23 @@ describe('a damaged index', () => {
       expect(look(own, 'PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }]);
       expect((await own.arra(['what', 'does', 'the', 'pump', 'need'])).out).toContain('The pump needs oil each May.');
       expect((await own.arra(['what', 'is', 'the', 'gate', 'code'])).out).toContain('The gate code is 4711.');
+    });
+  }
+
+  // SQLite finds nothing wrong with these, and yet no question can be asked.
+  const UNUSABLE = { 'a table is missing': 'DROP TABLE oracle_fts', 'it cannot be brought up to date': 'DELETE FROM __drizzle_migrations' };
+  for (const [what, sql] of Object.entries(UNUSABLE)) {
+    test(`${what}: a new one is made from the files too`, async () => {
+      const own = ownArra('unusable');
+      own.put('notes/key.md', 'The spare key is with Muai.\n');
+      await own.arra(['notes']);
+      change(own, sql);
+      const told = await own.arra(['remember', 'The gate code is 4711.']);
+      expect(told.out).toMatch(/^Kept\.\n.+\n\(I do not find it yet\. .+ If that stays so, type: arra again\)\n$/);
+      const { code, out } = await own.arra(['again']);
+      expect(out).toStartWith('My index was damaged. I made a new one from your files: 2 notes, in ');
+      expect(code).toBe(0);
+      expect((await own.arra(['what', 'is', 'the', 'gate', 'code'])).out).toContain('4711');
     });
   }
 
