@@ -6,7 +6,7 @@ import { at, say, typed } from './say.ts';
 
 /** The number is the exit code: 0 done, 1 not done or not found. */
 export async function run(heard: Heard): Promise<number> {
-  if (heard.do !== 'pack') await guard(); // a pack opens no index
+  if (heard.do !== 'pack' && heard.do !== 'tell') await guard(); // a pack opens no index; what is told is a file first, and only then the index is asked
   switch (heard.do) {
     case 'state': return (await import('./read-say.ts')).stateCommand();
     case 'read': return (await import('./read-say.ts')).readCommand(heard.at);
