@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "fs";
 import { homedir } from "os";
 import { dirname, join, parse, resolve } from "path";
 import { globalConfigPath, findProjectConfigPath, loadConfigSources, resolveOracleApiBase, type ResolvedApiBase } from "../lib/config.ts";
+import { ownArra } from "../lib/own-arra.ts";
+import { ownCommand } from "./own.ts";
 import type { HealthStatusEnum, HealthSubsystem } from "../../../src/routes/health/subsystems.ts";
 
 export type DoctorStatus = "pass" | "fail" | "warn";
@@ -211,6 +213,11 @@ function label(status: DoctorStatus): string {
 }
 
 export async function doctorCommand(args: string[]): Promise<number> {
+  const own = ownArra();
+  if (own) {
+    console.log(`Your own arra answers here, from ${own.root}. It needs no server, so there is none to look at.`);
+    return await ownCommand([], { once: true }) ?? 0;
+  }
   const json = args.includes("--json");
   const report = await runDoctor();
   if (json) {

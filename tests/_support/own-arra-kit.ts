@@ -27,14 +27,18 @@ export interface OwnArra {
   refused(): string[];
 }
 
-/** `embedder`: the address of a made-up one. Without it none is found: the usual two ports are asked nothing. */
-export function ownArra(name: string, { embedder }: { embedder?: string } = {}): OwnArra {
+/**
+ * `embedder`: the address of a made-up one. Without it none is found: the usual two ports are asked nothing.
+ * `liveServer`: a stand-in (stand-in-server.ts) that answers at the live port, as on a machine that has an arra already. Without it nobody answers there.
+ */
+export function ownArra(name: string, { embedder, liveServer }: { embedder?: string; liveServer?: string } = {}): OwnArra {
   const home = fs.realpathSync(tempDir(`own-${name}-`)), log = path.join(home, '.refused');
   const environment = (extra: Record<string, string> = {}) => ({
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !NAMES.test(key))) as Record<string, string>,
     HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1', REFUSED_LOG: log,
     BUN_OPTIONS: `--preload ${path.join(REPO, 'tests/_support/refuse-live-port.ts')}`,
     ARRA_EMBEDDERS: embedder ?? 'none',
+    ...(liveServer && { LIVE_STAND_IN: liveServer }),
     ...extra,
   });
   const start = (words: string[], { cwd = home, env }: Options = {}) =>

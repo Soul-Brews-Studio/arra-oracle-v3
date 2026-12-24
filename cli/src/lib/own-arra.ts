@@ -1,71 +1,102 @@
 /**
- * Which arra a command speaks with when nothing names one:
+ * Which arra answers.
  *
- *   1. what is named wins, as ever: ORACLE_API, --at, the default of a project's .arra/config.json, a data folder in the shell
- *   2. the folder you stand in, when it or one above it is an arra's own folder (it has .arra/arra.json)
- *   3. as ever: the default server of your settings, NEO_ARRA_API
- *   4. your own arra in ~/arra, unless this machine had another one when it was made (`apart`: it answers in its folder only)
- *   5. as ever: the server at port 47778
+ * Your own arra lives in ~/arra, or in ~/arra-notes where ~/arra is something else already. Its .arra/arra.json names the `folders` it reads. (A folder
+ * that `arra init` made has such a file too, without `folders`: it is not meant here, and nothing changes in it.) What is typed after `arra` goes
  *
- * Without an .arra/arra.json there is no 2 and no 4, and everything is as it was. Reads only, and imports nothing that opens a database.
+ *   to the own arra, always, when it is one of its words: a question, `remember`, `again` ... (commands/own.ts);
+ *   where it always went, when it is an older command (search, learn, list, status ...):
+ *     1. to what is named: ORACLE_API, --at, the default server of a project's .arra/config.json, a data folder in the shell
+ *     2. to the own arra, when you stand in its folder
+ *     3. to the default server of your settings, or to NEO_ARRA_API
+ *     4. to the own arra, unless this machine had another one when it was made (`apart`)
+ *     5. to the server at port 47778
+ *
+ * Reads files only, and imports nothing that reads the settings: src/config.ts takes them from the environment once, at its import. What is written there
+ * before that is in name-arra.ts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveDataDir } from '../../../src/config/data-dir.ts';
-import { tokenFetch } from '../../../src/arra/loopback-base.ts';
-import { DEFAULT_ORACLE_API, parseAtFlag, resolveOracleApiBase } from './config.ts';
+import { parseAtFlag, resolveOracleApiBase } from './config.ts';
 
-type Env = Record<string, string | undefined>;
-export interface OwnArra { root: string; dataDir: string; apart: boolean }
+export type Env = Record<string, string | undefined>;
+export interface OwnArra {
+  root: string;
+  dataDir: string;
+  /** It names the folders it reads: one of your own, and not one that `arra init` made. */
+  own: boolean;
+  /** This machine had another arra when this one was made: the older commands go on asking that one, except in this one's folder. */
+  apart: boolean;
+  /** Others ask it through a server (`arra init --hub`): so do the older commands. */
+  hub: boolean;
+}
 
-export const homeFolder = (env: Env = process.env) => env.HOME?.trim() || env.USERPROFILE?.trim() || '.';
-const filled = (dir: string) => { try { return fs.readdirSync(dir).length > 0; } catch { return false; } };
-/** Where an own arra lives: told notes and what came from other machines in plain sight, the index hidden in .arra. A ~/arra that is something else is left alone. */
+export const homeFolder = (env: Env = process.env): string => env.HOME?.trim() || env.USERPROFILE?.trim() || '/';
+const real = (place: string) => { try { return fs.realpathSync(place); } catch { return path.resolve('/', place); } };
+const isInside = (place: string, folder: string) => `${real(place)}/`.startsWith(`${real(folder)}/`);
+const codeOf = (error: unknown) => (error as NodeJS.ErrnoException).code ?? '';
+
+interface Settings { folders?: unknown; apart?: unknown; hub?: unknown }
+export const settingsFile = (root: string): string => path.join(root, '.arra', 'arra.json');
+/** Null: there is no such file. `unreadable`: there is one, and nobody can say what stands in it. */
+function settingsOf(root: string): Settings | 'unreadable' | null {
+  try {
+    const said: unknown = JSON.parse(fs.readFileSync(settingsFile(root), 'utf8'));
+    return said && typeof said === 'object' ? said : 'unreadable';
+  } catch (error) { return ['ENOENT', 'ENOTDIR'].includes(codeOf(error)) ? null : 'unreadable'; }
+}
+
+/** The arra that lives in this folder. Null: none does. */
+export function arraIn(root: string): OwnArra | 'unreadable' | null {
+  const said = settingsOf(root);
+  if (!said || said === 'unreadable') return said;
+  return { root, dataDir: path.join(root, '.arra'), own: Array.isArray(said.folders), apart: said.apart === true, hub: !!said.hub };
+}
+
+/** An own arra's folder, or what is left of one whose settings are gone: its index, or the notes that were told. */
+export function isOurs(root: string): boolean {
+  const said = settingsOf(root);
+  if (said) return said === 'unreadable' || Array.isArray(said.folders);
+  return ['.arra/oracle.db', 'told'].some((name) => fs.existsSync(path.join(root, name)));
+}
+
+/** Nobody keeps anything there. (Finder leaves a .DS_Store behind, a start that was interrupted an .arra without settings.) */
+export function isFree(root: string): boolean {
+  if (settingsOf(root)) return false;
+  try { return fs.readdirSync(root).every((name) => name === '.DS_Store' || name === '.arra'); } catch (error) { return codeOf(error) === 'ENOENT'; }
+}
+
+/** Where the own arra lives, or would live: what is told and what came from other machines in plain sight, the index hidden in .arra. */
 export function ownRoot(env: Env = process.env): string {
   const [first, second] = ['arra', 'arra-notes'].map((name) => path.join(homeFolder(env), name)) as [string, string];
-  return arraIn(first) || (!filled(first) && !arraIn(second)) ? first : second;
+  return isOurs(first) || (isFree(first) && !isOurs(second)) ? first : second;
 }
 
-function arraIn(root: string): OwnArra | null {
-  const dataDir = path.join(root, '.arra'); // arra.json, not .arra alone: ~/.arra holds plugins on machines that have some
-  try {
-    const said = JSON.parse(fs.readFileSync(path.join(dataDir, 'arra.json'), 'utf8')) as { apart?: boolean; hub?: unknown };
-    return said.hub ? null : { root, dataDir, apart: said.apart === true }; // a hub is a server that others ask: its commands go on asking it
-  } catch { return null; }
+function ownOne(env: Env): OwnArra | null {
+  const found = arraIn(ownRoot(env));
+  return found && found !== 'unreadable' && found.own ? found : null;
 }
-export function nearestArra(from: string): OwnArra | null {
-  for (let dir = from; ; dir = path.dirname(dir)) {
-    const found = arraIn(dir);
-    if (found || dir === path.dirname(dir)) return found;
-  }
-}
-const real = (dir: string) => { try { return fs.realpathSync(dir); } catch { return path.resolve(dir); } };
 
+/** Does the environment name a data folder, and another one than this arra's? A DATABASE_URL of some other program (postgres://...) names none. */
+export function namesAnother(env: Env, { root, dataDir }: Pick<OwnArra, 'root' | 'dataDir'>): boolean {
+  const places = [[env.ORACLE_DATA_DIR, dataDir], [env.ORACLE_REPO_ROOT, root], [env.ORACLE_DB_PATH, path.join(dataDir, 'oracle.db')]] as const;
+  if (places.some(([named, ours]) => named?.trim() && real(named.trim()) !== real(ours))) return true;
+  return /^(?:file:|sqlite3?:|[^:]+$)/.test(env.DATABASE_URL?.trim() ?? '');
+}
+
+/** The own arra, when it answers an older command typed here. Null: the command goes where it always went. */
 export function ownArra(cwd = process.cwd(), env: Env = process.env): OwnArra | null {
+  const own = ownOne(env);
+  if (!own || own.hub || namesAnother(env, own)) return null;
   let source: string;
-  try { source = resolveOracleApiBase({ at: parseAtFlag(), cwd, env: env as NodeJS.ProcessEnv }).source; } catch { return null; } // an unknown --at: the command says so itself
+  try { source = resolveOracleApiBase({ at: parseAtFlag(), cwd, env: env as NodeJS.ProcessEnv }).source; } catch { return null; } // the command itself says why
   if (source === 'ORACLE_API' || source === '--at' || source === 'project') return null;
-  const own = nearestArra(cwd) ?? (source === 'default' ? arraIn(ownRoot(env)) : null);
-  if (!own || (own.apart && !`${real(cwd)}/`.startsWith(`${real(own.root)}/`))) return null;
-  if (env.ORACLE_DB_PATH?.trim() || env.DATABASE_URL?.trim()) return null;
-  return env.ORACLE_DATA_DIR?.trim() && real(env.ORACLE_DATA_DIR) !== real(own.dataDir) ? null : own;
+  return isInside(cwd, own.root) || (source === 'default' && !own.apart) ? own : null;
 }
 
-/** Names the own arra in the environment. Before src/config.ts is imported: it reads the names once, at import. */
-export function enterOwnArra(env: Env = process.env, cwd = process.cwd()): OwnArra | null {
-  const own = ownArra(cwd, env);
-  if (!own) return null;
-  env.ORACLE_DATA_DIR = own.dataDir;
-  if (!env.ORACLE_REPO_ROOT?.trim()) env.ORACLE_REPO_ROOT = own.root;
-  delete env.NEO_ARRA_API; // the MCP process would ask that server, and the commands beside it this arra
-  return own;
-}
-
-/** Does this machine have an arra of the older kind? Where it is, or null. Asked once, when an own arra is about to be made. */
-export async function otherArra(env: Env = process.env): Promise<string | null> {
-  const { dir } = resolveDataDir({ env, home: homeFolder(env) });
-  if (fs.existsSync(path.join(dir, 'oracle.db'))) return `in ${dir.replace(homeFolder(env), '~')}`;
-  const named = resolveOracleApiBase({ env: env as NodeJS.ProcessEnv });
-  if (named.source !== 'default') return `at ${named.url}`;
-  try { await tokenFetch(`${DEFAULT_ORACLE_API}/api/v1/ping`, { signal: AbortSignal.timeout(300) }); return `at ${DEFAULT_ORACLE_API}`; } catch { return null; }
+/** The same for `arra mcp`, which never took a server from a project's file or from your settings, only from the environment. */
+export function ownArraForAgent(cwd = process.cwd(), env: Env = process.env): OwnArra | null {
+  const own = ownOne(env);
+  if (!own || namesAnother(env, own) || env.ORACLE_HTTP_URL?.trim() || env.ORACLE_API?.trim()) return null;
+  return isInside(cwd, own.root) || (!own.apart && !env.NEO_ARRA_API?.trim()) ? own : null;
 }

@@ -3,7 +3,9 @@
  * to be started, nothing left running. The MCP process of an agent opens the same files.
  */
 import path from 'node:path';
+import type { Database } from 'bun:sqlite';
 import { askThisMachineDirectly } from '@/arra/loopback-base.ts';
+import { faultWords } from './went-wrong.ts';
 
 type Handle = (request: Request) => Response | Promise<Response>;
 let opened: Promise<Handle> | undefined;
@@ -25,12 +27,36 @@ export async function quietly<T>(work: () => T | Promise<T>): Promise<T> {
   } finally { if (--depth === 0) Object.assign(console, loud); }
 }
 
-/** Which spaces are private is said in the shell only: where that is missing, nothing is opened, read or shown. */
-export async function guard(): Promise<void> {
-  const [{ REPO_ROOT }, { sqlite }, { assertPrivateListSet, assertPrivateSpacesKnown }] = await Promise.all([import('../config.ts'), import('../db/index.ts'), import('../vault/private-setting.ts')]);
+/**
+ * Opens the index. At the very first moment, and after an update, every command that comes wants to build its tables. One can; the others find them half
+ * built, and a moment later whole.
+ */
+export async function openIndex(): Promise<Database> {
+  const { sqlite } = await import('../db/index.ts');
+  for (const end = performance.now() + 10_000; ;) {
+    try {
+      sqlite.query('SELECT 1').get();
+      return sqlite;
+    } catch (error) {
+      if (!/already exists|duplicate column|SQLITE_BUSY|is locked/.test(faultWords(error)) || performance.now() > end) throw error;
+      await Bun.sleep(50);
+    }
+  }
+}
+
+/**
+ * Which spaces are private is said in the shell only: where that is missing, nothing is opened, read or shown. A server writes down at its start which list
+ * it was given. An own arra has no server, so that is done here: without it the first note an agent keeps in a space of its own would close the whole arra.
+ */
+export const guard = (): Promise<void> => quietly(async () => {
+  const sqlite = await openIndex();
+  const [{ REPO_ROOT }, { getSetting }, { assertPrivateListSet, assertPrivateSpacesKnown, rememberPrivateSpaces }] = await Promise.all([
+    import('../config.ts'), import('../db/index.ts'), import('../vault/private-setting.ts')]);
   assertPrivateSpacesKnown(path.join(REPO_ROOT, 'ψ'));
   assertPrivateListSet(sqlite);
-}
+  const written = getSetting('private_spaces_seen');
+  if (!written || (written.startsWith('0:') && process.env.ORACLE_PRIVATE_SPACES?.trim())) rememberPrivateSpaces(sqlite);
+});
 
 async function open(): Promise<Handle> {
   process.env.ORACLE_EMBED_ATTEMPTS ??= '1'; // an embedder on this machine that does not answer at once is not there: a question does not wait for it

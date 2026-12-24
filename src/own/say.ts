@@ -11,3 +11,5 @@ export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocale
 export const isPerson = () => process.stdin.isTTY === true && process.stdout.isTTY === true;
 export const faint = (text: string) => (process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[2m${text}\x1b[0m` : text);
 export const say = (...lines: string[]) => process.stdout.write(`${lines.join('\n')}\n`);
+/** What can be typed, and what comes of it. */
+export const line = (command: string, what: string) => `   ${command.padEnd(25)}  ${what}`;
