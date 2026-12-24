@@ -1,11 +1,16 @@
 import type { InvokeContext, InvokeResult } from "../../plugin/types.ts";
 import { apiFetch } from "../../lib/api.ts";
+import { ownArra } from "../../lib/own-arra.ts";
 
 const PORT = process.env.ORACLE_PORT || process.env.PORT || "47778";
 
 export default async function handler(ctx: InvokeContext): Promise<InvokeResult> {
   const sub = ctx.args[0] || "status";
   const json = ctx.args.includes("--json");
+
+  if (sub === "status" && ownArra()) {
+    return { ok: true, output: json ? JSON.stringify({ running: false, needed: false }) : "No server is running for your own arra, and it needs none." };
+  }
 
   if (sub === "status") {
     try {

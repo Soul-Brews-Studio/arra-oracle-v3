@@ -1,52 +1,91 @@
 /**
- * `arra` with a folder, a sentence, a packed file or nothing: an arra of your own (cli/src/lib/own-arra.ts says which one). Null: not for it, the program goes on
- * as it always did. Config is read once at import, so when the environment does not name this arra yet the program runs itself once more with it named.
+ * `arra` with a folder, a sentence, a packed file or nothing: an arra of your own. Which one answers says lib/own-arra.ts, what was typed src/own/hear.ts.
  */
 import fs from "node:fs";
 import path from "node:path";
-import { hear } from "../../../src/own/hear.ts";
-import { at, count, isPerson, say, typed } from "../../../src/own/say.ts";
-import { resolveOracleApiBase } from "../lib/config.ts";
-import { homeFolder, nearestArra, ownRoot, otherArra } from "../lib/own-arra.ts";
+import { BUILTIN_HELP } from "../../../src/cli/help.ts";
+import { hear, placeOf, type Heard } from "../../../src/own/hear.ts";
+import { run } from "../../../src/own/run.ts";
+import { isPerson, say } from "../../../src/own/say.ts";
+import { wentWrong } from "../../../src/own/went-wrong.ts";
+import { parseAtFlag } from "../lib/config.ts";
+import { makeArra, openArra } from "../lib/make-arra.ts";
+import { beArra, beNobody } from "../lib/name-arra.ts";
+import { otherArraSeen } from "../lib/other-arra.ts";
+import { arraIn, homeFolder, isOurs, ownRoot } from "../lib/own-arra.ts";
+import { listCommands } from "../plugin/registry.ts";
 
-/** This program, run once more. */
-const once = (args: string[], env: Record<string, string> = {}) => Bun.spawn([process.execPath, process.argv[1]!, ...args], { stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, ...env } }).exited;
+/** With one of these the own arra is made. (`friend` measures with made-up notes.) */
+const MAKES = ["read", "take", "tell", "friend"];
 
-export async function ownCommand(args: string[]): Promise<number | null> {
-  const server = resolveOracleApiBase(); // --at, ORACLE_API or a project's file names a server: that one is meant
-  if (server.source === "ORACLE_API" || server.source === "--at" || server.source === "project") return null;
-  const heard = hear(args.join(" ")), root = ownRoot(), own = nearestArra(process.cwd()) ?? nearestArra(root);
-  if (heard.do === "pack" && heard.at) return (await import("../../../src/own/run.ts")).run(heard); // a folder is packed as it lies there: no arra is needed for it, none is asked
-  if (!own) {
-    const other = await otherArra();
-    if (heard.do === "missing") { say(`There is no ${at(heard.at)}.`); return 1; }
-    if (!["read", "take"].includes(heard.do) && !(heard.do === "tell" && !other)) {
-      if (other) return null; // this machine's arra answers as it always did
-      const { helpPage, startPage } = await import("../../../src/own/start-page.ts");
-      return heard.do === "help" ? helpPage() : startPage();
+/**
+ * Gives the exit code. Null: this is nothing for an own arra, and cli.ts goes on as it always did.
+ * `once`: for a line of the prompt. No prompt follows it, and there is no older command that could be meant.
+ */
+export async function ownCommand(args: string[], { once = false } = {}): Promise<number | null> {
+  if (!once && (args[0]?.startsWith("-") || parseAtFlag() !== undefined)) return null; // an option nobody knows, or a server named for this one command
+  try {
+    const codes: number[] = [];
+    for (const heard of hearAll(args)) {
+      const code = await answer(heard, once);
+      if (code === null) return null;
+      codes.push(code);
     }
-    fs.mkdirSync(path.join(root, ".arra"), { recursive: true });
-    fs.writeFileSync(path.join(root, ".arra", "arra.json"), `${JSON.stringify({ version: 1, name: "arra", createdAt: new Date().toISOString(), vaults: [], folders: [root], ...(other ? { apart: true } : {}) }, null, 2)}\n`, { flag: "wx" });
-    say(`I live in ${at(root)}: what you tell me is kept there. Your folders are only read.`);
-    if (other) say(`(This machine has another arra, ${other}. It stays as it is, and so do its commands.)`);
+    return Math.max(...codes);
+  } catch (error) { return sayWrong(error); }
+}
+
+function sayWrong(error: unknown): number {
+  console.error(wentWrong(error).join("\n"));
+  return 1;
+}
+
+/** One thing, or several places: `arra ~/notes ~/work`, and `arra ~/notes/*.md`, of which the shell makes many. There the first file is enough. */
+function hearAll(args: string[]): Heard[] {
+  const around = { cwd: process.cwd(), home: homeFolder(), commands: [...BUILTIN_HELP, ...listCommands()].map((one) => one.command) };
+  const isPlace = (arg: string) => /^(?:~|\.{1,2})?\//.test(arg) || (arg.includes("/") && fs.existsSync(placeOf(arg, around.cwd, around.home)));
+  if (args.length < 2 || !args.every(isPlace)) return [hear(args.join(" "), around)];
+  const all = args.map((arg) => hear(arg, around)), file = all.find((one) => one.do === "one file");
+  return [...all.filter((one) => one.do !== "one file"), ...(file ? [file] : [])];
+}
+
+async function answer(heard: Heard, once: boolean): Promise<number | null> {
+  const root = ownRoot(), seen = arraIn(root), arra = seen === "unreadable" ? null : seen, named = arra ?? { root, apart: !!otherArraSeen() };
+  // these need no arra
+  if (heard.do === "help") {
+    (await import("../../../src/own/help-page.ts")).helpPage(named);
+    return 0;
   }
-  const place = own ?? nearestArra(root)!;
-  if (process.env.ORACLE_DATA_DIR !== place.dataDir || process.env.ORACLE_REPO_ROOT !== place.root) {
-    return once(process.argv.slice(2), { ORACLE_DATA_DIR: place.dataDir, ORACLE_REPO_ROOT: place.root, ORACLE_DB_PATH: "", DATABASE_URL: "", NEO_ARRA_API: "" });
+  if (heard.do === "missing" || heard.do === "one file" || (heard.do === "tell" && !heard.text)) return run(heard, named);
+  if (heard.do === "pack" && heard.at && !arra) {
+    await beNobody();
+    return run(heard, named);
   }
-  if (heard.do === "again") return (await import("../../../src/own/again-say.ts")).againCommand(place.dataDir, place.root);
-  const { run, promptLoop } = await import("../../../src/own/run.ts");
-  let code: number;
-  try { code = await run(heard); } catch (error) {
-    if (!/malformed|not a database|journal_mode|disk image/i.test(String(error))) throw error;
-    say(`My index is damaged. Your notes are files and are not touched. To make it anew: arra again`); return 1;
+  // the first page, or the arra
+  openArra(root); // one that is there and cannot be opened ends here
+  if (!arra && !isOurs(root) && !MAKES.includes(heard.do)) {
+    if (!once && otherArraSeen()) return null; // this machine's arra answers as it always did
+    await beNobody();
+    (await import("../../../src/own/start-page.ts")).startPage(homeFolder());
+    return heard.do === "state" ? 0 : 1;
   }
-  const speaks = isPerson() && ["state", "read", "take", "friend"].includes(heard.do);
-  if (speaks && await promptLoop() === "again") { // it puts the index aside, so nobody may have it open, this window neither
-    (await import("../../../src/db/index.ts")).closeDb(); Bun.gc(true);
-    await once(["again"]);
-    return once([]);
-  }
+  const own = arra ?? await makeArra(root, say);
+  if (heard.do === "state" && !once && isPerson()) return converse();
+  await beArra(own);
+  if (heard.do !== "again") return run(heard, own);
+  type Again = (dataDir: string, root: string, options?: { back?: boolean }) => Promise<number>;
+  const againCommand: Again = (await import("../../../src/own/again-say.ts")).againCommand; // nobody has opened the index yet: it must be alone with it
+  return againCommand(own.dataDir, own.root, { back: heard.back });
+}
+
+/** `arra` alone at a terminal: its page, then a prompt. Every line is worked on by own-line.ts in a process of its own; this one never opens the index. */
+async function converse(): Promise<number> {
+  const program = [process.execPath, path.join(import.meta.dir, "own-line.ts")];
+  const work = async (line: string) => {
+    try { return await Bun.spawn([...program, line], { stdio: ["inherit", "inherit", "inherit"] }).exited; } catch (error) { return sayWrong(error); }
+  };
+  const code = await work("");
+  if (code === 0) await (await import("../../../src/own/prompt.ts")).prompt(work);
   return code;
 }
-export { count, homeFolder, typed };
+
