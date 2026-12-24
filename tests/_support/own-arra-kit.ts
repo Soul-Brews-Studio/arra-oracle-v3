@@ -25,6 +25,8 @@ export interface OwnArra {
   put(name: string, text: string): string;
   /** The requests to the live port that were refused. */
   refused(): string[];
+  /** What each program here finds in its environment, for a test that starts another one itself. */
+  environment(extra?: Record<string, string>): Record<string, string>;
 }
 
 /** `embedder`: the address of a made-up one. Without it none is found: the usual two ports are asked nothing. */
@@ -40,7 +42,7 @@ export function ownArra(name: string, { embedder }: { embedder?: string } = {}):
   const start = (words: string[], { cwd = home, env }: Options = {}) =>
     Bun.spawn([process.execPath, path.join(REPO, 'cli/src/cli.ts'), ...words], { cwd, env: environment(env), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
   return {
-    home, root: path.join(home, 'arra'), start,
+    home, root: path.join(home, 'arra'), start, environment,
     async arra(words, options = {}) {
       const run = start(words, options);
       if (options.input) run.stdin.write(options.input);

@@ -36,7 +36,8 @@ for (const file of ['auth/passkey-store.ts', 'catalog/index-cache.ts', 'catalog/
   'routes/settings/tools-apply.ts', 'routes/vector/config-api-utils.ts', 'server/start-lock.ts', 'util/state-file.ts']) WRITERS[file] = { why: 'state of the server, a plugin or a database copy, never in ψ' };
 // an arra of your own (docs/OWN-ARRA.md): one space, one person
 Object.assign(WRITERS, { 'own/pack.ts': { rule: /closedToReader\(whoseFile\(/ } } satisfies Record<string, Entry>);
-for (const file of ['own/again.ts', 'own/forget.ts', 'own/friend/live.ts', 'own/friend/measure.ts', 'own/put-aside.ts', 'own/take.ts', 'own/tell.ts']) WRITERS[file] = { why: 'below the own folder of an arra that has one space' };
+for (const file of ['own/again.ts', 'own/forget.ts', 'own/friend/own-questions.ts', 'own/put-aside.ts', 'own/take.ts', 'own/tell.ts']) WRITERS[file] = { why: 'below the own folder of an arra that has one space' };
+WRITERS['own/friend/made-up-arra.ts'] = { why: 'made-up notes of made-up lives, in a temporary folder that goes when the measuring is done' };
 
 const WALKERS: Record<string, Entry> = {
   'tools/inbox.ts': { rule: /hiddenFiles\(/ }, 'routes/indexer/scan.ts': { rule: /hiddenPlaces\(/ }, 'verify/handler.ts': { rule: /hiddenPaths\(/ },
