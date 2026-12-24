@@ -57,7 +57,7 @@ async function readPluginDir(dir: string, options: DiscoveryOptions): Promise<Lo
 export function manifestPathIn(name: string, dirs: string[]): string | null {
   for (const base of dirs) {
     let entries: string[];
-    try { entries = readdirSync(base).filter((entry) => !entry.startsWith('.')); } catch { continue; }
+    try { entries = readdirSync(base).filter((entry) => !entry.startsWith('.')).sort(); } catch { continue; }
     for (const entry of entries) {
       const dir = join(base, entry);
       if (!isContainedPluginPath(base, dir)) continue;
@@ -78,7 +78,8 @@ export async function discoverUnifiedPluginManifests(options: DiscoveryOptions =
     if (!existsSync(baseDir)) continue;
     let entries: Array<{ name: string; isDirectory(): boolean; isSymbolicLink(): boolean }>;
     try {
-      entries = readdirSync(baseDir, { withFileTypes: true });
+      // by name: a disk lists a folder in an order of its own, and plugins load in this one
+      entries = readdirSync(baseDir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
     } catch (error) {
       warnUnified(options, `skipped ${baseDir}: ${error instanceof Error ? error.message : String(error)}`);
       continue;

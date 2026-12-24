@@ -16,7 +16,7 @@ function madeUpShell() {
     ...process.env, HOME: join(real, 'home'), ORACLE_DATA_DIR: join(real, 'data'), ORACLE_REPO_ROOT: join(real, 'notes'),
     ORACLE_DB_PATH: join(real, 'data/oracle.db'), DATABASE_URL: '', ORACLE_HTTP_URL: 'http://127.0.0.1:1',
   };
-  const files = () => (readdirSync(real, { recursive: true }) as string[]).filter((path) => statSync(join(real, path)).isFile() && !path.startsWith('home/Library/')); // bun's own compile cache
+  const files = () => (readdirSync(real, { recursive: true }) as string[]).filter((path) => statSync(join(real, path)).isFile() && !/^home\/(?:Library|\.bun\/install\/cache)\//.test(path)); // bun's own compile cache, on macOS and on Linux
   return { env, files };
 }
 const bunTest = (from: string, env: Record<string, string | undefined>) => {
