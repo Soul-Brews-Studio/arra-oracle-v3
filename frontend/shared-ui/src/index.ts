@@ -20,6 +20,7 @@ export {
   pickSpace,
   buildSpaceOptions,
   spaceRowsOf,
+  DEFAULT_SPACE_ID,
   listTenants,
   listOwnSpaces,
   fetchTenantStats,
@@ -60,7 +61,9 @@ export { EmptyState } from './components/EmptyState';
 export { SectionLinks, SectionTabs, SectionSubnav, subTabClass, useCurrentTab, useSections, useAllSections, useSubnavSlot, useSubnavClaim, SUBNAV_SLOT_ID } from './components/SectionNav';
 export { DEFAULT_SECTIONS, activeTab, getSections, locate, sectionFor, setSections, tabMatches } from './sections';
 export { loadSections } from './sections-load';
-export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, getTenantToken, setTenantToken, installTenantFetch, ALL_SPACES } from './space';
+export { getSpace, setSpace, onSpaceChange, spaceParam, getTenant, setTenant, getTenantToken, setTenantToken, canSendToken, installTenantFetch, loadAgain, ALL_SPACES } from './space';
+export { refusalReason, spaceRefusal, useSpaceRefusal } from './space-refusal';
+export type { RefusalReason, SpaceRefusal } from './space-refusal';
 export type { Section, SectionTab } from './sections';
 export { BuildFooter } from './components/BuildFooter';
 
@@ -105,7 +108,7 @@ export {
 } from './host';
 
 // Client cache
-export { cached, cacheBus, localStore, idbStore } from './cache';
+export { cached, cacheBus, forgetAnswers, localStore, idbStore } from './cache';
 export type { CacheEntry, CachePolicy, InvalidationEvent, CacheStore } from './cache';
 
 export { askHost } from './components/AppHeader/HostPicker';

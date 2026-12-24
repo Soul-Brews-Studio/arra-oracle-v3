@@ -10,13 +10,14 @@ import { CountCard, filesOf } from './CountCard';
  */
 export function TotalsStrip({ stats, spaces, children }: { stats: Stats | null; spaces?: number; children?: ReactNode }) {
   const t = useT();
+  const chunks = (type: string) => (stats?.by_type ? stats.by_type[type] ?? 0 : null);
   return (
     <div className="mb-8">
     <div data-totals className="grid grid-cols-2 md:grid-cols-3 gap-4">
-      <CountCard label="Documents" chunks={stats?.total || 0} files={filesOf(stats?.by_type_files)} />
-      <CountCard label="Learnings" chunks={stats?.by_type?.learning || 0} files={filesOf(stats?.by_type_files, ['learning'])} />
-      <CountCard label="Retros" chunks={stats?.by_type?.retro || 0} files={filesOf(stats?.by_type_files, ['retro'])} />
-      <CountCard label="Principles" chunks={stats?.by_type?.principle || 0} files={filesOf(stats?.by_type_files, ['principle'])} />
+      <CountCard label="Documents" chunks={stats?.total ?? null} files={filesOf(stats?.by_type_files)} />
+      <CountCard label="Learnings" chunks={chunks('learning')} files={filesOf(stats?.by_type_files, ['learning'])} />
+      <CountCard label="Retros" chunks={chunks('retro')} files={filesOf(stats?.by_type_files, ['retro'])} />
+      <CountCard label="Principles" chunks={chunks('principle')} files={filesOf(stats?.by_type_files, ['principle'])} />
       {children}
     </div>
     {spaces ? <p data-totals-spaces className="mt-2 text-xs text-text-muted">{t('home.allSpaces', { n: spaces })}</p> : null}

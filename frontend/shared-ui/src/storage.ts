@@ -13,6 +13,20 @@ export const safeStorage = {
   },
 };
 
+/** A word one tab leaves for its own next load, which takes it away. No other tab sees it. */
+export const nextLoad = {
+  leave(key: string, value: string): void {
+    try { sessionStorage.setItem(key, value); } catch { /* blocked: the next load begins without it */ }
+  },
+  take(key: string): string | null {
+    try {
+      const value = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      return value;
+    } catch { return null; }
+  },
+};
+
 /** What is stored, null for nothing, and undefined when it cannot be told. Another tab may write meanwhile: two reads must agree. */
 export function readSure(key: string): string | null | undefined {
   try {

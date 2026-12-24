@@ -16,6 +16,6 @@ test('no token: no Clear button; save stores the trimmed token, then Clear shows
   expect(saveTenantToken('  tok-1  ')).toBe(true);
   expect(localStorage.getItem(KEY)).toBe('tok-1');
   expect(draw(<TenantTokenCard />)).toContain('>Clear<');
-  clearTenantToken();
+  void clearTenantToken();
   expect(localStorage.getItem(KEY)).toBeNull();
 });

@@ -13,7 +13,7 @@ function node(nodeType: number, nodeName: string, document: Fake): Fake {
   const self: Fake = {
     nodeType, nodeName, tagName: nodeName, ownerDocument: document, parentNode: null, childNodes: [] as Fake[], nodeValue: '',
     namespaceURI: 'http://www.w3.org/1999/xhtml', dataset: {}, style: { setProperty: nothing },
-    addEventListener: nothing, removeEventListener: nothing, setAttribute: nothing, removeAttribute: nothing, focus: nothing, click: nothing,
+    addEventListener: nothing, removeEventListener: nothing, setAttribute: nothing, removeAttribute: nothing, focus() { document.activeElement = self; }, click: nothing,
     appendChild(child: Fake) { return self.insertBefore(child, null); },
     insertBefore(child: Fake, before: Fake | null) {
       child.parentNode?.removeChild(child);
@@ -70,8 +70,17 @@ export async function mount(element: ReactNode, at = '/') {
   await settle();
   return {
     text: () => container.textContent as string,
+    /** What stands in the first field. */
+    value: () => props(all(container).find((el) => el.nodeName === 'INPUT')!).value as string,
     /** Calls the onClick of the button with these words. */
     press: (words: string) => pressIn(container, words),
+    /** Types into the first field and sends its form. */
+    send: async (value: string) => {
+      const first = (name: string) => all(container).find((el) => el.nodeName === name)!;
+      await act(async () => { props(first('INPUT')).onChange({ target: { value }, currentTarget: { value } }); });
+      await act(async () => { props(first('FORM')).onSubmit({ preventDefault: nothing }); });
+      await settle();
+    },
     unmount: () => act(async () => root.unmount()),
   };
 }

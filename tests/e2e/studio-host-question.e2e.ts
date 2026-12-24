@@ -207,16 +207,22 @@ test('two things to know after each other: OK has the focus each time, and Enter
   await expect(page.locator('#tea')).toHaveText('tea from home');
 });
 
-test('the space picker says what the requests carry: another tab chooses, and the default space can be picked again', async ({ page, context }) => {
+test('the space picker says what the requests carry: another tab chooses, this page stays where it is until it is loaded again', async ({ page, context }) => {
   await page.goto(`${home.baseUrl}/tea`);
   const tab = await context.newPage();
   await tab.goto(`${home.baseUrl}/tea`);
-  const chip = page.locator('[data-space-picker] button').first();
-  for (const [tenant, name] of [['*', 'Everything'], ['acme', 'acme']]) {
-    await tab.evaluate((value) => localStorage.setItem(`arra-tenant@${location.origin}`, value!), tenant);
-    await expect(chip).toHaveAccessibleName(`Space: ${name}`);
+  const chip = page.getByLabel(/^Space: /).first();
+  const carries = async () => {
     const [request] = await Promise.all([page.waitForRequest(/api\/list\?picker/), page.evaluate(() => { void fetch('/api/list?picker=1'); })]);
-    expect(request.headers()['x-oracle-tenant']).toBe(tenant);
+    return request.headers()['x-oracle-tenant'];
+  };
+  for (const [tenant, name] of [['*', 'Everything'], ['acme', 'acme']] as const) {
+    const before = [await carries(), await chip.getAttribute('aria-label')];
+    await tab.evaluate((value) => localStorage.setItem(`arra-tenant@${location.origin}`, value), tenant);
+    expect([await carries(), await chip.getAttribute('aria-label')]).toEqual(before); // the request first: until it is back this page has heard of the write
+    await page.reload();
+    await expect(chip).toHaveAccessibleName(`Space: ${name}`);
+    expect(await carries()).toBe(tenant);
   }
   await chip.click();
   await page.getByRole('option', { name: 'Default space' }).click();

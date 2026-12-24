@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Segmented, UI } from '@ui-oracle/shared-ui';
+import { Segmented, UI, useT } from '@ui-oracle/shared-ui';
 import { getDashboardSummary, getDashboardActivity, getDashboardGrowth } from '../../api/oracle';
 import type { DashboardSummary, DashboardActivity, DashboardGrowth } from '../../api/oracle';
+import { Failed } from '../Failed';
 import { ActivityGrowth } from './ActivityGrowth';
 import { ActivityList } from './ActivityList';
 import type { Tab } from './ActivityList';
@@ -16,11 +17,13 @@ type Period = typeof PERIODS[number];
  * the first page of Overview). State lives in the URL (?period=, ?tab=).
  */
 export function ActivityBody() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [activity, setActivity] = useState<DashboardActivity | null>(null);
   const [growth, setGrowth] = useState<DashboardGrowth | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
 
   const period = (searchParams.get('period') as Period) || 'week';
   const activeTab = (searchParams.get('tab') as Tab) || 'gaps';
@@ -57,6 +60,9 @@ export function ActivityBody() {
       setSummary(summaryData);
       setActivity(activityData);
       setGrowth(growthData);
+      setError(null);
+    } catch (e) {
+      setError(e);
     } finally {
       setLoading(false);
     }
@@ -66,19 +72,24 @@ export function ActivityBody() {
     ? Math.round(activity.searches.reduce((sum, s) => sum + s.search_time_ms, 0) / activity.searches.length)
     : 0;
 
-  if (loading && !summary) {
+  if (loading && !summary && !error) {
     return <div data-activity className="text-text-muted">Loading activity data…</div>;
   }
 
+  const periods = (
+    <Segmented
+      className="mb-6"
+      label="Period"
+      value={period}
+      onChange={(v) => setParam('period', v)}
+      items={PERIODS.map((p) => ({ key: p, label: p === 'week' ? '7 days' : p === 'month' ? '30 days' : '90 days' }))}
+    />
+  );
+  if (error) return <div data-activity>{periods}<Failed title={t('state.loadFailed', { name: 'Activity' })} error={error} onRetry={loadData} /></div>;
+
   return (
     <div data-activity>
-      <Segmented
-        className="mb-6"
-        label="Period"
-        value={period}
-        onChange={(v) => setParam('period', v)}
-        items={PERIODS.map((p) => ({ key: p, label: p === 'week' ? '7 days' : p === 'month' ? '30 days' : '90 days' }))}
-      />
+      {periods}
 
       {/* Summary Cards - clickable to switch tabs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">

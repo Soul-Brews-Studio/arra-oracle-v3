@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { announceTiersChanged, tiersClient, type Tier, type TierCounts, type TiersClient, type TiersPayload } from '../../api/tiers';
+import { Failed } from '../../components/Failed';
 import { applyDraft, badTool, dropRow, needsResort, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
 import { LockedRows } from './LockedRows';
 import { ResortBar } from './ResortBar';
@@ -42,10 +43,13 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
     setHumanMove(payload.humanMove);
   }
 
-  useEffect(() => {
-    client.tiers().then((payload) => { adopt(payload); setLoading(false); }, (cause) => { setError(messageOf(cause)); setLoading(false); });
+  function load() {
+    setLoading(true);
+    const list = client.tiers().then((payload) => { adopt(payload); setError(''); }).catch((cause) => setError(messageOf(cause))).finally(() => setLoading(false));
     client.counts().then(setCounts, () => {});
-  }, [client]);
+    return list;
+  }
+  useEffect(() => { void load(); }, [client]);
 
   /** Write the whole list; on failure the page goes back to what the server has. */
   async function persist(next: { rows: Row[]; locked?: Tier[]; supersededOn?: boolean; humanMove?: boolean }): Promise<boolean> {
@@ -113,10 +117,11 @@ export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
   return (
     <PageShell width="wide">
       <PageHeader title={t('tiers.editor.title')} subtitle={t('tiers.simple.subtitle')}
-        actions={<button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => { setTried(false); setError(''); setDraft({ row: newRow(rows), isNew: true }); }}>{t('tiers.editor.add')}</button>} />
+        actions={saved && <button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => { setTried(false); setError(''); setDraft({ row: newRow(rows), isNew: true }); }}>{t('tiers.editor.add')}</button>} />
       {resort && <ResortBar client={client} labels={Object.fromEntries([...rows.map((r) => r.tier), ...locked].map((tier) => [tier.key, tier.label]))} onClose={() => setResort(false)} />}
-      {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
-      {loading ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
+      {saved && error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+      {/* A list nobody could read is not an empty one: a save from here writes the whole list, so without it there is nothing to press. */}
+      {!saved && error ? <Failed title={t('state.loadFailed', { name: t('tiers.editor.title') })} error={error} onRetry={load} /> : loading ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
         <>
           <TierList rows={rows} showOff={showOff} onToggleOff={() => setShowOff((v) => !v)} renderRow={renderRow} />
           <LockedRows locked={locked} supersededOn={supersededOn} counts={counts} onEnabled={changeLocked}

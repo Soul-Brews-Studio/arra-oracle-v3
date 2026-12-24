@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { PageShell, PageHeader, UI } from '@ui-oracle/shared-ui';
+import { AppLink, PageShell, PageHeader, UI } from '@ui-oracle/shared-ui';
 import { getStats } from '../api/oracle';
 import type { Stats } from '../api/oracle';
 import { TotalsStrip } from '../components/overview/TotalsStrip';
@@ -31,7 +31,7 @@ export function Overview() {
       setStats(statsData);
     } catch (e) {
       console.error('Failed to load stats:', e);
-      setConnectionError('Cannot connect to Oracle backend. Run: bun run server');
+      setConnectionError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -47,11 +47,7 @@ export function Overview() {
 
       {connectionError && (
         <div className="bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.3)] rounded-lg p-4 mb-6 text-[#ef4444]">
-          <strong>Connection Error:</strong> {connectionError}
-          <br />
-          <code className="text-xs opacity-80">
-            bun run server
-          </code>
+          <strong>The counts could not be loaded:</strong> {connectionError}
         </div>
       )}
 
@@ -62,12 +58,14 @@ export function Overview() {
       <RuntimeStrip />
 
       <TotalsStrip stats={stats}>
-        <div className={`${UI.card} text-center`}>
-          <div className={`text-[32px] font-bold mb-1 ${stats?.is_stale ? 'text-accent' : 'text-success'}`}>
-            {stats?.is_stale ? 'Stale' : 'Healthy'}
+        {stats && (
+          <div className={`${UI.card} text-center`}>
+            <div className={`text-[32px] font-bold mb-1 ${stats.is_stale ? 'text-accent' : 'text-success'}`}>
+              {stats.is_stale ? 'Stale' : 'Healthy'}
+            </div>
+            <div className="text-xs uppercase text-text-muted tracking-wide">Status</div>
           </div>
-          <div className="text-xs uppercase text-text-muted tracking-wide">Status</div>
-        </div>
+        )}
         {stats?.vector && (
           <div className={`${UI.card} text-center`}>
             <div className={`text-[32px] font-bold mb-1 ${stats.vector.enabled ? 'text-success' : 'text-accent'}`}>
@@ -82,21 +80,21 @@ export function Overview() {
       <div>
         <h2 className="text-sm uppercase text-text-muted mb-4 tracking-wide">Quick Actions</h2>
         <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
-          <a href="/search" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+          <AppLink to="/search" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
             <span className="text-[28px]">🔍</span>
             <span className="text-lg font-semibold text-text-primary">Search</span>
             <span className="text-sm text-text-secondary">Find patterns and learnings</span>
-          </a>
-          <a href="/map" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+          </AppLink>
+          <AppLink to="/map" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
             <span className="text-[28px]">🗺️</span>
             <span className="text-lg font-semibold text-text-primary">Memory</span>
             <span className="text-sm text-text-secondary">Visualize knowledge</span>
-          </a>
-          <a href="/playground" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
+          </AppLink>
+          <AppLink to="/playground" className="bg-bg-card border border-border rounded-xl p-6 flex flex-col gap-2 transition-all duration-200 no-underline hover:border-accent hover:-translate-y-0.5">
             <span className="text-[28px]">🧪</span>
             <span className="text-lg font-semibold text-text-primary">Playground</span>
             <span className="text-sm text-text-secondary">Compare search modes</span>
-          </a>
+          </AppLink>
         </div>
       </div>
     </PageShell>

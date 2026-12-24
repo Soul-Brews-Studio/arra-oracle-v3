@@ -11,6 +11,8 @@ let reloads = 0;
 let sent: { tenant: string | null; space: string | null };
 const g = globalThis as Record<string, unknown>;
 g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } };
+let stand = '';
+g.sessionStorage = { getItem: () => null, setItem: (_: string, v: string) => { stand = v; }, removeItem: () => {} };
 const page = 'http://localhost:47778';
 g.window = {
   location: { reload: () => { reloads += 1; }, href: `${page}/`, origin: page, protocol: 'http:', hostname: 'localhost', port: '47778', search: '' },
@@ -52,22 +54,27 @@ test('whatever the lists answered, the chip names what a request carries', () =>
   }
 });
 
-// The page loaded with nothing chosen. A choice made since then, as another tab does it, is on the chip but not in the page's lists: picking it loads them.
-test('a row is picked unless the page loaded with exactly that and the requests still carry it', () => {
+test('a row loads the page unless it stands there already; the choice is kept either way, also over one of another tab', () => {
   const rows: Array<[string, string, string]> = [['all', '*', 'all'], ['tenant:', '', 'all'], ['tenant:willow', 'willow', 'all'], ['hub:cedar', '', 'hub:cedar'], ['self', '', 'self']];
   for (const [id, tenant, chosen] of rows) for (const before of [['', 'all'], ['*', 'all'], ['willow', 'all'], ['willow', 'hub:cedar'], ['', 'hub:cedar'], ['', 'self']] as const) {
     choose(...before);
+    for (const name of ['tenant', 'space']) kept.set(`arra-${name}@${page}`, 'acme'); // another tab
     reloads = 0;
+    stand = 'where a load that has begun would come up';
+    const begun = stand;
     pickSpace(id);
-    expect([id, before, space.getTenant(), space.getSpace(), reloads]).toEqual([id, before, tenant, chosen, id === 'tenant:' && before[0] === '' && before[1] === 'all' ? 0 : 1]);
+    const there = before[0] === tenant && before[1] === chosen;
+    expect([id, before, space.getTenant(), space.getSpace(), reloads]).toEqual([id, before, tenant, chosen, there ? 0 : 1]);
+    expect([kept.get(`arra-tenant@${page}`) ?? '', kept.get(`arra-space@${page}`) ?? 'all']).toEqual([tenant, chosen]);
+    expect(stand).toBe(there ? begun : [page, chosen === 'all' ? '' : chosen, tenant].join('\n')); // the press counts, not that load
   }
 });
 
-test('a choice made in another tab is heard, and read again', () => {
+test('a choice made in another tab is neither on the chip nor in the requests of this page', () => {
   choose('', 'all');
   const seen: string[] = [];
   space.onSpaceChange(() => seen.push(currentSpaceId(space.getTenant(), space.getSpace())));
   kept.set(`arra-tenant@${page}`, 'acme');
   for (const fn of hears.get('storage') ?? []) fn({ key: `arra-tenant@${page}` });
-  expect([seen.at(-1), carried().tenant]).toEqual(['tenant:acme', 'acme']);
+  expect([seen, currentSpaceId(space.getTenant(), space.getSpace()), carried().tenant]).toEqual([[], 'tenant:', null]);
 });

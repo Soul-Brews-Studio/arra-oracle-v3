@@ -9,7 +9,7 @@ import { TenantTokenCard } from '../components/TenantTokenCard';
 import { DisplayCards } from '../components/DisplayCards';
 
 export function Settings() {
-  const [settings, setSettings] = useState<SettingsType | null>(null);
+  const [settings, setSettings] = useState<SettingsType | null>(null); // null: not read, which is not "no password", so the cards for it stay away
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -28,7 +28,7 @@ export function Settings() {
       setAuthEnabled(data.authEnabled);
       setLocalBypass(data.localBypass);
     } catch (e) {
-      setMessage({ type: 'error', text: 'Failed to load settings' });
+      setMessage({ type: 'error', text: `Failed to load settings: ${e instanceof Error ? e.message : String(e)}` });
     } finally {
       setLoading(false);
     }
@@ -165,7 +165,7 @@ export function Settings() {
       <DisplayCards />
       <PasskeysCard />
       <TenantTokenCard />
-      <OwnSettingsOnly note="Only an admin can change the password and the authentication settings of the default space.">
+      {settings && <OwnSettingsOnly note="Only an admin can change the password and the authentication settings of the default space.">
       <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Password</h2>
         <p className="text-text-secondary text-sm mb-5">
@@ -297,7 +297,7 @@ export function Settings() {
           </span>
         </div>
       </div>
-      </OwnSettingsOnly>
+      </OwnSettingsOnly>}
     </PageShell>
   );
 }

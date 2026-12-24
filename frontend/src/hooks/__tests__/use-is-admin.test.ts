@@ -26,3 +26,8 @@ test('an admin gets true; a failed answer is not admin', async () => {
   resetIsAdmin();
   expect(await loadIsAdmin(client(async () => { throw new Error('down'); }))).toBe(false);
 });
+
+test('a failed answer is not kept: the next page that asks gets the true one', async () => {
+  expect(await loadIsAdmin(client(async () => { throw new Error('restarting'); }))).toBe(false);
+  expect(await loadIsAdmin(client(async () => ({ storeAdmin: true })))).toBe(true);
+});

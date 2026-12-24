@@ -2,19 +2,23 @@ import { useState, useEffect } from 'react';
 import { UI, useT } from '@ui-oracle/shared-ui';
 import { getPlugins, loadPlugin } from '../../api/oracle';
 import type { PluginInfo } from '../../api/oracle';
+import { Failed } from '../Failed';
 
 /** WASM modules in ~/.oracle/plugins: load one and call its exports (the Plugins page's last section). */
 export function WasmPlugins() {
   const t = useT();
   const [plugins, setPlugins] = useState<PluginInfo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
   const [active, setActive] = useState<{ name: string; instance: WebAssembly.Instance; exports: string[] } | null>(null);
   const [output, setOutput] = useState<string[]>([]);
   const [args, setArgs] = useState('');
 
-  useEffect(() => {
-    getPlugins().then(d => { setPlugins(d.plugins); setLoading(false); }).catch(() => setLoading(false));
-  }, []);
+  function load() {
+    setLoading(true);
+    return getPlugins().then(d => { setPlugins(d.plugins); setError(null); }).catch(setError).finally(() => setLoading(false));
+  }
+  useEffect(() => { void load(); }, []);
 
   async function loadWasm(name: string) {
     setOutput([`Loading ${name}.wasm...`]);
@@ -69,11 +73,12 @@ export function WasmPlugins() {
 
   return (
     <section aria-labelledby="wasm-title" className="mt-10">
-        <h2 id="wasm-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('wasm.title')} <span className="font-normal normal-case text-text-muted">{plugins.length}</span></h2>
+        <h2 id="wasm-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('wasm.title')} <span className="font-normal normal-case text-text-muted">{error ? '–' : plugins.length}</span></h2>
+        {error ? <Failed title={t('state.loadFailed', { name: t('wasm.title') })} error={error} onRetry={load} /> : null}
 
         {/* Plugin cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-          {loading && <div className="text-white/30 font-mono text-sm sm:col-span-2">{t('common.loading')}</div>}
+          {loading && !error && <div className="text-white/30 font-mono text-sm sm:col-span-2">{t('common.loading')}</div>}
           {plugins.map(p => (
             <button
               key={p.name}
@@ -97,7 +102,7 @@ export function WasmPlugins() {
               <div className="text-xs font-mono text-white/35 break-all">{p.file}</div>
             </button>
           ))}
-          {!loading && plugins.length === 0 && (
+          {!loading && !error && plugins.length === 0 && (
             <div className="sm:col-span-2 min-w-0 text-white/40 font-mono text-sm space-y-3">
               <div>{t('wasm.none')}</div>
               <div>{t('wasm.installSample')}</div>
