@@ -1,4 +1,4 @@
-import { tokenFetch } from '@/arra/loopback-base.ts';
+import { tokenFetch } from '../../../src/arra/loopback-base.ts';
 import { sayNoTokenSent, withMasterBearer } from "../lib/api.ts";
 
 export function sessionApiBase(): string {
