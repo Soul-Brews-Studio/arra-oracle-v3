@@ -55,13 +55,14 @@ test('a space chosen earlier that the server does not list now: it is named, mar
 });
 
 test('picking the default space changes what the requests carry', async () => {
-  const [{ pickSpace }, { spaceParam }] = await Promise.all([import('../use-spaces'), import('../../../space')]);
-  const kept = new Map([['arra-server-keys', 'done'], ['arra-space@http://localhost:47778', 'hub:cedar']]);
+  const [{ pickSpace }, { setSpace, spaceParam }] = await Promise.all([import('../use-spaces'), import('../../../space')]);
+  const kept = new Map<string, string>();
   const g = globalThis as Record<string, unknown>;
   const real = g.localStorage;
   let reloads = 0;
   g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } };
   g.window = { dispatchEvent: () => true, location: { reload: () => { reloads += 1; } } };
+  setSpace('hub:cedar');
   expect(spaceParam()).toBe('&space=hub%3Acedar');
   pickSpace('tenant:');
   expect([spaceParam(), reloads]).toEqual(['', 1]);

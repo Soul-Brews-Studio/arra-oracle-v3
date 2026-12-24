@@ -59,23 +59,35 @@ let inflight: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 const notify = () => { for (const listener of listeners) listener(); };
 
-/** Ask the server once per page load unless `force`; a failed answer keeps what we had (null = not known yet). */
+/** True when the server gave the list. */
+async function readCatalog(): Promise<boolean> {
+  try {
+    const [res, surfaces] = await Promise.all([fetch(`${API_BASE}/plugins/catalog`), fetchPluginSurfaces()]);
+    if (!res.ok) return false;
+    const json = await res.json();
+    if (!Array.isArray(json?.plugins)) return false;
+    current = new Map((json.plugins as CatalogPlugin[]).map((plugin) => [plugin.name, { ...plugin, ...surfaces.get(plugin.name) }]));
+    notify();
+    void loadPluginCatalogs([...current.values()]);
+    return true;
+  } catch {
+    return false; // server unreachable: pages stay open (the gate only closes on a known "off")
+  }
+}
+
+const ASK_AGAIN_MS = 5000;
+let again: ReturnType<typeof setTimeout> | undefined;
+/** Ask the server once per page load unless `force`; a failed answer keeps what we had (null = not known yet), and while a page waits for the first one it is asked for again. */
 export function loadCatalog(force = false): Promise<void> {
   if (inflight && !force) return inflight;
-  inflight = (async () => {
-    try {
-      const [res, surfaces] = await Promise.all([fetch(`${API_BASE}/plugins/catalog`), fetchPluginSurfaces()]);
-      if (!res.ok) return;
-      const json = await res.json();
-      if (!Array.isArray(json?.plugins)) return;
-      current = new Map((json.plugins as CatalogPlugin[]).map((plugin) => [plugin.name, { ...plugin, ...surfaces.get(plugin.name) }]));
-      notify();
-      void loadPluginCatalogs([...current.values()]);
-    } catch {
-      // Server unreachable: pages stay open (the gate only closes on a known "off").
-    }
-  })();
-  return inflight;
+  const run: Promise<void> = readCatalog().then((answered) => {
+    if (answered || inflight !== run) return;
+    inflight = null;
+    clearTimeout(again);
+    if (!current) again = setTimeout(() => { if (listeners.size) void loadCatalog(); }, ASK_AGAIN_MS);
+  });
+  inflight = run;
+  return run;
 }
 
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };

@@ -16,5 +16,5 @@ export type { MenuConfig } from './reorder';
 export { useSpaces, pickSpace } from './use-spaces';
 export { listTenants, listOwnSpaces, fetchTenantStats } from './tenant-stats';
 export type { SpaceStats } from './tenant-stats';
-export { buildSpaceOptions, spaceRowsOf } from './space-options';
+export { buildSpaceOptions, spaceRowsOf, DEFAULT_ID as DEFAULT_SPACE_ID } from './space-options';
 export type { SpaceInfo, SpaceOption } from './space-options';

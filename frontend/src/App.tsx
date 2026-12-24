@@ -15,6 +15,7 @@ import { Playground } from './pages/Playground';
 import { Compare } from './pages/Compare';
 import { CommandPalette } from './components/CommandPalette';
 import { BackendGate } from './components/BackendGate';
+import { PageBoundary } from './components/PageBoundary';
 import { Memory } from './pages/Memory';
 import { Plugins } from './pages/Plugins';
 import { PluginDetail } from './pages/plugins/PluginDetail';
@@ -73,11 +74,11 @@ function CommandPaletteHotkey() {
 
 // Standalone chrome (the header, or the sidebar when the user chose it): none on /login (relative to the active base),
 // and none when the host app draws its own (apps/all passes header=false).
-function StandaloneChrome({ header, children }: { header: boolean; children: React.ReactNode }) {
+export function StandaloneChrome({ header, children }: { header: boolean; children: React.ReactNode }) {
   const location = useLocation();
   const base = useBase();
   const isLoginPage = location.pathname === withBase(base, '/login');
-  return <StudioShell bare={!header || isLoginPage}>{children}</StudioShell>;
+  return <StudioShell bare={!header || isLoginPage}><PageBoundary>{children}</PageBoundary></StudioShell>;
 }
 
 /**

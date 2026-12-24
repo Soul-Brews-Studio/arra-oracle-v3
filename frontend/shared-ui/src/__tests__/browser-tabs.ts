@@ -12,7 +12,8 @@ type Op = 'getItem' | 'setItem' | 'removeItem';
 /** What a storage call does instead of its work: `throw`, `skip` (does nothing, a read finds nothing), or undefined for its work. */
 export type Fault = (n: number, op: Op, key: string) => 'throw' | 'skip' | undefined | void;
 export interface Sent { build: string; to: string; token: string | null; tenant: string | null; space: string | null }
-export interface Tab { studio: Studio; reloads: number; href: string; ask: () => void }
+/** `again`: the same tab loads the page once more. */
+export interface Tab { studio: Studio; reloads: number; href: string; ask: () => void; again: () => Tab }
 
 export async function bundle(entry: string): Promise<string> {
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, entry)], format: 'iife', target: 'browser' });
@@ -31,6 +32,8 @@ export class Browser {
   private hearing: Array<(e: { key: string | null }) => void> = [];
   /** How many characters fit, names included. */
   room = Infinity;
+  /** This browser refuses the storage of a single tab. */
+  tabStoreBlocked = false;
 
   constructor(before: Record<string, string> = {}) { for (const [k, v] of Object.entries(before)) this.store.set(k, v); }
 
@@ -53,9 +56,13 @@ export class Browser {
     for (const hear of this.hearing) hear({ key: null });
   }
 
-  /** One page load. */
-  open(build = 'now', href = `${HOME}/`): Tab {
+  /** One page load, in a new tab unless `own` is what one has kept for itself. */
+  open(build = 'now', href = `${HOME}/`, own = new Map<string, string>()): Tab {
     const u = new URL(href);
+    const mine = () => { if (this.tabStoreBlocked) throw new Error('refused: sessionStorage'); return own; };
+    const sessionStorage = {
+      getItem: (k: string) => mine().get(k) ?? null, setItem: (k: string, v: string) => { mine().set(k, v); }, removeItem: (k: string) => { mine().delete(k); },
+    };
     const { store } = this;
     const localStorage = {
       getItem: (k: string) => this.call('getItem', k, () => this.store.get(k) ?? null),
@@ -64,7 +71,7 @@ export class Browser {
       get length() { return store.size; },
       key: (i: number) => [...store.keys()][i] ?? null,
     };
-    const tab = { reloads: 0, href } as Tab;
+    const tab = { reloads: 0, href, again: () => this.open(build, tab.href, own) } as Tab;
     const window = {
       location: { origin: u.origin, hostname: u.hostname, port: u.port, protocol: u.protocol, host: u.host, search: u.search, href, reload: () => { tab.reloads += 1; }, replace: () => {} },
       history: { state: null, replaceState: (_: unknown, _title: string, next: string) => { tab.href = next; } },
@@ -78,7 +85,7 @@ export class Browser {
       },
       studio: undefined as unknown as Studio,
     };
-    new Function('window', 'localStorage', CODE[build]!)(window, localStorage);
+    new Function('window', 'localStorage', 'sessionStorage', CODE[build]!)(window, localStorage, sessionStorage);
     tab.studio = window.studio;
     // What a page does: a list from the chosen server with the chosen space, one by path, and one from each server by name.
     tab.ask = () => {

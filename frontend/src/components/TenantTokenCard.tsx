@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { UI, activeOrigin, getTenantToken, setTenantToken, useT } from '@ui-oracle/shared-ui';
+import { UI, activeOrigin, canSendToken, forgetAnswers, getTenantToken, setTenantToken, useT } from '@ui-oracle/shared-ui';
 
-/** Save a pasted token (trimmed); an empty one saves nothing. True when a token was saved. */
+/** Save a pasted token (trimmed); an empty one, and one that no request could carry, saves nothing. True when a token was saved. */
 export function saveTenantToken(value: string): boolean {
   const token = value.trim();
-  if (!token) return false;
+  if (!token || !canSendToken(token)) return false;
   setTenantToken(token);
   return true;
 }
 
-export function clearTenantToken(): void {
+/** The notes it opened go with it: the lists and notes this browser keeps to draw pages faster. */
+export async function clearTenantToken(): Promise<void> {
   setTenantToken('');
+  await forgetAnswers();
 }
 
 /**
@@ -19,23 +21,28 @@ export function clearTenantToken(): void {
  * whether one is set, never its value; the field is a password field that is never filled in. There is one token for
  * every space of a server, and it belongs to that server (space.ts).
  */
-export function TenantTokenCard() {
+export function TenantTokenCard({ onChange }: { onChange?: () => void }) {
   const t = useT();
   const [isSet, setIsSet] = useState(() => getTenantToken() !== '');
   const [value, setValue] = useState('');
+  const [unfit, setUnfit] = useState(false);
   function save() {
-    saveTenantToken(value);
+    const saved = saveTenantToken(value);
+    setUnfit(!saved && value.trim() !== '');
     setIsSet(getTenantToken() !== '');
     setValue('');
+    if (saved) onChange?.();
   }
-  function clear() {
-    clearTenantToken();
+  async function clear() {
+    await clearTenantToken();
+    setUnfit(false);
     setIsSet(getTenantToken() !== '');
+    onChange?.();
   }
   return (
     <div className={`${UI.card} mb-6`}>
       <h2 className="text-lg font-semibold text-text-primary mb-2">{t('settings.tenantToken.title')}</h2>
-      <p className="text-text-secondary text-sm mb-3">{t('settings.tenantToken.hint', { host: activeOrigin })}</p>
+      <p className="text-text-secondary text-sm mb-3 break-words">{t('settings.tenantToken.hint', { host: activeOrigin })}</p>
       <p className="text-sm text-text-primary mb-3" data-tenant-token={isSet ? 'set' : 'none'}>
         {t(isSet ? 'settings.tenantToken.set' : 'settings.tenantToken.none')}
       </p>
@@ -48,6 +55,7 @@ export function TenantTokenCard() {
         <button type="submit" className={UI.btnPrimary} disabled={!value.trim()}>{t('settings.tenantToken.save')}</button>
         {isSet && <button type="button" onClick={clear} className={UI.btnDanger}>{t('settings.tenantToken.clear')}</button>}
       </form>
+      {unfit && <p role="alert" className="mt-3 text-sm text-warning">{t('settings.tenantToken.unfit')}</p>}
     </div>
   );
 }

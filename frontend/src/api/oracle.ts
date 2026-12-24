@@ -10,6 +10,7 @@ import type { ChainLink } from './chain';
 // See ./host.ts for the full API (setStoredHost, clearStoredHost, getRecentHosts, wsUrl…).
 import { apiUrl } from './host';
 import { cached } from '../lib/cache';
+import { readJson } from './envelope';
 import { createPingSocket, pingSocketUrl, type PingSocket } from './ping-socket';
 export { apiUrl } from './host';
 
@@ -128,8 +129,7 @@ export async function list(type: string = 'all', limit: number = 20, offset: num
   if (getSpace() !== 'all') params.set('space', getSpace());
   const qs = params.toString();
   return cached(hk(`list:${type}:${qs}`), ONE_HOUR, async () => {
-    const res = await fetch(`${API_BASE}/list?${qs}`);
-    return res.json();
+    return readJson(await fetch(`${API_BASE}/list?${qs}`), '/api/list');
   }, { tag: `list:${type}` });
 }
 
@@ -138,28 +138,13 @@ export async function getStats(): Promise<Stats> {
   // ?space= scopes the document counts to the picked space (#3110).
   const space = getSpace() !== 'all' ? `?space=${encodeURIComponent(getSpace())}` : '';
   return cached(hk(`stats${space}`), ONE_HOUR, async () => {
-    const res = await fetch(`${API_BASE}/stats${space}`);
-    if (!res.ok) {
-      throw new Error(`Server error: ${res.status}`);
-    }
-    return res.json();
+    return readJson(await fetch(`${API_BASE}/stats${space}`), '/api/stats');
   }, { tag: 'stats' });
 }
 
 // Get random wisdom — no cache (always return a fresh reflection).
 export async function reflect(): Promise<Document> {
-  const res = await fetch(`${API_BASE}/reflect`);
-  return res.json();
-}
-
-// Add new learning
-export async function learn(pattern: string, concepts: string[]): Promise<{ success: boolean; id?: string }> {
-  const res = await fetch(`${API_BASE}/learn`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pattern, concepts })
-  });
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/reflect`), '/api/reflect');
 }
 
 // Get full file content by source_file path
@@ -172,11 +157,7 @@ export async function getFile(filePath: string, project?: string): Promise<{ con
   try {
     const res = await fetch(`${API_BASE}/file?${params}`);
     const content = await res.text();
-    if (!res.ok) {
-      // Include project info in error for debugging
-      const location = project ? `${project}/${filePath}` : filePath;
-      return { content: '', error: `File not found: ${location}` };
-    }
+    if (!res.ok) return { content: '', error: res.status === 404 ? 'local file not found' : `the file could not be read (${res.status})` };
     return { content };
   } catch (e) {
     return { content: '', error: 'Cannot connect to server' };
@@ -184,10 +165,9 @@ export async function getFile(filePath: string, project?: string): Promise<{ con
 }
 
 // Get document by ID
-export async function getDoc(id: string): Promise<Document & { error?: string }> {
+export async function getDoc(id: string): Promise<Document> {
   return cached(hk(`doc:${id}`), ONE_DAY, async () => {
-    const res = await fetch(`${API_BASE}/doc/${encodeURIComponent(id)}`);
-    return res.json();
+    return readJson(await fetch(`${API_BASE}/doc/${encodeURIComponent(id)}`), '/api/doc');
   }, { tag: 'doc' });
 }
 
@@ -213,22 +193,19 @@ export interface DashboardGrowth {
 
 // Get dashboard summary
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  const res = await fetch(`${API_BASE}/dashboard/summary`);
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/dashboard/summary`), '/api/dashboard/summary');
 }
 
 // Get dashboard activity
 export async function getDashboardActivity(days: number = 7): Promise<DashboardActivity> {
   const params = new URLSearchParams({ days: String(days) });
-  const res = await fetch(`${API_BASE}/dashboard/activity?${params}`);
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/dashboard/activity?${params}`), '/api/dashboard/activity');
 }
 
 // Get dashboard growth
 export async function getDashboardGrowth(period: 'week' | 'month' | 'quarter' = 'week'): Promise<DashboardGrowth> {
   const params = new URLSearchParams({ period });
-  const res = await fetch(`${API_BASE}/dashboard/growth?${params}`);
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/dashboard/growth?${params}`), '/api/dashboard/growth');
 }
 
 // ============================================================================
@@ -264,8 +241,7 @@ export async function getFeed(opts?: { limit?: number; oracle?: string; event?: 
   if (opts?.since) params.set('since', opts.since);
   const res = await fetch(`${API_BASE}/feed?${params}`);
   if (res.status === 404) throw new FeedNotInstalledError();
-  if (!res.ok) throw new Error(`feed answered ${res.status}`);
-  return res.json();
+  return readJson(res, '/api/feed');
 }
 
 // ============================================================================
@@ -282,12 +258,12 @@ export interface PluginInfo {
 }
 
 export async function getPlugins(): Promise<{ plugins: PluginInfo[] }> {
-  const res = await fetch(`${API_BASE}/plugins`);
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/plugins`), '/api/plugins');
 }
 
 export async function loadPlugin(name: string): Promise<WebAssembly.Instance> {
   const res = await fetch(`${API_BASE}/plugins/${name}`);
+  if (!res.ok) throw new Error(`/api/plugins/${name} returned ${res.status}`);
   const bytes = await res.arrayBuffer();
   const mod = await WebAssembly.compile(bytes);
   const inst = await WebAssembly.instantiate(mod);
@@ -315,8 +291,7 @@ export interface Settings {
 
 // Get auth status
 export async function getAuthStatus(): Promise<AuthStatus> {
-  const res = await fetch(`${API_BASE}/auth/status`);
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/auth/status`), '/api/auth/status');
 }
 
 // Login
@@ -339,8 +314,7 @@ export async function logout(): Promise<{ success: boolean }> {
 
 // Get settings
 export async function getSettings(): Promise<Settings> {
-  const res = await fetch(`${API_BASE}/settings`);
-  return res.json();
+  return readJson(await fetch(`${API_BASE}/settings`), '/api/settings');
 }
 
 // Update settings
@@ -358,5 +332,6 @@ export async function updateSettings(params: UpdateSettingsParams): Promise<Sett
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params)
   });
-  return res.json();
+  const body = await res.json();
+  return res.ok ? body : { ...body, error: body?.error ?? `/api/settings returned ${res.status}` };
 }

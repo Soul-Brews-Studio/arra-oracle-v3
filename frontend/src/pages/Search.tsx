@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageShell, PageHeader, EmptyState, UI, ZEBRA_CARD_ROW, useStudioMode, useT } from '@ui-oracle/shared-ui';
 import type { Document } from '../api/oracle';
+import { Failed } from '../components/Failed';
 import { LogCard } from '../components/LogCard';
 import { ModelCards } from '../components/model-picker/ModelCards';
 import { chosenModel, offeredModels } from '../components/model-picker/options';
@@ -46,6 +47,7 @@ export function Search() {
   const [query, setQuery] = useState(searchParams.get('q') || '');
   const [results, setResults] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const [count, setCount] = useState<Parameters<typeof countLabel>[0]>({ total: 0 });
   const [searched, setSearched] = useState(false);
   const [recent, setRecent] = useState<string[]>(() => getRecent());
@@ -60,9 +62,14 @@ export function Search() {
 
   useEffect(() => {
     const q = searchParams.get('q');
+    setError(null);
     if (q) {
       setQuery(q);
       doSearch(searchParams);
+    } else {   // back at the start, and an answer that is still on its way is for a question nobody asks any more
+      latest.current += 1;
+      setLoading(false);
+      setSearched(false);
     }
   }, [searchParams]);
 
@@ -83,13 +90,15 @@ export function Search() {
     try {
       const data = await searchForUrl(params);
       if (mine !== latest.current) return;
+      setError(null);
       setResults(data.results);
       setCount(data);
       setRecent(rememberSearch(q));
-    } catch {
+    } catch (e) {
       if (mine !== latest.current) return;
-      setResults([]);   // a refused search (400) is an empty list, not an unhandled rejection
+      setResults([]);
       setCount({ total: 0 });
+      setError(e);   // a search that was refused or failed is not one that found nothing: the reason is said
     } finally {
       if (mine === latest.current) setLoading(false);
     }
@@ -142,9 +151,10 @@ export function Search() {
         </button>
       </form>
 
-      {loading && <div className="text-center text-text-muted py-12">Searching...</div>}
+      {error !== null && <Failed title={t('search.failed', { q: searchParams.get('q') ?? '' })} error={error} onRetry={() => doSearch(searchParams)} />}
+      {loading && error === null && <div className="text-center text-text-muted py-12">Searching...</div>}
 
-      {!loading && searched && (
+      {!loading && searched && error === null && (
         <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <p className="text-text-secondary text-sm">

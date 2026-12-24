@@ -1,12 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { ALL_SPACES, getSpace, getTenant, onSpaceChange, setSpace, setTenant } from '../../space';
+import { ALL_SPACES, getSpace, getTenant, loadAgain, onSpaceChange, setSpace, setTenant } from '../../space';
+import { spaceRefusal } from '../../space-refusal';
 import { fetchTenantStats, listTenants, pickerSpaces } from './tenant-stats';
 import { currentSpaceId, type SpaceInfo } from './space-options';
 
-/** What the fetch wrapper and spaceParam read for the next request, read again when it changes, in another tab too. */
+/** What the fetch wrapper and spaceParam put on the next request: where this page stands (space.ts), whatever another tab chooses. */
 const carriedId = () => currentSpaceId(getTenant(), getSpace());
-/** What this page loaded its lists with. Another tab can change the choice afterwards: the chip follows, the lists do not. */
-const loadedWith = { tenant: getTenant(), space: getSpace() };
 
 /**
  * The Space picker's one data source: this arra's own spaces (/api/v1/arra/spaces, always the default tenant: the
@@ -25,7 +24,7 @@ export function useSpaces() {
       .then(async (list) => {
         const rows = await Promise.all(list.map(async ({ id, name }) => {
           const st = await fetchTenantStats(id);
-          return { id: `tenant:${id}`, label: name, docs: Number(st?.total ?? 0), role: 'oracle' as const };
+          return { id: `tenant:${id}`, label: name, docs: st?.total ?? NaN, role: 'oracle' as const };
         }));
         setOracles(rows);
       }).catch(() => setOracles([]));
@@ -36,14 +35,13 @@ export function useSpaces() {
 /**
  * Switch space. Pages load their data once on mount: reload so every list and search re-runs in the new space.
  * Everything (`all`) sets the all-spaces marker (#3299): Search and the Feed then read every tenant, the same notes the
- * picker counts. Nothing happens only when the page loaded with exactly this and the requests still carry it.
+ * picker counts. A page that stands there already, and was not refused, stays as it is; the choice is kept for the next load all the same.
  */
 export function pickSpace(id: string): void {
   const tenant = id === 'all' ? ALL_SPACES : id.startsWith('tenant:') ? id.slice(7) : '';
   const space = id === 'all' || id.startsWith('tenant:') ? 'all' : id;
-  const is = (now: { tenant: string; space: string }) => now.tenant === tenant && now.space === space;
-  if (is(loadedWith) && is({ tenant: getTenant(), space: getSpace() })) return;
+  const stays = getTenant() === tenant && getSpace() === space && !spaceRefusal();
   setTenant(tenant);
   setSpace(space);
-  window.location.reload();
+  if (!stays) loadAgain();
 }

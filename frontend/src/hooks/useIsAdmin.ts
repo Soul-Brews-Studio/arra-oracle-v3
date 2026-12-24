@@ -15,9 +15,9 @@ export const canAdmin = (me: Pick<ConnectMe, 'storeAdmin'> | null | undefined): 
 export const canEditOwnSettings = (admin: boolean, tenant: string | null | undefined): boolean => admin || (!!tenant && tenant !== 'default' && tenant !== '*');
 
 let known: Promise<boolean> | null = null;
-/** Asked once per page load. A failed answer is "not admin": a button stays hidden rather than failing with a 403. */
+/** Asked once per page load. A failed answer is "not admin", so a button stays hidden rather than failing with a 403; it is not remembered. */
 export function loadIsAdmin(client: Pick<typeof connectClient, 'me'> = connectClient): Promise<boolean> {
-  known ??= client.me().then(canAdmin, () => false);
+  known ??= client.me().then(canAdmin, () => { known = null; return false; });
   return known;
 }
 export function resetIsAdmin(): void { known = null; }
