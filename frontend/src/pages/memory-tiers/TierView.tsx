@@ -4,9 +4,10 @@ import { UI, askConfirm, useT } from '@ui-oracle/shared-ui';
 import { learnClient, type LearnClient } from '../../api/learn';
 import { announceTiersChanged, type Tier, type TierCounts, type TierDoc, type TiersClient } from '../../api/tiers';
 import { NotePanel } from './NotePanel';
+import { cardText } from '../../utils/cardText';
 import { TierDocCard } from './TierDocCard';
 import { TierHeader } from './TierHeader';
-import { EmptyTier, SkeletonCards } from './TierStates';
+import { EmptyTier, NOTE_LIST, SkeletonCards } from './TierStates';
 import { messageOf, useTierDocs } from './useTierDocs';
 import { ARCHIVE, SUPERSEDED, SUPERSEDED_COLOR, afterMove, countOf, effectiveSort, sortOptions, type DocSort } from './tiersModel';
 
@@ -43,7 +44,6 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
 
   const sortLabel = (key: DocSort) => (key === 'newest' ? t('tiers.sortNewest') : key === 'oldest' ? t('tiers.sortOldest') : key === 'title' ? t('tiers.sortTitle') : t('tiers.sortRelevance'));
   const title = view === SUPERSEDED ? t('tiers.superseded') : tier?.label ?? view;
-  const count = countOf(view, counts) ?? total;
 
   async function move(doc: TierDoc, to: string, say: string) {
     setMoving(doc.source_file);
@@ -52,7 +52,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
       const result = await client.move(doc.source_file, to);
       setDocs((list) => afterMove(list, doc.source_file, to, view));
       if (view !== SUPERSEDED) setTotal((n) => Math.max(0, n - 1));
-      const what = { title: doc.title || doc.source_file, tier: tiers.find((c) => c.key === to)?.label ?? to };
+      const what = { title: cardText(doc).title, tier: tiers.find((c) => c.key === to)?.label ?? to };
       setNote(result.wrote === 'override' ? t('tiers.movedOverride', what) : say === 'archive' ? t('tiers.archivedFile', what) : t('tiers.movedFile', what));
       announceTiersChanged();
     } catch (cause) { setError(messageOf(cause)); } finally { setMoving(''); }
@@ -64,27 +64,32 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
     if (ok) await move(doc, ARCHIVE, 'archive');
   }
 
+  // A note is one file; the tab counts its parts (what search reads), so the line says both numbers when they differ. While
+  // the list is read, and when it could not be read, it says neither: the number at hand is another list's.
+  const known = !loading && !(error && docs.length === 0);
+  const parts = q ? null : countOf(view, counts);
+  const facts = [
+    known && (q ? t('tiers.found', { n: total }) : total === 1 ? t('tiers.note') : t('tiers.notes', { n: total.toLocaleString('en-US') })),
+    known && parts !== null && parts > total && t('tiers.chunks', { count: parts }),
+    view === SUPERSEDED ? t('tiers.supersededHint') : view === ARCHIVE ? t('tiers.archiveHint') : !!tier?.from.length && t('tiers.autoFill', { from: tier.from.join(' · ') }),
+    shelf && tier?.agents_only && t('tiers.agentsOnly'),
+  ].filter(Boolean).join(' · ');
   const subtitle = (
     <>
-      {view === SUPERSEDED ? t('tiers.supersededHint') : view === ARCHIVE ? t('tiers.archiveHint') : tier?.from.length ? t('tiers.autoFill', { from: tier.from.join(' · ') }) : t('tiers.noRule')}
-      {' · '}{count === 1 ? t('tiers.note') : t('tiers.notes', { n: count.toLocaleString('en-US') })} · {t('tiers.onePerFile')}
+      {facts || '\u00a0'}
+      {shelf && tier?.agents_only && <> · <Link to="/settings/tiers" className="!text-accent hover:!underline">{t('tiers.allowNew')}</Link></>}
     </>
   );
   const emptyList = !loading && docs.length === 0 && !error;
   return (
     <>
       <TierHeader title={title} color={tier?.color ?? SUPERSEDED_COLOR} subtitle={subtitle}>
-        <input type="search" value={typed} onChange={(event) => setTyped(event.currentTarget.value)} className={`${UI.input} !w-72`}
+        <input type="search" value={typed} onChange={(event) => setTyped(event.currentTarget.value)} className={`${UI.input} sm:!w-64`}
           placeholder={t('tiers.search', { tier: title })} aria-label={t('tiers.search', { tier: title })} />
-        <select value={activeSort} onChange={(event) => setSort(event.currentTarget.value as DocSort)} aria-label={t('tiers.sort')} className={`${UI.select} w-40 cursor-pointer`}>
+        <select value={activeSort} onChange={(event) => setSort(event.currentTarget.value as DocSort)} aria-label={t('tiers.sort')} className={`${UI.select} w-auto min-w-40 flex-1 cursor-pointer sm:flex-none`}>
           {sortOptions(q !== '').map((key) => <option key={key} value={key}>{sortLabel(key)}</option>)}
         </select>
         {plain && <button type="button" className={`${UI.btnPrimary} cursor-pointer`} onClick={() => setPanel({ editId: null })}>{t('tiers.newNote')}</button>}
-        {shelf && tier?.agents_only && (
-          <span className="rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-text-secondary">
-            {t('tiers.agentsOnly')} · <Link to="/settings/tiers" className="text-accent hover:underline">{t('tiers.allowNew')}</Link>
-          </span>
-        )}
       </TierHeader>
       {tabs}
       <p aria-live="polite" className={note ? 'mb-4 rounded-lg border border-border bg-bg-card px-4 py-2.5 font-mono text-xs text-text-secondary' : 'sr-only'}>{note}</p>
@@ -97,7 +102,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
       {loading ? <SkeletonCards />
         : emptyList ? <EmptyTier title={title} tierKey={view} searching={q !== ''} onNew={plain ? () => setPanel({ editId: null }) : undefined} />
         : (
-          <ul className="grid gap-4">
+          <ul className={NOTE_LIST}>
             {docs.map((doc) => (
               <TierDocCard key={doc.source_file} doc={doc} tiers={tiers} view={view} busy={moving === doc.source_file}
                 onMove={(to) => void move(doc, to.key, 'move')} onDelete={() => void remove(doc)} canMove={humanMove}

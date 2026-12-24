@@ -9,9 +9,9 @@ export function TierHeader({ title, color, subtitle, children }: { title: string
           <span aria-hidden="true" className="inline-block size-3 rounded-full" style={{ background: color }} />
           {title}
         </h1>
-        {subtitle && <p className="mt-2 text-base text-text-secondary">{subtitle}</p>}
+        {subtitle && <p className="mt-2 text-sm text-text-secondary">{subtitle}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
+      {children && <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">{children}</div>}
     </header>
   );
 }
