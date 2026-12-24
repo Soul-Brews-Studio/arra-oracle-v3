@@ -70,7 +70,7 @@ async function main() {
   if (!cmd || (cmd === "--help" || cmd === "-h") && !args[1]) {
     const code = cmd ? null : await ownCommand([]);
     if (code !== null) process.exit(code);
-    console.log("Notes of your own, kept and asked without a server: arra help\n");
+    if (cmd) console.log("Notes of your own, kept and asked without a server: arra help\n");
     console.log(await loadAll());
     const commands = listCommands().map(c => ({ command: c.command, help: c.help }));
     console.log(renderRootHelp(commands));

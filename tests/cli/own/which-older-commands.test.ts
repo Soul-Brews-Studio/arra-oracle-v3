@@ -13,7 +13,7 @@ afterAll(server.stop);
 
 beforeAll(async () => {
   here.put('notes/2026-03-05.md', 'The wifi at the beach house is called BaanTalay.\n');
-  const { out } = await here.arra(['notes']);
+  const { out } = await here.arra(['~/notes']);
   expect(out).toContain(`(This machine has another arra, at http://${AT}. It stays as it is, and so do the older commands.)`);
   expect(JSON.parse(fs.readFileSync(path.join(here.root, '.arra/arra.json'), 'utf8'))).toMatchObject({ apart: true });
   expect(server.asked()).toEqual([`GET ${AT}/api/v1/ping`]); // the one look

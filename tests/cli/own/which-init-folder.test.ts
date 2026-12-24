@@ -9,7 +9,7 @@ afterAll(server.stop);
 
 beforeAll(async () => {
   here.put('notes/2026-03-05.md', 'The wifi at the beach house is called BaanTalay.\n');
-  await here.arra(['notes']);
+  await here.arra(['~/notes']);
   here.put('project/ψ/memory/learnings/deploy.md', '# Deploy\n\nRoll back first, ask why later.\n');
   expect((await here.arra(['init', project])).code).toBe(0);
   server.asked();

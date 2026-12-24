@@ -13,7 +13,7 @@ const filesOf = (folder: string) => fs.readdirSync(folder, { recursive: true }).
 beforeAll(async () => {
   here.put('notes/2026-03-05.md', 'The spare key is with Auntie Muai.\n');
   here.put('other-arra/oracle.db', 'the index of somebody else\n');
-  await here.arra(['notes']);
+  await here.arra(['~/notes']);
   server.asked();
 });
 

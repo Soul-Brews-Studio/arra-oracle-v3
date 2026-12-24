@@ -11,12 +11,18 @@ import { wentWrong } from "../../../src/own/went-wrong.ts";
 import { parseAtFlag } from "../lib/config.ts";
 import { makeArra, openArra } from "../lib/make-arra.ts";
 import { beArra, beNobody } from "../lib/name-arra.ts";
-import { otherArraSeen } from "../lib/other-arra.ts";
+import { otherArra, otherArraSeen } from "../lib/other-arra.ts";
 import { arraIn, homeFolder, isOurs, ownRoot } from "../lib/own-arra.ts";
 import { listCommands } from "../plugin/registry.ts";
 
 /** With one of these the own arra is made. (`friend` measures with made-up notes.) */
 const MAKES = ["read", "take", "tell", "friend"];
+
+/** What is new on a machine that has another arra and none of your own. A bare word is not: `arra src` was an unknown command there, and stays one. */
+function isNewThere(heard: Heard, args: string[]): boolean {
+  if (heard.do === "read" || heard.do === "one file") return args.some((arg) => /[/~]|^\.{1,2}$/.test(arg));
+  return MAKES.includes(heard.do);
+}
 
 /**
  * Gives the exit code. Null: this is nothing for an own arra, and cli.ts goes on as it always did.
@@ -27,7 +33,7 @@ export async function ownCommand(args: string[], { once = false } = {}): Promise
   try {
     const codes: number[] = [];
     for (const heard of hearAll(args)) {
-      const code = await answer(heard, once);
+      const code = await answer(heard, args, once);
       if (code === null) return null;
       codes.push(code);
     }
@@ -49,27 +55,28 @@ function hearAll(args: string[]): Heard[] {
   return [...all.filter((one) => one.do !== "one file"), ...(file ? [file] : [])];
 }
 
-async function answer(heard: Heard, once: boolean): Promise<number | null> {
-  const root = ownRoot(), seen = arraIn(root), arra = seen === "unreadable" ? null : seen, named = arra ?? { root, apart: !!otherArraSeen() };
+async function answer(heard: Heard, args: string[], once: boolean): Promise<number | null> {
+  const root = ownRoot(), found = arraIn(root), arra = found === "unreadable" ? null : found, named = arra ?? { root, apart: !!otherArraSeen() };
   // these need no arra
   if (heard.do === "help") {
     (await import("../../../src/own/help-page.ts")).helpPage(named);
     return 0;
   }
-  if (heard.do === "missing" || heard.do === "one file" || (heard.do === "tell" && !heard.text)) return run(heard, named);
+  if (heard.do === "missing" || (heard.do === "tell" && !heard.text)) return run(heard, named);
   if (heard.do === "pack" && heard.at && !arra) {
     await beNobody();
     return run(heard, named);
   }
-  // the first page, or the arra
   openArra(root); // one that is there and cannot be opened ends here
-  if (!arra && !isOurs(root) && !MAKES.includes(heard.do)) {
-    if (!once && otherArraSeen()) return null; // this machine's arra answers as it always did
+  const none = !arra && !isOurs(root), other = none ? await otherArra() : undefined;
+  if (other && !once && !isNewThere(heard, args)) return null; // it answers as it always did
+  if (heard.do === "one file") return run(heard, named);
+  if (none && !MAKES.includes(heard.do)) {
     await beNobody();
     (await import("../../../src/own/start-page.ts")).startPage(homeFolder());
     return heard.do === "state" ? 0 : 1;
   }
-  const own = arra ?? await makeArra(root, say);
+  const own = arra ?? await makeArra(root, say, other);
   if (heard.do === "state" && !once && isPerson()) return converse();
   await beArra(own);
   if (heard.do !== "again") return run(heard, own);
@@ -82,7 +89,8 @@ async function answer(heard: Heard, once: boolean): Promise<number | null> {
 async function converse(): Promise<number> {
   const program = [process.execPath, path.join(import.meta.dir, "own-line.ts")];
   const work = async (line: string) => {
-    try { return await Bun.spawn([...program, line], { stdio: ["inherit", "inherit", "inherit"] }).exited; } catch (error) { return sayWrong(error); }
+    const env = { ...process.env, ARRA_LINE: line }; // not as an argument: those everybody on this machine can read
+    try { return await Bun.spawn(program, { env, stdio: ["inherit", "inherit", "inherit"] }).exited; } catch (error) { return sayWrong(error); }
   };
   const code = await work("");
   if (code === 0) await (await import("../../../src/own/prompt.ts")).prompt(work);

@@ -10,7 +10,7 @@ afterAll(() => { live.stop(); team.stop(); });
 const targets = (more: object = {}) => JSON.stringify({ targets: { team: team.url }, ...more });
 beforeAll(async () => {
   here.put('notes/2026-03-05.md', 'The wifi at the beach house is called BaanTalay.\n');
-  await here.arra(['notes']);
+  await here.arra(['~/notes']);
   live.asked();
   here.put('project/.arra/config.json', targets({ default: 'team' }));
   here.put('project/deep/down/readme.txt', 'x\n');

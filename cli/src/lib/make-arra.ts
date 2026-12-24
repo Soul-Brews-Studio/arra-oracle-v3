@@ -15,7 +15,7 @@ export function openArra(root: string): OwnArra | null {
    Put it aside, then give me your folders again: mv ${typed(file)} ${typed(`${file}.old`)}`);
   }
   if (!found && !fs.existsSync(root) && fs.lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    throw new Error(`${at(root)} is a link to ${fs.readlinkSync(root)}, and that is not there now.
+    throw new Error(`${at(root)} is a link to ${at(fs.readlinkSync(root))}, and that is not there now.
    If it is on another disk, connect it and type the same once more.`);
   }
   return found;
@@ -28,12 +28,15 @@ export function noneHere(env: Env = process.env): boolean {
   return !openArra(root);
 }
 
-/** `say`: what a person reads about it. (Beside an agent it must not go where the program's own words go.) */
-export async function makeArra(root: string, say: (line: string) => void): Promise<OwnArra> {
+/**
+ * `say`: what a person reads about it. (Beside an agent it must not go where the program's own words go.) `seen`: what otherArra() said, where it was asked
+ * already.
+ */
+export async function makeArra(root: string, say: (line: string) => void, seen?: string | null): Promise<OwnArra> {
   if (!isFree(root) && !isOurs(root)) {
     throw new Error('~/arra and ~/arra-notes are something else already, and I need one of them. Rename one, then type the same once more.');
   }
-  const other = await otherArra(), file = settingsFile(root), draft = `${file}.${process.pid}`;
+  const other = seen === undefined ? await otherArra() : seen, file = settingsFile(root), draft = `${file}.${process.pid}`;
   const settings = { version: 1, name: 'arra', createdAt: new Date().toISOString(), vaults: [], folders: [root], ...(other && { apart: true }) };
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 }); // one person's notes: nobody else looks in
   fs.writeFileSync(draft, `${JSON.stringify(settings, null, 2)}\n`);
