@@ -35,7 +35,7 @@ const NEED_NOT: Record<string, string[]> = {
   'vector snapshots: refused on a server that holds notes of its own': ['src/arra/snapshot.ts', 'src/arra/snapshot-extract.ts', 'src/arra/status.ts', 'src/arra/history.ts', 'src/arra/hub-client.ts'],
   'refuses inside a private space, or on a server that has one': ['src/arra/retire.ts', 'scripts/psi-ane-index.ts'],
   'writes or reads where its caller, who asked, tells it to': [
-    'src/cli/okf/index-gen.ts', 'src/knowledge/handoff.ts', 'src/knowledge/inbox.ts', 'src/routes/learn/safety.ts', 'src/tiers/move.ts', 'src/tiers/resolve-all.ts',
+    'src/cli/okf/index-gen.ts', 'src/knowledge/handoff.ts', 'src/knowledge/inbox.ts', 'src/routes/learn/safety.ts', 'src/server/readable-path.ts', 'src/tiers/move.ts', 'src/tiers/resolve-all.ts',
     'src/vault/discovery.ts', 'src/vault/replace-with-link.ts', 'src/verify/files.ts', 'src/indexer/note-head.ts',
   ],
   'moves private files into their own folders (the files are picked in private-files.ts)': ['src/cli/notes/move-private.ts', 'src/cli/notes/full-backup.ts', 'src/cli/notes/journal.ts', 'src/cli/notes/take-away.ts', 'src/cli/notes/backup.ts', 'src/cli/notes/undo-move.ts', 'src/cli/notes/unnamed-files.ts', 'src/cli/notes/ownerless.ts'],

@@ -1,6 +1,5 @@
 /** Whose is a note somebody wants to share by its path or its id? The vault it goes to is read by everybody. */
 import type { Database } from 'bun:sqlite';
-import fs from 'fs';
 import path from 'path';
 import { REPO_ROOT } from '../config.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
@@ -9,6 +8,7 @@ import { isPrivateSpace, privateSpaces } from '../middleware/private-spaces.ts';
 import { readTenantId } from '../middleware/tenant.ts';
 import { fromPsi, withoutPrivateFiles } from '../vault/private-copies.ts';
 import { closedAmong } from '@/indexer/closed-notes.ts';
+import { realPlace } from '@/util/state-file.ts';
 
 /** The roots a stored path of this file can be relative to: the folder its ψ is in, and the one its host/owner/repo is in. */
 function rootsOf(file: string): string[] {
@@ -18,9 +18,8 @@ function rootsOf(file: string): string[] {
   return [repo, path.resolve(repo, '../../..')];
 }
 
-/** Only a note of the caller's own space, and never a private space's, also an old copy of one that lies elsewhere. */
-export function mayShare(sqlite: Database, abs: string, vaults: string[]): boolean {
-  const real = fs.realpathSync(abs);
+/** Only a note of the caller's own space, and never a private space's, also an old copy of one that lies elsewhere. `real`: where the file is, as the read rule gave it back. */
+export function mayShare(sqlite: Database, abs: string, vaults: string[], real: string = realPlace(abs)): boolean {
   const roots = [...new Set([process.env.ORACLE_REPO_ROOT || REPO_ROOT, ...vaults, ...rootsOf(abs), ...rootsOf(real)])];
   if (resolvedFileOwnedElsewhere(sqlite, abs, real, roots, readTenantId()) || privateFileForAllSpaces(abs, real, roots, [])) return false;
   return [abs, real].every((file) => {

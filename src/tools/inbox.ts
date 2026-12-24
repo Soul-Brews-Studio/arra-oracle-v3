@@ -8,6 +8,7 @@ import path from 'path';
 import fs from 'fs';
 import { hiddenFiles, noteFolder } from '../vault/space-files.ts';
 import { readTenantId } from '../middleware/tenant.ts';
+import { ownFolder, readOwnPage } from '../server/readable-path.ts';
 import type { ToolContext, ToolResponse, OracleInboxInput } from './types.ts';
 
 export const inboxToolDef = {
@@ -53,7 +54,7 @@ export async function handleInbox(ctx: ToolContext, input: OracleInboxInput): Pr
 
   if (type === 'all' || type === 'handoff') {
     const handoffDir = folder.dir;
-    if (fs.existsSync(handoffDir)) {
+    if (fs.existsSync(handoffDir) && ownFolder(path.join(ctx.repoRoot, 'ψ'), handoffDir)) { // a link in it, or on the way to it, is not a page of the folder
       const names = fs.readdirSync(handoffDir).filter(f => f.endsWith('.md'));
       const hidden = hiddenFiles(ctx.sqlite, names.map(f => `${folder.rel}/${f}`), readTenantId(), ctx.repoRoot);
       const files = names
@@ -62,8 +63,8 @@ export async function handleInbox(ctx: ToolContext, input: OracleInboxInput): Pr
         .reverse();
 
       for (const file of files) {
-        const filePath = path.join(handoffDir, file);
-        const content = fs.readFileSync(filePath, 'utf-8');
+        const content = readOwnPage(path.join(handoffDir, file));
+        if (content === null) continue;
         const dateMatch = file.match(/^(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})/);
         const created = dateMatch
           ? `${dateMatch[1]}T${dateMatch[2].replace('-', ':')}:00`

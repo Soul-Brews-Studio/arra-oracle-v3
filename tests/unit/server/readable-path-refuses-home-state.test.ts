@@ -12,6 +12,6 @@ afterAll(() => { process.env.HOME = savedHome; });
 
 test.each(['.ssh/notes.md', '.config/notes.md', '.config/gh/hosts.yml', '.aws/notes.md', '.gnupg/notes.md', '.ssh/ψ/notes.md'])('~/%s is refused', (rel) => {
   const f = path.join(home, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x');
-  expect(isReadablePath(f, { requested: `ψ/${rel}`, indexed: () => true })).toBe(false);
-  expect(isReadablePath(f, { requested: f, indexed: () => true })).toBe(false);
+  expect(isReadablePath(f, { roots: [home], requested: `ψ/${rel}`, indexed: () => true })).toBe(false);
+  expect(isReadablePath(f, { roots: [home], requested: f, indexed: () => true })).toBe(false);
 });

@@ -74,6 +74,11 @@ To administer a container, set `ARRA_API_TOKEN` or `ORACLE_MCP_HTTP_TOKEN` and s
 Reads by path (`GET /api/file`, `GET /api/read`, the `oracle_read` tool) are confined to notes (`server/readable-path.ts`). Inside the data dir only `<dataDir>/ψ` is readable.
 State and secret names (`*.db`, `mcp-http-token*` and `*-token`, `*-token.txt|json|key`, `.env*`, `*.pem`...), `.git`, `~/.ssh` and `..` paths are
 refused. The path needs a `ψ` segment or must be an indexed document's `source_file`.
+A link is judged by the place it leads to, read as the kernel reads it, and that place is what is opened. A read by path serves it when it lies in the notes root
+or below the ghq root (`GHQ_ROOT`, else what `ghq root` says), `GET /api/file` also in the connected vault; the `ψ` of one of them may itself be a link.
+The inbox (`GET /api/inbox`, `oracle_inbox`) shows the plain files of its own folder: a link in that folder, or on the way to it below `ψ`, is not opened, and
+`GET /api/health` says how many entries were left out (`inbox.notListed`). A hand-off folder that is reached through a link below `ψ` shows an empty inbox: the
+`ψ` itself may be a link, a folder below it not.
 
 `arra mine <dir>` is not a read by path. The CLI walks the folder itself (`.md`, `.mdx`, `.txt`; dot
 entries skipped except `.notes`) [`indexer/mine.ts`], so the read-only notes mount in the quick start still works. It

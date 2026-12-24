@@ -13,6 +13,7 @@ import { containedHandoffFile, writeHandoffFile } from '../knowledge/handoff.ts'
 import { newNoteShares, typeOfText } from '../tiers/sharing.ts';
 import { noteFolder, signed } from '../vault/space-files.ts';
 import { dirInside } from '../util/dir-inside.ts';
+import { ownFolder } from '../server/readable-path.ts';
 import type { ToolContext, ToolResponse, OracleHandoffInput } from './types.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -141,6 +142,7 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
   }
 
   console.error(`[MCP:HANDOFF] Written: ${content.length} chars`);
+  const listed = !fs.existsSync(folder.dir) || ownFolder(path.join(ctx.repoRoot, 'ψ'), folder.dir); // what oracle_inbox asks of the folder it lists
 
   return {
     content: [{
@@ -148,7 +150,7 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
       text: JSON.stringify({
         success: true,
         file: sourceFileRel,
-        message: `Handoff written${vaultRoot && !folder.own ? ' (vault)' : ''}. Next session can read it with oracle_inbox().`
+        message: `Handoff written${vaultRoot && !folder.own ? ' (vault)' : ''}. ${listed ? 'Next session can read it with oracle_inbox().' : 'oracle_inbox() does not list it: a folder on the way to the inbox, below the ψ, is a link (docs/DOCKER-OPERATE.md).'}`
       }, null, 2)
     }]
   };

@@ -1,4 +1,4 @@
-import { DB_PATH, PORT } from '@/config.ts';
+import { DB_PATH, PORT, REPO_ROOT } from '@/config.ts';
 import { MCP_SERVER_NAME } from '@/const.ts';
 import { sqlite } from '@/db/index.ts';
 import { scanPlugins } from '../plugins/model.ts';
@@ -20,6 +20,7 @@ import { mergeSections, type ExtensionRegistry } from '@/extensions/registry.ts'
 import { readPluginHealth } from '@/plugins/sdk/health.ts';
 import { machineInfo, type MachineInfo } from '@/runtime/machine.ts';
 import { privateNotesHealth } from '@/server/private-notes-left.ts';
+import { handoffsNotListed } from '@/knowledge/inbox.ts';
 import { route } from '../route.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
@@ -159,7 +160,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
     const healthStatus = rollupHealthStatus(subsystems);
 
     const registry = (options.extensions ?? sharedExtensions)();
-    const privateNotes = privateNotesHealth();
+    const privateNotes = privateNotesHealth(), inboxNotListed = handoffsNotListed(process.env.ORACLE_REPO_ROOT || REPO_ROOT);
     const parts = span('health.extensions', () => registry.invoke('health.collect'));
     return mergeSections({
       status: healthRollupStatus(dbStatus, pluginStatus, vector, vectorRuntime),
@@ -191,6 +192,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
       extensions: { items: registry.states(), howTo: registry.howTo },
       plugins: { ...contributed, count: pluginCount, status: pluginStatus, items: pluginItems },
       ...(privateNotes ? { privateNotes } : {}),
+      ...(inboxNotListed ? { inbox: { notListed: inboxNotListed, why: 'a link is no page of the hand-off folder: the ψ itself may be a link, a folder below it not' } } : {}),
       subsystems,
     }, parts);
   }, {

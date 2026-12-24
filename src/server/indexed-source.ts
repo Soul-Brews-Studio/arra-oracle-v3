@@ -6,7 +6,7 @@ export const NAMED_BY_OWNER = 'import-obsidian:owner';
 export const NAMED_BY_CALLER = 'import-obsidian';
 
 /**
- * Rule 5 of readable-path.ts for a path outside a ψ folder: does a row make this path a document? Only a row the indexer or the owner wrote.
+ * Rule 6 of readable-path.ts for a path outside a ψ folder: does a row make this path a document? Only a row the indexer or the owner wrote.
  *   - The owner's: NAMED_BY_OWNER.
  *   - The indexer's: it carries the indexer's fingerprint (`index_hash`), or `created_by` is the indexer's name, or it has none (rows from
  *     before that column was filled; no route writes such a row).

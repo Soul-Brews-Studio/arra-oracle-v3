@@ -31,12 +31,17 @@ test('a file that is nowhere is 404, not 500', async () => {
   }
 });
 
-test('a read that fails says so without the path', async () => {
+test('a folder is no page: 404', async () => {
   const folder = 'ψ/memory/learnings/a-folder.md';
   fs.mkdirSync(path.join(repo, folder), { recursive: true });
-  const res = await ask(folder);
-  expect(res.status).toBe(500);
-  expect(res.text).toBe('File could not be read');
+  expect(await ask(folder)).toMatchObject({ status: 404, text: 'File not found' });
+});
+
+test.skipIf(process.getuid?.() === 0)('a page the server has no right to read: refused, and the answer names no path', async () => {
+  const page = 'ψ/memory/learnings/not-ours-to-read.md';
+  fs.writeFileSync(path.join(repo, page), 'made-up note'); fs.chmodSync(path.join(repo, page), 0);
+  const { status, text } = await ask(page); // on macOS the look for its place is refused already, on Linux the read
+  expect([{ status: 404, text: 'File not found' }, { status: 500, text: 'File could not be read' }]).toContainEqual({ status, text });
 });
 
 test('a repo root that is not there either: 404', async () => {
