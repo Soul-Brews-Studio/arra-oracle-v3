@@ -18,6 +18,7 @@ import { closedAmong, refreshClosed } from '@/indexer/closed-notes.ts';
 import { VAULT_COPIES } from '@/indexer/row-source.ts';
 import { runOracleReindex } from '@/indexer/runner.ts';
 import { detectProject } from '@/server/project-detect.ts';
+import { handleInbox } from '@/tools/inbox.ts';
 import { handleRead } from '@/tools/read.ts';
 
 const folders = await Promise.all([import('@/routes/indexer/routes.gen.ts'), import('@/routes/vector/routes.gen.ts'), import('@/routes/tiers/routes.gen.ts')]);
@@ -43,6 +44,11 @@ beforeEach(clear);
 afterAll(() => { server.close(); });
 
 const NAMES = ['oracle.db', 'oracle.db-shm', 'oracle.db-wal', './oracle.db', 'ORACLE.DB', 'oracle.db-\u017fhm', near, `${near}-shm`, 'ψ/memory/learnings/2026-12-01_link.md'];
+/** The names the kernel gives to a file that is open, as they are at the moment: its number among the open files of this process, and its number on the disk (macOS). */
+const NUMBERS: Record<string, () => string> = {
+  'its number among the open files': () => { const { ino } = fs.statSync(near); for (let n = 3; n < 400; n += 1) try { if (fs.fstatSync(n).ino === ino) return `/dev/fd/${n}`; } catch { /* no such handle */ } throw new Error('the database is not open'); },
+  ...process.platform === 'darwin' ? { 'its number on the disk': () => { const { dev, ino } = fs.statSync(near, { bigint: true }); return `/.vol/${dev}/${ino}`; } } : {},
+};
 const enc = encodeURIComponent, DOORS: Record<string, (name: string) => Promise<unknown>> = {
   'GET /api/file': (name) => call('GET', `/api/file?path=${enc(name)}`),
   'GET /api/file, with a project that leads there': (name) => call('GET', `/api/file?path=.&project=${enc(path.relative(path.join(repoRoot, '..', 'ghq'), path.resolve(repoRoot, name)))}`),
@@ -52,7 +58,7 @@ const enc = encodeURIComponent, DOORS: Record<string, (name: string) => Promise<
   'POST /api/doc, as the source of a row': (name) => call('POST', '/api/doc', { type: 'learning', content: 'a row with a source of its own', source_file: name }),
   'a search from a folder of that name': async (name) => detectProject(path.resolve(repoRoot, name)),
   'POST /api/doc by the owner, as the source of a row': async (name) => {
-    const back = setEnv({ ORACLE_MCP_HTTP_TOKEN: 'a-master-token' }), id = `row-of-${NAMES.indexOf(name)}`;
+    const back = setEnv({ ORACLE_MCP_HTTP_TOKEN: 'a-master-token' }), id = `row-of-${name.replace(/\W+/g, '-')}`;
     try { await call('POST', '/api/doc', { id, type: 'learning', content: 'a row with a source of its own', source_file: name }, { authorization: 'Bearer a-master-token' }); } finally { back(); }
   },
   'POST /api/indexer/scan, as the folder to look through': (name) => reached('/api/indexer/scan', { sourcePath: path.resolve(repoRoot, name) }),
@@ -66,7 +72,10 @@ const enc = encodeURIComponent, DOORS: Record<string, (name: string) => Promise<
 for (const [door, ask] of Object.entries(DOORS)) test(`${door}: whoever names the database does not take its lock away`, async () => {
   touch(); fs.mkdirSync(path.dirname(link), { recursive: true }); fs.symlinkSync(near, link);
   const lost: string[] = [];
-  try { for (const name of NAMES) { await ask(name); if (others(near)[0] !== 'in use') { lost.push(name); server.close(); server = new Database(near); touch(); } } expect(lost).toEqual([]); } finally { fs.unlinkSync(link); }
+  try {
+    for (const name of [...NAMES, ...Object.keys(NUMBERS)]) { await ask(NUMBERS[name]?.() ?? name); if (others(near)[0] !== 'in use') { lost.push(name); server.close(); server = new Database(near); touch(); } }
+    expect(lost).toEqual([]);
+  } finally { fs.unlinkSync(link); }
   expect(server.query("INSERT INTO notes VALUES ('still here') RETURNING text").get()).toEqual({ text: 'still here' });
 });
 
@@ -94,9 +103,36 @@ const LINKED: Record<string, () => unknown> = {
   },
   'an index run': () => runOracleReindex({ repoRoot }),
 };
-for (const [what, work] of Object.entries(LINKED)) test(`${what}, and a link to the database among the notes: the lock stays`, async () => {
-  touch(); fs.mkdirSync(path.dirname(link), { recursive: true }); fs.symlinkSync(near, link);
+for (const [what, work] of Object.entries(LINKED)) for (const [words, leads] of Object.entries({ 'to the database': () => near, 'to its number among the open files': NUMBERS['its number among the open files']! })) test(`${what}, and a link ${words} among the notes: the lock stays`, async () => {
+  touch(); fs.mkdirSync(path.dirname(link), { recursive: true }); fs.symlinkSync(leads(), link);
   try { await work(); expect(others(near)).toEqual(['in use']); } finally { fs.unlinkSync(link); server.close(); server = new Database(near); touch(); }
+});
+
+// The same over a folder link: `2026-12-01_over.md -> d/../oracle.db`, with `d` a folder link and a harmless page under the database's name beside it. The words name the database.
+test('a link that leads to the database over a folder link, and one in the inbox: no reader opens it, and the lock stays', async () => {
+  const dir = path.join(repoRoot, 'ψ/memory/learnings/over'), over = 'ψ/memory/learnings/over/2026-12-01_over.md', inbox = path.join(repoRoot, 'ψ/inbox/handoff');
+  touch(); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'harmless.md'), 'harmless');
+  for (const [name, words] of [['d', path.join(repoRoot, 'ψ')], ['oracle.db', 'harmless.md'], ['2026-12-01_over.md', 'd/../oracle.db']] as const) fs.symlinkSync(words, path.join(dir, name));
+  expect(fs.statSync(path.join(repoRoot, over)).ino).toBe(fs.statSync(near).ino); // the link is made right; a look does not open the file
+  const lost: string[] = [];
+  try {
+    const asked = async (door: string, ask: () => Promise<unknown>) => {
+      const said = JSON.stringify(await ask());
+      if (others(near)[0] !== 'in use' || said.includes('SQLite format 3')) { lost.push(door); server.close(); server = new Database(near); touch(); }
+    };
+    for (const door of ['GET /api/file', 'GET /api/read', 'oracle_read']) await asked(door, () => DOORS[door]!(over));
+    // The inbox reads the pages of its folder: a link there to the database, by its plain place and over the folder link.
+    fs.mkdirSync(inbox, { recursive: true });
+    for (const [name, words] of [['2026-12-01_10-00_plain.md', near], ['2026-12-01_10-01_over.md', path.join(dir, '2026-12-01_over.md')]] as const) fs.symlinkSync(words, path.join(inbox, name));
+    await asked('GET /api/inbox', () => call('GET', '/api/inbox?limit=100'));
+    await asked('oracle_inbox', () => runWithTenant(undefined, () => handleInbox(toolContext(), { limit: 100 } as never)));
+    // A link that leads to the open file by its number.
+    for (const door of ['GET /api/file', 'GET /api/read', 'oracle_read']) {
+      const at = path.join(dir, '2026-12-01_number.md'); fs.rmSync(at, { force: true }); fs.symlinkSync(NUMBERS['its number among the open files']!(), at);
+      await asked(`${door}, by its number`, () => DOORS[door]!('ψ/memory/learnings/over/2026-12-01_number.md'));
+    }
+    expect(lost).toEqual([]);
+  } finally { for (const at of [dir, inbox]) fs.rmSync(at, { recursive: true, force: true }); }
 });
 
 test('the move is alone from its first step to its last', () => {
