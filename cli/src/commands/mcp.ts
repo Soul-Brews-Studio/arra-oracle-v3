@@ -12,13 +12,18 @@ import { makeArra, noneHere, openArra } from "../lib/make-arra.ts";
 import { beArra } from "../lib/name-arra.ts";
 import { homeFolder, ownArraForAgent, ownRoot, type OwnArra } from "../lib/own-arra.ts";
 
-const FLAGS = ["--read-only", "--help", "-h"];
+const FLAGS = ["--read-only", "--all-tools", "--help", "-h"];
 
 export function printMcpHelp(): void {
   console.log(renderCommandHelp({
     ...builtinHelpFor("mcp")!,
-    usage: "arra-cli mcp [--read-only] [<folder>]",
-    flags: { "<folder>": "the arra that lives there: ~/arra is your own", "--read-only": "disable write-capable MCP tools", "--help, -h": "show this help" },
+    usage: "arra-cli mcp [--read-only] [--all-tools] [<folder>]",
+    flags: {
+      "<folder>": "the arra that lives there: ~/arra is your own",
+      "--read-only": "disable write-capable MCP tools",
+      "--all-tools": "your own arra: every tool of a server, and not only ask, remember, forget and read",
+      "--help, -h": "show this help",
+    },
     examples: ["arra-cli mcp", "arra-cli mcp --read-only", "arra-cli mcp ~/arra"],
   }));
 }
@@ -52,6 +57,11 @@ export async function mcpCommand(args: string[]): Promise<number> {
     const arra = named ? await arraOf(named) : ownArraForAgent();
     if (!arra) noneHere(); // yours cannot be opened: said, before a new and empty one is made at the older place
     if (arra) await beArra(arra);
+    if (arra?.own && !args.includes("--all-tools")) {
+      const readOnly = args.includes("--read-only") || process.env.ORACLE_READ_ONLY === "true";
+      await (await import("../../../src/own/agent.ts")).serveAgent({ readOnly });
+      return 0;
+    }
     if (arra?.own) await openForAgent();
     const { main } = await import("../../../src/index.ts");
     await main(); // connected: from here stdout belongs to the agent, so console.log stays on stderr
