@@ -28,6 +28,7 @@ const WRITERS: Record<string, Entry> = {
   'tiers/move.ts': { why: 'rewrites the tier line of a note found by its row, in place' },
   'tiers/resolve-all.ts': { why: 'the same, for every note of the caller' },
   'indexer/note-head.ts': { why: 'opens a file to read its head, writes none' },
+  'server/readable-path.ts': { why: 'opens the place it judged to read it, without following a link, writes none' },
   'indexer/private-since.ts': { why: 'one line with a time beside the folders of the spaces, no note' },
 };
 for (const file of ['auth/passkey-store.ts', 'catalog/index-cache.ts', 'catalog/index-config.ts', 'catalog/install-fs.ts', 'catalog/install.ts', 'content-types/api.ts',

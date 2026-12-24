@@ -15,7 +15,7 @@ import { git, gitOrThrow, hasUpstream, headSha } from './git.ts';
 import { howToConnect, readConfig, type VaultRef } from './state.ts';
 import { indexVaultFiles, readVaultFiles, type IndexReport } from './vault-index.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
-import { isReadablePath } from '../server/readable-path.ts';
+import { readJudged, readOwnPage, readablePlace } from '../server/readable-path.ts';
 import { activeTenantId, readTenantId } from '../middleware/tenant.ts';
 import { mayShare, noteInPrivateSpace } from './share-owner.ts';
 import { PRIVATE_SPACE_REFUSAL, isPrivateSpace } from '../middleware/private-spaces.ts';
@@ -23,6 +23,7 @@ import { REPO_ROOT } from '../config.ts';
 import { privateSpaceOwns } from '../tools/file-owner.ts';
 import { refusePrivateFiles } from '../vault/private-block.ts';
 import { openRows } from '@/indexer/closed-notes.ts';
+import { nameTaken } from '@/util/dir-inside.ts';
 
 export interface ShareInput { id?: string; file?: string; text?: string; title?: string; vault?: string; concepts?: string[] }
 export interface ShareResult { vault: string; path: string; rel: string; sha: string | null; pushed: boolean; created: boolean }
@@ -56,9 +57,10 @@ export function noteFrom(sqlite: Database, input: ShareInput): { title: string; 
     if (!fs.existsSync(abs)) throw new Error(`file not found: ${abs}`);
     // a note to share is a psi note: never the data dir's own files, never a state file (same rule as oracle_read)
     const roots = [process.env.ORACLE_REPO_ROOT || REPO_ROOT, process.env.GHQ_ROOT];
-    if (!isReadablePath(abs, { requested: abs })) throw new Error('share: file must be a note inside a psi folder; nothing was read');
-    if (privateSpaceOwns(sqlite, abs, abs, roots, readTenantId()) || !mayShare(sqlite, abs, readConfig()?.vaults.map((vault) => vault.path) ?? [])) throw new Error('share: file is a note of another space; nothing was read');
-    const body = fs.readFileSync(abs, 'utf-8').replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+    const place = readablePlace(abs, { roots: 'any ψ', requested: abs }); // where it really is: that place is asked whose it is, and that place is read
+    if (!place) throw new Error('share: file must be a note inside a psi folder; nothing was read');
+    if (privateSpaceOwns(sqlite, abs, place, roots, readTenantId()) || !mayShare(sqlite, abs, readConfig()?.vaults.map((vault) => vault.path) ?? [], place)) throw new Error('share: file is a note of another space; nothing was read');
+    const body = readJudged(place).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
     return { title: input.title?.trim() || path.basename(abs, '.md'), body, concepts: input.concepts ?? [], originId: null };
   }
   if (input.id) {
@@ -101,9 +103,10 @@ export function commitNote(vault: VaultRef, title: string, markdown: string, by:
   // local date, like the rest of ψ/ (toISOString would name a 01:28 +07 note after yesterday)
   const base = `${at.toLocaleDateString('sv-SE')}_${slug(title)}`;
   let rel = `ψ/memory/shared/${base}.md`;
-  for (let n = 2; fs.existsSync(path.join(vault.path, rel)); n += 1) {
+  for (let n = 2; nameTaken(path.join(vault.path, rel)); n += 1) { // also a link that leads nowhere: a name that is taken is not written through
     // same day, same title, same body (frontmatter times differ) → already shared
-    if (bodyOf(fs.readFileSync(path.join(vault.path, rel), 'utf-8')) === bodyOf(markdown)) return { vault: vault.name, path: path.join(vault.path, rel), rel, sha: headSha(vault.path), pushed: false, created: false };
+    const there = readOwnPage(path.join(vault.path, rel)); // a link under that name is not the vault's page: the note gets the next name
+    if (there !== null && bodyOf(there) === bodyOf(markdown)) return { vault: vault.name, path: path.join(vault.path, rel), rel, sha: headSha(vault.path), pushed: false, created: false };
     rel = `ψ/memory/shared/${base}-${n}.md`;
   }
   fs.writeFileSync(path.join(vault.path, rel), markdown);

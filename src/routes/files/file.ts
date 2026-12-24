@@ -12,7 +12,8 @@ import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
 import { countsAsIndexed } from '@/server/indexed-source.ts';
-import { isReadablePath } from '@/server/readable-path.ts';
+import { ghqRootFor } from '@/server/ghq-root.ts';
+import { readJudged, readablePlace } from '@/server/readable-path.ts';
 import { getVaultPsiRoot } from '@/vault/handler.ts';
 import { fileQuery } from './model.ts';
 import { pathWithinRoot } from './path-security.ts';
@@ -25,10 +26,8 @@ import { route } from '../route.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 
-/** #3383: a file only another space (or a private space) indexed is not found, whatever its spelling. */
-function ownedElsewhere(input: string, file: string, roots: string[]): boolean {
-  let real = file;
-  try { real = realPlace(file); } catch { /* not on disk */ }
+/** #3383: a file only another space (or a private space) indexed is not found, whatever its spelling. `real`: where it is, as the read rule gave it back. */
+function ownedElsewhere(input: string, real: string, roots: string[]): boolean {
   const tenant = readTenantId();
   return privateSpaceOwns(sqlite, input, real, roots, tenant) || postedOnAnothersFile(sqlite, input, real, roots, tenant) || resolvedFileOwnedElsewhere(sqlite, input, real, roots, tenant);
 }
@@ -38,10 +37,11 @@ const realRoot = (dir: string): string | null => {
   try { return fs.realpathSync(dir); } catch { return null; }
 };
 
-/** The file's text when it is a note this route may serve (src/server/readable-path.ts), and no other space's: that question opens the file, so it comes second. Else null: the caller answers 404. */
+/** The file's text when it is a note this route may serve (src/server/readable-path.ts), from one of `roots`, and no other space's: that question opens the file, so it comes second. Else null: the caller answers 404. */
 function serve(target: string, requested: string, roots: string[]): Response | null {
-  if (!isReadablePath(target, { requested, indexed: (rel) => countsAsIndexed(sqlite, rel) }) || ownedElsewhere(requested, target, roots)) return null;
-  return new Response(fs.readFileSync(fs.realpathSync(target), 'utf-8'));
+  const place = readablePlace(target, { roots, requested, indexed: (rel) => countsAsIndexed(sqlite, rel) });
+  if (!place || ownedElsewhere(requested, place, roots)) return null;
+  return new Response(readJudged(place));
 }
 
 export default route('GET /api/file', (app, routePath) => app.get(routePath,
@@ -65,21 +65,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
     }
 
     try {
-      // Detect GHQ_ROOT dynamically (no hardcoding).
-      let GHQ_ROOT = process.env.GHQ_ROOT;
-      if (!GHQ_ROOT) {
-        try {
-          const proc = Bun.spawnSync(['ghq', 'root']);
-          GHQ_ROOT = proc.stdout.toString().trim();
-        } catch {
-          const root = currentRepoRoot();
-          const match = root.match(/^(.+?)\/github\.com\//);
-          GHQ_ROOT = match
-            ? match[1]
-            : path.dirname(path.dirname(path.dirname(root)));
-        }
-      }
-      const root = currentRepoRoot();
+      const root = currentRepoRoot(), GHQ_ROOT = ghqRootFor(root);
       const basePath = project ? path.join(GHQ_ROOT, project) : root;
 
       // Strip project prefix if source_file already contains it.
@@ -121,25 +107,12 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       // in the project's ghq checkout. Try REPO_ROOT before giving up.
       if (project) {
         const repoFullPath = path.join(root, filePath);
-        const realRepoFullPath = path.resolve(repoFullPath);
-        if (
-          within(realRepoRoot, realRepoFullPath) &&
-          fs.existsSync(repoFullPath)
-        ) {
-          return serve(repoFullPath, filePath, roots) ?? notFound();
-        }
+        if (fs.existsSync(repoFullPath)) return serve(repoFullPath, filePath, roots) ?? notFound();
       }
 
-      const vault = vaultRoot;
-      if ('path' in vault) {
-        const vaultFullPath = path.join(vault.path, filePath);
-        const realVaultPath = path.resolve(vaultFullPath);
-        if (
-          within(realRoot(vault.path), realVaultPath) &&
-          fs.existsSync(vaultFullPath)
-        ) {
-          return serve(vaultFullPath, filePath, roots) ?? notFound();
-        }
+      if ('path' in vaultRoot) {
+        const vaultFullPath = path.join(vaultRoot.path, filePath);
+        if (fs.existsSync(vaultFullPath)) return serve(vaultFullPath, filePath, roots) ?? notFound();
       }
 
       return new Response('File not found', { status: 404 });

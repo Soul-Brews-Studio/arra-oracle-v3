@@ -10,10 +10,10 @@ const file = (rel: string) => { const f = path.join(dir, rel); fs.mkdirSync(path
 file('github.com/o/r/ψ/memory/a.md'); file('github.com/o/r/src/secret.ts');
 
 test.each(['github.com/o/r/ψ/../src/secret.ts', 'github.com/o/r/ψ/memory/../../src/secret.ts', 'github.com/o/r/ψ/../ψ/memory/a.md', '../ψ/x'])('%s is refused', (requested) => {
-  expect(isReadablePath(path.join(dir, 'github.com/o/r/src/secret.ts'), { requested, indexed: () => true })).toBe(false);
-  expect(isReadablePath(path.join(dir, 'github.com/o/r/ψ/memory/a.md'), { requested })).toBe(false);
+  expect(isReadablePath(path.join(dir, 'github.com/o/r/src/secret.ts'), { roots: [dir], requested, indexed: () => true })).toBe(false);
+  expect(isReadablePath(path.join(dir, 'github.com/o/r/ψ/memory/a.md'), { roots: [dir], requested })).toBe(false);
 });
 
 test('the same note without ..  is readable', () => {
-  expect(isReadablePath(path.join(dir, 'github.com/o/r/ψ/memory/a.md'), { requested: 'github.com/o/r/ψ/memory/a.md' })).toBe(true);
+  expect(isReadablePath(path.join(dir, 'github.com/o/r/ψ/memory/a.md'), { roots: [dir], requested: 'github.com/o/r/ψ/memory/a.md' })).toBe(true);
 });

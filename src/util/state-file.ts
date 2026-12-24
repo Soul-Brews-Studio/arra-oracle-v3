@@ -20,16 +20,43 @@ export function isStateName(file: string): boolean {
   return STATE_NAMES.some((is) => is.test(name) || is.test(read));
 }
 
+/** The disk of /dev, where that is one of its own. */
+const DEVICES = (() => { try { const { dev } = fs.statSync('/dev'); return dev === fs.statSync('/').dev ? null : dev; } catch { return null; } })();
+
+/**
+ * A name the kernel gives to a file that has one of its own: the number of an open file (macOS: /dev/fd/7, a plain file to the look), and its number on the disk
+ * (/.vol/<disk>/<number>). It may be the database, and nothing but opening it says so: no page has such a name, so nothing is opened by it.
+ */
+const byNumber = (file: string, at: fs.Stats): boolean => !at.isDirectory() && (at.dev === DEVICES || file.startsWith('/.vol/'));
+
 /** A file the server may open for what it says. The name of a page may begin like one of its own files, `mcp-http-token-howto.md`: that is a page all the same. A link is what it leads to. */
 export function mayOpen(file: string): boolean {
   if (!file.endsWith('.md') && isStateName(file)) return false;
-  try { return !fs.lstatSync(file).isSymbolicLink() || mayOpen(realPlace(file)); } catch { return true; } // nothing is there to open
+  try { const at = fs.lstatSync(file); return at.isSymbolicLink() ? mayOpen(realPlace(file)) : !byNumber(file, at); } catch { return !fs.existsSync(file); } // nothing is there to open
 }
 
-/** Where a path really is, as `realpath` says it: a state file (`state`: this one is), also one a link leads to, is found by its folder and not opened. Throws when nothing is there. */
+/** The path as it is written, from the root. `path.resolve` would take `d/..` out of it as text; the kernel goes into `d` first, and `d` may be a link to a folder elsewhere. */
+const written = (file: string): string => (process.platform === 'win32' ? path.resolve(file) : path.isAbsolute(file) ? file : `${process.cwd()}/${file}`);
+
+/**
+ * Where the words of a link in `folder` lead, read as the kernel reads them: part by part, so a folder link on the way is entered before `..` leaves it again.
+ * The last part is neither followed nor opened: `realPlace` looks at it next. (Windows: as text, as before; not looked at there.)
+ */
+function landing(folder: string, words: string): string {
+  if (process.platform === 'win32') return path.resolve(folder, words);
+  const whole = (words.startsWith('/') ? words : `${folder}/${words}`).replace(/\/+$/, ''), cut = whole.lastIndexOf('/'), last = whole.slice(cut + 1);
+  if (last === '' || last === '.' || last === '..') return fs.realpathSync.native(whole || '/'); // the words name a folder
+  return path.join(fs.realpathSync.native(whole.slice(0, cut) || '/'), last);
+}
+
+/**
+ * Where a path really is, as `realpath` says it: the place the kernel opens when it is given the path. A state file (`state`: this one is), also one a link leads
+ * to, is found by its folder and not opened. Throws when nothing is there, and for a name that is only a number.
+ */
 export function realPlace(file: string, state = false): string {
-  const at = fs.lstatSync(file), own = () => fs.realpathSync.native(path.dirname(path.resolve(file)));
-  if (at.isSymbolicLink()) { fs.statSync(file); return realPlace(path.resolve(own(), fs.readlinkSync(file)), state); } // the look says it when the link leads round and round
+  const at = fs.lstatSync(file), own = () => fs.realpathSync.native(path.dirname(written(file)));
+  if (at.isSymbolicLink()) { fs.statSync(file); return realPlace(landing(own(), fs.readlinkSync(file)), state); } // the look says it when the link leads round and round
+  if (byNumber(file, at)) throw Object.assign(new Error('no place of a file: its name is a number'), { code: 'ENOENT' }); // for whoever asks, nothing is there
   return at.isFile() && (state || isStateName(file)) ? path.join(own(), path.basename(file)) : fs.realpathSync.native(file);
 }
 
