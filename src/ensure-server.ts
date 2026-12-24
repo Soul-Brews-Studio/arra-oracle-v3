@@ -31,25 +31,21 @@ export interface EnsureServerOptions {
   verbose?: boolean;
 }
 
-/**
- * Acquire lock (prevents race conditions in parallel calls)
- */
-/**
- * Check if server is healthy via HTTP
- */
-async function isServerHealthy(): Promise<boolean> {
+/** What an arra on our port says of itself; undefined = none answers there. */
+async function serverSays(): Promise<string | undefined> {
   try {
-    const response = await fetch(HEALTH_URL, {
-      signal: AbortSignal.timeout(2000)
-    });
-    if (response.ok) {
-      const data = await response.json() as import('./server/types.js').HealthResponse;
-      return data.status === 'ok';
-    }
-    return false;
+    const response = await fetch(HEALTH_URL, { signal: AbortSignal.timeout(2000) });
+    if (!response.ok) return undefined;
+    return (await response.json() as import('./server/types.js').HealthResponse).status;
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+/** `degraded` runs too (no embedder answers, say): a second server would only find the port taken. */
+async function isServerRunning(): Promise<boolean> {
+  const status = await serverSays();
+  return status === 'ok' || status === 'degraded';
 }
 
 /**
@@ -63,7 +59,7 @@ export async function ensureServerRunning(options: EnsureServerOptions = {}): Pr
   cleanupStalePidFile(verbose);
 
   // 1. Quick health check - maybe it's already running
-  if (await isServerHealthy()) {
+  if (await isServerRunning()) {
     if (verbose) console.log('🔮 Oracle server already running');
     return true;
   }
@@ -99,7 +95,7 @@ export async function ensureServerRunning(options: EnsureServerOptions = {}): Pr
 
   try {
     // 4. Re-check health after acquiring lock (another process may have started it)
-    if (await isServerHealthy()) {
+    if (await isServerRunning()) {
       if (verbose) console.log('🔮 Oracle server already running');
       return true;
     }
@@ -150,7 +146,7 @@ async function waitForHealthWithTimeout(timeoutMs: number): Promise<boolean> {
   const checkInterval = 200; // Check every 200ms
 
   while (Date.now() - start < timeoutMs) {
-    if (await isServerHealthy()) {
+    if (await isServerRunning()) {
       return true;
     }
     await new Promise(r => setTimeout(r, checkInterval));
@@ -171,7 +167,7 @@ export async function getServerStatus(): Promise<{
 }> {
   const pidInfo = readPidFile();
   const processAlive = pidInfo ? isProcessAlive(pidInfo.pid) : false;
-  const healthy = await isServerHealthy();
+  const healthy = await serverSays() === 'ok';
 
   return {
     running: processAlive,
