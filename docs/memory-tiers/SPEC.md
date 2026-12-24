@@ -82,7 +82,7 @@ oldest to newest (from `supersede_log` / `superseded_by`). No live end: return t
 `tier=superseded` returns the old notes themselves, each with its chain. Archive appears only for `tier=archive`.
 Consequence: a search can show a note you never wrote today, under "replaced 2×": that is the history, not a bug.
 Design: Paper artboard T4. Because it is searched, the Superseded tab sits in the first tab row after Dream;
-only Archive stays after the divider (Nat, 2026-12-08: "Superseded to above").
+only Archive stands apart, at the right end beside Edit tiers (Nat, 2026-12-08: "Superseded to above").
 
 **Learning and Experience are one tier** (Nat, 2026-12-08, after Guide / Recipe / Believe / Experience were tried
 for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
@@ -155,7 +155,7 @@ Dream → Learning → Resonance reads as the path from a guess to a truth.
 
 **Two switches per tier.** `agents_only` ships ON for Learning and Dream (Nat: "learning ui disabled by default like
 dreaming too … create new should be by agent, MCP"), OFF elsewhere: new notes there come only from `oracle_learn`, the
-Studio shows "Written by agents · allow New note", and the HTTP create answers 403; humans still list, search, edit, move and
+Studio shows "Written by agents · let people write here", and the HTTP create answers 403; humans still list, search, edit, move and
 Delete (Nat: "but have list and delete"). Delete is the card button and is a soft delete: the note moves to Archive
 and Restore brings it back; nothing is erased. **Moving between tiers is agent-only by default too** (global
 `human_move`, default false): the card has no Move button and HTTP move answers 403, except Delete (to archive) and
