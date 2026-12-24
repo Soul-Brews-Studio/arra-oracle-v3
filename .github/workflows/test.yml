@@ -43,6 +43,12 @@ jobs:
           key: bun-${{ hashFiles('bun.lock') }}
           restore-keys: bun-
 
+      # the vault of the notes is found through ghq (src/vault/ghq.ts), and many tests set one up
+      - name: Install ghq
+        run: |
+          go install github.com/x-motemen/ghq@v1.12.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 

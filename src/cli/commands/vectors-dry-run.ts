@@ -3,7 +3,7 @@
  * is missing (an empty vectors.db, a lancedb dir) and records the embedder identity next to it. So a dry run skips a
  * local model whose store does not exist yet (it cannot hold private vectors) and records identities in a temp file.
  */
-import { Database as Sqlite } from 'bun:sqlite';
+import { Database as Sqlite, constants } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchDir } from '@/cli/scratch-dir.ts';
@@ -51,7 +51,7 @@ export function playBack(file: string): void {
  * empty the dry run reads a copy (with it) made in `scratch` instead, which sees the same rows and leaves the original alone. `scratch` as a
  * function is asked only then.
  */
-export function openDryRunDb<D>(dbPath: string, scratch: string | (() => string), Database: new (file: string, opts: { readonly: true }) => D): D {
+export function openDryRunDb<D>(dbPath: string, scratch: string | (() => string), Database: new (file: string, opts: { readonly: true } | number) => D): D {
   const beside = ['-wal', '-journal'].filter((end) => (fs.statSync(dbPath + end, { throwIfNoEntry: false })?.size ?? 0) > 0);
   if (beside.length) {
     const copy = path.join(typeof scratch === 'string' ? scratch : scratch(), 'oracle-copy.db');
@@ -60,7 +60,8 @@ export function openDryRunDb<D>(dbPath: string, scratch: string | (() => string)
     return new Database(copy, { readonly: true });
   }
   const uri = encodeURI(path.resolve(dbPath)).replace(/[?#]/g, (c) => encodeURIComponent(c));
-  return new Database(`file:${uri}?immutable=1`, { readonly: true });
+  // the flag says that this is an address: the SQLite in bun on Linux takes it for a file name without it
+  return new Database(`file:${uri}?immutable=1`, constants.SQLITE_OPEN_READONLY | constants.SQLITE_OPEN_URI);
 }
 
 /** Look into a database, without touching it or what lies beside it. */

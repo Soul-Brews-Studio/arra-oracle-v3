@@ -3,6 +3,7 @@
 import { beforeEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { oneFileForTwoSpellings } from '@tests/_support/disk.ts';
 import { found, longText, reindex } from '@tests/_support/space-notes-kit.ts';
 import { clear, count, dbMod, exists, fileOf, move, oldNote, oldTrace, own, plan, read, readFrom, readIn, repoRoot, seed, sourceOf, write } from '@tests/_support/move-notes-kit.ts';
 import { countPrivateLeft } from '@/cli/notes/left-count.ts';
@@ -70,7 +71,7 @@ test('4a. never on the name alone: default wrote a new file under the name of a 
   expect(sourceOf(ID)).toBe(FILE);
 });
 
-test.each([
+test.skipIf(!oneFileForTwoSpellings).each([
   ['letter case', '2026-12-03_Elm.md', '2026-12-03_elm.md'],
   ['an accent in two spellings', '2026-12-03_caf\u00e9.md', '2026-12-03_cafe\u0301.md'],
 ])('4b. never on the name alone, on a disk that takes two spellings for one (%s)', async (_name, theirs, mine) => {
