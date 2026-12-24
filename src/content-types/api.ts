@@ -6,10 +6,11 @@ import { contentTypesDir, loadRegistry } from './registry.ts';
 import { BASE_LOCKED, BASE_TYPE, buildRegistry, type OwnerFile } from './resolve.ts';
 import { BASE_FIELD_NAMES } from './builtin.ts';
 import type { ResolvedType } from './types.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 /** Notes per type (rows of oracle_documents, chunks included, like the tier counts). One pass over idx_type. */
 export function nodeCounts(sqlite: Database): Record<string, number> {
-  const { clause, params } = tenantSql('d');
+  const { clause: space, params } = tenantSql('d'), clause = `${space}${openRows(sqlite)}`;
   const rows = sqlite.query(`SELECT d.type AS type, COUNT(*) AS n FROM oracle_documents d WHERE 1=1 ${clause} GROUP BY d.type`).all(...params) as Array<{ type: string; n: number }>;
   return Object.fromEntries(rows.map((r) => [r.type, r.n]));
 }
@@ -77,7 +78,7 @@ function readOthers(dir: string, except: string): OwnerFile[] {
 
 /** Provenance of one node: the base columns, the type's own field values, and the type. null when there is no such row. */
 export function provenanceOf(sqlite: Database, id: string) {
-  const { clause, params } = tenantSql('d');
+  const { clause: space, params } = tenantSql('d'), clause = `${space}${openRows(sqlite)}`;
   const row = sqlite.query(`SELECT d.* FROM oracle_documents d WHERE d.id = ? ${clause}`).get(id, ...params) as Record<string, unknown> | null;
   if (!row) return null;
   const type = loadRegistry({ fresh: true }).byKey.get(String(row.type)) ?? null;

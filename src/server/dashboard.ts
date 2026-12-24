@@ -5,12 +5,13 @@
  */
 
 import { sql, gt, and, gte, lt, desc, eq, type SQL } from 'drizzle-orm';
-import { db, oracleDocuments, searchLog, learnLog } from '../db/index.ts';
+import { db, sqlite, oracleDocuments, searchLog, learnLog } from '../db/index.ts';
 import type { DashboardSummary, DashboardActivity, DashboardGrowth } from './types.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { parseConceptList, safeIsoTime } from '../dashboard/normalize.ts';
 import { cachedDashboardConcepts } from '../dashboard/cached-concepts.ts';
 import { documentInventory } from '../db/cached-inventory.ts';
+import { closedAmong, openRow } from '@/indexer/closed-notes.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -115,7 +116,8 @@ export function handleDashboardActivity(days: number = 7): DashboardActivity {
       .limit(20)
       .all();
 
-    learnings = rows.map(row => ({
+    const closed = closedAmong(sqlite, rows.map((row) => row.documentId));
+    learnings = rows.filter((row) => !closed.has(row.documentId)).map(row => ({
       document_id: row.documentId,
       pattern_preview: row.patternPreview,
       source: row.source,
@@ -160,7 +162,7 @@ function dailyCounts(table: typeof oracleDocuments | typeof searchLog, start: nu
   const day = sql<number>`cast((${table.createdAt} - ${start}) / ${DAY_MS} as integer)`;
   const rows = db.select({ day, count: sql<number>`count(*)` })
     .from(table as typeof oracleDocuments)
-    .where(scoped(table, and(gte(table.createdAt, start), lt(table.createdAt, end))))
+    .where(scoped(table, and(gte(table.createdAt, start), lt(table.createdAt, end), table === oracleDocuments ? openRow(db) : undefined)))
     .groupBy(day)
     .all();
   return new Map(rows.map((row) => [Number(row.day), row.count]));

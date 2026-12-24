@@ -14,7 +14,7 @@ import { indexingVisible } from '../indexer/status.ts';
 import { REPO_ROOT } from '../config.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
-import { logSearch, logDocumentAccess, logLearning } from './logging.ts';
+import { logSearch, logDocumentAccess } from './logging.ts';
 import type { SearchResult, SearchResponse } from './types.ts';
 import { ensureVectorStoreConnected, EMBEDDING_MODELS, getEmbeddingModels, getVectorStoreConfigByModel } from '../vector/factory.ts';
 import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
@@ -23,18 +23,18 @@ import { detectProject } from './project-detect.ts';
 import { projectNameOrNull } from '../tools/project-name.ts';
 import { coerceConcepts } from '../tools/learn.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
+import { storeLearning } from '../learn/store-note.ts';
+import { noteFolder, signed } from '../vault/space-files.ts';
+import { nameTaken } from '../util/dir-inside.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { keywordPool } from '../search/keyword-pool.ts';
 import { KEYWORD_COUNT, type Counted } from '../search/keyword-count.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
 import { commonTerms } from '../search/common-terms.ts';
 import { blendRows, noteShare } from '../search/blend.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
-import { ftsContent } from '../search/fts-write.ts';
-import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
 import { legacyFilters, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
@@ -43,6 +43,7 @@ import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
 import { errorForLog } from '../util/log-text.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
 
 /**
@@ -254,6 +255,7 @@ function handleStatsUntraced(dbPath: string) {
   // Total documents using Drizzle
   const totalDocsResult = db.select({ count: sql<number>`count(*)` })
     .from(oracleDocuments)
+    .where(openRow(db))
     .get();
   const totalDocs = totalDocsResult?.count || 0;
 
@@ -263,6 +265,7 @@ function handleStatsUntraced(dbPath: string) {
     count: sql<number>`count(*)`
   })
     .from(oracleDocuments)
+    .where(openRow(db))
     .groupBy(oracleDocuments.type)
     .all();
 
@@ -312,6 +315,7 @@ function handleStatsUntraced(dbPath: string) {
     count: sql<number>`count(DISTINCT ${oracleDocuments.sourceFile})`
   })
     .from(oracleDocuments)
+    .where(openRow(db))
     .groupBy(oracleDocuments.type)
     .all();
 
@@ -351,24 +355,25 @@ export function handleGraph(limitPerType = 310) {
     project: oracleDocuments.project
   };
 
+  const open = openRow(db);
   // Get random sample from each type, of this tenant only: no header = the default tenant (#3313)
   const principles = db.select(selectFields)
     .from(oracleDocuments)
-    .where(and(eq(oracleDocuments.type, 'principle'), eq(oracleDocuments.tenantId, activeTenantId())))
+    .where(and(eq(oracleDocuments.type, 'principle'), eq(oracleDocuments.tenantId, activeTenantId()), open))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
 
   const learnings = db.select(selectFields)
     .from(oracleDocuments)
-    .where(and(eq(oracleDocuments.type, 'learning'), eq(oracleDocuments.tenantId, activeTenantId())))
+    .where(and(eq(oracleDocuments.type, 'learning'), eq(oracleDocuments.tenantId, activeTenantId()), open))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
 
   const retros = db.select(selectFields)
     .from(oracleDocuments)
-    .where(and(eq(oracleDocuments.type, 'retro'), eq(oracleDocuments.tenantId, activeTenantId())))
+    .where(and(eq(oracleDocuments.type, 'retro'), eq(oracleDocuments.tenantId, activeTenantId()), open))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
@@ -409,127 +414,41 @@ export function handleGraph(limitPerType = 310) {
 }
 
 
+const NAME_TRIES = 1000;
+
 /**
- * Add new pattern/learning to knowledge base
+ * Add a learning for trace distill and session capture: a file under ψ/memory/learnings and its rows (storeLearning), in the caller's space.
  * @param origin - 'mother' | 'arthur' | 'volt' | 'human' (null = universal)
  * @param project - ghq-style project path (null = universal)
  * @param cwd - Auto-detect project from cwd if project not specified
  */
-/**
- * Persist a learning-type document: write .md file, insert row in oracle_documents + FTS.
- * Shared by handleLearn so every learning-type write takes the same path post-#867.
- */
-export function persistLearningDoc(opts: {
-  pattern: string;
-  subdir: string;          // e.g. 'ψ/memory/learnings' or 'ψ/memory/session-summaries'
-  filename: string;        // base filename, e.g. '2026-04-19_my-slug.md' or '<session-id>.md'
-  id: string;              // document id
-  concepts?: string[];
-  source?: string;         // display + logging
-  origin?: string | null;  // 'mother' | 'arthur' | 'volt' | 'human' | null
-  project?: string | null;
-  createdBy?: string;      // oracle_documents.created_by
-  footer?: string;         // footer line under the content, e.g. '*Added via Oracle Learn*'
-}): { file: string; id: string } {
-  const { pattern, subdir, filename, id } = opts;
-  const now = new Date();
-
-  const dir = path.join(currentRepoRoot(), subdir);
-  fs.mkdirSync(dir, { recursive: true });
-  const filePath = path.join(dir, filename);
-
-  if (fs.existsSync(filePath)) {
-    throw new Error(`File already exists: ${filename}`);
-  }
-
-  const title = pattern.split('\n')[0].substring(0, 80);
-  const conceptsList = coerceConcepts(opts.concepts);
-  const frontmatter = buildLearningMarkdown({
-    id,
-    pattern,
-    title,
-    concepts: conceptsList,
-    createdAt: now,
-    source: opts.source,
-    project: opts.project,
-    footer: opts.footer,
-  });
-
-  fs.writeFileSync(filePath, frontmatter, 'utf-8');
-
-  const sourceFile = `${subdir}/${filename}`;
-
-  db.insert(oracleDocuments).values({
-    id,
-    type: 'learning',
-    sourceFile,
-    concepts: JSON.stringify(conceptsList),
-    createdAt: now.getTime(),
-    updatedAt: now.getTime(),
-    indexedAt: now.getTime(),
-    origin: opts.origin || null,
-    project: opts.project || null,
-    createdBy: opts.createdBy || 'oracle_learn',
-  }).run();
-
-  // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
-  sqlite.prepare(FTS_DELETE_BY_ID).run(id);
-  // Index the body; the frontmatter is metadata and stays in the file (#3026).
-  sqlite.prepare(`
-    INSERT INTO oracle_fts (id, content, concepts)
-    VALUES (?, ?, ?)
-  `).run(id, ftsContent(sqlite, id, indexableBody(frontmatter)), conceptsList.join(' '));
-
-  logLearning(id, pattern, opts.source || 'Oracle Learn', conceptsList);
-
-  return { file: sourceFile, id };
-}
-
-export function handleLearn(
-  pattern: string,
-  source?: string,
-  concepts?: string[],
-  origin?: string,
-  project?: string,
-  cwd?: string
-) {
+export function handleLearn(pattern: string, source?: string, concepts?: string[], origin?: string, project?: string, cwd?: string) {
   const resolvedProject = projectNameOrNull(project ?? detectProject(cwd))?.toLowerCase() ?? null; // a value that may not be a project is dropped; one that may is stored as sent, lowercased
-  const d = new Date();
-  const dateStr = dateSlug(d);
-
-  // PR #2838 (issue #2819) replaced the inline slug copy in `src/tools/learn.ts` — the
-  // MCP path — with `learningSlug`, and touched no other file. This one, the HTTP
-  // POST /api/learn path, kept its own copy, so a Thai learning saved over HTTP still
-  // produced `<date>_.md` long after the same bug was fixed for the tool. The route has
-  // already run `normalizeLearningPattern` on the body, so going through `learningSlug`
-  // re-normalises an identical string rather than changing the input.
-  const slug = learningSlug(pattern);
-
-  // On slug collision (same date + same first-50-char prefix), append -2, -3, …
-  // until unique. Prevents 500s when two writes share a slug within one day
-  // (e.g. repeated hot-write snapshots from the same agent).
-  const subdir = 'ψ/memory/learnings';
-  const learningsDir = path.join(currentRepoRoot(), subdir);
-  let uniqueSlug = slug;
-  let suffix = 2;
-  while (fs.existsSync(path.join(learningsDir, `${dateStr}_${uniqueSlug}.md`))) {
-    uniqueSlug = `${slug}-${suffix}`;
-    suffix++;
+  const createdAt = new Date();
+  const slug = learningSlug(pattern); // keeps a Thai title (#2819)
+  const conceptsList = coerceConcepts(concepts);
+  const folder = noteFolder(currentRepoRoot(), 'memory/learnings', { row: true });
+  folder.ensure();
+  const idHeld = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?');
+  // The first name free as a file and as an id: the id is one key for every space, so one another space holds is skipped
+  // BEFORE the file is written (the insert would fail and leave a file nobody owns).
+  for (let n = 1; n <= NAME_TRIES; n += 1) {
+    const name = folder.name(dateSlug(createdAt), slug, n);
+    const id = `learning_${name}`;
+    const filePath = path.join(folder.dir, `${name}.md`);
+    if (nameTaken(filePath) || idHeld.get(id)) continue;
+    const markdown = buildLearningMarkdown({
+      id, pattern, title: pattern.split('\n')[0].substring(0, 80), concepts: conceptsList, createdAt, source, project: resolvedProject,
+    });
+    try { fs.writeFileSync(filePath, signed(markdown), { encoding: 'utf-8', flag: 'wx' }); } catch (error) {
+      if ((error as { code?: string }).code === 'EEXIST') continue; // taken since it was looked up
+      throw error;
+    }
+    const file = `${folder.rel}/${name}.md`;
+    storeLearning({ id, sourceFile: file, pattern, markdown, concepts: conceptsList, now: createdAt.getTime(), source, origin, project: resolvedProject });
+    return { success: true, file, id };
   }
-
-  const { file, id } = persistLearningDoc({
-    pattern,
-    subdir,
-    filename: `${dateStr}_${uniqueSlug}.md`,
-    id: `learning_${dateStr}_${uniqueSlug}`,
-    concepts,
-    source,
-    origin,
-    project: resolvedProject,
-    createdBy: 'oracle_learn',
-  });
-
-  return { success: true, file, id };
+  throw new Error('No free name for the learning');
 }
 
 // Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.

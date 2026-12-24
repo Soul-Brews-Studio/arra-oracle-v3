@@ -13,8 +13,11 @@ import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { privateSpaces } from '../middleware/private-spaces.ts';
 import { discoverCrewPsiDirs, discoverProjectPsiDirs } from '../indexer/discovery.ts';
+import { spaceRoot } from '../vault/space-files.ts';
+import { hiddenPaths } from './hidden.ts';
 import { fileIsGone, walkMarkdownFiles } from './files.ts';
 import { normalizeSourceFile } from './paths.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 export interface VerifyResult {
   counts: {
@@ -73,6 +76,7 @@ export function verifyKnowledgeBase(opts: {
     walkInto(path.join(repoRoot, 'ψ', 'memory', sub));
   }
   walkInto(path.join(repoRoot, 'ψ', 'learn'));
+  if (tenantId && tenantId !== 'default') walkInto(spaceRoot(repoRoot, tenantId)); // the space's own folder
 
   // 2. Query DB for all indexed documents
   const normalizedType = type?.trim();
@@ -90,6 +94,7 @@ export function verifyKnowledgeBase(opts: {
     .from(oracleDocuments)
     .where(and(
       typeFilter ? eq(oracleDocuments.type, typeFilter) : undefined,
+      openRow(db),
       scope ? eq(oracleDocuments.tenantId, scope) : hiddenIds.length ? sql`lower(${oracleDocuments.tenantId}) NOT IN (${sql.join(hiddenIds.map((id) => sql`${id}`), sql`, `)})` : undefined,
     ))
     .all();
@@ -128,6 +133,9 @@ export function verifyKnowledgeBase(opts: {
   const drifted: string[] = [];
   const orphaned: string[] = [];
 
+  // Another space's file is named in no list, also when an old index run left the caller a row on it.
+  for (const file of hiddenPaths(sqlite, new Set([...diskFiles.keys(), ...dbFileMap.keys()]), scope, repoRoot)) { diskFiles.delete(file); dbFileMap.delete(file); }
+
   // Tenant-scoped requests can only prove ownership for DB-backed files.
   // Keep global disk-only "missing"/"untracked" reporting for unscoped runs.
   const pathsToCheck = tenantId ? dbFileMap.keys() : diskFiles.keys();
@@ -141,11 +149,7 @@ export function verifyKnowledgeBase(opts: {
       continue;
     } else {
       // File exists in both — check drift
-      if (mtimeMs > dbEntry.indexedAt) {
-        drifted.push(relPath);
-      } else {
-        healthy.push(relPath);
-      }
+      (mtimeMs > dbEntry.indexedAt ? drifted : healthy).push(relPath);
     }
   }
 
@@ -167,9 +171,8 @@ export function verifyKnowledgeBase(opts: {
   if (!tenantId) {
     for (const fullDir of untrackedRoots) {
       const files = walkMarkdownFiles(fullDir, repoRoot);
-      for (const f of files) {
-        if (!foreign.has(f.relativePath)) untracked.push(f.relativePath);
-      }
+      const theirs = hiddenPaths(sqlite, files.map((f) => f.relativePath), scope, repoRoot);
+      untracked.push(...files.map((f) => f.relativePath).filter((file) => !theirs.has(file) && !foreign.has(file)));
     }
   }
 

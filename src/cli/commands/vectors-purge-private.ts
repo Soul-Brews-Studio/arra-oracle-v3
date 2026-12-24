@@ -2,12 +2,17 @@
  * `vectors purge-private [--model k] [--apply]` (#3383). Private spaces (ORACLE_PRIVATE_SPACES) are keyword-only, but an
  * older version embedded them into the shared vector store. Dry run (default) prints counts only: how many private ids
  * sit in each model's store. --apply deletes them (and their `:entity:` ids) from the main and entity collections in
- * batches of 500, drops their manifest rows and cancels their pending jobs. A store without deleteDocuments is refused.
+ * batches of 500 (also those of copies whose rows the move removed, src/indexer/vectors-to-remove.ts), drops their manifest rows and cancels their pending jobs. A note that
+ * has the id of such a copy now gets a job: its vector may have gone too. A store without deleteDocuments is refused.
  */
 import type { Database } from 'bun:sqlite';
 import { noteIdsOf, privateIdsLower, strangeId } from '@/indexer/private-docs.ts';
+import { oldAmong, removedVectors, vectorsRemoved, vectorsToRemove } from '@/indexer/vectors-to-remove.ts';
+import { withoutMarkedCopies } from '@/indexer/duplicate-marks.ts';
 import { verifyVectorIndex } from '@/indexer/vector-index-verify.ts';
+import { startVectorQueue } from '@/indexer/vector-queue.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
+import { wholeStore } from '@/vector/shared-vector-guard.ts';
 import { CANCELLED } from '@/indexer/jobs-claim.ts';
 import type { EmbeddingModelConfig } from '@/vector/factory.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
@@ -24,6 +29,8 @@ export interface PurgeOptions {
   model?: string;
   /** Person-run: when a store reads empty but the manifest has rows, move that model's manifest rows to a backup table and go on. */
   clearManifest?: boolean;
+  /** Only the vectors of removed copies (vectors-to-remove.ts), not every private id: the last step of the move. */
+  onlyRemoved?: boolean;
   log?: (line: string) => void;
 }
 export interface PurgeModelReport { key: string; main: number; entity: number; deleted?: number; manifest?: number; jobs?: number }
@@ -34,8 +41,16 @@ function privateIdsInDb(sqlite: Db, priv: string[]): string[] {
   return rows.map((r) => r.id);
 }
 
+/** The same without the vectors that say only what a note which has the id of a removed copy says now: they are its own (vectors-to-remove.ts). */
+async function privateIdsPresent(sqlite: Db, store: Store, privSet: Set<string>, mainIds: string[], entity: boolean): Promise<string[] | null> {
+  const there = await idsPresent(sqlite, store, privSet, mainIds, entity), removed = removedVectors(sqlite);
+  if (!there || !removed) return there;
+  const old = await oldAmong(removed, there, store.getDocumentsByIds?.bind(store), removed.mustGo);
+  return there.filter((id) => removed.now(id) !== 'open' || old.has(id));
+}
+
 /** Ids in this store that belong to a private document (document ids and `:entity:` ids alike). Counts only leave this module. */
-async function privateIdsPresent(store: Store, privSet: Set<string>, mainIds: string[], entity: boolean): Promise<string[] | null> {
+async function idsPresent(sqlite: Db, store: Store, privSet: Set<string>, mainIds: string[], entity: boolean): Promise<string[] | null> {
   // opens the table and throws on an open error (a plain getStats reads that as 0, and the listing then as empty)
   await store.getStatsStrict?.();
   if (!entity) {
@@ -48,7 +63,9 @@ async function privateIdsPresent(store: Store, privSet: Set<string>, mainIds: st
   if (!read) return null;
   const count = (await store.getStats()).count;
   const snapshot = await read(count + 1);
-  return snapshot.ids.filter((id) => id.includes(':entity:') && (strangeId(id) || noteIdsOf(id).some((one) => privSet.has(one))));
+  // of the closest note its id can belong to: one that is private or taken out, or one that has a row
+  const row = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?'), noteOf = (id: string) => noteIdsOf(id).find((one) => privSet.has(one) || row.get(one));
+  return snapshot.ids.filter((id) => id.includes(':entity:') && (strangeId(id) || privSet.has(noteOf(id) ?? '')));
 }
 
 // A collection that does not exist yet (sqlite-vec: no such table; LanceDB: Table '<x>' was not found). A bare IO
@@ -77,7 +94,8 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
   if (priv.length === 0) { log('No private space is set (ORACLE_PRIVATE_SPACES is empty): nothing to purge.'); return { applied: opts.apply, models: [] }; }
   const keys = Object.keys(opts.models).filter((k) => !opts.model || k === opts.model);
   if (opts.model && keys.length === 0) throw new Error(`unknown model: ${opts.model}`);
-  const privIds = privateIdsInDb(opts.sqlite, priv);
+  const removed = vectorsToRemove(opts.sqlite), down = removedVectors(opts.sqlite); // no space column names them any more
+  const privIds = [...new Set([...removed, ...(opts.onlyRemoved ? [] : privateIdsInDb(opts.sqlite, priv))])];
   const privSet = new Set(privIds);
   const report: PurgeReport = { applied: opts.apply, models: [] };
 
@@ -87,14 +105,14 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
     const plans: Array<{ key: string; main: Store; entity: Store; mainIds: string[]; entityIds: string[] }> = [];
     for (const key of keys) {
       const preset = opts.models[key];
-      const main = opts.createStore(preset);
-      const entity = opts.createStore({ ...preset, collection: entityCollectionName(preset.collection) });
+      const main = wholeStore(opts.createStore(preset));
+      const entity = wholeStore(opts.createStore({ ...preset, collection: entityCollectionName(preset.collection) }));
       opened.push(main, entity);
       await main.connect(); await entity.connect();
       let mainIds: string[] | null, entityIds: string[] | null;
       try {
-        mainIds = await listed(() => privateIdsPresent(main, privSet, privIds, false), []);
-        entityIds = await listed(() => privateIdsPresent(entity, privSet, privIds, true), []);
+        mainIds = await listed(() => privateIdsPresent(opts.sqlite, main, privSet, privIds, false), []);
+        entityIds = await listed(() => privateIdsPresent(opts.sqlite, entity, privSet, privIds, true), []);
       } catch (error) {
         report.refused = `${key}: could not list the store's ids (${error instanceof Error ? error.message : String(error)}); nothing was changed`;
         log(report.refused); return report;
@@ -127,16 +145,26 @@ export async function runPurgePrivate(opts: PurgeOptions): Promise<PurgeReport> 
       (report.cleared ??= {})[key] = moved;
       log(`${key}: store is empty; moved ${moved} manifest row(s) to ${BACKUP_TABLE} (re-index to rebuild them)`);
     }
+    const left = new Set<string>();
     for (const [i, p] of plans.entries()) {
       await deleteBatches(p.main, p.mainIds);
       await deleteBatches(p.entity, p.entityIds);
       // drop a private id's manifest row only when the store, listed again after the deletes, confirms it is gone
-      const still = new Set(await listed(() => privateIdsPresent(p.main, privSet, privIds, false), privIds));
+      const still = new Set(await listed(() => privateIdsPresent(opts.sqlite, p.main, privSet, privIds, false), []));
       const manifest = removeManifestRows(opts.sqlite, p.key, privIds.filter((id) => !still.has(id)));
-      const jobs = cancelJobs(opts.sqlite, p.key, privIds);
+      for (const id of removed) if (still.has(id)) left.add(id);
+      const jobs = cancelJobs(opts.sqlite, p.key, privIds.filter((id) => down?.now(id) !== 'open')); // that job is of the note that has the id now
       Object.assign(report.models[i], { deleted: p.mainIds.length + p.entityIds.length, manifest, jobs });
       log(`${p.key}: deleted ${p.mainIds.length + p.entityIds.length} vector id(s), ${manifest} manifest row(s), cancelled ${jobs} job(s)`);
     }
+    const again = removed.filter((id) => down!.now(id) === 'open').map((id) => ({ id }));
+    if (again.length) { // before they are off the list: a run that is killed here does it again
+      const jobs = startVectorQueue(opts.sqlite as Database, () => Object.fromEntries(keys.map((key) => [key, opts.models[key]!]))).enqueue(withoutMarkedCopies(opts.sqlite as Database, again).kept, new Set(removed));
+      log(`queued ${jobs.queued} vector job(s) for notes that have one of these ids now`);
+      if (jobs.failed) for (const { id } of again) left.add(id);
+    }
+    // Written down until every store has been asked: with --model only one was.
+    if (removed.length && !opts.model) vectorsRemoved(opts.sqlite, left);
     return report;
   } finally {
     for (const s of opened) await guarded(async () => { await s.close(); }, undefined);

@@ -10,6 +10,7 @@ import { pluginDocId, pluginSourceFile } from './documents-put.ts';
 import { announceCoreEvent } from './events.ts';
 import type { HostPutDoc } from './types.ts';
 import type { Database } from 'bun:sqlite';
+import { isPrivateSpace, PRIVATE_IN_LOG } from '@/middleware/private-spaces.ts';
 
 interface OldRow { id: string; type: string | null; source_file: string; project: string | null; created_by: string | null; superseded_by: string | null }
 const ROWS = 'SELECT id, type, source_file, project, created_by, superseded_by FROM oracle_documents WHERE source_file = ? AND tenant_id = ? ORDER BY id';
@@ -80,7 +81,7 @@ export function applySupersedes(sqlite: Database, plugin: string, docs: HostPutD
           if (old.created_by !== owner || old.superseded_by !== null) continue; // already pointing at this successor, or not ours
           const changed = mark.run(newId, now, reason, old.id, tenant, owner).changes;
           if (changed !== 1) continue;
-          log.run(old.source_file, old.id, old.type, pluginSourceFile(plugin, d.id), newId, reason, now, owner, old.project);
+          log.run(...(isPrivateSpace(tenant) ? [PRIVATE_IN_LOG, null, old.type, null, null, null, now, owner, null] : [old.source_file, old.id, old.type, pluginSourceFile(plugin, d.id), newId, reason, now, owner, old.project]));
           done.push(old.id);
           events.push({ oldId: old.id, newId, reason });
         }

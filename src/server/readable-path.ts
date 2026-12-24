@@ -6,7 +6,7 @@
  * also cover the data dir's own state files. Fail closed:
  *   1. a real path inside the data dir is readable only inside <dataDir>/ψ (also the real ψ, which may be a symlink
  *      to a vault: a link out of ψ to a data-dir file resolves back into the data dir and is refused);
- *   2. state/secret file names are never readable, wherever they sit (STATE_NAMES);
+ *   2. state/secret file names are never readable, wherever they sit (util/state-file.ts);
  *   3. state directories (~/.config, ~/.ssh, ...) are never readable;
  *   4. a path with a `.git` segment (requested or real) is never readable, and a requested path with a `..` segment is not
  *      judged at all (it would name one place and be tested as another);
@@ -18,14 +18,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ORACLE_DATA_DIR } from '@/config.ts';
+import { isStateName, realPlace } from '@/util/state-file.ts';
 
 const PSI = '\u03c8';
 
-const STATE_NAMES: RegExp[] = [
-  /^mcp-http-token/i, /-token(\.(txt|json|key))?$/i, /\.db(-wal|-shm|-journal)?$/i, /\.sqlite3?(-wal|-shm)?$/i,
-  /^serve\.sh/i, /^\.env/i, /\.pem$/i, /\.key$/i, /^id_[a-z0-9]+(\.pub)?$/i, /^oracle\.db\.export-.*\.json$/i,
-  /^\.netrc$/i, /^credentials(\.(json|txt|ini))?$/i, /^\.npmrc$/i, /^\.pypirc$/i, /^\.git-credentials$/i, /\.(p12|pfx)$/i, /^kubeconfig$/i,
-];
 const STATE_DIRS = ['.config', '.ssh', '.aws', '.gnupg'];
 
 function within(root: string, candidate: string): boolean {
@@ -34,7 +30,7 @@ function within(root: string, candidate: string): boolean {
 }
 
 function real(p: string): string | null {
-  try { return fs.realpathSync(p); } catch { return null; }
+  try { return realPlace(p); } catch { return null; }
 }
 
 function dataDirs(): string[] {
@@ -57,7 +53,7 @@ export function isReadablePath(resolved: string, opts: ReadableOptions = {}): bo
   const requested = opts.requested ?? '';
   const asked = segments(requested);
   if (asked.includes('..') || asked.includes('.git') || segments(target).includes('.git') || segments(resolved).includes('.git')) return false;
-  if (STATE_NAMES.some((re) => re.test(path.basename(target))) || STATE_NAMES.some((re) => re.test(path.basename(resolved)))) return false;
+  if (isStateName(target) || isStateName(resolved)) return false;
   const homeDir = process.env.HOME?.trim() || os.homedir(); // os.homedir() caches $HOME on first call
   const home = real(homeDir) ?? homeDir;
   if (STATE_DIRS.some((d) => within(path.join(home, d), target))) return false;

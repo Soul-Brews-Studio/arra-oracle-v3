@@ -15,6 +15,7 @@ import { withFtsContent } from '@/search/list-content.ts';
 import { span } from '@/telemetry/otel.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type SearchRouteResponse = SearchResponse & Counted & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
@@ -42,7 +43,7 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
 
   // type, project(s), org and tag, the same clauses as the default search (src/search/filters-sql.ts)
   const scoped = filterSql(filters ?? legacyFilters(type), 'd');
-  const typeClause = scoped.sql;
+  const typeClause = `${scoped.sql}${openRows(sqlite)}`;
   const temporalJoin = asOfMs ? BI_TEMPORAL_JOIN : '';
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
@@ -95,7 +96,7 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
   if (!tenantId) return null;
 
   const out = excludeClause(exclude);
-  const typeClause = `${type === 'all' ? '' : 'AND d.type = ?'} ${out.sql ? `AND ${out.sql}` : ''}`;
+  const typeClause = `${type === 'all' ? '' : 'AND d.type = ?'} ${out.sql ? `AND ${out.sql}` : ''}${openRows(sqlite)}`;
   const temporalJoin = asOfMs ? BI_TEMPORAL_JOIN : '';
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
@@ -147,7 +148,7 @@ export function handleTenantReflect(): Record<string, unknown> | null {
   const count = sqlite.prepare(`
     SELECT COUNT(*) as total
     FROM oracle_documents d
-    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')
+    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')${openRows(sqlite)}
   `).get(tenantId) as { total: number } | undefined;
   const total = Number(count?.total ?? 0);
   if (total < 1) return { error: 'No documents found', fts_status: 'empty' };
@@ -156,7 +157,7 @@ export function handleTenantReflect(): Record<string, unknown> | null {
     SELECT d.id, d.type, d.source_file, d.concepts, f.content
     FROM oracle_documents d
     LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
-    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')
+    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')${openRows(sqlite)}
     LIMIT 1 OFFSET ?
   `).get(tenantId, randomOffset(total)) as ListRow | undefined;
 

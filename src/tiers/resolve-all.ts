@@ -4,6 +4,7 @@ import path from 'node:path';
 import { tenantSql } from '@/middleware/tenant.ts';
 import { parseFrontmatterString } from '@/indexer/frontmatter.ts';
 import { resolveTier } from './resolve.ts';
+import { mayOpen } from '@/util/state-file.ts';
 import type { Tier } from './types.ts';
 
 export interface ResolveMove { from: string; to: string; count: number }
@@ -15,7 +16,7 @@ export function fileHead(root: string, sourceFile: string): string | undefined {
   if (path.isAbsolute(sourceFile)) return undefined;
   const abs = path.resolve(root, sourceFile);
   const rel = path.relative(path.resolve(root), abs);
-  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return undefined;
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || !mayOpen(abs)) return undefined;
   try {
     const fd = fs.openSync(abs, 'r');
     try {

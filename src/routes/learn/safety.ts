@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
+import { signed } from '@/indexer/note-head.ts';
 import { nameTaken, realLocation, within } from '@/util/dir-inside.ts';
 import { hasControlCharacter } from '@/util/plain-text.ts';
 
@@ -81,7 +82,7 @@ export function writeLearningFile(sourceFile: string, content: string, own = fal
     throw error;
   }
   try {
-    fs.writeFileSync(filePath, content, { encoding: 'utf-8', flag: 'wx' });
+    fs.writeFileSync(filePath, signed(content), { encoding: 'utf-8', flag: 'wx' });
   } catch (error) {
     if (code(error) === 'EEXIST') return 'exists';
     if (NOT_A_PLACE.has(code(error))) return 'invalid';

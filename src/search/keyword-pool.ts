@@ -13,6 +13,7 @@
 import type { Database, SQLQueryBindings } from 'bun:sqlite';
 import { FTS_COUNT_CAP } from './fts-count.ts';
 import { FTS_MATCH_CONTENT } from './fts-lookup.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export const RANKED_PARTS = FTS_COUNT_CAP;
 const COLUMNS = `f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project`;
@@ -24,7 +25,7 @@ function bestParts(sqlite: Database, filterSql: string, params: SQLQueryBindings
   // Ordered by rank alone: FTS5 then walks its own ranking, and equal ranks come in row order.
   const walk = sqlite.prepare(`SELECT f.rowid AS part, rank AS score, d.id, d.source_file FROM oracle_fts f
     JOIN oracle_fts_content c ON c.id = f.rowid JOIN oracle_documents d ON d.id = c.c0
-    WHERE oracle_fts MATCH ? AND ${filterSql} ORDER BY rank LIMIT ${RANKED_PARTS}`);
+    WHERE oracle_fts MATCH ? AND ${filterSql}${openRows(sqlite)} ORDER BY rank LIMIT ${RANKED_PARTS}`);
   const chosen = new Map<number, { score: number; place: number }>();
   const files = new Set<string>();
   let place = 0;
@@ -49,7 +50,7 @@ function bestParts(sqlite: Database, filterSql: string, params: SQLQueryBindings
 export function keywordPool(sqlite: Database, filterSql: string, params: SQLQueryBindings[], size: number, perFile: boolean): Array<Record<string, any>> {
   if (!perFile) {
     return sqlite.prepare(`SELECT ${COLUMNS}, rank AS score FROM oracle_fts f JOIN oracle_documents d ON f.id = d.id
-      WHERE oracle_fts MATCH ? AND ${filterSql} ORDER BY rank LIMIT ?`).all(...params, size) as Array<Record<string, any>>;
+      WHERE oracle_fts MATCH ? AND ${filterSql}${openRows(sqlite)} ORDER BY rank LIMIT ?`).all(...params, size) as Array<Record<string, any>>;
   }
   return sqlite.transaction(() => { // one view of the database for the walk and the text
     const chosen = bestParts(sqlite, filterSql, params, size);

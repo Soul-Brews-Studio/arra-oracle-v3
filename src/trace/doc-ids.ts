@@ -8,6 +8,7 @@ import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { db, oracleDocuments } from '@/db/index.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
 import type { TraceRecord } from './types.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 const MAX_PATHS = 200;
 const PROJECT_FIRST = /(?:^|\/)((?:github\.com|gitlab\.com|bitbucket\.org)\/[^/]+\/[^/]+)\/(\u03c8\/.+)$/;
@@ -49,7 +50,7 @@ export function resolveDocIds(paths: readonly string[]): Record<string, string> 
   const where = [inArray(oracleDocuments.sourceFile, all)];
   if (tenant) where.push(eq(oracleDocuments.tenantId, tenant));
   const rows = db.select({ id: oracleDocuments.id, sourceFile: oracleDocuments.sourceFile, supersededBy: oracleDocuments.supersededBy })
-    .from(oracleDocuments).where(and(...where) as SQL).all();
+    .from(oracleDocuments).where(and(...where, openRow(db)) as SQL).all();
   const first = new Map<string, string>();
   for (const row of rows.filter((r) => !r.supersededBy).sort(byIdNatural)) {
     if (!first.has(row.sourceFile)) first.set(row.sourceFile, row.id);

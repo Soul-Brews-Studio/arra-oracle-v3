@@ -6,7 +6,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { eq, sql } from 'drizzle-orm';
-import { db, searchLog, documentAccess, learnLog, oracleDocuments } from '../db/index.ts';
+import { db, searchLog, documentAccess, oracleDocuments } from '../db/index.ts';
 import { loggedResults } from './search-log-results.ts';
 import type { SearchResult } from './types.ts';
 import { currentDbRequestId } from '../middleware/db-context.ts';
@@ -96,24 +96,5 @@ export function logDocumentAccess(documentId: string, accessType: string, projec
     bumpDocumentUsage(documentId);
   } catch (e) {
     console.error('Failed to bump document usage:', errorForLog(e));
-  }
-}
-
-/**
- * Log learning addition
- */
-export function logLearning(documentId: string, patternPreview: string, source: string, concepts: string[], project?: string) {
-  try {
-    db.insert(learnLog).values({
-      documentId,
-      patternPreview: patternPreview.substring(0, 100),
-      source: source || 'Oracle Learn',
-      concepts: JSON.stringify(concepts),
-      createdAt: Date.now(),
-      tenantId: tenantIdForWrite(),
-      project: project || null,
-    }).run();
-  } catch (e) {
-    console.error('Failed to log learning:', errorForLog(e));
   }
 }

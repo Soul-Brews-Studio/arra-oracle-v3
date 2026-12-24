@@ -6,7 +6,7 @@ import { configure, writePidFile, removePidFile } from './process-manager/index.
 import { PORT, ORACLE_DATA_DIR } from './config.ts';
 import { getVectorRuntimeStatus } from './vector/runtime-status.ts';
 import { MCP_SERVER_NAME } from './const.ts';
-import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts';
+import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts'; import { countPrivateNotesSoon, keepListForHere } from './server/private-notes-left.ts';
 import { seedMenuItems, type HasRoutes as SeedHasRoutes } from './db/seeders/menu-seeder.ts';
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItems } from './plugins/unified-loader.ts';
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
@@ -153,7 +153,7 @@ function assertRouteModule(mod: unknown, index: number): asserts mod is RouteMod
 export const SERVER_IDLE_TIMEOUT_S = 120;
 
 export async function startServer(options: StartServerOptions = {}): Promise<ReturnType<typeof Bun.serve>> {
-  return Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname(), idleTimeout: SERVER_IDLE_TIMEOUT_S });
+  keepListForHere(); const server = Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname(), idleTimeout: SERVER_IDLE_TIMEOUT_S }); countPrivateNotesSoon(); return server;
 }
 
 export async function createStartedApp(options: StartServerOptions = {}): Promise<ServerSpec> {

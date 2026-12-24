@@ -19,6 +19,7 @@ import type { documentTierResolver } from '../tiers/for-docs.ts';
 import { nodeFieldRows, type nodeFieldWriter } from '../content-types/node.ts';
 import type { DupMarker } from './duplicate-marks.ts';
 import { REINDEX_REASON } from './reasons.ts';
+import { replacedReader } from './replaced-notes.ts';
 
 export const oracleFts = sqliteTable('oracle_fts', {
   id: text('id').notNull(),
@@ -50,6 +51,7 @@ export interface DocWriteContext {
 
 export function makeDocWriter(ctx: DocWriteContext) {
   const { sqlite, project, tenantId, now, createdBy, machine, existing, hashed, deleteFts, tierOf, writeNodeFields, dup, pointerInputs, ids, contents, metadatas } = ctx;
+  const replaced = replacedReader(sqlite, tenantId, now);
   return (tx: BunSQLiteDatabase<typeof schema>, doc: OracleDocument) => {
     // SQLite metadata - use doc.project if available, fall back to repo project
     const docProject = (doc.project || project)?.toLowerCase();
@@ -73,6 +75,7 @@ export function makeDocWriter(ctx: DocWriteContext) {
         createdBy: node?.ingested_by || createdBy || 'indexer',
         tier,
         ...provenance,
+        ...(existing.has(doc.id) ? {} : replaced(doc)), // a rebuild: the file says what replaced the note
         indexHash: hashed ? '' : null,
       })
       .onConflictDoUpdate({

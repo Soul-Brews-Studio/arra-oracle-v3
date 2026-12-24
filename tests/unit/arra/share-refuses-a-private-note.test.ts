@@ -1,4 +1,4 @@
-// arra share file=: a psi note of a private space goes into no vault for another space, and stays the space's own to share.
+// arra share file=: a psi note of a private space goes into no vault, for no space: a vault is a shared git repo, so not for its own either.
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +18,7 @@ test('a file with a row of a private space is refused, and nothing of it reaches
     expect(share).toThrow('nothing was read');
     expect(vaultText(n.vault)).not.toContain('text of a private space');
     expect(shareToVault(sqlite, { file: n.note, vault: 'org' }).created).toBe(true);
-    expect(runWithTenant('relic', share).created).toBe(true);
+    expect(() => runWithTenant('relic', share)).toThrow('private space');
+    expect(vaultText(n.vault)).not.toContain('text of a private space');
   } finally { undo(); }
 });

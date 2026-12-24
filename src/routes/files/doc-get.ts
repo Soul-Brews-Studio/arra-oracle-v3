@@ -5,6 +5,7 @@ import { tenantFilter } from './doc-model.ts';
 import { allSpacesActive } from '@/middleware/tenant.ts';
 import { allSpacesDenied } from '@/middleware/all-spaces.ts';
 import { route } from '../route.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export default route('GET /api/doc/:id', (app, path) => app.get(
   path,
@@ -20,7 +21,7 @@ export default route('GET /api/doc/:id', (app, path) => app.get(
       SELECT d.id, d.tenant_id, d.type, d.source_file, d.concepts, d.project, f.content
       FROM oracle_documents d
       JOIN ${FTS_BY_ID} f ON d.id = f.id
-      WHERE d.id = ? ${filter.clause}
+      WHERE d.id = ? ${filter.clause}${openRows(sqlite)}
     `,
         )
         .get(params.id, ...filter.params) as any;

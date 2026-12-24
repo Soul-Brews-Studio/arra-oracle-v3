@@ -3,9 +3,10 @@
  * its documents get no embedding, because the one shared store has no per-space wall. Every helper here is a no-op
  * (no SQL) when no space is private. An id is judged by its own row; one with no row by every note it can be a part of (`noteIdsOf`).
  */
-import type Database from 'bun:sqlite';
+import type { Database } from 'bun:sqlite';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
 import { isPrivateSpace, privateSpaces } from '../middleware/private-spaces.ts';
+import { closedAmong } from '@/indexer/closed-notes.ts';
 
 type Db = Pick<Database, 'prepare'>;
 const CHUNK = 500;
@@ -58,8 +59,32 @@ export function privateDocIds(sqlite: Db, ids: string[]): Set<string> {
       .all(...slice) as Array<{ id: string; space: string | null }>;
     for (const row of rows) hidden.set(row.id, priv.has(row.space ?? ''));
   }
+  for (const id of closedAmong(sqlite as Database, ids)) out.add(id); // it may be one: no vector is made of it either
   for (const id of ids) if (hidden.get(id) ?? (strangeId(id) || noteIdsOf(id).some((one) => hidden.get(one)))) out.add(id);
   return out;
+}
+
+/**
+ * Of these ids (document, chunk or entity ids), the ones that name a note of a private space other than `me` (by the closest note that has a row), or are
+ * strange. Its own row is on no list of closed notes, because nobody else ever gets it: a record that another space keeps (a search log, a trace) may hold its id all the same.
+ */
+export function idsOfOtherPrivateSpaces(sqlite: Db, ids: string[], me: string): Set<string> {
+  const theirs = privateIdsLower().filter((space) => space !== me), out = new Set<string>();
+  if (theirs.length === 0 || ids.length === 0) return out;
+  const isTheirs = new Map((sqlite.prepare('SELECT id, lower(tenant_id) AS space FROM oracle_documents WHERE id IN (SELECT value FROM json_each(?))')
+    .all(JSON.stringify([...new Set(ids.flatMap(noteIdsOf))])) as Array<{ id: string; space: string | null }>).map((row) => [row.id, theirs.includes(row.space ?? '')]));
+  for (const id of ids) if (strangeId(id) || noteIdsOf(id).map((one) => isTheirs.get(one)).find((one) => one !== undefined)) out.add(id);
+  return out;
+}
+
+/**
+ * Of these ids, the ones that may not be queued or embedded: a private space's, and every one of them when the lookup
+ * fails, because then nobody can say whose they are. Only a database with no documents table has nothing to look up.
+ */
+export function notEmbeddable(sqlite: Db, ids: string[]): Set<string> {
+  try { return privateDocIds(sqlite, ids); } catch (error) {
+    return /no such table: (main\.)?oracle_documents/i.test(error instanceof Error ? error.message : String(error)) ? new Set() : new Set(ids);
+  }
 }
 
 /**

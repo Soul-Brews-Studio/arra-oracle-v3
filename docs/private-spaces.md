@@ -8,7 +8,7 @@ made for the `relic` space (session titles and memory notes, #3374) but works fo
 Two environment variables, both set in the SERVER environment only:
 
 - `ORACLE_PRIVATE_SPACES`: a comma list of space ids, for example `relic`. `default` and `*` can never be private;
-  they are ignored with one console warning.
+  they are ignored with one console warning. A space that is taken off the list again reads its notes when the `.gitignore` in `ψ/tenants/<space>/` and the line `arra_private: true` in the heads of its files are gone; until then nobody does.
 - `ORACLE_TENANT_TOKENS`: the usual per-space tokens. A private space needs its OWN entry (`relic=<long random token>`).
   The `*` entry does not count for a private space.
 
@@ -24,10 +24,9 @@ Two environment variables, both set in the SERVER environment only:
   not spent.
 - MCP: a member token pinned to it is refused. Over stdio the process needs both `ORACLE_TENANT_TOKEN` set explicitly
   and a matching `relic=<token>` entry in its own `ORACLE_TENANT_TOKENS` (with `ORACLE_PRIVATE_SPACES` set), or the
-  local check refuses it. Proxied tools are enforced again by the upstream server, which is the real gate.
+  local check refuses it. Proxied tools are enforced again by the upstream server, which is the real gate. On a server with a private space a call with an empty or null `tenantId` is refused, one for the default space too (an older build took it as left out): leave the argument out for the default space.
 - `POST /api/indexer/vaults/ingest` never writes vault notes into it (403), and a body-named space needs its token.
-- A file it owns (a row of its own, `ψ/tenants/<id>/`, a project of its name, or another name of the same real file) is read
-  and moved through no other space's row, whoever wrote that row and when (`src/tools/file-owner.ts`).
+- A file it owns (its row, `ψ/tenants/<id>/`, its project, any name of that file) opens and moves through no other space's row.
 - Indexer, reindex, the Huginn sweep and the JSON/CSV export with no header cover the default space only, so they never
   read or erase a private space.
 - A named space that is not an admin indexes its own projects only (the projects under its owner name): `POST
@@ -37,7 +36,7 @@ Two environment variables, both set in the SERVER environment only:
   A project is the space's own by its name and by where it really is: a `ψ`, or a directory inside it, that is a
   symlink into another project's vault (or out of the root) is left out of such a run. Hard links are not seen.
 - Every index run, an admin's and `bun run index` too, reads only what really lies in its vault, and a private space's
-  vault only for that space's own run (`src/indexer/vault-scope.ts`). A project's `ψ` is read
+  vault only for that space's own run (`src/indexer/vault-scope.ts`), started above the project: one started in the project's own folder leaves its pages out. A project's `ψ` is read
   where it really keeps its `<host>/<owner>/<repo>/ψ` name: its own directory, a vault repo (`vault migrate --symlink`) or
   a checkout outside the root; the root's own `ψ` may be a link. Names are compared without case and Unicode form. The run
   logs how many paths it left out. `ORACLE_INDEX_FOLLOW_LINKS_OUT=1` follows links out of a vault again, never into a
@@ -82,17 +81,14 @@ The vector store is one store for every space, so a plugin's write by id is chec
   process, whatever the collection or endpoint: two model keys can be the same store behind. LanceDB documents are
   embedded before the lock is taken; the proxy store embeds on its own side, inside the lock. A write that waits
   more than 120 s for the lock fails with `the vector store is busy with another write` and writes nothing. The
-  holder itself is never timed out: a store call that never returns blocks every plugin vector write to a
-  non-sqlite store until the server is restarted (the proxy store's request timeout ends its own calls). A second
-  server process on the same LanceDB or proxy store is not held back.
+  holder is never timed out: a store call that never returns blocks these writes until the server is restarted.
+  A second server process on the same LanceDB or proxy store is not held back.
 - The stored stamps are read on every call. sqlite-vec and LanceDB read them by id. A store that cannot (the proxy
   store) is read whole instead, once per call however many ids it brings, when it can prove it gave every row: its
   stats give a real row count, the store holds fewer than 1000 rows, and the export answers exactly that many rows,
   each id once. The 1000 counts every row of the store, the vectors of indexed documents included, not only a
-  plugin's. The read asks the service for `GET /vectors/export?limit=N&fields=metadata`: the server's own proxy
-  service then sends no embeddings and no text; a service that ignores `fields` answers the full export, which
-  works the same and costs more (measured, 100 writes on 890 rows of 1024 numbers: 2.3 s and 1.9 GB read with the
-  full export, 20 ms and 1 MB with metadata only).
+  plugin's. The read asks the service for `GET /vectors/export?limit=N&fields=metadata`; a service that ignores `fields`
+  answers the full export, which works the same and costs more.
 - "No proof" is every case where that whole read is not to be had: 1000 rows or more, no usable count, no export
   route (404), an export that is not supported (501), fails (500) or is slower than the request timeout, an answer
   with a row missing or an id twice. No proof never fails the call by itself. It means: a write or delete of a
@@ -106,9 +102,8 @@ The vector store is one store for every space, so a plugin's write by id is chec
   written the add fails and stores nothing), so a store that later grows past 1000 rows refuses the default space
   instead of trusting it. One gap stays: a proxy store with no proof that already holds another space's vectors,
   on a server with no trace of that space, is single-user to the server.
-- Plugin code runs inside the server with the server's full rights. These checks stop mistakes and input that came
-  in with a request (an id, a metadata value, a document a caller sent); they do not hold back a plugin that is
-  itself hostile. Install only plugins you trust.
+- Plugin code runs with the server's full rights. These checks stop mistakes and input that came in with a request (an id,
+  a metadata value, a document); they do not hold back a hostile plugin. Install only plugins you trust.
 - A document a plugin tags for a private space is still not written; the server now logs one warning with the
   plugin's name and the count.
 - `vectors manifest-orphans` counts a removed model whose own key holds an `@` (`embed@v2`) apart from a space's old
@@ -136,61 +131,102 @@ not proxy `/mcp` for anyone, because an MCP call can name its space in the tool 
 The host does not inspect these:
 
 - A plugin PROXY manifest (`proxy[]`) sends the whole request to its target, as sent.
-- A plugin SIDECAR (its `server` block, when it is not an embedder or vector plugin) receives the whole request, as
-  sent.
+- A plugin SIDECAR (its `server` block, not an embedder or vector plugin) receives the whole request, as sent.
 - A plugin's own code is outside any host check.
 
-So an admin who installs a plugin on a server with private spaces is deciding where that text may go.
+So an admin who installs a plugin on a server with private spaces is deciding where that text may go. Index scripts are outside this rule.
 
-The index scripts run without a request and are outside this rule.
+## Named spaces that are not private
 
-### A worker and the space of a note
+Changed for every server with named spaces: an index run for default no longer stores the notes another space wrote into a shared
+folder, so default no longer finds the long ones, and reads such a file by path as "File not found". The space itself has them.
 
-A worker that takes jobs with `host.indexing.claim` runs with no space, and does each job in the space of its note: the text it
-reads and the vector it writes. A request with no space header that claims jobs is treated the same: it gets the texts of the notes
-it claimed. A private space's job is not handed out. It ends with the reason, and its note's id is not listed.
-While any space is private, the job of a note that has no row any more ends too ("gone"), because its id may be a private one.
+## Where a private space's notes are on disk
 
-The notes and the vectors are in two different stores, so no transaction covers both. A claimed note is therefore looked up right
-before its vector is written, and again right after:
+- Every file a tool writes for a private space (learn, research note, tier tools, trace finding, handoff, distill) is in
+  `ψ/tenants/<space>/`, named `<date>_<8 hex>`: no word of the note is in a file name. The folder holds a `.gitignore`
+  that covers all of it. Any other named space has its handoffs and trace findings there too. The head of each file says whose it is,
+  so an index can be built again from the files alone: [rebuild-from-files.md](./rebuild-from-files.md). Only after the move is finished. Before it the way back is the backup of step 1.
+- A private space gets a NEW note only through its own folder or through a tool call, never by dropping a file into the shared folder and indexing.
+  A note written by hand for it belongs into `ψ/tenants/<space>/`: a new file in the shared folder is the default space's, whichever run comes first.
+- Reading by path, the inbox, the scan and verify show a caller only the files of its own space. The default space, also without a token, never
+  sees a private space's file, also one written into a shared folder by an older build: its row or its trace says whose it is.
+- Vault sync, migrate, pull, share, the arra index, `okf export` and `scripts/vault-rsync.sh` leave these files out: [private-vault.md](./private-vault.md).
+- An id a private space chooses for a note may not look like one an index run gives: `learning_...`, `retro_...`, `resonance_...`, `distillation_...`, a date in front, or `idea` where another space has an `idea_1`. Over REST that is a 409 (`Learning id unavailable`), in a plugin's `host.documents.learn` `File already exists: <id>.md`, though there is no such file: choose another one.
+- A tier move that cannot be written in the note goes to the space's own `tier-overrides.json`. No note of a private space is queued for the shared vector store; a job that is there anyway gives no text.
+- A plugin that serves a private space and calls this server back over HTTP must send `X-Oracle-Tenant`, else the call fails. The host calls (`ctx.host.*`) need nothing.
+- The session tools and `oracle_dig` with sessions read this machine's transcripts: the owner or an admin only.
 
-- sqlite-vec: the look before, the write and the commit run in one go, and nothing in this server process comes between. Another
-  process that uses the same database can.
-- LanceDB, the proxy store and other engines: the lock in the server keeps other plugin writes out, not a change of the note. When the
-  note was deleted, moved or made private during the write, the look after it finds that, the vector is deleted again and the job
-  fails. For that moment the vector was in the store. If the delete fails, or the notes cannot be read then, the server log and the job say so.
-- A crash of the server between the write and the look after it leaves the vector. So does a note that is deleted or made private later:
-  `vectors purge-private --apply` removes the vectors of a private space's notes.
+Files an older build left in the shared folders are moved by hand, once, with the server stopped. A moved note keeps its id, but its file has a new name without words. What kept the old file name reads the note by its id, or searches once for the new one; a link `[[old name]]` in another note finds nothing any more.
 
-## Private vectors (not in use yet)
+```bash
+bun run src/cli/index.ts notes move-private-files                          # counts per space, changes nothing; --names lists the files and the old handoffs, --full-backup <dir> tries that backup
+bun run src/cli/index.ts notes move-private-files --apply --backup <dir> --full-backup <dir>   # its own backup, then file by file: copy, check, rows, remove
+bun run src/cli/index.ts notes undo-move --backup <dir>                    # checks the backup, changes nothing; --apply --full-backup <dir> puts it back
+```
 
-A private space is searched by keyword only. These settings prepare a vector store of its own for it. **Nothing uses that
-store yet**: with the settings below search and learn behave exactly as without them, and no folder is made.
+Set the same `ORACLE_PRIVATE_SPACES` as the server's in the shell. `--apply` is refused while anything has the database open. It can be stopped and started again; an edit made meanwhile is kept. With each file go its tier entry and, in the
+same step, the rows other spaces hold of it from earlier index runs; no index run is needed for that. The ids of such rows also leave
+the search and read records of other spaces (`GET /api/logs`). A note an older build distilled
+from a private space's trace goes to that space too. A file is moved only when it has the text of the note, its
+id (`arra_id:` in the head; under another name also something of the note) or the two lines of step 3 below in its head, never for its name alone. Copies are found by path, id and words, whatever the vault setting is. Last, the vectors of the notes and copies that have a row go out of every vector store on this disk and every configured one, and a SQLite store is
+rewritten, so that the text is in none of its bytes. If a store does not answer, the command says NOT FINISHED and prints itself once more, with a new folder for its backup: that
+finishes it. A LanceDB data file may keep bytes of the text until its model is built again.
+The move's own backup has no vectors, the backup of the whole server has those of a SQLite store. After an undo a vector index run makes those of the default space again, and none for a space that is private.
 
-Server environment only, never the vector config file, because that file can be changed over HTTP:
+To undo, stop every program first: the server and every MCP process. Then `notes undo-move`. Several moves are undone one by one, the newest first, each with its own backup; another order is refused. It keeps the replaced database in `<backup>/replaced-<time>/`, with everything stored since; its dry run says how much that is, and how many notes of each space were changed since: words, tiers, moved files edited by hand. An index run of this build brings back what has a file. The copies the move made stay in `ψ/tenants/<space>/`: move again before an index run for that space, or its notes get a second row for good. An older build does not read `ψ/tenants/`: what the private spaces stored since is found again only when this build is back and runs the index for their space. It needs no database, and puts one back over a damaged one: then nobody can be asked whether a program has that one open.
+By hand the order matters: first move `oracle.db-wal` and `oracle.db-shm` away (SQLite would replay them into the old database), then put back `oracle.db`, `files/`, `vault-files/` (into the vault repo) and `tier-overrides.json`.
 
-- `ORACLE_PRIVATE_VECTOR_SPACES`: a comma list of the space ids to switch on, for example `relic`. Unset means off.
-- `ORACLE_PRIVATE_EMBED_URL`: the embedder on this machine, for example `http://127.0.0.1:11434`. It must be plain `http` on
-  `127.0.0.1` or `[::1]` with a port other than 80, and nothing after the port. `localhost` is refused, because it is a name lookup.
-- `ORACLE_PRIVATE_EMBED_MODEL`: its model, for example `embeddinggemma`. It must answer with 768 dimensions. An Ollama cloud
-  model (a name that ends in `-cloud` or `:cloud`) is refused, because it runs on another machine. That check goes by name
-  only: do not give a cloud model another name, and make sure the program on that port embeds on this machine.
+**Three answers, never a fourth.** What is certainly the private note's is moved or taken out. What only may be (a file on the note's path with
+other words and without its id, that id in the head of a page with nothing else of it, a second file with the text, a page with all of the text among words of its own, a distilled note whose trace does not say whose it is, a handoff in
+the shared inbox or a trace's finding from before this build with no owner on record) is
+CLOSED: no search, list, read, map or number of anybody shows it, from the start of this build, before any move (totals over every space, numbers and times only, no names, are in `GET /`, `GET /api/health`, `pending_jobs` of `GET /api/stats`, the files per vault of `GET /api/indexer/vaults`, and the `freshness` of `GET /api/vector/health` and `GET /api/vector/status`, which has the time of the last stored note too). It stays where it is and is counted as `unsure`. When a page of yours is gone, or lies in a project's folder this server does not see, and a file with a private note's words lies under its name in the shared folder now, no run takes the rows of your page out for that; they are open when the head of that file names another note (`arra_id`), else closed and counted. To end it, type whose it is into its head (step 3 below).
+A page of your own that is closed for its words: take the lines of the private note out of it and index it again, or learn its text anew (`oracle_learn`). What is stored then is open, what was stored of it before stays closed and counted. One with a copied `arra_id:` line: take that line out and index again. A handoff of yours: give it a name with a date two days ahead (on a machine whose clock is behind UTC the ones of the first hours after the update need that too).
+A row or file of its own that has some words of a private note, and a source to show (its file, also in the folder of a project, a joined hub, the folder `arra mine` read), may be a public page the
+note quotes: it stays OPEN and is counted as `quotes`. A mined row from before this build has no folder on record: closed until that folder is mined again. All of a note is nine tenths of the words it was given, line by line; the title and the last line a tool writes around them do not count. Not known again, so open and not counted: a page that has the note in other words, in capitals or with a mark (`> `, `- `, `1. `) before every line, a copy under another name of a note of less than about 40 letters or of a few short lines, and a copy of a note a plugin stored without a file.
+Only the notes of a private space that have a file, or had one, are compared with other people's pages: what has none may be made of these very pages. A page in another place that has only the name of a note, and no line of it, is yours and open, also when that space changed or deleted its note since. Only when nobody can say any more what the note said (its words were changed or deleted, and its file is gone or was edited by hand) is such a page closed and counted. The words, the name or the project somebody gives an open row of yours (`PUT /api/learn/:id`, `PATCH /api/doc/:id`) close it to nobody: put it right the same way. A name or a project in a private space's ground is refused there.
 
-A space is on only when it is in that list, is in `ORACLE_PRIVATE_SPACES`, has its own token entry, has an id of lowercase
-letters, digits, `_` and `-` (64 at most, starting with a letter or digit), and the embedder settings are right. A wrong
-setting never stops the server: the space stays keyword-only and the server logs one line at startup with the entry's place
-in the list and the reason, without the id.
+A file is judged by where it lies first: in a private space's folder or project it is that space's, and rows others
+have of it are closed and `unsure` (of a page in an inbox, a crew's folder or the notes on a repo of such a project only while that page is there: the row does not say whose it was). A private space's copy of a page of yours closes nothing while yours is there: after an edit, run its folder again. In nobody's ground, where only INDEX runs know the file, the order of their rows decides; these are rows from before this build, a private space's run makes no new one there. The private space had it first, or it cannot be proved: closed, `unsure`.
+The default space did: its own, open, and the dry run lists it by name (on a screen or with `--names`). Look at that list before you move.
+In nobody's ground, where a TOOL of a private space has a row on the file, it is closed to everybody but that space, whoever else has a row: no row, hash or word proves who wrote it. Only a row from before this build, or one brought in with `arra-cli import` (on a disk that keeps the spellings of a name apart, as Linux does, also under another spelling), can do that: a private space's token writes to that space's own folder, and what it says of another file is refused, or kept in its trace as a file it found.
+A note of the default space that an old private index row names too is closed for the default space as well once an edit has taken the last proof
+that it wrote it: nobody can tell it then from a private note. The dry run lists both kinds as groups of their own (the number always, names on a screen or with `--names`) and says how much each private space closes; nothing is deleted.
+Look into one and give it back: `<prints the master token> | bun run src/cli/index.ts notes give-back <file> [--undo] [--apply]`, one file per call. The entry (file, when, who) stays. The file is closed again when it comes to lie in a private space's folder or project, when its head or its words say it is one's, when it is moved or renamed, or when another row of a private space comes onto it (an import or an older build; a private space's own token cannot do that). Who has a shell on the machine and can read the token or write the database can do it anyway: the token guards against a slip and against agents without it, not against the owner's own account.
 
-**The proxy rule.** With `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY` set (any case), the feature is off, also when `NO_PROXY`
-names the address: Bun sends even a call to 127.0.0.1 through the proxy, so the text would leave the machine. With `BUN_CONFIG_VERBOSE_FETCH`
-set it is off too: Bun would print the text to the server's log.
+An index run also takes out copies of a private note it meets in a shared folder. It knows a space is private only from
+`ORACLE_PRIVATE_SPACES`, so `bun run index` and `arra mine` in a shell need it too, and stop without it where the server wrote its list down or a private space has its folder. A file with exactly the text of a private note counts as that note only when a tool learned the note into this database before this build. A hand-off, a finding, a later note, and any note after the index was built again from the files is known only by its head: never paste private text into a shared folder without it.
 
-A paired oracle cannot call tools on a server whose own space (`ORACLE_TENANT_ID`) is private. The server must know that it is:
-set `ORACLE_PRIVATE_SPACES` on every server that holds the space's token, also on one that only passes MCP calls on.
+**What this does not take back.** Text that was already pushed to a vault repo, sent to the shared vector store, read by
+someone, or copied into a backup stays there. Git keeps a tracked file tracked, whatever `.gitignore` says. The vectors of a row that a run, `mine` or the move takes out because it is a copy or closed are found by nobody from then on, and `vectors` counts them until step 4 took them out of the store. When a note has such an id again, or a closed row is open again, the words beside a vector decide: one that says what the note does not say now stays hidden, and the next index run asks for a new one; until that is made the note is found by its words, not by meaning. The file, the tags and the project shown with a vector of such a note are the ones it has now; step 4 also takes out a vector that was stored with others, and asks for a new one. Any other vector whose note has no row any more is not known to the move: it stays in its store and may still be found by search, by anybody, until it is taken out. So is a vector of an older build whose note has got other words since, while no embedder ran: until the note is embedded again. Old lines of the search log (`GET /api/logs`) may name the id of a note whose row is gone for good: nothing says any more whose it was.
 
-The store is one LanceDB folder per space, `<data dir>/private-vectors/<space id>/`. It opens only for a call that showed
-the space's own token. The folder and `private-vectors` must be real folders of the server's user with mode 0700. `data
-export` skips them.
+## Steps for a server that has private spaces and older notes
+
+The server is fixed only after the last step. **No index run and no vault sync before that**: a run of an older build makes
+copies of these notes, one of this build for a private space gives them a second row for good, and a sync sends them out.
+
+1. Make a named backup of the whole server, in no git repo: `oracle.db` and `vectors.db` as SQLite online backups, the notes folder as `ψ/`, the auth and content-type files, `SHA256SUMS` of all of them, and a `README.md` with the way back. Read it back: both open and pass `quick_check`. `--apply` of the move and of the undo starts only with it (`--full-backup`) and looks for
+   itself: every file is as `SHA256SUMS` says, and every note, note file and outgoing vector of now is in it. So make a new one when anything was stored since, and before an undo.
+2. Stop the server and every MCP process of the older build: what one of them writes for a private space after the first start of this build lies open in the shared folder. Then
+   start this build with `ORACLE_PRIVATE_SPACES` set. Soon after it the log and `privateNotes` in `GET /api/health` say how much lies outside: rows of other spaces, and files in shared folders. Numbers only.
+3. Stop the server and every MCP process. Dry run of the move (above) with `--full-backup <dir of step 1>`: it says why that backup will not do, or prints its numbers and the server's in two lines. Compare them. Read its `LEFT` lines too: `--names` lists the files; look at them by hand. A file listed as `left` or `unsure` names no space, and a rebuild from the files opens it to the default space. If it is the private space's, type `arra_space: <space>` and `arra_private: true` into its head now:
+   step 4 takes it home with the note that is stored on it. What other indexes have of that file is closed with it from the next count on (a start, an index run, health within ten minutes), and also when you put the file into the space's folder yourself; the move takes such rows out. Typed after step 4: steps 3 and 4 once more, with a new backup folder. One with no note on it, a hand-off too, is closed to all others then, and the index run for that space prints the `mv`. If it is yours, give it a name of its own, with no line of the private note in it.
+4. The move: `--apply --backup <new dir> --full-backup <dir of step 1>`. If it ends with NOT FINISHED, run the command it prints before step 5; if it was stopped, the same command with a new `--backup`. On the server itself without `--data-dir`; with it the configured stores are not asked, and `vectors` stays until the command the move prints has run.
+5. Start the server and look at `GET /api/health`. Finished: `privateNotes` is gone, or only two things are left in it. `quotes` may stay: these are open, and finished when you have looked at each. `unsure` may stay when the dry run has no `left:` file any more: a note whose file is gone (`not on disk`; when you know that it is), or a row listed by its id, which stays closed. `counting` means wait, `not counted` means look at the log; `unsure`, `quotes` and `handoffs` say how much a person still has to look at. It is counted again when health is asked: after 30 seconds while something is left, after 10 minutes when nothing is.
+6. Index runs again, the default space's first: a private space's run leaves every new file of the shared folder to it. A run that ends with `Refusing to delete ... docs` has stored nothing and deleted none of your pages: leave it at that. The pages of your projects come with the button on the ψ Vaults page; an index run of the notes folder reads none and leaves those that are there.
+7. Only if an older build ran on this server again, with or without `undo-move` before it: When you come back from an older build, write the present time into `ψ/tenants/.private-since` before you start this one: what the older build wrote in between is closed and counted then.
+   In the folder that holds `ψ`: `date -u +%Y-%m-%dT%H:%M:%S.000Z > ψ/tenants/.private-since`, and leave the file there. The hand-offs of the default space up to now are closed with them; one that may be open gets a name with a date two days ahead. Then steps 3 to 6 again.
+
+Tried on a copy of a real server, about 1,250 notes, two private spaces, 20 files to move: the new build alone changed no answer, only one space's search log no longer names a note of the other; the move took under 10 seconds and left nothing behind; the undo brought back every row and every file, and the older build answered as before; a move killed half way was finished by the same command, and the undo from its first backup brought everything back as well. The vectors of the private notes did not come back (above).
+
+## What is NOT private
+
+- **Skills.** The skills shelf is one shelf for every space: whoever reads it reads all of it. Put no private text in a skill.
+- The list of plugins, tiers and menus, and the names of the tiers. Session transcripts of this machine: the owner's.
+- What a plugin keeps in its own tables: ask its author.
+
+A private space is searched by keyword only. A vector store of its own (not in use yet), what a worker sees of a
+note, and how to embed a space again after it is opened: [private-vectors.md](./private-vectors.md).
 
 ## Why it fails closed
 
@@ -199,32 +235,10 @@ the request is refused (400, `private space "relic" has no token configured`), a
 because `*` is handed to many clients. An explicit list was chosen over "every space that has a token" because the
 implicit rule would hide existing company spaces.
 
-## Notes that have no vector: embed a space again
-
-Two cases leave notes of an OPEN space without a vector, and nothing runs again by itself:
-
-- a private space is opened (taken out of `ORACLE_PRIVATE_SPACES`): the jobs that ended while it was private stay ended;
-- a server from before #3436 completed the jobs of a named space's notes without a vector. A plain index run leaves an
-  unchanged note out, so it does not queue them.
-
-One command per space and per model embeds them:
-
-```bash
-curl -X POST http://localhost:47778/api/v1/indexer/start \
-  -H 'X-Oracle-Tenant: <space>' -H 'content-type: application/json' -d '{"model":"<model key>"}'
-```
-
-Add the server's own credential, and `X-Oracle-Tenant-Token` when the space has a token. The model keys are in
-`GET /api/v1/indexer/config`; with no `model` it takes one by itself. `GET /api/v1/indexer/progress` shows how far it is.
-It embeds every note of the space that this command did not embed before, so the first time that is the whole space. A space
-that is still private is refused (409).
-
 ## What it does NOT protect
 
-- The database file itself, and anyone who can read it.
-- `data export` and the whole-database backup copy (`oracle.db.backup-*`): both contain every space.
-- In-process plugins that use `host.db`.
-- Anyone who holds the server environment (the token is in it).
+- The database file, and anyone who can read it. `data export` and the backup copy (`oracle.db.backup-*`) contain every space.
+- In-process plugins that use `host.db`, and anyone who holds the server environment (the token is in it). A plugin that picks the rows of a space by itself, without `host.tenant.where()`, shows the closed ones too.
 
 ## Ops steps
 

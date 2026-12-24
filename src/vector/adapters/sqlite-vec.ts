@@ -183,16 +183,26 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: unknown[] }> {
-    if (ids.length === 0) return { ids: [], metadatas: [] };
+    const rows = await this.byIds(ids);
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
+  }
+
+  async getDocumentsByIds(ids: string[]): Promise<{ ids: string[]; documents: string[]; metadatas: unknown[] }> {
+    const rows = await this.byIds(ids);
+    return { ids: rows.map((row) => row.id), documents: rows.map((row) => row.document), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
+  }
+
+  private async byIds(ids: string[]): Promise<{ id: string; document: string; metadata: string }[]> {
+    if (ids.length === 0) return [];
     const db = await this.openDb();
     const { meta } = this.tables();
-    const rows: { id: string; metadata: string }[] = [];
+    const rows: { id: string; document: string; metadata: string }[] = [];
     for (let i = 0; i < ids.length; i += 500) {
-      try { rows.push(...db.select({ id: meta.id, metadata: meta.metadata }).from(meta).where(inArray(meta.id, ids.slice(i, i + 500))).all()); } catch (error) {
+      try { rows.push(...db.select({ id: meta.id, document: meta.document, metadata: meta.metadata }).from(meta).where(inArray(meta.id, ids.slice(i, i + 500))).all()); } catch (error) {
         if (!/no such table/i.test(error instanceof Error ? error.message : String(error))) throw error; // no collection yet: nothing is stored
       }
     }
-    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
+    return rows;
   }
 
   private nearestRows(db: SqliteVecDb, embedding: Buffer, limit: number): SqliteVecRow[] {

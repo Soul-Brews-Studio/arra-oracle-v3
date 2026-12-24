@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { readTenantId } from '../middleware/tenant.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 /**
  * Was what search returned actually used? Per tier, over the last `days`:
@@ -28,8 +29,8 @@ export function tierUsage(sqlite: Database, days = 30, windowMs = 30 * 60_000, t
       FROM ret GROUP BY ret.id
     )
     SELECT d.tier AS tier, COUNT(*) AS returned, SUM(p.used) AS used,
-      (SELECT COUNT(DISTINCT rd.id) FROM rd JOIN oracle_documents d2 ON d2.id = rd.id WHERE d2.tier = d.tier AND (?3 IS NULL OR d2.tenant_id = ?3)) AS read
-    FROM per_doc p JOIN oracle_documents d ON d.id = p.id AND (?3 IS NULL OR d.tenant_id = ?3)
+      (SELECT COUNT(DISTINCT rd.id) FROM rd JOIN oracle_documents d2 ON d2.id = rd.id WHERE d2.tier = d.tier AND (?3 IS NULL OR d2.tenant_id = ?3)${openRows(sqlite, 'd2')}) AS read
+    FROM per_doc p JOIN oracle_documents d ON d.id = p.id AND (?3 IS NULL OR d.tenant_id = ?3)${openRows(sqlite)}
     GROUP BY d.tier ORDER BY returned DESC`).all(since, windowMs, t) as Array<{ tier: string; returned: number; used: number; read: number }>;
   return {
     days, window_minutes: Math.round(windowMs / 60_000), searches,

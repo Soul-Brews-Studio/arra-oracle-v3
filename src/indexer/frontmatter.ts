@@ -5,6 +5,8 @@
 import type { OracleDocument, OracleDocumentType } from '../types.ts';
 import { knownTypeKey, typeSwitchedOff } from '../content-types/registry.ts';
 import { extractNodeHint } from '../content-types/node.ts';
+import { headOf } from './note-head.ts';
+import { textHash } from './note-text.ts';
 
 const ORACLE_DOC_TYPES = new Set([
   'principle', 'pattern', 'learning', 'retro', 'distillation', 'security-corpus',
@@ -13,6 +15,12 @@ const ORACLE_DOC_TYPES = new Set([
 function frontmatterBlock(content: string): string | null {
   return content.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? null;
 }
+
+/**
+ * A line of the head begins behind a line feed and nowhere else. `^` of a pattern also begins one behind U+2028 and U+2029, which JSON leaves in a value as they are:
+ * what a caller gives as the `source` of a note could be any line of its head then, also the `arra_id:` only the server writes.
+ */
+const lineOf = (head: string, start: string) => head.match(new RegExp(`(?:^|\\n)${start}([^\\n]+)`));
 
 function cleanValue(value: string): string {
   const trimmed = value.trim();
@@ -41,7 +49,7 @@ export function parseFrontmatterString(content: string, keys: string[]): string 
   const frontmatter = frontmatterBlock(content);
   if (!frontmatter) return null;
   for (const key of keys) {
-    const match = frontmatter.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
+    const match = lineOf(frontmatter, `${key}:\\s*`);
     const value = match ? cleanValue(match[1]) : '';
     if (value) return value;
   }
@@ -112,7 +120,7 @@ export function parseFrontmatterProject(content: string): string | null {
   if (project) return project;
 
   // Fallback: extract from source field (e.g., "source: rrr: owner/repo")
-  const sourceMatch = frontmatter.match(/^source:\s*rrr:\s*(.+)$/m);
+  const sourceMatch = lineOf(frontmatter, 'source:\\s*rrr:\\s*');
   if (sourceMatch) {
     const repo = sourceMatch[1].trim();
     if (repo && repo.includes('/')) {
@@ -121,7 +129,7 @@ export function parseFrontmatterProject(content: string): string | null {
   }
 
   // Fallback: known project patterns in source field
-  const sourceField = frontmatter.match(/^source:\s*(.+)$/m);
+  const sourceField = lineOf(frontmatter, 'source:\\s*');
   if (sourceField) {
     const source = sourceField[1].trim().toLowerCase();
     const sourceMapping = process.env.ORACLE_SOURCE_MAPPINGS;
@@ -138,8 +146,10 @@ export function parseFrontmatterProject(content: string): string | null {
   return null;
 }
 
-/** Remember a note's `tier:` frontmatter (and its node hint, src/content-types/) on its documents; the store resolves it against the tier list (src/tiers/resolve.ts). */
+/** Remember a note's `tier:` frontmatter, whose its head says it is (note-head.ts) (and its node hint, src/content-types/) on its documents; the store resolves it against the tier list (src/tiers/resolve.ts). */
 export function withTierHint(docs: OracleDocument[], content: string): OracleDocument[] {
+  const text = textHash(indexableBody(content)), head = headOf(content), ownId = parseFrontmatterString(content, ['arra_id']);
+  for (const doc of docs) { doc.note_hash = text; doc.head = head; if (ownId) doc.arra_id = ownId; }
   const hint = parseFrontmatterString(content, ['tier']);
   if (hint) for (const doc of docs) doc.tier_hint = hint;
   // Provenance and own fields of the node, from the same frontmatter (one hint per type: a file's docs share one).

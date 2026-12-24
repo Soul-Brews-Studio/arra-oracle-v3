@@ -17,7 +17,7 @@ import { saidAtMs } from '../content-types/said-at.ts';
 import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import type { OracleDocument } from '../types.ts';
 
-/** Bump when extraction logic changes in a way the hashed fields cannot show (Thai segmenter, entity rules, pointer rules). */
+/** Bump when extraction logic changes in a way the hashed fields cannot show (Thai segmenter, entity rules, pointer rules). true-to-file.ts makes the hash again from a stored row: after a bump, rows no run has read since are not proved by it. */
 export const INDEX_HASH_VERSION = 1;
 
 export interface HashContext {

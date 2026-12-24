@@ -19,6 +19,7 @@ import { extensions as sharedExtensions } from '@/extensions/index.ts';
 import { mergeSections, type ExtensionRegistry } from '@/extensions/registry.ts';
 import { readPluginHealth } from '@/plugins/sdk/health.ts';
 import { machineInfo, type MachineInfo } from '@/runtime/machine.ts';
+import { privateNotesHealth } from '@/server/private-notes-left.ts';
 import { route } from '../route.ts';
 
 type VectorHealth = Awaited<ReturnType<typeof readVectorBackendHealth>>;
@@ -158,6 +159,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
     const healthStatus = rollupHealthStatus(subsystems);
 
     const registry = (options.extensions ?? sharedExtensions)();
+    const privateNotes = privateNotesHealth();
     const parts = span('health.extensions', () => registry.invoke('health.collect'));
     return mergeSections({
       status: healthRollupStatus(dbStatus, pluginStatus, vector, vectorRuntime),
@@ -188,6 +190,7 @@ export default route('GET /api/health', (app, path, options: HealthEndpointOptio
       mcp: { toolCount }, middleware: middlewareSwitches(),
       extensions: { items: registry.states(), howTo: registry.howTo },
       plugins: { ...contributed, count: pluginCount, status: pluginStatus, items: pluginItems },
+      ...(privateNotes ? { privateNotes } : {}),
       subsystems,
     }, parts);
   }, {

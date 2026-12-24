@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { realPlace } from './state-file.ts';
 
 export const OUTSIDE_ROOT = 'Path is outside its root directory';
 
@@ -21,7 +22,7 @@ export function realLocation(target: string): string | null {
     let exists = false;
     try { fs.lstatSync(current); exists = true; } catch { /* not there yet */ }
     if (exists) {
-      try { return path.join(fs.realpathSync.native(current), ...rest); } catch { return null; }
+      try { return path.join(realPlace(current), ...rest); } catch { return null; }
     }
     const parent = path.dirname(current);
     if (parent === current) return null;

@@ -7,6 +7,7 @@
 import type { Database } from 'bun:sqlite';
 import { readConfig, readHubs, isExpired } from './state.ts';
 import { docCountsBySource, SELF, sourceOf } from './status.ts';
+import { closedAmong } from '@/indexer/closed-notes.ts';
 
 export type Space = 'self' | `hub:${string}`;
 export interface SpaceInfo { id: Space; label: string; docs: number; role: 'self' | 'owner' | 'joined'; hub?: string; expired?: boolean }
@@ -27,7 +28,8 @@ export function filterBySpace<T extends { id?: string }>(sqlite: Database, rows:
   if (!ids.length) return [];
   const found = sqlite.query(`SELECT id, origin FROM oracle_documents WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as Array<{ id: string; origin: string | null }>;
   const origin = new Map(found.map((r) => [r.id, r.origin]));
-  return rows.filter((r) => r.id && origin.has(r.id) && sourceOf(origin.get(r.id)) === space);
+  const closed = closedAmong(sqlite, ids);
+  return rows.filter((r) => r.id && !closed.has(r.id) && origin.has(r.id) && sourceOf(origin.get(r.id)) === space);
 }
 
 /**

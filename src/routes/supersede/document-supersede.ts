@@ -10,14 +10,14 @@ import { route } from '../route.ts';
 
 export default route('POST /api/supersede/document', (app, path) => app.post(
   path,
-  ({ body, set }) => {
+  ({ body, set, request }) => {
     try {
       const tenantError = tenantDocumentError(body as OracleSupersededInput);
       if (tenantError) {
         set.status = 404;
         return { success: false, error: tenantError };
       }
-      const result = runSupersede(db, body as OracleSupersededInput);
+      const result = runSupersede(db, body as OracleSupersededInput, request);
       if (result.isError) set.status = 400;
       return result.payload;
     } catch (error) {

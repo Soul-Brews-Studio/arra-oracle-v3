@@ -1,5 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEFAULT_TENANT_ID, activeTenantId } from '@/middleware/tenant.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { canonicalSpaceId } from '@/middleware/space-id.ts';
+import { keepOutOfGit, spaceRoot } from '@/vault/space-files.ts';
 import { DEFAULT_VIEWS, defaultTiers } from './defaults.ts';
 import { validateTiers, validateViews } from './validate.ts';
 import { HUMAN_MOVE_SETTING, OVERRIDES_FILE, TIERS_SETTING, VIEWS_SETTING, type Tier, type Views } from './types.ts';
@@ -50,13 +54,21 @@ export function saveTiers(write: (key: string, value: string) => void, tiers: Ti
   write(TIERS_SETTING, JSON.stringify(tiers));
 }
 
-export function overridesPath(vaultRoot: string): string { return path.join(vaultRoot, OVERRIDES_FILE); }
+/** One file per space: it names notes by path. The default space keeps the shared `ψ/memory/tier-overrides.json`. */
+export function overridesPath(vaultRoot: string, space = activeTenantId()): string {
+  return space === DEFAULT_TENANT_ID ? path.join(vaultRoot, OVERRIDES_FILE) : path.join(spaceRoot(vaultRoot, space), 'memory', path.basename(OVERRIDES_FILE));
+}
 
-/** `{ source_file: tier }` from the vault's override file; empty when it is absent or unreadable. */
+/** `{ source_file: tier }` for the calling space: its own file over the shared one, which held every space's moves before. */
 export function loadOverrides(vaultRoot: string | null | undefined): Record<string, string> {
   if (!vaultRoot) return {};
+  return { ...readOverrides(overridesPath(vaultRoot, DEFAULT_TENANT_ID)), ...readOverrides(overridesPath(vaultRoot)) };
+}
+
+/** One override file as it is; empty when it is absent or unreadable. */
+export function readOverrides(file: string): Record<string, string> {
   try {
-    const parsed = JSON.parse(fs.readFileSync(overridesPath(vaultRoot), 'utf-8')) as unknown;
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf-8')) as unknown;
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
     return Object.fromEntries(Object.entries(parsed).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
   } catch { return {}; }
@@ -64,8 +76,10 @@ export function loadOverrides(vaultRoot: string | null | undefined): Record<stri
 
 export function writeOverride(vaultRoot: string, sourceFile: string, tier: string): void {
   const file = overridesPath(vaultRoot);
-  const next = { ...loadOverrides(vaultRoot), [sourceFile]: tier };
+  const next = { ...readOverrides(file), [sourceFile]: tier };
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  const space = activeTenantId();
+  if (isPrivateSpace(space)) keepOutOfGit(spaceRoot(vaultRoot, canonicalSpaceId(space))); // it may be the first file in there, and it names a note
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`, 'utf-8');
   fs.renameSync(tmp, file);
@@ -73,10 +87,13 @@ export function writeOverride(vaultRoot: string, sourceFile: string, tier: strin
 
 /** Forget a file's override (after its frontmatter was written: step 0 would otherwise outrank the new `tier:` line). */
 export function removeOverride(vaultRoot: string, sourceFile: string): void {
-  const current = loadOverrides(vaultRoot);
+  for (const space of new Set([activeTenantId(), DEFAULT_TENANT_ID])) removeFrom(overridesPath(vaultRoot, space), sourceFile);
+}
+
+export function removeFrom(file: string, sourceFile: string): void {
+  const current = readOverrides(file);
   if (!(sourceFile in current)) return;
   delete current[sourceFile];
-  const file = overridesPath(vaultRoot);
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(current, null, 2)}\n`, 'utf-8');
   fs.renameSync(tmp, file);

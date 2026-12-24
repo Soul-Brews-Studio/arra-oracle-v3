@@ -5,13 +5,17 @@
  * "Nothing is Deleted" — old doc preserved but marked outdated.
  */
 
+import type { Database } from 'bun:sqlite';
 import { and, eq } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
 import { supersedeLog } from '../db/logistics-schema.ts';
+import { isPrivateSpace, PRIVATE_IN_LOG } from '../middleware/private-spaces.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { announceCoreEvent } from '../plugins/sdk/events.ts';
 import { noteRef } from '../util/log-text.ts';
 import type { ToolContext, ToolResponse, OracleSupersededInput } from './types.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
+import { markFile, reasonTooLong } from '@/learn/mark-file.ts';
 
 type SupersedeRunResult = {
   payload: Record<string, unknown>;
@@ -66,14 +70,15 @@ export const supersedeToolDef = {
       },
       reason: {
         type: 'string',
-        description: 'Why the old document is outdated (optional)'
+        description: 'Why the old document is outdated, in a sentence (optional)'
       }
     },
     required: ['oldId', 'newId']
   }
 };
 
-export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput): SupersedeRunResult {
+/** `request`: who asks, at an HTTP door. */
+export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput, request?: Request): SupersedeRunResult {
   if (input == null || typeof input !== 'object') {
     return {
       payload: {
@@ -93,7 +98,8 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
   if (typeof newIdResult !== 'string') return newIdResult;
   const oldId = oldIdResult;
   const newId = newIdResult;
-  const reason = cleanOptionalString(args.reason);
+  const reason = cleanOptionalString(args.reason), tooLong = reasonTooLong(reason);
+  if (tooLong) return { payload: { success: false, error: tooLong }, isError: true };
 
   if (oldId === newId) {
     return {
@@ -111,7 +117,7 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
   // No tenant named (MCP stdio, an MCP HTTP call with no header, the plugin SDK) = the default tenant (#3313, #3328):
   // every lookup and the UPDATE stay in one tenant, never "the id in any tenant".
   const tenantId = activeTenantId();
-  const docWhere = (id: string) => and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId));
+  const docWhere = (id: string) => and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId), openRow(db));
   const successorFor = (id: string) => db.select({ supersededBy: oracleDocuments.supersededBy })
     .from(oracleDocuments)
     .where(docWhere(id))
@@ -147,6 +153,7 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
           new_type: newDoc.type,
           reason: oldDoc.supersededReason,
           superseded_at: oldDoc.supersededAt ? new Date(oldDoc.supersededAt).toISOString() : null,
+          ...markFile((db as unknown as { $client: Database }).$client, oldId, request), // it could not be written then, or the mark is older than the lines
           message: `"${oldId}" is already marked as superseded by "${newId}".`,
         },
       };
@@ -183,7 +190,8 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
   // `supersededBy` here is the ACTOR, not the successor id — the successor lives in
   // oracleDocuments.supersededBy. There is no principal on ToolContext, so 'mcp' names the
   // channel we can actually vouch for rather than inventing a user we cannot.
-  db.insert(supersedeLog).values({
+  // The table has no space column: of a private space's note it keeps that it happened, no path, id or reason.
+  db.insert(supersedeLog).values(isPrivateSpace(activeTenantId()) ? { oldPath: PRIVATE_IN_LOG, oldType: oldDoc.type, supersededAt: now, supersededBy: 'mcp' } : {
     oldPath: oldDoc.sourceFile,
     oldId,
     oldType: oldDoc.type,
@@ -195,6 +203,7 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
     project: oldDoc.project,
   }).run();
 
+  const file = markFile((db as unknown as { $client: Database }).$client, oldId, request); // the row counts, marked file or not
   console.error(`[SUPERSEDE] ${noteRef(oldId)} → superseded by → ${noteRef(newId)}`);
   announceCoreEvent('core:document-superseded', { oldId, newId, reason }); // plugins listening through host.events (#3133)
 
@@ -207,6 +216,7 @@ export function runSupersede(db: ToolContext['db'], input: OracleSupersededInput
       new_type: newDoc.type,
       reason,
       superseded_at: new Date(now).toISOString(),
+      ...file,
       message: `"${oldId}" is now marked as superseded by "${newId}". It will still appear in search results (P-001 Nothing is Deleted), now flagged with "superseded_by", "superseded_at", and "superseded_reason" fields so callers can follow the replacement pointer.`,
     },
   };

@@ -4,6 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { realPlace } from '../util/state-file.ts';
 import { vaultScope, type VaultScope } from './vault-scope.ts';
 
 function skippableFsError(err: unknown): boolean {
@@ -30,7 +31,7 @@ function rootOf(dir: string): string {
   }
 }
 
-const realOf = (p: string) => { try { return fs.realpathSync(p); } catch { return p; } };
+const realOf = (p: string) => { try { return realPlace(p); } catch { return p; } };
 
 /** `family` sitting directly under a ψ, or at any depth under a ψ/learn or ψ/memory directory. */
 function isFamilyDir(fullPath: string): boolean {
@@ -60,7 +61,7 @@ export function getAllMarkdownFiles(dir: string, scope: VaultScope = vaultScope(
 function walk(dir: string, scope: VaultScope, seen: Set<string>): string[] {
   const files: string[] = [];
   let real: string;
-  try { real = fs.realpathSync(dir); } catch (err) { if (skippableFsError(err)) return files; throw err; }
+  try { real = realPlace(dir); } catch (err) { if (skippableFsError(err)) return files; throw err; }
   if (seen.has(real) || !scope.reads(dir)) return files;
   seen.add(real);
   let items: string[];

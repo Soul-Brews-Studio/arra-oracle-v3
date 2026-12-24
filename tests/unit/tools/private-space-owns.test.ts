@@ -23,6 +23,10 @@ test.each(['ψ/tenants/relic/x.md', 'ψ//tenants/./RELIC/x.md', 'github.com/acme
   expect(owns(input, null, 'relic')).toBe(false);
 });
 
+test('a project named after two private spaces is closed to each of them, and to everybody else', () => {
+  for (const caller of ['relic', 'cedar', 'default', undefined]) expect([caller, owns('github.com/relic/cedar/ψ/x.md', null, caller)]).toEqual([caller, true]);
+});
+
 test('a file in the folder of a private space, named another way', () => {
   const file = put(join(ghq, 'ψ/tenants/relic/note.md'));
   fs.symlinkSync(join(ghq, 'ψ/tenants/relic'), join(ghq, 'ψ/alias'));

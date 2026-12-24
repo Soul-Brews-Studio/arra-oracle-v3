@@ -12,6 +12,7 @@ import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { asOfResponse } from '../search/asof.ts';
 import { applyVectorEntityBoost } from './entity-boost.ts';
+import { tenantFilterHits } from './tenant-filter-hits.ts';
 import { route } from '../route.ts';
 
 type SortField = 'score' | 'distance' | 'date' | 'id' | 'type' | 'source_file';
@@ -184,7 +185,8 @@ export default route('GET /api/vector/search', (app, path, deps: VectorSearchDep
       await store.ensureCollection();
       const raw = await store.query(q, fetchLimit, Object.keys(metadata).length > 0 ? metadata : undefined);
       const hits = toHits(raw, collection); // no tenant header = the default tenant's hits only (#3313)
-      const scoped = readsDefaultByOmission() ? defaultTenantHits(asOfDb, hits, (hit) => hit.id, (hit) => hit.metadata) : hits;
+      const scoped = readsDefaultByOmission() ? defaultTenantHits(asOfDb, hits, (hit) => hit.id, (hit) => hit.metadata)
+        : tenantFilterHits(hits, (hit) => hit.id, (hit) => hit.metadata, 'own'); // the stamp says which run made a vector, not whose note it is
       const filtered = filterAsOf(scoped, asOfDb, asOf.value)
         .filter((hit) => matchesMetadata(hit, metadata))
         .filter((hit) => withinDateRange(hit, from, to));

@@ -229,6 +229,7 @@ describe('deduplication and registration', () => {
     expect(source).toContain('collectVaultExtraDocuments(shared)');
     // ...and the indexer calls the step that holds that call.
     const index = await Bun.file(new URL('../../../src/indexer/index.ts', import.meta.url)).text();
-    expect(index).toContain('collectAllDocuments(');
+    expect(index).toContain('documentsOfRun(');
+    expect(source).toContain('...collectAllDocuments(');
   });
 });

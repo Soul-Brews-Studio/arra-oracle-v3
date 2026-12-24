@@ -1,11 +1,12 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { db, oracleDocuments } from '@/db/index.ts';
+import { db, oracleDocuments, sqlite } from '@/db/index.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
 import { EMBEDDING_MODELS, ensureVectorStoreConnected } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
 import type { SearchResult } from '../types.ts';
 import { errorForLog } from '@/util/log-text.ts';
+import { closedAmong, openRow } from '@/indexer/closed-notes.ts';
 
 async function getVectorStore(model?: string): Promise<VectorStoreAdapter> {
   return ensureVectorStoreConnected(model);
@@ -14,7 +15,7 @@ async function getVectorStore(model?: string): Promise<VectorStoreAdapter> {
 export function tenantDocExists(id: string, tenantId: string): boolean {
   return Boolean(db.select({ id: oracleDocuments.id })
     .from(oracleDocuments)
-    .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId)))
+    .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, tenantId), openRow(db)))
     .get());
 }
 
@@ -39,13 +40,14 @@ export async function handleSimilar(
       project: oracleDocuments.project,
     })
       .from(oracleDocuments)
-      .where(tenantId ? and(idFilter, eq(oracleDocuments.tenantId, tenantId)) : idFilter)
+      .where(and(idFilter, tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined, openRow(db)))
       .all();
     const docMap = new Map(rows.map((row) => [row.id, row]));
 
+    const closed = closedAmong(sqlite, chromaResults.ids);
     const results: SearchResult[] = chromaResults.ids.flatMap((id: string, i: number) => {
       const doc = docMap.get(id);
-      if (tenantId && !doc) return [];
+      if ((tenantId && !doc) || closed.has(id)) return [];
       const distance = chromaResults.distances?.[i] || 1;
       return [{
         id,

@@ -2,11 +2,12 @@
  * `vectors purge-private|manifest-orphans ...` (#3383, #3388). `--data-dir <dir>` (or ORACLE_DATA_DIR) picks the data dir; the paths
  * the vector stores use are fixed when config loads, so a --data-dir that differs from the environment re-runs this command in a
  * child process with ORACLE_DATA_DIR set. A dry run (either subcommand) writes nothing into the data dir, not even oracle.db's
- * -shm / -wal sidecars: it reads through `openDryRunDb` with a scratch dir that is removed on exit and on SIGINT / SIGTERM.
+ * -shm / -wal sidecars: it reads through `openDryRunDb` with a scratch dir that is removed on exit and when it is stopped (src/cli/scratch-dir.ts).
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { scratchDir } from '@/cli/scratch-dir.ts';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
 
 const USAGE = 'usage: vectors purge-private|manifest-orphans [--model <key>] [--apply [--clear-manifest]] [--data-dir <dir>]  (dry run unless --apply; purge-private needs ORACLE_PRIVATE_SPACES; --clear-manifest is purge-private only)';
 
@@ -35,20 +36,15 @@ export async function vectorsCommand(args: string[]): Promise<number> {
   const orphans = args[0] === 'manifest-orphans';
   if (orphans && rest.includes('--clear-manifest')) { console.error(`--clear-manifest is purge-private only\n${USAGE}`); return 1; }
   const { Database } = await import('bun:sqlite');
-  const { DB_PATH, VECTORS_DB_PATH, LANCEDB_DIR } = await import('@/config.ts');
+  const { DB_PATH, REPO_ROOT, VECTORS_DB_PATH, LANCEDB_DIR } = await import('@/config.ts');
   const { getEmbeddingModels, createVectorStoreForModel } = await import('@/vector/factory.ts');
   const { dryRunModels, isolateIdentityWrites, openDryRunDb } = await import('./vectors-dry-run.ts');
   if (!fs.existsSync(DB_PATH)) { console.error(`database not found: ${DB_PATH}`); return 1; }
-  // the scratch dir may hold a copy of oracle.db: everything after creating it runs inside try/finally, and a signal removes it too
   // purge-private also sends the stores' identity writes there; manifest-orphans opens no store, so a plain temp dir is enough
-  const scratch = apply ? null : orphans ? fs.mkdtempSync(path.join(os.tmpdir(), 'arra-orphans-dry-')) : isolateIdentityWrites();
-  const cleanup = () => { if (scratch) fs.rmSync(scratch, { recursive: true, force: true }); };
-  const onSignal = (code: number) => () => { cleanup(); process.exit(code); };
-  const sigint = onSignal(130), sigterm = onSignal(143);
-  if (scratch) { process.on('SIGINT', sigint); process.on('SIGTERM', sigterm); }
+  const scratch = apply ? null : orphans ? scratchDir('arra-orphans-dry-') : isolateIdentityWrites();
   let sqlite: InstanceType<typeof Database> | null = null;
   try {
-    sqlite = scratch ? openDryRunDb(DB_PATH, scratch, Database) : new Database(DB_PATH, { readwrite: true });
+    sqlite = scratch ? openDryRunDb(DB_PATH, scratch.dir, Database) : new Database(DB_PATH, { readwrite: true });
     if (orphans) {
       const { runManifestOrphans } = await import('./vectors-manifest-orphans.ts');
       const report = runManifestOrphans({ sqlite, modelKeys: Object.keys(getEmbeddingModels()), apply, model: valueOf(rest, '--model'), log: (line) => console.log(line) });
@@ -64,6 +60,14 @@ export async function vectorsCommand(args: string[]): Promise<number> {
       }
       models = kept as typeof models;
     }
+    const { cleanVectorFiles, findVectors } = await import('@/cli/notes/vector-clean.ts');
+    const { ownVectorFiles, vectorsIn } = await import('@/cli/notes/vector-files.ts');
+    const { LANCE_NOTE } = await import('@/cli/notes/vector-step.ts');
+    if (privateSpaces().size && !valueOf(rest, '--model')) { // every collection on this disk, also one that is not configured any more
+      const files = await ownVectorFiles();
+      if (!apply) console.log(`stores on this disk: ${vectorsIn(await findVectors(sqlite, REPO_ROOT, files, [], (file) => openDryRunDb(file, fs.mkdtempSync(path.join(scratch!.dir, 'vectors-')), Database)))} vector(s) with text of a private note`);
+      else { const { removed, lance } = await cleanVectorFiles(sqlite, REPO_ROOT, files); console.log(`stores on this disk: ${removed} vector(s) removed, SQLite files rewritten`); if (lance.length) console.log(LANCE_NOTE(lance)); }
+    }
     const report = await runPurgePrivate({
       sqlite, models, createStore: createVectorStoreForModel, apply, model: valueOf(rest, '--model'), clearManifest: rest.includes('--clear-manifest'),
       log: (line) => console.log(line),
@@ -71,7 +75,6 @@ export async function vectorsCommand(args: string[]): Promise<number> {
     return report.refused ? 1 : 0;
   } finally {
     sqlite?.close();
-    cleanup();
-    process.off('SIGINT', sigint); process.off('SIGTERM', sigterm);
+    scratch?.away();
   }
 }

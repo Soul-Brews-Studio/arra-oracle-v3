@@ -33,12 +33,14 @@ test('copy done, rename fails: no oracle.db.backup-* file, no temp left, nothing
 test('copy dies half-way: the partial bytes never carry the final name', () => {
   const { dir, dbPath } = ctx;
   const { sqlite, config } = makeDb(dbPath);
-  const spy = spyOn(fs, 'copyFileSync').mockImplementation(((_from: any, to: any) => {
-    fs.writeFileSync(to, 'partial');
-    throw new Error('simulated crash mid-copy');
-  }) as typeof fs.copyFileSync);
+  // Another process makes the copy (src/util/state-file.ts): it writes a part of it and ends.
+  const spy = spyOn(Bun, 'spawnSync').mockImplementation(((command: string[]) => {
+    fs.writeFileSync(command.at(-1)!, 'partial');
+    return { exitCode: 1, stderr: Buffer.from('simulated crash mid-copy') };
+  }) as never);
   try {
     backupDatabase(sqlite, config);
+    expect(spy).toHaveBeenCalledTimes(1);
   } finally {
     spy.mockRestore();
   }

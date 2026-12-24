@@ -6,16 +6,18 @@
  *    link: it is what the run was pointed at. A project's ψ ({host}/{org}/{repo}/ψ) must still be named {host}/{org}/{repo}/ψ
  *    where it really is: its own directory, its place in a vault repo (`vault migrate --symlink`), or its checkout elsewhere.
  *    ORACLE_INDEX_FOLLOW_LINKS_OUT=1 turns this half off.
- * 2. It is not a private space's, unless the run is that space's own. Judged by name and by real location; no flag turns it off.
+ * 2. It is not in another space's own folder (ψ/tenants/<id>/), known as private or not, nor in a private space's project, unless the run is
+ *    that space's own. Judged by name and by real location; no flag turns it off.
  *
  * Hard links are not seen (they have no target). A path that cannot be resolved is not read.
  */
-import fs from 'fs';
 import path from 'path';
-import { isPrivateSpace, privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
+import { privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
+import { privateOwnersOf } from '../middleware/private-ground.ts';
 import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import type { IndexerConfig } from '../types.ts';
+import { realPlace } from '../util/state-file.ts';
 
 export interface VaultScope {
   /** May the run read this file, or walk this directory? A path refused by either half is added to `skipped`. */
@@ -28,20 +30,20 @@ const PSI = 'ψ';
 /** One spelling for a name, as a disk that ignores case and Unicode form (NFC, NFD) sees it. Every comparison of names below uses it. */
 const fold = (name: string) => name.normalize('NFC').toLowerCase();
 const isPsi = (segment: string) => fold(segment) === PSI;
-const realOf = (p: string): string | null => { try { return fs.realpathSync(p); } catch { return null; } };
+const realOf = (p: string): string | null => { try { return realPlace(p); } catch { return null; } };
 const within = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith(path.sep) ? parent : parent + path.sep);
 const spelling = (segments: string[]) => fold(segments.join('/'));
 
 const followLinksOut = () => ['1', 'true', 'on', 'yes'].includes((process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT ?? '').trim().toLowerCase());
 
-/** True when an absolute path is in the vault ({host}/{org}/{repo}/ψ) or the ψ/tenants/<id> of a private space other than `space` (folded). */
-function inOtherPrivateSpace(absolute: string, space: string): boolean {
+/** True when an absolute path is in the ψ/tenants/<id> of a space other than `space` (folded), or in the vault ({host}/{org}/{repo}/ψ) of a private one. */
+function inOtherSpace(absolute: string, space: string): boolean {
   const privateList = fold(process.env.ORACLE_PRIVATE_SPACES ?? '');
   const segments = fold(absolute).split(path.sep);
   return segments.some((segment, i) => {
     if (segment !== PSI) return false;
     const owners = hostProjectsOfPath(segments.slice(Math.max(0, i - 3), i).join('/')).map((project) => privateSpaceOfProject(project, privateList));
-    if (segments[i + 1] === 'tenants' && isPrivateSpace(segments[i + 2], privateList)) owners.push(segments[i + 2]!);
+    if (segments[i + 1] === 'tenants' && segments[i + 2]) owners.push(segments[i + 2]!);
     return owners.some((owner) => owner !== undefined && owner !== space);
   });
 }
@@ -49,7 +51,7 @@ function inOtherPrivateSpace(absolute: string, space: string): boolean {
 /** True when any {host}/{org}/{repo} in an absolute path belongs to a private space other than `space` (folded). */
 function inOtherPrivateProject(absolute: string, space: string): boolean {
   const privateList = fold(process.env.ORACLE_PRIVATE_SPACES ?? '');
-  return hostProjectsOfPath(fold(absolute)).map((project) => privateSpaceOfProject(project, privateList)).some((owner) => owner !== undefined && owner !== space);
+  return privateOwnersOf(fold(absolute), privateList).some((owner) => owner !== space);
 }
 
 export function vaultScope(root: string): VaultScope {
@@ -77,12 +79,10 @@ export function vaultScope(root: string): VaultScope {
   }
 
   function allowed(target: string, real: string): boolean {
-    if (privateSpaces().size > 0) {
-      const space = fold(activeTenantId().trim());
-      if (inOtherPrivateSpace(target, space) || inOtherPrivateSpace(real, space)) return false;
-      // Outside the root a link chose the place, so any project on the way counts, not only the one that holds the ψ.
-      if ((realBase === null || !within(real, realBase)) && inOtherPrivateProject(real, space)) return false;
-    }
+    const space = fold(activeTenantId().trim());
+    if (inOtherSpace(target, space) || inOtherSpace(real, space)) return false;
+    // Outside the root a link chose the place, so any project on the way counts, not only the one that holds the ψ.
+    if (privateSpaces().size > 0 && (realBase === null || !within(real, realBase)) && inOtherPrivateProject(real, space)) return false;
     if (followLinksOut()) return true;
     const rel = path.relative(base, target);
     if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return false;

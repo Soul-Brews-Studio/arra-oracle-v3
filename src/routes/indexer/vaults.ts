@@ -1,7 +1,6 @@
 import fs from 'fs';
-import path from 'path';
-import { ORACLE_DATA_DIR } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
+import { VAULT_COPIES } from '@/indexer/row-source.ts';
 import { resolveIndexerRepoRoot } from '@/indexer/runner.ts';
 import { indexedByProject, scanVaultsAsync, type VaultScanResult } from '@/indexer/vault-scan.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
@@ -10,7 +9,7 @@ import { route } from '../route.ts';
 
 /** Where this server's vaults are: the indexer's root, and the vault copies under the data dir (all-vaults, as on M6). */
 export function scanRoots(): string[] {
-  const roots = [resolveIndexerRepoRoot(), path.join(ORACLE_DATA_DIR, 'all-vaults')];
+  const roots = [resolveIndexerRepoRoot(), VAULT_COPIES];
   return roots.filter((root, i) => roots.indexOf(root) === i && fs.existsSync(root));
 }
 

@@ -1,6 +1,7 @@
 // The entity coverage counts on their own, with no server imports, so a worker thread can run them on its own
 // read-only connection (src/search/entity-coverage-worker.ts).
 import type { Database } from 'bun:sqlite';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export type EntityCoverageStats = {
   docsIndexed: number;
@@ -36,7 +37,7 @@ export function countEntityCoverage(sqlite: Database, tenantId?: string): Entity
 // FTS_BY_ID, a subquery that also selects every document's text, with COUNT(DISTINCT): on the 248k-document test
 // hub that took 3.7 s + 7.2 s cold for one tenant. Now 0.25 s + 0.7 s (fts ids are unique: one row per document).
 function indexedCount(sqlite: Database, tenantId?: string): number {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
+  const where = `WHERE ${tenantId ? 'd.tenant_id = ?' : '1=1'}${openRows(sqlite)}`;
   return count(sqlite, `
     SELECT COUNT(*) AS count
     FROM oracle_fts_content f JOIN oracle_documents d ON d.id = f.c0
@@ -44,7 +45,7 @@ function indexedCount(sqlite: Database, tenantId?: string): number {
 }
 
 function linkedCount(sqlite: Database, tenantId?: string): number {
-  const where = tenantId ? 'WHERE d.tenant_id = ? AND' : 'WHERE';
+  const where = `WHERE ${tenantId ? 'd.tenant_id = ?' : '1=1'}${openRows(sqlite)} AND`;
   return count(sqlite, `
     SELECT COUNT(*) AS count
     FROM oracle_fts_content f JOIN oracle_documents d ON d.id = f.c0

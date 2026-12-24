@@ -88,6 +88,8 @@ export interface VectorStoreAdapter {
    * A write that must know whose vector an id is (host.vector) reads this instead of the whole store.
    */
   getMetadataByIds?(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }>;
+  /** The text and the metadata beside the vectors of exactly these ids, as they were stored; an id that is not stored is left out. They tell whose words a vector was made from. */
+  getDocumentsByIds?(ids: string[]): Promise<{ ids: string[]; documents: string[]; metadatas: unknown[] }>;
   /**
    * `addDocuments` / `deleteDocuments` with `guard` run first, in the same transaction as the write (#3388): what the guard
    * read cannot change before the write lands, also when another process writes the store. Only an adapter with real

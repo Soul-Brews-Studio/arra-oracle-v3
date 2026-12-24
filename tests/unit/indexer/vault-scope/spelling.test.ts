@@ -43,7 +43,7 @@ for (const [what, id, stored, asked] of CASES) {
     expect(getAllMarkdownFiles(k.at(stored))).toEqual([]);
     expect(getAllMarkdownFiles(k.at('shared/ψ/inbox'))).toEqual([]);
     process.env.ORACLE_PRIVATE_SPACES = 'somebody-else';
-    expect(getAllMarkdownFiles(k.at('shared/ψ/inbox'))).toHaveLength(1);
+    expect(getAllMarkdownFiles(k.at('shared/ψ/inbox'))).toHaveLength(/^tenant/.test(what) ? 0 : 1); // a space's own folder is for its own run, on the list or not
   });
 
   test.skipIf(!(what.includes('NF') ? ignoresForm : ignoresCase))(`${what}, asked for in the other spelling`, () => {

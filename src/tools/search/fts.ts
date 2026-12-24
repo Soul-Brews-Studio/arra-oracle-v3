@@ -7,6 +7,7 @@ import { normalizeFtsScore } from './helpers.ts';
 import type { FtsResult, FtsRow } from './types.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 function parseConcepts(value: string | null): string[] {
   try {
@@ -42,7 +43,7 @@ export function searchFts(
     SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, rank
     FROM oracle_fts f
     JOIN oracle_documents d ON f.id = d.id
-    WHERE oracle_fts MATCH ? ${tierFilter} ${filtered.sql} ${tenantFilter}
+    WHERE oracle_fts MATCH ? ${tierFilter} ${filtered.sql} ${tenantFilter}${openRows(ctx.sqlite)}
     ORDER BY rank
     LIMIT ?
   `).all(...params) as FtsRow[];

@@ -11,6 +11,7 @@ import { runPluginWithErrorContainment } from './error-containment.ts';
 import { responseFromPluginResult, withPluginTimeout } from './plugin-result.ts';
 import { pluginDbBlock, pluginHasNoLocalDb } from './plugin-db.ts';
 import { readRawBody } from './raw-body.ts';
+import { servingOwnSpace } from './own-space-fetch.ts';
 import { createHost } from './sdk/host.ts';
 import { mergedConfig } from './sdk/members.ts';
 
@@ -71,7 +72,7 @@ export async function invoke(plugin: LoadedUnifiedPlugin, handler: string | unde
       callPlugin: callPlugin && ((target, name, args) => callPlugin(plugin, target, name, args)),
     });
     try {
-      return await withPluginTimeout(() => fn({ ...ctx, config: mergedConfig({ name, config, savedConfig }), host, signal: abort.signal }), timeoutMs);
+      return await withPluginTimeout(() => servingOwnSpace(name, () => fn({ ...ctx, config: mergedConfig({ name, config, savedConfig }), host, signal: abort.signal })), timeoutMs);
     } catch (error) { abort.abort(error); throw error; } // a timed-out handler can see it: `ctx.signal.aborted`
   });
   return result.ok ? result.value : { ok: false, error: result.error };

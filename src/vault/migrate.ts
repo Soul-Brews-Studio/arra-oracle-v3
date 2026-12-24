@@ -2,12 +2,20 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execFileSync, execSync } from 'child_process';
-import { getSetting } from '../db/index.ts';
+import { execSync } from 'child_process';
+import { getSetting, sqlite } from '../db/index.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { belongsInVault, ensureFrontmatterProject, isProjectCategory, mapToVaultPath } from './path-mapping.ts';
+import { withoutPrivateFiles, writtenBy } from './private-copies.ts';
+import { assertPrivateSpacesKnown } from './private-setting.ts';
 import { walkFiles } from './discovery.ts';
+import { gitHistory } from './git-history.ts';
+import { refusePrivateFiles } from './private-block.ts';
+import { commitMigrated } from './migrate-commit.ts';
+import { notInVault, replaceWithLink } from './replace-with-link.ts';
+import { replaceable, sameFileContent } from './sync-plan.ts';
 import { ghqListPaths } from './ghq.ts';
+import { DEFAULT_TENANT_ID } from '../middleware/tenant.ts';
 import { isPrivateSpace, privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
 import { projectMatchesTenant } from '../middleware/tenant-project.ts';
 
@@ -28,17 +36,13 @@ function resolveVaultPath(repo: string): string {
  * one in `discovery.ts` — it lacked the `try/catch` around `lstat` and the separator
  * normalisation that `belongsInVault`/`isProjectCategory` need to match a `ψ/…` prefix.
  */
-function migratableFiles(psiDir: string, repoPath: string): Array<{ relativePath: string; fullPath: string }> {
-  return walkFiles(psiDir, repoPath).filter(
-    ({ relativePath }) => path.basename(relativePath) !== '.gitkeep' && belongsInVault(relativePath),
-  );
+function migratableFiles(psiDir: string, repoPath: string, project?: string | null): Array<{ relativePath: string; fullPath: string }> {
+  return withoutPrivateFiles(sqlite, migratable(psiDir, repoPath), { project, roots: [repoPath] });
 }
 
-function sameFileContent(dest: string, source: string, content?: string): boolean {
-  if (!fs.existsSync(dest)) return false;
-  if (content !== undefined) return fs.readFileSync(dest, 'utf-8') === content;
-  return fs.readFileSync(dest).equals(fs.readFileSync(source));
-}
+const migratable = (psiDir: string, repoPath: string) => walkFiles(psiDir, repoPath).filter(
+  ({ relativePath }) => path.basename(relativePath) !== '.gitkeep' && belongsInVault(relativePath),
+);
 
 interface RepoInfo { repoPath: string; project: string; fileCount: number }
 interface MigrateOptions { dryRun: boolean; symlink?: boolean; tenantId?: string }
@@ -48,6 +52,14 @@ interface MigrateResult {
   repos: RepoInfo[];
   skipped: string[];
   symlinked: string[];
+  /** With `symlink`: repos whose ψ stays, because the vault does not have everything in it. */
+  notSymlinked?: string[];
+  /** Where the replaced ψ folders are. Nothing is removed: that is for a person to do. */
+  movedAside?: string[];
+  /** Files not copied: a private space's, or a list that names its notes. */
+  leftOut?: number;
+  /** Vault files left as they are: no commit has their text, or a note's row names them. */
+  kept?: number;
 }
 
 function findPsiRepos(): Array<{ repoPath: string; psiDir: string }> {
@@ -76,6 +88,7 @@ function migrate(opts: MigrateOptions): MigrateResult {
   if (isPrivateSpace(tenantId)) return { reposFound: 0, filesCopied: 0, repos: [], skipped: [], symlinked: [] };
   const vaultPath = resolveVaultPath(repo);
   const psiRepos = findPsiRepos();
+  refusePrivateFiles(sqlite, vaultPath, { roots: psiRepos.map((repo) => repo.repoPath) }); // before a file is copied
   const result: MigrateResult = {
     reposFound: tenantId ? 0 : psiRepos.length,
     filesCopied: 0,
@@ -84,6 +97,7 @@ function migrate(opts: MigrateOptions): MigrateResult {
     symlinked: [],
   };
   const vaultRealPath = fs.realpathSync(vaultPath);
+  const history = gitHistory(vaultPath);
   const written: string[] = []; // #3388: only these paths are staged, never `git add -A`
 
   for (const { repoPath, psiDir } of psiRepos) {
@@ -119,16 +133,27 @@ function migrate(opts: MigrateOptions): MigrateResult {
       continue;
     }
 
-    const files = migratableFiles(psiDir, repoPath);
+    try { assertPrivateSpacesKnown(psiDir); } catch (error) {
+      result.skipped.push(`${repoPath} (${(error as Error).message})`);
+      continue;
+    }
+
+    const files = migratableFiles(psiDir, repoPath, project);
+    if (privateSpaces().size) { const left = migratable(psiDir, repoPath).length - files.length; if (left) result.leftOut = (result.leftOut ?? 0) + left; }
+    const live = writtenBy(sqlite, DEFAULT_TENANT_ID, files.map((file) => mapToVaultPath(file.relativePath, project)));
+    const copyOf = (relativePath: string, fullPath: string) => fullPath.endsWith('.md') && isProjectCategory(relativePath)
+      ? ensureFrontmatterProject(fs.readFileSync(fullPath, 'utf-8'), project)
+      : undefined;
+    const planned = new Set<string>(); // what the vault has or gets, for the dry run
     let fileCount = 0;
     for (const { relativePath, fullPath } of files) {
       const vaultRelPath = mapToVaultPath(relativePath, project);
       const dest = path.join(vaultPath, vaultRelPath);
-      const content = fullPath.endsWith('.md') && isProjectCategory(relativePath)
-        ? ensureFrontmatterProject(fs.readFileSync(fullPath, 'utf-8'), project)
-        : undefined;
+      const content = copyOf(relativePath, fullPath);
 
-      if (sameFileContent(dest, fullPath, content)) continue;
+      if (sameFileContent(dest, fullPath, content)) { planned.add(relativePath); continue; }
+      if (fs.existsSync(dest) && (live.has(vaultRelPath) || !replaceable(history, dest))) { result.kept = (result.kept ?? 0) + 1; continue; }
+      planned.add(relativePath);
 
       if (!dryRun) {
         fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -142,54 +167,21 @@ function migrate(opts: MigrateOptions): MigrateResult {
     result.repos.push({ repoPath, project, fileCount });
     result.filesCopied += fileCount;
     if (symlink) {
-      const vaultPsiDir = path.join(vaultPath, project, 'ψ');
-      if (!dryRun) {
-        fs.mkdirSync(vaultPsiDir, { recursive: true });
-        fs.rmSync(psiDir, { recursive: true });
-        fs.symlinkSync(vaultPsiDir, psiDir);
+      const refused = (left: number) => (result.notSymlinked ??= []).push(`${project}: ψ stays a folder, ${left} file(s) in it are not in the vault (a private space's, messages in ψ/inbox, links, or a different file of that name there)`);
+      const inVault = (relativePath: string, fullPath: string) => sameFileContent(path.join(vaultPath, mapToVaultPath(relativePath, project)), fullPath, copyOf(relativePath, fullPath));
+      if (dryRun) {
+        const left = notInVault(psiDir, (relativePath) => planned.has(relativePath));
+        if (left) { refused(left); continue; }
+      } else {
+        const done = replaceWithLink(psiDir, path.join(vaultPath, project, 'ψ'), inVault);
+        if ('left' in done) { refused(done.left); continue; }
+        (result.movedAside ??= []).push(done.aside);
       }
       result.symlinked.push(project);
     }
   }
 
-  if (!dryRun && result.filesCopied > 0) {
-    try {
-      // Paths go through stdin (NUL separated), so a big sync cannot overflow the argument limit.
-      const spec = `${written.join('\0')}\0`;
-      const git = (args: string[], input?: string, literal = true) =>
-        // literal pathspecs: a file named `*` or `[x]` must not match its neighbours (check-ignore rejects the magic)
-        execFileSync('git', args, { cwd: vaultPath, encoding: 'utf-8', stdio: 'pipe', input, env: literal ? { ...process.env, GIT_LITERAL_PATHSPECS: '1' } : process.env });
-      const pathspec = ['--pathspec-from-file=-', '--pathspec-file-nul'];
-      // The vault's .gitignore wins: `git add <ignored path>` exits 1 and would strand the rest of the sync.
-      let ignored = new Set<string>();
-      if (written.length) {
-        try {
-          ignored = new Set(git(['check-ignore', '-z', '--stdin'], spec, false).split('\0').filter(Boolean));
-        } catch (e: any) {
-          if (e?.status !== 1) throw e; // exit 1 = nothing ignored
-        }
-      }
-      const addable = written.filter((f) => !ignored.has(f));
-      if (addable.length) git(['add', ...pathspec], `${addable.join('\0')}\0`);
-      // git may spell a path differently (core.ignorecase, precomposed unicode): compare normalised.
-      let foldCase = false;
-      try { foldCase = git(['config', '--get', 'core.ignorecase']).trim() === 'true'; } catch { /* unset */ }
-      const norm = (f: string) => (foldCase ? f.normalize('NFC').toLowerCase() : f.normalize('NFC'));
-      const ours = new Set(addable.map(norm));
-      const staged = addable.length ? git(['diff', '--cached', '--name-only', '-z']).split('\0').filter((f) => f && ours.has(norm(f))) : [];
-      const status = staged.length > 0;
-
-      if (status) {
-        const projectList = result.repos.map((r) => r.project).join(', ');
-        // `commit -- <paths>` commits only what the sync wrote, even if the vault index holds other staged work.
-        git(['commit', '-m', `vault migrate: ${result.repos.length} repos (${result.filesCopied} files)\n\nProjects: ${projectList}`, '--only', ...pathspec], `${staged.join('\0')}\0`);
-        git(['push']);
-        console.error('[Vault] Migration committed and pushed');
-      }
-    } catch (e) {
-      console.error('[Vault] Git commit/push failed:', e instanceof Error ? e.message : e);
-    }
-  }
+  if (!dryRun && result.filesCopied > 0) commitMigrated(vaultPath, written, result);
 
   return result;
 }

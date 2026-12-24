@@ -4,7 +4,7 @@
  *   1. TypeBox pattern on `path` (see model.ts) rejects "..", null-byte
  *   2. Handler re-checks explicitly so we return the canonical 400 JSON
  *      shape on traversal attempts instead of Elysia's 422 validator body
- *   3. `realpathSync` + relative-path containment confines resolution
+ *   3. the real path + relative-path containment confines resolution
  */
 import { Elysia } from 'elysia';
 import fs from 'fs';
@@ -20,6 +20,7 @@ import { projectAllowedForTenant } from './tenant.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
 import { postedOnAnothersFile, privateSpaceOwns } from '@/tools/file-owner.ts';
 import { resolvedFileOwnedElsewhere } from '@/tools/read-owner.ts';
+import { realPlace } from '@/util/state-file.ts';
 import { route } from '../route.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
@@ -27,7 +28,7 @@ const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 /** #3383: a file only another space (or a private space) indexed is not found, whatever its spelling. */
 function ownedElsewhere(input: string, file: string, roots: string[]): boolean {
   let real = file;
-  try { real = fs.realpathSync(file); } catch { /* not on disk */ }
+  try { real = realPlace(file); } catch { /* not on disk */ }
   const tenant = readTenantId();
   return privateSpaceOwns(sqlite, input, real, roots, tenant) || postedOnAnothersFile(sqlite, input, real, roots, tenant) || resolvedFileOwnedElsewhere(sqlite, input, real, roots, tenant);
 }
@@ -37,9 +38,9 @@ const realRoot = (dir: string): string | null => {
   try { return fs.realpathSync(dir); } catch { return null; }
 };
 
-/** The file's text when it is a note this route may serve (src/server/readable-path.ts), else null: the caller answers 404. */
-function serve(target: string, requested: string): Response | null {
-  if (!isReadablePath(target, { requested, indexed: (rel) => countsAsIndexed(sqlite, rel) })) return null;
+/** The file's text when it is a note this route may serve (src/server/readable-path.ts), and no other space's: that question opens the file, so it comes second. Else null: the caller answers 404. */
+function serve(target: string, requested: string, roots: string[]): Response | null {
+  if (!isReadablePath(target, { requested, indexed: (rel) => countsAsIndexed(sqlite, rel) }) || ownedElsewhere(requested, target, roots)) return null;
   return new Response(fs.readFileSync(fs.realpathSync(target), 'utf-8'));
 }
 
@@ -92,7 +93,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       const fullPath = path.join(basePath, resolvedFilePath);
       let realPath: string;
       try {
-        realPath = fs.realpathSync(fullPath);
+        realPath = realPlace(fullPath);
       } catch {
         realPath = path.resolve(fullPath);
       }
@@ -112,8 +113,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
       const notFound = () => new Response('File not found', { status: 404 });
 
       if (hasBase && fs.existsSync(fullPath)) {
-        if (ownedElsewhere(filePath, fullPath, roots)) return notFound();
-        return serve(fullPath, filePath) ?? notFound();
+        return serve(fullPath, filePath, roots) ?? notFound();
       }
 
       // Fallback: some files carry a project frontmatter tag but physically
@@ -126,8 +126,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
           within(realRepoRoot, realRepoFullPath) &&
           fs.existsSync(repoFullPath)
         ) {
-          if (ownedElsewhere(filePath, repoFullPath, roots)) return notFound();
-          return serve(repoFullPath, filePath) ?? notFound();
+          return serve(repoFullPath, filePath, roots) ?? notFound();
         }
       }
 
@@ -139,8 +138,7 @@ export default route('GET /api/file', (app, routePath) => app.get(routePath,
           within(realRoot(vault.path), realVaultPath) &&
           fs.existsSync(vaultFullPath)
         ) {
-          if (ownedElsewhere(filePath, vaultFullPath, roots)) return notFound();
-          return serve(vaultFullPath, filePath) ?? notFound();
+          return serve(vaultFullPath, filePath, roots) ?? notFound();
         }
       }
 

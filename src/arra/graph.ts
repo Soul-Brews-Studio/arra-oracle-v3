@@ -12,6 +12,7 @@ import { sourceOf, SELF } from './status.ts';
 import { dataDir, readConfig, readHubs, readHubState } from './state.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { ftsContentIn } from '../search/fts-lookup.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export type GraphKind = 'Document' | 'Concept' | 'Source' | 'Vault' | 'Node' | 'RetiredEntry';
 export interface GraphNode { id: string; kind: GraphKind; label: string; source?: string; type?: string; superseded?: boolean; detail?: string }
@@ -61,7 +62,7 @@ export function buildGraph(sqlite: Database, opts: { source?: string; limit?: nu
   const limit = Math.max(1, Math.min(opts.limit ?? 150, 1000));
   // One tenant per graph, like search and stats: the default graph no longer draws hosted oracles' notes.
   const tenant = currentTenantId() ?? 'default';
-  const { where, params } = graphQuery(opts.source, tenant);
+  const { where: inSpace, params } = graphQuery(opts.source, tenant), where = `${inSpace}${openRows(sqlite)}`;
   const total = opts.total ?? (sqlite.query(`SELECT COUNT(*) AS n FROM oracle_documents d ${where}`).get(...params) as { n: number }).n;
   // Documents first, text second. oracle_fts.id is UNINDEXED, so the old LEFT JOIN ON f.id = d.id scanned
   // the whole FTS table once per document row: on a 328k-row hub one Graph tab held the server for
@@ -126,7 +127,7 @@ export function buildGraph(sqlite: Database, opts: { source?: string; limit?: nu
     if (named && nodes.has(`node:${named}`)) edges.push({ from: rid, to: `node:${named}`, kind: 'retires' });
   });
 
-  const sources = opts.sources ?? (sqlite.query(`SELECT DISTINCT COALESCE(origin, '') AS o FROM oracle_documents WHERE tenant_id = ?`).all(tenant) as Array<{ o: string }>)
+  const sources = opts.sources ?? (sqlite.query(`SELECT DISTINCT COALESCE(origin, '') AS o FROM oracle_documents d WHERE tenant_id = ?${openRows(sqlite)}`).all(tenant) as Array<{ o: string }>)
     .map((r) => sourceOf(r.o || null));
   return {
     nodes: [...nodes.values()], edges, sources: [...new Set(sources)].sort(),

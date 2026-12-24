@@ -6,12 +6,13 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { registerPeerToken, revokePeer } from '@/mcp/peer-tokens.ts';
 import { join } from 'node:path';
 import { ORACLE_DATA_DIR } from '@/config.ts';
-import { getSetting, setSetting } from '@/db/index.ts';
+import { getSetting, setSetting, sqlite } from '@/db/index.ts';
 import { readPluginState } from '@/catalog/state.ts';
 import { activeTenantId, currentTenantId, tenantDataPath, tenantSql } from '@/middleware/tenant.ts';
 import { requestIdFor } from '@/middleware/correlation.ts';
 import { SESSION_COOKIE_NAME, isAuthenticated } from '@/routes/auth/session.ts';
 import type { HostAuth, HostConfig, HostJson, HostLog, HostMenu, HostPlugin, HostSettings, HostTenant } from './types.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export interface MemberPlugin { name: string; version: string; dir: string; config?: unknown; savedConfig?: boolean }
 
@@ -54,7 +55,10 @@ export function createHostLog(plugin: string, request?: Request, sink: LogSink =
   return { info: write('info'), warn: write('warn'), error: write('error') };
 }
 
-export const createHostTenant = (): HostTenant => ({ id: activeTenantId, current: currentTenantId, where: (alias) => tenantSql(alias), dataPath: tenantDataPath });
+/** The table of notes, as core names it: only there is a row closed. A table of the plugin's own has the same row numbers for other things. */
+const NOTES = new Set(['d', 'oracle_documents']);
+const hostWhere = (alias = 'd') => { const own = tenantSql(alias); return NOTES.has(alias) ? { ...own, clause: `${own.clause}${openRows(sqlite, alias)}` } : own; };
+export const createHostTenant = (): HostTenant => ({ id: activeTenantId, current: currentTenantId, where: hostWhere, dataPath: tenantDataPath });
 
 /** The session value of the `oracle_session` cookie, decoded the way Elysia's `cookie[...]` hands it to core's own guards. */
 function sessionCookie(request: Request): string | undefined {

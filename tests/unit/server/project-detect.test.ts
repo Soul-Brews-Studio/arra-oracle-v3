@@ -1,123 +1,52 @@
 /**
- * Unit tests for detectProject() — ghq-based project detection.
- *
- * Covers: GitHub paths, GitLab paths, nested subdirectories,
- * non-ghq paths, undefined input, and case normalisation.
+ * detectProject(): the project of a working directory, by the place that directory really has (ghq: `…/<host>/<owner>/<repo>/…`).
+ * The folders here are real ones, and so are the links to them.
  */
-
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
-import { mock } from 'bun:test';
-import fs from 'fs';
+import { describe, expect, it } from 'bun:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 import { detectProject } from '@/server/project-detect.ts';
 
-// Mock fs.realpathSync to return input path directly (no symlinks in tests)
-const originalRealpathSync = fs.realpathSync;
+/** A folder of that name, in a new place each time: on a disk that takes `A` for `a`, two tests would share one. */
+function folder(name: string): string {
+  const at = path.join(tempDir('project-detect-'), name);
+  fs.mkdirSync(at, { recursive: true });
+  return at;
+}
 
-beforeEach(() => {
-  fs.realpathSync = ((p: string) => p) as typeof fs.realpathSync;
-});
+const FOUND: Record<string, [folder: string, project: string]> = {
+  'a folder in a GitHub repo': ['Code/github.com/owner/repo/src', 'github.com/owner/repo'],
+  'the root of a GitHub repo': ['Code/github.com/owner/repo', 'github.com/owner/repo'],
+  'a GitLab repo': ['Code/gitlab.com/owner/repo', 'gitlab.com/owner/repo'],
+  'a folder deep in a repo': ['Code/github.com/org/project/packages/core/lib', 'github.com/org/project'],
+  'letters in capitals': ['Code/github.com/Owner/Repo/src', 'github.com/owner/repo'],
+  'a host in capitals': ['Code/GitHub.COM/MyOrg/MyRepo', 'github.com/myorg/myrepo'],
+  'a host nobody knows, below ~/Code': ['Code/git.example.org/owner/repo/src', 'git.example.org/owner/repo'],
+};
 
-afterEach(() => {
-  fs.realpathSync = originalRealpathSync;
-});
-
-// ============================================================================
-// ghq GitHub paths
-// ============================================================================
-
-describe('detectProject — GitHub paths', () => {
-  it('should detect project from ghq GitHub path', () => {
-    expect(detectProject('/Users/nat/Code/github.com/owner/repo/src')).toBe(
-      'github.com/owner/repo',
-    );
+describe('detectProject finds the project of', () => {
+  for (const [what, [name, project]] of Object.entries(FOUND)) it(what, () => {
+    expect(detectProject(folder(name))).toBe(project);
   });
 
-  it('should detect project from GitHub root (no trailing subdir)', () => {
-    expect(detectProject('/Users/nat/Code/github.com/owner/repo')).toBe(
-      'github.com/owner/repo',
-    );
-  });
-});
-
-// ============================================================================
-// ghq GitLab paths
-// ============================================================================
-
-describe('detectProject — GitLab paths', () => {
-  it('should detect project from ghq GitLab path', () => {
-    expect(detectProject('/Users/nat/Code/gitlab.com/owner/repo')).toBe(
-      'gitlab.com/owner/repo',
-    );
+  it('a link that leads into a repo', () => {
+    const at = folder('Code/github.com/owner/repo/src'), link = path.join(folder('agents'), 'headline');
+    fs.symlinkSync(at, link);
+    expect(detectProject(link)).toBe('github.com/owner/repo');
   });
 });
 
-// ============================================================================
-// Nested subdirectories
-// ============================================================================
-
-describe('detectProject — nested subdirectories', () => {
-  it('should extract project from deep nested path', () => {
-    expect(
-      detectProject('/Users/nat/Code/github.com/org/project/src/deep/path'),
-    ).toBe('github.com/org/project');
+describe('detectProject answers null for', () => {
+  it('a folder in no repo', () => {
+    expect(detectProject(folder('random/path'))).toBeNull();
   });
 
-  it('should not include extra path segments beyond owner/repo', () => {
-    const result = detectProject(
-      '/Users/nat/Code/github.com/org/project/packages/core/lib',
-    );
-    expect(result).toBe('github.com/org/project');
-  });
-});
-
-// ============================================================================
-// Non-ghq paths
-// ============================================================================
-
-describe('detectProject — non-ghq paths', () => {
-  it('should return null for /tmp paths', () => {
-    // Restore real realpathSync for this test since /tmp may resolve to
-    // a different path on macOS (/private/tmp), and we need the mock to
-    // return a path that does NOT match any ghq patterns.
-    fs.realpathSync = ((_p: string) => '/tmp/random/path') as typeof fs.realpathSync;
-    expect(detectProject('/tmp/random/path')).toBeNull();
+  it('a folder that is not there', () => {
+    expect(detectProject(path.join(folder('Code/github.com/owner'), 'gone/src'))).toBeNull();
   });
 
-  it('should return null for paths without host/owner/repo structure', () => {
-    fs.realpathSync = ((_p: string) => '/usr/local/bin') as typeof fs.realpathSync;
-    expect(detectProject('/usr/local/bin')).toBeNull();
-  });
-});
-
-// ============================================================================
-// Undefined input
-// ============================================================================
-
-describe('detectProject — undefined input', () => {
-  it('should return null when cwd is undefined', () => {
-    expect(detectProject(undefined)).toBeNull();
-  });
-
-  it('should return null when cwd is empty string', () => {
-    // Empty string is falsy in JS, so detectProject returns null immediately
-    expect(detectProject('')).toBeNull();
-  });
-});
-
-// ============================================================================
-// Case normalisation
-// ============================================================================
-
-describe('detectProject — case normalisation', () => {
-  it('should normalise output to lowercase', () => {
-    expect(detectProject('/Users/nat/Code/github.com/Owner/Repo/src')).toBe(
-      'github.com/owner/repo',
-    );
-  });
-
-  it('should normalise mixed-case host and owner', () => {
-    expect(detectProject('/Users/nat/Code/GitHub.COM/MyOrg/MyRepo')).toBe(
-      'github.com/myorg/myrepo',
-    );
+  it('no directory at all', () => {
+    expect([detectProject(undefined), detectProject('')]).toEqual([null, null]);
   });
 });
