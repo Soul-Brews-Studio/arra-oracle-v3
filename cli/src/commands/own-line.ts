@@ -2,4 +2,6 @@
 import "../lib/first.ts";
 import { ownCommand } from "./own.ts";
 
-process.exit(await ownCommand([process.argv[2] ?? ""], { once: true }) ?? 1);
+const line = process.env.ARRA_LINE ?? "";
+delete process.env.ARRA_LINE;
+process.exit(await ownCommand([line], { once: true }) ?? 1);
