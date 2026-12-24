@@ -5,11 +5,18 @@ import { ORACLE_DATA_DIR } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
 import { withoutExpansions } from '@/search/acronyms.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
+import { today } from './place-and-day.ts';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-/** The day by the clock on the wall. */
-export const today = (at = new Date()) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+export { today };
 export const asideDir = () => path.join(ORACLE_DATA_DIR, 'put-aside', today());
+
+/** This name, or with a number when somebody has it: what was put aside earlier on the same day stays. */
+export function freeName(at: string): string {
+  const { dir, name, ext } = path.parse(at);
+  let free = at;
+  for (let n = 2; fs.existsSync(free); n++) free = path.join(dir, `${name}-${n}${ext}`);
+  return free;
+}
 
 /** Writes the words of these rows, one file for each file they were read from, and says where the first one lies. */
 export function putAside(ids: string[]): string | undefined {
@@ -21,9 +28,11 @@ export function putAside(ids: string[]): string | undefined {
   }
   let first: string | undefined;
   for (const [name, parts] of texts) {
-    const at = path.join(asideDir(), name.replace(/^mine\//, ''));
+    const text = `${parts.join('\n\n')}\n`;
+    let at = path.join(asideDir(), name.replace(/^mine\//, ''));
     fs.mkdirSync(path.dirname(at), { recursive: true });
-    fs.writeFileSync(at, `${parts.join('\n\n')}\n`);
+    if (fs.existsSync(at) && fs.readFileSync(at, 'utf8') !== text) at = freeName(at);
+    fs.writeFileSync(at, text);
     first ??= at;
   }
   return first;
