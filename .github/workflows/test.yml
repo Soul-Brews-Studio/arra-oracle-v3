@@ -33,7 +33,8 @@ jobs:
           # gate now depends on, is a newer flag. The suite passed locally on 1.3.14 and
           # failed in CI on 1.2.15 with the exact two `syncVault lock` tests that --isolate
           # exists to keep apart. A gate must run the runtime it is validated on.
-          bun-version: 1.3.14
+          # 1.3.14 -> 1.4.4 on 2026-12-24: tests/unit/ fails on 1.3.14, every group passes on 1.4.4.
+          bun-version: 1.4.4
 
       - name: Cache bun deps
         uses: actions/cache@v4
