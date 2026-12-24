@@ -2,7 +2,10 @@ import { tokenFetch } from '../../../src/arra/loopback-base.ts';
 import { apiFetch, sayNoTokenSent, withMasterBearer } from "../lib/api.ts";
 import { ownArra } from "../lib/own-arra.ts";
 
+/** Who answers: the address of a server, or the folder of your own arra. */
 export function sessionApiBase(): string {
+  const own = ownArra();
+  if (own) return own.root;
   const raw = process.env.ORACLE_API ?? "http://localhost:47778";
   return raw.replace(/\/$/, "");
 }

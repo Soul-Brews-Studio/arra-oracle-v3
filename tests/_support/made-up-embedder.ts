@@ -31,6 +31,9 @@ export interface MadeUpEmbedder {
   given: string[];
   /** It answers with an error while this is true. */
   down: boolean;
+  /** While this is true nobody is answered; `waiting` is how many wait. */
+  held: boolean;
+  waiting: number;
   stop(): void;
 }
 
@@ -40,6 +43,9 @@ export function madeUpEmbedder(model = 'embeddinggemma:made-up'): MadeUpEmbedder
   const server = Bun.serve({
     port: 0, hostname: '127.0.0.1',
     async fetch(request) {
+      self.waiting++;
+      while (self.held) await Bun.sleep(5);
+      self.waiting--;
       if (self.down) return new Response('gone', { status: 500 });
       if (new URL(request.url).pathname === '/api/tags') return Response.json({ models: [{ name: model }] });
       const { input } = await request.json() as { input: string | string[] }, texts = [input].flat();
@@ -47,6 +53,6 @@ export function madeUpEmbedder(model = 'embeddinggemma:made-up'): MadeUpEmbedder
       return Response.json({ embeddings: texts.map(meaningOf) });
     },
   });
-  const self: MadeUpEmbedder = { url: `http://127.0.0.1:${server.port}`, given, down: false, stop: () => { server.stop(true); } };
+  const self: MadeUpEmbedder = { url: `http://127.0.0.1:${server.port}`, given, down: false, held: false, waiting: 0, stop: () => { server.stop(true); } };
   return self;
 }
