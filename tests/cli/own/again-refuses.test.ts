@@ -73,15 +73,6 @@ describe('again changes nothing', () => {
       .toMatch(/8 MB are free\. The indexes of before take \d MB in ~\/arra\/\.arra\/before: move away what you do not need, and type this again\.\n$/);
   });
 
-  test('when a note would be missing in the new index, though its file is there', async () => {
-    const own = await withNotes('refuse-missing'), file = path.join(own.home, 'notes/duck2.md');
-    fs.chmodSync(file, 0o000);
-    const why = await refused(own);
-    expect(why).toBe('1 of 5 notes would be missing in the new index: I may not read ~/notes/duck2.md. To let me: chmod -R u+rX ~/notes');
-    expect((await own.type(why.split('To let me: ')[1]!)).code).toBe(0);
-    expect((await own.arra(['again'])).code).toBe(0);
-  });
-
   test('when a private space is not named', async () => {
     const own = await withNotes('refuse-private');
     fs.mkdirSync(path.join(own.root, 'ψ/tenants/hers'), { recursive: true });

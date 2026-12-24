@@ -1,55 +1,78 @@
 /**
- * `arra pack <folder>`: one file with the notes of a folder, for another machine. It reads and writes one new file, nothing else, and asks no server. What must not
- * travel stays here and is counted: notes of a private space or that say they are private, notes that seem to hold a key, clones, links.
+ * `arra pack <folder>`: the notes of a folder in one file, for another machine (notes-file.ts). The folder is looked at as for a reading, so what is
+ * not read does not travel either; what is private and what seems to hold a key stays too (stays.ts). It makes one new file, changes nothing else,
+ * and needs no arra on this machine.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
-import { headOf } from '@/indexer/note-head.ts';
-import { closedToReader, whoseFile } from '@/indexer/whose-file.ts';
 import { PACKED } from './hear.ts';
-import { today } from './put-aside.ts';
+import type { LeftOut } from './left-out.ts';
+import { LIST, sha, writeNotesFile, type Manifest, type PackedNote } from './notes-file.ts';
+import { wordsIn } from './read-note.ts';
+import { whyItStays } from './stays.ts';
 import { walkNotes } from './walk.ts';
 
-export const sha = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
-export interface PackedNote { path: string; bytes: number; sha256: string; /** When the file was last written. */ at: number }
-export interface Manifest { format: 'arra-notes 1'; machine: string; madeAt: string; folder: string; notes: PackedNote[]; leftOut: string[] }
-const SECRET = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}|\bsk-[A-Za-z0-9_-]{20,}|(?:secret_access_key|api[_-]?key|access[_-]?token)\s*[:=]\s*\S{8,}/i;
+/** The day by the clock on the wall, as 2026-12-25. */
+const today = () => new Date().toLocaleDateString('sv-SE');
+const machineName = () => os.hostname().split('.')[0]!.toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'elsewhere';
 
-/** Why something stays: said of one, said of more. Only of `named` ones the file that travels tells how many: that a machine has private notes is nobody's business over there. */
-const STAYS = {
-  key: { one: 'note seems to hold a key', more: 'notes seem to hold a key', named: true },
-  clone: { one: 'git clone', more: 'git clones', named: true },
-  private: { one: 'private note', more: 'private notes', named: false },
-  closed: { one: 'folder of private notes', more: 'folders of private notes', named: false },
-} as const;
-type Why = keyof typeof STAYS;
-const counted = (why: Why, n: number) => `${n} ${n === 1 ? STAYS[why].one : STAYS[why].more}`;
+/** What a machine calls itself, whatever name a person gives it. */
+function machineSign(): string {
+  try {
+    if (process.platform !== 'darwin') return fs.readFileSync('/etc/machine-id', 'utf8').trim();
+    const said = Bun.spawnSync(['/usr/sbin/ioreg', '-rd1', '-c', 'IOPlatformExpertDevice']).stdout.toString();
+    return /"IOPlatformUUID" = "([^"]+)"/.exec(said)?.[1] ?? os.hostname();
+  } catch { return os.hostname(); }
+}
+/** The same for each pack of this folder, another one for every other folder and machine. It tells neither. */
+const signOf = (folder: string) => sha(`${machineSign()}\n${fs.realpathSync(folder)}`).slice(0, 16);
 
-/** What a person writes at the top of a note that is for nobody else: `private: true`, `visibility: private`, `tags: [private]`. The index does not know these words; a note that says one of them does not travel. */
-const SAYS_PRIVATE = /^\s*---[ \t]*\r?\n(?:(?!---)[^\n]*\n)*?(?:[ \t]*(?:private|confidential|secret)[ \t]*:(?![ \t]*(?:false|no|0)\b)|[^\n]*(?:\b(?:private|confidential)\b(?![ \t]*:)|ส่วนตัว))/i;
-
-export interface Pack { file: string; machine: string; notes: number; bytes: number; left: string[] }
-export async function pack(folder: string, into: string): Promise<Pack> {
-  const machine = os.hostname().split('.')[0]!.toLowerCase().replace(/[^a-z0-9-]+/g, '-'), left = new Map<Why, string[]>(), files: Record<string, string> = {}, notes: PackedNote[] = [];
-  const leave = (why: Why, name: string) => left.set(why, [...left.get(why) ?? [], name]);
-  const own = fs.existsSync(path.join(folder, '.arra', 'arra.json')) ? fs.readdirSync(folder).filter((name) => name.startsWith('from-')).map((name) => path.join(folder, name)) : []; // an own arra: what came from other machines is not sent on
-  const seen = walkNotes(folder, new Set(own));
-  for (const dir of seen.closed) leave('closed', path.relative(folder, dir));
-  for (const [file] of seen.notes) {
-    const name = path.relative(folder, file).split(path.sep).join('/'), text = fs.readFileSync(file, 'utf8'), whole = fs.realpathSync(file).split(path.sep).join('/'); // where it really lies: the folder named may itself be inside a space's
-    if (/\/ψ\/tenants\//.test(whole.normalize('NFC'))) { leave('private', name); continue; }
-    if (SAYS_PRIVATE.test(text) || closedToReader(whoseFile(whole, headOf(text)), undefined)) { leave('private', name); continue; }
-    if (SECRET.test(text)) { leave('key', name); continue; }
-    files[name] = text; notes.push({ path: name, bytes: Buffer.byteLength(text), sha256: sha(text), at: Math.round(fs.statSync(file).mtimeMs) });
+const STOPPED = 60_000;
+/** A name nobody has. The half file beside it holds the name until the pack is whole; one that nobody wrote to for a minute is of a pack that was stopped. */
+function freePlace(into: string, name: string): string {
+  for (let n = 1; ; n++) {
+    const place = path.join(into, `${name}${n > 1 ? `-${n}` : ''}${PACKED}`), half = `${place}.part`, before = fs.statSync(half, { throwIfNoEntry: false });
+    if (before && Date.now() - before.mtimeMs > STOPPED) fs.rmSync(half);
+    if (fs.existsSync(place)) continue;
+    try { fs.closeSync(fs.openSync(half, 'wx', 0o600)); } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      throw error;
+    }
+    if (!fs.existsSync(place)) return place;
+    fs.rmSync(half);
   }
-  for (const dir of seen.clones) leave('clone', path.relative(folder, dir));
-  const words = [...left].map(([why, names]) => (STAYS[why].named ? `${counted(why, names.length)} (${names.slice(0, 2).join(', ')}${names.length > 2 ? ', ...' : ''})` : counted(why, names.length)));
-  if (!notes.length) return { file: '', machine, notes: 0, bytes: 0, left: words };
-  const file = path.join(into, `notes-from-${machine}-${today()}${PACKED}`), manifest: Manifest = { format: 'arra-notes 1', machine, madeAt: new Date().toISOString(), folder: path.basename(folder), notes, leftOut: [...left].filter(([why]) => STAYS[why].named).map(([why, names]) => counted(why, names.length)) };
-  if (fs.existsSync(file)) fs.renameSync(file, file.replace(PACKED, `-before-${Date.now()}${PACKED}`));
-  await Bun.Archive.write(file, { 'arra-notes.json': JSON.stringify(manifest), ...files }, { compress: 'gzip' });
-  fs.chmodSync(file, 0o600);
-  return { file, machine, notes: notes.length, bytes: fs.statSync(file).size, left: words };
+}
+
+/** `came`: in the folder of an own arra, what other machines sent. */
+const cameFrom = (folder: string): string[] =>
+  (fs.existsSync(path.join(folder, '.arra', 'arra.json')) ? fs.readdirSync(folder).filter((name) => name.startsWith('from-')) : []);
+
+export interface Pack { /** Without one when there was nothing to pack. */ file?: string; notes: number; bytes: number; left: LeftOut }
+export async function pack(folder: string, into: string): Promise<Pack> {
+  const { notes: files, left } = walkNotes(folder, { leave: new Map(cameFrom(folder).map((name) => [path.join(folder, name), 'came'])) });
+  const place = freePlace(into, `notes-from-${machineName()}-${today()}`), half = `${place}.part`, out = writeNotesFile(half), notes: PackedNote[] = [];
+  const drop = () => { out.stop(); fs.rmSync(half, { force: true }); };
+  const stopped = () => { drop(); process.exit(130); };
+  process.once('SIGINT', stopped);
+  try {
+    for (const file of [...files.keys()].sort()) {
+      let bytes: Buffer, at: number;
+      try { at = Math.floor(fs.statSync(file).mtimeMs); bytes = fs.readFileSync(file); } catch { left.add('shut', file); continue; }
+      const words = wordsIn(bytes), why = 'why' in words ? words.why : whyItStays(file, words.text);
+      if (why) { left.add(why, file); continue; }
+      const name = path.relative(folder, file).split(path.sep).join('/');
+      await out.add(name, bytes, at); // as it lies there, byte for byte
+      notes.push({ path: name, bytes: bytes.length, sha256: sha(bytes), at });
+    }
+    if (!notes.length) { drop(); return { notes: 0, bytes: 0, left }; }
+    const madeAt = new Date(), list: Manifest = {
+      format: 'arra-notes 1', machine: machineName(), from: signOf(folder), madeAt: madeAt.toISOString(), folder: path.basename(folder), notes,
+      leftOut: left.counts(['private', 'closed']).map(({ said }) => said),
+    };
+    await out.add(LIST, Buffer.from(JSON.stringify(list)), madeAt.getTime());
+    await out.end();
+    fs.renameSync(half, place);
+    return { file: place, notes: notes.length, bytes: fs.statSync(place).size, left };
+  } catch (error) { drop(); throw error; } finally { process.off('SIGINT', stopped); }
 }

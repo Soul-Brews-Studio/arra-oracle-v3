@@ -9,11 +9,10 @@ import { REPO_ROOT } from '@/config.ts';
 import { db, sqlite } from '@/db/index.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
 import { removeDocuments } from '@/indexer/remove-documents.ts';
-import { baseOf, fileOf, folders, rowsOf, toldBy } from './folders.ts';
+import { baseOf, fileOf, folders, partOf, rowsOf, toldBy } from './folders.ts';
+import { forgetSeen } from './looks.ts';
 import { dropVectors } from './meaning.ts';
-import { inside } from './note-places.ts';
 import { asideDir, freeName, putAside } from './put-aside.ts';
-import { readWhatIsNew } from './up-to-date.ts';
 
 const LAST = 'last-note.json';
 /** Its file is written down, beside the index and not in it: so a note that the index could not take yet is meant too, and never an older one in its place. */
@@ -66,25 +65,22 @@ function same(a: string, b: string): boolean {
   return !!one && !!other && one.dev === other.dev && one.ino === other.ino;
 }
 
-/** Why not. `partOf`: it lies in this folder, which is read whole. `waitsFor`: this folder would have to be read again now, and its disk is not there. */
-export type NotForgotten = { done: false; partOf?: string; waitsFor?: string };
+/** `partOf`: why not. It is read as a part of this folder. */
+export type NotForgotten = { done: false; partOf?: string };
 /** `missing`: how many of its files are not there now. Only the index had their words, so those are put aside. */
 export type Forgotten = { done: true; folder: string; notes: number; missing: number };
 
 export async function forget(named: string): Promise<Forgotten | NotForgotten> {
-  const all = folders(), folder = all.find((one) => same(one, named)), partOf = all.find((one) => one !== folder && inside(folder ?? named, one));
-  if (partOf || folder === REPO_ROOT) return { done: false, partOf: partOf ?? REPO_ROOT };
+  const all = folders(), folder = all.find((one) => same(one, named)), left = all.filter((one) => one !== folder), whole = partOf(folder ?? named, left);
+  if (whole || folder === REPO_ROOT) return { done: false, partOf: whole ?? REPO_ROOT };
   if (!folder) return { done: false };
-  // Of two folders with one name the second is named from one folder higher up. When the first goes, it gets its own name back and is read under that.
-  const left = all.filter((one) => one !== folder), renamed = left.filter((one) => baseOf(one, left) !== baseOf(one, all));
-  const waitsFor = renamed.find((one) => !fs.existsSync(one));
-  if (waitsFor) return { done: false, waitsFor };
-  const rows = rowsOf(folder, all), missing = rows.filter((row) => !fs.existsSync(fileOf(row.f) ?? ''));
-  const out = [...rows, ...renamed.flatMap((one) => rowsOf(one, all))].map((row) => row.id);
+  const rows = rowsOf(folder), missing = rows.filter((row) => !fs.existsSync(fileOf(row.f) ?? '')), out = rows.map((row) => row.id);
   putAside(missing.map((row) => row.id));
   removeDocuments({ sqlite, db }, out); // before the list: stopped in between, the next look reads them again
-  writeConfig({ ...readConfig()!, folders: left });
+  forgetSeen(folder);
+  const { names = {}, ...config } = readConfig()!;
+  delete names[folder];
+  writeConfig({ ...config, folders: left, names });
   await dropVectors(out);
-  if (renamed.length) await readWhatIsNew();
   return { done: true, folder, notes: new Set(rows.map((row) => row.f)).size, missing: new Set(missing.map((row) => row.f)).size };
 }

@@ -21,11 +21,10 @@ export async function forgetThatCommand(): Promise<number> {
   return 0;
 }
 
-function whyNot(folder: string, { partOf, waitsFor }: NotForgotten): string[] {
+function whyNot(folder: string, { partOf }: NotForgotten): string[] {
   if (folder === REPO_ROOT) return [`${at(folder)} is where I keep what I am told, so I always read it. To take back the last thing: arra forget that`];
   if (partOf === REPO_ROOT) return [`${at(folder)} lies in ${at(REPO_ROOT)}, and I always read that. Move it out of there, and I follow.`];
   if (partOf) return [`${at(folder)} lies in ${at(partOf)}, which I read whole. Move it out, or leave out all of that:`, `   arra forget ${typed(partOf)}`];
-  if (waitsFor) return [`${at(waitsFor)} has the same name. When ${at(folder)} goes I must read it again, and it is not there now. Try it when it is.`];
   return [`I do not read ${at(folder)}. My folders: ${folders().map(at).join(', ')}.`];
 }
 

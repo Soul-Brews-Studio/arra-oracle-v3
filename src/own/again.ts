@@ -109,8 +109,8 @@ export interface WentBack extends Back { was: Was; aside: string; since: Date }
 export const goBack = (dataDir: string, root: string, show: Show): Promise<WentBack> => alone(dataDir, async ({ was, stop }) => {
   const old = oldIndexes(dataDir).reverse().find((one) => one.whole && integrityCheck(path.join(one.at, WORDS)) === 'ok');
   if (!old) throw new Refused('There is no index of before to go back to.');
-  const list = fs.readFileSync(path.join(dataDir, LIST), 'utf8'), { folders = [] } = JSON.parse(list) as { folders?: string[] };
-  const back = await inner<Back>({ what: 'back', at: old.at, root, show, stop, env: { ARRA_FOLDERS: JSON.stringify(folders) } }).catch((error) => {
+  const list = fs.readFileSync(path.join(dataDir, LIST), 'utf8');
+  const back = await inner<Back>({ what: 'back', at: old.at, root, show, stop, env: { ARRA_LIST: list } }).catch((error) => {
     throw error instanceof Unusable ? new Refused(`I cannot open ${at(old.at)} any more. Move it away, and type this again for an older one.`) : error;
   });
   fs.writeFileSync(path.join(old.at, LIST), list); // it holds no note of another folder any more, and soon the index of now lies there

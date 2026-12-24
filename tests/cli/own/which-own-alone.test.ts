@@ -23,7 +23,7 @@ describe('an older command answers from the own arra', () => {
   });
 
   test('arra ask says it as the own arra does', async () => {
-    expect((await here.arra(['ask', 'where is the spare key'])).out).toBe('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md, 5 Mar 2026\n');
+    expect((await here.arra(['ask', 'where is the spare key'])).out).toBe('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md, 5 March\n');
   });
 });
 
