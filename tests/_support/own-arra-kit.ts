@@ -11,7 +11,8 @@ const REPO = path.resolve(import.meta.dir, '../..');
 const NAMES = /^(?:ORACLE_|ARRA_|NEO_ARRA_|OLLAMA_|DATABASE_URL$|BUN_OPTIONS$|XDG_|NODE_ENV$)/;
 
 export interface Said { code: number; out: string; err: string }
-export interface Options { cwd?: string; env?: Record<string, string>; input?: string }
+/** `preload`: one more file that every program of this run loads first. */
+export interface Options { cwd?: string; env?: Record<string, string>; input?: string; preload?: string }
 
 export interface OwnArra {
   home: string;
@@ -19,6 +20,8 @@ export interface OwnArra {
   root: string;
   /** The program with these words after `arra`, to its end. */
   arra(words: string[], options?: Options): Promise<Said>;
+  /** A line as a person types it into a shell, `arra ...` or anything else: a way back that was printed, for one. */
+  type(line: string, options?: Options): Promise<Said>;
   /** The program, still running (`arra mcp`, a run that is stopped in the middle). */
   start(words: string[], options?: Options): Bun.Subprocess<'pipe', 'pipe', 'pipe'>;
   /** Writes a file below the home and returns its place. */
@@ -30,23 +33,30 @@ export interface OwnArra {
 /** `embedder`: the address of a made-up one. Without it none is found: the usual two ports are asked nothing. */
 export function ownArra(name: string, { embedder }: { embedder?: string } = {}): OwnArra {
   const home = fs.realpathSync(tempDir(`own-${name}-`)), log = path.join(home, '.refused');
-  const environment = (extra: Record<string, string> = {}) => ({
+  const environment = (extra: Record<string, string> = {}, preload?: string) => ({
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !NAMES.test(key))) as Record<string, string>,
     HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1', REFUSED_LOG: log,
-    BUN_OPTIONS: `--preload ${path.join(REPO, 'tests/_support/refuse-live-port.ts')}`,
+    BUN_OPTIONS: `--preload ${path.join(REPO, 'tests/_support/refuse-live-port.ts')}${preload ? ` --preload ${preload}` : ''}`,
     ARRA_EMBEDDERS: embedder ?? 'none',
     ...extra,
   });
-  const start = (words: string[], { cwd = home, env }: Options = {}) =>
-    Bun.spawn([process.execPath, path.join(REPO, 'cli/src/cli.ts'), ...words], { cwd, env: environment(env), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+  const program = [process.execPath, path.join(REPO, 'cli/src/cli.ts')];
+  const spawn = (command: string[], { cwd = home, env, preload }: Options = {}) =>
+    Bun.spawn(command, { cwd, env: environment(env, preload), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+  const start = (words: string[], options?: Options) => spawn([...program, ...words], options);
+  const toItsEnd = async (run: ReturnType<typeof spawn>, input?: string): Promise<Said> => {
+    if (input) run.stdin.write(input);
+    run.stdin.end();
+    const [out, err, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
+    return { code, out, err };
+  };
   return {
     home, root: path.join(home, 'arra'), start,
-    async arra(words, options = {}) {
-      const run = start(words, options);
-      if (options.input) run.stdin.write(options.input);
-      run.stdin.end();
-      const [out, err, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
-      return { code, out, err };
+    arra: (words, options = {}) => toItsEnd(start(words, options), options.input),
+    type(line, options = {}) {
+      const bin = tempDir('own-bin-');
+      fs.writeFileSync(path.join(bin, 'arra'), `#!/bin/sh\nexec ${program.map((part) => `'${part}'`).join(' ')} "$@"\n`, { mode: 0o755 });
+      return toItsEnd(spawn(['sh', '-c', line], { ...options, env: { PATH: `${bin}:${process.env.PATH}`, ...options.env } }), options.input);
     },
     put(file, text) {
       const at = path.join(home, file);
