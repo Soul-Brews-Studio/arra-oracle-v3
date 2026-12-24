@@ -2,7 +2,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { asAgent } from '@tests/_support/agent-kit.ts';
+import { agentOf } from '@tests/_support/own-agent.ts';
 import { ownArra, type OwnArra } from '@tests/_support/own-arra-kit.ts';
 import { standInServer } from '@tests/_support/stand-in-server.ts';
 
@@ -20,9 +20,9 @@ test('for Claude Code, and its words after the two dashes start the server', asy
   await here.arra(['remember', 'The kiln fires on Friday.']);
   const line = lineOf((await here.arra([], { env })).out);
   expect(line).toBe('For Claude Code: claude mcp add --scope user arra -- arra mcp ~/arra');
-  const words = line!.split(' -- arra ')[1]!.replace('~', here.home).split(' '); // what the shell makes of it
-  const { answers } = await asAgent(here.start(words), [['oracle_search', { query: 'kiln' }]]);
-  expect(answers[0]).toContain('The kiln fires on Friday.');
+  const agent = await agentOf(here, line!.split(' -- arra mcp ')[1]!.replace('~', here.home).split(' ')); // what the shell makes of it
+  expect((await agent.call('ask', { question: 'kiln' })).text).toContain('The kiln fires on Friday.');
+  await agent.end();
 });
 
 test('under a name of its own beside another arra, which may have the short one', async () => {

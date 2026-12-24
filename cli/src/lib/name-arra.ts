@@ -4,7 +4,7 @@
  */
 import path from 'node:path';
 import { quietly } from '../../../src/own/app.ts';
-import { homeFolder, namesAnother, ownArra, type Env, type OwnArra } from './own-arra.ts';
+import { homeFolder, namesAnother, ownArra, ownRoot, type Env, type OwnArra } from './own-arra.ts';
 
 const NAMES = /^(?:ORACLE_|ARRA_|NEO_ARRA_)|^(?:DATABASE_URL|VECTOR_URL|EMBEDDER_TYPE|PORT)$/;
 /** What a shell says to every arra of this person, or about this machine. */
@@ -38,10 +38,9 @@ export async function beArra(arra: OwnArra): Promise<void> {
   throw new Error(`This is a fault of the program: it would have opened ${DB_PATH}. Nothing was done.`);
 }
 
-/** For work that needs no arra (`arra pack ~/notes`): the settings are read, and no data folder is created. */
+/** For work that needs no arra (`arra pack ~/notes`): the settings are read, and nothing is created. (A data folder that is not there would be.) */
 export async function beNobody(): Promise<void> {
-  const home = homeFolder();
-  nameArra({ root: home, dataDir: home, own: false, apart: true, hub: false });
+  nameArra({ root: ownRoot(), dataDir: homeFolder(), own: false, apart: true, hub: false });
   await readSettings();
 }
 

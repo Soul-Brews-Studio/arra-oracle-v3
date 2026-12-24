@@ -7,7 +7,7 @@ import { at, faint, say, typed } from './say.ts';
 
 /** Without `help` and `again`: commands/own.ts does them, for they need no open index, or none that is open. */
 export type Asked = Exclude<Heard, { do: 'help' | 'again' }>;
-/** These ask no index. (`tell` with words does, and tell-say.ts says itself what the index could not do: what is told is a file first.) */
+/** These open no index here. (`tell` does it itself, when what was told is a file.) */
 const NO_INDEX = ['missing', 'one file', 'pack', 'tell'];
 
 /** The number is the exit code: 0 done or answered, 1 not done or no note. */
@@ -21,7 +21,7 @@ export async function run(heard: Asked, arra: { root: string; apart: boolean }):
       say(`That is one file, and I read folders. It lies in ${at(path.dirname(heard.at))}:`, `   arra ${typed(path.dirname(heard.at))}`);
       return 1;
     case 'tell':
-      if (!heard.text) {
+      if (!heard.text.trim()) {
         say('Say what I shall keep:', '   arra remember "The spare key is with Auntie Muai."');
         return 1;
       }

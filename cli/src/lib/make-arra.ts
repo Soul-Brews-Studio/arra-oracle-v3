@@ -2,20 +2,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { at, typed } from '../../../src/own/say.ts';
-import { wentWrong } from '../../../src/own/went-wrong.ts';
+import { Refused, troubleLines } from '../../../src/own/trouble.ts';
 import { otherArra, otherArraSeen } from './other-arra.ts';
 import { arraIn, isFree, isOurs, namesAnother, ownRoot, settingsFile, type Env, type OwnArra } from './own-arra.ts';
+
+/** What went wrong, for a page. That may be before the own arra was named (its folder could not be made), and trouble.ts speaks of its place. */
+export function whatWentWrong(error: unknown): string {
+  process.env.ORACLE_REPO_ROOT = ownRoot();
+  return troubleLines(error);
+}
 
 /** The arra that lives in this folder, or null. One that is there and cannot be opened is an error that says what to type. */
 export function openArra(root: string): OwnArra | null {
   const found = arraIn(root), file = settingsFile(root);
   if (found === 'unreadable') {
-    try { fs.accessSync(file, fs.constants.R_OK); } catch (error) { throw new Error(wentWrong(error).join('\n')); } // closed, and not damaged
-    throw new Error(`I cannot read ${at(file)}, which says what folders I read. Your notes are files and are not touched.
+    try { fs.accessSync(file, fs.constants.R_OK); } catch (error) { throw new Refused(whatWentWrong(error)); } // closed, and not damaged
+    throw new Refused(`I cannot read ${at(file)}, which says what folders I read. Your notes are files and are not touched.
    Put it aside, then give me your folders again: mv ${typed(file)} ${typed(`${file}.old`)}`);
   }
   if (!found && !fs.existsSync(root) && fs.lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    throw new Error(`${at(root)} is a link to ${at(fs.readlinkSync(root))}, and that is not there now.
+    throw new Refused(`${at(root)} is a link to ${at(fs.readlinkSync(root))}, and that is not there now.
    If it is on another disk, connect it and type the same once more.`);
   }
   return found;
@@ -34,7 +40,7 @@ export function noneHere(env: Env = process.env): boolean {
  */
 export async function makeArra(root: string, say: (line: string) => void, seen?: string | null): Promise<OwnArra> {
   if (!isFree(root) && !isOurs(root)) {
-    throw new Error('~/arra and ~/arra-notes are something else already, and I need one of them. Rename one, then type the same once more.');
+    throw new Refused('~/arra and ~/arra-notes are something else already, and I need one of them. Rename one, then type the same once more.');
   }
   const other = seen === undefined ? await otherArra() : seen, file = settingsFile(root), draft = `${file}.${process.pid}`;
   const settings = { version: 1, name: 'arra', createdAt: new Date().toISOString(), vaults: [], folders: [root], ...(other && { apart: true }) };

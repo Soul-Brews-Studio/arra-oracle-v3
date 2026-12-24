@@ -42,7 +42,7 @@ async function serverSays(): Promise<string | undefined> {
   }
 }
 
-/** `degraded` runs too (no embedder answers, say): a second server would only find the port taken. */
+/** `degraded` runs too (a plugin did not load, say): a second server would only find the port taken. */
 async function isServerRunning(): Promise<boolean> {
   const status = await serverSays();
   return status === 'ok' || status === 'degraded';

@@ -5,7 +5,7 @@
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import { askThisMachineDirectly } from '@/arra/loopback-base.ts';
-import { faultWords } from './went-wrong.ts';
+import { faultWords } from './trouble.ts';
 
 type Handle = (request: Request) => Response | Promise<Response>;
 let opened: Promise<Handle> | undefined;

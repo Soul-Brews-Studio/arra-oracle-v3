@@ -1,0 +1,46 @@
+/**
+ * Measuring must not change what is measured: a question counts as use, and use moves a note up. After `arra friend` the person's own arra is what it was
+ * before: every row of every table, his settings, his vectors and every other file of his home. The made-up lives leave nothing behind.
+ */
+import { Database } from 'bun:sqlite';
+import { afterAll, expect, test } from 'bun:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { madeUpEmbedder } from '@tests/_support/made-up-embedder.ts';
+import { ownArra } from '@tests/_support/own-arra-kit.ts';
+
+const embedder = madeUpEmbedder(), here = ownArra('friend-changes-nothing', { embedder: embedder.url });
+afterAll(() => embedder.stop());
+const own = path.join(here.root, '.arra'), temp = here.put('temp/.keep', '');
+/** Every row of the index, table by table. */
+function rows(): Record<string, string[]> {
+  const db = new Database(path.join(own, 'oracle.db'), { readonly: true });
+  try {
+    const tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as Array<{ name: string }>;
+    return Object.fromEntries(tables.map(({ name }) => [name, db.query(`SELECT * FROM "${name}"`).values().map((row) => JSON.stringify(row)).sort()]));
+  } finally { db.close(); }
+}
+/** Not compared here: the index, whose rows are, the list of the kit, and what bun keeps of the program it runs. */
+const NOT_HERE = /oracle\.db|^\.refused$|^Library\/Caches\/bun\//;
+const hash = (file: string) => Bun.hash(fs.readFileSync(file)).toString();
+/** Every other file of the home with its content, and every folder. */
+const files = () => Object.fromEntries(fs.readdirSync(here.home, { recursive: true, encoding: 'utf8' }).sort().filter((name) => !NOT_HERE.test(name))
+  .map((name) => [name, fs.statSync(path.join(here.home, name)).isFile() ? hash(path.join(here.home, name)) : 'a folder']));
+
+test('arra friend leaves the own arra as it was, and nothing beside it', async () => {
+  here.put('notes/2026-03-02.md', 'แม่แพ้กุ้งกับปู\n');
+  here.put('notes/2026-03-05.md', 'The spare key is with Auntie Muai.\n');
+  await here.arra(['notes']);
+  await Bun.sleep(2_000); // a file that was written within 2 s before a look is read once more by the next one, whatever command that is
+  expect((await here.arra(['where', 'is', 'the', 'spare', 'key'])).out).toContain('The spare key is with Auntie Muai.');
+  const before = { rows: rows(), files: files() }, given = embedder.given.length;
+  expect(before.rows.oracle_documents).toHaveLength(2);
+  expect(before.rows.document_access!.length + before.rows.search_log!.length).toBeGreaterThan(0); // a question of the person is counted
+
+  const { code, out } = await here.arra(['friend'], { env: { TMPDIR: path.dirname(temp) } });
+  expect(out).toContain('I search by words and by meaning (embeddinggemma:made-up, on this machine).');
+  expect(out).toMatch(/your own notes +2 of 2 found/); // they were asked for, which is what could leave a trace
+  expect(code).toBe(0);
+  expect(embedder.given.length - given).toBeGreaterThan(400); // the lives and their questions went to the embedder that this arra uses
+  expect({ rows: rows(), files: files() }).toEqual(before);
+}, 120_000);

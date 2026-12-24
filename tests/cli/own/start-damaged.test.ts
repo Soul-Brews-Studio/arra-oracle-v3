@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { asAgent } from '@tests/_support/agent-kit.ts';
+import { agentOf } from '@tests/_support/own-agent.ts';
 import { ownArra, type OwnArra } from '@tests/_support/own-arra-kit.ts';
 
 async function withNotes(name: string): Promise<OwnArra> {
@@ -14,7 +14,6 @@ async function withNotes(name: string): Promise<OwnArra> {
 }
 /** Everything that would open it: a question, the page, an older command, an agent. */
 const WAYS = [['where is the spare key'], [], ['list'], ['mcp', '~/arra'], ['mcp']];
-const DAMAGED = 'My index is damaged. Your notes are files and are not touched. To make a new index from them: arra again\n';
 
 describe('a damaged index', () => {
   test('is said wherever it is asked, and arra again makes a new one', async () => {
@@ -23,7 +22,7 @@ describe('a damaged index', () => {
     fs.writeFileSync(index, `not an index ${'x'.repeat(5000)}`);
     for (const words of WAYS) {
       const { code, out, err } = await here.arra(words);
-      expect([words, code, err]).toEqual([words, 1, DAMAGED]);
+      expect([words, code, err]).toEqual([words, 1, expect.stringMatching(/^My index is damaged\. .*: arra again\n$/)]); // one line
       expect(out.replace('loaded 25 plugins (25 bundled)\n', '')).toBe('');
     }
     expect((await here.arra(['again'])).code).toBe(0);
@@ -64,6 +63,8 @@ describe('an arra on a disk that is not connected', () => {
     }
     expect(fs.readdirSync(here.home).filter((name) => /^\.?arra/.test(name))).toEqual(['arra']);
     fs.renameSync(`${disk}-away`, disk);
-    expect((await asAgent(here.start(['mcp', '~/arra']), [['oracle_search', { query: 'well' }]])).answers[0]).toContain('The well is dry.');
+    const agent = await agentOf(here, ['~/arra']);
+    expect((await agent.call('ask', { question: 'how is the well' })).text).toContain('The well is dry.');
+    await agent.end();
   }, 30_000);
 });

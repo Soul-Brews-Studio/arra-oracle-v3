@@ -200,7 +200,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   const body = indexableBody(frontmatter); // index the body; frontmatter stays in the file (#3026)
   ctx.sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, ftsContent(ctx.sqlite, id, body), conceptsList.join(' '));
 
-  const { embedding, embeddingError } = await writeNoteVector(ctx.sqlite, { id, text: body, type: node.node.type, sourceFile: sourceFileRel, project, concepts: conceptsList });
+  const { embedding, embeddingError } = await writeNoteVector(ctx.sqlite, id);
 
   return {
     content: [{

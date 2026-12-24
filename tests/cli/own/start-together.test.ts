@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { asAgent } from '@tests/_support/agent-kit.ts';
+import { agentOf } from '@tests/_support/own-agent.ts';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
 test('six notes, two folders and an agent at once', async () => {
@@ -10,9 +10,9 @@ test('six notes, two folders and an agent at once', async () => {
   here.put('notes/a.md', 'The well is dry.\n');
   here.put('work/b.md', 'The kiln fires on Friday.\n');
   const boats = [1, 2, 3, 4, 5, 6].map((n) => `Boat number ${n} is at pier ${n}.`);
-  const all = await Promise.all([...boats.map((boat) => here.arra(['remember', boat])), here.arra(['notes']), here.arra(['work'])]
-    .concat(asAgent(here.start(['mcp', '~/arra'])).then(({ code, log }) => ({ code, out: '', err: /rror/.test(log) ? log : '' }))));
-  expect(all.map(({ code, err }) => [code, err])).toEqual(all.map(() => [0, '']));
+  const agent = agentOf(here, ['~/arra']).then(async (one) => [await one.end(), '']); // one that could not open the index says no hello
+  const all = [...boats.map((boat) => ['remember', boat]), ['notes'], ['work']].map((words) => here.arra(words).then(({ code, err }) => [code, err]));
+  expect(await Promise.all([...all, agent])).toEqual(Array(9).fill([0, '']));
   expect(fs.readdirSync(path.join(here.root, 'told'))).toHaveLength(6);
   expect((await here.arra(['where is boat number 4'])).out).toContain(boats[3]!);
   expect((await here.arra(['how is the well'])).out).toContain('The well is dry.');

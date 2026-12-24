@@ -36,7 +36,7 @@ export function baseOf(folder: string, all = folders()): string {
   while (taken.has(path.basename(base)) && path.dirname(base) !== base) base = path.dirname(base);
   return base;
 }
-const nameOf = (base: string, file: string) => `mine/${path.basename(base)}/${path.relative(base, file).split(path.sep).join('/')}`;
+export const nameOf = (base: string, file: string) => `mine/${path.basename(base)}/${path.relative(base, file).split(path.sep).join('/')}`;
 /** The file a row of the search is from. */
 export function fileOf(source: string): string | null {
   if (!source.startsWith('mine/')) return path.join(REPO_ROOT, source);

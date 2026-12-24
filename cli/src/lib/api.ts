@@ -46,8 +46,8 @@ export function sayNoTokenSent(base: string, response: Response, opts?: RequestI
 
 /** Your own arra answers in this process, without a server. */
 async function askOwn(path: string, opts?: RequestInit): Promise<Response> {
-  const [{ askOwnArra }, { wentWrong }] = await Promise.all([import("../../../src/own/app.ts"), import("../../../src/own/went-wrong.ts")]);
-  return askOwnArra(path, opts).catch((error) => { throw new Error(wentWrong(error).join("\n")); });
+  const [{ askOwnArra }, { troubleLines }] = await Promise.all([import("../../../src/own/app.ts"), import("../../../src/own/trouble.ts")]);
+  return askOwnArra(path, opts).catch((error) => { throw new Error(troubleLines(error)); });
 }
 
 /** `ownerOnly`: the path is a plugin route that only the owner of the server may call. */

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
+import { indexFile } from '@tests/_support/own-index.ts';
 
 const here = ownArra('each-row'), there = ownArra('each-row-there'), told = path.join(here.root, 'told');
 const notes = () => (fs.existsSync(told) ? fs.readdirSync(told).map((name) => fs.readFileSync(path.join(told, name), 'utf8')) : []);
@@ -63,16 +64,17 @@ describe('arra forget', () => {
 });
 
 describe('arra again', () => {
-  const before = () => (fs.existsSync(path.join(here.root, '.before')) ? fs.readdirSync(path.join(here.root, '.before')).length : 0);
-  test('makes a new index and keeps the old one', async () => {
-    await does(['again']);
-    expect(before()).toBe(1);
+  const index = () => fs.statSync(indexFile(here)).ino;
+  test.each(['again', 'เริ่มใหม่'])('%s makes a new index', async (word) => {
+    const before = index();
+    await does([word]);
+    expect(index()).not.toBe(before);
     expect(await answers('where is the spare key')).toContain('Auntie Muai');
   });
-  test('เริ่มใหม่ does, too, and again --back takes the one before', async () => {
-    await does(['เริ่มใหม่']);
-    expect(before()).toBe(2);
+  test('again --back takes the one before', async () => {
+    const now = index();
     await does(['again', '--back']);
+    expect(index()).not.toBe(now);
     expect(await answers('where is the spare key')).toContain('Auntie Muai');
   });
 });
