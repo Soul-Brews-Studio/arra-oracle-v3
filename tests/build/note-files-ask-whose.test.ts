@@ -42,7 +42,7 @@ const NEED_NOT: Record<string, string[]> = {
   'transcripts go to a space that may keep them (src/huginn/target-space.ts); a markdown file is stored through storeDocuments, which asks': ['src/huginn/capture.ts', 'src/huginn/sweep.ts'],
   'names of folders, repos or vector stores only, no note': ['src/cli/notes/vector-files.ts', 'src/indexer/discovery.ts', 'src/indexer/project-pages.ts', 'src/indexer/scan.ts', 'src/middleware/space-dir.ts', 'src/vault/cli.ts', 'src/vault/ghq.ts', 'src/vault/private-setting.ts'],
   'an arra of your own (docs/OWN-ARRA.md): it writes only below its own folder and into one packed file; src/own/walk.ts, which it reads folders with, opens no folder of a private space': [
-    'src/own/again.ts', 'src/own/forget.ts', 'src/own/friend/live.ts', 'src/own/friend/measure.ts', 'src/own/put-aside.ts', 'src/own/start-page.ts', 'src/own/take.ts',
+    'src/own/again.ts', 'src/own/forget.ts', 'src/own/friend/made-up-arra.ts', 'src/own/friend/own-questions.ts', 'src/own/put-aside.ts', 'src/own/start-page.ts', 'src/own/take.ts',
     'src/own/tell.ts', 'src/own/walk.ts',
   ],
 };
