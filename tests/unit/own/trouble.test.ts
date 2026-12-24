@@ -57,7 +57,7 @@ describe('trouble', () => {
 
   test('a private space that is not named, and another list than before: what to type', () => {
     expect(trouble(new Error('1 folder(s) in ψ/tenants belong to a private space, but ORACLE_PRIVATE_SPACES does not name it here')))
-      .toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened. To open them: ORACLE_PRIV');
+      .toContain('this shell does not say which spaces are private. Nothing was opened. To open them: ORACLE_PRIVATE_SPACES="their,names" arra ...');
     expect(trouble(new Error('ORACLE_PRIVATE_SPACES is not the same list as the one before')))
       .toStartWith('This shell names other private spaces than the last one that opened me. Nothing was opened.');
   });

@@ -60,7 +60,8 @@ describe('a damaged index', () => {
     const own = ownArra('unusable-told');
     await own.arra(['remember', 'The spare key is with Muai.']);
     change(own, 'DROP TABLE oracle_fts');
-    expect((await own.arra(['remember', 'The gate code is 4711.'])).out).toMatch(/^Kept\.\n.+\n\(I do not find it yet\. .+ If that stays so, type: arra again\)\n$/);
+    const { out } = await own.arra(['remember', 'The gate code is 4711.']);
+    expect(out).toMatch(/^Kept\.\n.+\n\(I do not find it yet\. .+ If that stays so, type: arra again\)\n$/);
     expect((await own.arra(['again'])).code).toBe(0);
     expect((await own.arra(['what', 'is', 'the', 'gate', 'code'])).out).toContain('4711');
   });
@@ -86,5 +87,18 @@ describe('a damaged index', () => {
     expect(code).toBe(0);
     expect((await own.arra(['who', 'has', 'the', 'spare', 'key'])).out).toContain('Muai');
     expect((await goBack(own)).out).toBe('I changed nothing. There is no index of before to go back to.\n');
+  });
+
+  test('going back to one that cannot be opened any more: it says which, and takes an older one when that is moved away', async () => {
+    const own = ownArra('back-to-unusable'), before = path.join(dataDir(own), 'before');
+    own.put('notes/key.md', 'The spare key is with Muai.\n');
+    for (const words of [['notes'], ['again'], ['again']]) await own.arra(words);
+    const [, newest] = fs.readdirSync(before).sort(), file = path.join(before, newest!);
+    change(own, 'DROP TABLE oracle_fts', path.join(file, 'oracle.db'));
+    const { code, out } = await goBack(own);
+    expect(out).toBe(`I changed nothing. I cannot open ~/arra/.arra/before/${newest} any more. Move it away, and type this again for an older one.\n`);
+    expect(code).toBe(1);
+    fs.renameSync(file, path.join(own.home, 'moved-away'));
+    expect((await goBack(own)).out).toStartWith('I went back to the index I put aside ');
   });
 });

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Done, WentBack } from './again.ts';
-import { mb, oldDir, oldIndexes, sizeOf } from './old-indexes.ts';
+import { mb, oldDir, oldIndexes, putLeftoversAside, sizeOf } from './old-indexes.ts';
 import { today } from './place-and-day.ts';
 import { at, count, dayWords, isPerson, say, typed } from './say.ts';
 import { trouble } from './trouble.ts';
@@ -68,15 +68,15 @@ function wentBack({ notes: n, since, was, aside }: WentBack): string[] {
 
 /** Old indexes add up. None is ever deleted here, so it is said when there are many. */
 function howMany(dataDir: string): string[] {
-  const all = oldIndexes(dataDir), size = mb(all.reduce((sum, one) => sum + sizeOf(one.at), 0));
-  if (all.length <= 3) return [];
-  return [`${all.length} indexes of before lie in ${at(oldDir(dataDir))}, ${size} together. I never delete one: move away what you do not need.`];
+  const n = oldIndexes(dataDir).length, dir = oldDir(dataDir);
+  return n > 3 ? [`${n} indexes of before lie in ${at(dir)}, ${mb(sizeOf(dir))} together. I never delete one: move away what you do not need.`] : [];
 }
 
 export async function againCommand(dataDir: string, root: string, { back = false } = {}): Promise<number> {
   const started = performance.now(), show = (line: string) => { if (isPerson()) process.stdout.write(`\r${line}\x1b[K`); };
-  let lines: string[], code = 0;
+  let lines: string[], code = 0, left: string[] = [];
   try {
+    left = putLeftoversAside(dataDir);
     const { again, goBack } = await import('./again.ts'); // it checks the settings when it is loaded, and may stop there
     lines = back ? wentBack(await goBack(dataDir, root, show)) : made(await again(dataDir, root, show), dataDir, (performance.now() - started) / 1000);
     lines.push(...howMany(dataDir));
@@ -85,6 +85,6 @@ export async function againCommand(dataDir: string, root: string, { back = false
     code = 1;
   }
   if (isPerson()) process.stdout.write('\r\x1b[K');
-  say(...lines);
+  say(...lines, ...left.map((one) => `A start-over before this one was ended half way. What it left lies in ${at(one)}: nothing uses it.`));
   return code;
 }

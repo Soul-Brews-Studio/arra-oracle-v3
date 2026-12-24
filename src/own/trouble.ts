@@ -52,7 +52,8 @@ function closed(error: unknown): string[] {
   let there = said ?? named?.path ?? path.join(ownPlace(), '.arra');
   while (!fs.existsSync(there) && path.dirname(there) !== there) there = path.dirname(there);
   if (named && codeOf(named) === 'EPERM' && process.platform === 'darwin') { // not the rights of the file: macOS asked, and the person said no
-    return [`macOS does not let me into ${at(there)}.`, 'To let me: System Settings, Privacy & Security, Files and Folders, and there the terminal you type in.'];
+    return [`macOS does not let me into ${at(there)}.`,
+      'To let me: System Settings, Privacy & Security, Files and Folders, and there the terminal you type in.'];
   }
   const { R_OK, W_OK, X_OK } = fs.constants, stat = fs.statSync(there), own = ownPlace(), inArra = `${there}/`.startsWith(`${own}/`);
   const refused = (mode: number) => { try { fs.accessSync(there, mode); return ''; } catch (wrong) { return codeOf(wrong as Fault); } };

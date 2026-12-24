@@ -103,7 +103,7 @@ async function again(): Promise<Again> {
 }
 
 async function back(): Promise<Back> {
-  await guard();
+  await open();
   const ids = rowsLeaving(folders(), JSON.parse(process.env.ARRA_FOLDERS!) as string[]).map((row) => row.id);
   removeDocuments({ sqlite, db }, ids);
   if (fs.existsSync(path.join(ORACLE_DATA_DIR, VECTORS))) await dropVectors(ids); // else it goes with the vectors in use, and those are not touched here
