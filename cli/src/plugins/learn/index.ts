@@ -47,6 +47,6 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
 
   const data = await res.json() as any;
   const id = data.id ?? data.docId ?? "unknown";
-  const byWords = data.embedding === "failed" ? "\n  (found by its words only until the next index run: no embedder answered)" : "";
+  const byWords = data.embedding === "failed" ? "\n  (found by its words only until the next index run: its vector could not be written)" : "";
   return { ok: true, output: `Learned: ${id}\n  "${pattern}"${byWords}` };
 }
