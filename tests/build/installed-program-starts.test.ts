@@ -42,3 +42,14 @@ test('no file of cli/src uses the @/ alias', () => {
   const using = [...new Bun.Glob('cli/src/**/*.ts').scanSync(ROOT)].filter((file) => /(?:from|import\()\s*['"]@\//.test(readFileSync(join(ROOT, file), 'utf8')));
   expect(using).toEqual([]);
 });
+
+/** Installing arra brings each of these along: a package that only a worker or a tool uses belongs in that folder's own package.json. */
+test('every dependency of the package is imported by the program', () => {
+  const peers = ['zod']; // the MCP SDK wants it beside itself
+  const dependencies = Object.keys(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).dependencies);
+  const text = ['src', 'cli/src', 'bin'].flatMap((dir) => [...new Bun.Glob(`${dir}/**/*.ts`).scanSync(ROOT)]).map((file) => readFileSync(join(ROOT, file), 'utf8')).join('\n');
+  const imported = (name: string) => new RegExp(`(?:from|import|import\\(|require\\()\\s*['"]${name.replace(/[/.]/g, '\\$&')}(?:/[^'"]*)?['"]`).test(text);
+  expect(imported('elysia')).toBe(true); // the search itself finds something
+  expect(dependencies.filter((name) => !imported(name) && !peers.includes(name))).toEqual([]);
+  expect(imported('agents')).toBe(false);
+});
