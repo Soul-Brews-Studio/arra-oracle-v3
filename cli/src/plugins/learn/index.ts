@@ -1,14 +1,16 @@
-// arra-cli learn "<pattern>" [--concepts a,b] [--source s]
+// arra-cli learn <the note, with or without quotes> [--concepts a,b] [--source s]
 // Calls: POST /api/learn { pattern, concepts?, source? }
 // Note: issue #770 listed this as POST /api/muninn_learn — using actual POST /api/learn route
 
 import type { InvokeContext, InvokeResult } from "../../plugin/types.ts";
 import { apiFetch } from "../../lib/api.ts";
 
+const USAGE = 'Usage: arra-cli learn "<pattern>" [--concepts a,b] [--source s]';
+
 export default async function handler(ctx: InvokeContext): Promise<InvokeResult> {
   const args = ctx.args;
 
-  let pattern = "";
+  const words: string[] = [];
   let concepts: string[] | undefined;
   let source: string | undefined;
 
@@ -17,14 +19,15 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
       concepts = args[++i].split(",").map(c => c.trim()).filter(Boolean);
     } else if (args[i] === "--source" && args[i + 1]) {
       source = args[++i];
-    } else if (!args[i].startsWith("--")) {
-      pattern = args[i];
+    } else if (args[i].startsWith("--")) {
+      return { ok: false, error: `learn has no option ${args[i]}, or its value is missing\n${USAGE}` }; // never store half a sentence
+    } else {
+      words.push(args[i]);
     }
   }
 
-  if (!pattern) {
-    return { ok: false, error: 'Usage: arra-cli learn "<pattern>" [--concepts a,b] [--source s]' };
-  }
+  const pattern = words.join(" ");
+  if (!pattern.trim()) return { ok: false, error: USAGE };
 
   const body: Record<string, unknown> = { pattern };
   if (concepts?.length) body.concepts = concepts;

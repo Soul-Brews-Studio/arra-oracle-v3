@@ -12,13 +12,15 @@ async function invokeHandler(label: string, handler: unknown, ctx: InvokeContext
     return { ok: false, error: `${label}: handler must be a function` };
   }
   const ms = timeoutMs();
-  const result = await Promise.race([
-    (handler as Handler)(ctx),
-    new Promise<InvokeResult>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
-    ),
-  ]);
-  return result ?? { ok: true };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<InvokeResult>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+  });
+  try {
+    return await Promise.race([(handler as Handler)(ctx), tooLate]) ?? { ok: true };
+  } finally {
+    clearTimeout(timer); // a timer that is left keeps the program open until it rings
+  }
 }
 
 export async function invokePlugin(plugin: LoadedPlugin, ctx: InvokeContext): Promise<InvokeResult> {

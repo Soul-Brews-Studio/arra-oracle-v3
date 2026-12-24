@@ -135,7 +135,7 @@ async function main() {
 
   if (cmd === "mcp") {
     if (hasHelpFlag(args.slice(1))) return printBuiltinHelp(cmd);
-    process.exit(await mcpCommand(args.slice(1)));
+    const failed = await mcpCommand(args.slice(1)); if (failed) process.exit(failed); else return; // connected: the program ends when the agent's input ends
   }
 
   if (cmd === "search") {

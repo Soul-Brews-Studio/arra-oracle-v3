@@ -31,12 +31,11 @@ export async function mcpCommand(args: string[]): Promise<number> {
 
   try {
     const { main } = await import("../../../src/index.ts");
-    await main();
+    await main(); // connected: from here stdout belongs to the agent, so console.log stays on stderr
     return 0;
   } catch (error) {
+    console.log = originalLog;
     console.error(error instanceof Error ? error.message : String(error));
     return 1;
-  } finally {
-    console.log = originalLog;
   }
 }
