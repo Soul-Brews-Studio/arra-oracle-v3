@@ -26,10 +26,9 @@ test('the same thing twice is kept once', async () => {
 
 test('what was told is put aside when it should go, and the line that is given brings it back', async () => {
   const name = nameOf((await agent.call('ask', { question: 'spare key', many: 1 })).text), { text } = await agent.call('forget', { note: name });
-  const [, aside, file] = /mv -n (\S+) (\S+)$/.exec(text)!;
-  expect(fs.existsSync(aside!)).toBe(true);
+  const [back] = /mv -n .+$/.exec(text)!;
   expect((await agent.call('ask', { question: 'spare key' })).text).not.toContain('Auntie Muai');
-  fs.renameSync(aside!, file!);
+  expect((await here.type(back)).code).toBe(0);
   expect((await agent.call('ask', { question: 'spare key' })).text).toContain('Auntie Muai');
 });
 
