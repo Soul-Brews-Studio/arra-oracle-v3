@@ -25,19 +25,21 @@ async function refused(own: OwnArra, run = () => own.arra(['again'])): Promise<s
 
 describe('again changes nothing', () => {
   test('while another program has the index open, for `again` and for `again --back`', async () => {
-    const own = await withNotes('refuse-open');
-    const why = 'Another program has my index open: an agent (arra mcp) or another window of arra. End it, and type this again.';
-    expect(await whileOpen(own, () => refused(own))).toBe(why);
-    expect(await whileOpen(own, () => refused(own, () => goBack(own)))).toBe(why);
+    const own = await withNotes('refuse-open'), why = new RegExp(`^My index is open in \\S+ \\(process ${process.pid}\\)\\. Quit it, and type this again\\.$`);
+    expect(await whileOpen(own, () => refused(own))).toMatch(why);
+    expect(await whileOpen(own, () => refused(own, () => goBack(own)))).toMatch(why);
     expect((await own.arra(['again'])).code).toBe(0);
   }, 30_000);
 
   test('while another start-over is at work', async () => {
-    const own = await withNotes('refuse-two'), lock = path.join(dataDir(own), 'again.lock');
+    const own = await withNotes('refuse-two'), lock = path.join(dataDir(own), 'again.lock'), workspace = path.join(dataDir(own), `new-${process.pid}`);
     fs.writeFileSync(lock, JSON.stringify({ pid: process.pid }));
+    fs.mkdirSync(workspace);
     const { code, out } = await own.arra(['again']);
     expect(out).toBe('I changed nothing. Another start-over is at work just now.\n');
     expect(code).toBe(1);
+    expect(fs.existsSync(workspace)).toBe(true); // it is needed there, and no leftover
+    fs.rmdirSync(workspace);
     fs.writeFileSync(lock, JSON.stringify({ pid: 2 ** 30 })); // one that was killed: nobody has this number
     expect((await own.arra(['again'])).code).toBe(0);
   });
@@ -63,9 +65,12 @@ describe('again changes nothing', () => {
   });
 
   test('when there is less room than the work needs', async () => {
-    const own = await withNotes('refuse-room');
-    const why = await refused(own, () => own.arra(['again'], { preload: path.resolve(import.meta.dir, '../../_support/small-disk.ts') }));
+    const own = await withNotes('refuse-room'), onSmallDisk = { preload: path.resolve(import.meta.dir, '../../_support/small-disk.ts') };
+    const why = await refused(own, () => own.arra(['again'], onSmallDisk));
     expect(why).toMatch(/^This needs 2\d MB of room on the disk, and 8 MB are free\. Make room, and type this again\.$/);
+    await own.arra(['again']); // from here on there is an index of before, which takes room too
+    expect((await own.arra(['again'], onSmallDisk)).out)
+      .toMatch(/8 MB are free\. The indexes of before take \d MB in ~\/arra\/\.arra\/before: move away what you do not need, and type this again\.\n$/);
   });
 
   test('when a note would be missing in the new index, though its file is there', async () => {
@@ -81,7 +86,7 @@ describe('again changes nothing', () => {
     const own = await withNotes('refuse-private');
     fs.mkdirSync(path.join(own.root, 'ψ/tenants/hers'), { recursive: true });
     fs.writeFileSync(path.join(own.root, 'ψ/tenants/hers/.gitignore'), '*\n');
-    expect(await refused(own)).toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened.');
+    expect(await refused(own)).toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private.');
     expect((await own.arra(['again'], { env: { ORACLE_PRIVATE_SPACES: 'hers' } })).code).toBe(0);
   });
 

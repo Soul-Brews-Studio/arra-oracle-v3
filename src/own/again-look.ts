@@ -9,9 +9,10 @@ import { REPO_ROOT } from '@/config.ts';
 import { acquireSyncLock } from '@/vault/sync-lock.ts';
 import { LOCK } from './at-work.ts';
 import { placesOf } from './note-places.ts';
-import { indexSize, mb } from './old-indexes.ts';
+import { indexSize, mb, oldDir, sizeOf } from './old-indexes.ts';
 import { at, count, typed } from './say.ts';
 import { Refused, troubleOf } from './trouble.ts';
+import { openIn } from './who-has-it.ts';
 
 export function takeTurn(): { release(): void } {
   try { return acquireSyncLock(LOCK); } catch (error) {
@@ -36,7 +37,7 @@ export function holdIndex(file: string): { held: Database | null; was: Was } {
     if (troubleOf(error) === 'damaged') return { held, was: 'damaged' };
     if (held) letGo(held);
     if ((error as Error).message !== IN_USE) throw error;
-    throw new Refused('Another program has my index open: an agent (arra mcp) or another window of arra. End it, and type this again.');
+    throw new Refused(openIn(file));
   }
 }
 
@@ -59,6 +60,8 @@ export function stopIfGone(held: Database): void {
 
 /** A copy of the words, the new vectors, and what SQLite writes beside them while it works. */
 export function stopIfFull(dataDir: string): void {
-  const { bavail, bsize } = fs.statfsSync(dataDir), free = bavail * bsize, need = indexSize(dataDir) * 3 + 20 * 1024 * 1024;
-  if (free < need) throw new Refused(`This needs ${mb(need)} of room on the disk, and ${mb(free)} are free. Make room, and type this again.`);
+  const { bavail, bsize } = fs.statfsSync(dataDir), free = bavail * bsize, need = indexSize(dataDir) * 3 + 20 * 1024 * 1024, old = sizeOf(oldDir(dataDir));
+  if (free >= need) return;
+  const room = old ? `The indexes of before take ${mb(old)} in ${at(oldDir(dataDir))}: move away what you do not need` : 'Make room';
+  throw new Refused(`This needs ${mb(need)} of room on the disk, and ${mb(free)} are free. ${room}, and type this again.`);
 }

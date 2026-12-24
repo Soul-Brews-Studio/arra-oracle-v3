@@ -18,7 +18,7 @@ import { inside, placesOf, rowsLeaving } from './note-places.ts';
 import { VECTORS } from './old-indexes.ts';
 import { putAside } from './put-aside.ts';
 import { at, count, typed } from './say.ts';
-import { Refused, trouble } from './trouble.ts';
+import { Refused, trouble, troubleOf } from './trouble.ts';
 import { keepWhatNoFileKnows } from './what-no-file-knows.ts';
 
 export interface Again {
@@ -36,7 +36,8 @@ export interface Again {
   meaning: 'none' | 'new' | 'part' | 'kept';
 }
 export interface Back { notes: number }
-export type Said = Again | Back | { stop: string };
+/** `unusable`: SQLite finds nothing wrong with the file, and yet the program cannot open it, or a table is missing. */
+export type Said = Again | Back | { stop: string; unusable?: boolean };
 
 const sum = (all: Iterable<number>) => [...all].reduce((so, n) => so + n, 0);
 const step = (text: string) => console.log(`step ${text}`);
@@ -75,8 +76,17 @@ async function understandAnew(): Promise<Again['meaning']> {
   return 'kept';
 }
 
+class Unusable extends Error {}
+/** The first look into it: here the program brings the tables up to date, and may fail. Later on an error is no reason to give this index up. */
+async function open(): Promise<void> {
+  try { // `guard` waits for whoever is building the tables just now: here nobody is, so they are looked at before it
+    await quietly(() => { for (const table of ['oracle_documents', 'oracle_fts', 'vector_index_manifest']) sqlite.query(`SELECT 1 FROM ${table}`).get(); });
+    await guard();
+  } catch (error) { throw [null, 'damaged'].includes(troubleOf(error)) ? new Unusable(trouble(error)) : error; }
+}
+
 async function again(): Promise<Again> {
-  await guard();
+  await open();
   const before = names(), all = folders(), placeOf = placesOf(all);
   step('I read your files');
   const look = await quietly(() => readFolders()); // as at every question: what is new comes in, the words of what is gone are put aside
@@ -93,7 +103,7 @@ async function again(): Promise<Again> {
 }
 
 async function back(): Promise<Back> {
-  await guard();
+  await open();
   const ids = rowsLeaving(folders(), JSON.parse(process.env.ARRA_FOLDERS!) as string[]).map((row) => row.id);
   removeDocuments({ sqlite, db }, ids);
   if (fs.existsSync(path.join(ORACLE_DATA_DIR, VECTORS))) await dropVectors(ids); // else it goes with the vectors in use, and those are not touched here
@@ -104,7 +114,9 @@ if (import.meta.main) {
   const parent = process.ppid;
   setInterval(() => { if (process.ppid !== parent) process.kill(-process.pid, 'SIGKILL'); }, 300); // nobody waits for it any more: it and what it started end
   let said: Said;
-  try { said = await (process.argv[2] === 'back' ? back() : again()); } catch (error) { said = { stop: trouble(error) }; }
+  try { said = await (process.argv[2] === 'back' ? back() : again()); } catch (error) {
+    said = error instanceof Unusable ? { stop: error.message, unusable: true } : { stop: trouble(error) };
+  }
   console.log(JSON.stringify(said));
   process.exit(0);
 }

@@ -34,7 +34,7 @@ describe('a shell that names', () => {
     expect(answer.out).toBe('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md, 5 Mar 2026\n');
     expect((await here.arra(['remember', 'The well is dry.'], { env })).out).toStartWith('Kept.\n   ~/arra/told/');
     expect((await here.arra(['how is the well'], { env })).out).toStartWith('The well is dry.\n');
-    expect((await here.arra(['forget', 'that'], { env })).out).toStartWith('Forgotten');
+    expect((await here.arra(['forget', 'that'], { env })).out).toStartWith('Forgotten: The well is dry.');
     expect(filesOf(other)).toEqual(before);
     expect(server.asked()).toEqual([]);
   });

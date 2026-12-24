@@ -1,14 +1,15 @@
 /**
  * The indexes of before. Each lies whole in `.arra/before/<day>-<time>/`, named by the moment it was put aside, with the list of folders it was made from. None
- * is ever deleted. A damaged one says so in its name: `arra again --back` never takes that.
+ * is ever deleted. A damaged one says so in its name, and so does what a killed start-over left: `arra again --back` never takes those.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { leftovers } from './at-work.ts';
 import { changePlaces } from './change-places.ts';
 import { today } from './place-and-day.ts';
 import { count } from './say.ts';
 
-const DAMAGED = '-damaged', NAME = /^(\d{4}-\d\d-\d\d)-(\d\d)\.(\d\d)\.(\d\d)(?:-\d+)?(-damaged)?$/;
+const NAME = /^(\d{4}-\d\d-\d\d)-(\d\d)\.(\d\d)\.(\d\d)(?:-\d+)?(-damaged|-unfinished)?$/;
 /** What the index is made of. Everything else in `.arra` (which folders are read, the choice of the embedder, what was put aside) stays where it is. */
 export const VECTORS = 'lancedb', WORDS = 'oracle.db', PARTS = [VECTORS, WORDS];
 const SIDES = ['-wal', '-shm', '-journal']; // what SQLite keeps beside its file
@@ -16,26 +17,32 @@ const SIDES = ['-wal', '-shm', '-journal']; // what SQLite keeps beside its file
 export const LIST = 'arra.json', SETTINGS = 'vector-server.json';
 
 export const oldDir = (dataDir: string): string => path.join(dataDir, 'before');
-export interface OldIndex { at: string; since: Date; damaged: boolean }
+export interface OldIndex { at: string; since: Date; whole: boolean }
 
 /** The oldest first. */
 export function oldIndexes(dataDir: string): OldIndex[] {
-  let names: string[];
-  try { names = fs.readdirSync(oldDir(dataDir)).sort(); } catch { return []; }
-  return names.flatMap((name) => {
+  return namesIn(oldDir(dataDir)).sort().flatMap((name) => {
     const [, day, ...time] = NAME.exec(name) ?? [], at = path.join(oldDir(dataDir), name);
-    return day && fs.existsSync(path.join(at, WORDS)) ? [{ at, since: new Date(`${day}T${time.slice(0, 3).join(':')}`), damaged: name.endsWith(DAMAGED) }] : [];
+    return day && fs.existsSync(path.join(at, WORDS)) ? [{ at, since: new Date(`${day}T${time.slice(0, 3).join(':')}`), whole: !time[3] }] : [];
   });
 }
+const namesIn = (dir: string): string[] => { try { return fs.readdirSync(dir); } catch { return []; } };
 
 /** A name for what is put aside now. Two in one second: the later one has a number. */
-export function newOldName(dataDir: string, damaged: boolean): string {
-  const now = `${today()}-${new Date().toTimeString().slice(0, 8).replaceAll(':', '.')}`, end = damaged ? DAMAGED : '';
-  const taken = new Set(oldIndexes(dataDir).map((one) => path.basename(one.at).replace(DAMAGED, '')));
+export function newOldName(dataDir: string, end: '' | '-damaged' | '-unfinished' = ''): string {
+  const now = `${today()}-${new Date().toTimeString().slice(0, 8).replaceAll(':', '.')}`;
+  const taken = new Set(namesIn(oldDir(dataDir)).map((name) => name.replace(/-[a-z]+$/, '')));
   let name = now;
   for (let n = 2; taken.has(name); n++) name = `${now}-${n}`;
   return path.join(oldDir(dataDir), `${name}${end}`);
 }
+
+/** What a killed start-over left is put there too, and never deleted. Gives where each lies now. */
+export const putLeftoversAside = (dataDir: string): string[] => leftovers(dataDir).flatMap((left) => {
+  const aside = newOldName(dataDir, '-unfinished');
+  fs.mkdirSync(oldDir(dataDir), { recursive: true });
+  try { fs.renameSync(left, aside); return [aside]; } catch { return []; } // another window did it just now
+});
 
 /** Bytes of a file or of all that lies in a folder; 0 when it is not there. */
 export function sizeOf(at: string): number {
