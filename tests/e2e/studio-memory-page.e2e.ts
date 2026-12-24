@@ -62,10 +62,12 @@ test('the last note: words instead of Markdown, and its menu opens past the edge
   await expect(last).toContainText('Dec 21, 2026 · pond-oracle · 3 parts');
   await last.getByRole('button', { name: /^Move to tier/ }).click();
   await last.getByRole('menuitem', { name: 'Retro' }).click({ trial: true });
-  await page.setViewportSize({ width: 360, height: 800 });
-  const menu = await last.getByRole('menu').boundingBox();
-  expect(menu!.x).toBeGreaterThanOrEqual(0);
-  expect(menu!.x + menu!.width).toBeLessThanOrEqual(360);
+  for (const width of [360, 430, 700, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    const menu = await last.getByRole('menu').boundingBox();
+    expect(menu!.x).toBeGreaterThanOrEqual(0);
+    expect(menu!.x + menu!.width).toBeLessThanOrEqual(width);
+  }
 });
 
 test('a search says how many it found, and no number while it looks', async ({ page }) => {

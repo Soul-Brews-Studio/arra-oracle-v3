@@ -58,15 +58,16 @@ export function plainWords(markdown: string): string {
   const code: string[] = [];
   const hold = (_: string, inner: string) => `\uFDD0${code.push(inner.trim()) - 1}\uFDD1`;
   const words = markdown
-    .replace(/`{3,}[\w+-]*(?:\s+|$)(.*?)(?:`{3,}|$)/g, hold)
+    // a fence on lines of its own has a space before its end, and its first word is the language; else that word is code too
+    .replace(/`{3,}([\w+-]*)(?:\s+|$)(.*?)(`{3,}|$)/g, (_, first: string, inner: string, end: string) => hold('', end && /\S$/.test(inner) ? `${first} ${inner}` : inner))
     .replace(/`([^`]+)`/g, hold)
     .replace(/<!--.*?(?:-->|$)/g, ' ')
     .replace(/!?\[\[(?!\s)([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, label?: string) => label ?? target)
     .replace(LINK, '$1$2').replace(LINK, '$1$2'); // twice: a picture inside a link
   return listWords(quoteWords(tableWords(withoutTags(words))))
-    .replace(/(^|\s)(?:-{3,}|\*{3,}|_{3,}|={3,})(?=\s|$)/g, '$1')
+    .replace(/(^|\s)(?:-{3,}|\*{3,}|_{3,})(?=\s|$)/g, '$1')
     // bold: a pair, then a half whose other half was cut off. Not inside a word (`2**10`) nor beside a slash (`src/**`).
-    .replace(/(^|[^\w/*])\*{2,}(?![\s*/])((?:[^*]|\*(?!\*))*?[^\s*])\*{2,}/g, '$1$2')
+    .replace(/(^|[^\w/*])\*{2,}(?![\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*{2,}/g, (all, before: string, bold: string) => (/^\/(?:\*|.*\/$)/.test(bold) ? all : before + bold))
     .replace(/\*+(?=…)|(?:^|\s)\*{2,}$/g, '')
     .replace(/(^|[^\w/*])\*{2,}(?=[^\s*/][^*]*…)/g, '$1').replace(/([^\s*/])\*{2,}(?=$|[^\w/*(])/g, '$1')
     .replace(/~~([^~]+)~~/g, '$1')

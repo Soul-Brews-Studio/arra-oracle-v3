@@ -56,13 +56,13 @@ test('a list that is not read yet, or could not be read, has no number: "0 notes
   await refused.unmount();
 });
 
-test('words that are no file name are asked for once more as one, and only then', async () => {
+test('words that are no file name are asked for again as one, and only then', async () => {
   const asked: string[] = [];
   const client = { docs: async (_: string, query: { q: string }) => { asked.push(query.q); const hit = '2026-12-21_fish-pond-levels'.includes(query.q.toLowerCase()); return { docs: hit ? [NOTE] : [], total: hit ? 1 : 0 }; } } as unknown as TiersClient;
   expect((await readDocs(client, 'learning', { q: 'Fish  pond ' })).total).toBe(1);
   expect((await readDocs(client, 'learning', { q: 'levels' })).total).toBe(1);
-  expect((await readDocs(client, 'learning', { q: 'kettle' })).total).toBe(0);
-  expect(asked).toEqual(['Fish  pond ', 'Fish-pond', 'levels', 'kettle']);
+  expect((await readDocs(client, 'learning', { q: 'iron kettle' })).total).toBe(0);
+  expect(asked).toEqual(['Fish  pond ', 'Fish-pond', 'levels', 'iron kettle', 'iron-kettle', 'iron_kettle']);
 });
 
 test('a tab shows a number only when its tier has notes', async () => {

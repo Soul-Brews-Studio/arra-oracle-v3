@@ -16,6 +16,8 @@ const SHORT_HEADING = 12;
 const CUT_LINE = 60;
 /** What is left of a sentence when the title took the rest: too little for a line of its own. */
 const SHORT_TAIL = 40;
+/** The rest of a cut word. More than this is no word: Thai has no space between words. */
+const WORD_REST = 20;
 
 export const fileName = (sourceFile: string): string => (sourceFile.split('/').pop() ?? sourceFile).replace(/\.md$/i, '');
 
@@ -54,11 +56,14 @@ function firstHeading(text: string): [string, string] {
   return [line.slice(0, end), line.slice(end + 1)];
 }
 
-/** `Heading: text`: the heading ends where raw Markdown starts, or at the first colon of a long line. */
-function splitLine(line: string): [string, string] {
+/**
+ * `Heading: text`: the heading ends where raw Markdown starts, or at a long line's first colon, not nearer than `from`
+ * (`Fix: ...` alone names nothing). Behind the file's name (`split`) the first colon is always the heading's.
+ */
+function splitLine(line: string, from: number, split: boolean): [string, string] {
   const raw = /:\s+(?=[|*]|>\s|#{1,6}\s|[-+]\s|\d+\.\s|-{3,}|`{3})/.exec(line);
-  const colon = line.length > LONG_LINE ? /:\s+/.exec(line) : null;
-  const at = raw ?? (colon && colon.index <= LONG_LINE ? colon : null);
+  const colon = split || line.length > LONG_LINE ? /:\s+/.exec(line) : null;
+  const at = split ? colon : raw ?? (colon && colon.index >= from && colon.index <= LONG_LINE ? colon : null);
   if (!at) return [line, ''];
   const head = line.slice(0, at.index);
   // the colon may stand inside a bold: then its first half has no other half in the heading
@@ -90,7 +95,7 @@ export function cardText({ title, preview, source_file: file }: CardSource): Car
     const said = plainWords(`${line.slice(titled.index + 3)} ${rest}`);
     return { title: own, excerpt: said.toLowerCase().startsWith(`${own.toLowerCase()}: `) ? said.slice(own.length + 2) : said };
   }
-  const [head, first] = splitLine((front ? line.slice(front.length + 3) : line).replace(/^#{1,6}\s+/, ''));
+  const [head, first] = splitLine((front ? line.slice(front.length + 3) : line).replace(/^#{1,6}\s+/, ''), named ? 0 : SHORT_HEADING, !!front);
   const heading = plainWords(head).replace(/\s*:$/, '');
   const text = plainWords(`${first} ${rest}`);
   // The file's name stands in front only when the note has no title of its own. Then the name in words is the title, and
@@ -105,5 +110,6 @@ export function cardText({ title, preview, source_file: file }: CardSource): Car
   if (!said || !cut || !text.startsWith(said)) return { title: heading || name, excerpt: text };
   const more = text.slice(said.length);
   const end = more.length <= SHORT_TAIL ? more.length : /^\S*/.exec(more)![0].length;
+  if (more.length > SHORT_TAIL && end > WORD_REST) return { title: `${said}…`, excerpt: text };
   return { title: said + more.slice(0, end), excerpt: more.slice(end).replace(/^[\s.:·…]+/, '') };
 }

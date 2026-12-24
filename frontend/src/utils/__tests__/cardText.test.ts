@@ -20,6 +20,10 @@ describe('a note without a title of its own: the server puts the file name in fr
     expect(card(`${path.slice(0, 60)}…`, 'the water is still')).toEqual({ title: 'Fish pond levels', excerpt: 'the water is still' });
   });
 
+  test('the first body line stands behind one colon, whatever its length', () => {
+    expect(card('2026-12-21_fish-pond-levels - สรุป: น้ำลดเมื่อวาน', 'เราเปิดประตู')).toEqual({ title: 'Fish pond levels', excerpt: 'สรุป: น้ำลดเมื่อวาน เราเปิดประตู' });
+  });
+
   test('a file name of one word names nothing: the heading stays the title', () => {
     expect(card('soul - What the pond is: > slow water', '', 'ψ/memory/resonance/soul.md')).toEqual({ title: 'What the pond is', excerpt: 'slow water' });
   });
@@ -55,6 +59,16 @@ describe('a note with a title of its own keeps it', () => {
     expect(card(cut, `${whole}, since Monday. The old one stood in the shade and read too low.`))
       .toEqual({ title: `${cut}ur`, excerpt: 'bell, since Monday. The old one stood in the shade and read too low.' });
     expect(card('ปิดเพลงหลังค่ำ', 'ปิดเพลงหลังค่ำ')).toEqual({ title: 'ปิดเพลงหลังค่ำ', excerpt: '' });
+  });
+
+  test('a long line is not named by its prefix when the file has no name in words', () => {
+    const line = 'Fix: the north gate says why it stays shut, and never opens as if the water were still and low';
+    expect(card(line, '', '2026-12-21_retro.md')).toEqual({ title: line, excerpt: '' });
+  });
+
+  test('a cut Thai sentence is not moved into the title: it has no space to stop at', () => {
+    const whole = 'เปิดไฟก่อนค่ำแล้วเดินกลับ'.repeat(8);
+    expect(card(whole.slice(0, 80), whole)).toEqual({ title: `${whole.slice(0, 80)}…`, excerpt: whole });
   });
 
   test('a short heading that the text happens to begin with stays as it is', () => {

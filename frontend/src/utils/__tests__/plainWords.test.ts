@@ -9,6 +9,7 @@ describe('marks go, words stay', () => {
     ['**Garden**: a slow walk', 'Garden: a slow walk'],
     ['a *quiet* and _warm_ ***cup***, ~~cold~~', 'a quiet and warm cup, cold'],
     ['run `tea set warm` once', 'run tea set warm once'],
+    ['edit **/etc/lamps** now', 'edit /etc/lamps now'],
     ['**ข้อ 1**: เปิดไฟก่อนค่ำ', 'ข้อ 1: เปิดไฟก่อนค่ำ'],
   ]));
 
@@ -31,7 +32,8 @@ describe('marks go, words stay', () => {
     ['<details><summary>More</summary> tea<br/>cups <!-- not for readers --></details>', 'More tea cups'],
     ['salt &amp; pepper&nbsp;&lt;3', 'salt & pepper <3'],
     ['<p align="center"><b>warm</b></p>', 'warm'],
-    ['``` bash tea ``` ```ts cup # two```', 'bash tea cup # two'],
+    ['``` bash tea ``` ```ts cup # two ```', 'bash tea cup # two'],
+    ['run ```tea set warm``` now', 'run tea set warm now'],
   ]));
 });
 
@@ -60,7 +62,7 @@ describe('a sign that is no mark stays', () => {
   const same = (texts: string[]) => reads(texts.map((text) => [text, text]));
 
   test('stars, dashes and signs of a number', () => {
-    same(['3 > 2 and 2 ** 8', '2**10 bytes, x**2 + y**2', 'def f(**kwargs)', 'issue #99, C#', 'north - south, not east', '--force', 'half ~ whole', 'size = 2 * 4', 'ราคา 100 บาท*', ':wq saves the file']);
+    same(['3 > 2 and 2 ** 8', '2**10 bytes, x**2 + y**2', 'def f(**kwargs)', 'a === b', 'issue #99, C#', 'north - south, not east', '--force', 'half ~ whole', 'size = 2 * 4', 'ราคา 100 บาท*', ':wq saves the file']);
     reads([
       ['- 5 + 3 = 8 baht - open 9:00 - 17:00 - closed on Sunday', '5 + 3 = 8 baht · open 9:00 - 17:00 · closed on Sunday'],
       ['> a load > 5 is too much > run echo hi >> log.txt', 'a load > 5 is too much run echo hi >> log.txt'],

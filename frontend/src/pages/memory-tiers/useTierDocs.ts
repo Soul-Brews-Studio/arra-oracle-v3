@@ -6,11 +6,12 @@ import { mergeDocs } from './tiersModel';
 export const PAGE = 30;
 export const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-/** One page of a tier. The server finds a note by its file's name, which has a dash where a title has a space: words that find nothing are asked for once more as a name. */
+/** One page of a tier. The server finds a note by its file's name, which has dashes or underscores where a title has spaces: words that find nothing are asked for again as a name. */
 export async function readDocs(client: TiersClient, view: string, query: TierDocsQuery & { q: string }): Promise<TierDocsPage> {
-  const page = await client.docs(view, query);
-  const q = query.q.trim().replace(/\s+/g, '-');
-  return page.total === 0 && q !== query.q.trim() ? client.docs(view, { ...query, q }) : page;
+  let page = await client.docs(view, query);
+  const words = query.q.trim().split(/\s+/);
+  if (words.length > 1) for (const sign of ['-', '_']) if (page.total === 0) page = await client.docs(view, { ...query, q: words.join(sign) });
+  return page;
 }
 
 /** The cards of one tier (or the Superseded view): the first page, "show more", and a reload after a save. */

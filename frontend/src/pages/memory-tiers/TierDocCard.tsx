@@ -37,10 +37,10 @@ function Row({ doc, byName, actions, children, below }: { doc: TierDoc; byName?:
     // overflow-wrap: a long unbroken word never widens the page
     <li className={`px-4 pb-2.5 pt-4 [overflow-wrap:anywhere] first:rounded-t-[11px] last:rounded-b-[11px] sm:px-5 ${ZEBRA_ROW}`}>
       {children}
-      {/* the actions take a line of their own when a phone has no room for both; the whole path is one hover away, and on the note's own page */}
+      {/* the actions stay at the right, on a line of their own when there is no room for both; the whole path is one hover away, and on the note's own page */}
       <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-4">
         <p className="min-w-0 py-1.5 text-xs text-text-muted" title={doc.source_file}>{facts.filter(Boolean).join(' · ')}</p>
-        {actions && <div className="-mx-2.5 flex items-center">{actions}</div>}
+        {actions && <div className="-mr-2.5 ml-auto flex items-center">{actions}</div>}
       </div>
       {below && <div className="mb-1.5 mt-2">{below}</div>}
     </li>
