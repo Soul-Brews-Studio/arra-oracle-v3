@@ -3,7 +3,7 @@
  * "nobody told" is really nowhere in the notes: that was read by eye, and `near` names the note that comes closest.
  */
 import { describe, expect, test } from 'bun:test';
-import { LIFE_NAMES, LIVES, notesOf, questionsOf, questionsOfTold, splitNotes, type Life, type Note, type Question } from '@/own/friend/lives.ts';
+import { LIFE_NAMES, LIVES, notesOf, questionsOf, questionsOfTold, splitNotes, type Life, type Mark, type Note, type Question } from '@/own/friend/lives.ts';
 import { wordStems } from '@/own/small-words.ts';
 
 const bare = (text: string) => text.normalize('NFC').replace(/[\s*_`]+/g, '').toLowerCase();
@@ -17,11 +17,12 @@ const breaking = (rule: (question: Question, answer: Note | undefined, life: Lif
   everyQuestion.filter(({ life, question }) => !rule(question, noteOf(life, question.answer), life)).map(({ name }) => name);
 
 describe('the made-up lives', () => {
-  test('ids are given once, and no note lies whole within another: the measure knows a note by its text', () => {
+  // the measure knows a note by its text, and a person a miss by its question
+  test('an id is given once, a question is asked once, and no note lies whole within another', () => {
     for (const life of LIFE_NAMES) {
       const notes = notesOf(life), questions = questionsOf(life), texts = notes.map(({ text }) => oneLine(text));
       expect(new Set(notes.map(({ id }) => id)).size).toBe(notes.length);
-      expect(new Set(questions.map(({ id }) => id)).size).toBe(questions.length);
+      expect([new Set(questions.map(({ id }) => id)).size, new Set(questions.map(({ q }) => bare(q))).size]).toEqual([questions.length, questions.length]);
       expect(texts.filter((text, n) => texts.some((other, m) => m !== n && other.includes(text)))).toEqual([]);
     }
   });
@@ -59,8 +60,9 @@ describe('the made-up lives', () => {
     expect(LIFE_NAMES.every((life) => splitNotes(life).told.length + splitNotes(life).written.length === notesOf(life).length)).toBe(true);
   });
 
-  test('some are kept back from whoever sets a limit, and they are no small part', () => {
-    expect(LIVES['guest-house'].kept && LIVES['coffee-shop'].kept).toBe(true);
-    expect(everyQuestion.filter(({ life }) => LIVES[life].kept).length).toBeGreaterThanOrEqual(100);
+  test('some are kept back from whoever sets a limit, some no rule was ever made with, and neither is a small part', () => {
+    expect(LIVES).toMatchObject({ 'guest-house': 'kept', 'coffee-shop': 'kept', coach: 'unseen' });
+    const asked = (mark: Mark) => everyQuestion.filter(({ life }) => LIVES[life] === mark).length;
+    expect([asked('kept'), asked('unseen')].filter((questions) => questions < 50)).toEqual([]);
   });
 });

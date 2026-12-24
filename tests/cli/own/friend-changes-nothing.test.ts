@@ -6,6 +6,7 @@ import { Database } from 'bun:sqlite';
 import { afterAll, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { LIFE_NAMES, questionsOf } from '@/own/friend/lives.ts';
 import { madeUpEmbedder } from '@tests/_support/made-up-embedder.ts';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
@@ -43,7 +44,7 @@ test('arra friend leaves the own arra as it was, and nothing beside it', async (
   expect(out).toMatch(/your own notes +2 of 2 found/); // they were asked for, which is what could leave a trace, and so was this question
   expect(out).toContain('Your own 1 question: 1 right.');
   expect(code).toBe(0);
-  expect(embedder.given.length - given).toBeGreaterThan(400); // the lives and their questions went to the embedder that this arra uses
+  expect(embedder.given.length - given).toBeGreaterThan(LIFE_NAMES.flatMap(questionsOf).length); // the lives were asked with the embedder that this arra uses
   expect({ rows: rows(), files: files() }).toEqual(before);
   expect(fs.readFileSync(questions, 'utf8').split('\n')).toHaveLength(3); // the one file that grows: by the result of this day
 }, 120_000);

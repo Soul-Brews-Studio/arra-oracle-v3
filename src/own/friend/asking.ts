@@ -28,8 +28,8 @@ export interface Round {
   atOnce: Asked[];
   /** Everything, by another process: closed and opened again. */
   dayAfter: Asked[];
-  /** About what was told, after `arra again` threw the index away. */
-  afterAgain: Asked[];
+  /** About what was told, after `arra again` threw the index away. Missing: that was not measured. */
+  afterAgain?: Asked[];
 }
 
 /** `newer`: a later note that is shown below one that may have changed since. */

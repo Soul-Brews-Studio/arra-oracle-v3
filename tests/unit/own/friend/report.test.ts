@@ -1,10 +1,10 @@
 /**
- * The page of `arra friend`: it fits a small window, the lives that are kept back have a line of their own and are never quoted, and a life that failed is
- * named, not counted.
+ * The page of `arra friend`: it fits a small window, the lives that are kept back have lines of their own and are never quoted, and what could not be measured
+ * is named with the reason, and not counted.
  */
 import { describe, expect, test } from 'bun:test';
 import type { Asked, Round } from '@/own/friend/asking.ts';
-import { LIFE_NAMES, LIVES, questionsOf, questionsOfTold, type Life, type Question } from '@/own/friend/lives.ts';
+import { LIFE_NAMES, LIVES, questionsOf, questionsOfTold, type Life, type Mark, type Question } from '@/own/friend/lives.ts';
 import { report, type Results } from '@/own/friend/report.ts';
 
 /** Every third question goes wrong, and the answer sounds sure. */
@@ -21,7 +21,8 @@ const results: Results = {
   rounds: LIFE_NAMES.map(roundOf), how: 'I search by words only.', times: { prompt: [20, 10, 900], command: [170, 160, 180] },
   notes: { asked: 50, lost: [], times: [12] }, own: null,
 };
-const kept = LIFE_NAMES.filter((life) => LIVES[life].kept), open = LIFE_NAMES.filter((life) => !LIVES[life].kept);
+const livesThatAre = (...marks: Mark[]) => LIFE_NAMES.filter((life) => marks.includes(LIVES[life]));
+const kept = livesThatAre('kept', 'unseen'), open = livesThatAre('open');
 /** The questions of these lives that stand on the page, whole or cut. */
 const quoted = (lines: string[], lives: Life[]) => {
   const [short, whole] = [/"(.*?) \.\.\."/, /"(.*?)"/].map((form) => lines.flatMap((line) => form.exec(line)?.[1] ?? []));
@@ -51,10 +52,11 @@ describe('the page of arra friend', () => {
     ]);
   });
 
-  test('the lives that are kept back have a line of their own, counted from them alone', () => {
-    const all = kept.flatMap(questionsOf).length, wrong = kept.flatMap((life) => questionsOf(life).filter(isWrong)).length;
-    const line = report(results).find((one) => one.includes('lives kept back'))!;
-    expect(line).toContain(` ${all - wrong} of ${all} right, ${wrong} of `);
+  test('the lives that are kept back have a line of their own, those that no rule was made with too, each counted from them alone', () => {
+    for (const [mark, name] of [['kept', 'lives kept back'], ['unseen', 'lives my rules never saw']] as const) {
+      const lives = livesThatAre(mark), all = lives.flatMap(questionsOf).length, wrong = lives.flatMap((life) => questionsOf(life).filter(isWrong)).length;
+      expect(report(results).find((line) => line.includes(name))).toContain(` ${all - wrong} of ${all} right, ${wrong} of `);
+    }
   });
 
   test('their questions are never printed, also not by --all; by --kept they are', () => {
@@ -74,8 +76,16 @@ describe('the page of arra friend', () => {
     const page = report({ rounds: [roundOf('family')], how: '', failed: [{ life: 'landlady', why: 'it was stopped after 180 s' }] });
     expect(page).toContain('Not measured: landlady (it was stopped after 180 s).');
     expect(page.some((line) => line.startsWith('Measured now on 1 made-up life: '))).toBe(true);
-    const none = report({ rounds: [], how: '', failed: [{ life: 'family', why: 'no room' }] });
-    expect(none).toEqual(['I could not measure anything.', 'Not measured: family (no room).']);
+    const none = report({ rounds: [], how: '', failed: [{ life: 'family', why: 'no room' }, { life: 'coach', why: 'no room' }] });
+    expect(none).toEqual(['I could not measure anything.', 'Not measured: family, coach (no room).']);
+  });
+
+  test('when only "arra again" failed for one life, no number is said for after it, and nobody is warned that I forget', () => {
+    const half: Round = { ...roundOf('family'), afterAgain: undefined };
+    const page = report({ rounds: [half, roundOf('landlady')], how: '', failed: [{ life: 'family', why: 'no room', again: true }] });
+    expect(page).toContain('Not measured: family after "arra again" (no room).');
+    expect(page.find((line) => line.includes('told, then closed'))).toMatch(/ at once, \d+ reopened$/);
+    expect(page.filter((line) => line.startsWith('Careful'))).toEqual([]);
   });
 
   test('a note of the person that is not found by its own words is named', () => {

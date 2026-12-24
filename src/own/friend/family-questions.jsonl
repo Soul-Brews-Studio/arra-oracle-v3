@@ -58,3 +58,12 @@
 {"id": "H18", "kind": "none", "q": "Which hotel did we book in Penang?", "answer": null, "near": "L49"}
 {"id": "H19", "kind": "none", "q": "วันเกิดของเอกวันที่เท่าไหร่", "answer": null, "near": "L01"}
 {"id": "H20", "kind": "none", "q": "What is the capital of Portugal?", "answer": null}
+{"id": "X1", "kind": "changed", "q": "where do I park at work", "answer": "L38", "says": "หลังตึก B", "old": "L13"}
+{"id": "X2", "kind": "changed", "q": "who has our spare key?", "answer": "L53", "says": "ร้านซ่อมจักรยาน", "old": "L11"}
+{"id": "X3", "kind": "changed", "q": "when does mum take her blood pressure pill", "answer": "L48", "says": "ก่อนนอน", "old": "L33"}
+{"id": "X4", "kind": "changed", "q": "does Tom still owe us money", "answer": "L46", "says": "โอนคืนครบ", "old": "L23"}
+{"id": "X5", "kind": "changed", "q": "when is the team meeting", "answer": "L43", "says": "บ่ายสองโมงวันพุธ", "old": "L20"}
+{"id": "X6", "kind": "changed", "q": "what do I drink in the morning", "answer": "L42", "says": "ชาเก๊กฮวย", "old": "L09"}
+{"id": "X7", "kind": "changed", "q": "which day do we fly to Penang", "answer": "L49", "says": "2 ธันวาคม", "old": "L35"}
+{"id": "X8", "kind": "changed", "q": "ที่จอดรถที่ออฟฟิศอยู่ตรงไหน", "answer": "L38", "says": "หลังตึก B", "old": "L13"}
+{"id": "X9", "kind": "changed", "q": "กุญแจสำรองอยู่ที่ใคร", "answer": "L53", "says": "ร้านซ่อมจักรยาน", "old": "L11"}

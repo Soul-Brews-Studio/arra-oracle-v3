@@ -54,6 +54,6 @@ if (import.meta.main) {
   const [, , step, life] = process.argv as [string, string, Step, Life];
   try { console.log(JSON.stringify(await STEPS[step](life))); } catch (error) {
     console.error(error instanceof Error ? error.message : String(error)); // the last line is what the page says of this life
-    process.exit(2);
+    process.exit(1);
   }
 }

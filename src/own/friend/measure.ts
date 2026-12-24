@@ -6,10 +6,10 @@
 import { findEmbedder, modelInUse } from '../meaning.ts';
 import { bringUpToDate, howISearch } from '../read-say.ts';
 import { isPerson, say } from '../say.ts';
-import type { Round } from './asking.ts';
+import type { Asked, Round } from './asking.ts';
 import { LIFE_NAMES, questionsOf, type Life } from './lives.ts';
 import { withMadeUpArras, type MadeUpArra } from './made-up-arra.ts';
-import { report, type Results } from './report.ts';
+import { report, type Failed, type Results } from './report.ts';
 
 /** Lives at a time. More are not faster: the embedder answers one question after the other. */
 const AT_ONCE = 3;
@@ -19,10 +19,6 @@ const COMMANDS = 5, TIMED: Life = 'old-house';
 /** For the eye of a person who waits; it is gone when the page comes. */
 const show = (line: string) => { if (isPerson()) process.stdout.write(`\r${line}\x1b[K`); };
 
-async function oneLife(life: Life, arra: MadeUpArra): Promise<Round> {
-  return { life, atOnce: await arra.step('tell'), dayAfter: await arra.step('ask'), afterAgain: await arra.step('again') };
-}
-
 async function timesIn(arra: MadeUpArra): Promise<Results['times']> {
   const prompt = await arra.step<number[]>('prompt'), command: number[] = [];
   for (const { q } of questionsOf(TIMED).slice(0, COMMANDS)) command.push(await arra.command(q));
@@ -30,19 +26,21 @@ async function timesIn(arra: MadeUpArra): Promise<Results['times']> {
 }
 
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
-type Measured = Pick<Results, 'rounds' | 'times'> & { failed: NonNullable<Results['failed']> };
+type Measured = Pick<Results, 'rounds' | 'times'> & { failed: Failed[] };
 
-const measure = () => withMadeUpArras(async (arraFor): Promise<Measured> => {
-  const failed: Measured['failed'] = [], rounds: Round[] = [], waiting = LIFE_NAMES.entries();
+/** Every life at its three moments. What fails is named with its reason; the other lives are counted, and of this one what came before. */
+export async function measureLives(arraFor: (life: Life) => MadeUpArra): Promise<Measured> {
+  const failed: Failed[] = [], rounds: Round[] = [], waiting = LIFE_NAMES.entries();
   let timed: MadeUpArra | undefined, done = 0;
   const next = async () => {
     for (const [n, life] of waiting) {
       show(`${done} of ${LIFE_NAMES.length} made-up lives told and asked`);
       try {
-        const arra = arraFor(life);
-        rounds[n] = await oneLife(life, arra);
+        const arra = arraFor(life), atOnce = await arra.step<Asked[]>('tell');
+        rounds[n] = { life, atOnce, dayAfter: await arra.step('ask') };
         if (life === TIMED) timed = arra;
-      } catch (error) { failed.push({ life, why: why(error) }); }
+        rounds[n].afterAgain = await arra.step('again');
+      } catch (error) { failed.push({ life, why: why(error), again: !!rounds[n] }); }
       done++;
     }
   };
@@ -50,7 +48,7 @@ const measure = () => withMadeUpArras(async (arraFor): Promise<Measured> => {
   show('How long does one question take?');
   const times = timed && await timesIn(timed).catch(() => undefined); // alone, when nothing else is asked
   return { rounds: rounds.filter(Boolean), failed, times };
-});
+}
 
 const FLAGS = ['--all', '--kept'];
 
@@ -61,7 +59,7 @@ export async function friendCommand(words = ''): Promise<number> {
   await bringUpToDate(); // as before every answer: the person's own questions are asked of their notes as they are now
   const model = modelInUse(), unused = model ? null : await findEmbedder();
   let results: Measured;
-  try { results = await measure(); } catch (error) { show(''); say(`I could not measure anything: ${why(error)}`); return 1; }
+  try { results = await withMadeUpArras(measureLives); } catch (error) { show(''); say(`I could not measure anything: ${why(error)}`); return 1; }
   show('Your own notes');
   const [{ askOwn }, { ownNotes }] = await Promise.all([import('./own-questions.ts'), import('./own-notes.ts')]);
   const own = await askOwn(), notes = await ownNotes();

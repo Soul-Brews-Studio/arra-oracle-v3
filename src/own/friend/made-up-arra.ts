@@ -1,7 +1,7 @@
 /**
  * Throw-away arras for the measurement, one for each made-up life, all below one temporary folder. They search as the person's own arra does and share
- * nothing else with it: no index, no note, no name in the environment that leads to it. Every step runs in a process of its own, so what one of them was
- * told, the next one has to find in the files.
+ * nothing else with it: no index, no note, no name in the environment that leads to it, and each has a home of its own, for a question is always answered
+ * from the arra in the home. Every step runs in a process of its own, so what one of them was told, the next one has to find in the files.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,8 +27,9 @@ export const withoutPlaces = (config: string): string => JSON.stringify(JSON.par
 
 function madeUpArra(root: string, notes: string, life: Life): MadeUpArra {
   const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LEADS_AWAY.test(name)));
-  async function run(program: string[], names: Record<string, string> = {}): Promise<string> {
-    const env = { ...environment, ...names }, itself = { cwd: root, env, timeout: LIMIT, detached: true };
+  /** `good`: the exit codes of a program that did what it was asked. */
+  async function run(program: string[], good: number[], names: Record<string, string> = {}): Promise<string> {
+    const env = { ...environment, HOME: path.dirname(root), ...names }, itself = { cwd: root, env, timeout: LIMIT, detached: true };
     const child = Bun.spawn([process.execPath, ...program], { ...itself, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     const stop = () => { try { process.kill(-child.pid); } catch { /* it has just ended */ } };
     process.prependOnceListener('exit', stop); // with all that it started, or they would go on alone, and make their folder again
@@ -36,7 +37,7 @@ function madeUpArra(root: string, notes: string, life: Life): MadeUpArra {
     process.off('exit', stop);
     if (child.signalCode === 'SIGTERM') throw new Error(`it took longer than ${LIMIT / 1000} s`);
     if (child.signalCode) throw new Error(`its program ended by ${child.signalCode}`);
-    if (code > 1) throw new Error(wrong.trim().split('\n').at(-1) || `its program ended with ${code}`); // 1 is "I have no note"
+    if (!good.includes(code)) throw new Error(wrong.trim().split('\n').at(-1) || `its program ended with ${code}`);
     return out;
   }
   fs.mkdirSync(path.join(root, '.arra'), { recursive: true });
@@ -47,12 +48,12 @@ function madeUpArra(root: string, notes: string, life: Life): MadeUpArra {
   for (const { date, id, text } of splitNotes(life).written) fs.writeFileSync(path.join(notes, `${date} ${id}.md`), `${text}\n`);
   return {
     async step<T>(name: Step) {
-      const out = await run([path.join(import.meta.dir, 'live.ts'), name, life], { ORACLE_DATA_DIR: path.join(root, '.arra'), ORACLE_REPO_ROOT: root });
+      const out = await run([path.join(import.meta.dir, 'live.ts'), name, life], [0], { ORACLE_DATA_DIR: path.join(root, '.arra'), ORACLE_REPO_ROOT: root });
       return JSON.parse(out.trim().split('\n').at(-1)!) as T;
     },
     async command(question) {
       const started = performance.now();
-      await run([path.join(import.meta.dir, '../../../cli/src/cli.ts'), question]);
+      await run([path.join(import.meta.dir, '../../../cli/src/cli.ts'), question], [0, 1]); // 1 is "I have no note"
       return performance.now() - started;
     },
   };

@@ -53,7 +53,7 @@ async function pageOf(planted: Planted): Promise<{ page: string; careful: string
   expect(lines.filter((line) => line.length > 80)).toEqual([]);
   return { page: lines.join('\n'), careful: lines.filter((line) => line.startsWith('Careful')) };
 }
-const rightInHundred = (page: string) => Number(/about (\d+) are answered right/.exec(page)![1]);
+const all = LIFE_NAMES.flatMap(questionsOf), neverTold = all.filter(({ answer }) => answer === null).length;
 
 describe('the measure', () => {
   test('has nothing to say against an arra that is always right', async () => {
@@ -65,14 +65,13 @@ describe('the measure', () => {
 
   test('shows a mute as bad: never wrong, and of no use', async () => {
     const { page, careful } = await pageOf(mute);
-    expect(rightInHundred(page)).toBeLessThan(30);
-    expect(page).toContain('I never sound sure.');
+    expect(page).toContain(`are answered right (${neverTold} of ${all.length}).\nI never sound sure.\n`);
     expect(careful).toEqual(['Careful: I found nothing of what I was told.']);
   });
 
   test('shows a parrot as bad, however well it searches', async () => {
     const { page, careful } = await pageOf(parrot);
-    expect(Number(/I am wrong about (\d+) times in 100/.exec(page)![1])).toBeGreaterThan(20);
+    expect(page).toContain(` times in 100 (${neverTold} of ${all.length}).\n`);
     expect(careful).toEqual(['Careful: I answer even what nobody ever told me. Do not trust me.']);
   });
 

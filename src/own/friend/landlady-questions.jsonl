@@ -1,13 +1,26 @@
+{"id": "S01", "kind": "plain", "q": "How much does room 1 pay?", "answer": "E01", "says": "4,200 baht a month"}
 {"id": "S02", "kind": "plain", "q": "What is the rent for room 2?", "answer": "E02", "says": "3,900"}
+{"id": "S03", "kind": "plain", "q": "how much is the rent of room 4", "answer": "E04", "says": "4,000 baht a month"}
+{"id": "S04", "kind": "plain", "q": "What is Khun Dao's phone number?", "answer": "E05", "says": "081-222-1140"}
 {"id": "S05", "kind": "plain", "q": "Khun Mint's number?", "answer": "E07", "says": "062-918-3305"}
 {"id": "S06", "kind": "plain", "q": "เบอร์คุณต่ายอะไร", "answer": "E08", "says": "095-331-8820"}
+{"id": "S07", "kind": "plain", "q": "เบอร์คุณหนุ่ม", "answer": "E09", "says": "086-707-1456"}
 {"id": "S08", "kind": "plain", "q": "door code of the back house", "answer": "E11", "says": "7726"}
+{"id": "S09", "kind": "plain", "q": "what is the code for the laundry room?", "answer": "E12", "says": "1903"}
+{"id": "S10", "kind": "plain", "q": "wifi password in the front house", "answer": "E13", "says": "lime-7-river"}
 {"id": "S11", "kind": "plain", "q": "What's the wifi in the back house?", "answer": "E14", "says": "palm-2-stone"}
+{"id": "S12", "kind": "plain", "q": "When is Khun Dao's birthday?", "answer": "E15", "says": "14 May"}
 {"id": "S13", "kind": "plain", "q": "when is Pong's birthday", "answer": "E16", "says": "2 September"}
+{"id": "S14", "kind": "plain", "q": "Khun Mint birthday", "answer": "E17", "says": "30 November"}
 {"id": "S15", "kind": "plain", "q": "ลูกสาวคนโตเกิดวันไหน", "answer": "E18", "says": "8 มกราคม"}
+{"id": "S16", "kind": "plain", "q": "วันเกิดลูกสาวคนเล็ก", "answer": "E19", "says": "21 มิถุนายน"}
 {"id": "S17", "kind": "plain", "q": "who lives in room 2?", "answer": "E20", "says": "Room 2 is Khun Pong"}
+{"id": "S18", "kind": "plain", "q": "Who lives in room 1?", "answer": "E22", "says": "Room 1 is Khun Dao"}
+{"id": "S19", "kind": "plain", "q": "Who is the electrician?", "answer": "E24", "says": "The electrician is Khun Wit"}
 {"id": "S20", "kind": "plain", "q": "number of the gardener", "answer": "E26", "says": "084-555-0163"}
+{"id": "S21", "kind": "plain", "q": "ค่าน้ำห้อง 1 เท่าไหร่", "answer": "E27", "says": "180 บาท"}
 {"id": "S22", "kind": "plain", "q": "ค่าน้ำห้อง 2", "answer": "E28", "says": "95 บาท"}
+{"id": "S23", "kind": "plain", "q": "where is the key for the roof?", "answer": "E30", "says": "behind the calendar"}
 {"id": "S24", "kind": "plain", "q": "where does the cellar key hang", "answer": "E31", "says": "beside the fuse box"}
 {"id": "S25", "kind": "otherlang", "q": "เบอร์คุณดาว", "answer": "E05", "says": "081-222-1140"}
 {"id": "S26", "kind": "otherlang", "q": "รหัสประตูบ้านหลัง", "answer": "E11", "says": "7726"}

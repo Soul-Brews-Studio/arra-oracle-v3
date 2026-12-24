@@ -11,12 +11,13 @@ import type { OwnNotes } from './own-notes.ts';
 import { ownLines, type OwnResult } from './own-questions.ts';
 import { tallyOf, type Share, type Tally } from './tally.ts';
 
+/** A life that could not be measured, and why. `again`: only its last round, after `arra again`. */
+export interface Failed { life: Life; why: string; again?: boolean }
 export interface Results {
   rounds: Round[];
   /** How this arra searches, as `arra` says it. */
   how: string;
-  /** Lives that could not be measured, and why. */
-  failed?: Array<{ life: Life; why: string }>;
+  failed?: Failed[];
   /** How long a question took, each time in ms. */
   times?: { prompt: number[]; command: number[] };
   /** The person's own questions, and their own notes. */
@@ -39,8 +40,8 @@ const headline = ({ right, sureAndWrong }: Tally): string[] => [
 
 /** None of these may be true of an arra that is of use. */
 function warnings({ told, never, atOnce, dayAfter, afterAgain, strangers }: Tally): string[] {
-  const forgot = ([right]: Share, when: string) => (atOnce[0] - right > Math.max(1, atOnce[0] / 10)
-    ? [`I forget. Right at once: ${atOnce[0]} of ${atOnce[1]}, after ${when}: ${right}.`] : []);
+  const forgot = (then: Share | null, when: string) => (then && atOnce[0] - then[0] > Math.max(1, atOnce[0] / 10)
+    ? [`I forget. Right at once: ${atOnce[0]} of ${atOnce[1]}, after ${when}: ${then[0]}.`] : []);
   return [
     ...(told[0] ? [] : ['I found nothing of what I was told.']),
     ...(never.nothing ? [] : ['I answer even what nobody ever told me. Do not trust me.']),
@@ -54,7 +55,8 @@ const speed = ({ prompt, command }: NonNullable<Results['times']>) =>
   `   a question takes ${middle(prompt)} s at the prompt (up to ${slowest(prompt)}), as a command ${middle(command)} (${slowest(command)})`;
 
 function numbers(tally: Tally, details: boolean): string[] {
-  const { never, kinds, dayAfter, afterAgain, kept, keptSureAndWrong } = tally, asked = never.nothing + never.unsure + never.sure;
+  const { never, kinds, dayAfter, afterAgain } = tally, asked = never.nothing + never.unsure + never.sure;
+  const ofLives = (name: string, right: Share, sure: Share) => (right[1] ? [shareRow(name, right, `right, ${sure[0]} of ${sure[1]} sure ones wrong`)] : []);
   return [
     shareRow('what I was told', tally.told, 'right'),
     row('   after "I am not sure"', tally.toldUnsure, 'of these right ones'),
@@ -62,12 +64,12 @@ function numbers(tally: Tally, details: boolean): string[] {
     shareRow('   in other words', kinds.otherwords),
     shareRow('   in the other language', kinds.otherlang),
     shareRow('   changed since', kinds.changed),
-    shareRow('   from a long note', tally.longNotes),
-    ...(details ? [row('right note, wrong lines', tally.wrongLines, 'times, not counted as right')] : []),
+    ...(details ? [shareRow('   from a long note', tally.longNotes), row('right note, wrong lines', tally.wrongLines, 'times, not counted as right')] : []),
     shareRow('what nobody told me', [never.nothing, asked], `"I have no note", ${never.unsure} not sure, ${never.sure} sure`),
     shareRow('on the screen', tally.onTheScreen, 'the right note, first or below it'),
-    shareRow('told, then closed', tally.atOnce, `at once, ${dayAfter[0]} reopened, ${afterAgain[0]} after "arra again"`),
-    ...(kept[1] ? [shareRow('lives kept back', kept, `right, ${keptSureAndWrong[0]} of ${keptSureAndWrong[1]} sure ones wrong`)] : []),
+    shareRow('told, then closed', tally.atOnce, `at once, ${dayAfter[0]} reopened${afterAgain ? `, ${afterAgain[0]} after "arra again"` : ''}`),
+    ...ofLives('lives kept back', tally.kept, tally.keptSureAndWrong),
+    ...ofLives('lives my rules never saw', tally.unseen, tally.unseenSureAndWrong),
   ];
 }
 
@@ -79,15 +81,24 @@ function noteLines({ asked, lost, times }: OwnNotes): string[] {
   ];
 }
 
+/** One line for each reason: what goes wrong for one life mostly goes wrong for all of them. */
+function notMeasured(failed: Failed[]): string[] {
+  const lives = new Map<string, Life[]>();
+  for (const { life, why, again } of failed) {
+    const reason = `${again ? ' after "arra again"' : ''} (${why})`;
+    lives.set(reason, [...(lives.get(reason) ?? []), life]);
+  }
+  return [...lives].map(([reason, names]) => `Not measured: ${names.join(', ')}${reason}.`);
+}
+
 export function report({ rounds, how, failed = [], times, own, notes }: Results, { all = false, kept = false } = {}): string[] {
-  const notMeasured = failed.map(({ life, why }) => `Not measured: ${life} (${why}).`);
-  if (!rounds.length) return ['I could not measure anything.', ...notMeasured];
+  if (!rounds.length) return ['I could not measure anything.', ...notMeasured(failed)];
   const tally = tallyOf(rounds), lives = count(rounds.length, 'made-up life', 'made-up lives');
   const things = rounds.reduce((sum, { life }) => sum + notesOf(life).length, 0);
   return [
     ...headline(tally), ...warnings(tally), ...(own ? ownLines(own, all) : []), '',
     `Measured now on ${lives}: ${things} notes told, ${tally.right[1]} questions asked.`, how,
-    ...(tally.away ? [`The embedder did not answer ${count(tally.away, 'time')}: there I searched by words only.`] : []), ...notMeasured,
+    ...(tally.away ? [`The embedder did not answer ${count(tally.away, 'time')}: there I searched by words only.`] : []), ...notMeasured(failed),
     ...numbers(tally, all || kept), ...(times ? [speed(times)] : []), ...(notes ? noteLines(notes) : []),
     ...(all || kept ? everyMiss(rounds, kept) : own?.missed.length ? [] : fewMisses(rounds)), // the person's own misses stand on top, and say more
     ...(own ? [] : ['Your own questions say more than mine: arra friend me']),

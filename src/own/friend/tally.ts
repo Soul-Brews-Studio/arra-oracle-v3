@@ -1,7 +1,7 @@
 /** The numbers of a measurement, each counted from what was asked and shown. How they are said stands in report.ts. */
 import type { Asked, Round } from './asking.ts';
 import { isRight, isSure, onTheScreen, sureAndWrong, verdictOf, wasTold } from './count.ts';
-import { LIVES, notesOf, type Kind } from './lives.ts';
+import { LIVES, notesOf, type Kind, type Mark } from './lives.ts';
 
 /** How many, and of how many. */
 export type Share = readonly [some: number, all: number];
@@ -23,13 +23,15 @@ export interface Tally {
   never: Record<Asked['level'], number>;
   /** The right note stood on the screen, first or below. */
   onTheScreen: Share;
-  /** What was told with `remember`: right at once, after closing and opening, after `arra again`. */
+  /** What was told with `remember`: right at once, after closing and opening, after `arra again`. Null: that was not measured for every life. */
   atOnce: Share;
   dayAfter: Share;
-  afterAgain: Share;
-  /** In the lives that are kept back. */
+  afterAgain: Share | null;
+  /** In the lives whose questions whoever sets a limit does not read, and of the answers there that sounded sure (lives.ts). */
   kept: Share;
   keptSureAndWrong: Share;
+  unseen: Share;
+  unseenSureAndWrong: Share;
   /** Notes of somebody else that were given as an answer. */
   strangers: number;
   /** Questions the embedder did not answer in time for. */
@@ -42,8 +44,9 @@ const nameOf = ({ life, question }: Asked) => `${life} ${question.id}`;
 
 export function tallyOf(rounds: Round[]): Tally {
   const asked = rounds.flatMap((round) => round.dayAfter), told = asked.filter(wasTold), never = asked.filter((one) => !wasTold(one));
-  const atOnce = rounds.flatMap((round) => round.atOnce), afterAgain = rounds.flatMap((round) => round.afterAgain), remembered = new Set(atOnce.map(nameOf));
-  const kept = asked.filter((one) => LIVES[one.life].kept), all = [...asked, ...atOnce, ...afterAgain];
+  const atOnce = rounds.flatMap((round) => round.atOnce), remembered = new Set(atOnce.map(nameOf));
+  const afterAgain = rounds.flatMap((round) => round.afterAgain ?? []), all = [...asked, ...atOnce, ...afterAgain];
+  const marked = (mark: Mark) => asked.filter((one) => LIVES[one.life] === mark), kept = marked('kept'), unseen = marked('unseen');
   const long = new Set(rounds.flatMap(({ life }) => notesOf(life).filter((note) => note.text.length > LONG).map((note) => `${life} ${note.id}`)));
   const ofKind = (kind: Kind) => share(told.filter((one) => one.question.kind === kind), isRight);
   const saying = (level: Asked['level']) => never.filter((one) => one.level === level).length;
@@ -59,9 +62,11 @@ export function tallyOf(rounds: Round[]): Tally {
     onTheScreen: share(told, onTheScreen),
     atOnce: share(atOnce, isRight),
     dayAfter: share(asked.filter((one) => remembered.has(nameOf(one))), isRight),
-    afterAgain: share(afterAgain, isRight),
+    afterAgain: rounds.every((round) => round.afterAgain) ? share(afterAgain, isRight) : null,
     kept: share(kept, isRight),
     keptSureAndWrong: share(kept.filter(isSure), sureAndWrong),
+    unseen: share(unseen, isRight),
+    unseenSureAndWrong: share(unseen.filter(isSure), sureAndWrong),
     strangers: all.filter((one) => verdictOf(one) === 'a stranger').length,
     away: all.filter((one) => one.by === 'away').length,
   };

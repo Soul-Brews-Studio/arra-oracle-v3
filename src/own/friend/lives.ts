@@ -2,22 +2,26 @@
  * The made-up lives that `arra friend` is measured with: what a person wrote down and told over a year, and what is asked later. `<life>.jsonl` holds
  * the notes, `<life>-questions.jsonl` the questions, each with its key. tests/unit/own/friend/keys.test.ts holds every key against the notes.
  *
- * A life that is `kept` back: who sets a limit or a rule of the answer (src/own/ask.ts, voice.ts) does not look at its questions, so its numbers say
- * what to expect of notes nobody tuned for, and the report does not print them. Whoever has looked writes a new life, and takes the mark from the old one.
- * The author of the first trial looked at guest-house and coffee-shop for the last rules, not for the first ones; at old-house nobody has looked.
+ * Who sets a limit or a rule of the answer (src/own/ask.ts, voice.ts) looks at the questions of the `open` lives only: the numbers of the others say what to
+ * expect of notes that nobody tuned for, so the report never prints their questions, and gives them lines of their own.
+ *
+ *   kept     is kept back now. The author of the first trial had looked at them for the last rules, not for the first ones
+ *   unseen   was written when those rules were finished, and nobody who set one has looked. Whoever does writes a new life, and calls this one `open`
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 export const LIVES = {
-  family: { kept: false }, // short things in two languages
-  'print-shop': { kept: false }, // a page each week, all of one shape
-  landlady: { kept: false }, // many facts of one shape about different people: rents, phone numbers, door codes
-  'guest-house': { kept: true },
-  'coffee-shop': { kept: true }, // half of it changed since
-  'old-house': { kept: true }, // long pages about five things each
+  family: 'open', // short things in two languages
+  'print-shop': 'open', // a page each week, all of one shape
+  landlady: 'open', // many facts of one shape about different people: rents, phone numbers, door codes
+  'guest-house': 'kept',
+  'coffee-shop': 'kept', // half of it changed since
+  coach: 'unseen', // short facts of one shape, a third of them changed since
+  'old-house': 'unseen', // long pages about five things each
 } as const;
 export type Life = keyof typeof LIVES;
+export type Mark = (typeof LIVES)[Life];
 export const LIFE_NAMES = Object.keys(LIVES) as Life[];
 
 /** How it is asked: in the words of the note, in other words, in the other language, about what changed since, about what was never told. */
