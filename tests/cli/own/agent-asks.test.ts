@@ -22,19 +22,20 @@ describe('an agent of the person', () => {
     const { text, wrong } = await agent.call('ask', { question: 'wifi password at the beach house' });
     expect(wrong).toBe(false);
     expect(text).toContain('The wifi at the beach house is BaanTalay, password mangosteen88.');
-    expect(text).toMatch(/\[1\] 2026-03-22, from a file of the user: ~\/notes\/2026-03-22\.md \(note mine_\w+\)/);
+    expect(text).toContain('[1] 2026-03-22, from a file of the user: ~/notes/2026-03-22.md\n');
   });
 
-  test('gets the newer and the older note, both with their days', async () => {
+  test('gets the newer and the older note, both with their days, and is told which is which', async () => {
     const { text } = await agent.call('ask', { question: 'parking at work' });
-    expect(text).toContain('] 2026-04-08, ');
-    expect(text).toContain('] 2026-08-04, ');
+    expect(text).toContain('[1] 2026-08-04, from a file of the user');
+    expect(text).toContain('[2] 2026-04-08, older than [1] and perhaps about the same thing, from a file of the user');
     expect(text.indexOf('spot 40')).toBeLessThan(text.indexOf('spot 12'));
   });
 
   test('reads the whole file of a note that came in pieces', async () => {
-    const { text } = await agent.call('ask', { question: 'tent stove lamp', many: 1 }), name = /note (mine_\w+)/.exec(text)![1]!;
-    const { text: whole } = await agent.call('read', { note: name });
+    const { text } = await agent.call('ask', { question: 'tent stove lamp', many: 1 }), [, file] = /: (~\/.+)$/m.exec(text)!;
+    expect(file).toBe('~/notes/2026-05-01 long.md');
+    const { text: whole } = await agent.call('read', { file });
     expect(whole).toContain('# The trip');
     expect(whole).toContain('The ferry back leaves at five.');
   });
@@ -42,6 +43,13 @@ describe('an agent of the person', () => {
   test('finds what was written into a folder while it was open', async () => {
     here.put('notes/2026-12-20.md', 'The bakery on Station Road is closed on Mondays.\n');
     expect((await agent.call('ask', { question: 'bakery closed' })).text).toContain('closed on Mondays');
+  });
+
+  test('reads no file that is no note of this memory', async () => {
+    here.put('secret.txt', 'The number of the account.\n');
+    for (const file of ['~/secret.txt', '~/notes/../secret.txt', '/etc/hosts', '~/notes']) {
+      expect(await agent.call('read', { file })).toEqual({ text: `I know no note ${file}. \`ask\` names the file of each.`, wrong: true });
+    }
   });
 
   test('is told in words when a call makes no sense', async () => {

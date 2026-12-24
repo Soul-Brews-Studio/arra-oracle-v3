@@ -1,19 +1,22 @@
 /**
  * What an agent of the person can do with an own arra: four tools. (The long list of a server, with hubs, traces, tiers and plugins, is for whoever runs one.)
  *
- * A note is given whole, with its day and whose it is. The numbers of a search cannot tell a note that answers from one that is only near, above all in long
- * notes; an agent that reads them can, and with the days it can tell the newer fact from the older one. So it gets more notes than a person is shown, and is
- * told how sure the search is.
+ * A note is given whole, with its day, whose it is and its file, which is its name for the other tools. The numbers of a search cannot tell a note that
+ * answers from one that is only near, above all in long notes; an agent that reads them can, and with the days it can tell the newer fact from the older one.
+ * So it gets more notes than a person is shown, and is asked to read them all: "no note says it" was wrong for 2 of 51 told things, "a note says it" once
+ * for a thing that nobody had told.
  */
 import fs from 'node:fs';
+import path from 'node:path';
+import { REPO_ROOT } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
 import { withoutExpansions } from '@/search/acronyms.ts';
 import { ask, getJson, type Answer, type Found, type Hit } from './ask.ts';
 import { dayOf } from './day-of-note.ts';
-import { fileOf, toldBy } from './folders.ts';
+import { baseOf, fileOf, folders, nameOf, toldBy } from './folders.ts';
 import { forgetNote } from './forget.ts';
 import { today } from './put-aside.ts';
-import { at, count, typed } from './say.ts';
+import { at, count, placeOf, typed } from './say.ts';
 import { tell } from './tell.ts';
 import { inTurn, readWhatIsNew } from './up-to-date.ts';
 
@@ -49,29 +52,41 @@ function when(ms: number): string {
 const WHOSE = { you: 'the user told me', agent: 'an agent wrote it down', file: 'from a file of the user' };
 interface Note { content: string; source_file: string }
 const noteOf = (id: string) => getJson<Note>(`/api/doc/${encodeURIComponent(id)}`);
+/** `beside`: "older than [1], perhaps about the same thing". */
+interface Shown { id: string; beside?: string }
 
-async function shown(id: string, n: number): Promise<string | null> {
+async function shown({ id, beside }: Shown, n: number): Promise<string | null> {
   const note = await noteOf(id).catch(() => null);
   if (!note) return null; // it went away between the search and now
-  const file = fileOf(note.source_file);
-  const head = `[${n}] ${when(dayOf(id, file))}, ${WHOSE[toldBy(file) ?? 'file']}: ${at(file ?? note.source_file)} (note ${id})`;
-  return `${head}\n${withoutExpansions(note.content).trim()}`;
+  const file = fileOf(note.source_file), whose = [beside, WHOSE[toldBy(file) ?? 'file']].filter(Boolean).join(', ');
+  return `[${n}] ${when(dayOf(id, file))}, ${whose}: ${at(file ?? note.source_file)}\n${withoutExpansions(note.content).trim()}`;
+}
+
+/** The notes a person would be shown, with the older or newer one beside each, then what else the search found. */
+async function notesFor(question: string, notes: Found[], many: number): Promise<Shown[]> {
+  const { results = [] } = await getJson<{ results?: Hit[] }>(`/api/search?limit=${many}&q=${encodeURIComponent(question)}`), all: Shown[] = [];
+  const add = (id: string, beside?: string) => { if (!all.some((one) => one.id === id)) all.push({ id, beside }); };
+  for (const note of notes) {
+    add(note.id);
+    const n = all.findIndex((one) => one.id === note.id) + 1;
+    if (note.before) add(note.before.id, `older than [${n}] and perhaps about the same thing`);
+    if (note.newer) add(note.newer.id, `newer than [${n}] and perhaps about the same thing`);
+  }
+  for (const { id } of results) add(id);
+  return all.slice(0, many);
 }
 
 const HOW_SURE: Record<Answer['level'], string> = {
-  sure: 'A note says it, most likely the first one:',
-  unsure: 'I am not sure that one of these says it. They come nearest:',
-  nothing: 'No note seems to say it. These come nearest and are perhaps about something else:',
+  sure: 'The likeliest first:',
+  unsure: 'The nearest first. One of them may say it, and not always the first:',
+  nothing: 'None of these looks as if it says it. Read them all the same, now and then one does in other words:',
 };
 const BY_WORDS = '\n(I searched by words only: a question in other words or in another language can miss. Try the words that would stand in the note.)';
 
 async function askNotes(question: string, many: number): Promise<string> {
   const late = await look(), { level, by, notes } = await ask(question);
   if (by === 'empty') return `This memory is empty: nothing was told and no folder is read.${late}`;
-  const first = notes.flatMap((note) => [note, note.before, note.newer]).filter((note): note is Found => !!note);
-  const { results = [] } = await getJson<{ results?: Hit[] }>(`/api/search?limit=${many}&q=${encodeURIComponent(question)}`);
-  const ids = [...new Set([...first, ...results].map((note) => note.id))].slice(0, many);
-  const all = (await Promise.all(ids.map((id, n) => shown(id, n + 1)))).filter((one) => one !== null);
+  const all = (await Promise.all((await notesFor(question, notes, many)).map((one, n) => shown(one, n + 1)))).filter((one) => one !== null);
   if (!all.length) return `No note comes near.${late}`;
   return `${HOW_SURE[level]}\n\n${all.join('\n\n')}\n${by === 'meaning' ? '' : BY_WORDS}${late}`.trimEnd();
 }
@@ -82,12 +97,14 @@ function textOf(given: Record<string, unknown>, name: string): string {
   return text.trim();
 }
 
-/** The note an agent means, by the name that `ask` gave it. */
-function noteFor(given: Record<string, unknown>): { id: string; file: string } {
-  const id = textOf(given, 'note').replace(/^note\s+/, '');
-  const row = sqlite.query('SELECT source_file AS f FROM oracle_documents WHERE id = ?').get(id) as { f: string } | null, file = row && fileOf(row.f);
-  if (!file) throw new Error(`I know no note ${id}. \`ask\` gives the names.`);
-  return { id, file };
+/** The note an agent means, by the file that `ask` named. Only a file whose words are in this memory: nothing else is read or taken away. */
+function fileFor(given: Record<string, unknown>): string {
+  const named = textOf(given, 'file'), place = placeOf(named), plain = (name: string) => name.normalize('NFC');
+  const names = new Set([path.relative(REPO_ROOT, place), ...folders().map((folder) => nameOf(baseOf(folder), place))].map(plain));
+  const known = (sqlite.query('SELECT DISTINCT source_file AS f FROM oracle_documents').all() as Array<{ f: string }>).find(({ f }) => names.has(plain(f)));
+  const file = known && fileOf(known.f);
+  if (!file) throw new Error(`I know no note ${named}. \`ask\` names the file of each.`);
+  return file;
 }
 
 export const TOOLS: Record<string, Tool> = {
@@ -118,10 +135,10 @@ export const TOOLS: Record<string, Tool> = {
   forget: {
     description: 'Take back one thing that was told, when the user says that it is wrong or should go. Only notes that somebody told, never a file of the '
       + 'user. It is put aside, not deleted, and the answer says how to bring it back.',
-    needs: 'note',
-    input: { note: { type: 'string', description: 'The name of the note as `ask` gives it, for example mine_9d4d64bb013f80dbc18afaa2' } },
+    needs: 'file',
+    input: { file: { type: 'string', description: 'The file of the note as `ask` names it, like ~/arra/told/2026-03-02_the-wifi-at-the-beach-house.md' } },
     async does(given) {
-      const { file } = noteFor(given), gone = await inTurn(() => forgetNote(file), 5000);
+      const file = fileFor(given), gone = await inTurn(() => forgetNote(file), 5000);
       if (!gone) throw new Error('Another window of arra is reading just now. Try again in a moment.');
       if (!gone.done?.aside) throw new Error(`That is a file of the user: ${at(file)}. When they change it or move it away, I follow.`);
       return `Put aside. It comes back with: mv -n ${typed(gone.done.aside)} ${typed(file)}`;
@@ -129,15 +146,15 @@ export const TOOLS: Record<string, Tool> = {
   },
   read: {
     description: 'The whole file a note is from. `ask` gives long notes in pieces of up to 800 letters; use this when the answer goes on beyond the piece.',
-    needs: 'note',
+    needs: 'file',
     reads: true,
-    input: { note: { type: 'string', description: 'The name of the note as `ask` gives it' } },
+    input: { file: { type: 'string', description: 'The file of the note as `ask` names it' } },
     async does(given) {
-      const { id, file } = noteFor(given);
+      const file = fileFor(given);
       let all: string;
-      try { all = fs.readFileSync(file, 'utf8'); } catch { return `Its file is not there now. What I know of it:\n\n${(await noteOf(id)).content}`; }
+      try { all = fs.readFileSync(file, 'utf8'); } catch { return `${at(file)} is not there now. What \`ask\` gave is all that I know of it.`; }
       const more = all.length > LONG ? `\n\n(${count(all.length - LONG, 'letter')} more in the file)` : '';
-      return `${at(file)}, ${when(dayOf(id, file))}\n\n${all.slice(0, LONG)}${more}`;
+      return `${at(file)}\n\n${all.slice(0, LONG)}${more}`;
     },
   },
 };

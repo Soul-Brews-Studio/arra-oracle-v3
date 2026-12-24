@@ -1,8 +1,11 @@
 /** How an own arra speaks: short lines, places with ~, days as people write them. */
 import os from 'node:os';
+import path from 'node:path';
 
 const home = () => process.env.HOME || os.homedir();
 export const at = (place: string) => (place === home() ? '~' : place.startsWith(`${home()}/`) ? `~${place.slice(home().length)}` : place);
+/** The place that `at` wrote. */
+export const placeOf = (written: string) => path.resolve(written.replace(/^~(?=\/|$)/, home()));
 /** A place as it can be typed again. */
 export const typed = (place: string) => (/^[\p{L}\p{M}\p{N}_./~+-]+$/u.test(at(place)) ? at(place) : `"${place}"`);
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
