@@ -27,16 +27,10 @@ printf '%s\n' \
   | docker run -i --rm -v arra-oracle-data:/data arra-oracle-v3:stdio
 ```
 
-## Vector sidecar
+## Vector search
 
-There is no vector-sidecar Docker target and no `vector` compose profile: the image holds `dist/` and
-`dist-cli/`, not `src/vector-server.ts`. To run the sidecar, start it from a source checkout
-(`bun run vector`; port from `VECTOR_PORT`, else the config's `8081`) and point the server at it with `VECTOR_URL`. The sidecar binds
-`127.0.0.1` unless `VECTOR_HOST` is set (`src/vector/sidecar-host.ts`); it has no login, so set
-`VECTOR_HOST=0.0.0.0` only on a private network. The `host` field that `/api/vector/config` shows is not
-used for binding.
-
-FTS5 remains local to the core server. If the vector sidecar is unavailable, hybrid search returns local FTS5 results with `vectorAvailable: false`.
+Vector search runs inside the server process (`sqlite-vec` or `lancedb`). If it is unavailable, hybrid search
+returns local FTS5 results with `vectorAvailable: false`.
 
 ## Docker MCP Gateway (stdio clients)
 

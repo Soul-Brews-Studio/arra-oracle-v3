@@ -12,10 +12,14 @@
  * .git), so their documents are counted from the index instead: on M5, 427,232 of 559,257 documents (76%) came from a
  * path through ψ/learn/.../origin/.
  */
+import type { Database } from 'bun:sqlite';
 import fs from 'fs';
 import path from 'path';
 import { inferProjectFromPath } from './discovery.ts';
+import { vaultScope } from './vault-scope.ts';
 import { privateSpaceOfProject } from '../middleware/private-spaces.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
+import { realPlace } from '@/util/state-file.ts';
 
 export interface VaultArea { area: string; files: number; bytes: number }
 export interface VaultReport {
@@ -83,13 +87,13 @@ export function scanVault(psiDir: string, project: string, root: string): Omit<V
   const seen = new Set<string>();
   let files = 0, bytes = 0, clones = 0, links = 0, newest: number | null = null, truncated = false;
   let realRoot = psiDir;
-  try { realRoot = fs.realpathSync(psiDir); } catch { /* keep the path */ }
+  try { realRoot = realPlace(psiDir); } catch { /* keep the path */ }
   const stack: string[] = [psiDir];
   while (stack.length) {
     const dir = stack.pop()!;
     if (dir !== psiDir && isClonePath(path.relative(psiDir, dir).split(path.sep).join('/'))) { clones++; continue; }
     let real: string;
-    try { real = fs.realpathSync(dir); } catch (err) { if (skippable(err)) continue; throw err; }
+    try { real = realPlace(dir); } catch (err) { if (skippable(err)) continue; throw err; }
     if (seen.has(real)) continue;
     seen.add(real);
     let names: string[];
@@ -101,7 +105,7 @@ export function scanVault(psiDir: string, project: string, root: string): Omit<V
       try {
         stat = fs.lstatSync(full);
         if (stat.isSymbolicLink()) {
-          const target = fs.realpathSync(full);
+          const target = realPlace(full);
           if (!inside(target, realRoot)) { links++; continue; }
           stat = fs.statSync(full);
         }
@@ -158,7 +162,9 @@ function finish(roots: string[], vaults: VaultReport[], indexed: IndexCounts, st
 function* vaultsOf(roots: string[]) {
   const seen = new Set<string>();
   for (const root of roots) {
+    const scope = vaultScope(root);
     for (const vault of findVaults(root)) {
+      if (!scope.reads(vault.psiDir)) continue; // a second name for another vault: it must not stand in for that vault below (#3388)
       let real = vault.psiDir;
       try { real = fs.realpathSync(vault.psiDir); } catch { /* keep the path */ }
       if (seen.has(real)) continue; // the same vault reached from two roots
@@ -199,7 +205,7 @@ type Reader = { prepare: (sql: string) => { all: (...args: any[]) => unknown[] }
 /** Documents the index holds per project, and how many came from a clone path (ψ/learn/.../origin/), in one space or all. */
 export function indexedByProject(sqlite: Reader, tenantId?: string): IndexCounts {
   const sql = `SELECT project, COUNT(*) AS n, SUM(CASE WHEN source_file LIKE '%ψ/learn/%/origin/%' THEN 1 ELSE 0 END) AS noise
-    FROM oracle_documents ${tenantId ? 'WHERE tenant_id = ?' : ''} GROUP BY project`;
+    FROM oracle_documents ${tenantId ? 'WHERE tenant_id = ?' : 'WHERE 1 = 1'}${openRows(sqlite as unknown as Database, 'oracle_documents')} GROUP BY project`;
   const rows = (tenantId ? sqlite.prepare(sql).all(tenantId) : sqlite.prepare(sql).all()) as Array<{ project: string | null; n: number; noise: number | null }>;
   const counts: IndexCounts = new Map();
   for (const row of rows) if (row.project) counts.set(row.project.toLowerCase(), { total: Number(row.n), noise: Number(row.noise ?? 0) });

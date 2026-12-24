@@ -4,8 +4,8 @@
  * - no header: the default tenant's rule (#3313): drop a hit another tenant owns; a rowless hit stays.
  * - a named tenant reading the SHARED store (fanout: the cached store is opened outside any tenant): only ids it owns.
  *   Export reads this way too since #3388: every run writes to the shared store, so a named export opens that one.
- * - 'own', a named tenant reading a store that holds only its own vectors: drop a hit another tenant owns; its rowless rows stay.
- *   No route reads this way since #3388 (there is no per-tenant store any more); the rule is kept for a caller that has one.
+ * - 'own', a named tenant whose store was asked for its own stamp only (search, documents, entities/search): drop a hit another tenant owns, or
+ *   that is closed (closed-notes.ts); its rowless rows stay.
  * - a plugin's view of the shared store ('plugin', host.vector, #3388): a named tenant keeps the ids it owns and a rowless vector
  *   its metadata stamps with its own tenant_id; an unstamped rowless vector is default-only. An explicit 'default' reads like no header.
  */
@@ -15,6 +15,7 @@ import { privateSpaces } from '@/middleware/private-spaces.ts';
 import { defaultTenantHits, tenantOfMetadata } from '@/search/default-tenant-hits.ts';
 import { NO_FILTERS } from '@/search/filters.ts';
 import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
+import { closedAmong } from '@/indexer/closed-notes.ts';
 
 /** The tenant a result cache entry belongs to, and the rule it was filtered by: no header and an explicit 'default' differ. */
 export function cacheTenant(): string {
@@ -46,7 +47,7 @@ export function tenantFilterHits<T>(
   if (hits.length === 0) return hits;
   const tenantId = readTenantId();
   if (!tenantId) {
-    const hidden = privateIds(hits.map(docIdOf));
+    const ids = hits.map(docIdOf), hidden = new Set([...privateIds(ids), ...closedAmong(sqlite, ids)]);
     return hidden.size ? hits.filter((hit) => !hidden.has(docIdOf(hit))) : hits;
   }
   if (tenantId === DEFAULT_TENANT_ID && (store === 'plugin' || !currentTenantId())) return defaultTenantHits(sqlite, hits, docIdOf, metadataOf);

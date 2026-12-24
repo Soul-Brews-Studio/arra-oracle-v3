@@ -4,7 +4,7 @@
  *
  * Moves indexing out of the main server so LanceDB writes don't contend
  * with oracle.db reads/writes on the same process. oracle.db is opened
- * READ-ONLY here (inherits ORACLE_VECTOR_READONLY=1 from the sidecar env).
+ * READ-ONLY here (ORACLE_VECTOR_READONLY=1).
  *
  * Routes: index-start.ts, index-status.ts, index-stop.ts, index-models.ts, models.ts.
  */
@@ -17,7 +17,6 @@ import {
 } from '@/vector/factory.ts';
 import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 import { loadVectorIndexDocuments, type VectorIndexSource } from './indexer-source.ts';
-import { proxyVectorIndexer } from './indexer-proxy.ts';
 import { localVectorOperations } from '@/server/vector-operations.ts';
 import type { RebuildStrategy } from '@/server/vector-operation-types.ts';
 
@@ -87,9 +86,8 @@ export interface IndexJob {
   space?: string;
 }
 
-/** The one indexing job this process runs, and the job id an operator asked to stop. `remote` is the job this server
- *  started on the vector sidecar and for which space: the sidecar has no spaces of its own. */
-export const indexer: { job: IndexJob; stopRequestedJobId: string | null; remote: { jobId: string; space: string } | null } = {
+/** The one indexing job this process runs, and the job id an operator asked to stop. */
+export const indexer: { job: IndexJob; stopRequestedJobId: string | null } = {
   job: {
     jobId: '',
     model: '',
@@ -99,7 +97,6 @@ export const indexer: { job: IndexJob; stopRequestedJobId: string | null; remote
     startedAt: 0,
   },
   stopRequestedJobId: null,
-  remote: null,
 };
 
 export const rebuildVectorCollection = localVectorOperations.rebuildCollection.bind(localVectorOperations) as (
@@ -177,9 +174,7 @@ export function spaceJobView(job: unknown, jobSpace: string | null, viewer: stri
  */
 export function modelsHandler(options: VectorModelsEndpointOptions = {}) {
   if (options.getModels || options.createStore) return () => readVectorModels(options);
-  return async ({ set }: { set: { status?: number | string } }) => {
-    const remote = await proxyVectorIndexer('models', set);
-    if (remote) return remote;
+  return async () => {
     return { models: await localVectorOperations.modelStats() };
   };
 }

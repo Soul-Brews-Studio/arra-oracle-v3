@@ -35,6 +35,9 @@
  *
  * 0.3.0 (minor, #3374). Behaviour a running plugin can notice: with no tenant, host.tenant.where() and current() read the default tenant (#3313/#3314, shipped under 0.2.9's number); host.documents.put throws under an all-spaces request; a plugin may no longer adopt trace_log (db.adopts). New: host.traces put/list (needs traces, traces.put, traces.list), traces.adopt (by name only), documents.put supersedes/supersedeReason, a `superseded` result and `{ vectors: false }`; the d.ts no longer has an import(). Compat: a ^0.2.N range (N <= 9) still loads on 0.3.x; a plugin using a 0.3.0 member pins ^0.3.0.
  *
+ * #3461 removed the `vectorEngines` and `engineHeaders` features with the engine plugins; only those four retired plugins could
+ * notice, so the number did not move.
+ *
  * A bump is two edits in one commit: this file and `frontend/src/plugins/host.ts` (`tests/build/sdk-version-sync.test.ts` fails when they differ).
  */
 export const SDK_VERSION = '0.3.0';
@@ -57,7 +60,7 @@ export const NEEDS = [
 export const WRITES = ['db', 'menu', 'vector', 'indexing'] as const;
 
 /** Everything `host.sdk.has()` answers yes to, and what GET /api/plugins/sdk lists. */
-export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'vectorEngines', 'learnIdentity', 'rawBody', 'engineHeaders', 'vectorQueryById', 'indexingQueue', 'vectorCompact', 'documentsPut', 'tracesPut', 'tracesAdopt', 'putSupersedes', 'putNoVectors', 'putRefusesAllSpaces'];
+export const SDK_FEATURES: readonly string[] = [...ALWAYS_ON, ...NEEDS, 'timeoutMs', 'abortSignal', 'learnIdentity', 'rawBody', 'vectorQueryById', 'indexingQueue', 'vectorCompact', 'documentsPut', 'tracesPut', 'tracesAdopt', 'putSupersedes', 'putNoVectors', 'putRefusesAllSpaces'];
 
 export type HostNeed = typeof NEEDS[number];
 export type HostWrite = typeof WRITES[number];

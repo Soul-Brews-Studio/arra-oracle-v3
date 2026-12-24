@@ -12,9 +12,10 @@ import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factor
 import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
-import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
-import { sourceFileClaimedElsewhere } from './read-owner.ts';
-import { defaultLearnLocation, resolveLearnIdentity, type LearnIdentity } from './learn-identity.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { idOfOthersFile } from '../indexer/index-copy.ts'; import { currentCaller } from '../mcp/caller.ts';
+import { defaultLearnLocation, identityFileClaimed, PROJECT_FOLDER_LEAVES_VAULT, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
+import { explicitProject, extractProjectFromSource, normalizeProject, projectNameOrNull } from './project-name.ts';
+import { OUTSIDE_ROOT } from '../util/dir-inside.ts'; import { newNoteShares } from '../tiers/sharing.ts';
 
 // Lazy-loaded on first use — avoids top-level await which causes a TDZ
 // error in consumers that import learnToolDef synchronously (the tools
@@ -43,7 +44,7 @@ import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { learnTier } from '../tiers/learn.ts';
-import { errorDetails } from './learn-errors.ts';
+import { errorDetails, errorForLog } from './learn-errors.ts';
 import { nodeInputProperties, prepareNode } from '../content-types/learn.ts';
 import { nodeFieldWriter } from '../content-types/node.ts';
 
@@ -75,7 +76,7 @@ export const learnToolDef = {
       },
       project: {
         type: 'string',
-        description: 'Source project. Accepts: "github.com/owner/repo", "owner/repo", local path with ghq/Code prefix, or GitHub URL. Auto-normalized to "github.com/owner/repo" format.'
+        description: 'Source project. Accepts: "github.com/owner/repo", "owner/repo", local path with ghq/Code prefix, or GitHub URL. Auto-normalized to "github.com/owner/repo" format. A project name is plain segments separated by "/": no "." or ".." segment, no backslash or control character, at most 200 characters.'
       },
       tier: { type: 'string', description: 'Optional memory tier key (e.g. "pattern", "dream"); written as tier: frontmatter. Default: learning.' },
       ...nodeInputProperties,
@@ -84,64 +85,11 @@ export const learnToolDef = {
   }
 };
 
-// ============================================================================
-// Pure helper functions (exported for testing)
-// ============================================================================
+// The project helpers live in project-name.ts; exported here as before.
+export { normalizeProject, extractProjectFromSource, errorDetails };
 
-/**
- * Normalize project input to "github.com/owner/repo" format.
- * Accepts: github.com/owner/repo, owner/repo, GitHub URLs, local ghq paths.
- */
-export function normalizeProject(input?: string): string | null {
-  if (!input) return null;
-
-  // Already normalized
-  if (input.match(/^github\.com\/[^\/]+\/[^\/]+$/)) {
-    return input.toLowerCase();
-  }
-
-  // GitHub URL
-  const urlMatch = input.match(/https?:\/\/github\.com\/([^\/]+\/[^\/]+)/);
-  if (urlMatch) return `github.com/${urlMatch[1].replace(/\.git$/, '')}`.toLowerCase();
-
-  // Local path with github.com
-  const pathMatch = input.match(/github\.com\/([^\/]+\/[^\/]+)/);
-  if (pathMatch) return `github.com/${pathMatch[1]}`.toLowerCase();
-
-  // Short format: owner/repo
-  const shortMatch = input.match(/^([^\/\s]+\/[^\/\s]+)$/);
-  if (shortMatch) return `github.com/${shortMatch[1]}`.toLowerCase();
-
-  return null;
-}
-
-/**
- * Extract project from source field (fallback).
- * Handles "oracle_learn from github.com/owner/repo" and "rrr: org/repo" formats.
- */
-export function extractProjectFromSource(source?: string): string | null {
-  if (!source) return null;
-
-  const oracleLearnMatch = source.match(/from\s+(github\.com\/[^\/\s]+\/[^\/\s]+)/);
-  if (oracleLearnMatch) return oracleLearnMatch[1].toLowerCase();
-
-  const rrrMatch = source.match(/^rrr:\s*([^\/\s]+\/[^\/\s]+)/);
-  if (rrrMatch) return `github.com/${rrrMatch[1]}`.toLowerCase();
-
-  const directMatch = source.match(/(github\.com\/[^\/\s]+\/[^\/\s]+)/);
-  if (directMatch) return directMatch[1].toLowerCase();
-
-  return null;
-}
-
-export { errorDetails };
-
-// ============================================================================
-// Handler
-// ============================================================================
-
-/** `identity` is for the plugin SDK (`host.documents.learn`): oracle_learn over MCP never sets it. */
-export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, identity?: LearnIdentity): Promise<ToolResponse> {
+/** `identity` is for the plugin SDK (`host.documents.learn`): oracle_learn over MCP never sets it. `request`: a REST call, for who asks. */
+export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, identity?: LearnIdentity, request?: Request): Promise<ToolResponse> {
   // Null-guard: MCP clients sometimes call with no args. Show usage instead of crashing.
   if (input == null || typeof input !== 'object') {
     return {
@@ -160,8 +108,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
 
   const { pattern, source, concepts, project: projectInput } = input;
 
-  // Validate pattern: must be a non-empty string before any string ops or filename derivation.
-  // (Cast through `unknown` so the runtime check survives even when callers pass undefined despite TS typing.)
+  // A non-empty string before any string ops or filename derivation (cast through `unknown` so the runtime check survives even when callers pass undefined despite TS typing.)
   if (typeof (pattern as unknown) !== 'string' || (pattern as string).trim().length === 0) {
     return {
       content: [{
@@ -195,20 +142,29 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   if ('needsInit' in vault) console.error(`[Vault] ${vault.hint}`);
   const vaultRoot = 'path' in vault ? vault.path : null;
 
-  const project = normalizeProject(projectInput)
-    || extractProjectFromSource(source)
-    || detectProject(ctx.repoRoot);
+  // A project the caller named must be a project name; one derived from the source or the directory is dropped when it is not.
+  const named = explicitProject(projectInput);
+  if (!named.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: named.error }, null, 2) }], isError: true };
+  const project = named.project
+    || projectNameOrNull(extractProjectFromSource(source))
+    || projectNameOrNull(detectProject(ctx.repoRoot));
   const projectDir = (project || '_universal').toLowerCase();
 
-  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`,
-    (rowId) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId),
-    (rel) => sourceFileClaimedElsewhere(ctx.sqlite, rel, null, [], tenantIdForWrite()));
+  const rowExists = (rowId: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId);
+  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`, (rowId) => rowExists(rowId) || idOfOthersFile(ctx.sqlite, rowId, tenantIdForWrite()),
+    (rel) => identityFileClaimed(ctx.sqlite, rel, tenantIdForWrite()));
   let id: string, filePath: string, sourceFileRel: string;
+  const place = { vaultRoot, projectDir, dateStr, slug, idTaken: rowExists };
   if (custom?.id) {
     ({ id, filePath, sourceFileRel } = custom);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   } else {
-    ({ id, filePath, sourceFileRel } = defaultLearnLocation({ vaultRoot, projectDir, dateStr, slug }));
+    try {
+      ({ id, filePath, sourceFileRel } = defaultLearnLocation(place));
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== OUTSIDE_ROOT) throw error;
+      return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: PROJECT_FOLDER_LEAVES_VAULT }, null, 2) }], isError: true };
+    }
   }
   const title = pattern.split('\n')[0].substring(0, 80);
   const conceptsList = coerceConcepts(concepts);
@@ -217,11 +173,11 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   if (!tier.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: tier.error }, null, 2) }], isError: true };
   const node = prepareNode(input);
   if (!node.ok) return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: node.error }, null, 2) }], isError: true };
-  const frontmatter = buildLearningMarkdown({
+  const render = (noteId: string) => buildLearningMarkdown({
     tier: input.tier || undefined,
     type: node.node.type,
     extra: [...node.node.lines, ['ingested_by', custom?.createdBy ?? currentCaller() ?? 'oracle_learn']], // who wrote the note down: the plugin, else the member calling, else this tool
-    id,
+    id: noteId,
     pattern,
     title,
     concepts: conceptsList,
@@ -230,7 +186,13 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     project,
   });
 
-  fs.writeFileSync(filePath, frontmatter, 'utf-8');
+  const shares = newNoteShares(ctx.sqlite, { sourceFile: sourceFileRel, type: node.node.type, text: render(id), root: vaultRoot ?? ctx.repoRoot });
+  const refused = shares && (await import('../server/note-sharing.ts')).sharingRefused(shares, request);
+  if (refused) return refused;
+  // an exclusive write: a name taken since it was picked gives the next free one, never a write over what is there
+  const written = writeLearnNote({ id, filePath, sourceFileRel }, render, custom?.id ? undefined : () => defaultLearnLocation(place));
+  ({ id, filePath, sourceFileRel } = written);
+  const frontmatter = written.text;
 
   ctx.db.insert(oracleDocuments).values({
     id,
@@ -275,7 +237,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
       // Never block ingest on the queue — same posture as the inline path.
       embeddingStatus = 'failed';
       embeddingError = errorDetails(err);
-      console.warn(`[oracle_learn] enqueue failed: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[oracle_learn] enqueue failed: ${errorForLog(err)}`);
     }
   } else {
     try {
@@ -298,7 +260,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
     } catch (err) {
       embeddingStatus = 'failed';
       embeddingError = errorDetails(err);
-      console.warn(`[oracle_learn] vector embedding failed for ${id}: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[oracle_learn] vector embedding failed: ${errorForLog(err)}`);
       console.warn(`[oracle_learn] document still searchable via FTS5; run 'bun src/scripts/index-model.ts <model>' later to backfill vectors`);
     }
   }
@@ -308,8 +270,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
       type: 'text',
       text: JSON.stringify({
         success: true,
-        // Absolute: a caller cannot know which root a relative path meant (#2931); sourceFileRel below
-        // stays root-relative for the dashboard's /api/file.
+        // Absolute: a caller cannot know which root a relative path meant (#2931)
         file: filePath,
         id,
         embedding: embeddingStatus,

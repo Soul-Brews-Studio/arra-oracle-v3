@@ -19,6 +19,7 @@ import { isoTimestamp } from '@/search/timestamp.ts';
 import type { SearchResponse } from '@/server/types.ts';
 import { SELF } from '@/arra/status.ts';
 import type { Space } from '@/arra/space.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type Row = Record<string, any> & { id: string };
 
@@ -41,7 +42,7 @@ export function handleSpaceList(space: Space, type = 'all', limit = 10, offset =
   params.push(...inSpace.params);
   if (asOfMs) { where.push(BI_TEMPORAL_WHERE); params.push(...biTemporalParams(asOfMs)); }
   const join = asOfMs ? BI_TEMPORAL_JOIN : '';
-  const filter = `WHERE ${where.map((clause) => `(${clause})`).join(' AND ')}`;
+  const filter = `WHERE ${where.map((clause) => `(${clause})`).join(' AND ')}${openRows(sqlite)}`;
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
 
   const countExpr = groupByFile ? 'count(distinct d.source_file)' : 'count(*)';

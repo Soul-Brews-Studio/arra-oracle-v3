@@ -77,7 +77,6 @@ describe('health rollup observability edges', () => {
       dbPing: () => ({ status: 'connected' }),
       pluginCount: 0,
       vectorHealth: async () => ({ status: 'down', checked_at: 'now', engines: [], error: 'offline' }),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
     });
 
     const res = await app.handle(new Request('http://local/api/health'));
@@ -85,7 +84,6 @@ describe('health rollup observability edges', () => {
 
     expect(res.status).toBe(200);
     expect(body.vectorStatus).toBe('down');
-    expect(body.vectorServer.status).toBe('unconfigured');
     expect(body.status).toBe(body.vectorMode === 'disabled' ? 'ok' : 'degraded');
   });
 });

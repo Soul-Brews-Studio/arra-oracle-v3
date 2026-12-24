@@ -15,6 +15,7 @@ import { sqlite } from '@/db/index.ts';
 import { notPrivateSql } from '@/middleware/private-spaces.ts';
 import { BI_TEMPORAL_JOIN, BI_TEMPORAL_WHERE, biTemporalParams } from '@/search/bitemporal.ts';
 import { countFtsMatches } from '@/search/fts-count.ts';
+import { KEYWORD_COUNT, type Counted } from '@/search/keyword-count.ts';
 import { FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
@@ -26,9 +27,10 @@ import type { SearchResponse } from '@/server/types.ts';
 import type { Space } from '@/arra/space.ts';
 import { spaceClause } from './space-list.ts';
 import { excludeClause } from './list-types.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type Row = Record<string, any> & { id: string };
-export type AllSpacesSearchResponse = SearchResponse & { mode: 'fts'; requestedMode: string; vectorAvailable: false; warning?: string; allSpaces: true };
+export type AllSpacesSearchResponse = SearchResponse & Counted & { mode: 'fts'; requestedMode: string; vectorAvailable: false; warning?: string; allSpaces: true };
 
 function temporal(asOfMs?: number) {
   return {
@@ -54,7 +56,7 @@ export function handleAllSpacesList(type = 'all', limit = 10, offset = 0, groupB
   if (space) { const inSpace = spaceClause(space); where.push(inSpace.sql); params.push(...inSpace.params); }
   const time = temporal(asOfMs);
   if (asOfMs) { where.push(BI_TEMPORAL_WHERE); params.push(...time.params); }
-  const filter = `WHERE ${where.map((clause) => `(${clause})`).join(' AND ')}`;
+  const filter = `WHERE ${where.map((clause) => `(${clause})`).join(' AND ')}${openRows(sqlite)}`;
   const group = groupByFile ? 'GROUP BY d.tenant_id, d.source_file' : '';
 
   const count = sqlite.prepare(`SELECT COUNT(*) AS total FROM (SELECT 1 FROM oracle_documents d ${time.join} ${filter} ${group})`)
@@ -101,15 +103,16 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
   const safeQuery = buildTenantFtsQuery(query);
   if (!safeQuery) return { results: [], total: 0, limit, offset, ...base };
 
-  const scoped = filterSql(filters ?? legacyFilters(type), 'd');
+  const filtered = filterSql(filters ?? legacyFilters(type), 'd'), scoped = { ...filtered, sql: `${filtered.sql}${openRows(sqlite)}` };
   const hidden = notPrivateSql('d'); // a private space is outside every all-spaces read (#3374)
   const time = temporal(asOfMs);
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const params = [safeQuery, ...scoped.params, ...hidden.params, ...time.params];
-  const count = (() => {
-    try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${hidden.clause} ${temporalClause}`, params.slice(1), undefined, time.join); }
+  const countWith = (sql = '1=1', more: unknown[] = [], join = '') => {
+    try { return countFtsMatches(sqlite, safeQuery, `1=1 ${scoped.sql} ${hidden.clause} ${temporalClause} AND ${sql}`, [...params.slice(1), ...more], undefined, `${time.join} ${join}`); }
     catch { return { total: 0, capped: false }; }
-  })();
+  };
+  const count = countWith();
   const rows = safeAll(`
     SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.tenant_id, d.type, d.source_file, d.concepts, d.project${time.select}, rank AS score
     FROM oracle_fts f
@@ -134,6 +137,7 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
       score: normalizeFtsScore(row.score),
     })) as SearchResponse['results'],
     total: count.total,
+    [KEYWORD_COUNT]: { ...count, within: countWith },
     ...(count.capped ? { totalCapped: true } : {}),
     limit,
     offset,

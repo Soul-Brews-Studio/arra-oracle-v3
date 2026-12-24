@@ -22,7 +22,10 @@ export interface OracleDocument {
   updated_at: number;   // Unix timestamp
   project?: string | null; // Source project (null = universal, undefined = inherit)
   node?: import('./content-types/node.ts').NodeHint; // provenance + own fields the source file's frontmatter carries (src/content-types/)
+  note_hash?: string;   // textHash of the source file's whole text without its frontmatter, the same on each of its documents (src/indexer/note-text.ts)
   tier_hint?: string;   // `tier:` frontmatter of the source file; the store resolves it to the row's tier (src/tiers/)
+  head?: import('./indexer/note-head.ts').NoteHead | null; // whose the source file says it is and what replaced it; null: it says nothing (src/indexer/note-head.ts)
+  arra_id?: string;     // the note whose file this is, as the server wrote it into the head (src/indexer/skip-unchanged.ts)
 }
 
 /**
@@ -129,7 +132,6 @@ export interface IndexerConfig {
   /** Set: keep only the documents whose file (absolute path) it accepts (#3388, by real path: src/indexer/real-project.ts). */
   onlyFiles?: (file: string) => boolean;
   dbPath: string;
-  chromaPath: string;
   sourcePaths: {
     resonance: string;
     learnings: string;

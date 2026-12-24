@@ -15,15 +15,14 @@ import { ORACLE_DATA_DIR } from '../config.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE, DEFAULT_VECTOR_LOCAL_ENGINES } from '../config/defaults.ts';
 import { COLLECTION_NAME, LANCEDB_DIR_NAME, VECTORS_DB_FILE } from '../const.ts';
 import type { VectorDBType } from './types.ts';
-import type { LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorProxyManifest, VectorServerConfig, VectorStorageConfig } from './config-types.ts';
+import type { LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorServerConfig, VectorStorageConfig } from './config-types.ts';
 import { normalizeVectorConfig } from './config-normalize.ts';
-import { isKnownVectorEngine, knownVectorEngineNames } from './engine-known.ts';
-import { MOVED_VECTOR_ENGINES, unknownVectorEngineMessage } from './engine-moved.ts';
+import { isKnownVectorEngine } from './engine-registry.ts';
 
 export const VECTOR_CONFIG_FILE = 'vector-server.json';
 export const LOCAL_VECTOR_ENGINES = DEFAULT_VECTOR_LOCAL_ENGINES;
-export type { EmbedderServiceConfig, LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorProxyManifest, VectorServerConfig, VectorServerV2Storage, VectorStorageConfig, VectorStorageService, VectorModelRegistryEntry } from './config-types.ts';
-export { configToModels, resolveServiceEndpoint } from './config-models.ts';
+export type { EmbedderServiceConfig, LocalVectorEngine, VectorCollectionConfig, VectorConfigUpdate, VectorServerConfig, VectorServerV2Storage, VectorStorageConfig, VectorStorageService, VectorModelRegistryEntry } from './config-types.ts';
+export { configToModels } from './config-models.ts';
 
 function currentDataDir(): string {
   return process.env.ORACLE_DATA_DIR || ORACLE_DATA_DIR;
@@ -53,7 +52,7 @@ export function generateDefaultConfig(): VectorServerConfig {
   return {
     version: '1.0',
     enabled: false,
-    host: '0.0.0.0', // not used to bind: the sidecar listens on VECTOR_HOST (default 127.0.0.1, #3383)
+    host: '0.0.0.0', // unused since the sidecar went; kept so old files round-trip
     port: 8081,
     collections: {
       'bge-m3': {
@@ -87,16 +86,7 @@ export function generateDefaultConfig(): VectorServerConfig {
         [adapter]: { type: 'builtin' },
       },
     },
-    proxy: defaultVectorProxyManifest(),
   };
-}
-
-export function defaultVectorProxyManifest(): VectorProxyManifest[] {
-  return [{
-    path: '/api/vector-db',
-    targetEnv: 'VECTOR_DB_URL',
-    stripPrefix: true,
-  }];
 }
 
 /**
@@ -169,11 +159,6 @@ export function applyVectorConfigUpdate(
   }
 
   if (update.embeddingEndpoint !== undefined) next.embeddingEndpoint = update.embeddingEndpoint;
-  if (update.vectorProxyUrl !== undefined) {
-    const trimmed = update.vectorProxyUrl.trim();
-    if (trimmed) next.vectorProxyUrl = trimmed.replace(/\/+$/, '');
-    else delete next.vectorProxyUrl;
-  }
 
   for (const [key, patch] of Object.entries(update.collections ?? {})) {
     if (!key.trim()) throw new Error('Collection key cannot be empty');
@@ -184,10 +169,8 @@ export function applyVectorConfigUpdate(
       provider: 'ollama',
       adapter: update.engine ?? activeVectorEngine(next),
     };
-    if (patch.adapter !== undefined && !isLocalVectorEngine(patch.adapter)) { // a plugin's engine counts while it is registered (#3143)
-      if (isKnownVectorEngine(patch.adapter)) { /* fine */ }
-      else if (Object.hasOwn(MOVED_VECTOR_ENGINES, String(patch.adapter).toLowerCase())) throw new Error(unknownVectorEngineMessage(String(patch.adapter).toLowerCase(), knownVectorEngineNames()));
-      else throw new Error(`Unsupported local vector engine: ${String(patch.adapter)}`);
+    if (patch.adapter !== undefined && !isLocalVectorEngine(patch.adapter) && !isKnownVectorEngine(patch.adapter)) {
+      throw new Error(`Unsupported local vector engine: ${String(patch.adapter)}`);
     }
     next.collections[key] = {
       ...existing,
@@ -226,7 +209,6 @@ export function fallbackCollectionsFor(config: VectorServerConfig): VectorCollec
       model: 'bge-m3',
       provider: 'none',
       adapter: isLocalVectorEngine(name) ? name : DEFAULT_SAFE_VECTOR_ENGINE,
-      service: name,
       primary: name === storageService.default,
     }));
 }

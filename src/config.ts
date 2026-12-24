@@ -11,8 +11,10 @@ import { fileURLToPath } from 'url';
 import * as C from './const.ts';
 import { applyProfileDefaultsToProcessEnv } from './config/profiles.ts';
 import { validateEnv } from './config/validate.ts';
-import { resolveDataDir } from './config/data-dir.ts';
+import { pathFromDatabaseUrl, resolveDataDir } from './config/data-dir.ts';
+import { assertTestPreload, assertTestTarget } from './config/test-preload-guard.ts';
 
+assertTestPreload();
 applyProfileDefaultsToProcessEnv();
 validateEnv({ emitOptionalWarnings: false });
 
@@ -30,21 +32,6 @@ if (!home) throw new Error('HOME environment variable not set — cannot resolve
 export const HOME_DIR = home;
 
 // Core paths
-function pathFromDatabaseUrl(value?: string): string {
-  value = value?.trim();
-  if (!value) return '';
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'file:') return fileURLToPath(url);
-    if (url.protocol === 'sqlite:' || url.protocol === 'sqlite3:') {
-      return decodeURIComponent(url.pathname || url.host);
-    }
-  } catch {
-    return value;
-  }
-  return value;
-}
-
 export const PORT = parseInt(String(envText('ORACLE_PORT') || envText('PORT') || C.ORACLE_DEFAULT_PORT), 10);
 /**
  * The user's real data directory, independent of any env override.
@@ -57,6 +44,7 @@ export const PORT = parseInt(String(envText('ORACLE_PORT') || envText('PORT') ||
 export const DEFAULT_ORACLE_DATA_DIR = resolveDataDir({ env: {}, home: HOME_DIR }).dir;
 export const ORACLE_DATA_DIR = envText('ORACLE_DATA_DIR') || DEFAULT_ORACLE_DATA_DIR;
 export const DB_PATH = envText('ORACLE_DB_PATH') || pathFromDatabaseUrl(envText('DATABASE_URL')) || path.join(ORACLE_DATA_DIR, C.ORACLE_DB_FILE);
+assertTestTarget(DB_PATH);
 
 // REPO_ROOT: where ψ/ lives.
 // Priority:
@@ -73,59 +61,16 @@ export const REPO_ROOT = envText('ORACLE_REPO_ROOT') ||
    fs.existsSync(path.join(PROJECT_ROOT, '\u03c8')) ? PROJECT_ROOT : ORACLE_DATA_DIR);
 
 // Derived paths — import these, don't compute inline
-export const PLUGINS_DIR = path.join(ORACLE_DATA_DIR, C.PLUGINS_DIR_NAME);
 export const VECTORS_DB_PATH = path.join(ORACLE_DATA_DIR, C.VECTORS_DB_FILE);
 export const LANCEDB_DIR = path.join(ORACLE_DATA_DIR, C.LANCEDB_DIR_NAME);
-export const CHROMADB_DIR = path.join(HOME_DIR, C.CHROMADB_DIR_NAME);
 
 // Ensure data directory exists (for fresh installs via bunx)
 if (!fs.existsSync(ORACLE_DATA_DIR)) {
   fs.mkdirSync(ORACLE_DATA_DIR, { recursive: true });
 }
 
-// Vector layer routing (#1071 phase 1.2)
-//   VECTOR_URL       — if set, vector calls proxy to this base URL. The vector
-//                      server itself ignores inherited VECTOR_URL to avoid loops.
-//   VECTOR_FALLBACK  — what to do when proxy is unreachable. 'fts5' = serve FTS5-only
-//                      results with vectorAvailable: false. (Future: 'cache', 'fail'.)
-//   VECTOR_DB_URL    — target for vector-server.json proxy manifests such as
-//                      /api/vector-db → sidecar vector DB passthrough.
+// Vector layer
 //   ORACLE_EMBEDDER  — unset auto-selects local Ollama when reachable.
 //                      Explicit 'none' disables embeddings for FTS5-only mode.
 //                      Remote uses ORACLE_EMBEDDER_URL and falls back to FTS5.
-export function isVectorServerEntrypoint(argv1: string | undefined): boolean {
-  return /(^|[/\\])vector-server\.(ts|js|mjs)$/.test(argv1 || '');
-}
-
-export function resolveVectorUrl(
-  env: Record<string, string | undefined> = process.env,
-  argv: string[] = process.argv,
-): string {
-  if (env.ORACLE_VECTOR_SERVER === '1' || isVectorServerEntrypoint(argv[1])) return '';
-  if (env.VECTOR_URL?.trim()) return env.VECTOR_URL.trim();
-
-  try {
-    const dataDir = env.ORACLE_DATA_DIR?.trim() || envText('ORACLE_DATA_DIR') || ORACLE_DATA_DIR;
-    const raw = fs.readFileSync(path.join(dataDir, 'vector-server.json'), 'utf-8');
-    const config = JSON.parse(raw) as { vectorProxyUrl?: unknown; vectorUrl?: unknown };
-    const fromConfig = typeof config.vectorProxyUrl === 'string'
-      ? config.vectorProxyUrl
-      : typeof config.vectorUrl === 'string' ? config.vectorUrl : '';
-    const trimmed = fromConfig.trim();
-    return isHttpUrl(trimmed) ? trimmed : '';
-  } catch {
-    return '';
-  }
-}
-
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-export const VECTOR_URL = resolveVectorUrl();
-export const VECTOR_FALLBACK = envText('VECTOR_FALLBACK') || 'fts5';
+if (process.env.VECTOR_URL?.trim()) console.warn('[Vector] VECTOR_URL is ignored: core no longer uses a remote vector service (docs/RETIRED.md)');

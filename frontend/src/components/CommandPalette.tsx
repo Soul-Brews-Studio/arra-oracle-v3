@@ -10,6 +10,7 @@ import { autoPick } from './palette/autoselect';
 import { PagesGroup } from './palette/PagesGroup';
 import { ResultCard } from './palette/ResultCard';
 import styles from './CommandPalette.module.css';
+import { countLabel } from '../pages/search/countLabel';
 
 interface CommandPaletteProps {
   onClose: () => void;
@@ -21,7 +22,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
-  const [total, setTotal] = useState(0);
+  const [count, setCount] = useState<Parameters<typeof countLabel>[0]>({ total: 0 });
   const [searched, setSearched] = useState(false);
   const [mode, setMode] = useState<'hybrid' | 'fts' | 'vector'>('hybrid');
   const [models, setModels] = useState<PaletteCollection[]>([]);
@@ -43,7 +44,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   const navigate = useNavTo();
   // a page row goes there; an action row (#mode, #layout) flips the setting
   const pick = (path: string) => {
-    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length), spaces.options.find((o) => o.id === spaces.currentId)); return; }
+    if (path.startsWith(SPACE_PREFIX)) { onClose(); pickSpace(path.slice(SPACE_PREFIX.length)); return; }
     if (isAction(path)) { if (path === '#mode') setStudioMode(studioMode === 'advanced' ? 'oracle' : 'advanced'); else setLayout(layout === 'sidebar' ? 'header' : 'sidebar'); }
     else navigate(path);
     onClose();
@@ -62,7 +63,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
   }, []);
 
   const doSearch = useCallback(async (q: string, m: typeof mode, mod: string) => {
-    if (!q.trim()) { setResults([]); setSearched(false); setTotal(0); return; }
+    if (!q.trim()) { setResults([]); setSearched(false); setCount({ total: 0 }); return; }
     abortRef.current?.abort();
     const ac = new AbortController();
     abortRef.current = ac;
@@ -76,12 +77,12 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
       const data = await search(q.trim(), 'all', 20, m, mod || undefined);
       if (ac.signal.aborted) return;
       setResults(Array.isArray(data?.results) ? data.results : []);
-      setTotal(data?.total || 0);
+      setCount({ ...data, total: data?.total || 0 });
       setSearchTime(Math.round(performance.now() - start));
     } catch (e: any) {
       if (e.name !== 'AbortError') {
         setResults([]);
-        setTotal(0);
+        setCount({ total: 0 });
         setError(e?.message || 'search failed');
       }
     } finally {
@@ -184,7 +185,7 @@ export const CommandPalette = memo(function CommandPalette({ onClose }: CommandP
         {/* Meta bar */}
         {searched && !loading && (
           <div className={styles.metaBar}>
-            <span>{total.toLocaleString()} results</span>
+            <span>{countLabel(count)}</span>
             <span>{searchTime}ms</span>
           </div>
         )}

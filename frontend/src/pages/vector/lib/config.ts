@@ -1,8 +1,8 @@
 // Parser + view-model for /api/v1/vector/config (Settings tab, First-run tab).
 
-export const ADAPTER_OPTIONS = ['sqlite-vec', 'lancedb', 'qdrant', 'chroma', 'cloudflare-vectorize', 'proxy', 'turbovec'] as const;
+export const ADAPTER_OPTIONS = ['sqlite-vec', 'lancedb'] as const;
 export type VectorAdapter = (typeof ADAPTER_OPTIONS)[number];
-export const SWITCHABLE_BACKENDS: VectorAdapter[] = ['sqlite-vec', 'lancedb', 'qdrant', 'chroma'];
+export const SWITCHABLE_BACKENDS: VectorAdapter[] = ['sqlite-vec', 'lancedb'];
 export const VECTOR_PROVIDERS = ['none', 'ollama', 'local', 'remote'] as const;
 export const DEFAULT_ENGINE: VectorAdapter = 'sqlite-vec';
 
@@ -12,8 +12,6 @@ export type VectorServerCollection = {
   model: string;
   provider: string;
   adapter: VectorAdapter;
-  service?: string;
-  endpoint?: string;
   primary: boolean;
   enabled: boolean;
 };
@@ -31,7 +29,7 @@ export type VectorConfig = {
   health: Record<string, VectorConfigHealth>;
 };
 export type VectorConfigRow = VectorServerCollection & { key: string; count?: number; health?: VectorConfigHealth };
-export type VectorConfigDraft = Pick<VectorServerCollection, 'model' | 'provider' | 'adapter' | 'enabled'> & { service: string; endpoint: string };
+export type VectorConfigDraft = Pick<VectorServerCollection, 'model' | 'provider' | 'adapter' | 'enabled'>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -55,8 +53,6 @@ export function parseVectorConfig(value: unknown): VectorConfig {
       model: str(item.model) ?? key,
       provider: str(item.provider) ?? 'none',
       adapter: safeAdapter(item.adapter),
-      service: str(item.service),
-      endpoint: str(item.endpoint),
       primary: item.primary === true,
       enabled: item.enabled !== false,
     };
@@ -82,7 +78,7 @@ export function toRows(config: VectorConfig): VectorConfigRow[] {
 }
 
 export function draftFrom(row: VectorConfigRow): VectorConfigDraft {
-  return { model: row.model, provider: row.provider, adapter: row.adapter, enabled: row.enabled, service: row.service ?? '', endpoint: row.endpoint ?? '' };
+  return { model: row.model, provider: row.provider, adapter: row.adapter, enabled: row.enabled };
 }
 
 export function isDirty(row: VectorConfigRow, draft: VectorConfigDraft): boolean {

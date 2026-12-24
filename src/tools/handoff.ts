@@ -9,7 +9,11 @@ import path from 'path';
 import fs from 'fs';
 import { detectProject } from '../server/project-detect.ts';
 import { slugifyTitle } from '../util/slug.ts';
-import { containedHandoffFile } from '../knowledge/handoff.ts';
+import { containedHandoffFile, writeHandoffFile } from '../knowledge/handoff.ts';
+import { newNoteShares, typeOfText } from '../tiers/sharing.ts';
+import { noteFolder, signed } from '../vault/space-files.ts';
+import { dirInside } from '../util/dir-inside.ts';
+import { ownFolder } from '../server/readable-path.ts';
 import type { ToolContext, ToolResponse, OracleHandoffInput } from './types.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
@@ -113,18 +117,32 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
 
   let dirPath: string;
   let sourceFileRel: string;
-  if (vaultRoot) {
-    dirPath = path.join(vaultRoot, project, 'ψ', 'inbox', 'handoff');
+  const folder = noteFolder(ctx.repoRoot, 'inbox/handoff', { row: false });
+  if (vaultRoot && !folder.own) {
+    try {
+      dirPath = dirInside(vaultRoot, project, 'ψ', 'inbox', 'handoff'); // the project's folder, only inside the vault
+    } catch {
+      return { content: [{ type: 'text', text: JSON.stringify({ success: false, error: 'Invalid handoff path' }, null, 2) }], isError: true };
+    }
     sourceFileRel = `${project}/ψ/inbox/handoff/${filename}`;
-  } else {
-    dirPath = path.join(ctx.repoRoot, 'ψ/inbox/handoff');
-    sourceFileRel = `ψ/inbox/handoff/${filename}`;
+  } else { // of a named space: its own inbox, the one GET /api/inbox reads
+    dirPath = folder.dir;
+    sourceFileRel = `${folder.rel}/${filename}`;
   }
 
-  fs.mkdirSync(dirPath, { recursive: true });
-  fs.writeFileSync(containedHandoffFile(dirPath, filename), content, 'utf-8');
+  const shares = newNoteShares(ctx.sqlite, { sourceFile: sourceFileRel, type: typeOfText(content), text: content, root: folder.own ? ctx.repoRoot : vaultRoot ?? ctx.repoRoot });
+  const refused = shares && (await import('../server/note-sharing.ts')).sharingRefused(shares);
+  if (refused) return refused;
+  if (folder.own) {
+    folder.ensure();
+    sourceFileRel = `${folder.rel}/${path.basename(writeHandoffFile(dirPath, content, slug, now, folder))}`;
+  } else {
+    fs.mkdirSync(dirPath, { recursive: true });
+    fs.writeFileSync(containedHandoffFile(dirPath, filename), signed(content), 'utf-8');
+  }
 
-  console.error(`[MCP:HANDOFF] Written: ${sourceFileRel}`);
+  console.error(`[MCP:HANDOFF] Written: ${content.length} chars`);
+  const listed = !fs.existsSync(folder.dir) || ownFolder(path.join(ctx.repoRoot, 'ψ'), folder.dir); // what oracle_inbox asks of the folder it lists
 
   return {
     content: [{
@@ -132,7 +150,7 @@ export async function handleHandoff(ctx: ToolContext, input: OracleHandoffInput)
       text: JSON.stringify({
         success: true,
         file: sourceFileRel,
-        message: `Handoff written${vaultRoot ? ' (vault)' : ''}. Next session can read it with oracle_inbox().`
+        message: `Handoff written${vaultRoot && !folder.own ? ' (vault)' : ''}. ${listed ? 'Next session can read it with oracle_inbox().' : 'oracle_inbox() does not list it: a folder on the way to the inbox, below the ψ, is a link (docs/DOCKER-OPERATE.md).'}`
       }, null, 2)
     }]
   };

@@ -5,6 +5,7 @@
 // Database gets constructed anywhere in the process (including transitively,
 // via the fire-and-forget warmHttpDaemon() call below). See src/db/sqlite-runtime.ts.
 import './db/sqlite-runtime.ts';
+import { askThisMachineDirectly } from './arra/loopback-base.ts';
 import { OracleMCPServer } from './mcp/server.ts';
 import { resolveToolName } from './mcp/aliases.ts';
 import { routeConsoleLogToStderr } from './mcp/stdout-guard.ts';
@@ -24,6 +25,7 @@ export function filterAdvertisedTools<T extends AdvertisedTool>(
 }
 
 export async function main(): Promise<void> {
+  askThisMachineDirectly(); // first: the tools of a plugin run in this process and may ask the server with a token
   routeConsoleLogToStderr(); // stdout is JSON-RPC only; see src/mcp/stdout-guard.ts
   const readOnly = process.env.ORACLE_READ_ONLY === 'true' || process.argv.includes('--read-only');
   const server = new OracleMCPServer({ readOnly });

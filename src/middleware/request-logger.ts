@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import { Elysia } from 'elysia';
 import { formatRequestLog, startupRequestLogFormat, type RequestLogFormat } from './logger.ts';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
+import { requestIdFor } from './correlation.ts';
+import { CALLER_HEADER, callerLabel, isSecretHeader, pathForLog, withoutQuery } from '../util/log-text.ts';
 
 export type StructuredRequestLogEntry = {
   event: 'http_request';
@@ -13,6 +14,7 @@ export type StructuredRequestLogEntry = {
   correlationId: string;
   headers: Record<string, string>;
   sandbox: string;
+  caller?: string;
 };
 
 type RequestMeta = {
@@ -40,26 +42,26 @@ function isoTimestamp(): string {
 
 function requestPath(request: Request): string {
   try {
-    return new URL(request.url).pathname;
+    return pathForLog(new URL(request.url).pathname);
   } catch {
-    return request.url;
+    return '(unreadable)';
   }
 }
 
 const REDACTED = '[REDACTED]';
-const sensitiveHeaders = new Set(['authorization', 'proxy-authorization']);
 
 function redactHeaders(headers: Headers): Record<string, string> {
   const redacted: Record<string, string> = {};
   headers.forEach((value, key) => {
     const normalized = key.toLowerCase();
-    redacted[normalized] = sensitiveHeaders.has(normalized) ? REDACTED : value;
+    if (normalized === CALLER_HEADER) redacted[normalized] = callerLabel(headers)!;
+    else redacted[normalized] = isSecretHeader(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
   });
   return redacted;
 }
 
 function requestCorrelationId(request: Request): string {
-  return request.headers.get('x-correlation-id') || request.headers.get('x-request-id') || randomUUID();
+  return requestIdFor(request);
 }
 
 function responseStatus(response: unknown, setStatus: unknown): number {
@@ -87,9 +89,9 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
       // The log line above is written when a request ENDS, so a request that blocks the single
       // thread for minutes never shows up while it blocks. ORACLE_LOG_REQUEST_START=1 names it.
       if (process.env.ORACLE_LOG_REQUEST_START === '1') {
-        console.log(`→ ${request.method} ${requestPath(request)}${new URL(request.url).search} [${correlationId}] ${request.headers.get('x-oracle-tenant') ?? ''}`);
+        console.log(`→ ${request.method} ${requestPath(request)} [${correlationId}] ${request.headers.get('x-oracle-tenant') ?? ''}`);
       }
-      set.headers['X-Correlation-Id'] = correlationId;
+      set.headers['x-correlation-id'] = correlationId;
       set.headers[SANDBOX_LABEL_HEADER] = sandbox;
     })
     .onAfterResponse({ as: 'global' }, function requestLoggerOnAfterResponse({ request, responseValue, set }) {
@@ -107,6 +109,7 @@ export function createRequestLoggingMiddleware(options: RequestLoggingOptions = 
         correlationId: requestMeta?.correlationId ?? requestCorrelationId(request),
         headers: requestMeta?.headers ?? redactHeaders(request.headers),
         sandbox: requestMeta?.sandbox ?? sandboxLabel(),
+        ...(callerLabel(request.headers) && { caller: callerLabel(request.headers) }), // a switched-off plugin's 404 is core's line
       });
       meta.delete(request);
     });

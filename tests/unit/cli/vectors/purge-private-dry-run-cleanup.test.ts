@@ -12,7 +12,7 @@ afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 async function dryRun(data: string, tmp: string) {
   const env = { ...process.env, ORACLE_DATA_DIR: data, ORACLE_PRIVATE_SPACES: 'relic', TMPDIR: tmp } as Record<string, string | undefined>;
-  for (const k of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH']) delete env[k];
+  for (const k of ['ORACLE_DB_PATH', 'DATABASE_URL', 'ORACLE_VECTOR_DB_PATH', 'ORACLE_VECTOR_IDENTITY_PATH']) env[k] = ''; // emptied, not deleted: a .env fills in what is missing
   const child = Bun.spawn([process.execPath, 'run', 'src/cli/index.ts', 'vectors', 'purge-private'], { env, stdout: 'pipe', stderr: 'pipe' });
   const out = await new Response(child.stdout).text() + await new Response(child.stderr).text();
   return { code: await child.exited, out };

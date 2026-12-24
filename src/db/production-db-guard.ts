@@ -20,10 +20,17 @@
  */
 import path from 'node:path';
 import { realLiveDataDirs } from '../config/data-dir.ts';
+import { realPlace } from '../util/state-file.ts';
+
+/** Where a path really is: links are followed as far as the path exists. */
+function real(target: string): string {
+  const full = path.resolve(target);
+  try { return realPlace(full); } catch { return path.dirname(full) === full ? full : path.join(real(path.dirname(full)), path.basename(full)); }
+}
 
 /** True when `candidate` resolves to `dir` itself or anything beneath it. */
-function isInside(dir: string, candidate: string): boolean {
-  const rel = path.relative(path.resolve(dir), path.resolve(candidate));
+export function isInside(dir: string, candidate: string): boolean {
+  const rel = path.relative(real(dir), real(candidate));
   // '' means the same path. A '..' prefix or an absolute result means outside — which also
   // rules out the `/foo` vs `/foobar` prefix trap that a plain startsWith() would fall into.
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));

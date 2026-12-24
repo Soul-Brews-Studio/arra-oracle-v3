@@ -31,7 +31,6 @@ function fixture(files: Record<string, string>) {
   const config = {
     repoRoot: root,
     dbPath: ':memory:',
-    chromaPath: '',
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',
@@ -230,6 +229,7 @@ describe('deduplication and registration', () => {
     expect(source).toContain('collectVaultExtraDocuments(shared)');
     // ...and the indexer calls the step that holds that call.
     const index = await Bun.file(new URL('../../../src/indexer/index.ts', import.meta.url)).text();
-    expect(index).toContain('collectAllDocuments(');
+    expect(index).toContain('documentsOfRun(');
+    expect(source).toContain('...collectAllDocuments(');
   });
 });

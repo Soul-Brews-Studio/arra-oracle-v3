@@ -3,7 +3,7 @@ import type { ChainLink } from './chain';
 // Oracle API client
 //
 // Host resolution follows the maw-ui / local.drizzle.studio pattern:
-// - ?host=localhost:47778 on load → saved to localStorage, URL redirected clean
+// - ?host=localhost:47778 on load → Studio asks; saved to localStorage after a yes
 // - No stored host → same-origin `/api` (dev via vite proxy, or studio served by a local MCP)
 // - Stored host → prepended to every request, e.g. https://mba.wg:47778/api
 //
@@ -57,11 +57,6 @@ export function stripProjectPrefix(sourceFile: string, project?: string): string
   return sourceFile;
 }
 
-/** Check if a doc is a cross-project vault doc */
-export function isVaultDoc(sourceFile: string, project?: string): boolean {
-  return !!project && sourceFile.toLowerCase().startsWith(project.toLowerCase() + '/');
-}
-
 export interface Document {
   id: string;
   type: 'principle' | 'learning' | 'retro';
@@ -81,7 +76,7 @@ export interface Document {
 
 export interface SearchResult {
   results: Document[];
-  total: number; totalCapped?: boolean; // capped: total is a floor (the server counts to 10,000)
+  total: number; totalCapped?: boolean; matched?: number; matchedCapped?: boolean; // matched: matching parts of notes (#3466); capped: at least
   query: string;
 }
 
@@ -167,12 +162,6 @@ export async function learn(pattern: string, concepts: string[]): Promise<{ succ
   return res.json();
 }
 
-// Get graph data
-export async function getGraph(): Promise<{ nodes: any[]; links: any[] }> {
-  const res = await fetch(`${API_BASE}/graph`);
-  return res.json();
-}
-
 // Get full file content by source_file path
 // project: ghq-style path (github.com/owner/repo) for cross-repo access
 export async function getFile(filePath: string, project?: string): Promise<{ content: string; error?: string }> {
@@ -200,16 +189,6 @@ export async function getDoc(id: string): Promise<Document & { error?: string }>
     const res = await fetch(`${API_BASE}/doc/${encodeURIComponent(id)}`);
     return res.json();
   }, { tag: 'doc' });
-}
-
-// Get similar documents (vector nearest neighbors)
-export async function getSimilar(docId: string, limit: number = 5): Promise<{ results: Document[]; docId: string }> {
-  const params = new URLSearchParams({ id: docId, limit: String(limit) });
-  const qs = params.toString();
-  return cached(hk(`similar:${docId}:${limit}`), ONE_DAY, async () => {
-    const res = await fetch(`${API_BASE}/similar?${qs}`);
-    return res.json();
-  }, { tag: 'similar' });
 }
 
 // Dashboard types

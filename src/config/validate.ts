@@ -1,6 +1,5 @@
 import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Value } from '@sinclair/typebox/value';
 import {
   ARRA_ENV_VALUES,
@@ -11,13 +10,13 @@ import {
   OPTIONAL_DEFAULTS,
   PORT_ENV_KEYS,
   URL_ENV_KEYS,
-  VECTOR_FALLBACK_VALUES,
   type RuntimeEnv,
 } from './schema.ts';
 import { applyProfileDefaults, resolveConfigProfile, type ConfigProfile } from './profiles.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from './defaults.ts';
-import { resolveDataDir } from './data-dir.ts';
-import { vectorDbEnvProblem } from '../vector/engine-known.ts';
+import { pathFromDatabaseUrl, resolveDataDir } from './data-dir.ts';
+import { vectorDbEnvProblem } from '../vector/engine-registry.ts';
+import { privateVectorWarnings } from '../vector/private-vector-space.ts';
 
 export class ConfigValidationError extends Error {
   constructor(readonly issues: string[]) {
@@ -57,7 +56,7 @@ export function validateEnv(options: ValidateEnvOptions = {}): ConfigValidationR
 
   if (issues.length) throw new ConfigValidationError(issues);
 
-  const warnings = optionalWarnings(env);
+  const warnings = [...optionalWarnings(env), ...privateVectorWarnings(env)];
   if (options.emitOptionalWarnings !== false) {
     for (const warning of warnings) (options.warn ?? console.warn)(`[Config] ${warning}`);
   }
@@ -131,7 +130,6 @@ function validateEnums(env: RuntimeEnv, issues: string[]): void {
   checkEnum(env, issues, ['ARRA_ENV'], ARRA_ENV_VALUES);
   checkEnum(env, issues, ['ORACLE_EMBEDDER', 'ORACLE_EMBEDDER_BACKEND', 'ORACLE_EMBEDDING_PROVIDER', 'EMBEDDER_TYPE'], EMBEDDER_VALUES);
   issues.push(...[vectorDbEnvProblem(env.ORACLE_VECTOR_DB)].filter((issue): issue is string => !!issue));
-  checkEnum(env, issues, ['VECTOR_FALLBACK'], VECTOR_FALLBACK_VALUES);
   checkEnum(env, issues, ['LOG_FORMAT'], ['nginx', 'json', 'short'] as const);
 }
 
@@ -166,7 +164,6 @@ function validateRuntimePaths(env: RuntimeEnv, issues: string[]): void {
 }
 function validateVectorConnectionConfig(env: RuntimeEnv, issues: string[]): void {
   const type = (env.ORACLE_VECTOR_DB?.trim() || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase();
-  if (type === 'proxy' && !filled(env.ORACLE_PROXY_VECTOR_URL)) issues.push('Proxy vector DB requires ORACLE_PROXY_VECTOR_URL.');
   if (type === 'lancedb' || type === 'sqlite-vec') {
     const dataDir = envDataDir(env);
     const base = firstFilled(env.ORACLE_VECTOR_DB_PATH, resolve(dataDir, type === 'lancedb' ? 'lancedb' : 'vectors.db'));
@@ -197,17 +194,6 @@ function nearestExistingDir(start: string): string {
     dir = next;
   }
   return dir;
-}
-
-function pathFromDatabaseUrl(value?: string): string {
-  value = value?.trim();
-  if (!filled(value)) return '';
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'file:') return fileURLToPath(url);
-    if (url.protocol === 'sqlite:' || url.protocol === 'sqlite3:') return decodeURIComponent(url.pathname || url.host);
-  } catch { return value; }
-  return value;
 }
 
 const homeDir = (env: RuntimeEnv): string => firstFilled(env.HOME, env.USERPROFILE);

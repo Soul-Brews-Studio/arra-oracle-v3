@@ -1,6 +1,7 @@
 import { sqlite } from '@/db/index.ts';
 import { projectMatchesTenant } from '@/middleware/tenant-project.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 const GRAPH_TYPES = ['principle', 'learning', 'retro'];
 
@@ -27,7 +28,7 @@ function tenantRows(type: string, tenantId: string, limit: number): DocRow[] {
   return sqlite.prepare(`
     SELECT id, type, source_file, concepts, project
     FROM oracle_documents
-    WHERE tenant_id = ? AND type = ?
+    WHERE tenant_id = ? AND type = ?${openRows(sqlite, 'oracle_documents')}
     ORDER BY RANDOM()
     LIMIT ?
   `).all(tenantId, type, limit) as DocRow[];

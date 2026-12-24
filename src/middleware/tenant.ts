@@ -6,6 +6,7 @@ import { eq, type SQL } from 'drizzle-orm';
 import { isPrivateSpace, notPrivateSql } from './private-spaces.ts';
 import { canonicalSpaceId, spaceSql } from './space-id.ts';
 import { tenantDirSegment } from './space-dir.ts';
+import { refuseRequestWithoutSpace, withTokenMark } from './private-token-mark.ts';
 
 export const TENANT_HEADER = 'X-Oracle-Tenant';
 export const TENANT_TOKEN_HEADER = 'X-Oracle-Tenant-Token';
@@ -29,7 +30,7 @@ type TokenEntry = [string, unknown];
 const tenantStore = new AsyncLocalStorage<TenantContext>();
 const tenants = new WeakMap<Request, string | undefined>();
 
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
@@ -240,8 +241,8 @@ export function createTenantFetch(next: FetchHandler, allSpaces: Refusal = refus
       return refused ?? tenantStore.run({ allSpaces: true }, () => next(request));
     }
     try {
-      const tenantId = tenantIdFor(request);
-      return runWithTenant(tenantId, () => next(request));
+      const tenantId = tenantIdFor(request); refuseRequestWithoutSpace(request, tenantId);
+      return runWithTenant(tenantId, () => withTokenMark(tenantId, request.headers, () => next(request)));
     } catch (error) {
       return Response.json({ success: false, error: error instanceof Error ? error.message : String(error) }, { status: 400 });
     }

@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { connectClient, type ConnectMe } from '../api/connect';
 
 /**
- * Can this page change the store (install plugins, edit settings, manage passkeys)? Only `storeAdmin` from /api/connect/me counts: the server
- * computes it as "would a write from this page pass". `isAdmin` says who the caller is; an admin on a Studio served from another origin is
- * still refused every write (cross-site), so it must not show the controls.
+ * Can this page change the store (install plugins, edit settings)? Only `storeAdmin` from /api/connect/me counts: the server
+ * computes it as "would a write from this page pass". On a Studio served from another origin a login does not count, and `storeAdmin` is false.
  */
 export const canAdmin = (me: Pick<ConnectMe, 'storeAdmin'> | null | undefined): boolean => !!me && me.storeAdmin === true;
 

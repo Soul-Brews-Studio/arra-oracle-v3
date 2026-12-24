@@ -13,6 +13,9 @@ import { migrate as runMigrate, type MigrateOptions, type MigrateResult } from '
 import { DEFAULT_TENANT_ID, currentTenantId } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spaces.ts';
 import { reindexOwnProjects } from '@/indexer/own-projects.ts';
+import { indexRunDenied } from '@/server/index-run-rule.ts';
+import { errorForLog } from '@/util/log-text.ts';
+import { PrivateFilesInVault } from '@/vault/private-block.ts';
 import { route } from '../route.ts';
 
 export interface SyncDeps {
@@ -36,7 +39,7 @@ const defaultDeps: SyncDeps = {
     });
   },
   reindexOwn: (space) => {
-    void reindexOwnProjects(space).catch((err) => console.error(`[vault sync] own-project reindex for space ${space} failed:`, err instanceof Error ? err.message : err));
+    void reindexOwnProjects(space).catch((err) => console.error(`[vault sync] own-project reindex for space ${space} failed:`, errorForLog(err)));
   },
 };
 
@@ -44,7 +47,7 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
   const deps: SyncDeps = { ...defaultDeps, ...options };
   return app.post(
     path,
-    ({ body, set }) => {
+    ({ body, set, request }) => {
       const dryRun = body?.dryRun === true;
       const reindex = body?.reindex === true;
 
@@ -52,6 +55,9 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
         const tenantId = currentTenantId();
         // #3383: the vault is shared, so a private space may not sync into it.
         if (isPrivateSpace(tenantId)) { set.status = 403; return { ok: false, error: PRIVATE_SPACE_REFUSAL(tenantId!) }; }
+        // Asked before anything is read or copied: the sync goes over every project, a dry run names them (src/server/index-run-rule.ts).
+        const denied = indexRunDenied(request, tenantId ?? DEFAULT_TENANT_ID);
+        if (denied) { set.status = denied.status; return { ok: false, error: denied.error }; }
         const migrateOpts = tenantId ? { dryRun, tenantId } : { dryRun };
         const result = deps.migrate(migrateOpts);
 
@@ -79,7 +85,7 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
           migrate: result,
         };
       } catch (err) {
-        set.status = 500;
+        set.status = err instanceof PrivateFilesInVault ? 409 : 500;
         return { ok: false, error: (err as Error).message };
       }
     },

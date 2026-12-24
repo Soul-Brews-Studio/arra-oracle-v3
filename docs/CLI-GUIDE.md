@@ -164,10 +164,8 @@ When `ARRA_API_TOKEN` is set, protected `/api/*` calls need
 | Script | Purpose |
 | --- | --- |
 | `bun run server` | Start the Elysia HTTP API. |
-| `bun run vector` | Start read-only vector server. |
-| `bun run vector:proxy` | Start vector proxy mode with `ORACLE_VECTOR_DB=lancedb`. |
-| `bun run index` | Run the indexer CLI. |
-| `bun run db:push` | Push Drizzle schema changes. |
+| `bun run index` | Index the `ψ` of `ORACLE_REPO_ROOT`. Refused where no note is, and without `ORACLE_PRIVATE_SPACES` where a space is private. |
+| `ORACLE_DB_PATH=/tmp/scratch.db bun cli/src/cli.ts migrate` | Try the Drizzle schema on a scratch database in the temp folder. Any other place is refused. |
 | `bunx tsc --noEmit` | Required build/type gate. |
 | `bun test tests/docs` | Scoped docs contract tests. |
 
@@ -208,7 +206,6 @@ Set `TUNNEL_URL` and `FEDERATION_TOKEN` for federation. See
 | `ORACLE_READ_ONLY` | MCP | Disable write tools when `true`. |
 | `ARRA_API_TOKEN` | HTTP/Workers | Bearer token for protected API calls. |
 | `ORACLE_TENANT_TOKENS` | HTTP | Tenant token map for shared deployments. |
-| `VECTOR_URL` | HTTP | Remote vector server/proxy base URL. |
 | `ORACLE_VECTOR_DB` | vector | Select vector adapter: `lancedb`, `sqlite-vec`, `proxy`, or the name of an installed engine plugin (`qdrant`, `chroma`, `cloudflare-vectorize`, `turbovec`). |
 | `QDRANT_URL` / `QDRANT_API_KEY` | vector | Read by the `arra-vector-qdrant` plugin's own server (its env or plugin `config`), never sent by core. |
 | `ORACLE_EMBEDDER` | embeddings | `none`, `ollama`, `local`, `remote`, `chromadb-internal`. `openai`, `gemini` and `cloudflare-ai` left core (#3125): the server still starts with one of them, the embedder shows `degraded` and names the plugin to install (`openai` is `arra-embed-openai`; `docs/RETIRED.md`), and once that plugin is installed the name embeds through its service. |
@@ -217,7 +214,8 @@ Set `TUNNEL_URL` and `FEDERATION_TOKEN` for federation. See
 | `ORACLE_ORIGIN_URL` / `ORACLE_URL` | Workers | Backend origin for MCP and Studio Workers. |
 | `ORACLE_MCP_URL` | Studio Worker | Split remote MCP URL for Studio `/mcp/*`. |
 | `TUNNEL_URL`, `FEDERATION_TOKEN` | federation | Signed federation relay origin and HMAC secret. |
-| `ARRA_CORS_ORIGINS` | HTTP | Allowed browser origins. |
+| `ARRA_CORS_ORIGINS` | HTTP | Allowed browser origins. Replaces the default list (the hosted Studio, the local dev ports). |
+| `ARRA_PLUGIN_SCRIPT_ORIGINS` | HTTP | Other origins whose script Studio's page may run (comma separated, default none). |
 
 ## 9. Traps and fixes
 

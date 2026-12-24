@@ -14,7 +14,7 @@ afterEach(() => {
 function isolatedEnv(): Record<string, string> {
   const root = mkdtempSync(join(tmpdir(), 'arra-seed-cli-'));
   roots.push(root);
-  return { HOME: join(root, 'home'), ORACLE_DATA_DIR: join(root, 'data'), ORACLE_REPO_ROOT: root };
+  return { HOME: join(root, 'home'), ORACLE_DATA_DIR: join(root, 'data'), ORACLE_DB_PATH: join(root, 'data', 'oracle.db'), ORACLE_REPO_ROOT: root };
 }
 
 describe('seed CLI dispatcher', () => {

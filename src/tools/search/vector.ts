@@ -10,6 +10,8 @@ import { legacyFilters, needsPostFilter, singleType, type SearchFilters } from '
 import { allowedDocIds, otherTenantIds } from '@/search/filters-sql.ts';
 import { fetchPastFilters } from '@/search/vector-filter.ts';
 import type { VectorResult } from './types.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 /**
  * `model: "multi"`: every enabled collection (primary first), a down or empty one skipped, the rest fused by
@@ -24,7 +26,7 @@ async function multiVectorSearch(
     rows: async (key) => (await (await ensureVectorStoreConnected(key)).getStats()).count,
   });
   outcomes.push(...models);
-  if (results.length === 0 && failures.length > 0 && failures.length === keys.length) console.error('[Vector ERROR] every collection failed:', failures[0]);
+  if (results.length === 0 && failures.length > 0 && failures.length === keys.length) console.error('[Vector ERROR] every collection failed:', errorForLog(failures[0]));
   return results.slice(0, limit);
 }
 
@@ -42,6 +44,8 @@ export async function vectorSearch(
   project: string | null = null,
   outcomes: ModelOutcome[] = [],
 ): Promise<VectorResult[]> {
+  // A private space's question is never embedded for, or searched in, the shared store (#3436); no collection is opened either.
+  if (isPrivateSpace(currentTenantId())) return [];
   const filters = typeof scope === 'string' ? legacyFilters(scope, project) : scope;
   if (model === 'multi') return multiVectorSearch(ctx, query, filters, limit, outcomes);
   return singleVectorSearch(ctx, query, filters, limit, model);
@@ -55,13 +59,14 @@ async function singleVectorSearch(
   model?: string,
   rethrow = false,
 ): Promise<VectorResult[]> {
+  if (isPrivateSpace(currentTenantId())) return []; // the backstop for callers that skip vectorSearch()
   try {
     const type = singleType(filters);
     // A named space checks every hit against oracle_documents (type included): vectors written through host.documents.put
     // carry no type in their metadata, so a store-side type filter would drop them all.
     const whereFilter = type !== 'all' && !currentTenantId() ? { type } : undefined;
     const store = model ? await ensureVectorStoreConnected(model) : ctx.vectorStore;
-    console.error(`[VectorSearch] Query: "${query.substring(0, 50)}..." limit=${limit} model=${model || 'default'}`);
+    console.error(`[VectorSearch] Query: ${query.length} chars, limit=${limit}`);
 
     // Over-fetch (and widen, when too few survive) when filtered: hits outside the project, org, types or tags are
     // dropped below, not by the store.
@@ -104,8 +109,7 @@ async function singleVectorSearch(
 
     return mappedResults;
   } catch (error) {
-    const errorMsg = error instanceof Error ? error.stack || error.message : String(error);
-    console.error('[Vector ERROR]', errorMsg);
+    console.error('[Vector ERROR]', errorForLog(error));
     if (rethrow) throw error; // multi: the caller skips this collection and says why
     return [];
   }

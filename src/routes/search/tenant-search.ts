@@ -10,12 +10,14 @@ import type { SearchResponse } from '@/server/types.ts';
 import { buildTenantFtsQuery, parseConcepts } from '@/search/query.ts';
 import { FTS_BY_ID, FTS_MATCH_CONTENT } from '@/search/fts-lookup.ts';
 import { countFtsMatches } from '@/search/fts-count.ts';
+import { KEYWORD_COUNT, type Counted } from '@/search/keyword-count.ts';
 import { withFtsContent } from '@/search/list-content.ts';
 import { span } from '@/telemetry/otel.ts';
 import { legacyFilters, type SearchFilters } from '@/search/filters.ts';
 import { filterSql } from '@/search/filters-sql.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
-type SearchRouteResponse = SearchResponse & { mode: string; warning?: string; vectorAvailable: boolean };
+type SearchRouteResponse = SearchResponse & Counted & { mode: string; warning?: string; vectorAvailable: boolean };
 type ListRow = Record<string, any>;
 // Same normalizer as MCP and the default search: the strongest bm25 match scores highest (was inverted).
 const normalizeRank = normalizeFtsScore;
@@ -41,7 +43,7 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
 
   // type, project(s), org and tag, the same clauses as the default search (src/search/filters-sql.ts)
   const scoped = filterSql(filters ?? legacyFilters(type), 'd');
-  const typeClause = scoped.sql;
+  const typeClause = `${scoped.sql}${openRows(sqlite)}`;
   const temporalJoin = asOfMs ? BI_TEMPORAL_JOIN : '';
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
@@ -75,6 +77,10 @@ function handleTenantSearchUntraced(query: string, type = 'all', limit = 10, off
       score: normalizeRank(row.score),
     })),
     total: count?.total ?? 0,
+    [KEYWORD_COUNT]: count ? {
+      ...count,
+      within: (sql, more, join = '') => countFtsMatches(sqlite, safeQuery, `1=1 ${typeClause} AND ${space.sql} ${temporalClause} AND ${sql}`, [...params.slice(1), ...more], runFtsGet, `${temporalJoin} ${join}`),
+    } : undefined,
     offset,
     limit,
     query,
@@ -90,7 +96,7 @@ export function handleTenantList(type = 'all', limit = 10, offset = 0, groupByFi
   if (!tenantId) return null;
 
   const out = excludeClause(exclude);
-  const typeClause = `${type === 'all' ? '' : 'AND d.type = ?'} ${out.sql ? `AND ${out.sql}` : ''}`;
+  const typeClause = `${type === 'all' ? '' : 'AND d.type = ?'} ${out.sql ? `AND ${out.sql}` : ''}${openRows(sqlite)}`;
   const temporalJoin = asOfMs ? BI_TEMPORAL_JOIN : '';
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';
   const temporalSelect = asOfMs ? ', d.valid_time, COALESCE(s.valid_time, d.superseded_at) as valid_until' : '';
@@ -142,7 +148,7 @@ export function handleTenantReflect(): Record<string, unknown> | null {
   const count = sqlite.prepare(`
     SELECT COUNT(*) as total
     FROM oracle_documents d
-    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')
+    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')${openRows(sqlite)}
   `).get(tenantId) as { total: number } | undefined;
   const total = Number(count?.total ?? 0);
   if (total < 1) return { error: 'No documents found', fts_status: 'empty' };
@@ -151,7 +157,7 @@ export function handleTenantReflect(): Record<string, unknown> | null {
     SELECT d.id, d.type, d.source_file, d.concepts, f.content
     FROM oracle_documents d
     LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
-    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')
+    WHERE d.tenant_id = ? AND d.type IN ('principle', 'learning')${openRows(sqlite)}
     LIMIT 1 OFFSET ?
   `).get(tenantId, randomOffset(total)) as ListRow | undefined;
 

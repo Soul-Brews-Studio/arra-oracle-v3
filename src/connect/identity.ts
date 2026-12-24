@@ -6,8 +6,11 @@
  * so the Host must be one the relay or this machine carries (trusted-host.ts): loopback, *.ts.net, a tailnet address, ARRA_TRUSTED_HOSTS.
  */
 import { isLoopback } from '../arra/net.ts';
+import { crossOriginRefusal } from './cross-site.ts';
 import { isIdentityHostTrusted } from './trusted-host.ts';
 import { configuredMcpHttpToken } from '../mcp/http-auth.ts';
+import { TENANT_API_KEY_HEADER } from '../middleware/tenant.ts';
+import { isOneSpacesCredential } from '../middleware/space-credential.ts';
 import { timingSafeEqual } from 'node:crypto';
 
 type Env = Record<string, string | undefined>;
@@ -41,8 +44,9 @@ export function tailscaleIdentity(headers: Headers, env: Env = process.env): Ide
   return { login, name: cleanText(decodeHeaderName(headers.get(NAME_HEADER) ?? '')) || login, source: 'tailscale' };
 }
 
+/** The login rides on every request of that browser, so it counts only when no page of another site made the request, reads included. */
 export function identityOf(request: Request, env: Env = process.env): Identity | null {
-  return tailscaleIdentity(request.headers, env);
+  return crossOriginRefusal(request) ? null : tailscaleIdentity(request.headers, env);
 }
 
 export function bearerOf(headers: Headers): string {
@@ -54,7 +58,7 @@ function isMaster(headers: Headers, env: Env): boolean {
   const master = configuredMcpHttpToken(env);
   if (!given || !master) return false;
   const a = Buffer.from(given), b = Buffer.from(master);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return a.length === b.length && timingSafeEqual(a, b) && !isOneSpacesCredential(given, env);
 }
 
 export function adminLogins(env: Env = process.env): string[] {
@@ -64,6 +68,8 @@ export function adminLogins(env: Env = process.env): string[] {
 /** Admin = the holder of the master MCP token (Bearer), or a Tailscale login listed in ARRA_ADMIN_LOGINS. */
 export function isAdminRequest(request: Request, env: Env = process.env): boolean {
   if (isMaster(request.headers, env)) return true;
+  const given = bearerOf(request.headers), key = request.headers.get(TENANT_API_KEY_HEADER)?.trim() ?? '';
+  if ((given && isOneSpacesCredential(given, env)) || (key && isOneSpacesCredential(key, env))) return false; // it speaks for one space, and the login beside it does not lift it
   const who = identityOf(request, env);
   return !!who && adminLogins(env).includes(who.login.toLowerCase());
 }

@@ -1,14 +1,26 @@
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { and, eq, inArray } from 'drizzle-orm';
-import { createDatabase, oracleDocuments, oracleFts, type DatabaseConnection } from '../db/index.ts';
+import { and, eq } from 'drizzle-orm';
+import { createDatabase, oracleDocuments, type DatabaseConnection } from '../db/index.ts';
 import type { OracleDocument } from '../types.ts';
 import { autoDeriveStructure, projectFromRoot } from './auto-derive.ts';
 import { chunkDocumentForIndexing } from './chunker.ts';
 import { indexableBody, parseFrontmatterTags } from './frontmatter.ts';
+import { readHead } from './note-head.ts';
+import { textHash } from './note-text.ts';
+import { closeWords } from './leave-out.ts';
+import { filesOfOtherSpaces } from './other-space-notes.ts';
+import { noteMinedFolder } from './row-source.ts';
+import { removeDocuments } from './remove-documents.ts';
 import { storeDocuments } from './storage.ts';
+import { vaultScope } from './vault-scope.ts';
+import { noteVectorsToRemove } from './vectors-to-remove.ts';
+import { closedToRun, whoseFile } from './whose-file.ts';
+import { privateSpaces } from '../middleware/private-spaces.ts';
+import { canonicalSpaceId } from '../middleware/space-id.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { closedAmong, closedFiles, refreshAfterRun } from '@/indexer/closed-notes.ts';
 
 const DEFAULT_EXTENSIONS = new Set(['.md', '.mdx', '.txt']);
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.next', '.turbo']);
@@ -52,35 +64,39 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     throw new Error(`mine target must be a directory: ${options.dir}`);
   }
-  const files = collectMineFiles(root);
+  const scope = vaultScope(root); // a private space's folder or project vault inside the target is not this caller's
+  const files = collectMineFiles(root).filter((file) => scope.reads(file));
   const project = projectFromRoot(root) ?? path.basename(root).toLowerCase();
   const tenant = tenantIdForWrite(); // mine reads and deletes only inside the caller's space (#3383)
   const { sqlite, db, storage } = createDatabase(options.dbPath);
   try {
+    if (!options.dryRun) noteMinedFolder(sqlite, root);
     const docs: OracleDocument[] = [];
     let skipped = 0;
+    const theirs = notesOfOthers(sqlite, files, tenant);
     for (const file of files) {
       const source = relativeSource(root, file);
       const existing = existingMineRows(db, source, tenant);
-      const content = readMineContent(file);
+      const content = theirs.has(file) ? null : readMineContent(file);
       if (!content) {
         skipped++;
-        if (!options.dryRun) deleteStaleMineRows(db, existing, new Set(), tenant);
+        if (!options.dryRun) deleteStaleMineRows({ sqlite, db }, existing, new Set(), theirs.has(file));
         continue;
       }
       const updatedAt = contentVersion(content);
       const nextDocs = chunkDocumentForIndexing(toMineDocument(root, file, content, updatedAt, project));
       const keepIds = new Set(nextDocs.map((doc) => doc.id));
-      if (!options.dryRun) deleteStaleMineRows(db, existing, keepIds, tenant);
+      if (!options.dryRun) deleteStaleMineRows({ sqlite, db }, existing, keepIds);
       const existingVersions = new Map(existing.map((row) => [row.id, row.updatedAt]));
       const changedDocs = nextDocs.filter((doc) => existingVersions.get(doc.id) !== updatedAt);
       if (changedDocs.length === 0) skipped++;
       docs.push(...changedDocs);
     }
-    if (!options.dryRun && docs.length > 0) {
-      await storeDocuments(sqlite, db, null, project, docs, { createdBy: 'mine', tenantId: tenant });
-    }
-    return { scanned: files.length, stored: docs.length, skipped, project, root };
+    if (options.dryRun) return { scanned: files.length, stored: docs.length, skipped, project, root };
+    const notes = closeWords(sqlite, docs, canonicalSpaceId(tenant), (name) => path.join(root, name.slice(relativeSource(root, root).length))), own = docs.filter((doc) => !notes.has(doc.source_file)); // rows with words of a private note are closed before they are there
+    if (own.length > 0) await storeDocuments(sqlite, db, null, project, own, { createdBy: 'mine', tenantId: tenant });
+    refreshAfterRun(sqlite, docs.map((doc) => doc.id)); // also when nothing changed: the folder may only now be known
+    return { scanned: files.length, stored: own.length, skipped: skipped + notes.size, project, root };
   } finally {
     storage.close();
   }
@@ -148,6 +164,30 @@ function isLikelyBinary(buffer: Buffer): boolean {
   return control / sample.length > 0.3;
 }
 
+/**
+ * Of these files, the notes of other spaces and what is closed. A mined file is stored as `mine/<dir>/…`, a name without its ψ, so it is asked
+ * here, under the names a note's own row has: `ψ/…`, and `<host>/<owner>/<repo>/ψ/…` of a vault repo.
+ */
+function notesOfOthers(sqlite: DatabaseConnection['sqlite'], files: string[], tenant: string): Set<string> {
+  const out = new Set<string>(), byRoot = new Map<string, Map<string, string>>();
+  for (const file of files) for (const at of new Set([file, fs.realpathSync(file)])) {
+    if (closedToRun(whoseFile(at.split(path.sep).join('/'), readHead(file)), canonicalSpaceId(tenant))) out.add(file); // it says so itself, wherever it lies
+    if (privateSpaces().size === 0) continue;
+    const parts = at.split(path.sep), psi = parts.lastIndexOf('ψ');
+    if (psi < 1) continue;
+    for (const from of [psi, psi - 3].filter((index) => index > 0)) {
+      const root = parts.slice(0, from).join(path.sep) || path.sep;
+      if (!byRoot.has(root)) byRoot.set(root, new Map());
+      byRoot.get(root)!.set(parts.slice(from).join('/'), file);
+    }
+  }
+  for (const [root, names] of byRoot) {
+    const asked = [...names].map(([name, file]) => ({ id: name, source_file: name, note_hash: textHash(indexableBody(readMineContent(file) ?? '')) }));
+    for (const name of [...filesOfOtherSpaces(sqlite, asked, tenant, { root }), ...closedFiles(sqlite, names.keys(), canonicalSpaceId(tenant), root, true)]) out.add(names.get(name)!);
+  }
+  return out;
+}
+
 function existingMineRows(db: OracleDb, source: string, tenant: string): ExistingMineRow[] {
   return db.select({ id: oracleDocuments.id, updatedAt: oracleDocuments.updatedAt })
     .from(oracleDocuments)
@@ -155,16 +195,11 @@ function existingMineRows(db: OracleDb, source: string, tenant: string): Existin
     .all();
 }
 
-function deleteStaleMineRows(db: OracleDb, rows: ExistingMineRow[], keep: Set<string>, tenant: string): void {
-  const stale = rows.filter((row) => !keep.has(row.id));
-  if (stale.length === 0) return;
-  const ids = stale.map((row) => row.id);
-  db.transaction((tx) => {
-    tx.delete(oracleDocuments)
-      .where(and(inArray(oracleDocuments.id, ids), eq(oracleDocuments.tenantId, tenant), eq(oracleDocuments.createdBy, 'mine')))
-      .run();
-    tx.delete(oracleFts).where(inArray(oracleFts.id, ids)).run();
-  });
+/** `rows` are the caller's own space's mine rows (existingMineRows). `theirs`: the file is another space's. A vector outlives its row: what nobody may find is written down. */
+function deleteStaleMineRows(conn: Pick<DatabaseConnection, 'sqlite' | 'db'>, rows: ExistingMineRow[], keep: Set<string>, theirs = false): void {
+  const gone = rows.filter((row) => !keep.has(row.id)).map((row) => row.id);
+  noteVectorsToRemove(conn.sqlite, theirs ? gone : [...closedAmong(conn.sqlite, gone)]);
+  removeDocuments(conn, gone);
 }
 
 function toMineDocument(root: string, file: string, content: string, version: number, project: string): OracleDocument {

@@ -3,14 +3,10 @@
  *
  * Reads `oracle-gateway.json` from ORACLE_DATA_DIR.
  * If the file is missing, returns null (all routes stay local).
- * If VECTOR_URL is set but no config file exists, auto-generates
- * a gateway config that proxies vector routes to VECTOR_URL.
  */
 import fs from 'fs';
 import path from 'path';
 import type { HooksConfig } from './hooks.ts';
-import { mergeVectorServicesIntoGatewayConfig } from '../vector/gateway-services.ts';
-import { vectorServiceRegistry, type RegisteredVectorService } from '../vector/service-registry.ts';
 
 export interface ServiceConfig {
   url: string;
@@ -38,58 +34,23 @@ export interface GatewayConfig {
 
 function configFileName(): string { return 'oracle-gateway.json'; }
 
-function discoveredVectorServices(): RegisteredVectorService[] {
-  return vectorServiceRegistry.discoverSync();
-}
-export { discoveredVectorServices as discoverGatewayVectorServices };
-
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function loadGatewayConfig(
-  dataDir: string,
-  vectorUrl?: string,
-  vectorServices: RegisteredVectorService[] = [],
-): GatewayConfig | null {
+export function loadGatewayConfig(dataDir: string): GatewayConfig | null {
   const configPath = path.join(dataDir, configFileName());
 
   if (fs.existsSync(configPath)) {
     try {
       const raw = fs.readFileSync(configPath, 'utf-8');
-      return mergeVectorServicesIntoGatewayConfig(JSON.parse(raw) as GatewayConfig, vectorServices);
+      return JSON.parse(raw) as GatewayConfig;
     } catch (e) {
       console.warn(`[Gateway] Failed to parse ${configPath}:`, e);
       return null;
     }
   }
 
-  // Backward compat: synthesize config from VECTOR_URL. Search can
-  // fall through to local FTS5 when the vector service is unreachable. Map3D
-  // stays local because the memory globe must reflect the full DB/FTS corpus,
-  // not a partial vector collection.
-  if (vectorUrl) {
-    const vectorBase = vectorUrl.replace(/\/+$/, '');
-    return mergeVectorServicesIntoGatewayConfig({
-      services: {
-        vector: {
-          url: vectorUrl,
-          healthCheck: `${vectorBase}/api/vector/health`,
-          timeout: 5000,
-        },
-      },
-      routes: [
-        { match: '/api/search', service: 'vector', fallback: 'fts5' },
-        { match: '/api/similar', service: 'vector', fallback: 'error' },
-        { match: '/api/compare', service: 'vector', fallback: 'error' },
-        { match: '/api/map', service: 'vector', fallback: 'empty' },
-        { match: '/api/vector/**', service: 'vector', fallback: 'error' },
-      ],
-    }, vectorServices);
-  }
-
-  const vectorOnly = mergeVectorServicesIntoGatewayConfig({ services: {}, routes: [] }, vectorServices);
-  if (Object.keys(vectorOnly.services).length > 0) return vectorOnly;
   return null;
 }
 
@@ -97,20 +58,17 @@ export function loadGatewayConfig(
  * Watch the gateway config file and invoke onChange when content changes.
  * Mirrors watchToolGroupConfig: fs.watch + 200ms debounce + no-op suppression
  * + malformed-JSON survival + directory-fallback for first-time creation.
- * VECTOR_URL synthesis is preserved on reload (used when the file is absent).
  * Returns a stop function.
  */
 export function watchGatewayConfig(
   dataDir: string,
   onChange: (next: GatewayConfig | null) => void,
-  vectorUrl?: string,
-  vectorServices: () => RegisteredVectorService[] = () => [],
 ): () => void {
   const configPath = path.join(dataDir, configFileName());
   const watchers: fs.FSWatcher[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   let poller: ReturnType<typeof setInterval> | null = null;
-  let last = JSON.stringify(loadGatewayConfig(dataDir, vectorUrl, vectorServices()));
+  let last = JSON.stringify(loadGatewayConfig(dataDir));
 
   const reloadIfChanged = (): void => {
     // Malformed JSON survival: if the file exists but failed to parse,
@@ -120,7 +78,7 @@ export function watchGatewayConfig(
     // are silently ignored so the running gateway keeps its last good
     // state until the user saves a valid file.
     const fileMissing = !fs.existsSync(configPath);
-    const next = loadGatewayConfig(dataDir, vectorUrl, vectorServices());
+    const next = loadGatewayConfig(dataDir);
     if (next === null && !fileMissing) {
       // file exists but failed to parse — hold last good
       return;

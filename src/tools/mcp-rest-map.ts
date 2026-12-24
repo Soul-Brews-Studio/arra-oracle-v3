@@ -58,6 +58,10 @@ const searchQuery = [
   { arg: 'org', param: 'org' },
   { arg: 'tag', param: 'tag' },
   { arg: 'match', param: 'match' },
+  { arg: 'said_by', param: 'said_by' },
+  { arg: 'room', param: 'room' },
+  { arg: 'said_after', param: 'said_after' },
+  { arg: 'said_before', param: 'said_before' },
   { arg: 'cwd', param: 'cwd' },
   { arg: 'model', param: 'model' },
   { arg: 'asOf', param: 'asOf' },
@@ -174,7 +178,6 @@ const mcpRestMapEntries = [
   { name: 'oracle_mcp_call', remoteable: false, reason: 'MCP-in helper; proxying it would recurse through MCP' },
 ] as const satisfies readonly McpRestMapEntry[];
 
-export type McpRestToolName = typeof mcpRestMapEntries[number]['name'];
 export const mcpRestMap: readonly McpRestMapEntry[] = mcpRestMapEntries;
 export const remoteableMcpRestMap = mcpRestMap.filter((entry): entry is RemoteableMcpRestEntry => entry.remoteable);
 export const mcpRestMapByName = new Map<string, McpRestMapEntry>(mcpRestMap.map((entry) => [entry.name, entry]));

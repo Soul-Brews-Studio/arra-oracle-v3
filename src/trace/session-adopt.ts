@@ -11,7 +11,7 @@ import { auditLog } from '@/storage/audit-log.ts';
 import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 import type { HostTraceAdoptResult } from '@/plugins/sdk/types.ts';
 
-interface Candidate { trace_id: string; parent_trace_id: string | null; prev_trace_id: string | null; next_trace_id: string | null; child_trace_ids: string | null; distilled_to_id: string | null; awakening: string | null; status: string | null }
+interface Candidate { trace_id: string; parent_trace_id: string | null; prev_trace_id: string | null; next_trace_id: string | null; child_trace_ids: string | null; distilled_to_id: string | null; awakening: string | null; status: string | null; found_learnings: string | null }
 interface Taken { created_by: string | null; query_type: string | null }
 
 export function adoptSessionTraces(owner: string, target: string, items: Array<{ sessionId: string; query: string }>, opts: { writtenBefore: number; project?: string }): HostTraceAdoptResult {
@@ -19,7 +19,7 @@ export function adoptSessionTraces(owner: string, target: string, items: Array<{
   const out: HostTraceAdoptResult = { moved: {}, already: [], missing: [], refused: [] };
   const inTarget = sqlite.query<Taken, [string, string]>('SELECT created_by, query_type FROM trace_log WHERE tenant_id = ? AND session_id = ?');
   const candidates = sqlite.query<Candidate, Array<string | number>>(
-    `SELECT trace_id, parent_trace_id, prev_trace_id, next_trace_id, child_trace_ids, distilled_to_id, awakening, status FROM trace_log
+    `SELECT trace_id, parent_trace_id, prev_trace_id, next_trace_id, child_trace_ids, distilled_to_id, awakening, status, found_learnings FROM trace_log
      WHERE tenant_id = ? AND session_id = ? AND query_type = 'session' AND created_by IS NULL AND updated_at <= ?${opts.project !== undefined ? ' AND project = ?' : ''}`);
   const linked = sqlite.query<{ n: number }, [string, string, string, string]>(
     `SELECT COUNT(*) AS n FROM trace_log WHERE parent_trace_id = ? OR prev_trace_id = ? OR next_trace_id = ? OR child_trace_ids LIKE '%"' || ? || '"%'`);
@@ -36,7 +36,7 @@ export function adoptSessionTraces(owner: string, target: string, items: Array<{
       if (found.length > 1) { out.refused.push({ sessionId, reason: 'ambiguous' }); continue; }
       const c = found[0];
       const hasLinks = c.parent_trace_id !== null || c.prev_trace_id !== null || c.next_trace_id !== null
-        || (c.child_trace_ids ?? '[]') !== '[]' || c.distilled_to_id !== null || c.awakening !== null || (c.status ?? 'raw') !== 'raw'
+        || (c.child_trace_ids ?? '[]') !== '[]' || c.distilled_to_id !== null || c.awakening !== null || (c.status ?? 'raw') !== 'raw' || (c.found_learnings ?? '[]') !== '[]' // files it wrote for the default space
         || (linked.get(c.trace_id, c.trace_id, c.trace_id, c.trace_id)?.n ?? 0) > 0;
       if (hasLinks) { out.refused.push({ sessionId, reason: 'linked' }); continue; }
       const changed = move.run(target, owner, query.trim(), now, c.trace_id, DEFAULT_TENANT_ID).changes;

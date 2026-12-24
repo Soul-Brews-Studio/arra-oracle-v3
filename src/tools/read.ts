@@ -12,9 +12,14 @@ import { currentTenantId, readTenantId } from '../middleware/tenant.ts';
 import { projectMatchesTenant } from '../middleware/tenant-project.ts';
 import { notPrivateSql } from '../middleware/private-spaces.ts';
 import { noteRead } from './read-log.ts';
-import { fileOwnedElsewhere, privateFileForAllSpaces, resolvedFileOwnedElsewhere, retargetedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
+import { copyOfOtherSpace, fileOwnedElsewhere, privateFileForAllSpaces, resolvedFileOwnedElsewhere, retargetedFileOwnedElsewhere, retargetedLearningRow, sameSourceFile, tenantPathOwner } from './read-owner.ts';
+import { postedOnAnothersFile, privateSpaceOwns } from './file-owner.ts';
+import { countsAsIndexed, NAMED_BY_CALLER } from '../server/indexed-source.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
-import { isReadablePath } from '../server/readable-path.ts';
+import { ghqRootFor } from '../server/ghq-root.ts';
+import { readJudged, readablePlace } from '../server/readable-path.ts';
+import { isStateName, realPlace } from '../util/state-file.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
 async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts').getVaultPsiRoot> {
@@ -40,21 +45,6 @@ export const readToolDef = {
   },
 };
 
-/** Detect GHQ_ROOT — same logic as /api/file in server.ts */
-function detectGhqRoot(repoRoot: string): string {
-  let ghqRoot = process.env.GHQ_ROOT;
-  if (!ghqRoot) {
-    try {
-      const proc = Bun.spawnSync(['ghq', 'root']);
-      ghqRoot = proc.stdout.toString().trim();
-    } catch {
-      const match = repoRoot.match(/^(.+?)\/github\.com\//);
-      ghqRoot = match ? match[1] : path.dirname(path.dirname(path.dirname(repoRoot)));
-    }
-  }
-  return ghqRoot;
-}
-
 function notFound(idOrFile: string): ToolResponse {
   return {
     content: [{ type: 'text', text: JSON.stringify({ error: `Document not found: ${idOrFile}` }) }],
@@ -62,11 +52,13 @@ function notFound(idOrFile: string): ToolResponse {
   };
 }
 
+/** For a read by path: one answer for a file that is not there and for one that is another space's, or anybody could ask of a name whether a private note has it. */
+function noSuchFile(file: string, project: string | null = null): ToolResponse {
+  return { content: [{ type: 'text', text: JSON.stringify({ error: `File not found: ${file}`, source_file: file, ...(project ? { project } : {}) }) }], isError: true };
+}
+
 function usageError(): ToolResponse {
-  return {
-    content: [{ type: 'text', text: JSON.stringify({ error: 'Provide file or id parameter' }) }],
-    isError: true,
-  };
+  return { content: [{ type: 'text', text: JSON.stringify({ error: 'Provide file or id parameter' }) }], isError: true };
 }
 
 function inputString(value: unknown): string | undefined {
@@ -89,8 +81,8 @@ function existingPathInside(root: string, relativePath: string): string | null {
     const realRoot = fs.realpathSync(root);
     const candidate = path.resolve(realRoot, relativePath);
     if (!isWithinPath(candidate, realRoot) || !fs.existsSync(candidate)) return null;
-    const realCandidate = fs.realpathSync(candidate);
-    return isWithinPath(realCandidate, realRoot) ? realCandidate : null;
+    const realCandidate = realPlace(candidate);
+    return isWithinPath(realCandidate, realRoot) && !isStateName(realCandidate) ? realCandidate : null;
   } catch {
     return null;
   }
@@ -127,44 +119,28 @@ async function resolveFilePath(
   return null;
 }
 
-/** Security check: verify resolved path is within allowed roots */
-function isPathAllowed(resolvedPath: string, repoRoot: string, ghqRoot: string): boolean {
-  try {
-    const realGhq = fs.realpathSync(ghqRoot);
-    if (isWithinPath(resolvedPath, realGhq)) return true;
-  } catch { /* ghq root may not exist */ }
-
-  try {
-    const realRepo = fs.realpathSync(repoRoot);
-    if (isWithinPath(resolvedPath, realRepo)) return true;
-  } catch { /* unlikely */ }
-
-  return false;
-}
-
 export async function handleRead(ctx: ToolContext, input: OracleReadInput): Promise<ToolResponse> {
   if (input == null || typeof input !== 'object') return usageError();
   const { file: rawFile, id: rawId } = input as { file?: unknown; id?: unknown };
   const file = inputString(rawFile);
   const id = inputString(rawId);
 
-  if (!file && !id) {
-    return usageError();
-  }
+  if (!file && !id) return usageError();
 
   let sourceFile = file;
   let project: string | null = null;
-  let judgeResolved = !id; // an id read judges the resolved file only for a learning row outside its own folder (#3388)
+  let judgeResolved = !id; // an id read: only for a learning row outside its own folder (#3388) or a posted document
   // No tenant = the default tenant (#3313); the project check below is for a named tenant only.
   const tenantId = readTenantId();
   const namedTenant = currentTenantId();
+  const gone = () => (id ? notFound(id) : noSuchFile(sourceFile!));
 
   // ID lookup: resolve source_file from DB
   if (id) {
-    type IdRow = { source_file: string; project: string | null; type: string | null; tenant_id: string | null };
+    type IdRow = { source_file: string; project: string | null; type: string | null; tenant_id: string | null; created_by: string | null };
     // An all-spaces read (no tenantId) skips private spaces' rows, as every list does (#3388).
     const hide = tenantId ? { clause: '', params: [] as string[] } : notPrivateSql('oracle_documents');
-    const row = ctx.sqlite.prepare(`SELECT source_file, project, type, tenant_id FROM oracle_documents WHERE id = ? ${tenantId ? 'AND lower(tenant_id) = ?' : hide.clause}`)
+    const row = ctx.sqlite.prepare(`SELECT source_file, project, type, tenant_id, created_by FROM oracle_documents WHERE id = ? ${tenantId ? 'AND lower(tenant_id) = ?' : hide.clause}${openRows(ctx.sqlite, 'oracle_documents')}`)
       .get(id, ...(tenantId ? [tenantId.toLowerCase()] : hide.params)) as IdRow | null;
 
     if (!row) return notFound(id);
@@ -173,31 +149,36 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
     if (file && !sameSourceFile(file, row.source_file, ctx.repoRoot)) return notFound(file);
     sourceFile = row.source_file;
     project = row.project;
-    judgeResolved = row.type === 'learning' && !/(^|\/)ψ\/memory\/learnings\//i.test(row.source_file);
+    judgeResolved = row.created_by === NAMED_BY_CALLER || row.type === 'learning' && !/(^|\/)ψ\/memory\/learnings\//i.test(row.source_file);
   }
 
   const fileProject = sourceFile ? extractProject(sourceFile)?.project ?? null : null;
   const sourceProject = project ?? fileProject;
   // A row found by id under this tenant is its own, whatever its project (a `library` book): the check is for reads by path.
   if (namedTenant && !(id && tenantId) && sourceProject && !projectMatchesTenant(sourceProject, namedTenant)) {
-    return notFound(id || sourceFile || 'file');
+    return gone();
   }
   const pathTenant = tenantId && sourceFile ? tenantPathOwner(sourceFile) : null;
-  if (tenantId && pathTenant && pathTenant !== tenantId) return notFound(id || sourceFile || 'file');
-  if (!id && sourceFile && fileOwnedElsewhere(ctx.sqlite, sourceFile, tenantId)) return notFound(sourceFile);
+  if (tenantId && pathTenant && pathTenant !== tenantId) return gone();
+  if (!id && sourceFile && fileOwnedElsewhere(ctx.sqlite, sourceFile, tenantId)) return gone();
   // #3388, all-spaces: the row's project AND the file's own, before any file or indexed text is served.
-  if (!tenantId && privateFileForAllSpaces(sourceFile!, null, [], [project, fileProject])) return notFound(id || sourceFile!);
-  const ghqRoot = detectGhqRoot(ctx.repoRoot);
+  if (!tenantId && privateFileForAllSpaces(sourceFile!, null, [], [project, fileProject])) return gone();
+  const ghqRoot = ghqRootFor(ctx.repoRoot);
   const resolvedPath = await resolveFilePath(sourceFile!, ctx.repoRoot, ghqRoot);
+  const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs it
+  const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
+  // A private space's file is opened through no other space's row, its indexed text included.
+  if (privateSpaceOwns(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)) return gone();
   // File found on disk: inside the read rule (src/server/readable-path.ts), then not owned by another space (#3383)
-  const indexed = (rel: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? LIMIT 1').get(rel);
-  if (resolvedPath && isPathAllowed(resolvedPath, ctx.repoRoot, ghqRoot) && isReadablePath(resolvedPath, { requested: sourceFile!, indexed })) {
-    const vault = await loadGetVaultPsiRoot().then((fn) => fn()).catch(() => null); // eager: a ghq spelling of a vault note needs it
-    const roots = [ctx.repoRoot, ghqRoot, vault && 'path' in vault ? vault.path : null];
-    if (!tenantId && privateFileForAllSpaces(sourceFile!, resolvedPath, roots, [project, fileProject])) return notFound(sourceFile!);
-    if (judgeResolved && (resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, resolvedPath, roots, tenantId)
-      || (!!id && retargetedFileOwnedElsewhere(ctx.sqlite, resolvedPath, roots, tenantId)))) return notFound(sourceFile!);
-    const content = fs.readFileSync(resolvedPath, 'utf-8');
+  const indexed = (rel: string) => countsAsIndexed(ctx.sqlite, rel);
+  const place = resolvedPath ? readablePlace(resolvedPath, { roots: [ctx.repoRoot, ghqRoot], requested: sourceFile!, indexed }) : null;
+  if (place) {
+    if (!tenantId && privateFileForAllSpaces(sourceFile!, place, roots, [project, fileProject])) return gone();
+    if (!id && postedOnAnothersFile(ctx.sqlite, sourceFile!, place, roots, tenantId)) return gone();
+    if (judgeResolved && (resolvedFileOwnedElsewhere(ctx.sqlite, sourceFile!, place, roots, tenantId)
+      || (!!id && retargetedFileOwnedElsewhere(ctx.sqlite, place, roots, tenantId)))) return gone();
+    if (id && copyOfOtherSpace(ctx.sqlite, sourceFile!, place, roots, tenantId)) return notFound(id);
+    const content = readJudged(place); // the place that was judged, and no other
     await noteRead(ctx, id, sourceFile, project);
     return {
       content: [{
@@ -215,9 +196,7 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
 
   // Fallback: try FTS indexed content (if we have an id)
   if (id) {
-    const ftsRow = ctx.sqlite.prepare(
-      FTS_CONTENT_BY_ID
-    ).get(id) as { content: string } | null;
+    const ftsRow = ctx.sqlite.prepare(FTS_CONTENT_BY_ID).get(id) as { content: string } | null;
 
     if (ftsRow) {
       await noteRead(ctx, id, sourceFile, project);
@@ -236,15 +215,5 @@ export async function handleRead(ctx: ToolContext, input: OracleReadInput): Prom
     }
   }
 
-  return {
-    content: [{
-      type: 'text',
-      text: JSON.stringify({
-        error: `File not found: ${sourceFile}`,
-        source_file: sourceFile,
-        ...(project ? { project } : {}),
-      }),
-    }],
-    isError: true,
-  };
+  return noSuchFile(sourceFile!, project);
 }

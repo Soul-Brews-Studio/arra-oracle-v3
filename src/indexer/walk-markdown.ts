@@ -4,6 +4,8 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { realPlace } from '../util/state-file.ts';
+import { vaultScope, type VaultScope } from './vault-scope.ts';
 
 function skippableFsError(err: unknown): boolean {
   const code = err && typeof err === 'object' && 'code' in err
@@ -21,21 +23,15 @@ const SKIP_DIRS = new Set(['node_modules', '.git']);
 
 const truthy = (raw: string | undefined) => !!raw && ['1', 'true', 'on', 'yes'].includes(raw.trim().toLowerCase());
 
-/** The vault a walk belongs to: the nearest ψ at or above `dir` (its real path), else `dir` itself. */
-function vaultOf(dir: string): string {
-  let at = path.resolve(dir);
-  for (;;) {
-    if (path.basename(at) === 'ψ') break;
-    const up = path.dirname(at);
-    if (up === at) { at = path.resolve(dir); break; }
-    at = up;
+/** The root a walk is judged from when its caller names none: the directory of the nearest ψ at or above `dir`, else `dir` itself. */
+function rootOf(dir: string): string {
+  for (let at = path.resolve(dir); ; at = path.dirname(at)) {
+    if (path.basename(at) === 'ψ') return path.dirname(at);
+    if (path.dirname(at) === at) return path.resolve(dir);
   }
-  try { return fs.realpathSync(at); } catch { return at; }
 }
 
-const within = (child: string, parent: string) => child === parent || child.startsWith(parent + path.sep);
-
-const realOf = (p: string) => { try { return fs.realpathSync(p); } catch { return p; } };
+const realOf = (p: string) => { try { return realPlace(p); } catch { return p; } };
 
 /** `family` sitting directly under a ψ, or at any depth under a ψ/learn or ψ/memory directory. */
 function isFamilyDir(fullPath: string): boolean {
@@ -50,19 +46,23 @@ function isFamilyDir(fullPath: string): boolean {
  *
  * - A clone, ψ/learn/<org>/<repo>/origin (the source tree /learn studies), is not walked: on M5 clones were 76% of
  *   559,257 documents (memory-oracle: 81 notes of its own, 172,314 documents). ORACLE_INDEX_LEARN_CLONES=1 brings them back.
- * - A symlink that leads OUT of the vault (the nearest ψ above the walk) is not followed: what it points at is another
- *   repo, indexed as its own vault. ORACLE_INDEX_FOLLOW_LINKS_OUT=1 follows them again. A link inside the vault is followed.
+ * - What leads OUT of the vault is not read, `dir` itself included (vault-scope.ts): what it points at is another repo,
+ *   indexed as its own vault. ORACLE_INDEX_FOLLOW_LINKS_OUT=1 follows such links again. A link inside the vault is followed.
  * - A `family/` directory (other oracles' copies) directly under the vault's ψ, or anywhere under ψ/learn or ψ/memory,
  *   is not walked. It is reached through an in-vault symlink or nested inside a walked subtree; a top-level ψ/family is
  *   already walked by no collector. ORACLE_INDEX_FAMILY=1 brings them back.
  * - Each real directory is walked at most once (pulse: ψ/learn/laris-co/pulse-oracle/origin -> pulse-oracle looped), and
  *   node_modules / .git never (#3114 item 3).
  */
-export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set(), vault: string = vaultOf(dir)): string[] {
+export function getAllMarkdownFiles(dir: string, scope: VaultScope = vaultScope(rootOf(dir))): string[] {
+  return walk(dir, scope, new Set());
+}
+
+function walk(dir: string, scope: VaultScope, seen: Set<string>): string[] {
   const files: string[] = [];
   let real: string;
-  try { real = fs.realpathSync(dir); } catch (err) { if (skippableFsError(err)) return files; throw err; }
-  if (seen.has(real)) return files;
+  try { real = realPlace(dir); } catch (err) { if (skippableFsError(err)) return files; throw err; }
+  if (seen.has(real) || !scope.reads(dir)) return files;
   seen.add(real);
   let items: string[];
   try {
@@ -73,7 +73,6 @@ export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set(), 
     throw err;
   }
   const clones = truthy(process.env.ORACLE_INDEX_LEARN_CLONES);
-  const linksOut = truthy(process.env.ORACLE_INDEX_FOLLOW_LINKS_OUT);
   const family = truthy(process.env.ORACLE_INDEX_FAMILY);
   for (const item of items) {
     if (SKIP_DIRS.has(item)) continue;
@@ -82,7 +81,7 @@ export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set(), 
     try {
       stat = fs.lstatSync(fullPath);
       if (stat.isSymbolicLink()) {
-        if (!linksOut && !within(fs.realpathSync(fullPath), vault)) continue;
+        if (!scope.reads(fullPath)) continue;
         stat = fs.statSync(fullPath);
       }
     } catch (err) {
@@ -93,7 +92,7 @@ export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set(), 
       const parts = fullPath.split(path.sep);
       if (!clones && item === 'origin' && parts[parts.length - 4] === 'learn') continue;
       if (!family && (isFamilyDir(fullPath) || (path.basename(realOf(fullPath)) === 'family' && isFamilyDir(realOf(fullPath))))) continue;
-      files.push(...getAllMarkdownFiles(fullPath, seen, vault));
+      files.push(...walk(fullPath, scope, seen));
     } else if (item.endsWith('.md')) {
       files.push(fullPath);
     }

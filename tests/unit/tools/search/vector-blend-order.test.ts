@@ -11,7 +11,7 @@ test('similarity passes through unchanged, kept inside 0..1', () => {
 });
 
 test('in a vector-only blend the nearest hit (similarity 0.95) ranks above a far one (0.10)', () => {
-  const combined = combineResults([], vectorScoresForBlend([hit('far', 0.1), hit('near', 0.95)]), 0.5, 0.5);
+  const combined = combineResults([], vectorScoresForBlend([hit('far', 0.1), hit('near', 0.95)]));
   expect(combined[0].id).toBe('near');
   expect(combined[combined.length - 1].id).toBe('far');
 });

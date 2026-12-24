@@ -13,13 +13,13 @@ import {
 import { createVectorStoreForModel } from '@/vector/factory.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason } from '@/vector/cpu-capabilities.ts';
 import type { VectorDBType } from '@/vector/types.ts';
-import { unknownVectorEngineProblem } from '@/vector/engine-known.ts';
+import { unknownVectorEngineProblem } from '@/vector/engine-registry.ts';
 import { movedEmbedderWarning } from '@/vector/embedder-moved-service.ts';
 import { withYieldingTimeout } from '@/util/yielding-timeout.ts';
 import { spaceVectorCount } from '@/vector/space-count.ts';
 
 export type CollectionUpdate = Partial<Pick<VectorCollectionConfig,
-  'adapter' | 'model' | 'provider' | 'service' | 'endpoint' | 'enabled' | 'primary' | 'embedder'
+  'adapter' | 'model' | 'provider' | 'enabled' | 'primary' | 'embedder'
 >>;
 export type CollectionCreate = CollectionUpdate & { collection?: string };
 
@@ -29,8 +29,6 @@ export type CollectionHealth = {
   model: string;
   provider: string;
   adapter: VectorDBType;
-  service?: string;
-  endpoint?: string;
   enabled: boolean;
   count: number;
   ok: boolean;
@@ -83,7 +81,7 @@ export async function inspectCollection(
   if (col.enabled === false || (config.enabled !== true && !options.ignoreGlobalDisabled)) {
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
-      adapter, service: col.service, endpoint: col.endpoint,
+      adapter,
       enabled: false, count: 0, ok: false, status: 'disabled',
     };
   }
@@ -96,7 +94,7 @@ export async function inspectCollection(
   if (unavailable) {
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
-      adapter, service: col.service, endpoint: col.endpoint,
+      adapter,
       enabled: true, count: 0, ok: false, status: 'down', error: unavailable,
     };
   }
@@ -106,22 +104,22 @@ export async function inspectCollection(
   let store: ReturnType<typeof createVectorStoreForModel> | undefined;
   try {
     store = runWithTenant(undefined, () => createVectorStoreForModel(preset)); // throws for an engine nobody provides (a moved one says which plugin to install): that is "down", not a crash
-    await withYieldingTimeout(store.connect(), timeout);
-    const stats = await withYieldingTimeout(store.getStats(), timeout);
+    const opened = store;
+    const stats = await withYieldingTimeout(opened.connect().then(() => opened.getStats()), timeout); // one limit for both
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
-      adapter, service: col.service, endpoint: col.endpoint,
+      adapter,
       enabled: true, count: spaceVectorCount(stats.count), ok: true, status: 'ok', // a named space is told its own count, not the store's (#3388)
     };
   } catch (e) {
     return {
       key, collection: col.collection, model: col.model, provider: col.provider,
-      adapter, service: col.service, endpoint: col.endpoint,
+      adapter,
       enabled: true, count: 0, ok: false, status: 'down',
       error: e instanceof Error ? e.message : String(e),
     };
   } finally {
-    await store?.close().catch(() => undefined);
+    void store?.close().catch(() => undefined); // a busy store is closed when it is done: the answer does not wait
   }
 }
 
@@ -140,8 +138,6 @@ export function normalizedUpdate(body: CollectionUpdate): CollectionUpdate | { e
     if (!provider) return { error: 'provider must be a non-empty string' };
     update.provider = provider;
   }
-  if (body.service !== undefined) update.service = body.service;
-  if (body.endpoint !== undefined) update.endpoint = body.endpoint;
   if (body.enabled !== undefined) update.enabled = body.enabled;
   if (body.primary !== undefined) update.primary = body.primary;
   if (body.embedder !== undefined) update.embedder = body.embedder;
@@ -160,8 +156,6 @@ export function normalizedCreate(key: string, body: CollectionCreate): VectorCol
   if (!provider) return { error: 'provider must be a non-empty string' };
   return {
     collection, model, provider, adapter: body.adapter ?? 'lancedb',
-    ...(body.service !== undefined && { service: body.service }),
-    ...(body.endpoint !== undefined && { endpoint: body.endpoint }),
     ...(body.enabled !== undefined && { enabled: body.enabled }),
     ...(body.primary !== undefined && { primary: body.primary }),
     ...(body.embedder !== undefined && { embedder: body.embedder }),

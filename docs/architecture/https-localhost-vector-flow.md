@@ -13,9 +13,9 @@ mobile clients, or remote machines that cannot reach the operator's loopback
 interface.
 
 ```text
-Hosted Studio URL: https://god.buildwithoracle.com/?host=localhost:47778
+Hosted Studio URL: https://studio.buildwithoracle.com
 Backend URL:       http://localhost:47778
-Vector sidecar:    http://localhost:<vector-port> or backend-selected adapter
+Vector store:      inside the backend (sqlite-vec or LanceDB)
 ```
 
 ## Sequence diagram
@@ -30,11 +30,11 @@ sequenceDiagram
   participant Vector as local vector server / adapter
   participant DB as local SQLite + FTS
 
-  User->>Browser: Open https://god.buildwithoracle.com/?host=localhost:47778
-  Browser->>Studio: GET /?host=localhost:47778
+  User->>Browser: Open https://studio.buildwithoracle.com
+  Browser->>Studio: GET /
   Studio-->>Browser: Static Studio assets
-  Browser->>Browser: Resolve host from ?host → localStorage → localhost:47778
-  Browser->>Backend: OPTIONS /api/search<br/>Origin: https://god.buildwithoracle.com<br/>Access-Control-Request-Private-Network: true
+  Browser->>Browser: Resolve host: confirmed address → localhost:47778 (?host asks)
+  Browser->>Backend: OPTIONS /api/search<br/>Origin: https://studio.buildwithoracle.com<br/>Access-Control-Request-Private-Network: true
   Backend-->>Browser: CORS + PNA allow headers
   Browser->>Backend: POST /api/search<br/>targetAddressSpace: "local"
   Backend->>Backend: Auth, tenant, route, plugin middleware
@@ -52,10 +52,10 @@ sequenceDiagram
 
 The frontend API client owns host resolution and persistence:
 
-1. Read `?host=` on first load.
-2. Persist the host in `localStorage` under the Oracle Studio key.
-3. Redirect to a clean URL without the query parameter.
-4. Default to `localhost:47778` when no value exists.
+1. Read `?host=` and clean the URL.
+2. Ask the person when it is not the server in use.
+3. Persist the host in `localStorage` only after a yes.
+4. Default to `localhost:47778` when nothing is confirmed.
 5. Build API URLs as `http://<host>/api/*` for local direct mode.
 6. Add Private Network Access metadata such as `targetAddressSpace: 'local'` on
    fetches where the browser supports it.
@@ -85,14 +85,12 @@ TurboVec, or embedding providers directly.
 ```text
 Browser -> http://localhost:47778/api/search
 Backend -> local DB / FTS
-Backend -> vector server or selected vector adapter
+Backend -> its own vector store
 Backend -> confidence/rerank/supersede response
 ```
 
-If a separate vector sidecar is running, the backend should use the existing
-vector proxy config, for example `ORACLE_PROXY_VECTOR_URL`. If no vector sidecar
-is available, the backend keeps FTS fallback behavior and the UI should surface
-that degraded mode rather than routing around the backend.
+If vector search is unavailable, the backend keeps FTS fallback behavior and the
+UI should surface that degraded mode rather than routing around the backend.
 
 ## Security boundaries
 
@@ -110,7 +108,7 @@ that degraded mode rather than routing around the backend.
 | `GET /api/health` fails | Show BackendGate with start command and host picker. |
 | PNA preflight rejected | Explain that the backend must allow the hosted origin and PNA header. |
 | Browser lacks local-network support | Offer cloudflared production deploy as fallback. |
-| Vector sidecar down | Keep FTS search available and show vector degraded status. |
+| Vector search down | Keep FTS search available and show vector degraded status. |
 | Token mismatch | Prompt for the backend token without changing the saved host. |
 
 ## References

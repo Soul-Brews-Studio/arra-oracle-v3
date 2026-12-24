@@ -1,8 +1,9 @@
-import { inArray } from 'drizzle-orm';
+import { and, inArray } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '../db/index.ts';
 import { legacyFilters, needsPostFilter, singleType } from '../search/filters.ts';
 import { allowedDocIds, otherTenantIds } from '../search/filters-sql.ts';
-import { fetchPastFilters } from '../search/vector-filter.ts';
+import { nearest } from '../search/nearest.ts';
+import { FIRST_FACTOR, fetchPastFilters } from '../search/vector-filter.ts';
 import { activeTenantId, currentTenantId, runWithTenant } from '../middleware/tenant.ts';
 import { spaceVectorCount } from '../vector/space-count.ts';
 import {
@@ -21,6 +22,7 @@ import type { SearchResult } from './types.ts';
 import type { VectorIndexModelInfo, VectorOperations, VectorSearchInput } from './vector-operation-types.ts';
 import { withYieldingTimeout } from '../util/yielding-timeout.ts';
 import { collectionStats } from './vector-stats.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 function modelKeys(model?: string): Array<string | undefined> {
   return selectVectorSearchModelKeys(model, getEmbeddingModels());
@@ -42,7 +44,7 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
   const checked = !!tenantId || needsPostFilter(filters);
   const { results: vectorRows, allowed } = await fetchPastFilters(
     limit,
-    (k) => client.query(input.query, k, whereFilter),
+    (k) => nearest(client, JSON.stringify([input.query, whereFilter]), k, checked ? FIRST_FACTOR : 1, (n) => client.query(input.query, n, whereFilter)),
     checked ? (ids) => allowedDocIds(sqlite, ids, tenantId, filters) : null,
     checked, // a tenant drops hits too: ask wider when too few of the nearest are its own
   );
@@ -53,7 +55,7 @@ async function searchOneModel(input: VectorSearchInput, model: string | undefine
   const rowOf = new Map<string, { project: string | null; type: string; sourceFile: string }>();
   db.select({ id: oracleDocuments.id, project: oracleDocuments.project, type: oracleDocuments.type, sourceFile: oracleDocuments.sourceFile })
     .from(oracleDocuments)
-    .where(inArray(oracleDocuments.id, vectorRows.ids.filter((id: string) => !allowed || allowed.has(id))))
+    .where(and(inArray(oracleDocuments.id, vectorRows.ids.filter((id: string) => !allowed || allowed.has(id))), openRow(db)))
     .all()
     .forEach((r) => rowOf.set(r.id, r));
 
@@ -148,8 +150,8 @@ export const localVectorOperations: VectorOperations = {
           engines.push({ key, model: preset.model, collection: preset.collection, ok: false, error: unavailable });
           return;
         }
-        const store = await ensureVectorStoreConnected(key);
-        await withYieldingTimeout(store.getStats(), timeoutMs);
+        // one limit for both: a busy or closing store makes a connect wait as well
+        await withYieldingTimeout(ensureVectorStoreConnected(key).then((store) => store.getStats()), timeoutMs);
         engines.push({ key, model: preset.model, collection: preset.collection, ok: true });
       } catch (error) {
         engines.push({ key, model: preset.model, collection: preset.collection, ok: false, error: error instanceof Error ? error.message : String(error) });

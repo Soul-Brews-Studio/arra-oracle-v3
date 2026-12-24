@@ -6,6 +6,7 @@
  * named in `host.needs`. That is documentation, review and versioning, not isolation: a plugin runs in the server process
  * with full rights and can import core itself.
  */
+import { ClaimedNotes } from './claimed-notes.ts';
 import { createHostDb } from './db.ts';
 import { createHostDocuments } from './documents.ts';
 import { createHostAudit } from './audit.ts';
@@ -43,14 +44,15 @@ export function createHost(plugin: HostPluginInfo, options: CreateHostOptions = 
     config: createHostConfig(plugin),
     log: createHostLog(plugin.name, options.request, options.logSink),
   };
+  const claims = new ClaimedNotes(); // what this host's `indexing.claim` gave out, for its `docText` and its vector writes
   if (wants('db')) host.db = createHostDb(plugin.name, writes.has('db'));
   if (wants('tenant')) host.tenant = createHostTenant();
   if (wants('auth')) host.auth = createHostAuth();
-  if (wants('vector')) host.vector = createHostVector(plugin.name, writes.has('vector'));
+  if (wants('vector')) host.vector = createHostVector(plugin.name, writes.has('vector'), claims);
   if (wants('entities')) host.entities = createHostEntities();
   if (wants('audit')) host.audit = createHostAudit(plugin.name);
   if (wants('llm')) host.llm = createHostLlm(options.signal);
-  if (wants('indexing')) host.indexing = createHostIndexing(plugin.name, writes.has('indexing'));
+  if (wants('indexing')) host.indexing = createHostIndexing(plugin.name, writes.has('indexing'), claims);
   if (wants('health')) host.health = createHostHealth(plugin.name);
   if (wants('i18n')) host.i18n = createHostI18n(plugin);
   if (wants('events')) host.events = createHostEvents(plugin.name);

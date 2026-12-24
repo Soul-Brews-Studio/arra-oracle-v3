@@ -53,8 +53,8 @@ export function VaultsView(p: VaultsViewProps) {
     <PageShell width="wide">
       <PageHeader title={t('vaults.title')} subtitle={t('vaults.subtitle')}
         actions={<button type="button" className={UI.btn} onClick={p.onScan}>{t('vaults.scanAgain')}</button>} />
-      {/* The roots are long absolute paths: their own line under the header, never inside the title row (it squeezed the title to one word a line on M6) */}
-      {p.scan && <p data-scan-roots className="-mt-2 mb-5 truncate font-mono text-xs text-text-muted" title={p.scan.roots.join('\n')}>{p.scan.roots.join(' · ')} · {t('vaults.ago', { n: p.agoSec })}</p>}
+      {/* The roots are long absolute paths: their own line under the header, never inside the title row (it squeezed the title to one word a line on M6). The server sends them to its owner only; anyone else sees when it was scanned. */}
+      {p.scan && <p data-scan-roots className="-mt-2 mb-5 truncate font-mono text-xs text-text-muted" title={p.scan.roots.join('\n') || undefined}>{p.scan.roots.length > 0 && `${p.scan.roots.join(' · ')} · `}{t('vaults.ago', { n: p.agoSec })}</p>}
       {p.status === 'loading' && <div className="py-12 text-center text-text-muted">{t('common.loading')}</div>}
       {p.status === 'error' && <EmptyState title={t('vaults.error')} />}
       {p.status === 'ready' && s && (<>

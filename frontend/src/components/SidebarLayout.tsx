@@ -31,12 +31,6 @@ interface SidebarLayoutProps {
   width?: PageWidth;
 }
 
-export const TOOLS_NAV: NavItem[] = [
-  { path: '/traces', label: 'Traces' },
-  { path: '/memory?tier=superseded', label: 'Superseded' },
-  { path: '/memory?tier=handoff', label: 'Handoff' },
-];
-
 export function SidebarLayout({
   children,
   activeType = 'all',

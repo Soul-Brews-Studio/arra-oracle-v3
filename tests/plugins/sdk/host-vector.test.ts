@@ -71,7 +71,13 @@ describe('host.vector', () => {
     const writer = await createHostVector('memory', true).connect('nomic');
     await writer.addDocuments([{ id: 'memory:1', document: 'd', metadata: { type: 'memory' } }]);
     await writer.deleteDocuments(['memory:1']);
-    expect(calls.slice(1)).toEqual([['add', 'nomic', [{ id: 'memory:1', document: 'd', metadata: { type: 'memory' } }]], ['delete', 'nomic', ['memory:1']]]);
+    expect(calls.slice(1)).toEqual([['add', 'nomic', [{ id: 'memory:1', document: 'd', metadata: { type: 'memory', tenant_id: 'default' } }]], ['delete', 'nomic', ['memory:1']]]);
+  });
+
+  test('connect() gives these calls and nothing else of the store: no list of its ids, no metadata by id', async () => {
+    const all = Object.fromEntries(['getAllEmbeddings', 'getAllMetadata', 'getMetadataByIds', 'getDocumentsByIds', 'listIdsByPrefix', 'queryByVector'].map((name) => [name, async () => hits]));
+    setHostVectorBackend({ ...backend, store: async (key, models) => ({ ...await backend.store(key, models), ...all }) });
+    expect(Object.keys(await createHostVector('p', true).connect()).sort()).toEqual(['addDocuments', 'compact', 'deleteDocuments', 'query', 'queryById']);
   });
 
   test('queryById: read-only, passes id and limit to the adapter\'s own call, on the collection connected', async () => {

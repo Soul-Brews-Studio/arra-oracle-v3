@@ -21,7 +21,7 @@ describe('isOwnerRequest, an admin login and the Host header', () => {
   });
   test('an admin login on the tailnet name is the owner', () => {
     expect(isOwnerRequest(req({ host: 'box.tail1234.ts.net' }))).toBe(true);
-    expect(isOwnerRequest(req({ host: 'box.tail1234.ts.net', 'sec-fetch-site': 'same-origin' }, 'POST'))).toBe(true);
+    expect(isOwnerRequest(req({ host: 'box.tail1234.ts.net', 'sec-fetch-site': 'same-origin', 'x-requested-with': 'arra-studio' }, 'POST'))).toBe(true);
   });
   test('the master token is the owner on any relayed Host', () => {
     process.env.ORACLE_MCP_HTTP_TOKEN = 'master-for-test';

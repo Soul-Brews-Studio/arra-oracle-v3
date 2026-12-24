@@ -1,7 +1,7 @@
 import { UI } from '@ui-oracle/shared-ui';
 import type { ReactNode } from 'react';
 import {
-  statusTone, vectorProxyRows, type PluginHealthItem, type SubsystemRow, type Tone, type VectorHealthView,
+  statusTone, type PluginHealthItem, type SubsystemRow, type Tone,
 } from './statusModel';
 
 export const TONE_CLASS: Record<Tone, string> = {
@@ -83,25 +83,6 @@ export function PluginList({ items }: { items: PluginHealthItem[] }) {
             {plugin.error && <p className="mt-0.5 break-words text-xs text-amber-300">{plugin.error}</p>}
           </div>
           <StatusPill status={plugin.status} small />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function ProxyList({ vector }: { vector: VectorHealthView | null }) {
-  const rows = vectorProxyRows(vector);
-  if (!rows.length) return <p className="text-sm text-text-muted">No proxy service rows returned by /api/v1/vector/health.</p>;
-  return (
-    <ul className="grid gap-2">
-      {rows.map((row) => (
-        <li key={`${row.name}-${row.endpoint}`} className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <span className="break-all font-mono text-sm text-text-primary">{row.name}</span>
-            <StatusPill status={row.status} small />
-          </div>
-          <p className="mt-1.5 break-words font-mono text-xs text-white/40">{row.endpoint}</p>
-          <p className="mt-0.5 break-words text-xs text-text-secondary">{row.detail}</p>
         </li>
       ))}
     </ul>

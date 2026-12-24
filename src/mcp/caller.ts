@@ -5,9 +5,12 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { memberOf } from './member-policy.ts';
+import { isGuest } from './owner-tools.ts';
+import { askedBy } from '@/plugins/standing.ts';
 
 type Extra = Parameters<typeof memberOf>[0];
-const store = new AsyncLocalStorage<string>();
+const store = new AsyncLocalStorage<string | undefined>();
+const guests = new AsyncLocalStorage<boolean>();
 
 /** The signature for a call: the member's display name and login, else undefined. */
 export function callerOf(extra: Extra): string | undefined {
@@ -21,7 +24,14 @@ export function callerOf(extra: Extra): string | undefined {
 /** Run a tool call as its caller: currentCaller() answers inside it (and in everything it awaits). */
 export function withCaller<T>(extra: Extra, fn: () => T): T {
   const caller = callerOf(extra);
-  return caller ? store.run(caller, fn) : fn();
+  const guest = isGuest(extra);
+  return askedBy(() => !guest, () => guests.run(guest, () => (caller ? store.run(caller, fn) : fn())));
 }
+
+/** Is the tool call being answered a member's or a paired oracle's? Then a plugin it reaches does nothing for it that is the owner's (plugins/master-only.ts). */
+export const callerIsGuest = (): boolean => guests.getStore() === true;
+
+/** For work that outlives the call it was started in. */
+export const withoutCaller = <T>(fn: () => T): T => store.run(undefined, fn);
 
 export const currentCaller = (): string | undefined => store.getStore();

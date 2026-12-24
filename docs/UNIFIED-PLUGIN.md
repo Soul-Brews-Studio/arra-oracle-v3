@@ -2,7 +2,7 @@
 
 Issue #1412 extends the plugin taxonomy from `docs/PLUGIN-TAXONOMY.md` into one
 manifest shape. The goal is one `plugin.json` that can declare every capability a
-plugin contributes while preserving the current ServerPlugin, Installed/Wasm,
+plugin contributes while preserving the Installed/Wasm,
 CanvasPlugin, and CLI plugin surfaces.
 
 This started as a design-first slice: schema, migration map, reference manifest,
@@ -47,7 +47,7 @@ The implemented TypeScript schema/normalizer lives in
 | Surface | Manifest key | Current owner | Unified migration |
 | --- | --- | --- | --- |
 | MCP tools | `mcpTools[]` | in-tree `src/tools/*` plus `src/index.ts` switch | Add dynamic MCP tool registry fed by normalized manifests. |
-| API routes | `apiRoutes[]` | `ServerPlugin.api` + `routes()` | Normalize legacy `api` into `apiRoutes[]`; then mount via ServerPlugin bridge. |
+| API routes | `apiRoutes[]` | `src/plugins/unified-loader.ts` | Legacy `api` is normalized into `apiRoutes[]`; the loader mounts it. |
 | Proxy | `proxy[]` | gateway/vector-specific config | Add generic gateway entries from manifest path → target env. |
 | Serve server | `server` | lifecycle/vector-server patterns | Spawn/health-check plugin-owned server from lifecycle manager. |
 | URL/menu path | `menu[]` | menu DB/plugin metadata | Seed or expose menu contribution without treating it as renderer code. |
@@ -59,6 +59,7 @@ The implemented TypeScript schema/normalizer lives in
 `src/plugins/unified-loader.ts` is the alpha runtime bridge. The HTTP server
 loads normalized manifests at boot, then registers whichever surfaces are present:
 
+- Off means off at once (`src/plugins/plugin-on.ts`), and an off copy keeps its name: no older copy in a later folder runs instead. `"masterOnly": true` on an `apiRoutes[]`, `proxy[]` or `mcpTools[]` entry, on `api` or on `server` takes the master token only (an admin login opens just the reads core names in `LOGIN_READS`); a tool so marked is not there for a member or a paired oracle, and `host.plugins.call` refuses it when the first caller was not the owner, also from a listener or a host kept from init (`src/plugins/standing.ts`); work a handler puts in a queue carries no caller with it, so start the worker of such a queue in init and decide in the handler what may go in (`src/plugins/master-only.ts` also lists what core closes itself). Which space a request is for: ask `host.tenant`, before a streamed answer starts; `X-Oracle-Tenant` says the same, and absent or empty means no space was named. Say `true` or `false` on each: a route that says nothing is open, and named in the log at load. A plugin process gets neither arra's tokens nor the caller's login (`src/plugins/upstream.ts`).
 - `apiRoutes[]` become Elysia routes that call the named handler from `entry`. `timeoutMs` overrides the handler's time limit.
   `"rawBody": true` (a route with a `POST`, `PUT`, `PATCH` or `DELETE` method) hands the handler the request's bytes untouched as
   `ctx.rawBody` (a `Uint8Array`) for any content type, with `ctx.body` undefined and `ctx.request` unread: core's JSON, text and form
@@ -197,7 +198,7 @@ registered and callable when explicitly enabled by config, but it is not listed
 by default. Use `enabled: false` to plug a tool out completely while keeping the
 manifest entry documented. `remote: false` keeps a tool off Streamable HTTP `/mcp`, which serves every other active
 plugin tool (hot reload included) and refuses plugin install/uninstall and `oracle_plugin_set` writes unless
-`ARRA_MCP_ALLOW_PLUGIN_ADMIN=1`; it cuts a call at 120 s and takes 300 POSTs/min per token (`ARRA_MCP_RATE_LIMIT_PER_MIN`).
+`ARRA_MCP_ALLOW_PLUGIN_ADMIN=1`; it cuts a call at 120 s.
 A tool named like a core tool is skipped with a warning and a `degraded` reason on its plugin. See docs/remote-mcp-plugins/SPEC.md.
 
 ### Toggle integration (#1372)
@@ -232,9 +233,9 @@ keep working because no static tool names change.
 
 ## Mapping existing plugin types
 
-- **ServerPlugin** remains the runtime API/lifecycle adapter. Unified manifests
-  normalize `api` → `apiRoutes[]` and `lifecycle`/`server` into a ServerPlugin
-  bridge during migration.
+- **ServerPlugin** (the old loader) is retired: built-ins are
+  `src/extensions/index.ts`, installed manifests go through
+  `src/plugins/unified-loader.ts`.
 - **InstalledPlugin/WasmPlugin** remains the local install/menu scanner. It can
   read unified `menu[]` later, but it should not execute renderer or MCP code.
 - **CanvasPlugin** remains frontend bundled renderer code for the built-ins. An

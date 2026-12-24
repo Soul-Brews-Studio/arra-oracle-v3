@@ -20,12 +20,6 @@ function embedderFor(config: VectorServerConfig, col: VectorCollectionConfig): E
   return undefined;
 }
 
-export function resolveServiceEndpoint(config: VectorServerConfig, serviceName?: string): string | undefined {
-  if (!serviceName) return undefined;
-  const svc = config.storage?.services[serviceName];
-  return svc?.type === 'proxy' ? svc.endpoint : undefined;
-}
-
 export function configToModels(config: VectorServerConfig): Record<string, VectorModelRegistryEntry> {
   const out: Record<string, VectorModelRegistryEntry> = {};
   for (const [key, col] of Object.entries(config.collections)) {
@@ -35,11 +29,6 @@ export function configToModels(config: VectorServerConfig): Record<string, Vecto
       model: col.model,
       adapter: col.adapter || 'lancedb',
       provider: col.provider,
-      service: col.service,
-      endpoint: col.endpoint || resolveServiceEndpoint(config, col.service),
-      pythonVersion: col.pythonVersion,
-      qdrantUrl: col.qdrantUrl,
-      qdrantApiKey: col.qdrantApiKey,
       dataPath: dataPathFor(config, col),
       embedder: embedderFor(config, col),
     };

@@ -1,3 +1,4 @@
+import { safeStorage } from '../../storage';
 import { resetNavState } from './nav-store';
 
 /**
@@ -39,19 +40,14 @@ export function parseOpen(raw: string | null | undefined): string[] {
   return [raw];
 }
 
-const storage = (): Storage | null => { try { return globalThis.localStorage ?? null; } catch { return null; } };
-
 export function loadSidebarState(): SidebarState {
-  const s = storage();
-  return { collapsed: s?.getItem(COLLAPSED_KEY) === '1', open: parseOpen(s?.getItem(OPEN_KEY)), forced: null };
+  return { collapsed: safeStorage.getItem(COLLAPSED_KEY) === '1', open: parseOpen(safeStorage.getItem(OPEN_KEY)), forced: null };
 }
 
 function persist(prev: SidebarState, next: SidebarState): void {
-  const s = storage();
-  if (!s) return;
   try {
-    if (prev.collapsed !== next.collapsed) s.setItem(COLLAPSED_KEY, next.collapsed ? '1' : '0');
-    if (prev.open !== next.open) { if (next.open.length) s.setItem(OPEN_KEY, JSON.stringify(next.open)); else s.removeItem(OPEN_KEY); }
+    if (prev.collapsed !== next.collapsed) safeStorage.setItem(COLLAPSED_KEY, next.collapsed ? '1' : '0');
+    if (prev.open !== next.open) { if (next.open.length) safeStorage.setItem(OPEN_KEY, JSON.stringify(next.open)); else safeStorage.removeItem(OPEN_KEY); }
   } catch { /* storage full or off: the state still works for this page load */ }
 }
 

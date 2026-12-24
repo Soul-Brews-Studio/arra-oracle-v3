@@ -18,6 +18,8 @@ import { drainNodeReport, machineName, nodeFieldWriter } from '../content-types/
 import { makeDocWriter } from './write-doc.ts';
 import { makeDupMarker } from './duplicate-marks.ts';
 import { existingRowsById, logTakeovers, refuseTakeovers } from './takeover-guard.ts';
+import { filesOfOtherSpaces } from './other-space-notes.ts';
+import { errorForLog } from '../util/log-text.ts';
 
 // The table definition moved with the writer; importers of storage.ts keep their import.
 export { oracleFts } from './write-doc.ts';
@@ -32,7 +34,7 @@ export async function storeDocuments(
   vectorClient: VectorStoreAdapter | null,
   project: string | null,
   documents: OracleDocument[],
-  opts: { createdBy?: string; tenantId?: string; /** The vault's tier-overrides.json (src/tiers/store.ts). */ tierOverrides?: Record<string, string>; /** The caller stamps index_hash after pointers and jobs (skip-unchanged.ts): rows are written with '' until then. */ hashed?: boolean } = {}
+  opts: { createdBy?: string; tenantId?: string; /** The vault's tier-overrides.json (src/tiers/store.ts). */ tierOverrides?: Record<string, string>; /** The caller stamps index_hash after pointers and jobs (skip-unchanged.ts): rows are written with '' until then. */ hashed?: boolean; /** What the source files are relative to. */ root?: string } = {}
 ): Promise<Set<string>> {
   const now = Date.now();
   const tenantId = opts.tenantId ?? tenantIdForWrite();
@@ -52,11 +54,14 @@ export async function storeDocuments(
   const existingRows = existingRowsById(sqlite, chunked.map((d) => d.id));
   const existing = new Set(existingRows.keys());
   // An id that already belongs to another source_file, project or tenant is not overwritten (takeover-guard.ts).
-  const takeovers = refuseTakeovers(chunked, existingRows, project, tenantId);
+  // Nor is any part of a note another space wrote stored for this one (other-space-notes.ts).
+  const theirs = filesOfOtherSpaces(sqlite, chunked, tenantId, { root: opts.root });
+  if (theirs.size > 0) console.log(`Left out ${theirs.size} note(s) another space wrote`);
+  const takeovers = refuseTakeovers(theirs.size ? chunked.filter((d) => !theirs.has(d.source_file)) : chunked, existingRows, project, tenantId);
   logTakeovers(takeovers);
   const storedDocuments = takeovers.accepted;
   const acceptedIds = new Set(storedDocuments.map((d) => d.id));
-  /** Ids refused by the takeover guard: the caller must not supersede or queue jobs for them. */
+  /** Ids refused by the takeover guard or left out as another space's: the caller must not supersede or queue jobs for them. */
   const refusedIds = new Set(chunked.map((d) => d.id).filter((id) => !acceptedIds.has(id)));
   const pointerInputs: PointerInput[] = [];
 
@@ -102,7 +107,7 @@ export async function storeDocuments(
       await vectorClient.addDocuments(vectorDocs);
       console.log(`Vector batch ${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(ids.length / BATCH_SIZE)} stored`);
     } catch (error) {
-      console.error(`Vector batch failed:`, error);
+      console.error(`Vector batch failed:`, errorForLog(error));
       vectorSuccess = false;
     }
   }

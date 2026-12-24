@@ -20,14 +20,14 @@ import { formatEmbedderDegradedWarning, probeConfiguredEmbedder, readEmbedderRun
 import { resolveInboundToolName, retiredAliasNotice } from './aliases.ts';
 import { proxyToolCall, resolveOracleApiBase } from './http-proxy.ts';
 import { ensureHttpDaemon } from './autostart-http.ts';
-import { pluginMcpToolsFrom } from './plugin-tools.ts';
+import { pluginMcpToolsFrom } from './plugin-tools.ts'; import { logRefusedTool } from '../plugins/call-log.ts'; import { noticingTierTools, watchTierTools } from './tier-notify.ts'; import { tierMcpTools, tierToolOf, tierToolOff } from './tier-tools.ts';
 import { runWithTenant } from '../middleware/tenant.ts';
-import { mcpCallTenant, stripMcpTenantArgs } from './tenant.ts';
+import { mcpCallTenant, runInCallSpace, stripMcpTenantArgs } from './tenant.ts';
 import { createMcpPluginRuntime, type McpPluginRuntime } from './plugin-runtime.ts';
 import { remoteListed, remoteRefusal, type RemoteMcpPolicy } from './remote-policy.ts'; import { peerArgs, peerOf, peerRefusal, peerSees, sharedTierKeys } from './peer-policy.ts';
-import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberRefusal, memberSees } from './member-policy.ts'; import { withCaller } from './caller.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
-import { movedToolAnswer } from './moved-tool.ts';
-export type { OracleMCPServerOptions } from './server-options.ts';
+import { createFtsOnlyVectorStore } from './fts-only-vector-store.ts'; import { memberSees } from './member-policy.ts'; import { memberCallRefusal, inMemberSpace } from './space-create.ts'; import { withCaller } from './caller.ts'; import { ownerToolSeen } from './owner-tools.ts'; import { mayWrite, withWriteAccess } from './write-access.ts';
+import { movedToolAnswer } from './moved-tool.ts'; export type { OracleMCPServerOptions } from './server-options.ts';
+import { errorForLog } from '../util/log-text.ts'; import { SHUTDOWN_STORE_WAIT_MS } from '../lifecycle/shutdown.ts'; import { within } from '../vector/lance-inflight.ts';
 function errorResponse(text: string): ToolResponse { return { content: [{ type: 'text', text }], isError: true }; }
 export class OracleMCPServer {
   private server: Server;
@@ -40,11 +40,12 @@ export class OracleMCPServer {
   private readOnly: boolean;
   private version = pkg.version;
   private disabledTools = new Set<string>();
-  private enabledToolNames: string[] = [];
+  private enabledToolNames: string[] = []; private knowledgeOn = true; // knowledge: the group of the tier-made tools (#3432)
   private explicitDisabledTools = new Set<string>();
   private explicitEnabledTools = new Set<string>();
-  private stopToolGroupsWatch: (() => void) | null = null;
+  private stopToolGroupsWatch: (() => void) | null = null; private stopTierWatch: (() => void) | null = null;
   private embeddedReady: Promise<void> | null = null;
+  private opened = () => (this.embeddedReady ??= this.initEmbedded().catch((error) => { this.embeddedReady = null; throw error; })); // one that failed is not kept: the next tool call tries again
   private proxyReady: Promise<void> | null = null;
   private readonly oracleApiBase: string | null;
   private readonly unifiedRuntime: McpPluginRuntime;
@@ -64,19 +65,19 @@ export class OracleMCPServer {
     const groupConfig = options.toolGroups ?? loadToolGroupConfig(this.repoRoot);
     this.applyToolGroupConfig(groupConfig);
     this.logToolGroupConfig(groupConfig);
-    this.unifiedRuntime = createMcpPluginRuntime({ runtime: options.unifiedRuntime, runtimeRef: options.unifiedRuntimeRef, watch: options.watchPlugins, proxyMode: !!this.oracleApiBase, warn: (message) => console.error(message) });
+    this.unifiedRuntime = createMcpPluginRuntime({ runtime: options.unifiedRuntime, runtimeRef: options.unifiedRuntimeRef, watch: options.watchPlugins, proxyMode: !!this.oracleApiBase, serverUrl: this.oracleApiBase, warn: (message) => console.error(message) });
     this.watchToolGroupsIfNeeded(options.toolGroups);
     this.server = new Server(
       { name: MCP_SERVER_NAME, version: this.version },
-      { capabilities: { tools: {} } },
+      { capabilities: { tools: { listChanged: true } } },
     );
-    if (!this.oracleApiBase) this.embeddedReady = this.initEmbedded();
+    if (!this.oracleApiBase) this.opened().catch(() => {}); // a tool call says why; unheard here, it would end the server
     this.setupHandlers();
     this.setupErrorHandling(options.installSignalHandlers !== false);
   }
   private applyToolGroupConfig(config: ToolGroupConfig): void {
     this.disabledTools = getDisabledTools(config);
-    this.enabledToolNames = getEnabledToolNames(config);
+    this.enabledToolNames = getEnabledToolNames(config); this.knowledgeOn = config.knowledge !== false;
     this.explicitDisabledTools = new Set(config.disabled_tools ?? []);
     this.explicitEnabledTools = new Set(config.enabled_tools ?? []);
   }
@@ -98,8 +99,7 @@ export class OracleMCPServer {
   }
 
   private async getToolCtx(): Promise<ToolContext> {
-    this.embeddedReady ??= this.initEmbedded();
-    await this.embeddedReady;
+    await this.opened();
     if (!this.sqlite || !this.db || !this.vectorStore) throw new Error('Embedded Oracle resources failed to initialize');
     // Re-probes behind a TTL, as /api/v1/stats and /api/v1/health already do. The snapshot
     // reader never re-probes, so this reported boot-time truth forever — see #2817 and
@@ -143,24 +143,24 @@ export class OracleMCPServer {
     const warning = formatEmbedderDegradedWarning(status.provider, status.reason ?? 'unknown');
     if (this.lastEmbedderWarning !== warning) { console.error(warning); this.lastEmbedderWarning = warning; }
   }
-
-  private async verifyVectorHealth(): Promise<void> {
-    this.vectorStatus = await probeVectorStore(this.vectorStore, this.vectorStatus);
-  }
+  private async verifyVectorHealth(): Promise<void> { this.vectorStatus = await probeVectorStore(this.vectorStore, this.vectorStatus); }
 
   private setupErrorHandling(installSignalHandlers: boolean): void {
-    this.server.onerror = (error) => console.error('[MCP Error]', error);
+    this.server.onerror = (error) => console.error('[MCP Error]', errorForLog(error));
     if (!installSignalHandlers) return;
     process.on('SIGINT', async () => { await this.cleanup(); process.exit(0); });
   }
 
-  private async toolRegistry(): Promise<Map<string, RuntimeMcpToolManifest>> {
-    const runtime = await this.unifiedRuntime.current();
+  private async toolRegistry(wanted?: string): Promise<Map<string, RuntimeMcpToolManifest>> { // a call for a core or plugin tool reads no tier list
+    const runtime = await this.unifiedRuntime.current(!wanted || !mcpToolByName.has(wanted));
     const pluginTools = pluginMcpToolsFrom(runtime, new Set(mcpToolByName.keys()), { maxTimeoutMs: this.remote?.pluginTimeoutCapMs });
-    return new Map([...mcpTools, ...pluginTools].map((tool) => [tool.name, tool]));
+    const registry = new Map([...mcpTools, ...pluginTools].map((tool) => [tool.name, tool]));
+    if (!wanted || !registry.has(wanted)) for (const tool of await tierMcpTools(this.oracleApiBase, registry.keys())) registry.set(tool.name, tool);
+    return registry;
   }
 
   private isDisabled(tool: RuntimeMcpToolManifest): boolean {
+    if (tierToolOf(tool)) return tierToolOff(tool.name, this.knowledgeOn, this.disabledTools, this.explicitDisabledTools, this.explicitEnabledTools);
     if (this.explicitEnabledTools.has(tool.name)) return false;
     return this.disabledTools.has(tool.name) || this.explicitDisabledTools.has(tool.name);
   }
@@ -178,14 +178,14 @@ export class OracleMCPServer {
     return [...configured, ...dynamic]
       .map((name) => registry.get(name))
       .filter((tool): tool is RuntimeMcpToolManifest => !!tool)
-      .filter((tool) => this.isAllowed(tool))
+      .filter((tool) => tierToolOf(tool)?.listed !== false && this.isAllowed(tool))
       .filter((tool) => !this.isDisabled(tool))
       .filter((tool) => !this.readOnly || tool.readOnly !== false);
   }
 
   private setupHandlers(): void {
     this.server.setRequestHandler(ListToolsRequestSchema, async (_request, extra) => ({
-      tools: (await this.availableTools()).filter((tool) => peerSees(extra, tool) && memberSees(extra, tool)).map(toMcpToolDefinition),
+      tools: (await this.availableTools()).filter((tool) => peerSees(extra, tool) && memberSees(extra, tool) && ownerToolSeen(extra, tool)).map(toMcpToolDefinition),
     }));
 
     this.server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<any> => {
@@ -193,16 +193,16 @@ export class OracleMCPServer {
         return errorResponse('Error: Tool name must be a non-empty string');
       }
       const toolName = resolveInboundToolName(request.params.name);
-      const tool = (await this.toolRegistry()).get(toolName);
+      const tool = (await this.toolRegistry(toolName)).get(toolName);
       if (!tool) {
         // A retired alias fails like any unknown tool, but the CLIENT gets told why (#2824). So does a tool that moved to a plugin (#3135): where that plugin stands here (#3157).
-        const moved = movedToolAnswer(toolName, await this.unifiedRuntime.current()), retired = retiredAliasNotice(request.params.name);
+        const moved = movedToolAnswer(toolName, await this.unifiedRuntime.current(false)), retired = retiredAliasNotice(request.params.name);
         if (moved) return errorResponse(moved);
         return errorResponse(retired ? `Error: Unknown tool: ${toolName}. ${retired}` : `Error: Unknown tool: ${toolName}`);
       }
       const given = request.params.arguments, rawArgs = given && typeof given === 'object' ? given as Record<string, unknown> : {};
-      const refused = peerRefusal(extra, tool) ?? memberRefusal(extra, tool, rawArgs) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
-      if (refused) return errorResponse(refused);
+      const refused = peerRefusal(extra, tool) ?? memberCallRefusal(extra, tool, rawArgs) ?? (this.remote && remoteRefusal(this.remote, tool, mcpToolByName.has(toolName), rawArgs)); // paired oracle, then remote MCP rules
+      if (refused) { if (tool.plugin) logRefusedTool(tool.plugin, toolName); return errorResponse(refused); }
       if (this.isDisabled(tool)) return errorResponse(`Error: Tool "${toolName}" is disabled by tool group config. Check ${ORACLE_DATA_DIR}/config.json or arra.config.json.`);
       if (this.readOnly && tool.readOnly === false) {
         return errorResponse(`Error: Tool "${toolName}" is disabled in read-only mode. This Oracle instance is configured for read-only access.`);
@@ -213,9 +213,9 @@ export class OracleMCPServer {
         const peer = peerOf(extra), shared = peer ? await sharedTierKeys(peer) : [];
         const args = peerArgs(extra, tool, stripMcpTenantArgs(rawArgs), shared); // a paired oracle: shared tiers only, audited
         if (this.oracleApiBase) await (this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase));
-        const writes = mayWrite(this.readOnly, extra), proxied = await withWriteAccess(writes, () => proxyToolCall(this.oracleApiBase, toolName, args, tenantId)); // a readOnly tool may still write on request (oracle_search trace)
+        const writes = mayWrite(this.readOnly, extra), proxied = await noticingTierTools(this.oracleApiBase, toolName, () => withWriteAccess(writes, () => proxyToolCall(this.oracleApiBase, toolName, args, tenantId))); // a readOnly tool may still write on request (oracle_search trace)
         if (proxied) return proxied;
-        return await runWithTenant(tenantId, () => withWriteAccess(writes, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() })))); // a member signs what it writes
+        return await runInCallSpace(extra, tenantId, () => inMemberSpace(extra, () => withWriteAccess(writes, () => withCaller(extra, () => tool.handler(args, { version: this.version, getToolCtx: () => this.getToolCtx() }))))); // a member signs what it writes
       } catch (error) {
         return errorResponse(`Error: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -238,7 +238,7 @@ export class OracleMCPServer {
   warmHttpDaemon(): void { this.proxyReady ??= ensureHttpDaemon(this.oracleApiBase).catch(() => {}); }
 
   // Not the warm-up seam: streamable.ts calls connect() inside the daemon, on every /mcp session.
-  async connect(transport: Transport): Promise<void> { await this.server.connect(transport); }
+  async connect(transport: Transport): Promise<void> { await this.server.connect(transport); this.stopTierWatch ??= watchTierTools(this.server); }
 
   async run(): Promise<void> {
     const transport = new StdioServerTransport();
@@ -246,5 +246,5 @@ export class OracleMCPServer {
     console.error('Arra Oracle MCP Server running on stdio (FTS5 mode)');
   }
 
-  async cleanup(): Promise<void> { this.stopToolGroupsWatch?.(); this.unifiedRuntime.close(); this.sqlite?.close(); await this.vectorStore?.close(); }
+  async cleanup(): Promise<void> { this.stopToolGroupsWatch?.(); this.stopTierWatch?.(); this.unifiedRuntime.close(); this.sqlite?.close(); await within(this.vectorStore?.close() ?? Promise.resolve(), SHUTDOWN_STORE_WAIT_MS); }
 }

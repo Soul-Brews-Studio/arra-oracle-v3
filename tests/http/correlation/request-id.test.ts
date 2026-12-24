@@ -30,6 +30,12 @@ describe('request correlation ID middleware', () => {
     expect(body.storeRequestId).toBe(requestId);
   });
 
+  test('takes the id a caller sends only when it is one: anything else would be printed in the log line', async () => {
+    const idFor = async (id: string) => (await app().handle(new Request('http://localhost/ok', { headers: { 'x-request-id': id } }))).headers.get('x-request-id');
+    for (const id of ['abcd1234', 'trace:1.2-3_4']) expect(await idFor(id)).toBe(id);
+    for (const id of ['caller=a', 'x] [m6] h', 'a'.repeat(65), 'a"b']) expect(await idFor(id)).toMatch(UUID_RE);
+  });
+
   test('generates a unique request ID for every request', async () => {
     const first = await request('/ok');
     const second = await request('/ok');

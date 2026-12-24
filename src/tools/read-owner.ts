@@ -1,8 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
+import { privateOwnersOf, tenantPathOwner } from '../middleware/private-ground.ts';
 import { privateSpaceOfProject, privateSpaces } from '../middleware/private-spaces.ts';
+import { closedToCaller, filesOfOtherSpaces } from '../indexer/other-space-notes.ts';
+import { idInFile } from '../indexer/file-evidence.ts';
+import { textHashes } from '../vault/private-copies.ts';
 import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
+import { closedAmong, closedFiles } from '@/indexer/closed-notes.ts';
 
 /**
  * #3383: a read by path (`file=`) must not return a file only another tenant indexed. A file with no row stays
@@ -18,12 +23,7 @@ export function fileOwnedElsewhere(sqlite: Database, sourceFile: string, tenantI
   return owners.every((o) => hidden.has(o.toLowerCase()));
 }
 
-/** The tenant named by a ψ/tenants/<id>/ segment pair, after dots are resolved and case is folded; else null. */
-export function tenantPathOwner(filePath: string): string | null {
-  const parts = path.posix.normalize(filePath.replace(/[\\/]+/g, '/')).split('/').map((p) => p.toLowerCase());
-  const index = parts.findIndex((part, i) => part === 'tenants' && parts[i - 1] === 'ψ');
-  return index >= 0 ? parts[index + 1] ?? null : null;
-}
+export { tenantPathOwner };
 
 /** Canonical comparison key for a source_file spelling: slashes collapsed, dots resolved, case folded. */
 function key(p: string): string {
@@ -57,6 +57,24 @@ export function canonicalForms(real: string, roots: Array<string | null | undefi
   return [...new Set(forms)];
 }
 
+/** Another space's tool or trace wrote the file these are spellings of. */
+function noteOfOtherSpace(sqlite: Database, forms: string[], real: string, tenantId: string | undefined): boolean {
+  if (privateSpaces().size > 0 && closedFiles(sqlite, forms, tenantId ?? 'default').size > 0) return true;
+  if (closedToCaller(sqlite, forms, real, tenantId?.toLowerCase())) return true; // also outside a ψ, and with no private space on the list
+  const id = privateSpaces().size > 0 ? idInFile(real) : null; // the id of a private note in its head says it as well, wherever the file lies: an index run leaves it out too
+  const theirs = (form: string, note_hash?: string) => filesOfOtherSpaces(sqlite, [{ id: id ?? form, source_file: form, note_hash }], tenantId ?? 'default', { file: real, onlyPrivate: !tenantId, asks: 'rows' }).size > 0;
+  if (forms.some((form) => theirs(form))) return true;
+  if (privateSpaces().size === 0 || !forms.length || !/\.md$/i.test(real)) return false;
+  // The words are asked too: a file under a new name has no row and no trace that says whose it is. They count when no name it has makes it the caller's.
+  let hashes: string[];
+  try { hashes = textHashes(fs.readFileSync(real, 'utf-8')); } catch { return false; } // gone meanwhile: nothing is read then
+  return forms.every((form) => hashes.some((hash) => theirs(form, hash)));
+}
+
+/** For a read by id: an old index run left the caller a row on another space's note. The row is a copy; the file is not the caller's. */
+export const copyOfOtherSpace = (sqlite: Database, sourceFile: string, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined) =>
+  noteOfOtherSpace(sqlite, canonicalForms(real, roots, sourceFile), real, tenantId);
+
 /**
  * #3383: judge ownership of the real file a read resolved to, not of the string the caller typed. Looks up every
  * owner of the canonical forms (case-insensitive: macOS is). A non-canonical spelling fails closed: refused when ANY
@@ -66,12 +84,16 @@ export function resolvedFileOwnedElsewhere(
   sqlite: Database, input: string, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined,
 ): boolean {
   const forms = canonicalForms(real, roots, input);
+  // A private space's folder, or a checkout of its project, is that space's, before any row or trace says so.
+  if (forms.flatMap((form) => privateOwnersOf(form)).some((owner) => owner !== tenantId?.toLowerCase())) return true;
   const linked = hardLinkOwners(sqlite, real, roots);
   if (linked.size) {
     const hiddenSet = privateSpaces();
     if (tenantId ? !linked.has(tenantId.toLowerCase()) : [...linked].every((o) => hiddenSet.has(o.toLowerCase()))) return true;
   }
   if (!forms.length) return false;
+  // A note or a trace's learning another space wrote is that space's file, also when an old index run left the caller a row on it.
+  if (noteOfOtherSpace(sqlite, forms, real, tenantId)) return true;
   const dirOwner = forms.map(tenantPathOwner).find(Boolean);
   if (tenantId && dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
   if (!tenantId && dirOwner && privateSpaces().has(dirOwner)) return true; // #3388: all-spaces never reads a private tenants dir
@@ -104,9 +126,11 @@ export function privateFileForAllSpaces(
   const hidden = privateSpaces();
   if (!hidden.size) return false;
   const forms = [sourceFile, ...(real ? canonicalForms(real, roots, sourceFile) : [])];
-  if ([...projects, ...forms.flatMap(hostProjectsOfPath)].some((p) => !!p && !!privateSpaceOfProject(p))) return true;
-  return forms.some((f) => hidden.has(tenantPathOwner(f) ?? ''));
+  return projects.some((p) => !!p && !!privateSpaceOfProject(p)) || forms.some((form) => privateOwnersOf(form).length > 0);
 }
+
+/** In the caller's own ψ/tenants/<id>/, by every name: a private space's notes are written there, and a row another space has on one takes it from nobody. */
+const inOwnFolder = (forms: string[], tenantId: string | undefined) => !!tenantId && forms.length > 0 && forms.every((form) => tenantPathOwner(form) === tenantId.toLowerCase());
 
 /**
  * #3388: for a retargeted learning row read by id, judge the REAL file: refused when any space other than the caller
@@ -115,9 +139,10 @@ export function privateFileForAllSpaces(
 export function retargetedFileOwnedElsewhere(
   sqlite: Database, real: string, roots: Array<string | null | undefined>, tenantId: string | undefined,
 ): boolean {
-  const hidden = privateSpaces();
+  const hidden = privateSpaces(), forms = canonicalForms(real, roots);
+  if (inOwnFolder(forms, tenantId)) return false;
   const q = sqlite.prepare('SELECT DISTINCT tenant_id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
-  for (const f of canonicalForms(real, roots)) {
+  for (const f of forms) {
     for (const r of q.all(f) as Array<{ tenant_id: string | null }>) {
       const o = r.tenant_id ?? 'default';
       if (tenantId ? o.toLowerCase() !== tenantId.toLowerCase() : hidden.has(o.toLowerCase())) return true;
@@ -171,8 +196,11 @@ export function sourceFileClaimedElsewhere(
   const forms = real ? canonicalForms(real, roots, sourceFile) : [spelling(sourceFile)];
   forms.push(spelling(sourceFile));
   if (real && [...hardLinkOwners(sqlite, real, roots)].some((o) => o !== tenantId.toLowerCase())) return true; // #3388
+  if (real && noteOfOtherSpace(sqlite, forms, real, tenantId.toLowerCase())) return true; // closed to the caller, by the list, by its head or by its words: no row is made that would speak against it
   const dirOwner = forms.map(tenantPathOwner).find(Boolean);
   if (dirOwner && dirOwner !== tenantId.toLowerCase()) return true;
+  const on = sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? COLLATE NOCASE');
+  if (closedAmong(sqlite, forms.flatMap((form) => (on.all(form) as Array<{ id: string }>).map(({ id }) => id))).size) return true; // what is closed under that name stays so, also when its file is gone
   const q = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1');
   return [...new Set(forms)].some((f) => !!q.get(f, tenantId.toLowerCase()));
 }
@@ -189,6 +217,7 @@ export function retargetedLearningRow(
   if (row.type !== 'learning') return false;
   if (/(^|\/)ψ\/memory\/learnings\//i.test(spelling(row.source_file))) return false;
   const file = spelling(row.source_file);
+  if (inOwnFolder([file], tenantId)) return false; // where the file really lies is asked again when it is read
   if (tenantId) {
     return !!sqlite.prepare('SELECT 1 FROM oracle_documents WHERE source_file = ? COLLATE NOCASE AND lower(COALESCE(tenant_id, \'default\')) <> ? LIMIT 1')
       .get(file, tenantId.toLowerCase());

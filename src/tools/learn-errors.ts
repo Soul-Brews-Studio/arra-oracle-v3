@@ -1,3 +1,5 @@
+export { errorForLog } from '../util/log-text.ts'; // the console's form: no message
+
 /** An error's name, message, stack and cause as plain data (the learn result carries it on a failed embedding). */
 export function errorDetails(error: unknown): {
   name: string;

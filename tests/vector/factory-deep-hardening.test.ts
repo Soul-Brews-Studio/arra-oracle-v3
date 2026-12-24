@@ -3,18 +3,6 @@ import { createVectorStore, createVectorStoreForModel } from '@/vector/factory.t
 import { trackEnv } from './helpers.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '@/config/defaults.ts';
 
-test('vector factory trims adapter type, collection, and proxy endpoint config', () => {
-  const store = createVectorStore({
-    type: ' proxy ' as never,
-    collectionName: ' docs ',
-    proxyEndpoint: ' http://vector.local/ ',
-  }) as any;
-
-  expect(store.name).toBe('proxy');
-  expect(store.collectionName).toBe('docs');
-  expect(store.endpoint).toBe('http://vector.local');
-});
-
 test('vector factory treats blank ORACLE_VECTOR_DB as unset', () => {
   trackEnv('ORACLE_VECTOR_DB', '   ');
   const store = createVectorStore({ dataPath: '/tmp/arra-vector-factory-hardening.db' });
@@ -23,13 +11,11 @@ test('vector factory treats blank ORACLE_VECTOR_DB as unset', () => {
   expect(store.name).toBe(DEFAULT_SAFE_VECTOR_ENGINE);
 });
 
-test('vector factory hands a moved engine (qdrant) the plugin to install, whatever its model-level config says', () => {
+test('vector factory refuses a retired engine (qdrant) by name', () => {
   expect(() => createVectorStoreForModel({
     collection: 'qdrant_docs',
     model: 'qdrant-model',
     adapter: 'qdrant',
-    qdrantUrl: ' http://qdrant.local ',
-    qdrantApiKey: ' secret ',
     embedder: { backend: 'none' },
-  })).toThrow(/vector engine "qdrant" moved to plugin arra-vector-qdrant/);
+  })).toThrow(/unknown vector engine "qdrant"/);
 });

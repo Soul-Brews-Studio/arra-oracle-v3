@@ -10,6 +10,8 @@
  *   marked by the indexer      write   (its own supersede mark is only undone by a write: the chunk is current again)
  *   NULL (legacy, never hashed) adopt-compare: stored text and columns equal the incoming ones -> only stamp the
  *                              hash; anything else -> write
+ *   NULL, a tool stored it and   only stamp the hash: what PUT /api/learn or PATCH /api/doc changed (words, tags, a delete) is in the row
+ *   a tool changed it since     alone, and the file has what was there before. Once a person changes the file, it differs -> write
  *
  * A written row carries '' until the caller has committed its pointers and jobs and calls stampHashes: a crash
  * leaves '' (or the old hash), so the next run writes the row again and never skips a half-written one.
@@ -19,9 +21,11 @@
  */
 
 import type { Database } from 'bun:sqlite';
+import { saidAtMs } from '../content-types/said-at.ts';
 import { enrichTextWithAcronyms } from '../search/acronyms.ts';
 import { ftsContentIn } from '../search/fts-lookup.ts';
 import type { OracleDocument } from '../types.ts';
+import { byIndexRun } from './index-copy.ts';
 import { REINDEX_REASON } from './reasons.ts';
 import { effectiveProject, hashFieldsOf, indexHashOf, isFileTime, type HashContext } from './index-hash.ts';
 
@@ -45,11 +49,11 @@ export interface RunPlan {
 interface StoredRow {
   id: string; index_hash: string | null; tier: string; type: string; source_file: string; concepts: string;
   project: string | null; created_by: string | null; said_by: string | null; posted_by: string | null;
-  said_at: number | null; room: string | null; updated_at: number; superseded_reason: string | null;
+  said_at: number | string | null; room: string | null; created_at: number; updated_at: number; superseded_reason: string | null;
 }
 
 const SLICE = 500;
-const COLUMNS = 'id, index_hash, tier, type, source_file, concepts, project, created_by, said_by, posted_by, said_at, room, updated_at, superseded_reason';
+const COLUMNS = 'id, index_hash, tier, type, source_file, concepts, project, created_by, said_by, posted_by, said_at, room, created_at, updated_at, superseded_reason';
 const yieldToEventLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export function skipUnchangedEnabled(env: Record<string, string | undefined> = process.env): boolean {
@@ -82,10 +86,13 @@ function legacyRowMatches(row: StoredRow, doc: OracleDocument, stored: string | 
   if (row.type !== doc.type || row.source_file !== doc.source_file || row.concepts !== JSON.stringify(doc.concepts)) return false;
   if (row.project !== effectiveProject(doc, ctx.project)) return false;
   if ((row.said_by ?? null) !== (node?.said_by ?? null) || (row.posted_by ?? null) !== (node?.posted_by ?? null)) return false;
-  if ((row.room ?? null) !== (node?.room ?? null) || (row.said_at ?? null) !== (node?.said_at ?? null)) return false;
+  if ((row.room ?? null) !== (node?.room ?? null) || saidAtMs(row.said_at) !== saidAtMs(node?.said_at)) return false;
   if (node?.ingested_by && row.created_by !== node.ingested_by) return false;
   return !isFileTime(doc.updated_at, ctx.runStart) || row.updated_at === doc.updated_at;
 }
+
+/** A tool stored the note of this file and changed it since. By the id the server wrote into the file: a row somebody else put on a page holds nothing of it back. */
+const changedByTool = (row: StoredRow, doc: OracleDocument) => doc.arra_id === row.id && row.source_file === doc.source_file && !byIndexRun(row.created_by) && row.updated_at !== row.created_at;
 
 export async function planRun(sqlite: Database, documents: OracleDocument[], ctx: PlanContext): Promise<RunPlan> {
   const plan: RunPlan = { write: [], hashes: new Map(), unchanged: 0, adopted: 0, tierUpdated: 0 };
@@ -104,7 +111,8 @@ export async function planRun(sqlite: Database, documents: OracleDocument[], ctx
 
     slice.forEach((doc, k) => {
       const row = stored.get(doc.id);
-      const same = row !== undefined && row.index_hash !== '' && row.superseded_reason !== REINDEX_REASON && (row.index_hash === hashes[k] || (row.index_hash === null && legacyRowMatches(row, doc, text.get(doc.id), ctx)));
+      const same = row !== undefined && row.index_hash !== '' && row.superseded_reason !== REINDEX_REASON
+        && (row.index_hash === hashes[k] || (row.index_hash === null && (changedByTool(row, doc) || legacyRowMatches(row, doc, text.get(doc.id), ctx))));
       if (!same) { plan.write.push(doc); plan.hashes.set(doc.id, hashes[k]); return; }
       if (row.index_hash === null) { stamps.push([hashes[k], doc.id]); plan.adopted++; } else plan.unchanged++;
       const tier = ctx.tierOf(doc);

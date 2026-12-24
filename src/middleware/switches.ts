@@ -14,7 +14,9 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'timeout', layer: 'fetch', what: 'answers 503 when a request runs past its deadline' },
   { name: 'dedup', layer: 'fetch', what: 'one in-flight GET shared by identical concurrent GETs' },
   { name: 'api-versioned', layer: 'fetch', what: '/api/v1/* rewrite', required: 'routing: /api/v1 paths would 404' },
+  { name: 'cross-site-writes', layer: 'fetch', what: 'answers 403 to a write that a page of another site sends', required: 'browser security: such a page must not write here' },
   { name: 'tenant-fetch', layer: 'fetch', what: 'tenant context per request', required: 'tenant isolation' },
+  { name: 'space-create', layer: 'fetch', what: 'answers 403 to a write under a space this server does not know, unless an admin sent it', required: 'tenant isolation: a new space is made by an admin' },
   { name: 'db-context', layer: 'fetch', what: 'per-tenant database per request', required: 'tenant isolation' },
   { name: 'request-logger', layer: 'app', what: 'one log line per request with its time' },
   { name: 'correlation', layer: 'app', what: 'X-Correlation-Id on every response' },
@@ -27,7 +29,6 @@ export const MIDDLEWARE: Entry[] = [
   { name: 'content-type', layer: 'app', what: 'rejects bodies with the wrong content type' },
   { name: 'body-limit', layer: 'app', what: 'caps request body size', required: 'memory safety' },
   { name: 'api-key-auth', layer: 'app', what: 'API key check', required: 'authentication' },
-  { name: 'rate-limiter', layer: 'app', what: 'per-client request rate cap' },
   // spa answers in its onRequest hook, so it comes before metrics: a response from there never reaches the hooks
   // where metrics ends a request, and each one stayed "active" for good (240 on an idle server, 2026-12-08)
   { name: 'spa', layer: 'app', what: 'serves the Studio app shell to browsers' },

@@ -7,6 +7,7 @@ import type { Database } from 'bun:sqlite';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { notPrivateSql } from '../middleware/private-spaces.ts';
 import { privateDocIds } from '../indexer/private-docs.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export interface DbVectorRow {
   id: string;
@@ -27,7 +28,7 @@ export function selectVectorRows(sqlite: Pick<Database, 'prepare'>): DbVectorRow
       d.source_file, d.concepts, d.project, d.created_at
     FROM oracle_documents d
     JOIN ${FTS_BY_ID} f ON d.id = f.id
-    WHERE 1 = 1 ${hide.clause}
+    WHERE 1 = 1 ${hide.clause}${openRows(sqlite as Database)}
     GROUP BY d.id
     ORDER BY d.created_at DESC
   `).all(...hide.params) as DbVectorRow[];

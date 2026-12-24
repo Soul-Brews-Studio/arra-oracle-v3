@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 /** One superseded note in a lineage. */
 export interface ChainLink { id: string; title: string; source_file: string; /** ISO time, like `superseded_at` on a search result. */ superseded_at: string | null; reason: string | null }
@@ -32,7 +33,7 @@ export function titleOf(sqlite: Database, id: string, sourceFile: string): strin
 export function chainToCurrent(sqlite: Database, startId: string): ChainLink[] {
   const { chain, live } = lineageOf(sqlite, startId);
   if (!live) return chain;
-  const d = sqlite.query('SELECT source_file FROM oracle_documents WHERE id = ? AND tenant_id = (SELECT tenant_id FROM oracle_documents WHERE id = ?)').get(live.id, startId) as { source_file: string } | null;
+  const d = sqlite.query(`SELECT source_file FROM oracle_documents WHERE id = ?${openRows(sqlite, 'oracle_documents')} AND tenant_id = (SELECT tenant_id FROM oracle_documents WHERE id = ?)`).get(live.id, startId) as { source_file: string } | null;
   return d ? [...chain, { id: live.id, title: titleOf(sqlite, live.id, d.source_file), source_file: d.source_file, superseded_at: null, reason: null }] : chain;
 }
 
@@ -43,11 +44,12 @@ export function chainToCurrent(sqlite: Database, startId: string): ChainLink[] {
 export function lineageOf(sqlite: Database, startId: string): Lineage {
   // Every lookup is bound to the tenant of the START note (#3383): all-spaces search mixes tenants, so the walk may not
   // follow a pointer into another one.
+  const open = openRows(sqlite, 'oracle_documents');
   const cols = 'id, source_file, superseded_by, superseded_at, superseded_reason';
   const start = sqlite.query('SELECT tenant_id FROM oracle_documents WHERE id = ?').get(startId) as { tenant_id: string } | null;
   const tenant = start?.tenant_id ?? 'default';
-  const byIdQ = sqlite.query(`SELECT ${cols} FROM oracle_documents WHERE id = ? AND tenant_id = ?`);
-  const pointingAtQ = sqlite.query(`SELECT ${cols} FROM oracle_documents WHERE superseded_by = ? AND tenant_id = ?`);
+  const byIdQ = sqlite.query(`SELECT ${cols} FROM oracle_documents WHERE id = ? AND tenant_id = ?${open}`);
+  const pointingAtQ = sqlite.query(`SELECT ${cols} FROM oracle_documents WHERE superseded_by = ? AND tenant_id = ?${open}`);
   const byId = { get: (id: string) => byIdQ.get(id, tenant) };
   const pointingAt = { all: (id: string) => pointingAtQ.all(id, tenant) };
   const links = new Map<string, Row>();

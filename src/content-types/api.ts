@@ -6,10 +6,11 @@ import { contentTypesDir, loadRegistry } from './registry.ts';
 import { BASE_LOCKED, BASE_TYPE, buildRegistry, type OwnerFile } from './resolve.ts';
 import { BASE_FIELD_NAMES } from './builtin.ts';
 import type { ResolvedType } from './types.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 /** Notes per type (rows of oracle_documents, chunks included, like the tier counts). One pass over idx_type. */
 export function nodeCounts(sqlite: Database): Record<string, number> {
-  const { clause, params } = tenantSql('d');
+  const { clause: space, params } = tenantSql('d'), clause = `${space}${openRows(sqlite)}`;
   const rows = sqlite.query(`SELECT d.type AS type, COUNT(*) AS n FROM oracle_documents d WHERE 1=1 ${clause} GROUP BY d.type`).all(...params) as Array<{ type: string; n: number }>;
   return Object.fromEntries(rows.map((r) => [r.type, r.n]));
 }
@@ -77,7 +78,7 @@ function readOthers(dir: string, except: string): OwnerFile[] {
 
 /** Provenance of one node: the base columns, the type's own field values, and the type. null when there is no such row. */
 export function provenanceOf(sqlite: Database, id: string) {
-  const { clause, params } = tenantSql('d');
+  const { clause: space, params } = tenantSql('d'), clause = `${space}${openRows(sqlite)}`;
   const row = sqlite.query(`SELECT d.* FROM oracle_documents d WHERE d.id = ? ${clause}`).get(id, ...params) as Record<string, unknown> | null;
   if (!row) return null;
   const type = loadRegistry({ fresh: true }).byKey.get(String(row.type)) ?? null;
@@ -97,7 +98,7 @@ export function provenanceOf(sqlite: Database, id: string) {
     provenance: {
       source_kind: row.source_kind ?? null, source_ref: row.source_file, project: row.project ?? null, room: row.room ?? null,
       machine: row.machine ?? null, said_by: row.said_by ?? null, posted_by: row.posted_by ?? null, ingested_by: row.created_by ?? null,
-      said_at: iso(row.said_at), ingested_at: iso(row.indexed_at), valid_from: iso(row.valid_time),
+      said_at: typeof row.said_at === 'string' ? row.said_at : iso(row.said_at), /* a date with no time is its text */ ingested_at: iso(row.indexed_at), valid_from: iso(row.valid_time),
     },
     fields,
     own_fields: (type?.fields ?? []).filter((f) => f.declared_in !== 'memory' && !BASE_FIELD_NAMES.has(f.name)).map((f) => f.name),

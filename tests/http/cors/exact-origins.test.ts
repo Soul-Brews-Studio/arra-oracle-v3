@@ -7,7 +7,7 @@ afterEach(() => { if (saved === undefined) delete process.env.ARRA_CORS_ORIGINS;
 
 test('the named default origins are allowed', () => {
   delete process.env.ARRA_CORS_ORIGINS;
-  for (const origin of ['https://studio.buildwithoracle.com', 'https://feed.buildwithoracle.com', 'http://localhost:3000', 'http://127.0.0.1:3000']) {
+  for (const origin of ['https://studio.buildwithoracle.com', 'http://localhost:3000', 'http://127.0.0.1:3000']) {
     expect(allowedCorsOrigin(origin, parseCorsOrigins())).toBe(origin);
   }
 });

@@ -8,6 +8,7 @@ import './sqlite-runtime.ts'; // first: setCustomSQLite only works before any Da
  */
 
 import { eq } from 'drizzle-orm';
+import { GIVEN_BACK_KEY } from '../indexer/given-back.ts';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Database } from 'bun:sqlite';
 import path from 'path';
@@ -164,6 +165,7 @@ export function getSetting(key: string): string | null {
 }
 
 export function setSetting(key: string, value: string | null): void {
+  if (key === GIVEN_BACK_KEY) throw new Error('This setting is written by `notes give-back` only'); // a person's decision (src/indexer/given-back.ts)
   db.insert(schema.settings)
     .values({ key, value, updatedAt: Date.now() })
     .onConflictDoUpdate({

@@ -130,7 +130,7 @@ With no reachable backend you get a gate:
 
 ### Pointing it at your port
 
-The reliable way is the **`?host=` query parameter, including the scheme**:
+The reliable way is the **`?host=` query parameter, including the scheme** (Studio asks before it uses it):
 
 ```
 https://studio.buildwithoracle.com/?host=http://localhost:47901
@@ -215,7 +215,7 @@ Found while writing this, all reproducible:
 | version reports `26.7.26-alpha.227` after a `#alpha` install | version tracks `package.json`, not the installed commit |
 | Studio header shows a huge uptime (e.g. `2552h 4m`) | the backend reported `uptimeSeconds: 1355` (~23 min); no field in `/api/health` produces the displayed figure |
 | `healthStatus: degraded` on first run | no embedder configured; FTS works, semantic search does not |
-| `Change host` freezes automation | it is a native `prompt()`; use `?host=http://host:port` |
+| `Change host` freezes automation | use `?host=http://host:port`, then click "Use this server" |
 | Old documents appear after switching Oracles | the Studio caches docs and searches in `localStorage` under `oracle_cache/v1:*` (10 min for searches, 24 h for docs), and that cache survives a host change |
 
 That last one is worth knowing before you point one browser profile at two different Oracles.

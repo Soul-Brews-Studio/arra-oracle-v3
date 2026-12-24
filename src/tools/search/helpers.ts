@@ -1,7 +1,6 @@
+import { blend, scoreOf } from '@/search/blend.ts';
 import { buildFtsMatchQuery } from '@/search/fts-query.ts';
 import type { CombinedSearchResult, FtsResult, PointerResult, SearchConfidence, SearchProvenance, VectorResult } from './types.ts';
-
-const FTS_TOKEN_LIMIT = 32;
 
 /**
  * Weight of a pointer-index-only hit (no FTS, no vector). It was 0.7, so a common pointer
@@ -14,7 +13,7 @@ export const POINTER_ONLY_WEIGHT = Number(process.env.ORACLE_POINTER_ONLY_WEIGHT
 
 /** Sanitize FTS5 query — shared builder (OR + phrase clause per opaque token). */
 export function sanitizeFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
-  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT, isCommon });
+  return buildFtsMatchQuery(query, { augment: true, isCommon });
 }
 
 /**
@@ -52,91 +51,38 @@ export function parseConceptsFromMetadata(concepts: unknown): string[] {
   return [];
 }
 
+/** What a pointer hit adds to a note that a list found too, on the score's own scale (a keyword-only hit reaches 0.5). */
+export const POINTER_WEIGHT = 0.35;
+
+/**
+ * The tool's answer rows: the one blend of the two lists (src/search/blend.ts), then the pointer hits. `share` says how much
+ * of the question's weight stands in a keyword hit, counted on its whole text (`ftsResults` hold 500 characters of it).
+ * A pointer hit adds POINTER_WEIGHT x its score to a note a list found, and stands alone at POINTER_ONLY_WEIGHT x its score.
+ */
 export function combineResults(
   ftsResults: FtsResult[],
   vectorResults: VectorResult[],
-  ftsWeight = 0.5,
-  vectorWeight = 0.5,
   pointerResults: PointerResult[] = [],
-  pointerWeight = 0.35,
+  share: (id: string) => number = () => 1,
   pointerOnlyWeight = POINTER_ONLY_WEIGHT,
 ): CombinedSearchResult[] {
-  const resultMap = new Map<string, Omit<CombinedSearchResult, 'score'> & {
-    ftsScore?: number;
-    vectorScore?: number;
-    pointerScore?: number;
-  }>();
-
-  for (const result of ftsResults) {
-    resultMap.set(result.id, {
-      id: result.id,
-      type: result.type,
-      content: result.content,
-      source_file: result.source_file,
-      concepts: result.concepts,
-      ftsScore: result.score,
-      source: 'fts',
-    });
-  }
-
-  for (const result of pointerResults) {
-    const existing = resultMap.get(result.id);
-    if (existing) {
-      existing.pointerScore = result.pointerScore;
-      existing.pointerMatches = result.pointerMatches;
-      existing.source = existing.source === 'pointer' ? 'pointer' : 'hybrid';
-      continue;
-    }
-    resultMap.set(result.id, {
-      id: result.id,
-      type: result.type,
-      content: result.content,
-      source_file: result.source_file,
-      concepts: result.concepts,
-      pointerScore: result.pointerScore,
-      pointerMatches: result.pointerMatches,
-      source: 'pointer',
-    });
-  }
-
-  for (const result of vectorResults) {
-    const existing = resultMap.get(result.id);
-    if (existing) {
-      existing.vectorScore = result.score;
-      existing.source = 'hybrid';
-      existing.distance = result.distance;
-      existing.model = result.model;
-      if (result.models) { existing.models = result.models; existing.ranks = result.ranks; }
-      continue;
-    }
-    resultMap.set(result.id, {
-      id: result.id,
-      type: result.type,
-      content: result.content,
-      source_file: result.source_file,
-      concepts: result.concepts,
-      vectorScore: result.score,
-      distance: result.distance,
-      model: result.model,
-      ...(result.models ? { models: result.models, ranks: result.ranks } : {}),
-      source: 'vector',
-    });
-  }
-
-  const combined = Array.from(resultMap.values()).map((result) => {
-    const base = result.source === 'hybrid'
-      ? ((ftsWeight * (result.ftsScore ?? 0)) + (vectorWeight * (result.vectorScore ?? 0))) * 1.1
-      : result.source === 'fts'
-        ? (result.ftsScore ?? 0) * ftsWeight
-        : result.source === 'vector'
-          ? (result.vectorScore ?? 0) * vectorWeight
-          : (result.pointerScore ?? 0) * pointerOnlyWeight;
-    const score = Math.min(1, base + ((result.source === 'pointer' ? 0 : pointerWeight) * (result.pointerScore ?? 0)));
-    return { ...result, score };
+  const pointers = new Map(pointerResults.map((result) => [result.id, result]));
+  const combined: CombinedSearchResult[] = blend(ftsResults, vectorResults, share).map(({ id, keyword, meaning, half }) => {
+    const pointer = pointers.get(id);
+    pointers.delete(id);
+    const { score: _own, ...row } = (keyword ?? meaning)!;
+    return {
+      ...row,
+      ...(keyword ? { ftsScore: keyword.score } : {}),
+      ...(meaning ? { vectorScore: meaning.score, distance: meaning.distance, model: meaning.model } : {}),
+      ...(meaning?.models ? { models: meaning.models, ranks: meaning.ranks } : {}),
+      ...(pointer ? { pointerScore: pointer.pointerScore, pointerMatches: pointer.pointerMatches } : {}),
+      source: (keyword ? 1 : 0) + (meaning ? 1 : 0) + (pointer ? 1 : 0) > 1 ? 'hybrid' : row.source,
+      score: scoreOf(half + POINTER_WEIGHT * (pointer?.pointerScore ?? 0)),
+    };
   });
-
-  combined.sort((a, b) => b.score - a.score);
-  return combined;
+  for (const { score: _own, ...pointer } of pointers.values()) combined.push({ ...pointer, score: scoreOf(pointer.pointerScore * pointerOnlyWeight) });
+  return combined.sort((x, y) => y.score - x.score);
 }
 
 function boundedScore(value: number | undefined): number {

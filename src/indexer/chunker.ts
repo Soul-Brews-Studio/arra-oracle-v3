@@ -49,8 +49,6 @@ export function chunkText(text: string, maxChars = DEFAULT_CHUNK_CHARS): TextChu
   }));
 }
 
-export const chunk_text = chunkText;
-
 export function chunkDocumentForIndexing(doc: OracleDocument, maxChars = DEFAULT_CHUNK_CHARS): OracleDocument[] {
   if (doc.chunk_index !== undefined) return [doc];
   const chunks = chunkText(doc.content, maxChars);

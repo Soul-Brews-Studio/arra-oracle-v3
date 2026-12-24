@@ -23,7 +23,8 @@ export interface HostLog { info(msg: string, fields?: object): void; warn(msg: s
  * Raw SQL on core's own database. It is NOT tenant-scoped: `all`/`get`/`run` see every row of every space, and a private space's
  * rows too (`ORACLE_PRIVATE_SPACES`; the all-spaces gates and `host.documents` skip them, a raw statement does not). A plugin is
  * trusted code, so this is a contract and not a sandbox. Add the clause yourself on any table that has a `tenant_id` column:
- * `host.tenant.where(alias)` gives `AND <alias>.tenant_id = ?` for the active space, and never copy, log or return a row of a
+ * `host.tenant.where(alias)` gives `AND <alias>.tenant_id = ?` for the active space. The table of notes, `oracle_documents`, is `d` or has no
+ * alias: for these two names the clause also leaves out rows that may hold a private space's text. Never copy, log or return a row of a
  * space the request did not name. Prefer `host.documents` (scoped by core) over `host.db` for notes.
  */
 export interface HostDb {
@@ -40,7 +41,7 @@ export interface HostTenant {
   id(): string;
   /** the tenant the request named, or `undefined` when it named none: NOT "every tenant" (no tenant reads the default tenant, #3313); only an allowed all-spaces read has no clause */
   current(): string | undefined;
-  /** `AND <alias>.tenant_id = ?` for the tenant a read covers (`default` when the request named none); nothing only for an allowed all-spaces read */
+  /** `AND <alias>.tenant_id = ?` for the tenant a read covers (`default` when the request named none); nothing only for an allowed all-spaces read. For `d` (the default) and `oracle_documents`, the table of notes, also without the rows that are closed */
   where(alias?: string): { clause: string; params: string[] };
   dataPath(path: string): string;
 }
@@ -76,7 +77,7 @@ export interface HostDocuments {
   search?(query: string, opts?: Record<string, unknown>): Promise<unknown>;
   get?(id: string): Promise<unknown>;
   list?(opts?: Record<string, unknown>): Promise<unknown>;
-  /** `id`, `sourceFile`, `createdBy` optional (a session summary sets them; `sourceFile` is relative to the repo root; a taken id or file throws `File already exists`); written under the active tenant. */
+  /** `id`, `sourceFile`, `createdBy` optional (a session summary sets them; `sourceFile` is a `.md` note under `ψ/memory/`, relative to the repo root; a taken id or file throws `File already exists`); written under the active tenant. */
   learn?(input: { pattern: string; source?: string; concepts?: string[]; project?: string; id?: string; sourceFile?: string; createdBy?: string }): Promise<unknown>;
   supersede?(id: string, by: string, reason?: string): Promise<unknown>;
   /** Hybrid search the way POST /api/ask ran it: the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags. A bad `model` or `asOf` answers `{ ok: false, status: 400, error }`; nothing throws for it. */
@@ -103,7 +104,7 @@ export interface HostVectorStore {
   /** SDK 0.2.8 (#3185): merge small fragments (LanceDB `optimize()`); needs `host.write: ["vector"]`; call between writes. A store with nothing to compact answers `{ ms: 0, skipped: true }`. */
   compact(): Promise<{ before?: number; after?: number; ms: number; skipped?: boolean }>;
 }
-/** Core's configured embedder and vector store. Reads drop hits another tenant or a private space owns; a vector without a document row (`memory:<id>`) belongs to the space its metadata `tenant_id` names (only that space sees it), and an unstamped one belongs to the default space only; `addDocuments` under a named space stamps `tenant_id` for you when you did not (#3383, #3388). `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
+/** Core's configured embedder and vector store. Reads drop hits another tenant or a private space owns; a vector without a document row (`memory:<id>`) belongs to the space its metadata `tenant_id` names (only that space sees it), and an unstamped one belongs to the default space only; `addDocuments` always stamps `tenant_id` with the calling space (`default` with no space header) and never keeps a `tenant_id`, `tenantId` or `tenant` you set; metadata keeps plain strings, numbers and booleans only; an id must be a non-empty well-formed string; a write or delete of an id another space owns (its row or its stored stamp) is refused, and so is a rowless id on a store that cannot say whose it is while the server has another space (#3383, #3388). `model` is a key of `models()`; omitted means core's default (`bge-m3`, else the first). */
 export interface HostVector {
   /** the configured collections by key; never an endpoint, key or token */
   models(): Promise<Record<string, HostVectorModel>>;
@@ -159,7 +160,7 @@ export interface HostIndexing {
   list(filter?: { status?: string; modelKey?: string; limit?: number }): Promise<HostIndexingRow[]>;
   /** Pending plus claimed jobs per model; a model with none is absent. */
   depth(modelKey?: string): Promise<Record<string, number>>;
-  /** The text a job embeds: the document's own original, as stored (not the file on disk, which `host.documents.get` reads first). null when the document is gone or belongs to another tenant. */
+  /** The text a job embeds: the document's own original, as stored (not the file on disk, which `host.documents.get` reads first). null when the document is gone, or is another space's and this host holds no claim on it. For a job claimed through this same `host`, the note's own space counts (also for `host.vector` writes); a claimed note that moved or became private throws: `fail` the job. */
   docText(docId: string): Promise<string | null>;
 }
 

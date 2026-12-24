@@ -1,4 +1,4 @@
-// The plugin set, the search indexes and the MCP tool switch are store-wide. Over /mcp they run the route files in-process, so the HTTP admin gate
+// The plugin set, the search indexes, the MCP tool switch, the menu, the tiers and the content types are store-wide. Over /mcp they run the route files in-process, so the HTTP admin gate
 // never sees them: a member token (any scope) and a paired oracle must be refused here, the master token and stdio must not (#3388).
 import { expect, test } from 'bun:test';
 import { mcpTools } from '@/tools/mcp-manifest.ts';
@@ -11,7 +11,7 @@ const master = { authInfo: { clientId: 'arra-oracle-mcp-http' } };
 const peer = { authInfo: { clientId: 'peer:white' } };
 
 const WRITES: Array<[string, Record<string, unknown>]> = [
-  ['oracle_plugin_index', { action: 'add', name: 'zz', url: 'https://example.invalid/index.json', tokenEnv: 'FLEET_INDEX_TOKEN' }],
+  ['oracle_plugin_index', { action: 'add', name: 'zz', url: 'https://example.invalid/index.json', tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_FLEET' }],
   ['oracle_plugin_index', { action: 'remove', name: 'zz' }],
   ['oracle_plugin_index', { action: 'default', include: false }],
   ['oracle_tools', { action: 'disable', tools: ['oracle_search'] }],
@@ -22,6 +22,12 @@ const WRITES: Array<[string, Record<string, unknown>]> = [
   ['oracle_plugin_switch', { enabled: false, names: ['x'] }],
   ['oracle_plugin_install', { name: 'x' }],
   ['oracle_plugin_uninstall', { name: 'x' }],
+  ['oracle_menu_set', { reset: true }],
+  ['oracle_menu_set', { layout: 'header' }],
+  ['oracle_tier_set', { key: 'retro', label: 'ZZ' }],
+  ['oracle_tier_set', { human_move: true }],
+  ['oracle_tier_resolve', { dry_run: false }],
+  ['oracle_type_set', { key: 'zz', enabled: false }],
 ];
 
 for (const [name, args] of WRITES) {
@@ -41,4 +47,5 @@ test('the read sides stay open to a write-scope member', () => {
   expect(memberRefusal(member('write'), tool('oracle_plugin_index'), { action: 'list' })).toBeUndefined();
   expect(memberRefusal(member('write'), tool('oracle_tools'), { action: 'list' })).toBeUndefined();
   expect(memberRefusal(member('write'), tool('oracle_plugin_set'), { name: 'x' })).toBeUndefined();
+  for (const args of [undefined, {}, { dry_run: true }]) expect(memberRefusal(member('write'), tool('oracle_tier_resolve'), args)).toBeUndefined();
 });

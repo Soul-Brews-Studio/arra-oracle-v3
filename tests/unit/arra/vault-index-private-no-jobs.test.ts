@@ -10,6 +10,7 @@ test('tenantId relic: added, not queued; default space: queued', () => {
   const priv = indexVaultFiles(kit.sqlite, 'v1', files, { models: MODELS, tenantId: 'relic' });
   expect(priv).toMatchObject({ added: 1, queued: 0 });
   expect(jobCount(kit.sqlite)).toBe(0);
-  const pub = indexVaultFiles(kit.sqlite, 'v2', files, { models: MODELS });
+  // other words: a file with the text of a private note is not indexed for everybody
+  const pub = indexVaultFiles(kit.sqlite, 'v2', [{ rel: files[0]!.rel, content: '# Alpha\nwombat open note' }], { models: MODELS });
   expect(pub.queued).toBe(2);
 });

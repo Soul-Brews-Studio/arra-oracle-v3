@@ -18,9 +18,10 @@ test('a cross-site mint is 403: no new token, and the live one is kept', async (
 });
 
 test('an Origin that is not this host is refused when the browser sends no Sec-Fetch-Site', async () => {
-  const headers = { ...asLogin('ann@acme.test'), origin: 'https://evil.example' };
+  const ann = { 'x-arra-peer-ip': '127.0.0.1', 'tailscale-user-login': 'ann@acme.test' };
+  const headers = { ...ann, origin: 'https://evil.example' };
   expect((await call(connect(), 'POST', '/api/connect/token', { headers })).status).toBe(403);
-  expect((await call(connect(), 'POST', '/api/connect/token', { headers: { ...asLogin('ann@acme.test'), origin: 'null' } })).status).toBe(403);
+  expect((await call(connect(), 'POST', '/api/connect/token', { headers: { ...ann, origin: 'null' } })).status).toBe(403);
   expect(live()).toHaveLength(0);
 });
 

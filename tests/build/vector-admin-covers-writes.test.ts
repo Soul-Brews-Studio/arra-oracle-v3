@@ -12,7 +12,7 @@ const concrete = (path: string) => path.replace(/:[A-Za-z0-9_]+/g, 'x');
 
 test('the folder has write routes to cover', () => expect(gated.length).toBeGreaterThan(15));
 
-for (const [method, path] of [...gated, ['GET', '/api/vector-db/vectors/export'], ['DELETE', '/api/vector-db/vectors/collection']]) {
+for (const [method, path] of [...gated]) {
   test(`${method} ${path} is refused without a credential`, async () => {
     const res = await createVectorApi(ENV).handle(new Request(`http://local${concrete(path)}`, { method }));
     expect([401, 403]).toContain(res.status);

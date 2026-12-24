@@ -41,3 +41,12 @@ test('no header stamps default', () => {
   const docs = loadVaultVectorDocuments(tmp, dbPath).docs;
   for (const doc of docs) expect(doc.metadata.tenant_id).toBe('default');
 });
+
+test('a database that is there and cannot be opened builds nothing while a space is private: whose the files are is not known', () => {
+  const saved = process.env.ORACLE_PRIVATE_SPACES;
+  try {
+    process.env.ORACLE_PRIVATE_SPACES = 'relic';
+    expect(() => loadVaultVectorDocuments(tmp, dir)).toThrow(); // a folder is no database
+    expect(loadVaultVectorDocuments(tmp, dbPath).docs.length).toBeGreaterThan(0); // none there yet: nobody has a note
+  } finally { if (saved === undefined) delete process.env.ORACLE_PRIVATE_SPACES; else process.env.ORACLE_PRIVATE_SPACES = saved; }
+});

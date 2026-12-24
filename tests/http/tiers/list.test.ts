@@ -9,12 +9,12 @@ beforeAll(async () => {
 });
 afterAll(() => h.restore());
 
-test('GET /api/tiers serves the eleven default tiers in ladder order, five of them off, archive locked, and the views', async () => {
+test('GET /api/tiers serves the twelve default tiers in ladder order, five of them off, archive locked, and the views', async () => {
   const res = await app.handle(new Request('http://local/api/tiers'));
   const body = await json(res);
   expect(res.status).toBe(200);
-  expect(body.tiers.map((t: { key: string }) => t.key)).toEqual(['resonance', 'principle', 'learning', 'retro', 'dream', 'bible', 'experience', 'religion', 'inbox', 'handoff', 'archive']);
-  expect(body.tiers.map((t: { order: number }) => t.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  expect(body.tiers.map((t: { key: string }) => t.key)).toEqual(['resonance', 'principle', 'memory', 'learning', 'retro', 'dream', 'bible', 'experience', 'religion', 'inbox', 'handoff', 'archive']);
+  expect(body.tiers.map((t: { order: number }) => t.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   expect(body.tiers.filter((t: { enabled: boolean }) => !t.enabled).map((t: { key: string }) => t.key)).toEqual(['bible', 'experience', 'religion', 'inbox', 'handoff']);
   expect(body.views).toEqual({ superseded: { enabled: true } });
   expect(body.tiers.find((t: { key: string }) => t.key === 'archive')).toMatchObject({ locked: true, search: 'hidden' });
@@ -33,7 +33,7 @@ test('GET /api/tiers serves the saved list once memory.tiers is set', async () =
 test('a corrupt memory.tiers value falls back to the defaults instead of failing the page', async () => {
   h.dbMod.setSetting('memory.tiers', '{not json');
   const body = await json(await app.handle(new Request('http://local/api/tiers')));
-  expect(body.tiers).toHaveLength(11);
+  expect(body.tiers).toHaveLength(12);
   h.dbMod.setSetting('memory.tiers', null);
 });
 

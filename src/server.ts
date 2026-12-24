@@ -3,22 +3,21 @@ import { pingSocket, upgradePingSocket } from './routes/health/ping-ws.ts';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { configure, writePidFile, removePidFile } from './process-manager/index.ts';
-import { PORT, ORACLE_DATA_DIR, VECTOR_URL } from './config.ts';
+import { PORT, ORACLE_DATA_DIR } from './config.ts';
+import { getVectorRuntimeStatus } from './vector/runtime-status.ts';
 import { MCP_SERVER_NAME } from './const.ts';
-import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts';
+import { db, sqlite, closeDb, indexingStatus, settings } from './db/index.ts'; import { countPrivateNotesSoon, keepListForHere } from './server/private-notes-left.ts';
 import { seedMenuItems, type HasRoutes as SeedHasRoutes } from './db/seeders/menu-seeder.ts';
 import { defaultUnifiedPluginDirs, loadUnifiedPlugins, seedUnifiedPluginMenuItems } from './plugins/unified-loader.ts';
 import { createUnifiedPluginRouteMount, createUnifiedRuntimeRef, type UnifiedRuntimeRef } from './plugins/runtime-routes.ts';
-import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts';
+import { swapUnifiedRuntimeWithLifecycle } from './plugins/runtime-reload.ts'; import { setServedRuntime } from './plugins/served-runtime.ts';
 import { closePluginServers, startUnifiedPluginServers, sweepLeftoverPluginServers } from './plugins/unified-server.ts';
 import { startCoreListeners } from './plugins/core-listeners.ts';
 import { doorListeners } from './arra/door-listeners.ts';
 import { syncPluginEmbedders } from './plugins/embedder-registration.ts';
-import { syncPluginVectorEngines } from './plugins/vector-engine-registration.ts';
 import { watchPluginManifests, type PluginManifestWatcher } from './plugins/watcher.ts';
-import { closeCachedVectorStores } from './vector/factory.ts';
+import { closeStoresForShutdown } from './lifecycle/shutdown-stores.ts';
 import { warmEmbeddingProviderDetection } from './vector/provider-detection.ts';
-import { preflightVectorRuntime } from './vector/preflight.ts';
 import { drainingResponseFor, isDraining, registerGracefulShutdown, runShutdownSteps, trackRequest } from './lifecycle/shutdown.ts';
 import { PUBLIC_ENDPOINTS, apiRootResponse } from './routes/meta/endpoints.ts';
 import { resolveServerHostname } from './server-host.ts';
@@ -30,7 +29,8 @@ import { createStartupSelfTest, runStartupSelfTest } from './lifecycle/self-test
 import { readStartupDbStatus, runtimeMiddleware } from './lifecycle/startup-context.ts';
 import { createNotFoundMiddleware } from './middleware/not-found.ts';
 import { openApiSpecHandler } from './openapi/index.ts';
-import { logMiddlewareSwitches } from './middleware/switches.ts';
+import { logMiddlewareSwitches, mw } from './middleware/switches.ts';
+import docsRoutes from './routes/docs/routes.gen.ts';
 import { useMiddlewareChain, wrapFetchChain } from './middleware/chain.ts';
 import { extensions } from './extensions/index.ts';
 import { EXTENSION_ROUTES } from './extensions/routes.ts';
@@ -43,16 +43,18 @@ import profileRoutes from './routes/profile/routes.gen.ts';
 import searchRoutes from './routes/search/routes.gen.ts';
 import filesRoutes from './routes/files/routes.gen.ts';
 import { createRoutes as createPluginsRouter } from './routes/plugins/index.ts';
-import { createRoutes as createMenuRoutes } from './routes/menu/routes.gen.ts';
+import { createMenuRoutes } from './routes/menu/index.ts';
 import { menuItemsFromUnifiedPlugins } from './routes/menu/unified-plugin-menu.ts';
 import { createRoutes as createMcpRoutes } from './routes/mcp/routes.gen.ts';
 import metricsRoutes from './routes/metrics/routes.gen.ts';
 import tenantsRoutes from './routes/tenants/index.ts';
 import auditRoutes from './routes/audit/routes.gen.ts'; import federationRoutes from './routes/federation/routes.gen.ts';
-import tiersRoutes from './routes/tiers/routes.gen.ts'; import contentTypesRoutes from './routes/content-types/routes.gen.ts'; import connectRoutes from './routes/connect/routes.gen.ts';
+import { tierRoutes as tiersRoutes } from './routes/tiers/index.ts'; import { contentTypesRoutes } from './routes/content-types/index.ts'; import connectRoutes from './routes/connect/routes.gen.ts';
 import { map3dBody } from './db/cached-inventory.ts';
 import { cachedFtsCounts } from './db/fts-counts.ts'; import { startTailnetProbe } from './runtime/machine.ts';
 import { DEFAULT_TENANT_ID } from './middleware/tenant.ts';
+import { asOwner } from './plugins/standing.ts';
+import { askThisMachineDirectly } from './arra/loopback-base.ts';
 import { gatewayPlugin } from './gateway/index.ts';
 import { simpleModeResponse } from './simple-mode.ts';
 import pkg from '../package.json' with { type: 'json' };
@@ -67,7 +69,6 @@ export interface CreateAppOptions {
   unifiedPlugins: UnifiedRuntime;
   runtimeRef?: UnifiedRuntimeRef<UnifiedRuntime>;
   dataDir?: string;
-  vectorUrl?: string;
 }
 
 // GMT+7 (Asia/Bangkok) ISO timestamp — the fleet's primary time zone.
@@ -86,9 +87,9 @@ function rootCounts(): { documents: number | null; ftsIndexed: number | null; in
   } catch { return { documents: null, ftsIndexed: null, indexing }; }
 }
 
-export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR, vectorUrl = VECTOR_URL }: CreateAppOptions) {
+export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef(unifiedPlugins), dataDir = ORACLE_DATA_DIR }: CreateAppOptions) {
   const app = useMiddlewareChain(new Elysia()) // order: src/middleware/switches.ts MIDDLEWARE
-    .use(gatewayPlugin(dataDir, vectorUrl || undefined))
+    .use(gatewayPlugin(dataDir))
     .get('/swagger', () => Response.redirect('/api/docs', 308), { detail: { hide: true } })
     .get('/swagger/json', () => Response.redirect('/api/docs/json', 308), { detail: { hide: true } })
     .get('/api/openapi.json', () => Response.redirect('/api/docs/json', 308), { detail: { hide: true } })
@@ -112,7 +113,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
       config: {
         port: Number(PORT),
         dataDir,
-        vector: vectorUrl ? `proxy:${vectorUrl}` : 'local',
+        vector: 'local',
       },
       runtime: { bun: Bun.version },
       generatedAt: gmt7Now(),
@@ -121,6 +122,7 @@ export function createApp({ unifiedPlugins, runtimeRef = createUnifiedRuntimeRef
   const routeModules = createServerRouteModules(unifiedPlugins, runtimeRef);
   mountRouteModules(app, routeModules);
   app.get('/api/docs/json', openApiSpecHandler(app), { detail: { hide: true } });
+  app.use(mw('swagger', () => docsRoutes) as any); // after the plugin's own page at the same address: the last one answers
   app.use(createUnifiedPluginRouteMount(runtimeRef, { localRoutes: () => app.routes }));
   app.use(createNotFoundMiddleware(() => app.routes));
   return app;
@@ -151,17 +153,17 @@ function assertRouteModule(mod: unknown, index: number): asserts mod is RouteMod
 export const SERVER_IDLE_TIMEOUT_S = 120;
 
 export async function startServer(options: StartServerOptions = {}): Promise<ReturnType<typeof Bun.serve>> {
-  return Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname(), idleTimeout: SERVER_IDLE_TIMEOUT_S });
+  keepListForHere(); const server = Bun.serve({ ...(await createStartedApp(options)), hostname: resolveServerHostname(), idleTimeout: SERVER_IDLE_TIMEOUT_S }); countPrivateNotesSoon(); return server;
 }
 
 export async function createStartedApp(options: StartServerOptions = {}): Promise<ServerSpec> {
+  askThisMachineDirectly(); // before a plugin asks this server, or arra a plugin's process: not through HTTP_PROXY
   const pluginDirs = defaultUnifiedPluginDirs([join(import.meta.dir, 'plugins')]);
   wireCatalog(pluginDirs); // first: the plugin switch decides which extensions, jobs and plugins start (src/catalog)
   const startupConfig = validateStartupEnv();
   warnIfLegacyDataDir();
   resetIndexerStatus();
-  const vectorPreflight = await preflightVectorRuntime({ warn: (message) => console.warn(message) });
-  console.log('[Vector] mode:', vectorPreflight.vectorUrl ? 'proxy → ' + vectorPreflight.vectorUrl : vectorPreflight.vectorMode);
+  console.log('[Vector] mode:', getVectorRuntimeStatus().vectorMode);
   void warmEmbeddingProviderDetection().catch((error) => console.warn('[Vector] embedding provider auto-detect failed:', error instanceof Error ? error.message : String(error)));
   logBusyTimeout();
   const ownsPidFile = options.writePidFile !== false;
@@ -169,21 +171,21 @@ export async function createStartedApp(options: StartServerOptions = {}): Promis
     configure({ dataDir: ORACLE_DATA_DIR, pidFileName: 'oracle-http.pid' });
     writePidFile({ pid: process.pid, port: Number(PORT), startedAt: new Date().toISOString(), name: 'oracle-http' });
   }
-  extensions().startJobs({ sqlite }); // background jobs belong to extensions: src/extensions/
+  asOwner(() => extensions().startJobs({ sqlite })); // nobody asks for them (standing.ts); background jobs belong to extensions: src/extensions/
   registerGracefulShutdown({ close: async () => extensions().stopJobs() });
 
   const pluginWarn = (message: string) => console.warn(message);
   const onEmbedders = (embedders: Parameters<typeof syncPluginEmbedders>[0]) => { syncPluginEmbedders(embedders, { warn: pluginWarn }); }; // embedder plugins <-> embedding services
   const pluginDb = { sqlite, migrate: true }; // the only process that migrates plugin tables (plugin-db.ts, #3132)
-  const onVectorEngines = (engines: Parameters<typeof syncPluginVectorEngines>[0]) => { syncPluginVectorEngines(engines, { warn: pluginWarn }); }; // vectorEngines[] -> the vector factory's registry
   const coreListeners = startCoreListeners(doorListeners); // core's reactions to plugin events (the hub door's), listening before any plugin starts
   registerGracefulShutdown({ close: () => coreListeners.stop() });
-  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb });
+  const unifiedPlugins = await loadUnifiedPlugins({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb });
   await unifiedPlugins.init();
   const runtimeRef = createUnifiedRuntimeRef(unifiedPlugins);
+  setServedRuntime(runtimeRef); // the plugin MCP tools reload it too, as the REST routes do
   sweepLeftoverPluginServers(unifiedPlugins.servers, pluginWarn); // reports servers an earlier run left behind; never kills
   const runtimeLifecycle = { servers: await startUnifiedPluginServers(unifiedPlugins.servers, pluginWarn) };
-  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, onVectorEngines, db: pluginDb,
+  const pluginWatcher = watchPluginManifests({ dirs: pluginDirs, warn: pluginWarn, onEmbedders, db: pluginDb,
     onReload: (runtime) => swapUnifiedRuntimeWithLifecycle(runtimeRef, runtimeLifecycle, runtime, { warn: pluginWarn }) });
   registerGracefulShutdown({ close: async () => shutdown(runtimeRef.current, runtimeLifecycle.servers, pluginWatcher, ownsPidFile) });
 
@@ -224,7 +226,7 @@ async function seedMenus(app: any, unifiedPlugins: UnifiedRuntime): Promise<void
 
 async function announceStartup(app: any, startupConfig: ReturnType<typeof validateStartupEnv>): Promise<void> {
   const dbStatus = () => readStartupDbStatus(() => db.select({ key: settings.key }).from(settings).limit(1).all());
-  const middleware = runtimeMiddleware({ rateLimitTokensPerWindow: startupConfig.profile.rateLimit.tokensPerWindow, gatewayEnabled: Boolean(VECTOR_URL) || process.env.ORACLE_GATEWAY_HOT_RELOAD !== '0' });
+  const middleware = runtimeMiddleware({ gatewayEnabled: process.env.ORACLE_GATEWAY_HOT_RELOAD !== '0' });
   printStartupBanner({ version: pkg.version, port: Number(PORT), profile: startupConfig.profile.env, middleware, dbStatus: dbStatus() });
   await runStartupSelfTest({ checks: createStartupSelfTest({ dbPing: dbStatus, healthFetch: () => app.fetch(new Request(`http://127.0.0.1:${PORT}/api/health`)) }) });
 }
@@ -235,7 +237,7 @@ async function shutdown(unifiedPlugins: UnifiedRuntime, unifiedServers: Awaited<
     { name: 'unified-plugin-watcher', run: () => { pluginWatcher.close(); } },
     { name: 'unified-plugins', run: () => unifiedPlugins.stop() },
     { name: 'unified-plugin-servers', run: async () => { await closePluginServers(); await unifiedServers.stop(); } },
-    { name: 'vector-stores', run: () => closeCachedVectorStores() },
+    { name: 'vector-stores', run: () => closeStoresForShutdown() },
     { name: 'database', run: () => closeDb() },
     ...(ownsPidFile ? [{ name: 'pid-file', run: () => removePidFile() }] : []),
   ], console.warn);

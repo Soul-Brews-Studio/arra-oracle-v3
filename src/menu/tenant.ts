@@ -1,4 +1,5 @@
-import { and, eq, or, type SQL } from 'drizzle-orm';
+import { and, eq, ne, notInArray, or, type SQL } from 'drizzle-orm';
+import { switchedOffMenuPaths } from '../catalog/off-menu.ts';
 import { menuItems } from '../db/index.ts';
 import { scopedSettingKey } from '../db/scoped-settings.ts';
 import { spaceIs } from '../db/space-spellings.ts';
@@ -55,8 +56,15 @@ export function menuSourceStateKey(): string {
   return tenantId && tenantId !== DEFAULT_TENANT_ID ? tenantId : DEFAULT_TENANT_ID;
 }
 
+/** Every read leaves out the rows of a plugin that is off (src/catalog/off-menu.ts). */
+function notSwitchedOffWhere(): SQL | undefined {
+  const off = [...switchedOffMenuPaths()];
+  return off.length ? or(ne(menuItems.source, 'plugin'), notInArray(menuItems.path, off)) : undefined;
+}
+
 /** No tenant header reads (and owns) the default tenant's items only (#3313); every tenant only under all-spaces. */
-export function menuVisibleWhere(base?: SQL): SQL | undefined {
+export function menuVisibleWhere(shown?: SQL): SQL | undefined {
+  const base = combineWhere(shown, notSwitchedOffWhere());
   const tenantId = readTenantId();
   if (!tenantId) return base;
   return combineWhere(

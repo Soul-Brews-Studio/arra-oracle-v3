@@ -1,8 +1,10 @@
 /** POST /api/plugins/indexes refuses what it cannot keep: a bad name or url, a duplicate, a secret in any form. */
 import { afterAll, expect, test } from 'bun:test';
-import { multiIndexEnv } from './multi-index-fixture.ts';
+import { setDefaultIndexUrl } from '@/catalog/index-sources.ts';
+import { indexOf, multiIndexEnv } from './multi-index-fixture.ts';
 
 const env = multiIndexEnv();
+setDefaultIndexUrl(env.serve(indexOf()).url); // the list reads every index
 const post = (body: unknown) => env.call('POST', '/api/plugins/indexes', body);
 afterAll(() => env.restore());
 

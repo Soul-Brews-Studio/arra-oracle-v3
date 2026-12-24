@@ -17,8 +17,7 @@ come only from pushes to `alpha`; a manual run publishes the same tags from whic
 | `ghcr.io/soul-brews-studio/arra-oracle-v3:stdio`, `:stdio-alpha` | `mcp-stdio` | stdio MCP server, `CMD bun dist/index.js` |
 
 A change that is only on `delta` is not in these images until it reaches `alpha`. The Dockerfile also
-has a `test` target (`bun test --isolate && tsc --noEmit`). There is no vector sidecar target: the image
-holds `dist/` and `dist-cli/` only, not `src/vector-server.ts`.
+has a `test` target (`bun test --isolate && tsc --noEmit`). The image holds `dist/` and `dist-cli/` only.
 
 ## Network: the container listens on all interfaces
 
@@ -54,7 +53,7 @@ it with `-e NAME` from your shell or `--env-file`.
 
 | Variable | Effect |
 | --- | --- |
-| `ARRA_API_TOKEN` | When set, every `/api/*` path except `/api/health`, `/api/docs` and `/api/connect` needs `Authorization: Bearer <token>` [`server/api-token-auth.ts`]. It is the master token only when `ORACLE_MCP_HTTP_TOKEN` is unset; if both are set, `ARRA_API_TOKEN` opens `/api/*` but admin routes want the `ORACLE_MCP_HTTP_TOKEN` value [`mcp/http-auth.ts`, `middleware/all-spaces.ts`]. |
+| `ARRA_API_TOKEN` | When set, every `/api/*` path except `/api/health`, `/api/docs` and `/api/connect` needs `Authorization: Bearer <token>` [`server/api-token-auth.ts`]. It is the master token only when `ORACLE_MCP_HTTP_TOKEN` is unset; if both are set, either opens `/api/*` and admin routes want the `ORACLE_MCP_HTTP_TOKEN` value [`mcp/http-auth.ts`, `middleware/all-spaces.ts`]. |
 | `ORACLE_MCP_HTTP_TOKEN` | Bearer token for the MCP HTTP endpoint; it is read first, `ARRA_API_TOKEN` second [`mcp/http-auth.ts`]. It is a master token too. |
 | `ARRA_ADMIN_LOGINS` | Comma list of Tailscale logins that count as admin [`connect/identity.ts`]. Admin routes (vector config, index runs, store export, Connect admin) need the master token or one of these logins [`server/store-admin.ts`]. |
 | `ORACLE_TENANT_TOKENS` | One token per space: `space=token,other=token`, or a JSON object [`middleware/tenant.ts`]. |
@@ -75,6 +74,11 @@ To administer a container, set `ARRA_API_TOKEN` or `ORACLE_MCP_HTTP_TOKEN` and s
 Reads by path (`GET /api/file`, `GET /api/read`, the `oracle_read` tool) are confined to notes (`server/readable-path.ts`). Inside the data dir only `<dataDir>/ψ` is readable.
 State and secret names (`*.db`, `mcp-http-token*` and `*-token`, `*-token.txt|json|key`, `.env*`, `*.pem`...), `.git`, `~/.ssh` and `..` paths are
 refused. The path needs a `ψ` segment or must be an indexed document's `source_file`.
+A link is judged by the place it leads to, read as the kernel reads it, and that place is what is opened. A read by path serves it when it lies in the notes root
+or below the ghq root (`GHQ_ROOT`, else what `ghq root` says), `GET /api/file` also in the connected vault; the `ψ` of one of them may itself be a link.
+The inbox (`GET /api/inbox`, `oracle_inbox`) shows the plain files of its own folder: a link in that folder, or on the way to it below `ψ`, is not opened, and
+`GET /api/health` says how many entries were left out (`inbox.notListed`). A hand-off folder that is reached through a link below `ψ` shows an empty inbox: the
+`ψ` itself may be a link, a folder below it not.
 
 `arra mine <dir>` is not a read by path. The CLI walks the folder itself (`.md`, `.mdx`, `.txt`; dot
 entries skipped except `.notes`) [`indexer/mine.ts`], so the read-only notes mount in the quick start still works. It

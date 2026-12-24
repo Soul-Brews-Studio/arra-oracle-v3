@@ -7,7 +7,7 @@ import { sqlite } from './index.ts';
 import { countOnWorker, workerAvailable } from './background-count.ts';
 import type { CountKind } from './count-worker.ts';
 import { buildMap3dBody } from './map3d-body.ts';
-import { readMap3dDisk, writeMap3dDisk } from './map3d-disk.ts';
+import { map3dKept, readMap3dDisk, writeMap3dDisk } from './map3d-disk.ts';
 import { readOracleActivity, type OracleActivity } from './oracle-activity.ts';
 import { countDocsBySource, countDocumentInventory, countFilesByType, countSpace, type DocumentInventory, type SpaceCounts } from './document-inventory.ts';
 
@@ -39,10 +39,10 @@ export function documentInventory(tenantId: string | null): Promise<DocumentInve
   return cachedOnWorker<DocumentInventory>('documentInventory', tenantId ?? undefined);
 }
 
-/** Live documents per type in one Studio space (GET /api/stats?space=). */
-export function spaceInventory(space: string): Promise<SpaceCounts> {
-  if (!workerAvailable(sqlite)) return Promise.resolve(countSpace(sqlite, space));
-  return cachedOnWorker<SpaceCounts>('spaceCounts', undefined, space);
+/** Live documents per type in one Studio space (GET /api/stats?space=), for one tenant, or for the whole index when tenantId is null. */
+export function spaceInventory(space: string, tenantId: string | null): Promise<SpaceCounts> {
+  if (!workerAvailable(sqlite)) return Promise.resolve(countSpace(sqlite, space, tenantId ?? undefined));
+  return cachedOnWorker<SpaceCounts>('spaceCounts', tenantId ?? undefined, space);
 }
 
 /** Live documents per source (`self`, `hub:<name>`) for one tenant: the Studio header's space switcher. */
@@ -54,17 +54,21 @@ export function sourceInventory(tenantId: string): Promise<Record<string, number
 // The globe moves slowly and costs a 52 MB rebuild, so it is kept for 30 minutes, as the old in-process cache did.
 const MAP3D_TTL_MS = 30 * 60 * 1000;
 
+const onDisk = new Set<string>(); // bodies whose file was there: when it is gone, notes left the index (map3d-disk.ts) and the body in memory is old too
+
 /** GET /api/map3d's JSON text for one tenant (null: the whole index), built on the worker's scan lane. After a
  *  restart the last build kept on disk (map3d-disk.ts) answers first, and the worker rebuilds behind it. */
 export function map3dBody(tenantId: string | null): Promise<string> {
   if (!workerAvailable(sqlite)) return Promise.resolve(buildMap3dBody(sqlite, tenantId));
   const tenant = tenantId ?? undefined, key = keyOf('map3dBody', tenant), file = sqlite.filename;
+  if (onDisk.has(key) && !cache.get(key)?.next && !map3dKept(file, tenant)) { cache.delete(key); onDisk.delete(key); }
   if (!cache.has(key)) {
     const kept = readMap3dDisk(file, tenant);
     // at -Infinity: served now, rebuilt at once (the code or the index may have moved since it was written)
+    if (kept) onDisk.add(key);
     if (kept) cache.set(key, { at: -Infinity, born: kept.at, value: kept.body });
   }
-  return cachedOnWorker<string>('map3dBody', tenant, undefined, MAP3D_TTL_MS, (body) => void writeMap3dDisk(file, tenant, body));
+  return cachedOnWorker<string>('map3dBody', tenant, undefined, MAP3D_TTL_MS, (body) => void writeMap3dDisk(file, tenant, body).then(() => { if (map3dKept(file, tenant)) onDisk.add(key); }));
 }
 
 /** When the map3d body being served was built (ms since epoch): GET /api/map3d's computed_at and ETag follow it. */

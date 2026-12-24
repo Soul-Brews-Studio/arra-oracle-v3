@@ -37,14 +37,16 @@ test('each space writes new ids and rewrites its own', async () => {
   expect(owner('memory:c2')).toEqual(['cedar text', 'cedar']);
   expect(owner('memory:c9')).toEqual(['cedar text', 'cedar']);
   await add(undefined, ['memory:d1', 'memory:d9']);
-  expect(owner('memory:d1')).toEqual(['host text', undefined]);
+  expect(owner('memory:d1')).toEqual(['host text', 'default']); // the default space's vectors are stamped too
   expect(held.has('memory:d9')).toBe(true);
 });
 
-test('a store that cannot read metadata by id: a named space cannot write a rowless id; its document\'s vector and the default space still can', async () => {
+test('a store that cannot read metadata by id: no space writes a rowless id on a server with named spaces; a document\'s vector still can', async () => {
   held = stampedStore({}, { readsById: false });
   await expect(add('maple', ['memory:m1'])).rejects.toThrow(/cannot say whose/);
+  await expect(add(undefined, ['memory:d1'])).rejects.toThrow(/cannot say whose/);
+  await expect(add('default', ['doc-widget', 'memory:d1'])).rejects.toThrow(/cannot say whose/);
   await add('maple', ['maple-1']);
-  await add(undefined, ['memory:d1']);
-  expect([...held.keys()]).toEqual(['maple-1', 'memory:d1']);
+  await add(undefined, ['doc-widget', 'doc-widget__chunk_0']);
+  expect([...held.keys()]).toEqual(['maple-1', 'doc-widget', 'doc-widget__chunk_0']);
 });

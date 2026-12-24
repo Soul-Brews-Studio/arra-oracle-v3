@@ -20,6 +20,7 @@ import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 import { privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { manifestKeyFor, modelKeyHasTenantSep, TENANT_MANIFEST_SEP } from '@/vector/manifest-key.ts';
 import { route } from '../route.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 /** One abort flag per space (#3388): a stop in one space never cancels another space's run, and a start never clears another's stop. */
 const abortFlags = new Map<string, boolean>();
@@ -105,7 +106,6 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
     const config: IndexerConfig = {
       repoRoot,
       dbPath,
-      chromaPath: '',
       sourcePaths: {
         resonance: 'ψ/memory/resonance',
         learnings: 'ψ/memory/learnings',
@@ -143,7 +143,7 @@ export default route('POST /api/indexer/start', (app, path, deps: StartRouteDeps
           d.source_file, d.concepts, d.project, d.created_at
         FROM oracle_documents d
         JOIN ${FTS_BY_ID} f ON d.id = f.id
-        WHERE d.tenant_id = ?
+        WHERE d.tenant_id = ?${openRows(sqlite)}
         GROUP BY d.id
         ORDER BY d.created_at DESC
       `).all(tenantId) as IndexedRow[];

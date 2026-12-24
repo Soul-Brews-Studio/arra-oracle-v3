@@ -1,14 +1,13 @@
-// Optional first-run wizard: Welcome → Backend → Vault + index (cost) → Done.
+// Optional first-run wizard: Welcome → Backend → Vault + index → Done.
 // sqlite-vec is chosen automatically by the backend; this page reviews it and starts the first index.
 import { useEffect, useState } from 'react';
 import { AppLink, UI } from '@ui-oracle/shared-ui';
-import { getCostEstimate, getStats, reloadVectorConfig, startIndex } from '../../api/vector';
+import { getStats, reloadVectorConfig, startIndex } from '../../api/vector';
 import {
   FIRST_RUN_STEPS, firstRunCopy, firstRunReadiness, readFirstRunComplete, resolveFirstRun, writeFirstRunComplete,
   type FirstRunStep,
 } from './lib/firstRun';
-import { formatCost } from './lib/indexing';
-import { errorText, type VectorCostEstimate, type VectorStatsResponse } from './lib/types';
+import { errorText, type VectorStatsResponse } from './lib/types';
 import { useVectorConfig } from './useVectorConfig';
 import { Card, Loading, Notice, Stat } from './ui';
 
@@ -16,7 +15,6 @@ export function VectorFirstRun() {
   const cfg = useVectorConfig();
   const [step, setStep] = useState<FirstRunStep>(0);
   const [stats, setStats] = useState<VectorStatsResponse | null>(null);
-  const [cost, setCost] = useState<VectorCostEstimate | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -25,11 +23,7 @@ export function VectorFirstRun() {
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([getStats(), getCostEstimate()]).then(([s, c]) => {
-      if (!active) return;
-      if (s.status === 'fulfilled') setStats(s.value);
-      if (c.status === 'fulfilled') setCost(c.value);
-    });
+    getStats().then((s) => { if (active) setStats(s); }).catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -93,23 +87,10 @@ export function VectorFirstRun() {
           </dl>
         )}
         {step === 2 && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <dl className="grid gap-3">
-              <Stat label="Primary collection">{resolution.collection}</Stat>
-              <Stat label="Already indexed">{resolution.count.toLocaleString()} vectors</Stat>
-            </dl>
-            <div className="text-[13px] text-text-secondary">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-text-muted">Estimated embedding cost</div>
-              {cost ? (
-                <div className="mt-1 grid gap-1">
-                  <p>{cost.docs.toLocaleString()} docs · {cost.totalTokens.toLocaleString()} tokens</p>
-                  <p className="text-text-primary">{cost.provider} / {cost.model}: {formatCost(cost.estimatedUsd)}</p>
-                  {cost.recommendation && <p>{cost.recommendation}</p>}
-                  {cost.note && <p className="text-text-muted">{cost.note}</p>}
-                </div>
-              ) : <p className="mt-1 text-text-muted">Cost estimate unavailable.</p>}
-            </div>
-          </div>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Stat label="Primary collection">{resolution.collection}</Stat>
+            <Stat label="Already indexed">{resolution.count.toLocaleString()} vectors</Stat>
+          </dl>
         )}
         {step === 3 && (
           <div className="mt-4 flex flex-wrap gap-2">

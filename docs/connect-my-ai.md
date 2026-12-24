@@ -21,6 +21,7 @@ gets the same token. An invite is one use, valid 7 days by default (1 to 90).
 | One live token per login per company space: a second mint revokes the first and keeps the scope an admin granted | `src/connect/store.ts` |
 | An admin's revoke of ANOTHER person blocks that login in that space (`member_blocks`, migration 0059): their next mint, with or without an invite, is a 403 `An admin removed your access to this space`, and the invite stays unspent. A person revoking their own token is never blocked. A block is per space and lasts until an admin unblocks | `src/connect/blocks.ts`, `src/routes/connect/token-mint.ts` |
 | The token is pinned to its space (`X-Oracle-Tenant`, default `default`): a header or a tenant argument cannot widen it | `src/mcp/member-policy.ts`, `src/mcp/server.ts` |
+| A space is created by an admin (#3388): a mint or a new invite under a space this server does not know is a 403 for anyone else (using an invite code is not: the invite names its own space), and a member token whose space does not exist reads but runs no tool that writes, and a read-only tool stores nothing for it through the plugin host | `src/middleware/space-create.ts`, `src/mcp/space-create.ts` |
 | Scope `read` (default) reaches only tools whose registry entry says `readOnly: true`; a plugin tool that does not say so counts as a write | `src/mcp/member-policy.ts` |
 | Scope and revocation are read on every request, so an admin's change reaches a running session at once | `src/mcp/http-auth.ts` |
 | The master token (`ORACLE_MCP_HTTP_TOKEN` / `ARRA_API_TOKEN`) and paired-oracle tokens behave as before | `src/mcp/http-auth.ts` |
@@ -34,9 +35,9 @@ with that variable set, every other `/api` path needs the Bearer, for an admin l
 | Route | What |
 |---|---|
 | `GET /api/connect/me` | who I am, admin or not, the space, my tokens (ids and dates, never a secret) |
-| `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite) |
+| `POST /api/connect/token` `{invite?, name?}` | mint my token in the current space (401 with neither identity nor a valid invite). Without an invite, from Studio's own page only: a login alone, as a script or a link carries it, is a 403 |
 | `GET /api/connect/members` | the space's tokens, each with `blocked`, and `blocked: [{login, blocked_at, blocked_by}]` (admin) |
-| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login or by sending the token itself as Bearer, which is how an invite member does it). `{revoked, id, blocked}`: `blocked` is true when an admin removed another person |
+| `POST /api/connect/members/:id/revoke` | revoke (admin: any in the space; anyone: their own, by Tailscale login from Studio's own page or by sending the token itself as Bearer, which is how an invite member does it). `{revoked, id, blocked}`: `blocked` is true when an admin removed another person |
 | `POST /api/connect/members/:id/unblock` | lift the block on the login that token id belongs to (any of their ids, revoked ones too), so they may connect again (admin) |
 | `POST /api/connect/members/:id/scope` `{scope}` | `read` or `write` (admin) |
 | `POST /api/connect/invites` `{scope?, days?}` | a one-time link, `{code, url}` (admin) |

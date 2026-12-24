@@ -45,6 +45,8 @@ export function validateTiers(input: unknown): TiersCheck {
       agents_only: typeof raw.agents_only === 'boolean' ? raw.agents_only : AGENTS_ONLY.includes(key), // lists saved before the field existed
       ...(shared ? { shared } : {}),
       ...(raw.locked === true ? { locked: true } : {}),
+      // Kept as it is, so a bad saved `tool` never turns the whole list into the defaults: src/tiers/tools.ts judges it.
+      ...(raw.tool !== undefined && raw.tool !== null ? { tool: raw.tool as Tier['tool'] } : {}),
     });
   });
 

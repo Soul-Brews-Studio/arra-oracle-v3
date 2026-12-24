@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { UI, useT } from '@ui-oracle/shared-ui';
 import type { Tier, TierFade, TierSearch } from '../../api/tiers';
 import { PALETTE, fromText, parseFrom, parsePeers, peersText } from './editorModel';
+import { TierToolFields } from './TierToolFields';
 
 const SEARCH: [TierSearch, string][] = [['boost', 'boost'], ['normal', 'normal'], ['ask', 'ask'], ['hidden', 'hidden']];
 const FADE: [TierFade, string][] = [['never', 'never'], ['slow', 'slow'], ['normal', 'normal'], ['fast', 'fast']];
@@ -20,7 +21,9 @@ function Segmented<V extends string>({ label, value, options, onChange }: { labe
 export interface DrawerProps {
   tier: Tier;
   isNew: boolean;
-  problem: 'label' | 'key' | 'dup' | null;
+  problem: 'label' | 'key' | 'dup' | 'tool' | null;
+  /** The server's refusal of the last Save: the drawer covers the page's own error line. */
+  error?: string;
   busy: boolean;
   onChange: (patch: Partial<Tier>, label?: string) => void;
   onSave: () => void;
@@ -32,7 +35,7 @@ const field = 'grid gap-1.5';
 const cap = 'text-sm font-medium text-text-primary';
 
 /** The edit panel (right side, 420 px; full width on phones). An overlay, so the page keeps its one scrollbar. */
-export function TierDrawer({ tier, isNew, problem, busy, onChange, onSave, onDelete, onClose }: DrawerProps) {
+export function TierDrawer({ tier, isNew, problem, error, busy, onChange, onSave, onDelete, onClose }: DrawerProps) {
   const t = useT();
   const [fromDraft, setFromDraft] = useState(fromText(tier.from));
   const [peersDraft, setPeersDraft] = useState(peersText(tier.shared));
@@ -78,6 +81,7 @@ export function TierDrawer({ tier, isNew, problem, busy, onChange, onSave, onDel
               onChange={(e) => { const peers = parsePeers(e.currentTarget.value); setPeersDraft(e.currentTarget.value); onChange({ shared: peers.length ? peers : false }); }} />
             <span className="text-xs text-text-muted">{t('tiers.simple.sharedPeersHint')}</span>
           </label>}
+          <TierToolFields tool={tier.tool} bad={problem === 'tool'} onChange={(tool) => onChange({ tool })} />
           <div className={field}><span className={cap}>{t('tiers.editor.color')}</span>
             <div className="flex flex-wrap items-center gap-2">
               {PALETTE.map((color) => (
@@ -87,7 +91,8 @@ export function TierDrawer({ tier, isNew, problem, busy, onChange, onSave, onDel
               <input type="color" aria-label={t('tiers.simple.customColor')} value={tier.color} onChange={(e) => onChange({ color: e.currentTarget.value.toUpperCase() })} className="size-7 cursor-pointer rounded border border-border bg-transparent p-0" />
             </div>
           </div>
-          {problem && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{problem === 'label' ? t('tiers.editor.problemLabel') : problem === 'key' ? t('tiers.editor.problemKey') : t('tiers.editor.problemDup')}</p>}
+          {problem && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{problem === 'label' ? t('tiers.editor.problemLabel') : problem === 'key' ? t('tiers.editor.problemKey') : problem === 'tool' ? t('tiers.editor.problemTool') : t('tiers.editor.problemDup')}</p>}
+          {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
         </div>
         <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-4">
           {!isNew && !tier.locked ? <button type="button" onClick={onDelete} className="cursor-pointer text-sm text-red-400 hover:text-red-300">{t('tiers.simple.delete')}</button> : <span />}
