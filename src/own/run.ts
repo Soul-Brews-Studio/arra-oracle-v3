@@ -1,7 +1,7 @@
 /** What an own arra does with what was typed: one function for the command line and for the prompt. What is said stands in the `*-say.ts` beside each thing. */
 import path from 'node:path';
 import { agentLine } from './agent-line.ts';
-import { guard, openIndex } from './app.ts';
+import { guard } from './app.ts';
 import { PACKED, type Heard } from './hear.ts';
 import { at, faint, say, typed } from './say.ts';
 
@@ -25,7 +25,6 @@ export async function run(heard: Asked, arra: { root: string; apart: boolean }):
         say('Say what I shall keep:', '   arra remember "The spare key is with Auntie Muai."');
         return 1;
       }
-      await openIndex().catch(() => {});
       return (await import('./tell-say.ts')).tellCommand(heard.text);
     case 'state': {
       const code = await (await import('./read-say.ts')).stateCommand();

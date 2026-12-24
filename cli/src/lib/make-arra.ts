@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { at, typed } from '../../../src/own/say.ts';
-import { wentWrong } from '../../../src/own/went-wrong.ts';
+import { troubleLines } from '../../../src/own/trouble.ts';
 import { otherArra, otherArraSeen } from './other-arra.ts';
 import { arraIn, isFree, isOurs, namesAnother, ownRoot, settingsFile, type Env, type OwnArra } from './own-arra.ts';
 
@@ -10,7 +10,7 @@ import { arraIn, isFree, isOurs, namesAnother, ownRoot, settingsFile, type Env, 
 export function openArra(root: string): OwnArra | null {
   const found = arraIn(root), file = settingsFile(root);
   if (found === 'unreadable') {
-    try { fs.accessSync(file, fs.constants.R_OK); } catch (error) { throw new Error(wentWrong(error).join('\n')); } // closed, and not damaged
+    try { fs.accessSync(file, fs.constants.R_OK); } catch (error) { throw new Error(troubleLines(error)); } // closed, and not damaged
     throw new Error(`I cannot read ${at(file)}, which says what folders I read. Your notes are files and are not touched.
    Put it aside, then give me your folders again: mv ${typed(file)} ${typed(`${file}.old`)}`);
   }

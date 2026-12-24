@@ -55,7 +55,7 @@ describe('what is told is kept first', () => {
     fs.writeFileSync(path.join(own.root, 'ψ/tenants/hers/.gitignore'), '*\n');
     const { code, out } = await own.arra(['remember', GOOSE]);
     expect(out).toMatch(KEPT);
-    expect(out).toContain('I hold notes of a private space, and this shell does not say which spaces are private: I open nothing.');
+    expect(out).toContain('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened.');
     expect(code).toBe(0);
     expect((await own.arra(['what is the goose called'], { env: { ORACLE_PRIVATE_SPACES: 'hers' } })).out).toContain(GOOSE);
   });

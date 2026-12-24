@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Refused, trouble, troubleOf, whyNotWritten } from '@/own/trouble.ts';
+import { Refused, trouble, troubleLines, troubleOf } from '@/own/trouble.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const dir = tempDir('trouble-'), before = process.env.ORACLE_REPO_ROOT;
@@ -28,25 +28,36 @@ describe('trouble', () => {
     one.close(); other.close();
   });
 
+  const FULL = 'The disk is full. Your notes are not touched. Make room. Then type the same once more.';
   const LINES: Array<[code: string, line: string]> = [
     ['SQLITE_CORRUPT', 'My index is damaged. Your notes are files and are not touched. To make it anew: arra again'],
     ['SQLITE_NOTADB', 'My index is damaged. Your notes are files and are not touched. To make it anew: arra again'],
-    ['SQLITE_FULL', 'The disk is full, and my index needs room. Your notes are not touched. Make room, then type: arra'],
-    ['SQLITE_IOERR_SHMSIZE', 'The disk is full, and my index needs room. Your notes are not touched. Make room, then type: arra'], // as a full disk was seen
-    ['ENOSPC', 'The disk is full, and my index needs room. Your notes are not touched. Make room, then type: arra'],
+    ['SQLITE_FULL', FULL],
+    ['SQLITE_IOERR_SHMSIZE', FULL], // as a full disk was seen
+    ['ENOSPC', FULL],
     ['SQLITE_READONLY', `I may not write in ${dir}. To let me: chmod -R u+rwX ${dir}`],
     ['EACCES', `I may not write in ${dir}. To let me: chmod -R u+rwX ${dir}`],
-    ['SQLITE_IOERR_READ', 'My index did not answer: something'],
+    ['SQLITE_IOERR_READ', 'SQLITE_IOERR_READ something To see more: ARRA_VERBOSE=1 arra ...'],
   ];
   for (const [code, line] of LINES) test(code, () => expect(trouble(behind(coded(code)))).toBe(line));
 
   test('a refusal says its own words, and an unknown error those of whoever saw it first', () => {
     expect(trouble(new Refused('No.'))).toBe('No.');
-    expect(trouble(behind(new Error('the moon is full\nat line 3')))).toBe('My index did not answer: the moon is full');
+    expect(trouble(behind(new Error('the moon is full\nat line 3')))).toBe('the moon is full');
   });
 
-  test('a file that could not be written', () => {
-    expect(whyNotWritten(coded('ENOSPC'))).toBe('The disk is full. Make room, and tell me again.');
-    expect(whyNotWritten(coded('EEXIST', 'EEXIST: file already exists'))).toBe('EEXIST: file already exists.');
+  test('one place that is closed is named, and only that one is opened: the rest of the disk is none of mine', () => {
+    const shut = path.join(tempDir('trouble-shut-'), 'letters');
+    fs.mkdirSync(shut, { mode: 0o000 });
+    const why = troubleLines(errorOf(() => fs.readdirSync(shut)));
+    fs.chmodSync(shut, 0o700);
+    expect(why).toBe(`I may not read ${shut}.\n   To let me: chmod u+rx ${shut}`);
+  });
+
+  test('a private space that is not named, and another list than before: what to type', () => {
+    expect(trouble(new Error('1 folder(s) in ψ/tenants belong to a private space, but ORACLE_PRIVATE_SPACES does not name it here')))
+      .toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened. To open them: ORACLE_PRIV');
+    expect(trouble(new Error('ORACLE_PRIVATE_SPACES is not the same list as the one before')))
+      .toStartWith('This shell names other private spaces than the last one that opened me. Nothing was opened.');
   });
 });

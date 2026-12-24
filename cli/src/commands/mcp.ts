@@ -7,7 +7,7 @@ import { builtinHelpFor, renderCommandHelp } from "../../../src/cli/help.ts";
 import { guard } from "../../../src/own/app.ts";
 import { placeOf } from "../../../src/own/hear.ts";
 import { at, typed } from "../../../src/own/say.ts";
-import { wentWrong } from "../../../src/own/went-wrong.ts";
+import { troubleLines } from "../../../src/own/trouble.ts";
 import { makeArra, noneHere, openArra } from "../lib/make-arra.ts";
 import { beArra } from "../lib/name-arra.ts";
 import { homeFolder, ownArraForAgent, ownRoot, type OwnArra } from "../lib/own-arra.ts";
@@ -69,7 +69,7 @@ export async function mcpCommand(args: string[]): Promise<number> {
     return 0;
   } catch (error) {
     console.log = originalLog;
-    console.error(wentWrong(error).join("\n"));
+    console.error(troubleLines(error));
     return 1;
   }
 }

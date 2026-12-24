@@ -7,7 +7,7 @@ import { BUILTIN_HELP } from "../../../src/cli/help.ts";
 import { hear, placeOf, type Heard } from "../../../src/own/hear.ts";
 import { run } from "../../../src/own/run.ts";
 import { isPerson, say } from "../../../src/own/say.ts";
-import { wentWrong } from "../../../src/own/went-wrong.ts";
+import { troubleLines } from "../../../src/own/trouble.ts";
 import { parseAtFlag } from "../lib/config.ts";
 import { makeArra, openArra } from "../lib/make-arra.ts";
 import { beArra, beNobody } from "../lib/name-arra.ts";
@@ -36,7 +36,7 @@ export async function ownCommand(args: string[], { once = false } = {}): Promise
 }
 
 function sayWrong(error: unknown): number {
-  console.error(wentWrong(error).join("\n"));
+  console.error(troubleLines(error));
   return 1;
 }
 

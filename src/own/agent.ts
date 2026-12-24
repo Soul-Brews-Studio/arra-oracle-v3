@@ -19,8 +19,8 @@ function whatItIs(readOnly: boolean): string {
       + 'you answer from the talk so far and before you say that you do not know.',
     ...(readOnly ? [] : ['When they tell you something they will want again, or say "remember" or "จำไว้", keep it with `remember` and say so in a few '
       + 'words.']),
-    'Answer in their language with what the notes say, and name the day when it matters. Of two notes that differ the newer one holds. When no note says it, '
-      + 'say that: never make an answer out of a note about something else.',
+    'Answer in their language with what the notes say, and name the day when it matters. Of two notes that differ the newer one holds. When no note says '
+      + 'it, say that: never make an answer out of a note about something else.',
   ].join('\n');
 }
 
