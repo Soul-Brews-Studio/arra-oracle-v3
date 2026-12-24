@@ -52,9 +52,11 @@ const WALKERS: Record<string, Entry> = {
 };
 for (const file of ['catalog/installed.ts', 'content-types/api.ts', 'content-types/registry.ts', 'db/map3d-disk.ts', 'menu/index.ts', 'middleware/space-dir.ts',
   'routes/plugins/manifest-state.ts', 'routes/plugins/model.ts']) WALKERS[file] = { why: 'folders of plugins, types, menus, caches or spaces, no note file' };
+for (const file of ['own/change-places.ts', 'own/old-indexes.ts']) WRITERS[file] = { why: 'the index of an own arra and those of before: no file of a note' };
 Object.assign(WALKERS, { 'own/walk.ts': { rule: /assertPrivateSpacesKnown\(/ }, 'own/pack.ts': { rule: /closedToReader\(whoseFile\(/ } } satisfies Record<string, Entry>);
 WALKERS['own/start-page.ts'] = { why: 'names of the folders in the home, for the first page; their notes are counted by own/walk.ts' };
 for (const file of ['own/again.ts', 'own/tell.ts']) WALKERS[file] = { why: 'below the own folder of an arra that has one space' };
+for (const file of ['own/at-work.ts', 'own/old-indexes.ts']) WALKERS[file] = { why: 'what lies in .arra beside the index: no file of a note' };
 
 for (const [what, calls, list] of [['writes a file', WRITE, WRITERS], ['walks a folder', WALK, WALKERS]] as const) {
   test(`every source file that ${what} is listed, and one that handles notes uses the shared rule`, () => {
