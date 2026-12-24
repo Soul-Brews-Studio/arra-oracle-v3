@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { GIVEN_BACK_KEY } from '../indexer/given-back.ts';
 import { db, settings } from './index.ts';
 import { currentTenantId, DEFAULT_TENANT_ID } from '../middleware/tenant.ts';
 import { GATE_KEYS, GATE_SAVED_KEY, inheritedGate, isGateKey, type Gate } from './inherited-gate.ts';
@@ -41,6 +42,7 @@ export function getScopedSetting(key: string): string | null {
 }
 
 function write(key: string, value: string | null): void {
+  if (key === GIVEN_BACK_KEY) throw new Error('This setting is written by `notes give-back` only'); // a person's decision (src/indexer/given-back.ts)
   db.insert(settings)
     .values({ key: scopedSettingKey(key), value, updatedAt: Date.now() })
     .onConflictDoUpdate({

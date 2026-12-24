@@ -118,6 +118,9 @@ export function enrichTextWithAcronyms(text: string): string {
   return additions.length ? `${text}\n\nSearch expansions: ${additions.join('; ')}` : text;
 }
 
+/** Stored text without that line: nobody wrote it, so two notes that share only it have nothing in common. */
+export const withoutExpansions = (stored: string): string => stored.replace(/(?:^|\s*\n)\s*Search expansions: [^\n]*\s*$/, '');
+
 function matchesExpansion(normalizedText: string, item: AcronymExpansion): boolean {
   if (containsTerm(normalizedText, item.short)) return true;
   return [item.short, ...item.fullForms, ...(item.triggers ?? [])]

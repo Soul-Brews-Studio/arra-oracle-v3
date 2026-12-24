@@ -16,9 +16,13 @@ import { howToConnect, readConfig, type VaultRef } from './state.ts';
 import { indexVaultFiles, readVaultFiles, type IndexReport } from './vault-index.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import { isReadablePath } from '../server/readable-path.ts';
+import { activeTenantId, readTenantId } from '../middleware/tenant.ts';
+import { mayShare, noteInPrivateSpace } from './share-owner.ts';
+import { PRIVATE_SPACE_REFUSAL, isPrivateSpace } from '../middleware/private-spaces.ts';
 import { REPO_ROOT } from '../config.ts';
 import { privateSpaceOwns } from '../tools/file-owner.ts';
-import { readTenantId } from '../middleware/tenant.ts';
+import { refusePrivateFiles } from '../vault/private-block.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export interface ShareInput { id?: string; file?: string; text?: string; title?: string; vault?: string; concepts?: string[] }
 export interface ShareResult { vault: string; path: string; rel: string; sha: string | null; pushed: boolean; created: boolean }
@@ -41,6 +45,8 @@ export function slug(text: string): string {
 
 /** The note to share: a document id from this arra, a file on disk, or raw text. */
 export function noteFrom(sqlite: Database, input: ShareInput): { title: string; body: string; concepts: string[]; originId: string | null } {
+  // The vault is shared and pushed: nothing of a private space goes in, not even a title (it names the file and the commit).
+  if (isPrivateSpace(activeTenantId())) throw new Error(PRIVATE_SPACE_REFUSAL(activeTenantId()));
   if (input.text?.trim()) {
     const body = input.text.trim();
     return { title: input.title?.trim() || body.split('\n')[0].replace(/^#+\s*/, '').slice(0, 80), body, concepts: input.concepts ?? [], originId: null };
@@ -50,16 +56,17 @@ export function noteFrom(sqlite: Database, input: ShareInput): { title: string; 
     if (!fs.existsSync(abs)) throw new Error(`file not found: ${abs}`);
     // a note to share is a psi note: never the data dir's own files, never a state file (same rule as oracle_read)
     const roots = [process.env.ORACLE_REPO_ROOT || REPO_ROOT, process.env.GHQ_ROOT];
-    if (!isReadablePath(abs, { requested: abs }) || privateSpaceOwns(sqlite, abs, abs, roots, readTenantId())) throw new Error('share: file must be a note inside a psi folder; nothing was read');
+    if (!isReadablePath(abs, { requested: abs })) throw new Error('share: file must be a note inside a psi folder; nothing was read');
+    if (privateSpaceOwns(sqlite, abs, abs, roots, readTenantId()) || !mayShare(sqlite, abs, readConfig()?.vaults.map((vault) => vault.path) ?? [])) throw new Error('share: file is a note of another space; nothing was read');
     const body = fs.readFileSync(abs, 'utf-8').replace(/^---\n[\s\S]*?\n---\n/, '').trim();
     return { title: input.title?.trim() || path.basename(abs, '.md'), body, concepts: input.concepts ?? [], originId: null };
   }
   if (input.id) {
     // Only a note of the caller's own space (#3316): no header = the default tenant, never "any tenant".
     const tenant = readTenantId();
-    const doc = sqlite.query(`SELECT id, concepts, origin FROM oracle_documents WHERE id = ?${tenant ? ' AND tenant_id = ?' : ''}`)
+    const doc = sqlite.query(`SELECT id, concepts, origin FROM oracle_documents WHERE id = ?${tenant ? ' AND tenant_id = ?' : ''}${openRows(sqlite, 'oracle_documents')}`)
       .get(input.id, ...(tenant ? [tenant] : [])) as { id: string; concepts: string; origin: string | null } | null;
-    if (!doc) throw new Error(`no document with id ${input.id}`);
+    if (!doc || noteInPrivateSpace(sqlite, input.id)) throw new Error(`no document with id ${input.id}`);
     if (doc.origin?.startsWith('hub:')) throw new Error(`${input.id} already comes from ${doc.origin}`);
     const fts = sqlite.query(FTS_CONTENT_BY_ID).get(input.id) as { content: string } | null;
     const body = (fts?.content ?? '').trim();
@@ -101,7 +108,7 @@ export function commitNote(vault: VaultRef, title: string, markdown: string, by:
   }
   fs.writeFileSync(path.join(vault.path, rel), markdown);
   gitOrThrow(vault.path, ['add', '--', rel]);
-  gitOrThrow(vault.path, ['commit', '-q', '-m', `share: ${title.slice(0, 72)}`, '-m', `shared by ${by} via arra share`]);
+  gitOrThrow(vault.path, ['commit', '-q', '-m', `share: ${title.slice(0, 72)}`, '-m', `shared by ${by} via arra share`, '--only', '--', rel]); // not what somebody else staged
   const pushed = hasUpstream(vault.path) && git(vault.path, ['push', '-q']).ok;
   return { vault: vault.name, path: path.join(vault.path, rel), rel, sha: headSha(vault.path), pushed, created: true };
 }
@@ -110,6 +117,7 @@ export function shareToVault(sqlite: Database, input: ShareInput): ShareResult {
   const vault = resolveVault(input.vault);
   const by = readConfig()?.name ?? 'arra';
   const note = noteFrom(sqlite, input);
+  refusePrivateFiles(sqlite, vault.path); // the same question as a sync: the push takes everything along that waits
   return commitNote(vault, note.title, noteMarkdown(note, by), by);
 }
 

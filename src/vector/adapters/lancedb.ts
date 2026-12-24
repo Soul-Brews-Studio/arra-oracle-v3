@@ -1,14 +1,14 @@
 import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingProvider } from '../types.ts';
 import { buildLanceRows } from './lancedb-rows.ts';
 import { CLOSE_WAIT_MS, counted, InFlight, StoreClosing } from '../lance-inflight.ts';
-import { allEmbeddings, allMetadata, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+import { allEmbeddings, allMetadata, documentsByIds, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
 import { compactTable, listIdsByPrefixIn, maybeRunVersionCleanup, runningCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
 export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
 
 const DELETE_CHUNK = 500;
 /** What works on the handle: a close waits for these. */
 export const HANDLE_METHODS = ['connect', 'ensureCollection', 'deleteCollection', 'deleteDocuments', 'cleanupVersions', 'compact', 'addDocuments', 'replaceDocuments',
-  'query', 'queryById', 'queryByVector', 'getStatsStrict', 'listIdsByPrefix', 'getAllEmbeddings', 'getAllMetadata', 'getMetadataByIds'];
+  'query', 'queryById', 'queryByVector', 'getStatsStrict', 'listIdsByPrefix', 'getAllEmbeddings', 'getAllMetadata', 'getMetadataByIds', 'getDocumentsByIds'];
 
 export class LanceDBAdapter implements VectorStoreAdapter {
   readonly name = 'lancedb';
@@ -236,5 +236,10 @@ export class LanceDBAdapter implements VectorStoreAdapter {
   async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: any[] }> {
     const table = ids.length ? await this.openTableIfExists() : null;
     return table ? metadataByIds(table, ids) : { ids: [], metadatas: [] };
+  }
+
+  async getDocumentsByIds(ids: string[]): Promise<{ ids: string[]; documents: string[]; metadatas: unknown[] }> {
+    const table = ids.length ? await this.openTableIfExists() : null;
+    return table ? documentsByIds(table, ids) : { ids: [], documents: [], metadatas: [] };
   }
 }

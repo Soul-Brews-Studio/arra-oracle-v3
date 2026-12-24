@@ -8,6 +8,7 @@ import { Database } from 'bun:sqlite';
 import type { IndexerConfig } from '../types.ts';
 import { activeTenantId } from '../middleware/tenant.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { copyState } from '../util/state-file.ts';
 import { recordBackup, resolveBackupKeep, rotateBackups } from './backup-ledger.ts';
 
 /**
@@ -90,7 +91,7 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
   const csvPath = `${config.dbPath}.export-${timestamp}.csv`;
 
   // 1. Copy SQLite file. Checkpoint the WAL first so all in-flight writes
-  //    are flushed to the main DB file — otherwise fs.copyFileSync produces
+  //    are flushed to the main DB file — otherwise the copy is
   //    an incomplete backup (we hit this on 2026-04-16: live DB had 591 FTS
   //    rows but the copied .db file only had 134 checkpointed).
   try {
@@ -103,7 +104,7 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
     // final backup name. The temp name stays outside the oracle.db.backup-* family.
     const tmpPath = `${config.dbPath}.tmp-${timestamp}-${process.pid}`;
     try {
-      fs.copyFileSync(config.dbPath, tmpPath);
+      copyState(config.dbPath, tmpPath);
       fs.renameSync(tmpPath, backupPath);
     } catch (e) {
       try { fs.unlinkSync(tmpPath); } catch { /* never created */ }

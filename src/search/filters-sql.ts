@@ -3,9 +3,11 @@
  * One builder, so a filter means the same thing on every leg of a search.
  */
 import { sql, type SQL } from 'drizzle-orm';
+import type { Database } from 'bun:sqlite';
 import type { SearchFilters } from './filters.ts';
 import { spaceSql } from '../middleware/space-id.ts';
 import { whoSaidClauses } from './who-said.ts';
+import { closedAmong, openRows } from '@/indexer/closed-notes.ts';
 
 export interface FilterSql {
   /** ` AND ...` clauses (empty when nothing is asked), in the order of `params`. */
@@ -73,7 +75,7 @@ export function allowedDocIds(sqlite: Prepared, ids: string[], tenantId: string 
     const slice = ids.slice(i, i + CHUNK);
     const rows = sqlite.prepare(`
       SELECT d.id FROM oracle_documents d
-      WHERE d.id IN (${marks(slice.length)}) ${tenantId ? 'AND lower(d.tenant_id) = ?' : ''}${built.sql}
+      WHERE d.id IN (${marks(slice.length)}) ${tenantId ? 'AND lower(d.tenant_id) = ?' : ''}${built.sql}${openRows(sqlite as Database)}
     `).all(...slice, ...(tenantId ? [tenantId.toLowerCase()] : []), ...built.params) as Array<{ id: string }>;
     for (const row of rows) allowed.add(row.id);
   }
@@ -90,6 +92,7 @@ export function otherTenantIds(sqlite: Prepared, ids: string[], tenantId: string
       .all(...slice, tenantId.toLowerCase()) as Array<{ id: string }>;
     for (const row of rows) other.add(row.id);
   }
+  for (const id of closedAmong(sqlite as Database, ids)) other.add(id); // whose it is is not certain: nobody's answer
   return other;
 }
 

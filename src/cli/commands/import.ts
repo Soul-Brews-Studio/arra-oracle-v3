@@ -1,6 +1,13 @@
 import { readFile } from "fs/promises";
 import { createDatabase, oracleDocuments, type DatabaseConnection } from "@/db/index.ts";
 import { isDateOnly } from "@/content-types/said-at.ts";
+import type { Database } from "bun:sqlite";
+import { REPO_ROOT } from "@/config.ts";
+import { groundReader } from "@/middleware/private-ground.ts";
+import { isPrivateSpace, privateSpaces } from "@/middleware/private-spaces.ts";
+import { canonicalSpaceId } from "@/middleware/space-id.ts";
+import { learningRealLocation } from "@/routes/learn/safety.ts";
+import { sourceFileClaimedElsewhere } from "@/tools/read-owner.ts";
 
 export interface DataImportOptions {
   format: "json";
@@ -148,7 +155,24 @@ function updateSet(row: OracleDocumentInsert): Omit<OracleDocumentRow, "id"> {
   };
 }
 
-export function importVaultDocuments(connection: DatabaseConnection, rows: OracleDocumentInsert[]): number {
+/**
+ * Rows this import leaves out, asked of the database as it was before: another space holds the id and one of the two is private, or a
+ * private space's row that is new here names a file somebody else has a row on. Taken in, it would close that file to its owner.
+ */
+function notToTake(connection: DatabaseConnection, rows: OracleDocumentInsert[]): Set<OracleDocumentInsert> {
+  const out = new Set<OracleDocumentInsert>(), sqlite = (connection.db as unknown as { $client: Database }).$client, groundOf = groundReader([REPO_ROOT]);
+  const taken = (file: string, space: string) => groundOf(file) !== space && sourceFileClaimedElsewhere(sqlite, file, learningRealLocation(file), [REPO_ROOT], space);
+  if (privateSpaces().size === 0) return out;
+  const held = sqlite.query("SELECT COALESCE(tenant_id, 'default') AS space FROM oracle_documents WHERE id = ?");
+  for (const row of rows) {
+    const space = canonicalSpaceId(row.tenantId ?? "default"), known = held.get(row.id) as { space: string } | null, holder = known && canonicalSpaceId(known.space);
+    if (holder ? holder !== space && (isPrivateSpace(space) || isPrivateSpace(holder)) : isPrivateSpace(space) && taken(row.sourceFile, space)) out.add(row);
+  }
+  return out;
+}
+
+export function importVaultDocuments(connection: DatabaseConnection, all: OracleDocumentInsert[]): number {
+  const refused = notToTake(connection, all), rows = all.filter((row) => !refused.has(row));
   for (const row of rows) {
     connection.db.insert(oracleDocuments)
       .values(row)
@@ -175,8 +199,10 @@ export async function importCommand(args: string[]): Promise<number> {
     const rows = parseVaultJsonExport(await readInput(options.inFile));
     connection = createDatabase();
     const imported = importVaultDocuments(connection, rows);
-    process.stdout.write(JSON.stringify({ imported }, null, 2) + "\n");
-    return 0;
+    const left = rows.length - imported;
+    process.stdout.write(JSON.stringify({ imported, ...(left ? { left } : {}) }, null, 2) + "\n");
+    if (left) console.error(`${left} row(s) left out: another space has the id or the file, and a private space is one of the two`);
+    return left ? 1 : 0;
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
     return 1;

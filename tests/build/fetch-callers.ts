@@ -35,6 +35,7 @@ export const NO_TOKEN: Record<string, string> = {
   'scripts/swagger-ui-files.ts': 'registry.npmjs.org',
 };
 export const OWN_RULE: Record<string, string> = {
+  'src/plugins/own-space-fetch.ts': "a plugin's own call, passed on as it is or refused when it asks this server without naming the private space it serves; adds no token",
   'src/catalog/index-fetch.ts': "a private index's token: follows a redirect by hand, on the same origin only; asks askDirectly() for the proxy",
   'src/catalog/topic-search.ts': 'a GitHub token, always to https://api.github.com',
   'src/workers/canvas/index.ts': 'runs at Cloudflare: no environment proxy, no loopback',

@@ -14,12 +14,14 @@ import { projectMatchesTenant } from '@/middleware/tenant-project.ts';
 import { privateSpaceOfProject } from '@/middleware/private-spaces.ts';
 import { DEFAULT_TENANT_ID, runWithTenant } from '@/middleware/tenant.ts';
 import { resolveIndexerRepoRoot, runOracleReindex } from './runner.ts';
+import { realPlace } from '@/util/state-file.ts';
+import { spaceRoot } from '@/vault/space-files.ts';
 import { ROOT_PROJECT, realProjectResolver } from './real-project.ts';
 import { findVaults, VAULT_HOSTS } from './vault-scan.ts';
 
 export interface OwnVault { project: string; dir: string }
 export interface OwnRetro extends OwnVault { file: string }
-export interface OwnReindexResult { ok: true; projects: string[] }
+export interface OwnReindexResult { ok: true; projects: string[]; /** What the run left out, in numbers (left-for.ts). */ left?: string[] }
 
 /** True when `project` (github.com/org/repo, as the vault scan names it) is the named space's own. Never true for no space or the default space. */
 export function ownsProject(project: string, space: string | undefined): boolean {
@@ -49,7 +51,7 @@ export function ownVaults(root: string, space: string | undefined): OwnVault[] {
 /** The own vault a file sits in (its ψ/memory/retrospectives), by real path, so a link out of the vault is not followed. `dir` and `file` are real paths. */
 export function ownVaultOfRetro(vaults: OwnVault[], filePath: string): OwnRetro | undefined {
   let file: string;
-  try { file = fs.realpathSync(path.resolve(filePath)); } catch { return undefined; }
+  try { file = realPlace(path.resolve(filePath)); } catch { return undefined; }
   for (const vault of vaults) {
     try {
       const dir = fs.realpathSync(vault.dir);
@@ -72,6 +74,6 @@ const indexOwn: IndexOwn = (root, onlyProjects) => runOracleReindex({ repoRoot: 
 export async function reindexOwnProjects(space: string, root: string = resolveIndexerRepoRoot(), index: IndexOwn = indexOwn): Promise<OwnReindexResult> {
   const projects = ownVaults(root, space).map((v) => v.project);
   const own = new Set(projects); // a vault whose ψ is a link into another's is not read at all
-  if (projects.length) await runWithTenant(space, () => index(root, (project) => own.has(project)));
-  return { ok: true, projects };
+  const run = projects.length || fs.existsSync(spaceRoot(root, space)) ? await runWithTenant(space, () => index(root, (project) => own.has(project))) as { left?: string[] } | undefined : undefined;
+  return { ok: true, projects, ...(run?.left ? { left: run.left } : {}) };
 }

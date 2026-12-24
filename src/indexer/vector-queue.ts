@@ -6,12 +6,13 @@
  * feeds it slices. A slice costs one SELECT of the existing job statuses and one transaction of multi-row
  * inserts, not a SELECT and a commit per (chunk, model).
  */
+import type { Database } from 'bun:sqlite';
 import { and, inArray, sql } from 'drizzle-orm';
 import { indexingJobs } from '../db/schema.ts';
 import { asOracleDb, type OracleDb, type OracleDbInput } from '../db/drizzle-input.ts';
 import type { OracleDocument } from '../types.ts';
 import { jobId } from './jobs.ts';
-import { privateTenantWrite } from './private-docs.ts';
+import { notEmbeddable, privateTenantWrite } from './private-docs.ts';
 
 /** model_key to its collection. `enabled: false` means no new jobs (existing jobs are left alone). */
 export type ModelRegistry = Record<string, { collection: string; enabled?: boolean }>;
@@ -24,7 +25,7 @@ export interface VectorQueueStats {
 
 export interface VectorQueue {
   /** One slice of chunks. Never throws: a failure is counted in `failed`. */
-  enqueue(documents: OracleDocument[], changedIds: Set<string>): VectorQueueStats;
+  enqueue(documents: Array<Pick<OracleDocument, 'id'>>, changedIds: Set<string>): VectorQueueStats;
 }
 
 const ID_SLICE = 500;
@@ -56,8 +57,10 @@ export function startVectorQueue(input: OracleDbInput, readModels: () => ModelRe
       let rows: JobRow[];
       try {
         const known = existingStatuses(db, docIds);
+        const theirs = notEmbeddable((db as unknown as { $client: Database }).$client, docIds); // the run's space is not the only word on it: the row's is
         rows = [];
         for (const docId of docIds) {
+          if (theirs.has(docId)) { stats.skipped += models.length; continue; }
           const changed = changedIds.has(docId);
           for (const { key, collection } of models) {
             if (!needsVectorJob(known.get(`${docId}\u0000${key}`), changed)) { stats.skipped++; continue; }

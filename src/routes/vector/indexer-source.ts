@@ -1,6 +1,11 @@
 import { Database } from 'bun:sqlite';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { DB_PATH } from '@/config.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
+import { filesOfOtherSpaces } from '@/indexer/other-space-notes.ts';
+import { closedToRun, whoseFile } from '@/indexer/whose-file.ts';
 import { othersHaveDocs } from '@/indexer/other-tenants.ts';
 import { collectDocuments, collectSecurityCorpus } from '@/indexer/collectors.ts';
 import { chunkDocumentsForIndexing } from '@/indexer/chunker.ts';
@@ -12,6 +17,9 @@ import { FTS_BY_ID } from '@/search/fts-lookup.ts';
 import { PRIVATE_NO_VECTOR_INDEX, privateIndexRefusal } from '@/indexer/private-index-refusal.ts';
 import { withBusyTimeout } from '@/db/busy-timeout.ts';
 import { keepOwnVaultDocs } from './vault-owner-filter.ts';
+import { closedAmong, closedFiles, openRows } from '@/indexer/closed-notes.ts';
+import { withPrivateWords } from '@/indexer/leave-out.ts';
+import { canonicalSpaceId } from '@/middleware/space-id.ts';
 
 export type VectorIndexSource = 'auto' | 'vault' | 'sqlite';
 
@@ -47,6 +55,27 @@ function toVectorDocs(documents: OracleDocument[]): VectorDocument[] {
   }));
 }
 
+/**
+ * The parts to embed: without the files another space wrote (other-space-notes.ts), and without what is closed (closed-notes.ts), for a vector gives its text back by
+ * itself. No readable database: no row says so, only the file itself.
+ */
+function openParts(documents: OracleDocument[], dbPath: string, root: string): OracleDocument[] {
+  const says = () => chunkDocumentsForIndexing(documents.filter((doc) => !closedToRun(whoseFile(doc.source_file, doc.head ?? null), activeTenantId())));
+  let sqlite: Database | undefined;
+  try { sqlite = withBusyTimeout(new Database(dbPath, { readonly: true })); } catch (error) {
+    if (privateSpaces().size > 0 && existsSync(dbPath)) throw error; // whose the files are cannot be asked: build nothing
+    return says();
+  }
+  try {
+    if (!sqlite.query("SELECT 1 FROM pragma_table_info('oracle_documents') WHERE name = 'source_file'").get()) return says();
+    const me = canonicalSpaceId(activeTenantId()), theirs = filesOfOtherSpaces(sqlite, documents, me, { root });
+    for (const file of closedFiles(sqlite, documents.map((doc) => doc.source_file), me, root)) theirs.add(file);
+    const parts = chunkDocumentsForIndexing(documents.filter((doc) => !theirs.has(doc.source_file))), closed = closedAmong(sqlite, parts.map((doc) => doc.id));
+    const { notes, shut } = withPrivateWords(sqlite, parts, me, (file) => path.resolve(root, file)), words = new Set(shut); // no list has a page before somebody made one, in the notes root too
+    return parts.filter((doc) => !closed.has(doc.id) && !words.has(doc.id) && !notes.has(doc.source_file));
+  } finally { sqlite.close(); }
+}
+
 function anyOtherSpace(dbPath: string): boolean {
   let sqlite: Database | undefined;
   try {
@@ -70,7 +99,7 @@ export function loadVaultVectorDocuments(repoRoot = resolveIndexerRepoRoot(), db
     ...collectSecurityCorpus(shared),
   ];
 
-  return { source: 'vault', repoRoot, docs: keepOwnVaultDocs(toVectorDocs(chunkDocumentsForIndexing(documents)), dbPath, activeTenantId()), othersHaveDocs: anyOtherSpace(dbPath) };
+  return { source: 'vault', repoRoot, docs: keepOwnVaultDocs(toVectorDocs(openParts(documents, dbPath, repoRoot)), dbPath, activeTenantId()), othersHaveDocs: anyOtherSpace(dbPath) };
 }
 
 export function loadSqliteVectorDocuments(dbPath = DB_PATH): LoadedVectorIndexDocuments {
@@ -89,7 +118,7 @@ export function loadSqliteVectorDocuments(dbPath = DB_PATH): LoadedVectorIndexDo
              d.source_file, d.concepts, d.project, d.created_at
       FROM oracle_documents d
       JOIN ${FTS_BY_ID} f ON d.id = f.id
-      ${tenantWhere}
+      ${tenantWhere || 'WHERE 1=1'}${openRows(sqlite)}
       GROUP BY d.id
       ORDER BY d.created_at DESC
     `).all(...params) as Array<{

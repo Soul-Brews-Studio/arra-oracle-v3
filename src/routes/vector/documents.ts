@@ -11,6 +11,7 @@ import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
+import { tenantFilterHits } from './tenant-filter-hits.ts';
 import { isSharedVectorRefusal } from '@/vector/shared-vector-guard.ts';
 
 interface DocumentItem {
@@ -88,7 +89,8 @@ function scopedRead(): boolean {
 
 function filterTenantItems(items: DocumentItem[]): DocumentItem[] {
   const tenantId = currentTenantId();
-  if (tenantId) return items.filter((item) => tenantOfMetadata(item.metadata) === tenantId);
+  // The stamp says which run made a vector, not whose note it is: that is asked too.
+  if (tenantId) return tenantFilterHits(items.filter((item) => tenantOfMetadata(item.metadata) === tenantId), (item) => item.id, (item) => item.metadata, 'own');
   // No tenant header = the default tenant (#3313): another tenant's vectors never list here.
   if (scopedRead()) return defaultTenantHits(sqlite, items, (item) => item.id, (item) => item.metadata);
   return items;

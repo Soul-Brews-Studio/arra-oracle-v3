@@ -3,6 +3,7 @@ import { MCP_SERVER_NAME } from '../const.ts';
 import type { ToolContext, ToolResponse, OracleRecapInput } from './types.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type RecapRow = {
   id: string;
@@ -61,7 +62,7 @@ function fetchRows(ctx: ToolContext, limit: number, tenantId: string | undefined
       d.project, d.usage_count, d.last_accessed_at, f.content
     FROM oracle_documents d
     LEFT JOIN ${FTS_BY_ID} f ON d.id = f.id
-    WHERE d.superseded_by IS NULL ${tenantClause}
+    WHERE d.superseded_by IS NULL ${tenantClause}${openRows(ctx.sqlite)}
     ORDER BY d.usage_count DESC, COALESCE(d.last_accessed_at, d.updated_at) DESC
     LIMIT ?
   `).all(...(tenantId ? [tenantId] : []), limit) as RecapRow[];

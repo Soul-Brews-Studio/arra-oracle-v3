@@ -8,6 +8,7 @@ import { sql, and, eq, ne, isNotNull } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
 import { readTenantId } from '../middleware/tenant.ts';
 import type { ToolContext, ToolResponse, OracleStatsInput } from './types.ts';
+import { openRow, openRows } from '@/indexer/closed-notes.ts';
 
 export const statsToolDef = {
   name: 'oracle_stats',
@@ -21,7 +22,7 @@ export const statsToolDef = {
 
 export async function handleStats(ctx: ToolContext, _input: OracleStatsInput): Promise<ToolResponse> {
   const tenantId = readTenantId();
-  const tenantWhere = tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined;
+  const tenantWhere = and(tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined, openRow(ctx.db));
   const typeCountQuery = ctx.db.select({ type: oracleDocuments.type, count: sql<number>`count(*)` })
     .from(oracleDocuments)
     .$dynamic();
@@ -43,7 +44,7 @@ export async function handleStats(ctx: ToolContext, _input: OracleStatsInput): P
         SELECT COUNT(*) as count
         FROM oracle_fts_content c
         JOIN oracle_documents d ON d.id = c.c0
-        WHERE d.tenant_id = ?
+        WHERE d.tenant_id = ?${openRows(ctx.sqlite)}
       `).get(tenantId) as { count: number }
     : ctx.sqlite.prepare('SELECT COUNT(*) as count FROM oracle_fts_content').get() as { count: number };
 

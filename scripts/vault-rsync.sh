@@ -57,6 +57,44 @@ for arg in "$@"; do
   esac
 done
 
+# Which notes of the shared folders are a private space's is in the database, which this script does not read. The server has
+# the list in its own environment, so "not set in this shell" says nothing: only a list that is set, to nothing, does.
+if [[ "$LIST_ONLY" == false ]]; then
+  if [[ -n "${ORACLE_PRIVATE_SPACES:-}" ]]; then
+    echo "ERROR: this server has private spaces. Use 'oracle-vault sync', which leaves their files out." >&2
+    exit 1
+  elif [[ -z "${ORACLE_PRIVATE_SPACES+set}" ]]; then
+    echo "ERROR: ORACLE_PRIVATE_SPACES is not set in this shell, so nobody knows whether this machine has private spaces." >&2
+    echo "       It has none: run again with ORACLE_PRIVATE_SPACES='' in front. It has: use 'oracle-vault sync'." >&2
+    exit 1
+  fi
+fi
+
+# A private space's folder says so itself (.gitignore of *), whatever the environment says.
+holds_private_space() {
+  local mark
+  for mark in "$1"/ψ/tenants/*/.gitignore; do
+    [[ -f "$mark" && "$(tr -d '[:space:]' < "$mark")" == '*' ]] && return 0
+  done
+  return 1
+}
+
+# One such folder in the vault, or in any repo this run reads: the setting is wrong, and which of the notes in the shared
+# folders are that space's is not known here. Nothing is copied, removed, committed or pushed, for no repo.
+refuse_private_spaces() {
+  local dir found=()
+  while IFS= read -r dir; do
+    if holds_private_space "$dir"; then found+=("$dir"); fi
+  done < <(echo "$VAULT"; find "$VAULT" -mindepth 3 -maxdepth 3 -type d -not -path '*/.git/*'; if [[ -n "$SINGLE_REPO" ]]; then echo "$SINGLE_REPO"; else ghq list -p; fi)
+  [[ ${#found[@]} -gt 0 ]] || return 0
+  echo "ERROR: ORACLE_PRIVATE_SPACES is empty here, but a private space has notes in:" >&2
+  printf '  %s/ψ\n' "${found[@]}" >&2
+  echo "       Nothing was copied, removed, committed or pushed. Use 'oracle-vault sync', which names the private files in the vault." >&2
+  echo "       What was committed before stays in the git history of the vault: deleting a file there does not take it out of the history." >&2
+  exit 1
+}
+if [[ "$LIST_ONLY" == false ]]; then refuse_private_spaces; fi
+
 # --- Helpers ---
 
 # Check if path is a worktree (.wt-* or .wt/)
@@ -146,12 +184,19 @@ if [[ "$LIST_ONLY" == true ]]; then
 fi
 
 # Sync mode
-BASE_FLAGS=(-av --include='*/' --include='*.md' --exclude='*')
+# A space's own folder is never copied into the vault repo.
+BASE_FLAGS=(-av --exclude='/tenants/' --include='*/' --include='*.md' --exclude='*')
 if [[ "$DRY_RUN" == true ]]; then
   BASE_FLAGS+=(-n)
   echo "=== DRY RUN — no files will be changed ==="
   echo ""
 fi
+
+# What rsync replaces or deletes in the vault may be the only copy (a note written there and never committed): it is moved
+# into the vault's .git folder, which is never committed or pushed. (The rsync of macOS removes nothing when it is given such a
+# folder: files that left the repo then stay in the vault, and 'oracle-vault sync' is the one that cleans up.)
+GIT_DIR_OF_VAULT="$(cd "$VAULT" && git rev-parse --absolute-git-dir)" || { echo "ERROR: $VAULT is not a git repo" >&2; exit 1; }
+SAVED="$GIT_DIR_OF_VAULT/vault-rsync-replaced/$(date -u '+%Y%m%dT%H%M%SZ')-$$"
 
 synced=0
 while IFS= read -r repo; do
@@ -170,7 +215,8 @@ while IFS= read -r repo; do
   fi
 
   mkdir -p "${dest}/ψ"
-  rsync "${flags[@]}" "${repo}/ψ/" "${dest}/ψ/"
+  [[ "$DRY_RUN" == true ]] || mkdir -p "$SAVED/$rel"
+  rsync "${flags[@]}" --backup --backup-dir="$SAVED/$rel" "${repo}/ψ/" "${dest}/ψ/"
   synced=$((synced + 1))
   echo ""
 done < <(eligible_repos)
@@ -181,6 +227,7 @@ if [[ "$synced" -eq 0 ]]; then
 fi
 
 echo "Synced $synced repo(s)."
+[[ "$DRY_RUN" == true ]] || echo "Replaced and removed files, if any: $SAVED"
 
 # Commit mode
 if [[ "$COMMIT" == true ]]; then

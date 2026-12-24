@@ -92,7 +92,7 @@ function enqueueJobs(deps: CliDeps, docId: string, modelKey?: string): EnqueuedJ
   const targets = modelKey
     ? deps.models[modelKey] ? [{ key: modelKey, collection: deps.models[modelKey].collection }] : []
     : Object.entries(deps.models).map(([key, { collection }]) => ({ key, collection }));
-  if (targets.length === 0) return [];
+  if (targets.length === 0 || isPrivateDoc(deps.db, docId)) return [];
   const jobs = targets.map(({ key, collection }) => ({
     id: jobId(key),
     docId,

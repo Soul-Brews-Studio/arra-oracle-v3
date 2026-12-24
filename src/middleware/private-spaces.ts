@@ -25,6 +25,9 @@ export function isPrivateSpace(id: string | undefined, raw?: string): boolean {
   return privateSpaces(raw).has(id.trim().toLowerCase()); // tenants/RELIC and tenants/relic are one directory on macOS (#3383)
 }
 
+/** What a log without a space column keeps in place of the path of a private space's note. */
+export const PRIVATE_IN_LOG = '(private space)';
+
 /** Why a private space's search answers by keyword alone (#3436): its question is never embedded for, or searched in, the shared store. */
 export const PRIVATE_SPACE_KEYWORD_ONLY = 'a private space is not searched in the shared vector store';
 

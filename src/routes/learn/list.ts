@@ -2,6 +2,7 @@ import { and, count, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { db, oracleDocuments, sqlite } from '@/db/index.ts';
 import { ftsContentIn } from '@/search/fts-lookup.ts';
 import { readTenantId } from '@/middleware/tenant.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 type LearnDoc = typeof oracleDocuments.$inferSelect;
 
@@ -104,7 +105,7 @@ function contentByIds(ids: string[]): Map<string, string> {
  * the server at 100% CPU indefinitely, so a plain GET was a denial of service.
  */
 export function listLearnEntries(limit = DEFAULT_LEARN_LIMIT, offset = 0) {
-  const filters = learnFilters();
+  const filters = [...learnFilters(), openRow(db)];
   const rows = db.select().from(oracleDocuments)
     .where(and(...filters))
     .orderBy(desc(oracleDocuments.updatedAt))

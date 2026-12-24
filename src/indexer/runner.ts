@@ -59,15 +59,15 @@ export function createIndexerConfig(repoRoot: string): IndexerConfig {
   };
 }
 
-export async function runOracleReindex(opts: { repoRoot?: string | null; append?: boolean; backup?: boolean; onlyProjects?: (project: string) => boolean; onlyFiles?: (file: string) => boolean } = {}) {
+export async function runOracleReindex(opts: { repoRoot?: string | null; append?: boolean; backup?: boolean; names?: boolean; onlyProjects?: (project: string) => boolean; onlyFiles?: (file: string) => boolean } = {}) {
   const repoRoot = resolveIndexerRepoRoot(opts.repoRoot);
   const append = opts.append === true;
   const config: IndexerConfig = { ...createIndexerConfig(repoRoot), ...(opts.onlyProjects ? { onlyProjects: opts.onlyProjects } : {}), ...(opts.onlyFiles ? { onlyFiles: opts.onlyFiles } : {}) };
   const indexer = new OracleIndexer(config);
 
   try {
-    await indexer.index({ append, backup: opts.backup });
-    return { ok: true as const, repoRoot, append };
+    const left = await indexer.index({ append, backup: opts.backup, names: opts.names });
+    return { ok: true as const, repoRoot, append, ...(left.length ? { left } : {}) };
   } finally {
     await indexer.close();
   }

@@ -11,6 +11,7 @@ import { REPO_ROOT } from '@/config.ts';
 import { dirInside, nameTaken } from '@/util/dir-inside.ts';
 import { INVALID_LEARNING_ID, INVALID_LEARNING_SOURCE_FILE, learningRealLocation, learningSourcePath, ownLearningPath, safeLearningId, safeLearningSourceFile } from '@/routes/learn/safety.ts';
 import { sourceFileClaimedElsewhere } from './read-owner.ts';
+import { noteFolder, signed } from '@/vault/space-files.ts';
 
 export const PROJECT_FOLDER_LEAVES_VAULT = "The project's folder in the vault is a link that leaves the vault: no note is written there";
 
@@ -34,6 +35,13 @@ export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId:
   if (wantedId !== undefined && (typeof wantedId !== 'string' || !safeLearningId(wantedId))) throw new Error(INVALID_LEARNING_ID);
   if (createdBy !== undefined && (typeof createdBy !== 'string' || !CREATED_BY.test(createdBy))) throw new Error('Invalid learning createdBy');
   if (wantedId === undefined && sourceFile === undefined) return { createdBy };
+  const own = noteFolder(process.env.ORACLE_REPO_ROOT || REPO_ROOT, 'memory/learnings', { row: true });
+  if (own.own) { // a private space: its own folder and a name without words, whatever file the caller named
+    if (wantedId !== undefined && rowExists(wantedId)) throw new Error(`File already exists: ${wantedId}.md`);
+    own.ensure();
+    const name = own.name(new Date().toISOString().slice(0, 10), '');
+    return { id: wantedId ?? `learning_${name}`, sourceFileRel: `${own.rel}/${name}.md`, filePath: path.join(own.dir, `${name}.md`), createdBy };
+  }
   const id = wantedId ?? newId();
   const rel = sourceFile === undefined ? `ψ/memory/learnings/${id}.md` : typeof sourceFile === 'string' ? safeLearningSourceFile(sourceFile) : null;
   const filePath = !rel ? null : sourceFile === undefined ? ownLearningPath(rel) : learningSourcePath(rel); // only a file the caller names is judged
@@ -49,10 +57,19 @@ export function resolveLearnIdentity(identity: LearnIdentity | undefined, newId:
 export type LearnLocation = { id: string; filePath: string; sourceFileRel: string };
 
 /**
- * Where a learning with no chosen identity goes: the vault's project folder, else core's canonical ψ/memory/learnings,
+ * Where a learning with no chosen identity goes: a private space's own folder, else the vault's project folder, else core's canonical ψ/memory/learnings,
  * under the first `<date>_<slug>[-N]` that is free as a file there and, with `idTaken`, as an id (one key for every folder).
  */
 export function defaultLearnLocation(o: { vaultRoot: string | null; projectDir: string; dateStr: string; slug: string; idTaken?: (id: string) => boolean }): LearnLocation {
+  const own = noteFolder(REPO_ROOT, 'memory/learnings', { row: true });
+  if (own.own) { // a private space: never the shared folder, nor the vault's project folder
+    own.ensure();
+    for (;;) {
+      const name = own.name(o.dateStr, o.slug);
+      const filePath = path.join(own.dir, `${name}.md`);
+      if (!nameTaken(filePath) && !o.idTaken?.(`learning_${name}`)) return { id: `learning_${name}`, filePath, sourceFileRel: `${own.rel}/${name}.md` };
+    }
+  }
   const dir = o.vaultRoot
     ? dirInside(o.vaultRoot, o.projectDir, 'ψ', 'memory', 'learnings') // the project's folder, only inside the vault (throws before the mkdir)
     // Write to canonical REPO_ROOT, not ctx.repoRoot (the MCP server's cwd): the dashboard's /api/file resolves source_file
@@ -82,7 +99,7 @@ const WRITE_TRIES = 20;
  */
 export function writeLearnNote(first: LearnLocation, render: (id: string) => string, next?: () => LearnLocation): LearnLocation & { text: string } {
   for (let where = first, tries = 1; ; tries += 1) {
-    const text = render(where.id);
+    const text = signed(render(where.id));
     try {
       fs.writeFileSync(where.filePath, text, { encoding: 'utf-8', flag: 'wx' });
       return { ...where, text };

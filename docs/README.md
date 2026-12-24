@@ -46,6 +46,8 @@ is linked here; keep new docs in the right section when adding files.
 | [DEPLOY-DIGITALOCEAN.md](./DEPLOY-DIGITALOCEAN.md) | Small public Arra HTTP node on DigitalOcean: provision, firewall, token, client. |
 | [DEPLOY-DIGITALOCEAN-OPS.md](./DEPLOY-DIGITALOCEAN-OPS.md) | The same node: seed, back up, tear down, troubleshoot. |
 | [DOCKER-OPERATE.md](./DOCKER-OPERATE.md) | Run the Docker image: bind host, `/data`, tokens, ψ-only reads, embedder, data export/import. |
+| [private-spaces.md](./private-spaces.md) | Spaces that stay out of sight without their own token: what each part of the system sees, and where their notes lie. |
+| [rebuild-from-files.md](./rebuild-from-files.md) | Build the index again from the note files, space by space, when the database is gone. |
 | [deploy-cloudflare.md](./deploy-cloudflare.md) | Cloudflare deployment guide for Oracle surfaces. |
 | [deploy-cloudflare-mcp.md](./deploy-cloudflare-mcp.md) | One-click Cloudflare Workers remote MCP deploy and Claude `/mcp` setup. |
 | [deploy-production.md](./deploy-production.md) | Production Cloudflare Workers deploy with cloudflared origin, secrets, Studio, MCP, and federation. |

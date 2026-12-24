@@ -12,7 +12,7 @@ import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factor
 import { primaryModelKey } from '../vector/primary-model.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
-import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { currentCaller } from '../mcp/caller.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { idOfOthersFile } from '../indexer/index-copy.ts'; import { currentCaller } from '../mcp/caller.ts';
 import { defaultLearnLocation, identityFileClaimed, PROJECT_FOLDER_LEAVES_VAULT, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
 import { explicitProject, extractProjectFromSource, normalizeProject, projectNameOrNull } from './project-name.ts';
 import { OUTSIDE_ROOT } from '../util/dir-inside.ts'; import { newNoteShares } from '../tiers/sharing.ts';
@@ -151,7 +151,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   const projectDir = (project || '_universal').toLowerCase();
 
   const rowExists = (rowId: string) => !!ctx.sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?').get(rowId);
-  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`, rowExists,
+  const custom = resolveLearnIdentity(identity, () => `learning_${dateStr}_${slug}-${now.getTime()}`, (rowId) => rowExists(rowId) || idOfOthersFile(ctx.sqlite, rowId, tenantIdForWrite()),
     (rel) => identityFileClaimed(ctx.sqlite, rel, tenantIdForWrite()));
   let id: string, filePath: string, sourceFileRel: string;
   const place = { vaultRoot, projectDir, dateStr, slug, idTaken: rowExists };

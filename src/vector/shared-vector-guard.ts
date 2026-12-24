@@ -10,10 +10,13 @@
  * Deny by default: every method of the store is refused except the few in OPEN, which carry no text and return no
  * rows. A method an adapter gains later is refused until it is added there. A route turns the refusal into a
  * keyword-only answer where it has one; otherwise it reaches the client as a 400 (`status` below).
+ *
+ * To everybody else a method that gives rows leaves out the old vectors of removed copies (removed-copies.ts).
  */
 import { currentTenantId, tenantIdFromHeaders } from '@/middleware/tenant.ts';
 import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
-import type { EmbeddingProvider } from './types.ts';
+import { givesRows, withoutRemoved } from './removed-copies.ts';
+import type { EmbeddingProvider, VectorStoreAdapter } from './types.ts';
 
 export const SHARED_VECTOR_REFUSED = 'private_space_shared_vector_refused';
 
@@ -49,15 +52,24 @@ export function requestNamesPrivateSpace(request: Request): boolean {
 /** No text in, no rows out: lifecycle and counts. Everything else is refused for a private space. */
 const OPEN = new Set<PropertyKey>(['connect', 'close', 'getStats', 'getStatsStrict', 'getCollectionInfo']);
 
+const WHOLE = Symbol('the store with everything in it');
+/** For whoever takes vectors out: also what no reader gets. */
+export function wholeStore<T extends object>(store: T): T {
+  assertSharedVectorAllowed('the whole store');
+  return (store as { [WHOLE]?: T })[WHOLE] ?? store;
+}
+
 export function guardSharedStore<T extends object>(store: T): T {
   return new Proxy(store, {
     get(target, prop) {
+      if (prop === WHOLE) return target;
       const value = Reflect.get(target, prop, target);
       if (typeof value !== 'function') return value;
       if (OPEN.has(prop)) return value.bind(target);
       return (...args: unknown[]) => {
         const refusal = sharedVectorRefusal(`store.${String(prop)}`);
-        return refusal ? Promise.reject(refusal) : value.apply(target, args);
+        if (refusal) return Promise.reject(refusal);
+        return givesRows(prop) ? withoutRemoved(target as VectorStoreAdapter, String(prop), args) : value.apply(target, args);
       };
     },
   });

@@ -15,6 +15,7 @@ import { isPrivateSpace, PRIVATE_SPACE_REFUSAL } from '@/middleware/private-spac
 import { reindexOwnProjects } from '@/indexer/own-projects.ts';
 import { indexRunDenied } from '@/server/index-run-rule.ts';
 import { errorForLog } from '@/util/log-text.ts';
+import { PrivateFilesInVault } from '@/vault/private-block.ts';
 import { route } from '../route.ts';
 
 export interface SyncDeps {
@@ -84,7 +85,7 @@ export default route('POST /api/vault/sync', (app, path, options: Partial<SyncDe
           migrate: result,
         };
       } catch (err) {
-        set.status = 500;
+        set.status = err instanceof PrivateFilesInVault ? 409 : 500;
         return { ok: false, error: (err as Error).message };
       }
     },

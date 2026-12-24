@@ -3,6 +3,7 @@
  *   - A private space owns a file by its folder or project, and by a row that is not the indexer's. A row the indexer wrote because it walked
  *     the server's folders for that space does not take a note from a space that has a row of its own there. An index run copies the
  *     `ingested_by` of a learned note into its row: such a copy counts as the indexer's when it can be told from a learned row (`copiedFrom`).
+ *     A row of the caller has to be true to the file as well (`provenOn`); against a row of a private tool nothing a row or a file says counts.
  *   - A row somebody posted (POST /api/doc) is no right to a file another space has a row on. Nor is a learning, for a write, whose id does
  *     not name its file: PUT /api/learn/:id can change where one points.
  */
@@ -11,19 +12,18 @@ import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import { NAMED_BY_CALLER } from '../server/indexed-source.ts';
 import { privateSpaces } from '../middleware/private-spaces.ts';
-import { hostProjectsOfPath } from '../middleware/tenant-project.ts';
+import { privateOwnersOf } from '../middleware/private-ground.ts';
+import { openAsGiven } from '../indexer/closed-notes.ts';
+import { trueToFile } from '../indexer/true-to-file.ts';
+import { realPlace } from '../util/state-file.ts';
 import { canonicalForms, hardLinkOwners, sourceFileClaimedElsewhere, tenantPathOwner } from './read-owner.ts';
 
 type Roots = Array<string | null | undefined>;
 
 /** One comparison form of a path: slashes one way, dots resolved, Unicode compatibility form, lower case. */
 const fold = (p: string) => path.posix.normalize(p.replace(/[\\/]+/g, '/')).replace(/^\.\//, '').normalize('NFKC').toLowerCase();
-const realOf = (p: string): string | null => { try { return fs.realpathSync.native(p); } catch { return null; } };
+const realOf = (p: string): string | null => { try { return realPlace(p); } catch { return null; } };
 const under = (dir: string | null, file: string) => !!dir && file.startsWith(dir + path.sep);
-
-/** The space folders and host projects a form lies in: `ψ/tenants/<id>/`, `<host>/<owner>/<repo>/`. */
-const inProjectOf = (form: string, ids: ReadonlySet<string>) =>
-  hostProjectsOfPath(form).some((project) => project.toLowerCase().split('/').some((segment) => ids.has(segment)));
 
 const INDEXERS = new Set<string | null>(['indexer', 'retro_indexer']);
 /** What the caller's own rows on the file are worth, best first; `none` when it has no row there. */
@@ -63,6 +63,14 @@ function copiedFrom(mine: OwnRow[], { id, space, created_by, hashed, at }: Priva
   const whole = id.slice(space.length + 1).replace(/__chunk_\d+$/, ''), learned = [whole, whole.replace(/_\d+$/, '')];
   return mine.some((row) => learned.includes(row.id) && row.created_by === created_by && worth(row) === 'own' && row.at < at);
 }
+/** The server's owner looked into the file and gave it back to the default space (notes give-back): that stands against a private tool's row too. */
+const givenBack = (sqlite: Database, file: string | null, caller: string | undefined) => !!file && (caller ?? 'default').toLowerCase() === 'default' && openAsGiven(sqlite, file);
+/**
+ * A run for a private space read this file, and the caller has a row there. That row may have been pointed at the path before the private
+ * space's note came to it: so one of the caller's rows has to be made of this file (true-to-file.ts), or a person gave the file back.
+ */
+const provenOn = (sqlite: Database, file: string, mine: OwnRow[], caller: string | undefined): boolean =>
+  mine.some((row) => worth(row) === 'own' && trueToFile(sqlite, () => [file])(row)) || givenBack(sqlite, file, caller);
 const namesOf = (input: string, real: string | null, roots: Roots) => [...new Set([input, path.posix.normalize(input), ...(real ? canonicalForms(real, roots, input) : [])])];
 
 /** For a read by path: the caller has only posted rows on the file, and another space has a row on it. */
@@ -82,7 +90,7 @@ export function privateSpaceOwns(sqlite: Database, input: string, real: string |
   const forms = [...new Set([input, ...(file ? canonicalForms(file, roots, input) : [])])];
   if (forms.some((form) => ids.has(tenantPathOwner(form) ?? ''))) return true;
   const ownPsi = !!file && !!roots[0] && under(realOf(path.join(roots[0], 'ψ')), file);
-  if (!ownPsi && forms.some((form) => inProjectOf(form, ids))) return true;
+  if (!ownPsi && forms.some((form) => privateOwnersOf(form).some((owner) => ids.has(owner)))) return true;
 
   const names = new Set(forms.map(fold));
   const base = file ? path.posix.basename(fold(file)) : null;
@@ -95,11 +103,13 @@ export function privateSpaceOwns(sqlite: Database, input: string, real: string |
     const name = fold(source_file);
     // the same file under a linked folder's name: only a row with the same file name is looked up on disk
     if (!names.has(name) && !(file && path.posix.basename(name) === base && roots.some((root) => !!root && realOf(path.resolve(root, source_file)) === file))) continue;
-    if (!INDEXERS.has(created_by) && !copiedFrom(mine ??= rowsOf(sqlite, namesOf(input, file, roots), caller), row)) return true;
+    if (!INDEXERS.has(created_by) && !copiedFrom(mine ??= rowsOf(sqlite, namesOf(input, file, roots), caller), row) && !givenBack(sqlite, file, caller)) return true;
     walked = true;
   }
   if (file && [...hardLinkOwners(sqlite, file, roots)].some((owner) => ids.has(owner))) return true;
-  return walked && standing(sqlite, namesOf(input, file, roots), caller) !== 'own';
+  if (!walked) return false;
+  mine ??= rowsOf(sqlite, namesOf(input, file, roots), caller);
+  return !mine.some((row) => worth(row) === 'own') || (!!file && !provenOn(sqlite, file, mine, caller));
 }
 
 /**
@@ -110,7 +120,7 @@ export function fileOfAnotherSpace(sqlite: Database, sourceFile: string, real: s
   if (privateSpaceOwns(sqlite, sourceFile, real, roots, tenantId)) return true;
   const own = tenantId.toLowerCase();
   const forms = real ? canonicalForms(real, roots) : [sourceFile];
-  const ownFolder = forms.some((form) => tenantPathOwner(form) === own) || (privateSpaces().has(own) && forms.some((form) => inProjectOf(form, new Set([own]))));
+  const ownFolder = forms.some((form) => tenantPathOwner(form) === own) || forms.some((form) => privateOwnersOf(form).includes(own));
   if (ownFolder) return false;
   if (forms.some((form) => tenantPathOwner(form)) || (real && [...hardLinkOwners(sqlite, real, roots)].some((owner) => owner !== own))) return true;
   return standing(sqlite, namesOf(sourceFile, real, roots), tenantId) !== 'own' && sourceFileClaimedElsewhere(sqlite, sourceFile, real, roots, tenantId);

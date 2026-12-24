@@ -27,6 +27,7 @@ import type { SearchResponse } from '@/server/types.ts';
 import type { Space } from '@/arra/space.ts';
 import { spaceClause } from './space-list.ts';
 import { excludeClause } from './list-types.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type Row = Record<string, any> & { id: string };
 export type AllSpacesSearchResponse = SearchResponse & Counted & { mode: 'fts'; requestedMode: string; vectorAvailable: false; warning?: string; allSpaces: true };
@@ -55,7 +56,7 @@ export function handleAllSpacesList(type = 'all', limit = 10, offset = 0, groupB
   if (space) { const inSpace = spaceClause(space); where.push(inSpace.sql); params.push(...inSpace.params); }
   const time = temporal(asOfMs);
   if (asOfMs) { where.push(BI_TEMPORAL_WHERE); params.push(...time.params); }
-  const filter = `WHERE ${where.map((clause) => `(${clause})`).join(' AND ')}`;
+  const filter = `WHERE ${where.map((clause) => `(${clause})`).join(' AND ')}${openRows(sqlite)}`;
   const group = groupByFile ? 'GROUP BY d.tenant_id, d.source_file' : '';
 
   const count = sqlite.prepare(`SELECT COUNT(*) AS total FROM (SELECT 1 FROM oracle_documents d ${time.join} ${filter} ${group})`)
@@ -102,7 +103,7 @@ export function handleAllSpacesSearch(query: string, requestedMode: string, type
   const safeQuery = buildTenantFtsQuery(query);
   if (!safeQuery) return { results: [], total: 0, limit, offset, ...base };
 
-  const scoped = filterSql(filters ?? legacyFilters(type), 'd');
+  const filtered = filterSql(filters ?? legacyFilters(type), 'd'), scoped = { ...filtered, sql: `${filtered.sql}${openRows(sqlite)}` };
   const hidden = notPrivateSql('d'); // a private space is outside every all-spaces read (#3374)
   const time = temporal(asOfMs);
   const temporalClause = asOfMs ? `AND ${BI_TEMPORAL_WHERE}` : '';

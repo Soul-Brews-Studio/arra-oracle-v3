@@ -36,11 +36,12 @@ test('a caller who is not the owner names a note or nothing; any other path is r
 
 test("nobody and a space with its token: a note's path, and the server's own", async () => {
   for (const [name, headers] of [['nobody', {}], ['acme', acme], ['relic', relic]] as const) {
-    expect((await post(headers, `ψ/memory/learnings/new-${name}.md`, `note-${name}`)).status).toBe(200);
+    const taken = name !== 'relic'; // a private space names no file in the shared folder: such a row would shut it to its writer
+    expect((await post(headers, `ψ/memory/learnings/new-${name}.md`, `note-${name}`)).status).toBe(taken ? 200 : 400);
     expect((await post(headers, undefined, `free-${name}`)).status).toBe(200);
     expect((await post(headers, `imported/same-${name}.md`, `same-${name}`)).status).toBe(200);
     expect(rows(`SELECT source_file, created_by FROM oracle_documents WHERE id LIKE '%-${name}' ORDER BY id`)).toEqual([
-      { source_file: `imported/free-${name}.md`, created_by: 'import-obsidian' }, { source_file: `ψ/memory/learnings/new-${name}.md`, created_by: 'import-obsidian' }, { source_file: `imported/same-${name}.md`, created_by: 'import-obsidian' },
+      { source_file: `imported/free-${name}.md`, created_by: 'import-obsidian' }, ...(taken ? [{ source_file: `ψ/memory/learnings/new-${name}.md`, created_by: 'import-obsidian' }] : []), { source_file: `imported/same-${name}.md`, created_by: 'import-obsidian' },
     ]);
   }
 });

@@ -18,6 +18,7 @@ const testOracleDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oracle-data-'))
 process.env.ORACLE_DATA_DIR = testOracleDataDir;
 
 mock.module('@/db/index.ts', () => ({
+  sqlite: { query: () => ({ all: () => [] }) }, // no notes, no traces: nothing is a private space's
   getSetting: (key: string) => settings.get(key) ?? null,
   setSetting: (key: string, value: string | null) => { settings.set(key, value); },
 }));

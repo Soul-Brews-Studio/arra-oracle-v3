@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { tenantSql } from '@/middleware/tenant.ts';
 import { chainToCurrent, titleOf, type ChainLink } from './chain.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export interface TierCounts { counts: Record<string, number>; superseded: number }
 
@@ -15,7 +16,7 @@ export interface TierDoc {
 
 /** Rows per tier, and the Superseded view. Counts rows (chunks included): one index-only pass over idx_documents_tier. */
 export function tierCounts(sqlite: Database, listedKeys: string[]): TierCounts {
-  const { clause, params } = tenantSql('d');
+  const { clause: space, params } = tenantSql('d'), clause = `${space}${openRows(sqlite)}`;
   const counts: Record<string, number> = Object.fromEntries(listedKeys.map((k) => [k, 0]));
   const rows = sqlite.query(`SELECT d.tier AS tier, COUNT(*) AS n FROM oracle_documents d WHERE 1=1 ${clause} GROUP BY d.tier`).all(...params) as Array<{ tier: string; n: number }>;
   for (const r of rows) counts[r.tier] = r.n;
@@ -53,7 +54,7 @@ export interface DocsPage { docs: TierDoc[]; total: number }
  * their `chain`.
  */
 export function tierDocs(sqlite: Database, key: string, opts: { limit: number; offset: number; q?: string; sort?: DocSort }): DocsPage {
-  const { clause, params } = tenantSql('d');
+  const { clause: space, params } = tenantSql('d'), clause = `${space}${openRows(sqlite)}`;
   const isView = key === 'superseded';
   // tier tabs read the covering index (migration 0054): COUNT DISTINCT and GROUP BY source_file never touch the table
   const from = `oracle_documents d INDEXED BY ${isView ? 'idx_superseded' : 'idx_documents_tier_source'}`;

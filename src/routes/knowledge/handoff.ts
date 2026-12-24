@@ -6,6 +6,7 @@ import path from 'path';
 import { REPO_ROOT } from '@/config.ts';
 import { sqlite } from '@/db/index.ts';
 import { tenantDataPath } from '@/middleware/tenant.ts';
+import { noteFolder } from '@/vault/space-files.ts';
 import { HandoffBody } from './model.ts';
 import { relativeKnowledgePath, safeHandoffSlug, writeHandoffFile } from '@/knowledge/handoff.ts';
 import { sharingDenied } from '@/server/note-sharing.ts';
@@ -24,14 +25,16 @@ export default route('POST /api/handoff', (app, routePath) => app.post(
         return { error: 'Missing required field: content' };
       }
 
-      const dirPath = path.join(inboxDir(), 'handoff');
+      const folder = noteFolder(repoRoot(), 'inbox/handoff', { row: false });
+      const dirPath = folder.own ? folder.dir : path.join(inboxDir(), 'handoff');
       const note = { sourceFile: relativeKnowledgePath(repoRoot(), path.join(dirPath, 'handoff.md')), type: typeOfText(data.content), text: data.content, root: repoRoot() };
       const denied = sharingDenied(newNoteShares(sqlite, note), request);
       if (denied) {
         set.status = denied.status;
         return { error: denied.error };
       }
-      const filePath = writeHandoffFile(dirPath, data.content, safeHandoffSlug(data.slug, data.content));
+      if (folder.own) folder.ensure();
+      const filePath = writeHandoffFile(dirPath, data.content, safeHandoffSlug(data.slug, data.content), new Date(), folder);
 
       set.status = 201;
       return {

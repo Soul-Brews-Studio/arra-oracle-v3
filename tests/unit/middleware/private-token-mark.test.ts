@@ -29,7 +29,7 @@ test('HTTP: no token, a wrong one, the * token, another space\'s, or an API key 
 test('HTTP: another space, no space or all spaces never has it, also with the token in the header', async () => {
   expect(await over({ [T]: 'cedar', [K]: 'cedar-t' })).toEqual([200, false]);
   expect(await over({ [T]: 'cedar', [K]: 'cedar-t' }, () => privateTokenAccepted('cedar'))).toEqual([200, false]); // not a private space
-  expect(await over({ [K]: 'relic-t' })).toEqual([200, false]);
+  expect(await over({ [K]: 'relic-t' })).toEqual([400, 'not run']); // the name was forgotten: not quietly the default space
   expect(await over({ [T]: '*', [K]: 'relic-t' })).toEqual([200, false]);
 });
 

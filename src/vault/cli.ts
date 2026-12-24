@@ -18,6 +18,9 @@
 import { initVault, syncVault, pullVault, vaultStatus } from './handler.ts';
 import { findPsiRepos, migrate } from './migrate.ts';
 import { detectProject } from '../server/project-detect.ts';
+import { sqlite } from '../db/index.ts';
+import { assertPrivateListSet } from './private-setting.ts';
+import { orSayWhich } from './private-block.ts';
 import path from 'path';
 
 const VERSION = '0.4.0-nightly';
@@ -42,12 +45,14 @@ Commands:
     --dry-run            Preview what would be copied
     --list               List repos with ψ/ directories (shows symlink status)
     --symlink            After copying, replace local ψ/ with symlink to vault
+                         (only when the vault has every file of it; the old ψ/ is kept beside it)
 
 Options:
   -h, --help           Show this help message
   -v, --version        Show version
 
 Environment:
+  ORACLE_PRIVATE_SPACES  The same list as the server's: these spaces' files are left out
   ORACLE_REPO_ROOT     Override the repo root (default: cwd)
 
 How it works:
@@ -81,14 +86,16 @@ switch (command) {
   }
 
   case 'sync': {
+    assertPrivateListSet(sqlite);
     const dryRun = args.includes('--dry-run');
-    const result = syncVault({ dryRun, repoRoot });
+    const result = orSayWhich(() => syncVault({ dryRun, repoRoot }));
     console.log(JSON.stringify(result, null, 2));
     break;
   }
 
   case 'pull': {
-    const result = pullVault({ repoRoot });
+    assertPrivateListSet(sqlite);
+    const result = orSayWhich(() => pullVault({ repoRoot }));
     console.log(JSON.stringify(result, null, 2));
     break;
   }
@@ -127,11 +134,12 @@ switch (command) {
         console.log(`    ${repoPath}`);
       }
     } else {
+      assertPrivateListSet(sqlite);
       const dryRun = args.includes('--dry-run');
       const symlink = args.includes('--symlink');
       if (dryRun) console.error('[Vault] DRY RUN — no files will be copied\n');
       if (symlink) console.error('[Vault] SYMLINK MODE — local ψ/ will be replaced with symlinks\n');
-      const result = migrate({ dryRun, symlink });
+      const result = orSayWhich(() => migrate({ dryRun, symlink }));
       console.log(JSON.stringify(result, null, 2));
     }
     break;

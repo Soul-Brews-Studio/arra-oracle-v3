@@ -19,7 +19,7 @@ import { and, eq, lt } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { indexingJobs } from '../db/schema.ts';
-import { privateDocIds } from './private-docs.ts';
+import { notEmbeddable } from './private-docs.ts';
 import { privateSpaces } from '../middleware/private-spaces.ts';
 
 export interface EnqueueOptions {
@@ -63,7 +63,7 @@ function asDrizzle(conn: JobsDb): BunSQLiteDatabase<typeof schema> {
 export function isPrivateDoc(conn: JobsDb, docId: string): boolean {
   if (privateSpaces().size === 0) return false;
   const sqlite = ('$client' in conn ? (conn as { $client: Database }).$client : conn) as Database;
-  try { return privateDocIds(sqlite, [docId]).size > 0; } catch { return false; } // no documents table: nothing to look up
+  return notEmbeddable(sqlite, [docId]).size > 0; // a failed lookup counts as private
 }
 
 /**

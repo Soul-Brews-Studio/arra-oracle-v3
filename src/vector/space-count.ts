@@ -6,6 +6,7 @@
  */
 import { sqlite } from '@/db/index.ts';
 import { DEFAULT_TENANT_ID, currentTenantId } from '@/middleware/tenant.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 /** The named space of this request, or undefined for the default space and an all-spaces read. */
 export function namedSpace(): string | undefined {
@@ -17,7 +18,7 @@ export function spaceVectorCount(whole: number): number {
   const tenant = namedSpace();
   if (!tenant) return whole;
   try {
-    const row = sqlite.prepare('SELECT COUNT(*) AS n FROM oracle_documents WHERE tenant_id = ?').get(tenant) as { n: number } | null;
+    const row = sqlite.prepare('SELECT COUNT(*) AS n FROM oracle_documents WHERE tenant_id = ?' + openRows(sqlite, 'oracle_documents')).get(tenant) as { n: number } | null;
     return Math.min(whole, row?.n ?? 0);
   } catch {
     return 0; // a database that cannot say reports nothing rather than the whole store

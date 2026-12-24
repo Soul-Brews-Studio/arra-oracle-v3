@@ -26,7 +26,8 @@ export interface HostLog { info(msg: string, fields?: object): void; warn(msg: s
  * Raw SQL on core's own database. It is NOT tenant-scoped: `all`/`get`/`run` see every row of every space, and a private space's
  * rows too (`ORACLE_PRIVATE_SPACES`; the all-spaces gates and `host.documents` skip them, a raw statement does not). A plugin is
  * trusted code, so this is a contract and not a sandbox. Add the clause yourself on any table that has a `tenant_id` column:
- * `host.tenant.where(alias)` gives `AND <alias>.tenant_id = ?` for the active space, and never copy, log or return a row of a
+ * `host.tenant.where(alias)` gives `AND <alias>.tenant_id = ?` for the active space. The table of notes, `oracle_documents`, is `d` or has no
+ * alias: for these two names the clause also leaves out rows that may hold a private space's text. Never copy, log or return a row of a
  * space the request did not name. Prefer `host.documents` (scoped by core) over `host.db` for notes.
  */
 export interface HostDb {
@@ -43,7 +44,7 @@ export interface HostTenant {
   id(): string;
   /** the tenant the request named, or `undefined` when it named none: NOT "every tenant" (no tenant reads the default tenant, #3313); only an allowed all-spaces read has no clause */
   current(): string | undefined;
-  /** `AND <alias>.tenant_id = ?` for the tenant a read covers (`default` when the request named none); nothing only for an allowed all-spaces read */
+  /** `AND <alias>.tenant_id = ?` for the tenant a read covers (`default` when the request named none); nothing only for an allowed all-spaces read. For `d` (the default) and `oracle_documents`, the table of notes, also without the rows that are closed */
   where(alias?: string): { clause: string; params: string[] };
   dataPath(path: string): string;
 }

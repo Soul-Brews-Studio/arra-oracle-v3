@@ -10,6 +10,7 @@ import { readTenantId } from '../middleware/tenant.ts';
 import { parseConcepts } from '../search/query.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
 import type { ToolContext, ToolResponse, OracleReflectInput } from './types.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 export const reflectToolDef = {
   name: 'oracle_reflect',
@@ -30,7 +31,7 @@ export async function handleReflect(ctx: ToolContext, _input: OracleReflectInput
     concepts: oracleDocuments.concepts,
   })
     .from(oracleDocuments)
-    .where(tenantId ? and(typeFilter, eq(oracleDocuments.tenantId, tenantId)) : typeFilter)
+    .where(and(typeFilter, tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined, openRow(ctx.db)))
     .orderBy(sql`RANDOM()`)
     .limit(1)
     .get();

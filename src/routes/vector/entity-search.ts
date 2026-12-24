@@ -8,6 +8,7 @@ import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
+import { tenantFilterHits } from './tenant-filter-hits.ts';
 
 type EntityStore = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'query'> & Partial<Pick<VectorStoreAdapter, 'close'>>;
 
@@ -97,7 +98,7 @@ export default route('GET /api/vector/entities/search', (app, path, deps: Entity
         // No tenant header = the default tenant's entities only (#3313); legacy rows with no tenant_id are kept.
         results: readsDefaultByOmission()
           ? defaultTenantHits(sqlite, toHits(result), (hit) => hit.sourceDocId, (hit) => hit.metadata)
-          : toHits(result),
+          : tenantFilterHits(toHits(result), (hit) => hit.sourceDocId, (hit) => hit.metadata, 'own'), // the stamp says which run made it, not whose note it is of
       };
     } catch (error) {
       set.status = 400;

@@ -12,6 +12,7 @@ import { FTS_ORIGINAL_C1 } from './fts-lookup.ts';
 import { clamp, conceptValues, topRankedIds } from './pointer-ranking.ts';
 import { needsPostFilter, type SearchFilters } from './filters.ts';
 import { filterFragment } from './filters-sql.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
 type DocMeta = { id: string; type: string; sourceFile: string; concepts: string | null };
@@ -66,7 +67,7 @@ export function hydratePointerDocs(db: OracleDb, ranked: Map<string, { score: nu
     type: schema.oracleDocuments.type,
     sourceFile: schema.oracleDocuments.sourceFile,
     concepts: schema.oracleDocuments.concepts,
-  }).from(schema.oracleDocuments).where(and(...filters)).all() as DocMeta[];
+  }).from(schema.oracleDocuments).where(and(...filters, openRow(db))).all() as DocMeta[];
 
   const top = rows
     .map((row) => ({ row, pointerScore: clamp(ranked.get(row.id)!.score / 1.4) }))

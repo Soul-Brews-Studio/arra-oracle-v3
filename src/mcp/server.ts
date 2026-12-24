@@ -45,6 +45,7 @@ export class OracleMCPServer {
   private explicitEnabledTools = new Set<string>();
   private stopToolGroupsWatch: (() => void) | null = null; private stopTierWatch: (() => void) | null = null;
   private embeddedReady: Promise<void> | null = null;
+  private opened = () => (this.embeddedReady ??= this.initEmbedded().catch((error) => { this.embeddedReady = null; throw error; })); // one that failed is not kept: the next tool call tries again
   private proxyReady: Promise<void> | null = null;
   private readonly oracleApiBase: string | null;
   private readonly unifiedRuntime: McpPluginRuntime;
@@ -70,7 +71,7 @@ export class OracleMCPServer {
       { name: MCP_SERVER_NAME, version: this.version },
       { capabilities: { tools: { listChanged: true } } },
     );
-    if (!this.oracleApiBase) this.embeddedReady = this.initEmbedded();
+    if (!this.oracleApiBase) this.opened().catch(() => {}); // a tool call says why; unheard here, it would end the server
     this.setupHandlers();
     this.setupErrorHandling(options.installSignalHandlers !== false);
   }
@@ -98,8 +99,7 @@ export class OracleMCPServer {
   }
 
   private async getToolCtx(): Promise<ToolContext> {
-    this.embeddedReady ??= this.initEmbedded();
-    await this.embeddedReady;
+    await this.opened();
     if (!this.sqlite || !this.db || !this.vectorStore) throw new Error('Embedded Oracle resources failed to initialize');
     // Re-probes behind a TTL, as /api/v1/stats and /api/v1/health already do. The snapshot
     // reader never re-probes, so this reported boot-time truth forever — see #2817 and

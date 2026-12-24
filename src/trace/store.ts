@@ -2,8 +2,9 @@ import { randomUUID } from 'crypto';
 import { and, eq } from 'drizzle-orm';
 import { db, traceLog } from '../db/index.ts';
 import type { CreateTraceInput, CreateTraceResult, TraceRecord } from './types.ts';
-import { processLearnings } from './learning-files.ts';
+import { processLearnings, sortLearnings } from './learning-files.ts';
 import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { withoutClosedFinds } from './open-finds.ts';
 import { parseJsonArray, parseTraceRow, serializeJsonArray } from './row.ts';
 
 function normalizedQuery(input: CreateTraceInput): string {
@@ -25,9 +26,10 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
   const traceId = randomUUID();
   const now = Date.now();
   const query = normalizedQuery(input);
-  const processedLearnings = processLearnings(input.foundLearnings, input.project || null, query);
+  const { learnings, found } = sortLearnings(input.foundLearnings), foundFiles = found.length ? [...input.foundFiles ?? [], ...found] : input.foundFiles;
+  const processedLearnings = processLearnings(learnings, input.project || null, query);
   const fileCount =
-    arrayCount(input.foundFiles) +
+    arrayCount(foundFiles) +
     arrayCount(input.foundRetrospectives) +
     processedLearnings.length +
     arrayCount(input.foundResonance);
@@ -48,7 +50,7 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
     tenantId,
     query,
     queryType: input.queryType || 'general',
-    foundFiles: serializeJsonArray(input.foundFiles),
+    foundFiles: serializeJsonArray(foundFiles),
     foundCommits: serializeJsonArray(input.foundCommits),
     foundIssues: serializeJsonArray(input.foundIssues),
     foundRetrospectives: serializeJsonArray(input.foundRetrospectives),
@@ -74,9 +76,10 @@ export function createTrace(input: CreateTraceInput): CreateTraceResult {
   return { success: true, traceId, depth, summary: { fileCount, commitCount, issueCount, totalDigPoints: fileCount + commitCount + issueCount } };
 }
 
+/** Every door that shows what a trace found reads it here. */
 export function getTrace(traceId: string): TraceRecord | null {
   const row = db.select().from(traceLog).where(eq(traceLog.traceId, traceId)).get();
-  return row ? parseTraceRow(row) : null;
+  return row ? withoutClosedFinds(parseTraceRow(row)) : null;
 }
 
 function updateTraceChildren(parentId: string, childId: string): void {

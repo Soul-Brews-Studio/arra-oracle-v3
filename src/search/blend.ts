@@ -30,6 +30,7 @@
  * worth after the blend (helpers.ts), which can pass it, so what lies above 0.9 is laid on 0.9..1 in a straight line.
  */
 import type { Database } from 'bun:sqlite';
+import { closedSince, openRows } from '../indexer/closed-notes.ts';
 import { spaceSql } from '../middleware/space-id.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { fullFormsOf, isSpelledOut, questionAsTyped, shortFormsOf } from './acronyms.ts';
@@ -132,12 +133,13 @@ function foundAmong(sqlite: Index, ids: string[]): (term: Term) => Set<string> {
 /**
  * The share of each of these keyword hits by id, counted in the space of the request, for the question as it was typed: the doors
  * hand it on with its acronyms spelled out, and those words are nothing the asker said. Nothing is asked of the index until a share is.
+ * A closed note (closed-notes.ts) is not counted: a score that moves with a word would say that the word stands in one.
  */
 export function noteShare(sqlite: Index, question: string, notes: Array<{ id: string }>): (id: string) => number {
   const tenant = currentTenantId();
   const named = !!tenant && tenant !== 'default';
-  const space = named ? spaceSql('d.tenant_id', tenant) : defaultSpaceSql('d');
-  return shareOf(questionTerms(questionAsTyped(question)), noteCounts(sqlite, { key: named ? tenant : 'default', ...space }), foundAmong(sqlite, notes.map((note) => note.id)));
+  const space = named ? spaceSql('d.tenant_id', tenant) : defaultSpaceSql('d'), closed = openRows(sqlite as Database);
+  return shareOf(questionTerms(questionAsTyped(question)), noteCounts(sqlite, { key: `${named ? tenant : 'default'}${closed && `|${closedSince(sqlite as Database)}`}`, sql: space.sql + closed, params: space.params }), foundAmong(sqlite, notes.map((note) => note.id)));
 }
 
 type Listed = { id: string; score?: number };

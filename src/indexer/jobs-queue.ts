@@ -4,8 +4,10 @@
  * writes (enqueue, claim, done, error, prune); `host.indexing` (src/plugins/sdk/indexing.ts) calls both.
  */
 import type { Database } from 'bun:sqlite';
+import { privateSpaces } from '../middleware/private-spaces.ts';
 import { jobFilter } from './jobs-shown.ts';
 import { FTS_CONTENT_BY_ID } from '../search/fts-lookup.ts';
+import { notEmbeddable, noteIdsOf } from './private-docs.ts';
 
 export interface IndexingJobRow {
   id: string;
@@ -52,8 +54,15 @@ export function queueDepth(conn: Database, modelKey?: string): Record<string, nu
   return Object.fromEntries(rows.map((row) => [row.model_key, row.n]));
 }
 
-/** The document's own text (the unsegmented original by index, see fts-lookup.ts), or null when it is gone. */
+/**
+ * The document's own text (the unsegmented original by index, see fts-lookup.ts), or null when it is gone. Null too for a
+ * private space's note, asked again here: the job may be older than the note's row, or than its move into the space. With
+ * a private space on this server, text with no document row is nobody's to hand out either.
+ */
 export function jobDocText(conn: Database, docId: string): string | null {
+  if (notEmbeddable(conn, [docId]).size > 0) return null;
+  const held = conn.prepare('SELECT 1 FROM oracle_documents WHERE id = ?');
+  if (privateSpaces().size > 0 && !noteIdsOf(docId).some((id) => held.get(id))) return null;
   const row = conn.prepare(FTS_CONTENT_BY_ID).get(docId) as { content: string } | null;
   return row?.content ?? null;
 }

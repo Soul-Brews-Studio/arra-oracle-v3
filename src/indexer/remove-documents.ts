@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseConnection } from '../db/index.ts';
 import { parseIds } from '../search/pointer-ranking.ts';
 import { releaseMarksTo } from './duplicate-marks.ts';
+import { CHANGED_ROW, FIRST_WORDS } from './note-words.ts';
 
 /** Every table with one row (or more) per note, and its note id column. The full-text table and the pointer index are below. */
 export const NOTE_TABLES: ReadonlyArray<readonly [table: string, column: string]> = [
@@ -76,6 +77,7 @@ export function removeDocuments({ sqlite, db }: Pick<DatabaseConnection, 'sqlite
   if (ids.length === 0) return { released: 0 };
   return sqlite.transaction(() => {
     removeNoteRows(sqlite, ids);
+    if (hasTable(sqlite, 'settings')) for (const key of [FIRST_WORDS, CHANGED_ROW]) sqlite.query('DELETE FROM settings WHERE key IN (SELECT ? || value FROM json_each(?))').run(key, JSON.stringify(ids));
     db.run(sql`DELETE FROM oracle_documents WHERE id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`);
     return { released: releaseMarksTo(sqlite, ids) };
   }).immediate();

@@ -98,7 +98,7 @@ export default route('GET /api/stats', (app, path, options: StatsEndpointOptions
     const space = parseSpaceOrNull((query as { space?: string })?.space);
     const [all, files] = await Promise.all([statsCached(), filesNow()]);
     const withFiles = files ? { ...all, by_type_files: files } : all;
-    return space ? { ...withFiles, ...(await spaceInventory(space)), space } : withFiles;
+    return space ? { ...withFiles, ...(await spaceInventory(space, statsTenant())), space } : withFiles;
   }, {
     response: withEnvelope(statsResponseSchema()),
     detail: {

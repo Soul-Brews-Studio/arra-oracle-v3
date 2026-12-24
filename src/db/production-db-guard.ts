@@ -18,14 +18,14 @@
  * Temp paths stay allowed — many tests legitimately point `ORACLE_DB_PATH` at a `mkdtemp`
  * directory and need it honoured. Only the production data directory is refused.
  */
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { realLiveDataDirs } from '../config/data-dir.ts';
+import { realPlace } from '../util/state-file.ts';
 
 /** Where a path really is: links are followed as far as the path exists. */
 function real(target: string): string {
   const full = path.resolve(target);
-  try { return realpathSync.native(full); } catch { return path.dirname(full) === full ? full : path.join(real(path.dirname(full)), path.basename(full)); }
+  try { return realPlace(full); } catch { return path.dirname(full) === full ? full : path.join(real(path.dirname(full)), path.basename(full)); }
 }
 
 /** True when `candidate` resolves to `dir` itself or anything beneath it. */

@@ -48,8 +48,8 @@ export function seedJob(sqlite: Database, id: string, docId: string, modelKey: s
 export function doc(id: string): VectorDocument { return { id, document: `text of ${id}`, metadata: { tenant_id: 'x' } }; }
 
 /** A vector store that keeps its documents in memory. `canDelete: false` leaves out deleteDocuments, like a store that cannot. */
-export function fakeStore(seed: string[] = [], canDelete = true) {
-  let docs = seed.map(doc);
+export function fakeStore(seed: Array<string | VectorDocument> = [], canDelete = true) {
+  let docs = seed.map((one) => (typeof one === 'string' ? doc(one) : one));
   const deleted: string[][] = [];
   const page = (limit = 5000) => {
     const part = docs.slice(0, limit);
@@ -61,6 +61,7 @@ export function fakeStore(seed: string[] = [], canDelete = true) {
     addDocuments: async (added: VectorDocument[]) => { docs.push(...added); },
     getStats: async () => ({ count: docs.length }),
     getAllMetadata: async (limit?: number) => page(limit),
+    getDocumentsByIds: async (ids: string[]) => { const part = docs.filter((d) => ids.includes(d.id)); return { ids: part.map((d) => d.id), documents: part.map((d) => d.document), metadatas: part.map((d) => d.metadata) }; },
     getAllEmbeddings: async (limit?: number) => page(limit),
     listIdsByPrefix: async (prefixes: string[]) => docs.map((d) => d.id).filter((id) => prefixes.some((p) => id.startsWith(p))),
     ids: () => docs.map((d) => d.id),

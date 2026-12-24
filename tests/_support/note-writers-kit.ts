@@ -56,12 +56,12 @@ export const OUTSIDE = [
 export const SLASHED = { id: 'learning_github.com/acme/widgets/ψ/memory/learnings/2026-12-01_gear-train', sourceFile: 'github.com/acme/widgets/ψ/memory/learnings/2026-12-01_gear-train.md', createdBy: 'indexer', project: 'github.com/acme/widgets' } as const;
 
 type Routes = { handle(request: Request): Response | Promise<Response> };
-/** A route folder behind the tenant fetch layer: `call('PUT', '/api/learn/x', body)` answers `{ status, body }`. */
+/** A route folder behind the tenant fetch layer: `call('PUT', '/api/learn/x', body)` answers `{ status, body }`. An id with a `/` in it goes through encodeURIComponent; such a route is sent as it is. */
 export function routesOf(routes: Routes) {
   const handler = createTenantFetch((request) => routes.handle(request));
   return async (method: string, route: string, body?: unknown, headers: Record<string, string> = {}) => {
     const init: RequestInit = body === undefined ? { method, headers } : { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) };
-    const res = await handler(new Request(`http://local${encodeURI(route)}`, init));
+    const res = await handler(new Request(`http://local${/%[0-9A-F]{2}/.test(route) ? route : encodeURI(route)}`, init));
     const text = await res.text();
     try { return { status: res.status, body: JSON.parse(text) as any }; } catch { return { status: res.status, body: text as any }; } // a path no route has answers plain text
   };
