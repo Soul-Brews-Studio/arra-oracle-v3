@@ -50,12 +50,12 @@ for (const when of ['before the first move', 'after it'] as const) test(`two lin
   oldTrace('owls', 'relic', [FINDING], { writes: FINDING, text: `the ${WORD} owls` });
   write(FINDING, read(FINDING).replace(/^trace_query: .*\n/m, '')); // a finding of a trace, and its question is edited away
   write(SHARED_TIERS, JSON.stringify(Object.fromEntries(FILES.map((file) => [file, 'hot']))));
-  expect([plan().files, plan().left.sort(), left()]).toEqual([[], [...FILES, FINDING].sort(), { ...NOTHING, unsure: 8 }]); // each file once
+  expect([plan().files, plan().left.sort(), left()]).toEqual([[], [...FILES, FINDING].sort(), { ...NOTHING, unsure: FILES.length + 1 }]); // each file once
   if (when === 'after it') expect(move()).toMatchObject({ moved: 0, rows: 0 });
   const texts = new Map<string, string>();
   for (const file of [...FILES, FINDING]) { typeInto(file); texts.set(file, read(file)); }
   expect([plan().files.map(({ from }) => from).sort(), plan().left]).toEqual([[...FILES, FINDING].sort(), []]);
-  expect(move()).toMatchObject({ moved: 8, left: 0, failed: [], copies: 1 });
+  expect(move()).toMatchObject({ moved: FILES.length + 1, left: 0, failed: [], copies: 1 });
   vectorsRemoved(sqlite, []); // the last step of the command
   const homes = IDS.map((id) => sourceOf(id)!), found = JSON.parse((sqlite.query("SELECT found_learnings AS f FROM trace_log WHERE trace_id = 'owls'").get() as { f: string }).f) as string[];
   for (const [i, home] of [...homes, found[0]!].entries()) {

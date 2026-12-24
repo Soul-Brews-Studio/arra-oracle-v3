@@ -85,6 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          failed=""
           for group in \
             tests/unit/ \
             tests/build/ tests/docs/ frontend/src/ frontend/shared-ui/ tests/mcp/ tests/vector/ \
@@ -118,10 +119,12 @@ jobs:
             set -e
             if [ "$status" -ne 0 ]; then
               echo "::error::${group} failed with exit ${status}"
-              exit "$status"
+              failed="$failed $group"
             fi
             echo "::endgroup::"
           done
+          # every group runs, so one run shows all that is red
+          if [ -n "$failed" ]; then echo "::error::failed groups:$failed"; exit 1; fi
 
       # The seven tests/http/ subdirectories above are a SUBSET of that group — 142 of its
       # 300 files, 14.8s of its 57.2s. A subset is only ever safe because the whole of
