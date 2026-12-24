@@ -1,18 +1,18 @@
 /**
  * What went wrong, in words: a few examples for the page, or every miss with the note that would have been right. The questions of a life that is kept back
- * are printed for `--kept` only: whoever makes a rule for the answer reads this page, and those lives are worth something only while he does not know them.
+ * are printed for `--kept` only: whoever makes a rule for the answer reads this page, and those lives are worth something only to one who does not know them.
  */
 import { dayWords } from '../say.ts';
 import type { Asked, Round } from './asking.ts';
 import { isRight, isSure, sureAndWrong } from './count.ts';
 import { LIVES, notesOf } from './lives.ts';
 
-const FEW = 3;
-/** Letters of a question and of an answer, where both have to stand on one line. */
-const BRIEF = 35;
+const FEW = 2;
+/** Letters of a question and of an answer, where both have to stand on one line of a small window. */
+const BRIEF = 26;
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 /** Cut at a space, when there is one near the end: Thai has few. */
-function cut(text: string, room: number): string {
+export function cut(text: string, room: number): string {
   const line = oneLine(text), space = line.lastIndexOf(' ', room);
   return line.length <= room ? line : `${line.slice(0, space > room / 2 ? space : room)} ...`;
 }
@@ -35,7 +35,7 @@ export function fewMisses(rounds: Round[]): string[] {
   const misses = missesOf(rounds.filter(({ life }) => !LIVES[life].kept).flatMap((round) => round.dayAfter));
   if (!misses.length) return [];
   const few = misses.slice(0, FEW).map((one) => `   "${cut(one.question.q, BRIEF)}" ${whatISaid(one, BRIEF)}`);
-  return ['', 'What went wrong (every miss: arra friend --all):', ...few];
+  return ['What went wrong (every miss: arra friend --all):', ...few];
 }
 
 export function everyMiss(rounds: Round[], kept: boolean): string[] {

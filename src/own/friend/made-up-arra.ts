@@ -4,8 +4,8 @@
  * told, the next one has to find in the files.
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { scratchDir } from '@/cli/scratch-dir.ts';
 import { configPath, loadVectorConfig, VECTOR_CONFIG_FILE } from '@/vector/config.ts';
 import { splitNotes, type Life } from './lives.ts';
 
@@ -28,9 +28,12 @@ export const withoutPlaces = (config: string): string => JSON.stringify(JSON.par
 function madeUpArra(root: string, notes: string, life: Life): MadeUpArra {
   const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LEADS_AWAY.test(name)));
   async function run(program: string[], names: Record<string, string> = {}): Promise<string> {
-    const env = { ...environment, ...names };
-    const child = Bun.spawn([process.execPath, ...program], { cwd: root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', timeout: LIMIT });
+    const env = { ...environment, ...names }, itself = { cwd: root, env, timeout: LIMIT, detached: true };
+    const child = Bun.spawn([process.execPath, ...program], { ...itself, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+    const stop = () => { try { process.kill(-child.pid); } catch { /* it has just ended */ } };
+    process.prependOnceListener('exit', stop); // with all that it started, or they would go on alone, and make their folder again
     const [out, wrong, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    process.off('exit', stop);
     if (child.signalCode === 'SIGTERM') throw new Error(`it took longer than ${LIMIT / 1000} s`);
     if (child.signalCode) throw new Error(`its program ended by ${child.signalCode}`);
     if (code > 1) throw new Error(wrong.trim().split('\n').at(-1) || `its program ended with ${code}`); // 1 is "I have no note"
@@ -55,10 +58,11 @@ function madeUpArra(root: string, notes: string, life: Life): MadeUpArra {
   };
 }
 
-/** The folder goes when the work is done: what lies in it was made up here, and the next measurement makes it again. */
+/** The folder goes when the work is done, or stopped: what lies in it was made up here, and the next measurement makes it again. */
 export async function withMadeUpArras<T>(work: (arraFor: (life: Life) => MadeUpArra) => Promise<T>): Promise<T> {
-  const place = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-friend-')));
+  const { dir, away } = scratchDir('arra-friend-'), place = fs.realpathSync(dir);
+  process.once('exit', away); // stopped: once more, when the programs in it have been ended
   try {
     return await work((life) => madeUpArra(path.join(place, life, 'arra'), path.join(place, life, 'notes'), life));
-  } finally { fs.rmSync(place, { recursive: true }); }
+  } finally { process.off('exit', away); away(); }
 }

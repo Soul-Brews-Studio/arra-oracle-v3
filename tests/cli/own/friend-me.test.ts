@@ -1,13 +1,14 @@
 /**
- * `arra friend me`: a person is shown five of his own notes and says how he will ask for each. The questions are his: only he can read the file, no pack takes
- * it along, `arra again` leaves it, and at the prompt nothing he types here is heard as a question to the arra.
+ * `arra friend me`: a person is shown five notes of their own and says how they will ask for each. The questions are theirs: nobody else can read the file, no
+ * pack takes it along, `arra again` leaves it, and at the prompt nothing that is typed here is heard as a question to the arra.
  */
-import { beforeAll, describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { atATerminal, type Typing } from '@tests/_support/at-a-terminal.ts';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
+setDefaultTimeout(30_000); // several programs one after the other, on a machine that may be busy
 const here = ownArra('friend-me'), file = path.join(here.root, '.arra', 'friend.jsonl');
 const NOTES: Record<string, string> = {
   'notes/2026-03-01.md': 'The spare key hangs behind the blue cupboard in the hall.',
@@ -16,12 +17,14 @@ const NOTES: Record<string, string> = {
   'notes/2026-03-04.md': 'Father takes two of the white pills after his breakfast.',
   'notes/2026-03-05.md': 'The ladder is with Ton until the roof has been painted.',
   'notes/2026-03-06.md': 'Grandmother wants no carnations at all, only jasmine.',
+  'notes/2026-03-07.md': 'The neighbours at number nine feed our cat in August.',
   'notes/short.md': 'ok then',
 };
 const program = [process.execPath, path.resolve(import.meta.dir, '../../_support/friend-words.ts')];
 const names = here.environment({ ORACLE_DATA_DIR: path.join(here.root, '.arra'), ORACLE_REPO_ROOT: here.root });
 const friend = (words: string, typing: Typing[] = []) => atATerminal([...program, words], { cwd: here.root, env: names }, typing);
 const kept = () => fs.readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { q?: string; note?: string });
+const CTRL_D = '\x04';
 const five = (type: (n: number) => string) => Array.from({ length: 5 }, (_, n) => ({ after: `${n + 1} of 5: `, type: type(n + 1) }));
 
 beforeAll(async () => {
@@ -47,15 +50,15 @@ describe('arra friend me', () => {
     expect(kept().filter(({ q }) => q).map(({ q }) => q)).toEqual([1, 3, 4, 5].map((n) => `question ${n} nobody could answer`));
     expect(kept().every(({ q, note }) => !q || `${note}`.startsWith('~/notes/2026-03-0'))).toBe(true);
     expect(screen.indexOf('Kept: 4 questions in ~/arra/.arra/friend.jsonl.')).toBeGreaterThan(screen.indexOf('5 of 5: '));
-    expect(screen).toContain('Of your own 4 questions I answer 0 right.');
-    expect(screen.lastIndexOf('I said that I have no note.')).toBeGreaterThan(screen.indexOf('Kept: '));
+    expect(screen).toContain('Your own 4 questions: 0 right.');
+    expect(screen.split('I said that I have no note.')).toHaveLength(5); // every one of the four is named
   });
 
   test('asks next time for notes that have no question yet', async () => {
     const asked = new Set(kept().map(({ note }) => note));
-    const { screen } = await friend('me', [{ after: '1 of 2: ', type: '' }, { after: '2 of 2: ', type: '' }]);
-    expect(screen).toContain('2 notes of yours');
-    expect([...screen.matchAll(/ of 2: (\S+),/g)].filter(([, note]) => asked.has(note!))).toEqual([]);
+    const { screen } = await friend('me', [1, 2, 3].map((n) => ({ after: `${n} of 3: `, type: '' })));
+    expect(screen).toContain('3 notes of yours');
+    expect([...screen.matchAll(/ of 3: (\S+),/g)].filter(([, note]) => asked.has(note!))).toEqual([]);
     expect(screen).toContain('No question was kept.');
   });
 
@@ -73,13 +76,14 @@ describe('arra friend me', () => {
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
   });
 
-  test('at the prompt no question is taken for one to the arra, and the prompt goes on afterwards', async () => {
+  test('at the prompt no question is taken for one to the arra; Ctrl-D ends only this, and what was said before it is kept', async () => {
     const { code, screen } = await friend('--prompt', [
-      { after: 'prompt> ', type: 'friend me' }, { after: '1 of 2: ', type: 'who has the ladder' }, { after: '2 of 2: ', type: '' },
+      { after: 'prompt> ', type: 'friend me' }, { after: '1 of 3: ', type: 'who has the ladder' }, { after: '2 of 3: ', type: CTRL_D },
       { after: 'It gave 0.', type: 'the next line' }, { after: 'The prompt heard: the next line', type: 'bye' },
     ]);
     expect([...screen.matchAll(/The prompt heard: (.*)/g)].map(([, line]) => line)).toEqual(['friend me', 'the next line']);
     expect(kept().some(({ q }) => q === 'who has the ladder')).toBe(true);
+    expect(screen).not.toContain('3 of 3: ');
     expect(code).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 /**
- * `arra friend me`: shows five of the person's own notes, one after the other, and writes down how he would ask for each a month from now. They are asked only
- * when he is through, so that no answer teaches him how to ask the next one.
+ * `arra friend me`: shows a person five notes of their own, one after the other, and writes down how they would ask for each a month from now. The questions
+ * are asked only when all are written, so that no answer teaches how to ask the next one.
  */
 import { createInterface } from 'node:readline';
 import { sqlite } from '@/db/index.ts';
@@ -21,7 +21,7 @@ export interface OwnNote { file: string; day: string; text: string }
 const anyOf = <T>(all: T[]): T => all[Math.floor(Math.random() * all.length)]!;
 const wordsOf = (id: string) => withoutExpansions((sqlite.prepare(FTS_CONTENT_BY_ID).get(id) as { content: string } | null)?.content ?? '').trim();
 
-/** Any five that have no question yet. A long note lies in pieces: any one of them, or he would be asked for beginnings only. */
+/** Any five that have no question yet. A long note lies in pieces: any one of them, or only beginnings would be asked for. */
 export function notesToAsk(): OwnNote[] {
   const open = `d.superseded_by IS NULL${openRows(sqlite)}`;
   const rows = sqlite.query(`SELECT d.id, d.source_file AS f FROM oracle_documents d WHERE ${open}`).all() as Array<{ id: string; f: string }>;
@@ -42,8 +42,8 @@ function shown({ file, day, text }: OwnNote): string[] {
 }
 
 /**
- * Asks at the keyboard; null when he ends it (Ctrl-D, Ctrl-C). At the prompt of `arra` another reader listens to the same keys: it hears nothing until this one
- * is done, or it would take each question as one for itself.
+ * Asks at the keyboard; null when the person ends it (Ctrl-D, Ctrl-C). At the prompt of `arra` another reader listens to the same keys: it hears nothing until
+ * this one is done, or it would take each question as one for itself.
  */
 async function atTheKeys(work: (next: () => Promise<string | null>) => Promise<void>): Promise<void> {
   const { stdin, stdout } = process, raw = stdin.isRaw === true;
@@ -63,7 +63,8 @@ const BY_HAND = () => [
   'To be asked about your own notes, type at a terminal: arra friend me',
   `Or write the questions yourself, one on each line of ${at(ownFile())}:`,
   '   {"q": "where is the spare key", "note": "~/notes/2026-03-05.md"}',
-  '"q" is how you will ask a month from now, "note" the file that says it. For something you never told me: "note": null',
+  '"q" is how you will ask a month from now, "note" the file that says it.',
+  'For something you never told me: "note": null',
 ];
 
 export async function askMe(): Promise<number> {
@@ -74,7 +75,7 @@ export async function askMe(): Promise<number> {
     say(readOwn().questions.length ? 'Every note I know has its question.' : 'I know no note of yours yet. To give me a folder: arra ~/notes');
     return 1;
   }
-  say(`${count(notes.length, 'note')} of yours, one after the other. How will you ask for each a month from now? Enter alone leaves one out.`);
+  say(`${count(notes.length, 'note')} of yours, one after the other. How will you ask for each a month from now?`, '(Enter alone leaves one out.)');
   let kept = 0;
   await atTheKeys(async (next) => {
     for (const [n, note] of notes.entries()) {
@@ -86,7 +87,7 @@ export async function askMe(): Promise<number> {
     }
   });
   if (!kept) { say('', 'No question was kept.'); return 1; }
-  say('', `Kept: ${count(kept, 'question')} in ${at(ownFile())}. Only you can read that file, no pack takes it, and I ask them at every "arra friend".`);
-  say(...ownLines((await askOwn())!));
+  say('', `Kept: ${count(kept, 'question')} in ${at(ownFile())}.`, 'Only you can read that file, no pack takes it, and I ask them at every "arra friend".');
+  say(...ownLines((await askOwn())!, true));
   return 0;
 }

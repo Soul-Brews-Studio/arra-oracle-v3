@@ -38,7 +38,7 @@ const STEPS: Record<Step, (life: Life) => Promise<Asked[] | number[]>> = {
   async tell(life) {
     const { look } = await asker(), { tell } = await import('../tell.ts');
     await look(); // the folder with the older notes
-    for (const { text } of splitNotes(life).told) tell(text);
+    for (const { text } of splitNotes(life).told) await tell(text);
     return askNow(life, questionsOfTold(life));
   },
   ask: (life) => askNow(life, questionsOf(life)),

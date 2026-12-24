@@ -1,5 +1,5 @@
 /**
- * The file with a person's own questions: his alone to read, open to what he writes into it by hand, and a line he got wrong costs nothing but that line.
+ * The file with a person's own questions: theirs alone to read, open to what is written into it by hand, and a wrong line costs nothing but that line.
  * What came of them is kept with its day, so that one that was right before and is wrong now stands out.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
@@ -47,24 +47,49 @@ describe('the file with a person\'s own questions', () => {
 });
 
 describe('what came of them', () => {
+  const missed: OwnResult['missed'] = [
+    { q: 'who is Lek', note: '~/notes/pipes.md', said: 'I said that I have no note.' },
+    { q: 'our bank', note: null, said: 'I was not sure: We sat on a bank.' },
+    { q: 'the blue car', note: '~/notes/car.md', said: 'I was sure: The car is red.' },
+    { ...key, said: 'I was sure: The key of the shed is with Ton.', rightOn: '2026-12-18' },
+  ];
   const now: OwnResult = {
-    today: { day: '2026-12-25', right: ['a', 'b', 'c'], wrong: ['who is Lek', key.q] }, before: day, unsure: 1,
+    today: { day: '2026-12-25', right: ['a', 'b', 'c'], wrong: missed.map(({ q }) => q) }, before: day, unsure: 1, missed,
     gone: [{ q: 'old page', note: '~/notes/gone.md' }], unread: [4],
-    said: new Map([['who is Lek', 'I said that I have no note.'], [key.q, 'I was sure: The key of the shed is with Ton.']]),
   };
+  const lost = [
+    '   Right on 18 Dec 2026, wrong now: "where is the spare key". You meant ~/notes/2026-03-05.md',
+    '      I was sure: The key of the shed is with Ton.',
+  ];
+  const others = [
+    '   Wrong: "who is Lek". You meant ~/notes/pipes.md',
+    '      I said that I have no note.',
+    '   Wrong: "our bank". You never told me that.',
+    '      I was not sure: We sat on a bank.',
+    '   Wrong: "the blue car". You meant ~/notes/car.md',
+    '      I was sure: The car is red.',
+  ];
+  const last = ['   Not asked: "old page". Its note is not there any more: ~/notes/gone.md', `   I cannot read line 4 of ${at(ownFile())}.`];
 
-  test('says how many are right, how it was the time before, and marks what was right then', () => {
+  const first = 'Your own 7 questions: 3 right (1 not sure). On 18 Dec 2026: 1 of 1.';
+
+  test('says how many are right and how it was the time before; what was right once comes first, with that day', () => {
+    expect(ownLines(now, true)).toEqual([first, ...lost, ...others, ...last]);
+  });
+
+  test('on the page only a few of them stand, each on one line of a small window', () => {
     expect(ownLines(now)).toEqual([
-      'Of your own 5 questions I answer 3 right, 1 of them after "I am not sure". The time before, on 18 Dec 2026, it was 1 of 1.',
-      '   Wrong: "who is Lek" I said that I have no note.',
-      '   Not any more: "where is the spare key" I was sure: The key of the shed is with Ton.',
-      '   Not asked: "old page". Its note is not there any more: ~/notes/gone.md',
-      `   I cannot read line 4 of ${at(ownFile())}.`,
+      first, '   Right on 18 Dec 2026, wrong now: "where is the spare key"', '   Wrong: "who is Lek"',
+      '   And 2 more. What I said instead: arra friend --all', ...last,
     ]);
+    const long = { ...missed[3]!, q: 'where did we put the spare key of the shed behind the house of grandmother' };
+    const lines = ownLines({ ...now, missed: [long], gone: [], unread: [] }).slice(1);
+    expect(lines).toEqual(['   Right on 18 Dec 2026, wrong now: "where did we put the spare key of the ..."', '   What I said instead: arra friend --all']);
+    expect(lines[0]!.length).toBeLessThanOrEqual(80);
   });
 
   test('says nothing of a result when none could be asked', () => {
-    const none = { ...now, today: { day: '2026-12-25', right: [], wrong: [] }, unread: [] };
+    const none = { ...now, today: { day: '2026-12-25', right: [], wrong: [] }, missed: [], unread: [] };
     expect(ownLines(none)).toEqual(['   Not asked: "old page". Its note is not there any more: ~/notes/gone.md']);
   });
 });

@@ -1,10 +1,10 @@
 /**
- * The made-up lives that `arra friend` is measured with: what a person wrote down and told over a year, and what he asks later. `<life>.jsonl` holds
+ * The made-up lives that `arra friend` is measured with: what a person wrote down and told over a year, and what is asked later. `<life>.jsonl` holds
  * the notes, `<life>-questions.jsonl` the questions, each with its key. tests/unit/own/friend/keys.test.ts holds every key against the notes.
  *
  * A life that is `kept` back: who sets a limit or a rule of the answer (src/own/ask.ts, voice.ts) does not look at its questions, so its numbers say
  * what to expect of notes nobody tuned for, and the report does not print them. Whoever has looked writes a new life, and takes the mark from the old one.
- * The author of the first trial looked at guest-house and coffee-shop for his last rules, not for the first ones; at old-house nobody has looked.
+ * The author of the first trial looked at guest-house and coffee-shop for the last rules, not for the first ones; at old-house nobody has looked.
  */
 import fs from 'node:fs';
 import path from 'node:path';

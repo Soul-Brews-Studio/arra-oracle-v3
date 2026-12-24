@@ -1,7 +1,7 @@
 /**
- * `arra friend`: how far can a person trust this arra? Made-up lives are told to throw-away arras that search as his does, closed, opened by another process
- * and asked, and asked once more after `arra again`. Then his own questions, and whether any of his notes is lost. Every number is counted here and now, and
- * his own arra is the same before and after: the lives never come near it, and what is asked there is not logged.
+ * `arra friend`: how far can a person trust this arra? Made-up lives are told to throw-away arras that search as theirs does, closed, opened by another process
+ * and asked, and asked once more after `arra again`. Then the person's own questions, and whether any note of theirs is lost. Every number is counted here and
+ * now, and their own arra is the same before and after: the lives never come near it, and what is asked there is not logged.
  */
 import { findEmbedder, modelInUse } from '../meaning.ts';
 import { bringUpToDate, howISearch } from '../read-say.ts';
@@ -55,10 +55,10 @@ const measure = () => withMadeUpArras(async (arraFor): Promise<Measured> => {
 const FLAGS = ['--all', '--kept'];
 
 export async function friendCommand(words = ''): Promise<number> {
-  const said = words.toLowerCase().split(/\s+/).filter(Boolean), other = said.find((word) => !FLAGS.includes(word));
-  if (said.join(' ') === 'me') return (await import('./me.ts')).askMe();
-  if (other) { say(`After "arra friend" I know: me, --all. Not: ${other}`); return 1; }
-  await bringUpToDate(); // as before every answer: his own questions are asked of his notes as they are now
+  const said = words.toLowerCase().split(/\s+/).filter(Boolean), others = said.filter((word) => !FLAGS.includes(word)).join(' ');
+  if (others === 'me') return (await import('./me.ts')).askMe();
+  if (others) { say(`After "arra friend" I know: me, --all. Not: ${others}`); return 1; }
+  await bringUpToDate(); // as before every answer: the person's own questions are asked of their notes as they are now
   const model = modelInUse(), unused = model ? null : await findEmbedder();
   let results: Measured;
   try { results = await measure(); } catch (error) { show(''); say(`I could not measure anything: ${why(error)}`); return 1; }

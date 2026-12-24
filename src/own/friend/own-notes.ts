@@ -1,6 +1,6 @@
 /**
- * Is everything the person gave me still found? Up to 50 of his notes, each asked for with the four rarest of its own words. It says whether something is lost,
- * and nothing of whether I understand him: for that there are his own questions (own-questions.ts).
+ * Is everything a person gave me still found? Up to 50 of their notes, each asked for with the four rarest of its own words. It says whether something is
+ * lost, and nothing of whether I understand what they mean: for that there are their own questions (own-questions.ts).
  */
 import { sqlite } from '@/db/index.ts';
 import { openRows } from '@/indexer/closed-notes.ts';
