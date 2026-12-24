@@ -10,7 +10,7 @@ export function EmptyTier({ title, tierKey, searching, onNew }: { title: string;
       {!searching && onNew && (
         <>
           <p className="mx-auto mt-2 max-w-xl text-sm text-text-secondary">{t('tiers.emptyHint', { key: tierKey })}</p>
-          <button type="button" onClick={onNew} className={`${UI.btnPrimary} mt-5 cursor-pointer`}>{t('tiers.newOn', { tier: title })}</button>
+          <button type="button" onClick={onNew} className={`${UI.btn} mt-5 cursor-pointer`}>{t('tiers.newOn', { tier: title })}</button>
         </>
       )}
     </div>

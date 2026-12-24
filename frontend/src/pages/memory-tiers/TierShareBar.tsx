@@ -10,7 +10,7 @@ export function TierShareBar({ tiers, counts, active }: { tiers: Tier[]; counts:
   const rows = shares(mainTabs(tiers).map((tier) => ({ key: tier.key, label: tier.label, color: tier.color, count: countOf(tier.key, counts) ?? 0 })));
   if (!rows.length) return null;
   const total = rows.reduce((sum, r) => sum + r.count, 0).toLocaleString('en-US');
-  const back = (key: string) => (key !== active && rows.some((r) => r.key === active) ? 0.4 : 1);
+  const back = (key: string) => (key !== active && rows.some((r) => r.key === active) ? 0.6 : 1);
   return (
     <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-text-muted" data-tier-share>
       <div className="flex h-1.5 min-w-40 flex-1 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={t('tiers.shareLabel', { total })}>

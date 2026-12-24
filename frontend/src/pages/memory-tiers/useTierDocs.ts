@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@ui-oracle/shared-ui';
-import { TierTimeoutError, type TierDoc, type TierSort, type TiersClient } from '../../api/tiers';
+import { TierTimeoutError, type TierDoc, type TierDocsPage, type TierDocsQuery, type TierSort, type TiersClient } from '../../api/tiers';
 import { mergeDocs } from './tiersModel';
 
 export const PAGE = 30;
 export const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+
+/** One page of a tier. The server finds a note by its file's name, which has a dash where a title has a space: words that find nothing are asked for once more as a name. */
+export async function readDocs(client: TiersClient, view: string, query: TierDocsQuery & { q: string }): Promise<TierDocsPage> {
+  const page = await client.docs(view, query);
+  const q = query.q.trim().replace(/\s+/g, '-');
+  return page.total === 0 && q !== query.q.trim() ? client.docs(view, { ...query, q }) : page;
+}
 
 /** The cards of one tier (or the Superseded view): the first page, "show more", and a reload after a save. */
 export function useTierDocs(client: TiersClient, view: string, q: string, sort: TierSort) {
@@ -20,7 +27,7 @@ export function useTierDocs(client: TiersClient, view: string, q: string, sort: 
 
   useEffect(() => {
     let live = true;
-    client.docs(view, { limit: PAGE, q, sort }).then(
+    readDocs(client, view, { limit: PAGE, q, sort }).then(
       (page) => { if (live) { setDocs(page.docs); setTotal(page.total); setError(''); setLoaded(`${view}\0${q}\0${sort}`); } },
       (cause) => { if (live) { setDocs([]); setTotal(0); setError(failed(cause)); setLoaded(`${view}\0${q}\0${sort}`); } },
     );
@@ -30,7 +37,7 @@ export function useTierDocs(client: TiersClient, view: string, q: string, sort: 
   const loadMore = useCallback(async () => {
     setMore(true);
     try {
-      const page = await client.docs(view, { limit: PAGE, offset: docs.length, q, sort });
+      const page = await readDocs(client, view, { limit: PAGE, offset: docs.length, q, sort });
       setDocs((shown) => mergeDocs(shown, page.docs));
       setTotal(page.total);
     } catch (cause) { setError(failed(cause)); } finally { setMore(false); }

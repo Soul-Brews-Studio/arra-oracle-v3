@@ -7,6 +7,7 @@ import type { Tier, TierCounts, TierDoc, TiersClient } from '../../../api/tiers'
 import { TierDocCard } from '../TierDocCard';
 import { TierTabs } from '../TierTabs';
 import { TierView } from '../TierView';
+import { readDocs } from '../useTierDocs';
 
 const tier = (key: string, label: string, extra: Partial<Tier> = {}): Tier => ({ key, label, color: '#3b6fb6', order: 1, enabled: true, search: 'normal', fade: 'normal', from: [], ...extra });
 const TIERS = [tier('learning', 'Learning', { agents_only: true }), tier('memory', 'Memory', { order: 2 }), tier('retro', 'Retro', { order: 3, from: ['ψ/retro/**'] }), tier('archive', 'Archive', { order: 9, locked: true })];
@@ -29,6 +30,7 @@ test('a note is its title, its text and where it is from, on every tab', async (
     expect(text).toContain('Fish pond levels');
     expect(text).toContain('Dec 21, 2026 · pond-oracle · 3 parts');
     if (view === 'learning') expect(text).toContain('Levels: North · low · South · high');
+    expect(text).not.toContain('fish-pond-levels');
     for (const mark of ['|', '**', '`', '---', '2026-12-21', 'github.com']) expect(text).not.toContain(mark);
     await row.unmount();
   }
@@ -36,7 +38,7 @@ test('a note is its title, its text and where it is from, on every tab', async (
 
 test('the title line counts notes; the parts the tab counts stand beside them', async () => {
   const learning = await page('learning', { docs: [NOTE], total: 22 });
-  expect(learning.text()).toContain('22 notes · 54 parts · Written by agents · allow New note');
+  expect(learning.text()).toContain('22 notes · split into 54 parts · Written by agents · let people write here');
   await learning.unmount();
   const retro = await page('retro', { docs: [{ ...NOTE, tier: 'retro', chunks: 1 }], total: 1 });
   expect(retro.text()).toContain('1 note · Fills from ψ/retro/**');
@@ -52,6 +54,15 @@ test('a list that is not read yet, or could not be read, has no number: "0 notes
   expect(refused.text()).toContain('made-up trouble');
   expect(refused.text()).not.toMatch(/\d+ notes?|\d+ parts?/);
   await refused.unmount();
+});
+
+test('words that are no file name are asked for once more as one, and only then', async () => {
+  const asked: string[] = [];
+  const client = { docs: async (_: string, query: { q: string }) => { asked.push(query.q); const hit = '2026-12-21_fish-pond-levels'.includes(query.q.toLowerCase()); return { docs: hit ? [NOTE] : [], total: hit ? 1 : 0 }; } } as unknown as TiersClient;
+  expect((await readDocs(client, 'learning', { q: 'Fish  pond ' })).total).toBe(1);
+  expect((await readDocs(client, 'learning', { q: 'levels' })).total).toBe(1);
+  expect((await readDocs(client, 'learning', { q: 'kettle' })).total).toBe(0);
+  expect(asked).toEqual(['Fish  pond ', 'Fish-pond', 'levels', 'kettle']);
 });
 
 test('a tab shows a number only when its tier has notes', async () => {

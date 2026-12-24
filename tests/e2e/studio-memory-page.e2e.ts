@@ -1,6 +1,7 @@
 /**
  * A tier's page of Memory in a real browser, with made-up notes: what only a drawn page can show. The tab row scrolls without a
- * bar under it and fits a laptop, the menu of the last note opens past the list's edge, and a phone is never wider than itself.
+ * bar under it, fits a laptop and stands still from tab to tab, a note's menu opens inside the window, and a phone is never wider
+ * than itself.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -18,10 +19,12 @@ async function open(page: Page, width: number) {
   const answer = (path: RegExp, json: unknown) => page.route(path, (route) => route.fulfill({ json }));
   await answer(/\/api\/(v1\/)?tiers(\?|$)/, { tiers: TIERS, views: { superseded: { enabled: true } }, human_move: true });
   await answer(/\/api\/(v1\/)?tiers\/counts/, { counts: { resonance: 765, learning: 54, retro: 50 }, superseded: 38 });
+  await answer(/\/api\/(v1\/)?tiers\/(superseded|archive)\/docs/, { docs: [], total: 0 });
   await page.route(/\/api\/(v1\/)?tiers\/learning\/docs/, async (route) => {
-    const searched = route.request().url().includes('q=');
-    if (searched) await new Promise((done) => setTimeout(done, 700));
-    await route.fulfill({ json: searched ? { docs: NOTES.slice(1), total: 1 } : { docs: NOTES, total: 2 } });
+    const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+    if (q) await new Promise((done) => setTimeout(done, 700));
+    const docs = NOTES.filter((note) => note.source_file.includes(q));
+    await route.fulfill({ json: { docs, total: docs.length } });
   });
   await page.addInitScript(() => { localStorage.setItem('arra:studio-mode', 'advanced'); });
   await page.goto('/memory?tier=learning');
@@ -41,6 +44,17 @@ test('a laptop shows every tab, and no page shows a bar under them', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test('the tabs stand still when another one is opened', async ({ page }) => {
+  await open(page, 1280);
+  const at = async (name: RegExp) => (await page.getByRole('tab', { name }).boundingBox())?.y;
+  const before = await at(/^Superseded/);
+  for (const name of [/^Superseded/, /^Archive/]) {
+    await page.getByRole('tab', { name }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    expect(await at(/^Superseded/)).toBe(before);
+  }
+});
+
 test('the last note: words instead of Markdown, and its menu opens past the edge of the list', async ({ page }) => {
   await open(page, 1280);
   const last = page.locator('li').filter({ hasText: 'The south pond' });
@@ -48,13 +62,18 @@ test('the last note: words instead of Markdown, and its menu opens past the edge
   await expect(last).toContainText('Dec 21, 2026 · pond-oracle · 3 parts');
   await last.getByRole('button', { name: /^Move to tier/ }).click();
   await last.getByRole('menuitem', { name: 'Retro' }).click({ trial: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const menu = await last.getByRole('menu').boundingBox();
+  expect(menu!.x).toBeGreaterThanOrEqual(0);
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(360);
 });
 
 test('a search says how many it found, and no number while it looks', async ({ page }) => {
   await open(page, 1280);
   const line = page.locator('[data-page-title] p');
-  await expect(line).toHaveText('2 notes · 54 parts');
-  await page.getByRole('searchbox').fill('south');
+  await expect(line).toHaveText('2 notes · split into 54 parts');
+  await page.getByRole('searchbox').fill('south pond'); // as the title says it; the file has a dash there
   await expect(line).not.toContainText('2');
   await expect(line).toHaveText('1 found');
+  await expect(page.locator('li').filter({ hasText: 'The south pond' })).toContainText('2026-12-21_the-south-pond');
 });

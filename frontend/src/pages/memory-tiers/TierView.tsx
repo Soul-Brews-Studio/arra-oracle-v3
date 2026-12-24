@@ -69,15 +69,15 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
   const known = !loading && !(error && docs.length === 0);
   const parts = q ? null : countOf(view, counts);
   const facts = [
-    known && (q ? t('tiers.found', { n: total }) : total === 1 ? t('tiers.note') : t('tiers.notes', { n: total.toLocaleString('en-US') })),
-    known && parts !== null && parts > total && t('tiers.chunks', { count: parts }),
+    known && (q ? t('tiers.found', { n: total.toLocaleString('en-US') }) : total === 1 ? t('tiers.note') : t('tiers.notes', { n: total.toLocaleString('en-US') })),
+    known && total > 0 && parts !== null && parts > total && t('tiers.split', { n: parts.toLocaleString('en-US') }),
     view === SUPERSEDED ? t('tiers.supersededHint') : view === ARCHIVE ? t('tiers.archiveHint') : !!tier?.from.length && t('tiers.autoFill', { from: tier.from.join(' · ') }),
     shelf && tier?.agents_only && t('tiers.agentsOnly'),
   ].filter(Boolean).join(' · ');
   const subtitle = (
     <>
       {facts || '\u00a0'}
-      {shelf && tier?.agents_only && <> · <Link to="/settings/tiers" className="!text-accent hover:!underline">{t('tiers.allowNew')}</Link></>}
+      {shelf && tier?.agents_only && <> · <Link to="/settings/tiers" className="whitespace-nowrap !text-accent hover:!underline">{t('tiers.allowNew')}</Link></>}
     </>
   );
   const emptyList = !loading && docs.length === 0 && !error;
@@ -104,7 +104,7 @@ export function TierView({ client, learn = learnClient, tiers, counts, view, hum
         : (
           <ul className={NOTE_LIST}>
             {docs.map((doc) => (
-              <TierDocCard key={doc.source_file} doc={doc} tiers={tiers} view={view} busy={moving === doc.source_file}
+              <TierDocCard key={doc.source_file} doc={doc} tiers={tiers} view={view} busy={moving === doc.source_file} byName={q !== '' || activeSort === 'title'}
                 onMove={(to) => void move(doc, to.key, 'move')} onDelete={() => void remove(doc)} canMove={humanMove}
                 onRestore={(to) => void move(doc, to, 'move')} onEdit={() => setPanel({ editId: doc.id })} />
             ))}

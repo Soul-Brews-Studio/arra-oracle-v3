@@ -7,11 +7,11 @@ html[data-theme="arra-light"] .tt-tab { --tt-ink: color-mix(in oklab, var(--tc) 
 .tt-tab[data-empty]:not([data-active]) .tt-dot { opacity: 0.55; }
 .tt-tab .tt-count { color: var(--tt-ink); }
 
-/* The tab row scrolls sideways on a narrow window without a bar under it; in the page its ends fade, which says there is more.
+/* The tier tabs scroll sideways on a narrow window without a bar under them; in the page the row's ends fade, which says there is more.
    Outside a layer, because index.css's own scrollbar rules are, and those beat any utility class. */
-[data-subnav], [data-tier-tabs-inline] { scrollbar-width: none; }
-[data-subnav]::-webkit-scrollbar, [data-tier-tabs-inline]::-webkit-scrollbar { display: none; }
+[data-subnav]:has([data-tier-tabs]), [data-tier-tabs-inline] { scrollbar-width: none; }
+[data-subnav]:has([data-tier-tabs])::-webkit-scrollbar, [data-tier-tabs-inline]::-webkit-scrollbar { display: none; }
 @media (max-width: 639px) {
   [data-tier-tabs-inline] { mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
-  [data-tier-tabs-inline] > [data-tier-tabs] { padding-inline: 14px; }
+  [data-tier-tabs-inline] > [data-tier-tabs] { padding-inline: 20px; }
 }

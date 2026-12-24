@@ -29,7 +29,8 @@ export function MoveMenu({ tiers, here, busy, onMove }: { tiers: Tier[]; here: s
         {t('tiers.moveTo')} <span aria-hidden="true" className="text-[10px]">▾</span>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-20 mt-1.5 w-56 rounded-lg border border-border bg-bg-secondary p-1.5 shadow-xl">
+        // on a phone the button stands at the left of its line, so the menu opens to the right there
+        <div role="menu" className="absolute left-0 top-full z-20 mt-1.5 w-56 sm:left-auto sm:right-0 rounded-lg border border-border bg-bg-secondary p-1.5 shadow-xl">
           {moveTargets(tiers, here).map(({ tier, here: current }) => (
             <button key={tier.key} type="button" role="menuitem" disabled={current}
               onMouseEnter={() => setPick(tier)} onFocus={() => setPick(tier)}
