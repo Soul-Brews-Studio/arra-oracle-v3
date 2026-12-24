@@ -30,6 +30,8 @@ import { idOfOthersFile } from '@/indexer/index-copy.ts';
 import { markFile, reasonTooLong } from '@/learn/mark-file.ts';
 import { sharingDenied } from '@/server/note-sharing.ts';
 import { createShares, updateShares } from './shares.ts';
+import { indexableBody } from '@/indexer/frontmatter.ts';
+import type { ToldNote } from '@/learn/note-vector.ts';
 export type LearnDoc = typeof oracleDocuments.$inferSelect;
 export type LearnCreateBody = {
   pattern?: string;
@@ -103,7 +105,7 @@ export function rowById(id: string): LearnDoc | undefined {
 export function responseRow(row: LearnDoc) {
   return { ...row, concepts: conceptsFrom(row.concepts) };
 }
-/** `request`: who asks, for a note that paired oracles would read. */
+/** `request`: who asks, for a note that paired oracles would read. `told` is the stored note, for its vector (src/learn/note-vector.ts). */
 export function createLearning(body: LearnCreateBody, agent = false, request?: Request) {
   const pattern = body.pattern?.trim();
   if (!pattern) return { status: 400, body: { error: 'Missing required field: pattern' } };
@@ -137,7 +139,8 @@ export function createLearning(body: LearnCreateBody, agent = false, request?: R
     id: identity.id, sourceFile: identity.sourceFile, pattern, markdown: content, concepts, now,
     source: body.source, origin: body.origin, project: project.project, tier: body.tier,
   });
-  return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
+  const told: ToldNote = { id: identity.id, text: indexableBody(content), type: 'learning', sourceFile: identity.sourceFile, project: project.project, concepts };
+  return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id }, told };
 }
 export function updateLearning(id: string, body: LearnUpdateBody, request?: Request) {
   const existing = rowById(id);

@@ -67,7 +67,7 @@ async function main() {
   const startTime = Date.now();
 
   console.log(`Documents: ${docCount}`);
-  console.log(`Skipped for vectors: ${filtered.learnOrigin} under ψ/learn/**/origin, ${filtered.tooShort} under 40 chars${keepAll ? ' (--all-docs)' : ''}`);
+  console.log(`Skipped for vectors: ${filtered.learnOrigin} under ψ/learn/**/origin, ${filtered.tooShort} too short${keepAll ? ' (--all-docs)' : ''}`);
   console.log(`Chunks: ${plan.total}; changed: ${plan.changedDocs.length}; stale: ${plan.staleIds.length}; skipped: ${plan.skipped}`);
 
   if (dryRun) {
