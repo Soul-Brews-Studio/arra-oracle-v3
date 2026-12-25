@@ -43,8 +43,12 @@ export async function serveAgent({ readOnly = false }: { readOnly?: boolean } = 
     capabilities: { tools: {} }, instructions: shut === null ? whatItIs(readOnly) : `This is the memory of the user. I cannot open it just now. ${shut}`,
   });
   let running = 0, over = false, rest: Timer | undefined;
-  const leave = () => { if (!running && (over || !isReading())) process.exit(0); else if (!running) leaveSoon(); };
-  const leaveSoon = () => { clearTimeout(rest); rest = setTimeout(leave, over || shut !== null ? 50 : QUIET); }; // the answer is written before that
+  const leave = () => {
+    if (running) return;
+    if (over || !isReading()) process.exit(0);
+    leaveSoon();
+  };
+  const leaveSoon = (after = over || shut !== null ? 50 : QUIET) => { clearTimeout(rest); rest = setTimeout(leave, after); }; // the answer is written before
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: tools.map(([name, { description, needs, input, reads }]) => ({
     name, description, inputSchema: { type: 'object' as const, properties: input, required: [needs] },
     annotations: { readOnlyHint: !!reads, destructiveHint: false },
@@ -62,6 +66,6 @@ export async function serveAgent({ readOnly = false }: { readOnly?: boolean } = 
   });
   process.stdin.on('end', () => { over = true; leave(); });
   await server.connect(new StdioServerTransport());
-  leaveSoon();
+  leaveSoon(QUIET);
   if (shut === null) void look().then(() => askOwnArra('/api/v1/ping')).catch(() => {}); // the first question does not wait for the start
 }

@@ -5,6 +5,8 @@
 import { expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { madeUpEmbedder } from '@tests/_support/made-up-embedder.ts';
+import { meant } from '@tests/_support/notes-on-disk.ts';
 import { agentOf } from '@tests/_support/own-agent.ts';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
@@ -47,3 +49,16 @@ test('questions while a start-over is at work wait for it, and none is lost', as
   }
   await agent.end();
 }, 60_000);
+
+test('what it reads by itself is read to the end, though the agent asks nothing and that takes longer than it stays', async () => {
+  const embedder = madeUpEmbedder(), here = ownArra('agent-reads', { embedder: embedder.url });
+  here.put('notes/key.md', 'The spare key is with Auntie Muai.\n');
+  await here.arra(['notes']);
+  here.put('notes/heron.md', 'The heron nests on the old crane.\n');
+  embedder.slow = 4500;
+  const agent = await agentOf(here);
+  for (let n = 0; n < 100 && (await meant(here.root)).length < 2; n++) await Bun.sleep(100);
+  expect(await meant(here.root)).toHaveLength(2);
+  await agent.end();
+  embedder.stop();
+}, 30_000);
