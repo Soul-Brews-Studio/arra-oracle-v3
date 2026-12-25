@@ -10,8 +10,9 @@ import { db, sqlite } from '@/db/index.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
 import { removeDocuments } from '@/indexer/remove-documents.ts';
 import { baseOf, fileOf, folders, partOf, rowsOf, toldBy } from './folders.ts';
-import { forgetSeen } from './looks.ts';
+import { forgetSeen, keepSeen, seenIn } from './looks.ts';
 import { dropVectors } from './meaning.ts';
+import { isGone } from './note-places.ts';
 import { asideDir, freeName, putAside } from './put-aside.ts';
 
 const LAST = 'last-note.json';
@@ -33,6 +34,12 @@ function rowsFrom(file: string): string[] {
   return (sqlite.query('SELECT id FROM oracle_documents WHERE source_file IN (?1, ?2)').all(...names) as Array<{ id: string }>).map((row) => row.id);
 }
 
+/** On a disk that does not write down when a file moved (a stick), one that comes back looks as it did: the last look must not know it any more. */
+function unsee(file: string): void {
+  const seen = seenIn(REPO_ROOT);
+  if (seen?.files.delete(path.relative(REPO_ROOT, file))) keepSeen(REPO_ROOT, seen);
+}
+
 /** `aside`: where its file lies now. Null: the note is a file of the person's own, and nothing was done. */
 export interface Gone { file: string; aside: string | null; words: string }
 
@@ -44,7 +51,7 @@ export async function forgetThat(): Promise<Gone | null> {
 
 /** Null: neither its file nor the index had any words of it. */
 export async function forgetNote(named: string): Promise<Gone | null> {
-  const file = path.resolve(named), there = fs.existsSync(file);
+  const file = path.resolve(named), there = !isGone(file);
   if (!toldBy(file)) return { file, aside: null, words: '' };
   const rows = rowsFrom(file);
   let aside: string | undefined;
@@ -54,6 +61,7 @@ export async function forgetNote(named: string): Promise<Gone | null> {
     fs.renameSync(file, aside);
   } else aside = putAside(rows); // its file is gone already, only the index had its words
   removeDocuments({ sqlite, db }, rows);
+  unsee(file);
   await dropVectors(rows);
   return aside ? { file, aside, words: indexableBody(fs.readFileSync(aside, 'utf8')) } : null;
 }
@@ -74,10 +82,10 @@ export async function forget(named: string): Promise<Forgotten | NotForgotten> {
   const all = folders(), folder = all.find((one) => same(one, named)), left = all.filter((one) => one !== folder), whole = partOf(folder ?? named, left);
   if (whole || folder === REPO_ROOT) return { done: false, partOf: whole ?? REPO_ROOT };
   if (!folder) return { done: false };
-  const rows = rowsOf(folder), missing = rows.filter((row) => !fs.existsSync(fileOf(row.f) ?? '')), out = rows.map((row) => row.id);
+  const rows = rowsOf(folder), missing = rows.filter((row) => isGone(fileOf(row.f) ?? '')), out = rows.map((row) => row.id);
   putAside(missing.map((row) => row.id));
-  removeDocuments({ sqlite, db }, out); // before the list: stopped in between, the next look reads them again
-  forgetSeen(folder);
+  forgetSeen(folder); // before its rows go, and those before the list: stopped anywhere in between, the next look reads the folder again
+  removeDocuments({ sqlite, db }, out);
   const { names = {}, ...config } = readConfig()!;
   delete names[folder];
   writeConfig({ ...config, folders: left, names });

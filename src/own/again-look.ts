@@ -8,7 +8,7 @@ import { IN_USE, letGo, openToReplace } from '@/cli/notes/hold-db.ts';
 import { REPO_ROOT } from '@/config.ts';
 import { acquireSyncLock } from '@/vault/sync-lock.ts';
 import { LOCK } from './at-work.ts';
-import { placesOf } from './note-places.ts';
+import { isGone, placesOf } from './note-places.ts';
 import { indexSize, mb, oldDir, sizeOf } from './old-indexes.ts';
 import { at, count, typed } from './say.ts';
 import { Refused, troubleOf } from './trouble.ts';
@@ -55,12 +55,12 @@ function hold(file: string): { held: Database | null; was: Was } | null {
 
 /**
  * A disk that is not connected looks as if its notes were deleted. When more than half of the files I know are not there, that is what I take it for. What is
- * missing below my own folder does not count: that folder is here, so somebody took the files away.
+ * missing below my own folder does not count: that folder is here, so somebody took the files away. Nor what may not be opened now: those notes stay known.
  */
 export function stopIfGone(held: Database): void {
   const names = held.query("SELECT DISTINCT source_file AS f FROM oracle_documents WHERE created_by IN ('mine', 'oracle_learn')").all() as Array<{ f: string }>;
   const placeOf = placesOf(), places = names.flatMap((row) => placeOf(row.f) ?? []);
-  const gone = places.filter((one) => one.folder !== REPO_ROOT && !fs.existsSync(one.file));
+  const gone = places.filter((one) => one.folder !== REPO_ROOT && isGone(one.file));
   if (gone.length * 2 <= places.length) return;
   const by = new Map<string, number>();
   for (const { folder } of gone) by.set(folder, (by.get(folder) ?? 0) + 1);

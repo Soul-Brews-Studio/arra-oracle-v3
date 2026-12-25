@@ -1,8 +1,8 @@
 /** Taking something out again, as a person reads it: a thing that was told, or a whole folder. Each prints the line that brings it back. */
-import fs from 'node:fs';
 import { REPO_ROOT } from '@/config.ts';
 import { folders } from './folders.ts';
 import { forget, forgetThat, type NotForgotten } from './forget.ts';
+import { isGone } from './note-places.ts';
 import { asideDir } from './put-aside.ts';
 import { whenFree } from './read-say.ts';
 import { at, count, say, typed } from './say.ts';
@@ -31,7 +31,7 @@ function whyNot(folder: string, { partOf }: NotForgotten): string[] {
 export async function forgetCommand(folder: string): Promise<number> {
   const gone = await whenFree(() => forget(folder));
   if (!gone.done) { say(...whyNot(folder, gone)); return 1; }
-  const there = fs.existsSync(gone.folder), files = `${count(gone.missing, 'file')} ${gone.missing === 1 ? 'is' : 'are'}`;
+  const there = !isGone(gone.folder), files = `${count(gone.missing, 'file')} ${gone.missing === 1 ? 'is' : 'are'}`;
   say(`${at(gone.folder)} is out: ${count(gone.notes, 'note')} less. Its files were not touched.`,
     ...(gone.missing ? [`   ${files} not there now. I kept the words in ${at(asideDir())}`] : []),
     `To bring it back${there ? '' : ', when it is there again'}:`, `   arra ${typed(gone.folder)}`);

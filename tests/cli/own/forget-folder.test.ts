@@ -84,6 +84,15 @@ describe('forget a folder', () => {
     expect(code).toBe(0);
   });
 
+  test('a folder that may not be opened now goes too, and none of its files is said to be missing', async () => {
+    const own = await reading('forget-shut', { shed: { 'well.md': 'The well is nine metres deep.' } }), shed = path.join(own.home, 'shed');
+    fs.chmodSync(shed, 0);
+    const { out } = await own.arra(['forget', 'shed']);
+    fs.chmodSync(shed, 0o700);
+    expect(out).toBe('~/shed is out: 1 note less. Its files were not touched.\nTo bring it back:\n   arra ~/shed\n');
+    expect(notesIn(own)).toEqual([]);
+  });
+
   test('my own folder, and one I do not read', async () => {
     const own = await reading('forget-own', { notes: { 'well.md': 'The well is nine metres deep.' } });
     expect((await own.arra(['forget', 'arra'])).out).toStartWith('~/arra is where I keep what I am told, so I always read it.');

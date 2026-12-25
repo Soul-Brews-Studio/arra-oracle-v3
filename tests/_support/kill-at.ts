@@ -1,12 +1,16 @@
 /**
- * A preload for tests of `arra again`: the start-over is killed at the point that KILL_AT names, as by a power cut, and every run at the same one.
+ * A preload for tests of `arra again` and `arra forget <folder>`: the run is killed at the point that KILL_AT names, as by a power cut, always there.
  *
  *   copying   the copy of the index is begun and not done
  *   reading   its inner half reads a file anew
  *   vectors   a text is about to be sent to the embedder, which never answers: this process must be ended by somebody, it does not end by itself
  *   between   the vectors have changed places, the words not yet
  *
- * Its process stands in the name of its workspace, so that whoever gets to the point can kill it. Who that was is written into the file KILL_LOG.
+ *   record    `forget`: what the last look at the folder wrote down is about to go
+ *   list      `forget`: the list of folders is about to be written
+ *
+ * The process of a start-over stands in the name of its workspace, so that whoever gets to the point can kill it. Who that was is written into the file
+ * KILL_LOG.
  */
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
@@ -19,6 +23,22 @@ function kill(): void {
   const pid = inWorkspace ? Number(inWorkspace[1]) : process.pid;
   fs.writeFileSync(process.env.KILL_LOG!, String(process.pid));
   process.kill(pid, 'SIGKILL');
+}
+
+if (at === 'record') {
+  const query = Database.prototype.query;
+  Database.prototype.query = function (this: Database, sql: string) {
+    if (sql === 'DELETE FROM settings WHERE key = ?') kill();
+    return query.call(this, sql);
+  } as typeof query;
+}
+
+if (at === 'list') {
+  const write = fs.writeFileSync;
+  fs.writeFileSync = ((file: string, ...how: [string]) => {
+    if (/arra\.json\.\d+\.tmp$/.test(String(file))) { fs.writeFileSync = write; kill(); }
+    return write(file, ...how);
+  }) as typeof write;
 }
 
 if (at === 'copying') {
