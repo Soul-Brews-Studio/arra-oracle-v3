@@ -114,7 +114,7 @@ export async function* readNotesFile(place: string): AsyncGenerator<{ name: stri
     for (;;) {
       const block = await take(BLOCK), size = Number.parseInt(text(block, 124, 12), 8), type = text(block, 156, 1) || '0';
       if (block.every((byte) => byte === 0)) { while (!(await parts.next()).done); return; } // to its very end, where the sum over all of it stands
-      if (!(size >= 0 && size <= LONGEST) || Number.parseInt(text(block, 148, 8), 8) !== sumOf(block)) throw new NotWhole();
+      if (!(size >= 0 && size <= LONGEST)) throw new NotWhole();
       const bytes = (await take(Math.ceil(size / BLOCK) * BLOCK)).subarray(0, size);
       if (type === 'x') { name = nameFrom(bytes); continue; }
       if (type === '0') yield { name: name ?? text(block, 0, 100), bytes };

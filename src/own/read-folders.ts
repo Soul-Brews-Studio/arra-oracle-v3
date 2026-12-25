@@ -18,7 +18,6 @@ import { keepSeen } from './looks.ts';
 import { dropVectors, oweVectors } from './meaning.ts';
 import { putAside } from './put-aside.ts';
 import { readNote } from './read-note.ts';
-import { isOfAnotherSpace } from './stays.ts';
 
 export interface ReadFolder {
   folder: string;
@@ -89,7 +88,6 @@ async function readPortion(look: Look, out: ReadFolder, files: string[], came: C
       if (words.why !== 'shut' && known.length) look.gone.push(name); // it holds no words any more
       continue;
     }
-    if (isOfAnotherSpace(file, words.text)) { leave('private', file); if (known.length) look.gone.push(name); continue; }
     if (words.guessed) out.guessed.push(file);
     const version = contentVersion(words.text), same = known.length > 0 && known.every((piece) => piece.version === version);
     if (same && readBefore) continue; // only its date is new
@@ -104,7 +102,7 @@ async function readPortion(look: Look, out: ReadFolder, files: string[], came: C
   if (own) await drop([...newWords].flatMap((file) => ids(piecesOf(path.relative(folder, file), 'oracle_learn')))); // the person wrote in it since
   if (texts.size) await quietly(() => mineFolder({ dir: base, files: [...texts.keys()], read: (file) => texts.get(file) ?? null }));
   for (const file of texts.keys()) {
-    if (!piecesOf(nameOf(base, file)).length) leave('private', file); // read and not stored: its head or its place says that it is not for this arra
+    if (!piecesOf(nameOf(base, file)).length) leave('private', file); // `mineFolder` stores none of another space: its head or its place says whose it is
     else if (newWords.has(file)) out.fresh++;
   }
 }
