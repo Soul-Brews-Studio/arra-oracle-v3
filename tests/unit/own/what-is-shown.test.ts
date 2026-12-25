@@ -31,6 +31,13 @@ describe('what is shown of', () => {
     expect(shown('Run `python __main__.py` with 2*3*4 and *wait*.', 'python')).toBe('Run `python __main__.py` with 2*3*4 and wait.');
   });
 
+  test('a long note that was cut inside a piece of code: what stands below the code is no code', () => {
+    const lines = ['The door of the shop is opened by a program of its own, and without it the lock', 'at the back answers nobody.'];
+    const piece = `cd ~/shop\nbun run serve\n\`\`\`\n\n${lines.join('\n')}\n\n\`\`\`\nbun run stop\n\`\`\`\n\n${TALK}`;
+    expect(shown(piece, 'what does the lock at the back do')).toBe(lines.join(' '));
+    expect(shown(piece, 'run stop')).toBe('bun run stop');
+  });
+
   test('a heading alone: its words. A heading with text: both', () => {
     expect(shown('# The spare key is with Auntie Muai\n', 'spare key')).toBe('The spare key is with Auntie Muai');
     const note = `# House\n\n${TALK}\n\n## Spare key\n\nWith Auntie Muai, next door. She is up early.\n\n## Garden\n\n${TALK}`;
