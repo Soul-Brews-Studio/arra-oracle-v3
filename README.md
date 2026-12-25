@@ -5,7 +5,7 @@
 Arra remembers what you tell it and finds it when you ask. Install it (it needs [Bun](https://bun.sh) 1.2 or newer), give it a folder of notes, and ask:
 
 ```bash
-bun add -g github:Soul-Brews-Studio/arra-oracle-v3#alpha
+bun add -g github:Soul-Brews-Studio/arra-oracle-v3#delta
 arra ~/notes
 arra "where is the spare key"
 arra remember "The well is dry."
