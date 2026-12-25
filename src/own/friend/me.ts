@@ -9,6 +9,7 @@ import { withoutExpansions } from '@/search/acronyms.ts';
 import { FTS_CONTENT_BY_ID } from '@/search/fts-lookup.ts';
 import { dayOf } from '../day-of-note.ts';
 import { fileOf } from '../folders.ts';
+import { today } from '../place-and-day.ts';
 import { bringUpToDate } from '../read-say.ts';
 import { at, count, dayWords, isPerson, say } from '../say.ts';
 import { add, askOwn, isFile, ownFile, ownLines, readOwn } from './own-questions.ts';
@@ -31,7 +32,7 @@ export function notesToAsk(): OwnNote[] {
     const name = anyOf(left), id = anyOf(pieces.get(name)!), file = fileOf(name), text = wordsOf(id);
     left.splice(left.indexOf(name), 1);
     if (!file || (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < LEAST || questions.some(({ note }) => isFile(note, file))) continue;
-    out.push({ file, text, day: dayOf(id, file).day });
+    out.push({ file, text, day: today(new Date(dayOf(id, file))) });
   }
   return out;
 }

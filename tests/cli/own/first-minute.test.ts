@@ -20,7 +20,7 @@ describe('an arra of your own', () => {
   test('a question is answered with the words of the note, its day and its file', async () => {
     const { code, out } = await here.arra(['what', 'is', 'the', 'wifi', 'at', 'the', 'beach', 'house', 'called']);
     expect(out).toContain('The wifi at the beach house is called BaanTalay.');
-    expect(out).toContain('~/notes/2026-03-22.md, 22 Mar 2026');
+    expect(out).toContain('~/notes/2026-03-22.md, 22 March');
     expect(code).toBe(0);
   });
 
