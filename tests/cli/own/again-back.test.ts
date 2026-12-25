@@ -58,4 +58,20 @@ describe('again --back', () => {
     expect((await goBack(here)).code).toBe(0);
     expect(notesIn(here)).not.toContain('bees.md');
   });
+
+  test('two folders of one name, named again the other way round since: their notes have other names in the index now, and each is there once', async () => {
+    const own = ownArra('back-namesakes'), yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const old = { preload: path.resolve(import.meta.dir, '../../_support/no-change-time.ts') }; // a file that changed just now is read again anyway
+    for (const [file, text] of [['a/notes/kiln.md', 'The kiln is 900 degrees hot.'], ['b/notes/boat.md', 'The boat is green.']] as const) {
+      fs.utimesSync(own.put(file, `${text}\n`), yesterday, yesterday);
+    }
+    const names = () => look<{ f: string }>(own, 'SELECT source_file AS f FROM oracle_documents ORDER BY 1').map((row) => row.f);
+    for (const line of [['a/notes'], ['b/notes'], ['again']]) await own.arra(line, old);
+    expect(names()).toEqual(['mine/b/notes/boat.md', 'mine/notes/kiln.md']);
+    for (const line of [['forget', 'a/notes'], ['forget', 'b/notes'], ['b/notes'], ['a/notes']]) await own.arra(line, old);
+    expect(names()).toEqual(['mine/a/notes/kiln.md', 'mine/notes/boat.md']);
+    expect((await goBack(own)).code).toBe(0);
+    expect((await own.arra(['how', 'hot', 'is', 'the', 'kiln'], old)).out).toContain('The kiln is 900 degrees hot.\n   ~/a/notes/kiln.md');
+    expect(names()).toEqual(['mine/a/notes/kiln.md', 'mine/notes/boat.md']);
+  });
 });

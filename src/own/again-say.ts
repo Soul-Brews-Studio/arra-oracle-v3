@@ -5,7 +5,7 @@ import type { Done, WentBack } from './again.ts';
 import { missedIn } from './left-out.ts';
 import { mb, oldDir, oldIndexes, putLeftoversAside, sizeOf } from './old-indexes.ts';
 import { today } from './place-and-day.ts';
-import { at, count, dayWords, isPerson, say, typed } from './say.ts';
+import { at, count, dayWords, isPerson, say } from './say.ts';
 import { trouble } from './trouble.ts';
 
 const BACK = '   arra again --back';
@@ -16,6 +16,11 @@ function without(files: string[], what: string, words: string): string[] {
   if (!files.length) return [];
   const some = `${files.slice(0, 3).map(at).join(', ')}${files.length > 3 ? ', ...' : ''}`;
   return [`${count(files.length, 'file')} ${files.length === 1 ? 'is' : 'are'} ${what} (${some}). ${words}`];
+}
+
+function away({ folder, notes: n, shut }: Done['away'][number]): string {
+  const known = n ? `I still know its ${notes(n)}.` : `I read it when ${shut ? 'I may' : 'it is'}.`;
+  return shut ? `I may not open ${at(folder)} now. ${known}` : `${at(folder)} is not there now. ${known}`;
 }
 
 const MEANING: Record<Done['meaning'], string> = {
@@ -32,7 +37,7 @@ function butNot(done: Done, dataDir: string): string[] {
   return [
     ...without(gone, 'gone', `I kept the words in ${at(path.join(dataDir, 'put-aside', today()))}`),
     ...without(empty, 'no note any more', 'The index of before still has the words.'),
-    ...done.away.map((one) => `${at(one.folder)} is not there now. ${one.notes ? `I still know its ${notes(one.notes)}.` : 'I read it when it is.'}`),
+    ...done.away.map(away),
     ...done.leftOut.map((one) => missedIn(one.folder, one.missed)),
     ...(MEANING[done.meaning] ? [`${done.model} ${MEANING[done.meaning]}`] : []),
     ...(done.was === 'damaged' ? [ONLY_THERE] : []),

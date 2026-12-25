@@ -24,7 +24,8 @@ function bySystem(a: string, b: string): boolean {
 export function changePlaces(a: string, b: string, system = bySystem): void {
   if (system(a, b)) return;
   const third = `${b}.${process.pid}`;
-  try { fs.linkSync(a, third); } catch { fs.renameSync(a, third); } // a second name for a file; a folder can have only one
+  if (fs.statSync(a).isDirectory()) fs.renameSync(a, third); // a folder can have only one name
+  else try { fs.linkSync(a, third); } catch { fs.copyFileSync(a, third); } // on some disks (a stick) a file too: then all of it is written once more
   fs.renameSync(b, a);
   fs.renameSync(third, b);
 }

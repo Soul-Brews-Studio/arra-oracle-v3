@@ -1,4 +1,8 @@
-/** Where the files of many rows lie, and which folders leave an index when the list changes. `fileOf` (folders.ts) reads the list again for each row, this once. */
+/**
+ * Where the files of many rows lie, and which folders leave an index when the list changes. `fileOf` (folders.ts) reads the list again for each row, this
+ * one once.
+ */
+import fs from 'node:fs';
 import path from 'node:path';
 import type { ArraConfig } from '@/arra/state.ts';
 import { REPO_ROOT } from '@/config.ts';
@@ -16,6 +20,11 @@ export function placesOf(): (name: string) => Place | null {
     }
     return null;
   };
+}
+
+/** What lies in a folder that may not be opened looks as if it were gone, and is not. */
+export function isGone(place: string): boolean {
+  try { fs.statSync(place); return false; } catch (error) { return ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? ''); }
 }
 
 /** The part of arra.json that says which folders are read, and what their notes are called. */

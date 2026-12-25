@@ -73,6 +73,13 @@ describe('again changes nothing', () => {
       .toMatch(/8 MB are free\. The indexes of before take \d MB in ~\/arra\/\.arra\/before: move away what you do not need, and type this again\.\n$/);
   });
 
+  test('when a note would be missing in the new index, though its file is there', async () => {
+    const own = await withNotes('refuse-missing'), preload = path.resolve(import.meta.dir, '../../_support/bad-spot.ts');
+    const why = await refused(own, () => own.arra(['again'], { preload, env: { BAD_SPOT: 'duck2.md' } }));
+    expect(why).toBe('1 of 5 notes would be missing in the new index, though the files are there: ~/notes/duck2.md.');
+    expect((await own.arra(['again'])).code).toBe(0);
+  });
+
   test('when a private space is not named', async () => {
     const own = await withNotes('refuse-private');
     fs.mkdirSync(path.join(own.root, 'ψ/tenants/hers'), { recursive: true });

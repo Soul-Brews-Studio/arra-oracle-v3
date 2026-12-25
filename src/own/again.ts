@@ -91,7 +91,6 @@ export const again = (dataDir: string, root: string, show: Show): Promise<Done> 
       }
     }
     done ??= await read('new');
-    if (!fs.existsSync(here(SETTINGS)) && fs.existsSync(there(SETTINGS))) fs.copyFileSync(there(SETTINGS), here(SETTINGS)); // an embedder was found
     for (const name of fs.readdirSync(work)) if (![LIST, SETTINGS, ...PARTS].includes(name)) fs.rmSync(there(name), { recursive: true });
     if (done.meaning === 'kept') fs.rmSync(there(VECTORS), { recursive: true, force: true }); // then those in use stay in use
     if (was === 'damaged' && fs.existsSync(here(VECTORS))) fs.mkdirSync(there(VECTORS), { recursive: true }); // here not: nobody knows whose they are
