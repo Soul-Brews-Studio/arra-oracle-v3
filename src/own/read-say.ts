@@ -167,6 +167,7 @@ export async function readCommand(named: string): Promise<number> {
   if (!read) return 1;
   if (!one || one.away === -1) {
     if (fresh) await whenFree(() => forget(folder)); // or it would be said again at every question
+    fs.readdirSync(folder); // may I not read it, then this is thrown, and said with the line that opens it
     say(`I may not open ${where}. Nothing was read.`);
     if (one?.left.count('closed')) sayLeft(one.left, folder);
     return 1;

@@ -2,6 +2,7 @@
  * A private space's notes stay closed for an own arra: not read and not packed, neither their words nor their names, whichever folder is typed, whether the
  * shell names the private spaces or not, and also when it did once and does not any more.
  */
+import { Database } from 'bun:sqlite';
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -95,5 +96,22 @@ describe('a shell that names the private spaces', () => {
     await here.arra(['proj'], SILENT);
     await here.arra([], SILENT);
     expect(leaked(here)).toEqual([]);
+  });
+
+  test('the person is answered all the same, there and after starting over: nothing of that space is in here', async () => {
+    expect((await here.arra(['when do they meet: team tuesdays'], SILENT)).out).toContain('The team meets on Tuesdays.');
+    expect((await here.arra(['again'], SILENT)).code).toBe(0);
+    expect(Object.keys(known(here.root)).sort()).toEqual(['mine/proj/plan.md', 'mine/proj/ψ/memory/team.md']);
+    expect(leaked(here)).toEqual([]);
+  });
+
+  test('what another space wrote in here closes it for a shell that does not name the same ones', async () => {
+    const index = new Database(path.join(here.root, '.arra/oracle.db'));
+    index.exec("INSERT INTO trace_log (trace_id, query, tenant_id, created_at, updated_at) VALUES ('t1', 'where is the gold', 'keeper', 1, 1)");
+    index.close();
+    const { err, code } = await here.arra(['boat', 'race'], SILENT);
+    expect(err).toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened.');
+    expect(code).toBe(1);
+    expect((await here.arra(['boat', 'race'], NAMED)).out).toContain('The boat race is on Friday.');
   });
 });

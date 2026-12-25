@@ -18,7 +18,10 @@ function sayWhatStays(left: LeftOut, folder: string): void {
 
 export async function packCommand(named: string): Promise<number> {
   const folder = named || REPO_ROOT, there = fs.statSync(folder, { throwIfNoEntry: false });
-  if (!there?.isDirectory()) { say(there ? `I pack folders, and ${at(folder)} is a file.` : `There is no folder ${at(folder)}.`); return 1; }
+  if (!there?.isDirectory()) {
+    say(there ? `I pack folders, and ${at(folder)} is a file. The folder it lies in: arra pack ${typed(path.dirname(folder))}` : `There is no folder ${at(folder)}.`);
+    return 1;
+  }
   if (folder === path.parse(folder).root) { say('That is the whole disk. Name a folder of notes, or your home: arra pack ~'); return 1; }
   const home = process.env.HOME || os.homedir();
   let made: Pack;

@@ -33,8 +33,8 @@ describe('a place', () => {
     ['pack nots', { do: 'missing', at: at('nots') }],
     ['other.arra-notes', { do: 'missing', at: at('other.arra-notes') }],
   ]);
-  table('a single file is one file, and a packed one is taken', [
-    ['todo.md', { do: 'one file', at: at('todo.md') }], ['pack todo.md', { do: 'one file', at: at('todo.md') }],
+  table('a single file is one file, one to pack is told so by `pack` itself, and a packed one is taken', [
+    ['todo.md', { do: 'one file', at: at('todo.md') }], ['read todo.md', { do: 'one file', at: at('todo.md') }], ['pack todo.md', { do: 'pack', at: at('todo.md') }],
     ['from-the-other-one.arra-notes', { do: 'take', at: at('from-the-other-one.arra-notes') }],
   ]);
   table('a word that is a folder only by chance is a question', [['music', ask('music')], ['todo', ask('todo')], ['read the letter', ask('read the letter')]]);

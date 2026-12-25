@@ -45,17 +45,18 @@ export async function openIndex(): Promise<Database> {
 }
 
 /**
- * Which spaces are private is said in the shell only: where that is missing, nothing is opened, read or shown. A server writes down at its start which list
- * it was given. An own arra has no server, so that is done here: without it the first note an agent keeps in a space of its own would close the whole arra.
+ * Which spaces are private is said in the shell only. Where that is missing and this index holds something of another space, nothing is opened, read or
+ * shown. Where it holds the person's own notes only, there is nothing to close: what may be somebody else's in his folders is not read (walk.ts).
+ * A server writes down at its start which list it was given. An own arra has no server, so that is done here: without it the first note an agent keeps in a
+ * space of its own would close the whole arra.
  */
 export const guard = (): Promise<void> => quietly(async () => {
   const sqlite = await openIndex();
-  const [{ REPO_ROOT }, { getSetting }, { assertPrivateListSet, assertPrivateSpacesKnown, rememberPrivateSpaces }] = await Promise.all([
+  const [{ REPO_ROOT }, { getSetting }, { assertPrivateListSet, assertPrivateSpacesKnown, hasOtherSpaces, rememberPrivateSpaces }] = await Promise.all([
     import('../config.ts'), import('../db/index.ts'), import('../vault/private-setting.ts')]);
   assertPrivateSpacesKnown(path.join(REPO_ROOT, 'ψ'));
-  assertPrivateListSet(sqlite);
-  const written = getSetting('private_spaces_seen');
-  if (!written || (written.startsWith('0:') && process.env.ORACLE_PRIVATE_SPACES?.trim())) rememberPrivateSpaces(sqlite);
+  if (hasOtherSpaces(sqlite)) assertPrivateListSet(sqlite);
+  if (!getSetting('private_spaces_seen') || process.env.ORACLE_PRIVATE_SPACES !== undefined) rememberPrivateSpaces(sqlite);
 });
 
 async function open(): Promise<Handle> {
