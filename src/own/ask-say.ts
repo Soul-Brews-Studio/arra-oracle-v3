@@ -1,17 +1,39 @@
-/** An answer as a person reads it: the words of the note first, then whose they are and of which day. */
+/** An answer as a person reads it: the words of the note first, then who said it and when. */
 import { ask, type Answer, type Found } from './ask.ts';
 import { showed } from './forget.ts';
 import { bringUpToDate } from './read-say.ts';
-import { at, dayWords, faint, say } from './say.ts';
+import { at, faint, say } from './say.ts';
+import { said } from './voice.ts';
 
-const from = (note: Found) => `${note.told === 'you' ? 'you told me' : note.told ? 'an agent told me' : at(note.file ?? note.source)}, ${dayWords(note.day)}`;
-const HOW = { empty: '', meaning: '', words: ' (I search by words only: try a word that stands in the note.)', away: ' (The embedder does not answer now, so I searched by words only.)' };
+/** "yesterday", "12 July". */
+const day = (note: Found) => said(note.at).replace(/^on /, '');
+
+/** "you told me yesterday", "an agent told me on 12 July", "~/notes/2026-03-22.md, 22 March". */
+const whose = (note: Found) => (note.told
+  ? `${note.told === 'you' ? 'you' : 'an agent'} told me ${said(note.at)}`
+  : `${at(note.file ?? note.source)}, ${day(note)}`);
+
+/** The older note is not said to be over, only that it came before: now and then the newer one is about another part of the same thing. */
+const lines = (note: Found, set = ''): string[] => [
+  `${set}${note.line}`, faint(`${set}   ${whose(note)}`),
+  ...(note.before ? [`${set}Before that, ${said(note.before.at)}: ${note.before.line}`] : []),
+  ...(note.newer ? [`${set}Newer, and much like it (${day(note.newer)}): ${note.newer.line}`] : []),
+];
+const below = (notes: Found[]) => notes.flatMap((note) => lines(note, '   '));
+
+const HOW = {
+  empty: [], meaning: [],
+  words: ['I search by words only: try a word that stands in the note.'],
+  away: ['What finds a note by its meaning does not answer now, so I searched by words only.'],
+};
+
 export function answerLines({ level, notes, by }: Answer): string[] {
+  const [first, ...others] = notes;
   if (by === 'empty') return ['I know nothing yet.', '   To give me a folder of notes: arra ~/notes', '   To tell me something: arra remember "..."'];
-  if (level === 'nothing') return [`I have no note about that.${HOW[by]}`, `   To tell me: arra remember "..."`];
-  const [first, ...rest] = notes, line = (note: Found) => [note.line, faint(`   ${from(note)}`)];
-  if (level === 'unsure') return ['I am not sure. This comes nearest:', ...notes.flatMap((note) => [`   ${note.line}`, faint(`      ${from(note)}`)])];
-  return [...line(first!), ...(first!.before ? [`Before that (${dayWords(first!.before.day)}): ${first!.before.line}`] : []), ...(rest.length ? ['Also:', ...rest.flatMap((note) => [`   ${note.line}`, faint(`      ${from(note)}`)])] : [])];
+  if (level === 'sure') return [...lines(first!), ...(others.length ? ['Also:', ...below(others)] : [])];
+  if (level === 'unsure') return ['I am not sure. This comes nearest:', ...below(notes), ...(by === 'away' ? HOW.away : [])];
+  if (first) return ['I have no note about that. The nearest I have:', ...below(notes), ...HOW[by]];
+  return ['I have no note about that.', ...HOW[by], '   To tell me: arra remember "..."'];
 }
 
 export async function askCommand(question: string): Promise<number> {
