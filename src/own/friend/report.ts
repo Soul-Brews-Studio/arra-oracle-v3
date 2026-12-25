@@ -11,8 +11,8 @@ import type { OwnNotes } from './own-notes.ts';
 import { ownLines, type OwnResult } from './own-questions.ts';
 import { tallyOf, type Share, type Tally } from './tally.ts';
 
-/** A life that could not be measured, and why. `again`: only its last round, after `arra again`. */
-export interface Failed { life: Life; why: string; again?: boolean }
+/** What could not be measured, and why. `again`: of this life only the last round, after `arra again`. */
+export interface Failed { what: Life | 'the time of a question'; why: string; again?: boolean }
 export interface Results {
   rounds: Round[];
   /** How this arra searches, as `arra` says it. */
@@ -83,12 +83,12 @@ function noteLines({ asked, lost, times }: OwnNotes): string[] {
 
 /** One line for each reason: what goes wrong for one life mostly goes wrong for all of them. */
 function notMeasured(failed: Failed[]): string[] {
-  const lives = new Map<string, Life[]>();
-  for (const { life, why, again } of failed) {
+  const all = new Map<string, string[]>();
+  for (const { what, why, again } of failed) {
     const reason = `${again ? ' after "arra again"' : ''} (${why})`;
-    lives.set(reason, [...(lives.get(reason) ?? []), life]);
+    all.set(reason, [...(all.get(reason) ?? []), what]);
   }
-  return [...lives].map(([reason, names]) => `Not measured: ${names.join(', ')}${reason}.`);
+  return [...all].map(([reason, names]) => `Not measured: ${names.join(', ')}${reason}.`);
 }
 
 export function report({ rounds, how, failed = [], times, own, notes }: Results, { all = false, kept = false } = {}): string[] {

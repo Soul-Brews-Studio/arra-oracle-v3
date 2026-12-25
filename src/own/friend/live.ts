@@ -20,25 +20,11 @@ async function askNow(life: Life, questions: Question[]): Promise<Asked[]> {
   return askAll(life, questions, ask);
 }
 
-/** How long a person waits at the prompt. Not counted: the first question, which opens the index. */
-const TIMED = 20;
-async function timesAtThePrompt(questions: Question[]): Promise<number[]> {
-  const { look, ask } = await asker(), out: number[] = [], every = Math.max(1, Math.floor(questions.length / TIMED));
-  await ask('hello');
-  for (const { q } of questions.filter((_, n) => n % every === 0).slice(0, TIMED)) {
-    const started = performance.now();
-    await look();
-    await ask(q);
-    out.push(performance.now() - started);
-  }
-  return out;
-}
-
-const STEPS: Record<Step, (life: Life) => Promise<Asked[] | number[]>> = {
+const STEPS: Record<Step, (life: Life) => Promise<Asked[]>> = {
   async tell(life) {
     const { look } = await asker(), { tell } = await import('../tell.ts');
     await look(); // the folder with the older notes
-    for (const { text } of splitNotes(life).told) await tell(text);
+    for (const { text } of splitNotes(life).told) tell(text);
     return askNow(life, questionsOfTold(life));
   },
   ask: (life) => askNow(life, questionsOf(life)),
@@ -47,7 +33,6 @@ const STEPS: Record<Step, (life: Life) => Promise<Asked[] | number[]>> = {
     if (await againCommand(ORACLE_DATA_DIR, REPO_ROOT)) throw new Error('arra again did not work');
     return askNow(life, questionsOfTold(life));
   },
-  prompt: (life) => timesAtThePrompt(questionsOf(life)),
 };
 
 if (import.meta.main) {

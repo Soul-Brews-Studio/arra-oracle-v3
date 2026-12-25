@@ -6,23 +6,28 @@
 import { findEmbedder, modelInUse } from '../meaning.ts';
 import { bringUpToDate, howISearch } from '../read-say.ts';
 import { isPerson, say } from '../say.ts';
-import type { Asked, Round } from './asking.ts';
+import type { Round } from './asking.ts';
 import { LIFE_NAMES, questionsOf, type Life } from './lives.ts';
 import { withMadeUpArras, type MadeUpArra } from './made-up-arra.ts';
 import { report, type Failed, type Results } from './report.ts';
 
 /** Lives at a time. More are not faster: the embedder answers one question after the other. */
 const AT_ONCE = 3;
-/** Whole commands that are timed, in the life with the longest notes. */
-const COMMANDS = 5, TIMED: Life = 'old-house';
+/** So many questions are timed as a command, and as many others at the prompt, in the life with the longest notes. */
+const TIMES = 8, TIMED: Life = 'old-house';
 
 /** For the eye of a person who waits; it is gone when the page comes. */
 const show = (line: string) => { if (isPerson()) process.stdout.write(`\r${line}\x1b[K`); };
 
 async function timesIn(arra: MadeUpArra): Promise<Results['times']> {
-  const prompt = await arra.step<number[]>('prompt'), command: number[] = [];
-  for (const { q } of questionsOf(TIMED).slice(0, COMMANDS)) command.push(await arra.command(q));
-  return { prompt, command };
+  const all = questionsOf(TIMED), every = Math.floor(all.length / (2 * TIMES)), some = all.filter((_, n) => n % every === 0).slice(0, 2 * TIMES);
+  const times: NonNullable<Results['times']> = { command: [], prompt: [] };
+  await arra.command('is anybody there'); // not counted: in a home that is new, bun has kept nothing yet of what it makes of the program
+  for (const [n, { q }] of some.entries()) {
+    const how = n % 2 ? 'prompt' : 'command';
+    times[how].push(await arra[how](q));
+  }
+  return times;
 }
 
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -36,17 +41,18 @@ export async function measureLives(arraFor: (life: Life) => MadeUpArra): Promise
     for (const [n, life] of waiting) {
       show(`${done} of ${LIFE_NAMES.length} made-up lives told and asked`);
       try {
-        const arra = arraFor(life), atOnce = await arra.step<Asked[]>('tell');
+        const arra = arraFor(life), atOnce = await arra.step('tell');
         rounds[n] = { life, atOnce, dayAfter: await arra.step('ask') };
         if (life === TIMED) timed = arra;
         rounds[n].afterAgain = await arra.step('again');
-      } catch (error) { failed.push({ life, why: why(error), again: !!rounds[n] }); }
+      } catch (error) { failed.push({ what: life, why: why(error), again: !!rounds[n] }); }
       done++;
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, next));
   show('How long does one question take?');
-  const times = timed && await timesIn(timed).catch(() => undefined); // alone, when nothing else is asked
+  let times: Results['times']; // measured alone, when nothing else is asked
+  try { times = timed && await timesIn(timed); } catch (error) { failed.push({ what: 'the time of a question', why: why(error) }); }
   return { rounds: rounds.filter(Boolean), failed, times };
 }
 

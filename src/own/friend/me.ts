@@ -41,22 +41,11 @@ function shown({ file, day, text }: OwnNote): string[] {
   return [`${at(file)}, ${dayWords(day)}`, ...some.split('\n').filter((line) => line.trim()).map((line) => `   ${line}`)];
 }
 
-/**
- * Asks at the keyboard; null when the person ends it (Ctrl-D, Ctrl-C). At the prompt of `arra` another reader listens to the same keys: it hears nothing until
- * this one is done, or it would take each question as one for itself.
- */
+/** Asks at the keyboard; null when the person ends it (Ctrl-D, Ctrl-C). */
 async function atTheKeys(work: (next: () => Promise<string | null>) => Promise<void>): Promise<void> {
-  const { stdin, stdout } = process, raw = stdin.isRaw === true;
-  const others = stdin.listeners('keypress') as Array<(...args: unknown[]) => void>;
-  for (const other of others) stdin.off('keypress', other);
-  const keys = createInterface({ input: stdin, output: stdout }), ended = new Promise<null>((done) => { keys.once('close', () => done(null)); });
-  try {
-    await work(() => Promise.race([ended, new Promise<string>((done) => { keys.question('> ', done); })]));
-  } finally {
-    keys.close();
-    for (const other of others) stdin.on('keypress', other);
-    if (others.length) { stdin.setRawMode(raw); stdin.resume(); }
-  }
+  const keys = createInterface({ input: process.stdin, output: process.stdout });
+  const ended = new Promise<null>((done) => { keys.once('close', () => done(null)); });
+  try { await work(() => Promise.race([ended, new Promise<string>((done) => { keys.question('> ', done); })])); } finally { keys.close(); }
 }
 
 const BY_HAND = () => [

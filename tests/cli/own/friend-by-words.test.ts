@@ -25,11 +25,7 @@ beforeAll(async () => {
   here.put('notes/2026-03-06.md', 'We buy bread at Tanin market on Saturday mornings, Mali sells it.\n');
   await here.arra(['notes']);
   fs.writeFileSync(file, QUESTIONS.join('\n'), { mode: 0o644 });
-  const program = [process.execPath, path.resolve(import.meta.dir, '../../_support/friend-words.ts'), '--all', '--kept'];
-  const env = here.environment({ ORACLE_DATA_DIR: path.join(here.root, '.arra'), ORACLE_REPO_ROOT: here.root });
-  const run = Bun.spawn(program, { cwd: here.root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
-  const [out, err, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
-  said = { code, out, err };
+  said = await here.arra(['friend', '--all', '--kept']);
 }, 60_000); // a few seconds on the machine it was written on
 
 type Share = [some: number, all: number];

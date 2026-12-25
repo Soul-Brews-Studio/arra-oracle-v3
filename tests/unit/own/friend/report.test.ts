@@ -73,16 +73,16 @@ describe('the page of arra friend', () => {
   });
 
   test('a life that could not be measured is named with the reason, and not counted as wrong', () => {
-    const page = report({ rounds: [roundOf('family')], how: '', failed: [{ life: 'landlady', why: 'it was stopped after 180 s' }] });
+    const page = report({ rounds: [roundOf('family')], how: '', failed: [{ what: 'landlady', why: 'it was stopped after 180 s' }] });
     expect(page).toContain('Not measured: landlady (it was stopped after 180 s).');
     expect(page.some((line) => line.startsWith('Measured now on 1 made-up life: '))).toBe(true);
-    const none = report({ rounds: [], how: '', failed: [{ life: 'family', why: 'no room' }, { life: 'coach', why: 'no room' }] });
+    const none = report({ rounds: [], how: '', failed: [{ what: 'family', why: 'no room' }, { what: 'coach', why: 'no room' }] });
     expect(none).toEqual(['I could not measure anything.', 'Not measured: family, coach (no room).']);
   });
 
   test('when only "arra again" failed for one life, no number is said for after it, and nobody is warned that I forget', () => {
     const half: Round = { ...roundOf('family'), afterAgain: undefined };
-    const page = report({ rounds: [half, roundOf('landlady')], how: '', failed: [{ life: 'family', why: 'no room', again: true }] });
+    const page = report({ rounds: [half, roundOf('landlady')], how: '', failed: [{ what: 'family', why: 'no room', again: true }] });
     expect(page).toContain('Not measured: family after "arra again" (no room).');
     expect(page.find((line) => line.includes('told, then closed'))).toMatch(/ at once, \d+ reopened$/);
     expect(page.filter((line) => line.startsWith('Careful'))).toEqual([]);

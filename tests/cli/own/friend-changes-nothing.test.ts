@@ -11,7 +11,7 @@ import { madeUpEmbedder } from '@tests/_support/made-up-embedder.ts';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
 const embedder = madeUpEmbedder(), here = ownArra('friend-changes-nothing', { embedder: embedder.url });
-afterAll(() => embedder.stop());
+afterAll(() => { embedder.held = false; embedder.stop(); });
 const own = path.join(here.root, '.arra'), temp = path.dirname(here.put('temp/.keep', ''));
 /** Every row of the index, table by table. */
 function rows(): Record<string, string[]> {
@@ -49,14 +49,22 @@ test('arra friend leaves the own arra as it was, and nothing beside it', async (
   expect(fs.readFileSync(questions, 'utf8').split('\n')).toHaveLength(3); // the one file that grows: by the result of this day
 }, 120_000);
 
-test('stopped in the middle it leaves nothing either, and none of its programs goes on', async () => {
-  const names = here.environment({ TMPDIR: temp, ORACLE_DATA_DIR: own, ORACLE_REPO_ROOT: here.root });
-  const program = [process.execPath, path.resolve(import.meta.dir, '../../_support/friend-words.ts')];
-  const run = Bun.spawn(program, { cwd: here.root, env: names, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' });
-  const left = () => fs.readdirSync(temp).filter((name) => name.startsWith('arra-friend-'));
-  while (!left().length && run.exitCode === null) await Bun.sleep(5);
-  run.kill('SIGTERM');
-  expect(await run.exited).toBe(143);
+/** A program of the measure that writes once more when it is told to end, as one may that is in the middle of it. */
+const ONCE_MORE = `if (process.argv[1].endsWith('/friend/live.ts')) process.on('SIGTERM', () => {
+  require('node:fs').mkdirSync(process.env.HOME + '/once/more', { recursive: true });
+  process.exit(143);
+});`;
+
+test('stopped with Ctrl-C at the prompt it leaves nothing either, none of its programs goes on, and the prompt is still there', async () => {
+  const program = path.resolve(import.meta.dir, '../../../src/own/friend/live.ts');
+  const running = () => Bun.spawnSync(['ps', '-axwwo', 'command']).stdout.toString().split('\n').filter((line) => line.includes(` ${program} `));
+  let atWork: string[] = [], after: string[] = [];
+  const { code } = await here.atTerminal([], [
+    ['> ', async () => { embedder.held = true; return 'friend\r'; }],
+    ['made-up lives told and asked', async () => { while (!embedder.waiting) await Bun.sleep(5); atWork = running(); return '\x03'; }],
+    ['Stopped. Your notes are untouched.', async () => { after = running(); return ''; }], ['> ', '\r'],
+  ], { env: { TMPDIR: temp }, preload: here.put('once-more.ts', ONCE_MORE) });
+  expect([atWork.length > 0, after, code]).toEqual([true, [], 0]);
   await Bun.sleep(1_500); // a program that went on would have made its folder again by now
-  expect(left()).toEqual([]);
+  expect(fs.readdirSync(temp).filter((name) => name.startsWith('arra-friend-'))).toEqual([]);
 }, 60_000);
