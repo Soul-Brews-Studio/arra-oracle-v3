@@ -24,7 +24,7 @@ const SHELLS: Array<[what: string, env: Record<string, string>]> = [
   ['another server', { ORACLE_API: server.url }],
   ['another server for agents', { ORACLE_HTTP_URL: server.url, NEO_ARRA_API: server.url }],
   ['another data folder', { ORACLE_DATA_DIR: other }],
-  ['the vectors of another arra', { ORACLE_DATA_DIR: other, ORACLE_VECTOR_DB_PATH: path.join(other, 'lancedb') }],
+  ['the vectors of another arra', { ORACLE_DATA_DIR: other, ORACLE_VECTOR_IDENTITY_PATH: path.join(other, 'ids.json') }],
   ['another index', { ORACLE_DB_PATH: path.join(other, 'oracle.db'), ORACLE_REPO_ROOT: other }],
   ['the keys of another server', { ARRA_API_KEY: 'k', ARRA_API_TOKEN: 't', ORACLE_MCP_HTTP_TOKEN: 'm' }],
   ['the spaces of another server', { ORACLE_TENANT_TOKENS: '{"team":"s"}', ORACLE_TENANT_ID: 'team' }],

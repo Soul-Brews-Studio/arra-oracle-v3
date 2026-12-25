@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { at, typed } from '../../../src/own/say.ts';
 import { Refused, troubleLines } from '../../../src/own/trouble.ts';
+import { refuseInATest } from './name-arra.ts';
 import { otherArra, otherArraSeen } from './other-arra.ts';
 import { arraIn, isFree, isOurs, namesAnother, ownRoot, settingsFile, type Env, type OwnArra } from './own-arra.ts';
 
@@ -39,6 +40,7 @@ export function noneHere(env: Env = process.env): boolean {
  * already.
  */
 export async function makeArra(root: string, say: (line: string) => void, seen?: string | null): Promise<OwnArra> {
+  refuseInATest();
   if (!isFree(root) && !isOurs(root)) {
     throw new Refused('~/arra and ~/arra-notes are something else already, and I need one of them. Rename one, then type the same once more.');
   }

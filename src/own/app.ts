@@ -59,7 +59,11 @@ export const guard = (): Promise<void> => quietly(async () => {
   if (!getSetting('private_spaces_seen') || process.env.ORACLE_PRIVATE_SPACES !== undefined) rememberPrivateSpaces(sqlite);
 });
 
+/** Who may ask a server, and in which space. An own arra has one person and is asked in its own process: a key could only shut them out. */
+const DOORS = /^(?:ORACLE|ARRA)_.*(?:TOKEN|TENANT|API_KEY|SECRET)/;
+
 async function open(): Promise<Handle> {
+  for (const name of Object.keys(process.env)) if (DOORS.test(name)) delete process.env[name];
   process.env.ORACLE_EMBED_ATTEMPTS ??= '1'; // an embedder on this machine that does not answer at once is not there: a question does not wait for it
   await guard();
   askThisMachineDirectly(); // before a plugin is loaded, as every process that runs them

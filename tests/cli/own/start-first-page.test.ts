@@ -26,13 +26,12 @@ describe('on a machine without notes', () => {
 
 describe('on a machine with notes', () => {
   const here = ownArra('first-page-notes');
-  for (const [name, notes] of [['notes', 3], ['my work', 2], ['diary', 4], ['old', 1]] as const) {
+  for (const [name, notes] of [['notes', 3], ['my work', 2], ['diary', 4], ['old', 1], ['Documents/letters', 5]] as const) {
     for (let n = 1; n <= notes; n++) here.put(`${name}/${n}.md`, `Note ${n} of ${name}.\n`);
   }
   here.put('photos/1.jpg', 'x');
-  here.put('Documents/letters/1.md', 'x\n');
 
-  test('it names the fullest folders with how many notes are in them', async () => {
+  test('it names the fullest folders with how many notes are in them, and does not look into Documents', async () => {
     const { out } = await here.arra([]);
     expect(out.split('\n').slice(1, 7)).toEqual([
       'Give me a folder of notes (.md, .txt). I only read it:',

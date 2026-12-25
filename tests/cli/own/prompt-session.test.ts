@@ -14,7 +14,7 @@ beforeAll(async () => {
 test('what it knows, then line after line', async () => {
   const index = fs.statSync(indexFile(here)).ino;
   const { code, shown } = await here.atTerminal([], [
-    ['> ', 'where is the spare key\r'], ['> ', 'remember the well is dry\r'], ['> ', 'จำไว้ว่า ช่างประปาชื่อลุงชัย\r'], ['> ', 'arra how is the well\r'],
+    ['> ', 'where is the spare key\r'], ['> ', 'arra remember the well is dry\r'], ['> ', 'จำไว้ว่า ช่างประปาชื่อลุงชัย\r'], ['> ', 'how is the well\r'],
     ['> ', 'again\r'], ['> ', 'ช่างประปาชื่ออะไร\r'], ['> ', '\r'],
   ]);
   expect(code).toBe(0);
