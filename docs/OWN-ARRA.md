@@ -129,6 +129,10 @@ The agent then has four tools: `ask`, `remember`, `forget` and `read`. What it k
 it finds. `arra mcp --read-only ~/arra` gives it only `ask` and `read`; `arra mcp --all-tools ~/arra` gives the long list of tools that a server has. Any
 other agent that speaks MCP over standard input takes the same command: `arra mcp ~/arra`. `arra mcp <folder>` serves the arra that lives in that folder.
 
+An agent may stay open all day. While it asks nothing it has nothing open, so `arra again` works beside it, and the next question is answered from the new
+index. When something is wrong with the index, the agent is told what to type and goes on when that is done. (With `--all-tools` the index stays open: quit
+that one before you start over.)
+
 ## On a machine that has an arra already
 
 It stays as it is. A machine has one when a server answers at port 47778, when there is a database in `~/.arra-oracle-v2` or in the data folder that your
@@ -190,6 +194,7 @@ nothing anywhere else, but for the files that you had it pack. (Bun keeps a cach
 | "I may not write in ..." or "I may not read ..." | the line it prints opens that place. On a Mac it may be a switch in System Settings, and it says which |
 | "The disk is full." | make room and type the same once more |
 | "Another program has my index for itself just now." | type the same once more in a moment |
+| "My index is open in ..." | starting over needs it alone. Quit what it names, and type the same once more |
 | "HOME is not set here ..." | it does not know where your files lie: `export HOME=...` |
 | something that does not help | `ARRA_VERBOSE=1 arra ...` shows what is below it |
 
@@ -206,7 +211,8 @@ server's, and no port is opened. `~/arra/.arra` is an ordinary data folder.
 | `cli/src/cli.ts`, `cli/src/commands/own.ts` | an older command, or a word for the own arra; which of the two |
 | `cli/src/lib/own-arra.ts`, `other-arra.ts` | which arra answers; whether this machine has another one |
 | `cli/src/lib/name-arra.ts`, `make-arra.ts` | names it in the environment before the settings are read; makes it |
-| `cli/src/commands/mcp.ts`, `src/own/agent.ts`, `agent-tools.ts` | `arra mcp`, and the four tools |
+| `cli/src/commands/mcp.ts`, `src/own/agent-front.ts` | `arra mcp`: what an agent leaves open. It passes lines on, and starts the next one when there is a question |
+| `cli/src/commands/own-agent.ts`, `src/own/agent.ts`, `agent-tools.ts` | what works for the agent and leaves again; its four tools |
 | `src/own/hear.ts`, `near-word.ts`, `run.ts` | what was typed; which command is near; what is done with it |
 | `src/own/prompt.ts`, `cli/src/commands/own-line.ts` | the prompt; each line in a process of its own |
 | `src/own/start-page.ts`, `help-page.ts`, `agent-line.ts`, `say.ts` | the first page, `arra help`, the line for an agent, how places and days are written |
