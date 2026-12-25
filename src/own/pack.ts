@@ -28,12 +28,18 @@ function machineSign(): string {
 /** The same for each pack of this folder, another one for every other folder and machine. It tells neither. */
 const signOf = (folder: string) => sha(`${machineSign()}\n${fs.realpathSync(folder)}`).slice(0, 16);
 
-const STOPPED = 60_000;
-/** A name nobody has. The half file beside it holds the name until the pack is whole; one that nobody wrote to for a minute is of a pack that was stopped. */
+const NAME = 'notes-from-', HALF = `${PACKED}.part`, STOPPED = 60_000;
+/** What is left of packs that were killed: halves that nobody wrote to for a minute. */
+function dropHalves(into: string): void {
+  for (const name of fs.readdirSync(into).filter((one) => one.startsWith(NAME) && one.endsWith(HALF))) {
+    const half = path.join(into, name), at = fs.statSync(half, { throwIfNoEntry: false })?.mtimeMs ?? Infinity;
+    if (Date.now() - at > STOPPED) fs.rmSync(half, { force: true });
+  }
+}
+/** A name nobody has. The half file beside it holds the name until the pack is whole. */
 function freePlace(into: string, name: string): string {
   for (let n = 1; ; n++) {
-    const place = path.join(into, `${name}${n > 1 ? `-${n}` : ''}${PACKED}`), half = `${place}.part`, before = fs.statSync(half, { throwIfNoEntry: false });
-    if (before && Date.now() - before.mtimeMs > STOPPED) fs.rmSync(half);
+    const place = path.join(into, `${name}${n > 1 ? `-${n}` : ''}${PACKED}`), half = `${place}.part`;
     if (fs.existsSync(place)) continue;
     try { fs.closeSync(fs.openSync(half, 'wx', 0o600)); } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;
@@ -51,7 +57,8 @@ const cameFrom = (folder: string): string[] =>
 export interface Pack { /** Without one when there was nothing to pack. */ file?: string; notes: number; bytes: number; left: LeftOut }
 export async function pack(folder: string, into: string): Promise<Pack> {
   const { notes: files, left } = walkNotes(folder, { leave: new Map(cameFrom(folder).map((name) => [path.join(folder, name), 'came'])) });
-  const place = freePlace(into, `notes-from-${machineName()}-${today()}`), half = `${place}.part`, out = writeNotesFile(half), notes: PackedNote[] = [];
+  dropHalves(into);
+  const place = freePlace(into, `${NAME}${machineName()}-${today()}`), half = `${place}.part`, out = writeNotesFile(half), notes: PackedNote[] = [];
   const drop = () => { out.stop(); fs.rmSync(half, { force: true }); };
   const stopped = () => { drop(); process.exit(130); };
   process.once('SIGINT', stopped);
