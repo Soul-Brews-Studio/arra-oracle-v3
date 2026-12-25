@@ -55,6 +55,7 @@ describe('the strict count', () => {
     expect(tally.onTheScreen).toEqual([8, 9]);
     expect([tally.atOnce, tally.dayAfter, tally.afterAgain]).toEqual([[3, 4], [3, 4], [1, 2]]);
     expect(tally.strangers).toBe(1);
-    expect(tally.kept).toEqual([0, 0]);
+    expect([tally.kept, tally.unseen]).toEqual([[0, 0], [0, 0]]);
+    expect(tallyOf([...rounds, { life: 'coach', atOnce: [], dayAfter: [] }]).afterAgain).toBeNull(); // of one life nobody knows: then of all
   });
 });

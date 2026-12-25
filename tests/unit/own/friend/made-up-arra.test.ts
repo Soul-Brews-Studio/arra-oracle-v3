@@ -1,4 +1,4 @@
-/** A made-up arra searches as the person's own does, and shares no place with it: its vectors would otherwise land among his. */
+/** A made-up arra searches as the person's own does, and shares no place with it: its vectors would otherwise land among theirs. */
 import { expect, test } from 'bun:test';
 import { withoutPlaces } from '@/own/friend/made-up-arra.ts';
 

@@ -1,5 +1,5 @@
 /**
- * Five arras that are no use to anybody, each in its own way, and one that is as good as can be. The measure has to show the difference: a page that looks
+ * Six arras that are no use to anybody, each in its own way, and one that is as good as can be. The measure has to show the difference: a page that looks
  * well for a mute or a parrot would say nothing of a real one either.
  */
 import { describe, expect, test } from 'bun:test';
@@ -29,6 +29,8 @@ const good: Planted = ({ answer }, life) => (answer ? saying('sure', found(life,
 const mute: Planted = () => saying('nothing');
 /** The best search there could be, and never a word that it does not know. */
 const parrot: Planted = ({ answer, near }, life) => saying('sure', found(life, answer ?? near ?? notesOf(life)[0]!.id));
+/** Knows when it was told nothing, and says the wrong thing, sure, for everything else. */
+const liar: Planted = ({ answer }, life) => (answer ? saying('sure', found(life, notesOf(life).find(({ id }) => id !== answer)!.id)) : saying('nothing'));
 const forgetful = (from: Moment[]): Planted => (question, life, moment) => {
   const wasTold = splitNotes(life).told.some((note) => note.id === question.answer);
   return wasTold && from.includes(moment) ? saying('nothing') : good(question, life, moment);
@@ -48,42 +50,47 @@ async function pageOf(planted: Planted): Promise<{ page: string; careful: string
     rounds.push({ life, atOnce, dayAfter, afterAgain: await at('after again', questionsOfTold(life)) });
   }
   const lines = report({ rounds, how: 'By words.' });
-  expect(lines.filter((line) => line.length > 100)).toEqual([]);
+  expect(lines.filter((line) => line.length > 80)).toEqual([]);
   return { page: lines.join('\n'), careful: lines.filter((line) => line.startsWith('Careful')) };
 }
-const rightInHundred = (page: string) => Number(/about (\d+) are answered right/.exec(page)![1]);
+const all = LIFE_NAMES.flatMap(questionsOf), neverTold = all.filter(({ answer }) => answer === null).length;
 
 describe('the measure', () => {
   test('has nothing to say against an arra that is always right', async () => {
     const { page, careful } = await pageOf(good);
-    expect(page).toStartWith('Of 100 things you ask me, about 100 are answered right.\nWhen I sound sure, I am wrong about 0 times in 100.\n');
+    expect(page).toMatch(/^Of 100 things you ask me, about 100 are answered right .*\nWhen I sound sure, I am wrong about 0 times in 100 /);
     expect(careful).toEqual([]);
     expect(page).not.toContain('What went wrong');
   });
 
   test('shows a mute as bad: never wrong, and of no use', async () => {
     const { page, careful } = await pageOf(mute);
-    expect(rightInHundred(page)).toBeLessThan(30);
-    expect(page).toContain('I never sound sure.');
+    expect(page).toContain(`are answered right (${neverTold} of ${all.length}).\nI never sound sure.\n`);
     expect(careful).toEqual(['Careful: I found nothing of what I was told.']);
   });
 
   test('shows a parrot as bad, however well it searches', async () => {
     const { page, careful } = await pageOf(parrot);
-    expect(Number(/I am wrong about (\d+) times in 100/.exec(page)![1])).toBeGreaterThan(20);
-    expect(careful).toEqual(['Careful: I never said "I have no note", not even about what nobody told me. Do not trust me.']);
+    expect(page).toContain(` times in 100 (${neverTold} of ${all.length}).\n`);
+    expect(careful).toEqual(['Careful: I answer even what nobody ever told me. Do not trust me.']);
+  });
+
+  test('shows a liar as bad: every time it sounds sure it is wrong', async () => {
+    const { page, careful } = await pageOf(liar);
+    expect(page).toContain('When I sound sure, I am wrong about 100 times in 100 ');
+    expect(careful).toEqual(['Careful: I found nothing of what I was told.']);
   });
 
   test('shows one that forgets when it is closed', async () => {
     const { page, careful } = await pageOf(forgetful(['day after', 'after again']));
     expect(careful).toHaveLength(2);
-    expect(careful[0]).toMatch(/^Careful: I forget\. What I was told: (\d+) of \1 right at once, 0 after I was closed and opened again\.$/);
-    expect(page).toMatch(/told, then closed +(\d+) of \1 right at once, 0 opened again, 0 after "arra again"/);
+    expect(careful[0]).toMatch(/^Careful: I forget\. Right at once: (\d+) of \1, after closing and opening: 0\.$/);
+    expect(page).toMatch(/told, then closed +(\d+) of \1 at once, 0 reopened, 0 after "arra again"/);
   });
 
   test('shows one that loses it only when it reads everything again', async () => {
     const { careful } = await pageOf(forgetful(['after again']));
-    expect(careful).toEqual([expect.stringMatching(/^Careful: I forget\. .*, 0 after "arra again"\.$/)]);
+    expect(careful).toEqual([expect.stringMatching(/^Careful: I forget\. .*, after "arra again": 0\.$/)]);
   });
 
   test('shows one that mixes up two lives', async () => {

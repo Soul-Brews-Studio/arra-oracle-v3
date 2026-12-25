@@ -20,21 +20,7 @@ async function askNow(life: Life, questions: Question[]): Promise<Asked[]> {
   return askAll(life, questions, ask);
 }
 
-/** How long a person waits at the prompt. Not counted: the first question, which opens the index. */
-const TIMED = 20;
-async function timesAtThePrompt(questions: Question[]): Promise<number[]> {
-  const { look, ask } = await asker(), out: number[] = [], every = Math.max(1, Math.floor(questions.length / TIMED));
-  await ask('hello');
-  for (const { q } of questions.filter((_, n) => n % every === 0).slice(0, TIMED)) {
-    const started = performance.now();
-    await look();
-    await ask(q);
-    out.push(performance.now() - started);
-  }
-  return out;
-}
-
-const STEPS: Record<Step, (life: Life) => Promise<Asked[] | number[]>> = {
+const STEPS: Record<Step, (life: Life) => Promise<Asked[]>> = {
   async tell(life) {
     const { look } = await asker(), { tell } = await import('../tell.ts');
     await look(); // the folder with the older notes
@@ -47,13 +33,12 @@ const STEPS: Record<Step, (life: Life) => Promise<Asked[] | number[]>> = {
     if (await againCommand(ORACLE_DATA_DIR, REPO_ROOT)) throw new Error('arra again did not work');
     return askNow(life, questionsOfTold(life));
   },
-  prompt: (life) => timesAtThePrompt(questionsOf(life)),
 };
 
 if (import.meta.main) {
   const [, , step, life] = process.argv as [string, string, Step, Life];
   try { console.log(JSON.stringify(await STEPS[step](life))); } catch (error) {
     console.error(error instanceof Error ? error.message : String(error)); // the last line is what the page says of this life
-    process.exit(2);
+    process.exit(1);
   }
 }
