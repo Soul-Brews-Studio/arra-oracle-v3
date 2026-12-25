@@ -11,6 +11,8 @@ You need [Bun](https://bun.sh) 1.2 or newer.
 bun add -g github:Soul-Brews-Studio/arra-oracle-v3#delta
 ```
 
+To get a newer one later: `bun update -g arra-oracle-v3`. (The first line, typed again, changes nothing: Bun stays with the one it has.)
+
 To try it without installing anything, type `bunx --bun -p github:Soul-Brews-Studio/arra-oracle-v3#delta arra` wherever this page says `arra`.
 
 Give it a folder of notes, ask, and tell it something:
