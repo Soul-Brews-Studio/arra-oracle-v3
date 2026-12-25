@@ -35,9 +35,8 @@ describe('#2821 step 1 — widened schemas are ready for the step-2 no-spread mi
       // 422 is the exact failure step 1 exists to prevent. Assert it on every
       // run, whatever the environment did — this is the load-bearing check.
       expect(preview.status).not.toBe(422);
-      // A 500 here is shared-SQLite contention in the full suite, not a schema
-      // problem; there is no envelope to inspect in that case.
-      if (!served(preview)) return;
+      // anything but a parsed 200 (a 500 too) is a failure: there is no envelope to inspect then
+      expect({ status: preview.status, served: served(preview) }).toEqual({ status: 200, served: true });
 
       const body = preview.body as Record<string, unknown>;
       // Both envelope shapes are legitimate at 200: the success payload, and the

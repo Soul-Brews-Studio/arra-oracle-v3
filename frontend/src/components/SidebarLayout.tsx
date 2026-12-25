@@ -1,5 +1,5 @@
 import { Children, isValidElement } from 'react';
-import { PageHeader, PageShell, Segmented } from '@ui-oracle/shared-ui';
+import { PageHeader, PageShell, Segmented, type PageWidth } from '@ui-oracle/shared-ui';
 
 const DEFAULT_TYPES = [
   { key: 'all', label: 'All' },
@@ -27,13 +27,9 @@ interface SidebarLayoutProps {
   linkBase?: string;
   navItems?: NavItem[];
   navTitle?: string;
+  /** Page width passed to PageShell. Default `reading` (900px). */
+  width?: PageWidth;
 }
-
-export const TOOLS_NAV: NavItem[] = [
-  { path: '/traces', label: 'Traces' },
-  { path: '/memory?tier=superseded', label: 'Superseded' },
-  { path: '/memory?tier=handoff', label: 'Handoff' },
-];
 
 export function SidebarLayout({
   children,
@@ -41,6 +37,7 @@ export function SidebarLayout({
   onTypeChange,
   filters = DEFAULT_TYPES,
   linkBase = '/feed',
+  width = 'reading',
 }: SidebarLayoutProps) {
   // Title first, then the section pills, like every other page: a leading
   // <PageHeader> child is lifted above the pill row.
@@ -48,7 +45,7 @@ export function SidebarLayout({
   const header = isValidElement(first) && first.type === PageHeader ? first : null;
 
   return (
-    <PageShell width="reading">
+    <PageShell width={width}>
       {header}
       {filters.length > 0 && (
         <Segmented

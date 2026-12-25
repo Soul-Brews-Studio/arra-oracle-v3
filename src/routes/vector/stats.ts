@@ -6,20 +6,10 @@
  */
 
 import { handleVectorStats } from '@/server/vector-handlers.ts';
-import { createVectorProxy } from '@/server/vector-proxy.ts';
-import { VECTOR_URL } from '@/config.ts';
 import { route } from '../route.ts';
-
-const proxy = createVectorProxy(VECTOR_URL);
 
 export default route('GET /api/vector/stats', (app, path) => app.get(path,
   async ({ set }) => {
-    if (proxy) {
-      const remote = await proxy.stats();
-      if (remote) return remote;
-      set.status = 503;
-      return { error: 'Vector proxy unavailable' };
-    }
     try {
       return await handleVectorStats();
     } catch (e: any) {

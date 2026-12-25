@@ -1,5 +1,5 @@
 // The tier editor's state and rules, without React: rows, reorder, a new tier, what the server will be sent.
-import type { ResolveMove, Tier, TierFade, TiersPayload, TierSearch } from '../../api/tiers';
+import type { ResolveMove, Tier, TierFade, TiersPayload, TierSearch, TierTool } from '../../api/tiers';
 import { inLadder } from './tiersModel';
 
 /** A row of the editor: a tier, whether the server already has it (its key is then read-only), and a stable id. */
@@ -39,6 +39,10 @@ export function patchRow(rows: Row[], id: string, patch: Partial<Tier>): Row[] {
   return rows.map((row) => (row.id === id ? { ...row, tier: { ...row.tier, ...patch } } : row));
 }
 
+/** The drawer's Save: the edited row replaces its old self, or joins the list when it is new. */
+export const applyDraft = (rows: Row[], draft: Row): Row[] =>
+  settle(rows.some((row) => row.id === draft.id) ? rows.map((row) => (row.id === draft.id ? draft : row)) : [...rows, draft]);
+
 /** The switch: turning a tier on puts it at the bottom of the ladder; turning it off drops it below the ladder. */
 export function setEnabled(rows: Row[], id: string, enabled: boolean): Row[] {
   const row = rows.find((item) => item.id === id);
@@ -70,8 +74,22 @@ export function relabel(rows: Row[], id: string, label: string): Row[] {
   });
 }
 
+/** The server's rule (src/tiers/tools.ts TOOL_VERB); it also refuses a name another tool has. */
+export const TOOL_VERB = /^[a-z][a-z0-9_]{1,30}$/;
+/** One field of the tool typed or picked. No name and no description = the tier brings no tool. */
+export function editTool(tool: TierTool | undefined, patch: Partial<TierTool>): TierTool | undefined {
+  const next: TierTool = { verb: '', description: '', ...tool, ...patch };
+  return next.verb || next.description ? next : undefined;
+}
+/** A tool this edit changed that the server would refuse. One left as it was saved blocks nothing. */
+export const badTool = (tool: TierTool | undefined, saved: TierTool | undefined): boolean =>
+  !!tool && JSON.stringify(tool) !== JSON.stringify(saved) && (!TOOL_VERB.test(tool.verb) || !tool.description.trim());
+
 export const fromText = (from: string[]): string => from.join(', ');
 export const parseFrom = (text: string): string[] => text.split(',').map((part) => part.trim()).filter(Boolean);
+/** "white, Neo" -> ["white", "neo"]: the peers a tier is shared with (#3170 step 3). None = not shared. */
+export const parsePeers = (text: string): string[] => [...new Set(text.split(/[,\s]+/).map((part) => part.trim().toLowerCase()).filter(Boolean))];
+export const peersText = (shared: Tier['shared']): string => (Array.isArray(shared) ? shared.join(', ') : '');
 
 /** The first problem a save would hit (the server checks again): empty label, bad or duplicate key. */
 export function problemOf(rows: Row[], locked: Tier[]): { id: string; why: 'label' | 'key' | 'dup' } | null {

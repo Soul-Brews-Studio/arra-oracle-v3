@@ -180,6 +180,7 @@ Over MCP, the whole cycle (Nat: "start with the list then ... enable/disable/ins
 | --- | --- | --- |
 | list | `oracle_plugins` (`name`, `tier`) | `GET /api/plugins/catalog` |
 | on, off, settings, reset | `oracle_plugin_set` | `POST /api/plugins/catalog/:name` |
+| many on or off at once (`names`, or `all` + `except`) | `oracle_plugin_switch` | `POST /api/plugins/catalog-switch` |
 | install from GitHub (starts off) | `oracle_plugin_install` (`source`, `ref`, `enable`) | `POST /api/plugins/install` |
 | uninstall (folder to `.removed/`) | `oracle_plugin_uninstall` (`name`) | `POST /api/plugins/uninstall` |
 

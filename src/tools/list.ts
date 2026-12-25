@@ -6,12 +6,14 @@
 
 import { and, eq, sql } from 'drizzle-orm';
 import { oracleDocuments } from '../db/schema.ts';
+import { spaceIs } from '../db/space-spellings.ts';
 import type { ToolContext, ToolResponse, OracleListInput } from './types.ts';
-import { currentTenantId, tenantSql } from '../middleware/tenant.ts';
+import { readTenantId, tenantSql } from '../middleware/tenant.ts';
 import { filterResultsAsOf, parseAsOf } from '../search/bitemporal.ts';
 import { asOfResponse } from '../routes/search/asof.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
+import { openRow, openRows } from '@/indexer/closed-notes.ts';
 
 export const listToolDef = {
   name: 'oracle_list',
@@ -86,21 +88,19 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
     throw new Error(`Invalid type: ${type}. Must be one of: ${validTypes.join(', ')}`);
   }
 
-  const tenantId = currentTenantId();
-  const countWhere = type === 'all'
-    ? tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined
-    : tenantId ? and(eq(oracleDocuments.type, type), eq(oracleDocuments.tenantId, tenantId)) : eq(oracleDocuments.type, type);
+  const tenantId = readTenantId();
+  const countWhere = and(type === 'all' ? undefined : eq(oracleDocuments.type, type), tenantId ? spaceIs(oracleDocuments.tenantId, tenantId) : undefined, openRow(ctx.db));
   const countQuery = ctx.db.select({ total: sql<number>`count(*)` }).from(oracleDocuments);
   const countResult = countWhere ? countQuery.where(countWhere).get() : countQuery.get();
   const total = countResult?.total ?? 0;
 
-  const tenantFilter = tenantSql('d');
+  const tenantFilter = tenantSql('d'), open = openRows(ctx.sqlite);
   const listStmt = type === 'all'
     ? ctx.sqlite.prepare(`
         SELECT d.id, d.type, d.source_file, d.concepts, d.indexed_at, f.content
         FROM oracle_documents d
         JOIN ${FTS_BY_ID} f ON d.id = f.id
-        WHERE 1=1 ${tenantFilter.clause}
+        WHERE 1=1 ${tenantFilter.clause}${open}
         ORDER BY d.indexed_at DESC
         LIMIT ? OFFSET ?
       `)
@@ -108,7 +108,7 @@ export async function handleList(ctx: ToolContext, input: OracleListInput): Prom
         SELECT d.id, d.type, d.source_file, d.concepts, d.indexed_at, f.content
         FROM oracle_documents d
         JOIN ${FTS_BY_ID} f ON d.id = f.id
-        WHERE d.type = ? ${tenantFilter.clause}
+        WHERE d.type = ? ${tenantFilter.clause}${open}
         ORDER BY d.indexed_at DESC
         LIMIT ? OFFSET ?
       `);

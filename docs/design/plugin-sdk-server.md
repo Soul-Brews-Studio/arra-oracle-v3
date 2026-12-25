@@ -1,4 +1,4 @@
-# Plugin SDK, server half: `ctx.host` (SDK 0.2.6, #3133, #3153, #3156, #3159, #3161)
+# Plugin SDK, server half: `ctx.host` (SDK 0.3.0, #3133, #3153, #3156, #3159, #3161, #3374)
 
 The browser half is [plugin-sdk.md](plugin-sdk.md); both are numbered by `SDK_VERSION`.
 
@@ -21,13 +21,13 @@ that imports core directly still can.
 | `host.db` | `all`, `get`, `run`, `transaction(fn)` on core's connection. Read-only unless `write: ["db"]`: reads run with `PRAGMA query_only`, so SQLite refuses a smuggled write. `transaction` is synchronous | `db/index.ts` |
 | `host.tenant` | `id()` (`default` when there is none, for writes), `current()` (`undefined` when there is none: reads are then not narrowed), `where(alias)` = `{ clause, params }`, `dataPath(p)`; over MCP it is the caller's tenant (the server strips the `tenant` argument and runs the tool inside that tenant) | `middleware/tenant.ts` |
 | `host.auth` | `isAuthenticated(request)`: core's own session check (`routes/auth/session.ts`): true when auth is off, the caller is local with the local bypass on, or the request carries a valid `oracle_session` cookie of the active tenant. For a plugin route core used to guard with the session (feed, settings, vault) | `routes/auth/session.ts` |
-| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes and takes optional `{ id, sourceFile, createdBy }` (#3142, 0.2.3): the identity core's own write paths set (a session summary is id `session-summary_<session>`, file `ψ/memory/session-summaries/<session>.md`, `created_by: 'session_summary'`); with none it is `learning_<date>_<slug>` and `oracle_learn`. `sourceFile` is relative to the repo root, an id or file already taken throws `File already exists: <name>`, and the row is written under the active tenant (what `host.tenant.id()` reports; `default` when none) for every `learn`. A tool error throws. `index(file, { repoRoot? })` (#3145) is not a tool: it stores the documents of one ψ/learn Markdown file and queues their vector jobs (core's tables, which `host.db` will not let a plugin write); answers `{ ids, jobs, errors }`, refuses a file outside ψ/learn `retrieve(input)` (#3136) is not a tool: the evidence step of the old `POST /api/ask` (hybrid search with the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags); a bad `model` or `asOf` answers `{ ok: false, status: 400, error }`. | `tools/*` |
+| `host.documents` | `search`, `get`, `list`, `learn`, `supersede`: the tools behind `oracle_search/read/list/learn/supersede`, same tenant rules, same JSON (a test holds them equal); `learn` keeps the psi file it writes and takes optional `{ id, sourceFile, createdBy }` (#3142, 0.2.3): the identity core's own write paths set (a session summary is id `session-summary_<session>`, file `ψ/memory/session-summaries/<session>.md`, `created_by: 'session_summary'`); with none it is `learning_<date>_<slug>` and `oracle_learn`. `sourceFile` is relative to the repo root and names a note (a `.md` file under `ψ/memory/`, no dot-led segment; anything else throws `Invalid learning sourceFile`), an id or file already taken throws `File already exists: <name>`, and the row is written under the active tenant (what `host.tenant.id()` reports; `default` when none) for every `learn`. A tool error throws. `index(file, { repoRoot? })` (#3145) is not a tool: it stores the documents of one ψ/learn Markdown file and queues their vector jobs (core's tables, which `host.db` will not let a plugin write); answers `{ ids, jobs, errors }`, refuses a file outside ψ/learn `retrieve(input)` (#3136) is not a tool: the evidence step of the old `POST /api/ask` (hybrid search with the HTTP route's tenant rules, as-of filter, entity re-rank, supersede flags); a bad `model` or `asOf` answers `{ ok: false, status: 400, error }`. | `tools/*` |
 | `host.documents.bumpUsage` | `bumpUsage(ids)`: one use each (`usage_count`, `last_accessed_at`) as a search that returned them adds, for the active tenant's existing documents; returns how many | `server/logging.ts` `bumpDocumentUsage` |
-| `host.vector` | `models()` (collection, model, adapter: never an endpoint or key), `search(query, { model?, limit?, where? })`, `embed(texts, { model?, type? })`, `connect(model?)` = a store with `query`, `queryById(id, limit?, { where? })` (0.2.3: the neighbours of a stored document, the adapter's own call, no re-embedding, read-only, same tenant as `query`), and `addDocuments`/`deleteDocuments` only with `write: ["vector"]` (0.2.4: a document may carry its own `vector`, stored as is, and the collection is ensured before the first write). An unknown `model` is an error, omitted means `bge-m3` else the first | `vector/factory.ts` |
+| `host.vector` | `models()` (collection, model, adapter: never an endpoint or key), `search(query, { model?, limit?, where? })`, `embed(texts, { model?, type? })`, `connect(model?)` = a store with `query`, `queryById(id, limit?, { where? })` (0.2.3: the neighbours of a stored document, the adapter's own call, no re-embedding, read-only, same tenant as `query`), and `addDocuments`/`deleteDocuments`/`compact` only with `write: ["vector"]` (0.2.8, #3185: `compact()` merges the table's small fragments, LanceDB `optimize()`, and answers `{ before?, after?, ms }` with fragment counts when the store reports them, `{ ms: 0, skipped: true }` when it has no compact; call it between writes, a fill of small batches slows 50 -> 13 jobs/s on ~5,000 fragments without it; 0.2.4: a document may carry its own `vector`, stored as is, and the collection is ensured before the first write). An unknown `model` is an error, omitted means `bge-m3` else the first | `vector/factory.ts` |
 | `host.entities` | `signals(ids, query, { tenant? })` = `Map` id to `{ score, matches }` over `oracle_entity_links` with the query's acronyms expanded (the fanout's call); `boost(hits, query)` = the `GET /api/vector/search` boost. The table stays core's | `search/entity-ranking.ts`, `routes/vector/entity-boost.ts` |
 | `host.audit` | `write({ what, requestId? })` = one `audit_log` row; `who` is always `plugin:<name>` (the actor goes inside `what`); `what` is a string or an object stored as JSON, at most 16 KiB; returns `{ id }` | `storage/audit-log.ts` |
 | `host.llm` | `available()`, `ask({ instruction, question, sources? }, { signal? })`: the `POST /api/ask` client (`ORACLE_ASK_LLM=1`, `ORACLE_ASK_LLM_URL`); `signal` defaults to `ctx.signal` and aborts the HTTP request. Throws when not configured | `search/llm-client.ts` `envAskClient` (moved out of `routes/ask/` by #3136; the ask plugin calls it) |
-| `host.indexing` | `enqueue(docIds, models?)` = core's `enqueueIndexJob` per document and model (default all); a missing or other-tenant document and a failed insert come back in `errors`, a pending or claimed job already there counts in `skipped`; up to 1000 ids. `host.documents.index` (#3145) stores a ψ/learn file and queues it; this is the lower call. 0.2.4 (#3156) adds the worker's half, so the indexer daemon runs in process: `claim(model, limit?, leaseMs?)` (1 to 100 jobs, oldest first, each atomic; a claim older than `leaseMs`, default 10 min, is taken over), `complete(jobId, claimedAt?)`, `fail(jobId, error, claimedAt?)` (backoff and the five-attempt end are core's; `claimedAt` is the lease token: false when it was lost), `prune(keepMs?)` (done rows older than 7 days by default), which need `write: ["indexing"]`; and read-only `list({ status?, modelKey?, limit? })` (newest first), `depth(model?)` (pending + claimed per model) and `docText(docId)` (the stored original that `oracle_fts` keeps, not the file on disk that `documents.get` reads first; null when gone or another tenant's) | `indexer/jobs.ts`, `indexer/jobs-queue.ts` |
+| `host.indexing` | `enqueue(docIds, models?)` = core's `enqueueIndexJob` per document and model (default all); a missing or other-tenant document and a failed insert come back in `errors`, a pending or claimed job already there counts in `skipped`; up to 1000 ids. `host.documents.index` (#3145) stores a ψ/learn file and queues it; this is the lower call. 0.2.4 (#3156) adds the worker's half, so the indexer daemon runs in process: `claim(model, limit?, leaseMs?)` (1 to 100 jobs, oldest first, each atomic; a claim older than `leaseMs`, default 10 min, is taken over), `complete(jobId, claimedAt?)`, `fail(jobId, error, claimedAt?)` (backoff and the five-attempt end are core's; `claimedAt` is the lease token: false when it was lost), `prune(keepMs?)` (done rows older than 7 days by default), which need `write: ["indexing"]`; and read-only `list({ status?, modelKey?, limit? })` (newest first), `depth(model?)` (pending + claimed per model) and `docText(docId)` (the stored original that `oracle_fts` keeps, not the file on disk that `documents.get` reads first; null when gone, or another tenant's with no claim). For a job claimed through the same `ctx.host`, `docText` and `host.vector.connect().addDocuments` act in the space of the note, whatever space the worker runs in; a claimed note that moved, went or became private makes them throw, so the job fails and is not completed. A job of a private space's note is never handed out (it ends as an error that says why), and `list` shows it with `doc_id: "(private)"` | `indexer/jobs.ts`, `indexer/jobs-queue.ts` |
 | `host.health` | `contribute(fn)` (0.2.5, #3159; needs `health`): `fn` returns a small JSON object (at most 4 KiB; `status` a word of the plugin's choosing, `ok` when missing) that `GET /api/health` shows under `plugins.<name>` (a plugin named `count`, `status` or `items` is refused: those keys are core's). `fn` must be fast and free of side effects. Health never waits long or fails because of it: the answer is cached for 5 s, a stale one is served at once and refreshed once in the background, a first answer is waited for at most 250 ms (all plugins together), a function still running is not called again, and a throw, a timeout, a non-object or an oversize answer is `{ status: 'unknown', error }`. It does not change core's own `status`. One per plugin (a second call replaces it); core drops it when the plugin's runtime stops (reload, uninstall, shutdown), so register in `init`. Returns the unregister | `sdk/health.ts`, `routes/health/health.ts` |
 | `host.i18n` | `t(key, vars?, locale?)`, `locale()`, `locales()` (0.2.6, #3161; needs `i18n`): the plugin's own text in the user's language, from the catalogs its `plugin.json` `i18n` names (`{ "en": "locales/en.json", "th": "locales/th.json" }`, `en` required, files inside the plugin folder). `key` as written in the file, no `<plugin>.` prefix. Falls back to `en`, then to the key, so it never returns blank. `{name}` variables, a numeric `count` picks `key_one`/`key_other`, `{n:number}` and `{when:date}` format through `Intl`. The language is the one the user chose in Studio Settings (`ui_locale`, per tenant), `en` when none; `locale` overrides it for one call. Catalogs are read once per handler call. See [i18n.md](i18n.md) | `sdk/i18n.ts`, `sdk/i18n-manifest.ts`, `sdk/i18n-translate.ts` |
 | `host.events` | `on(topic, fn)` returns the unsubscribe; `emit(topic, payload)` | `sdk/events.ts` |
@@ -50,7 +50,7 @@ public surface: renaming one is a minor bump.
 
 ## Versioning
 
-`SDK_VERSION = '0.2.6'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
+`SDK_VERSION = '0.3.0'`; `GET /api/plugins/sdk` answers `{ version, features }`. Below 1.0 **additive = patch**: a new
 member, need or method is a patch (0.2.1 `auth`, 0.2.2 `vector`, `entities`, `audit`, `llm`, `indexing`, `documents.bumpUsage`,
 `tenant.current()`, 0.2.3 `documents.learn` identity, `rawBody`, the engine headers, `queryById`, 0.2.4 the indexing worker's half and `write: ["indexing"]`, 0.2.5 `host.health`, 0.2.6 `host.i18n` and the browser's `host.t`); a minor is only for a removal or a change of behaviour a running plugin could notice. So a plugin
 pinned `^0.2.0` (federation, oracle-dig, canvas, watcher, fleet-log) keeps loading on every 0.2.x, and one that needs a
@@ -60,6 +60,11 @@ block**: one asking for a newer SDK (`^0.2.7` on 0.2.6, `^0.3.0`) is `degraded` 
 the message, warned once per discovery, and never runs. A plugin **without** a `host` block keeps its `sdk` advisory as
 before: `~/.maw/plugins` is shared with maw-js, whose plugins say `^1.0.0`, and refusing them here would take their menu
 items and routes away. Bun's semver is lenient (a garbage range counts as satisfied).
+
+**0.3.0 is the first minor (#3374).** A running plugin can notice: with no tenant, `host.tenant.where()` and `current()` read the default
+tenant (#3313/#3314, shipped under 0.2.9's number); `host.documents.put` throws under an all-spaces request; a plugin may no longer adopt
+`trace_log` (`db.adopts`). Compat rule: on 0.3.x a caret `^0.2.N` (N <= 9) is still accepted (`sdkRangeProblem`), so plugins pinned
+`^0.2.x` keep loading; `~0.2.0` and `>=0.2.0 <0.3.0` are not. A plugin that uses a 0.3.0 member pins `^0.3.0`.
 
 **Bumping the number is two edits, one commit:** `src/plugins/sdk/version.ts` and `frontend/src/plugins/host.ts` (`SDK_VERSION`, what
 `window.arraHost.sdk.version` reports). `tests/build/sdk-version-sync.test.ts` fails when they differ, and so does
@@ -90,35 +95,8 @@ each have one, and an event emitted in one does not reach the other's listeners.
 
 ## Vector engines
 
-`"vectorEngines": [{ "name": "my-engine", "protocol": "vector-proxy-v1", "endpoint": "http://127.0.0.1:7801" }]` adds an
-engine to a registry in front of the `switch` in `src/vector/factory.ts` (`src/vector/engine-registry.ts`): a name the
-registry knows is built first, the seven built-ins stay in the `switch`. `ORACLE_VECTOR_DB=my-engine` or
-`adapter: "my-engine"` in `vector-server.json` picks it. The engine speaks `vector-proxy-v1`; without an `endpoint`,
-a plugin with a `server` block is the engine (reached through this server's plugin proxy). A plugin cannot register a
-built-in name or one another plugin holds; core can, which is how #3143 moves an adapter out.
-
-One engine serves many collections (#3143, 0.2.3). Every request core sends carries:
-
-- `x-arra-collection: <collection name>` (percent-encoded when it is not ASCII), the collection the request is about;
-- `x-arra-engine-config: {"model":"bge-m3",...}`, ASCII JSON of that collection's settings: `model`, `dataPath`,
-  `pythonVersion`, `qdrantUrl` (user, password and query removed) and `cfAccountId`, only those set. **Never a key or token**
-  (`qdrantApiKey`, `cfApiToken`): they stay in the plugin's own env or `config`, so no request log can leak one.
-
-Moved engines (#3143): `qdrant`, `chroma`, `cloudflare-vectorize` and `turbovec` are no longer built by core; their plugins are
-`arra-vector-qdrant`, `arra-vector-chroma`, `arra-vector-cloudflare` and `arra-vector-turbovec`. A collection that still names one
-with its plugin not installed fails with "moved to plugin X (repo), which is not installed. Install it: ..."
-(`src/vector/engine-moved.ts`). The Qdrant API key and the Cloudflare token reach the plugin's server only from its own env
-(`QDRANT_API_KEY`, `CF_API_TOKEN`) or plugin `config`; the header carries the Qdrant URL and the Cloudflare account id, never a key.
-
-A built-in `proxy` engine sends neither: it is the one-collection protocol as before. A registered engine is guarded like a
-built-in (`guardVectorStore`, `embedder-identity.ts`): a collection written with model A is not queried with model B.
-`proxyEndpoint` of the collection, then (for an engine named `turbovec`) `ORACLE_TURBOVEC_URL` then `TURBOVEC_URL`, then the
-manifest's `endpoint` or the plugin server, say where it is. Every surface that takes an `adapter` asks one function,
-`isKnownVectorEngine(name)` (`src/vector/engine-known.ts`): `PUT /api/vector/config/:collection`, `POST
-/api/vector/config/:collection`, `POST /api/vector/collections` (400 `unknown adapter "x"; use one of: ...` for an unknown
-name), `oracle_vector_set` (its `adapter` enum lists what is registered when `tools/list` is asked), `arra vector-config` (only
-engines registered in that process), the indexer config route, and `ORACLE_VECTOR_DB` at startup (a well-formed name passes
-before plugins load; the factory answers for it).
+Retired (#3461, `docs/RETIRED.md`): a plugin can no longer be a vector engine. Core builds `sqlite-vec`, `lancedb` and `proxy`.
+A `vectorEngines` block in an old `plugin.json` is ignored, except that the plugin's server route stays refused to a private space.
 
 ## Raw request bodies: `rawBody: true`
 
@@ -140,6 +118,38 @@ throws is logged and contained. Today (`src/arra/door-listeners.ts`, started in 
 { vault, path, sha, rel, by }` runs `syncVault` for that vault by NAME at core's own configured path (the payload's `path` is a hint
 only) so a shared note is searchable without `arra sync`, debounced 300 ms; `hub:knock { kind, nodeId, at }` feeds Topology's
 refusal counters (`door-log.ts`). The HTTP server only: the stdio MCP server has its own bus.
+
+## Session traces: `host.traces` (0.3.0)
+
+An external session (relic's) is one trace of the plugin: `query_type 'session'`, `created_by 'plugin:<name>'`, keyed by
+(active space, `sessionId`). Needs `traces` (= `put` and `list`) or `traces.put|list`; **`adopt` is its own need, `traces.adopt`,
+and `traces` never implies it**. The tenant is never an argument: every call works in the active space and **refuses an all-spaces request**. A store (`documents.put`, `documents.learn`, `documents.index`, `traces.put`) also throws when the active space does not exist on the server and the caller is not an admin (#3388, `docs/admin-trust.md`): a plugin does not create a space for whoever calls it, on any method.
+
+- `put(traces)`: up to 500 a call, validated whole before any write (`src/trace/session-check.ts`): unknown keys are refused by name
+  (`createdBy`, `tenantId`, `queryType`, `status`, `traceId`), `sessionId` matches `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}` and is unique in
+  the call, `query` is one line of at most 500 characters (the **title only**: keeping first-ask text out is the plugin's job), a future
+  `createdAt` becomes now, `foundFiles` entries are exactly `{ path, type, matchReason?, confidence? }`. A new session is inserted; one
+  this plugin owns is updated in place (id, `created_at`, status, links kept) or `unchanged`; a session held by core, a person, REST, MCP
+  or another plugin (or two rows) is `refused` and left untouched. One `BEGIN IMMEDIATE` transaction; bound parameters only (the audit
+  observer keeps SQL text).
+- `list(q)`: this plugin's session traces (`mine: false` adds the space's others), filters `sessionIds` (<= 500) and `project`, `limit` 1..500, `offset` 0..100000.
+- `adopt(items, { writtenBefore, project? })` moves the 271 session traces an older import script (since retired) wrote into `default` to the plugin's space: the
+  source is hard-coded (default tenant, `query_type 'session'`, `created_by NULL`, never linked or distilled, `updated_at <= writtenBefore`),
+  the target is the active **non-default** space and must have **its own token** in `ORACLE_TENANT_TOKENS` (a `*` entry does not count).
+  Nothing is copied or deleted; the query becomes the title; idempotent; one `audit_log` row (who `plugin:<name>`, trace ids, no text).
+  `writtenBefore` is why a trace someone is still writing is `missing`, not taken.
+- **`created_by` has one writer**: `host.traces` (put and adopt). `createTrace` does not insert it, so no `POST /api/traces` body or MCP
+  `oracle_trace` argument reaches it, and `trace_log` left `ADOPTABLE_TABLES` so a plugin cannot write it with raw SQL either.
+  Migration `0060_trace_created_by` adds the column (NULL = core, a person, REST, MCP, everything before it) and a partial UNIQUE index
+  `(tenant_id, session_id) WHERE created_by IS NOT NULL`.
+
+## Versions that supersede: `documents.put` `supersedes` (0.3.0)
+
+`put([{ id, ..., supersedes: '<older id of this plugin>', supersedeReason? }], { vectors? })`: the older document, **every chunk**, gets
+`superseded_by` = the new one (its first chunk when chunked), a `supersede_log` row (actor `plugin:<name>`) and `core:document-superseded`
+is announced; nothing is deleted. The target must be this plugin's own document in the active space, checked (source file AND `created_by`)
+before any write; one already superseded by another throws. Two documents superseding one id, a cycle or a self-supersede throw. A document
+that is itself superseded is never rewritten (`refused`). The result adds `superseded`. `{ vectors: false }` queues no vector job.
 
 ## Known limits
 

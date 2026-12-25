@@ -1,8 +1,13 @@
 import { t } from 'elysia';
 import fs from 'fs';
 import path from 'path';
+import { REPO_ROOT } from '@/config.ts';
 import { getAllMarkdownFiles } from '@/indexer/collectors.ts';
 import { normalizeIndexerRepoRoot, resolveIndexerRepoRoot } from '@/indexer/runner.ts';
+import { sqlite } from '@/db/index.ts';
+import { hiddenPlaces } from '@/vault/space-files.ts';
+import { vaultOf } from '@/vault/vault-of.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
 
 
@@ -35,7 +40,9 @@ export default route('POST /api/indexer/scan', (app, routePath) => app.post(rout
     return { error: `Path not found: ${scanPath}`, files: [], total: 0, byType: {}, repoRoot, psiDetected: false };
   }
 
-  const allFiles = getAllMarkdownFiles(scanPath);
+  const found = getAllMarkdownFiles(scanPath);
+  const hidden = hiddenPlaces(sqlite, found, readTenantId(), [REPO_ROOT, vaultOf(sqlite)].filter((root) => root !== null)); // not by the folder that was named
+  const allFiles = found.filter((file) => !hidden.has(file));
 
   const files = allFiles.map(filePath => {
     const stat = fs.statSync(filePath);

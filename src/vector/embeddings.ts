@@ -1,8 +1,12 @@
 import type { EmbeddingProvider, EmbeddingProviderType, EmbedType } from './types.ts';
 import { NoneEmbeddings, RemoteHttpEmbeddings } from './embedding-backends.ts';
 import { EmbeddingFallbackChain } from './fallback-chain.ts';
-import { GeminiEmbeddings } from './providers/gemini.ts';
-export { GeminiEmbeddings } from './providers/gemini.ts';
+import { isMovedEmbedder, movedEmbedderMessage } from './embedder-moved.ts';
+import { embedTaskText } from './embed-task-text.ts';
+import { KNOWN_DIMS } from './known-dims.ts';
+import { guardSharedEmbedder } from './shared-vector-guard.ts';
+import { errorForLog } from '../util/log-text.ts';
+import { tokenFetch } from '../arra/loopback-base.ts';
 export type FallbackEvent = { from: string; to?: string; error: string };
 export type EmbeddingProviderOptions = { url?: string; dimensions?: number; fallbackChain?: EmbeddingProviderType[]; fallback?: EmbeddingProviderType };
 export class ChromaDBInternalEmbeddings implements EmbeddingProvider {
@@ -33,31 +37,10 @@ export class OllamaEmbeddings implements EmbeddingProvider {
     this.retryDelayMs = positiveInt(process.env.ORACLE_EMBED_RETRY_DELAY_MS, 150);
     this.batchSize = positiveInt(process.env.ORACLE_EMBED_BATCH_SIZE, 50);
     this.timeoutMs = positiveInt(process.env.ORACLE_EMBED_TIMEOUT_MS, 30_000);
-    const KNOWN_DIMS: Record<string, number> = {
-      'nomic-embed-text': 768,
-      'qwen3-embedding': 1024,
-      'qwen3-embedding:0.6b': 1024,
-      'qwen3-embedding:4b': 2560,
-      'qwen3-embedding:8b': 4096,
-      'bge-m3': 1024,
-      'mxbai-embed-large': 1024,
-      'all-minilm': 384,
-      'qllama/multilingual-e5-large-instruct': 1024,
-      'qllama/multilingual-e5-large-instruct:latest': 1024,
-      'multilingual-e5-large': 1024,
-      'multilingual-e5-large-instruct': 1024,
-      'snowflake-arctic-embed2': 1024,
-      'embeddinggemma': 768,
-      'embeddinggemma:ane-w8a16': 768,
-      'embeddinggemma2:ane-w16': 768,
-      'nemotron-embed:ane-w16': 2048,
-      'multilingual-e5-small:ane': 384,
-      'multilingual-e5-large-instruct:ane': 1024,
-    };
     this.dimensions = KNOWN_DIMS[this.model] || 768;
   }
   async embed(texts: string[], type?: EmbedType): Promise<number[][]> {
-    const prepared = texts.map(text => this.prepareText(text, type));
+    const prepared = texts.map(text => embedTaskText(this.model, text, type));
     const embeddings: number[][] = [];
     for (let i = 0; i < prepared.length; i += this.batchSize) {
       const batch = prepared.slice(i, i + this.batchSize);
@@ -70,38 +53,13 @@ export class OllamaEmbeddings implements EmbeddingProvider {
     }
     return embeddings;
   }
-  private prepareText(text: string, type?: EmbedType): string {
-    let truncated = text.length > 2000 ? text.slice(0, 2000) : text;
-    const isQwen3 = this.model.includes('qwen3-embedding');
-    const isE5 = this.model.includes('multilingual-e5') || this.model.includes('/e5-');
-    const isBge = this.model.includes('bge');
-    const isNemotron = this.model.includes('nemotron');
-    // EmbeddingGemma v1/v2 task prompts (sentence-transformers config); +0.03 MRR on arra docs, 2026-11-20
-    const isGemma = this.model.includes('embeddinggemma');
-    if (type === 'query') {
-      if (isQwen3) {
-        truncated = `Instruct: Given a search query, retrieve relevant passages that answer the query\nQuery: ${truncated}`;
-      } else if (isGemma) {
-        truncated = `task: search result | query: ${truncated}`;
-      } else if (isBge || isE5 || isNemotron) {
-        truncated = `query: ${truncated}`;
-      }
-    } else if (type === 'passage') {
-      if (isGemma) {
-        truncated = `title: none | text: ${truncated}`;
-      } else if (isBge || isE5 || isNemotron) {
-        truncated = `passage: ${truncated}`;
-      }
-    }
-    return truncated;
-  }
   private async embedBatchWithRetry(input: string[]): Promise<{ embeddings: number[][] }> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= this.attempts; attempt++) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
       try {
-        const response = await fetch(`${this.baseUrl}/api/embed`, {
+        const response = await tokenFetch(`${this.baseUrl}/api/embed`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -144,40 +102,6 @@ function resolveOllamaBaseUrl(...values: Array<string | undefined>): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }
 function sleep(ms: number): Promise<void> { return new Promise(resolve => setTimeout(resolve, ms)); }
-export class OpenAIEmbeddings implements EmbeddingProvider {
-  readonly name = 'openai';
-  readonly dimensions: number;
-  private apiKey: string;
-  private model: string;
-  constructor(config: { apiKey?: string; model?: string } = {}) {
-    this.apiKey = config.apiKey || process.env.OPENAI_API_KEY || '';
-    this.model = config.model || 'text-embedding-3-small';
-    this.dimensions = this.model === 'text-embedding-3-large' ? 3072 : 1536;
-    if (!this.apiKey) {
-      throw new Error('OpenAI API key required. Set OPENAI_API_KEY.');
-    }
-  }
-  async embed(texts: string[], _type?: EmbedType): Promise<number[][]> {
-    const response = await fetch('https://api.openai.com/v1/embeddings', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ input: texts, model: this.model }),
-    });
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`OpenAI API error: ${error}`);
-    }
-    const data = await response.json() as {
-      data: { embedding: number[]; index: number }[];
-    };
-    return data.data
-      .sort((a, b) => a.index - b.index)
-      .map(d => d.embedding);
-  }
-}
 export class FallbackEmbeddings implements EmbeddingProvider {
   readonly name: string;
   readonly dimensions: number;
@@ -199,8 +123,8 @@ export class FallbackEmbeddings implements EmbeddingProvider {
   }
 }
 function defaultFallbackLogger(event: FallbackEvent): void {
-  if (event.to) console.warn(`[EmbedderFallback] ${event.from} failed: ${event.error}; trying ${event.to}`);
-  else console.warn(`[EmbedderFallback] ${event.from} failed: ${event.error}; no fallback provider left`);
+  if (event.to) console.warn(`[EmbedderFallback] ${event.from} failed: ${errorForLog(event.error)}; trying ${event.to}`);
+  else console.warn(`[EmbedderFallback] ${event.from} failed: ${errorForLog(event.error)}; no fallback provider left`);
 }
 export function createEmbeddingProvider(
   type: EmbeddingProviderType = 'none',
@@ -211,8 +135,9 @@ export function createEmbeddingProvider(
   const chain = [type, ...fallbacks].filter((item, index, all) =>
     item !== 'none' && all.indexOf(item) === index
   );
-  if (chain.length > 1) return new FallbackEmbeddings(chain.map((item) => createSingleEmbeddingProvider(item, model, options)));
-  return createSingleEmbeddingProvider(type, model, options);
+  // Every embedder is made here, and every one refuses a private space's text (shared-vector-guard.ts, #3436).
+  if (chain.length > 1) return guardSharedEmbedder(new FallbackEmbeddings(chain.map((item) => createSingleEmbeddingProvider(item, model, options))));
+  return guardSharedEmbedder(createSingleEmbeddingProvider(type, model, options));
 }
 function createSingleEmbeddingProvider(
   type: EmbeddingProviderType,
@@ -227,20 +152,10 @@ function createSingleEmbeddingProvider(
       return new OllamaEmbeddings({ model, baseUrl: options.url });
     case 'remote':
       return new RemoteHttpEmbeddings({ model, url: options.url, dimensions: options.dimensions });
-    case 'openai':
-      return new OpenAIEmbeddings({ model });
-    case 'gemini':
-      return new GeminiEmbeddings({ model });
-    case 'cloudflare-ai': {
-      const { CloudflareAIEmbeddings } = require('./cloudflare-ai-embeddings.ts');
-      return new CloudflareAIEmbeddings({
-        model,
-        accountId: process.env.CF_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID,
-        apiToken: process.env.CF_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN,
-      });
-    }
     case 'chromadb-internal':
     default:
+      // A backend that left core (#3125) is refused by name, never built as something else (embedder-moved.ts).
+      if (isMovedEmbedder(type)) throw new Error(movedEmbedderMessage(type));
       return new ChromaDBInternalEmbeddings();
   }
 }

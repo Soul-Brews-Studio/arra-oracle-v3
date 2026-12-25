@@ -1,6 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, oracleDocuments } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 type MapDoc = {
   id: string;
@@ -32,7 +33,7 @@ function concepts(value: string | null): string[] {
 }
 
 export async function handleMap(): Promise<{ documents: MapDoc[]; total: number }> {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   const cacheKey = tenantId ?? '*';
   if (mapCache?.key === cacheKey && (Date.now() - mapCache.timestamp) < MAP_CACHE_TTL) {
     return mapCache.data;
@@ -47,7 +48,7 @@ export async function handleMap(): Promise<{ documents: MapDoc[]; total: number 
       project: oracleDocuments.project,
       createdAt: oracleDocuments.createdAt,
     }).from(oracleDocuments).$dynamic();
-    const allDocs = (tenantId ? query.where(eq(oracleDocuments.tenantId, tenantId)) : query).all();
+    const allDocs = query.where(and(tenantId ? eq(oracleDocuments.tenantId, tenantId) : undefined, openRow(db))).all();
     if (allDocs.length === 0) return { documents: [], total: 0 };
 
     const fileMap = new Map<string, {

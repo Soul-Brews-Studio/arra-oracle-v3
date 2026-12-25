@@ -24,15 +24,15 @@
  * (`src/util/slug.ts`), so the assertions below moved with it. See PR #2934.
  */
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dateSlug, learningSlug, uniqueTail } from '@/learn/markdown.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const NON_ASCII = ['ทดสอบภาษาไทย', 'บันทึกที่สอง', '日本語のテスト', 'Кириллица', '한국어 테스트'];
 
 function freshDir(): string {
-  return mkdtempSync(join(tmpdir(), 'learn-non-ascii-'));
+  return tempDir('learn-non-ascii-');
 }
 
 describe('non-ASCII learning slugs', () => {

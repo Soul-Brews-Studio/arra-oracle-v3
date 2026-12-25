@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '../api/oracle';
-import { UI, useT } from '@ui-oracle/shared-ui';
-import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
+import { UI, useSpaceRefusal, useT } from '@ui-oracle/shared-ui';
+import { activeHost, askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } from '../api/host';
+import { BlockedLanding } from './BlockedLanding';
+import { BusyBanner } from './BusyBanner';
+import { localNetworkPermission, needsLocalNetwork, type LocalNetworkState } from './local-network';
+import { RefusedBanner } from './RefusedBanner';
+import { RefusedLanding } from './RefusedLanding';
 
 /**
  * 'disconnected' — the user clicked Disconnect. No probe has run (or will
@@ -14,11 +19,12 @@ import { askHost, hostLabel, isManuallyDisconnected, setManuallyDisconnected } f
  *                  treating that as "not installed" sends people to reinstall
  *                  when they need to restart.
  */
-type GateState = 'probing' | 'ok' | 'down' | 'stuck' | 'disconnected';
+type GateState = 'probing' | 'ok' | 'down' | 'stuck' | 'disconnected' | 'blocked';
 
 const PROBE_TIMEOUT_MS = 5000;
 
-async function probeBackend(): Promise<Exclude<GateState, 'probing' | 'disconnected'>> {
+/** `status`: what health answered when that was not good; null when there was no answer. */
+async function probeBackend(): Promise<{ state: 'ok' | 'down' | 'stuck'; status: number | null }> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -29,11 +35,11 @@ async function probeBackend(): Promise<Exclude<GateState, 'probing' | 'disconnec
     const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
     // Any response means the process is alive and reachable — a non-OK status
     // is a sick backend, not a missing one.
-    return res.ok ? 'ok' : 'stuck';
+    return res.ok ? { state: 'ok', status: null } : { state: 'stuck', status: res.status };
   } catch {
     // Timed out => the socket was accepted but nothing came back (hung).
     // Immediate failure => refused / DNS / blocked before any exchange.
-    return timedOut ? 'stuck' : 'down';
+    return { state: timedOut ? 'stuck' : 'down', status: null };
   } finally {
     clearTimeout(timer);
   }
@@ -45,7 +51,9 @@ async function probeBackend(): Promise<Exclude<GateState, 'probing' | 'disconnec
  * error when /api/health took longer than 5s, so a busy moment (a restart, one heavy query) blanked
  * every page. Now:
  *   probing / ok  -> the app renders at once; each page shows its own loading state while data arrives
- *   stuck         -> the app stays; a slim banner says the server is busy and re-checks every 5s
+ *   stuck         -> the app stays; a slim banner says the server is busy or failing and re-checks every 5s
+ *   refused       -> the server keeps the chosen space to itself: RefusedLanding says why, with the way back. When pages
+ *                    are open already they stay, and a line above them says it (RefusedBanner)
  *   down          -> nothing answers at all (not running / wrong host): the full help page
  *   disconnected  -> the user chose to disconnect: the full page, no probing
  */
@@ -53,13 +61,25 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GateState>(
     isManuallyDisconnected() ? 'disconnected' : 'probing',
   );
+  const [status, setStatus] = useState<number | null>(null);
+  const [permission, setPermission] = useState<LocalNetworkState>('unknown');
+  const refusal = useSpaceRefusal();
+  const refused = refusal !== null && !refusal.late;
 
   const probe = useCallback(async () => {
     if (isManuallyDisconnected()) {
       setState('disconnected');
       return;
     }
-    setState(await probeBackend());
+    const { state: result, status: answered } = await probeBackend();
+    // 'down' from an https page to a local host is usually the browser, not the backend: ask before blaming it
+    if (result === 'down' && typeof window !== 'undefined' && needsLocalNetwork(activeHost, window.location.protocol)) {
+      const p = await localNetworkPermission();
+      setPermission(p);
+      if (p === 'denied' || p === 'prompt') { setState('blocked'); return; }
+    }
+    setStatus(answered);
+    setState(result);
   }, []);
 
   useEffect(() => {
@@ -68,35 +88,25 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
 
   // While the server is busy, keep checking quietly; the banner leaves on the first answer.
   useEffect(() => {
-    if (state !== 'stuck') return;
+    if (state !== 'stuck' || refused) return;
     const t = setInterval(probe, PROBE_TIMEOUT_MS);
     return () => clearInterval(t);
-  }, [state, probe]);
+  }, [state, refused, probe]);
 
   if (state === 'disconnected') {
     return <DisconnectedLanding onConnect={() => { setManuallyDisconnected(false); setState('probing'); probe(); }} />;
+  }
+  if (refused) return <RefusedLanding refusal={refusal} />;
+  if (state === 'blocked' && (permission === 'denied' || permission === 'prompt')) {
+    return <BlockedLanding permission={permission} onRetry={() => { setState('probing'); probe(); }} onChangeHost={() => { void askHost(); }} />;
   }
   if (state === 'down') return <UnreachableLanding onRetry={() => { setState('probing'); probe(); }} state={state} />;
 
   return (
     <>
-      {state === 'stuck' && <BusyBanner onRetry={probe} />}
+      {refusal ? <RefusedBanner refusal={refusal} /> : state === 'stuck' && <BusyBanner status={status} onRetry={probe} />}
       {children}
     </>
-  );
-}
-
-/** The server accepted the connection but did not answer health within 5s: busy, not gone. */
-function BusyBanner({ onRetry }: { onRetry: () => void }) {
-  const t = useT();
-  return (
-    <div role="status" data-backend-busy className="sticky top-0 z-50 flex items-center justify-center gap-3 border-b border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.12)] px-4 py-2 text-[13px] text-[#fbbf24]">
-      <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#f59e0b]" />
-      <span>{t('gate.busy', { host: hostLabel() })}</span>
-      <button type="button" onClick={onRetry} className={`${UI.btnXs} border-[rgba(245,158,11,0.5)] text-[#fbbf24] hover:bg-[rgba(245,158,11,0.15)]`}>
-        {t('gate.checkNow')}
-      </button>
-    </div>
   );
 }
 
@@ -195,11 +205,13 @@ function UnreachableLanding({
         {state === 'down' && (
           <p className="text-text-muted text-xs mb-6 leading-relaxed">
             A browser cannot tell “nothing is running” apart from “the request was
-            blocked before it left the page”. If the backend <em>is</em> up, this is
-            usually Chrome’s private-network rules or CORS on a{' '}
-            <code className="text-accent">localhost</code> host reached from an{' '}
-            <code className="text-accent">https://</code> origin — check it directly
-            with <code className="text-accent">curl {hostLabel().replace(' (default)', '')}/api/v1/health</code>.
+            blocked before it left the page”. If the backend <em>is</em> up (check with{' '}
+            <code className="text-accent">curl {hostLabel().replace(' (default)', '')}/api/v1/health</code>), the
+            browser stopped it. Two usual causes: an ad or privacy blocker (DevTools shows{' '}
+            <code className="text-accent">ERR_BLOCKED_BY_CLIENT</code>; uBlock Origin’s “Block Outsider Intrusion
+            into LAN” list blocks this page from <code className="text-accent">127.0.0.1</code>), so turn it off for
+            this site; or Chrome’s <strong>Local network access</strong> for this site, under Site settings. Or open
+            the Studio from the backend itself: <code className="text-accent">{hostLabel().replace(' (default)', '')}</code>.
           </p>
         )}
 

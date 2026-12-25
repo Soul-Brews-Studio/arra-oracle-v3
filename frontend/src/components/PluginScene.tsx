@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useT } from '@ui-oracle/shared-ui';
+import { setSidebarMode, useT } from '@ui-oracle/shared-ui';
 import { apiUrl } from '../api/oracle';
 import { createHost, setSubnav, type PluginHost, type SceneTitle } from '../plugins/host';
+import { importPluginModule } from '../plugins/plugin-script';
 import { SceneBar } from '../plugins/SceneBar';
 
 /**
@@ -57,9 +58,6 @@ interface Props {
   /** The engine's title row above the scene (plugin views in Memory): its default title, until host.title(). */
   bar?: SceneTitle;
 }
-
-/** Built-in modules come from the Studio build; an installed plugin's from the backend (/api/plugins/:name/ui/...). */
-const moduleHref = (url: string) => (url.startsWith('/api/') ? apiUrl(url) : url);
 
 /** Chain each module's hooks: a later hook wraps the earlier one (passed as its last argument). */
 function chainHooks(mods: PluginModule['default'][]): Record<string, Hook> {
@@ -122,7 +120,7 @@ export function PluginScene({ plugin, modules, options, bar }: Props) {
 
     (async () => {
       try {
-        const loaded: PluginModule[] = await Promise.all(urls.split('\n').map((url) => import(/* @vite-ignore */ moduleHref(url))));
+        const loaded: PluginModule[] = await Promise.all(urls.split('\n').map((url) => importPluginModule<PluginModule>(url)));
         if (disposed) return;
         const [base, ...wrappers] = loaded.map((mod) => mod.default);
         const host = createHost(plugin, { setTitle, controls: controlsRef.current });
@@ -158,6 +156,7 @@ export function PluginScene({ plugin, modules, options, bar }: Props) {
       renderer.dispose();
       controlsRef.current?.replaceChildren();   // the plugin's controls leave with it
       setSubnav('shown');                       // a scene that folded the tray gives it back
+      setSidebarMode('shown');                  // ... and the sidebar, if it folded that to the rail
       delete (window as unknown as { arraHost?: PluginHost }).arraHost;
     };
   }, [plugin, urls, optionsKey]);

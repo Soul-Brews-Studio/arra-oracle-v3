@@ -12,6 +12,7 @@ export interface SearchResult {
   score?: number;
   distance?: number;
   model?: string;
+  models?: string[]; ranks?: Record<string, number>; // model=multi: the collections that found it (best first) and its 1-based rank in each (#3176)
   pointerScore?: number;
   pointerMatches?: string[];
   entity_score?: number;
@@ -40,19 +41,6 @@ export interface SearchResponse {
   query?: string;
   warning?: string;
   warnings?: string[];
-}
-
-export interface StatsResponse {
-  total: number;
-  by_type: Record<string, number>;
-  concepts: {
-    total: number;
-    top: Array<{ name: string; count: number }>;
-  };
-  last_indexed: string | null;
-  is_stale: boolean;
-  fts_status: string;
-  chroma_status: string;
 }
 
 export interface GraphResponse {
@@ -94,7 +82,7 @@ export type RuntimeStatus = 'ok' | 'down' | 'degraded' | 'draining' | string;
 export type PublicHealthStatus = 'healthy' | 'starting' | 'degraded' | 'down';
 export type HealthSubsystemName = 'backend' | 'database' | 'db' | 'fts' | 'vector' | 'embedder' | 'mcp' | 'plugins' | 'plugin';
 export type HealthUptimeSeconds = number | { seconds: number };
-export type VectorRuntimeMode = 'embedded' | 'proxied' | 'disabled';
+export type VectorRuntimeMode = 'embedded' | 'disabled';
 export type HealthDbStatus = 'connected' | 'error' | 'ok' | 'down';
 export type PluginHealthStatus = 'ok' | 'degraded';
 
@@ -109,9 +97,7 @@ export interface VectorHealthResponse {
   engines: Array<Record<string, unknown>>;
   collections?: Array<Record<string, unknown>>;
   checked_at: string;
-  proxy?: string;
   error?: string;
-  services?: Array<Record<string, unknown>>;
 }
 
 export interface HealthSubsystemDetail {
@@ -139,7 +125,6 @@ export interface HealthResponse {
   vectorStatus?: RuntimeStatus;
   vectorMode?: VectorRuntimeMode;
   vectorAvailable?: boolean;
-  vectorUrl?: string;
   vectorDisabledReason?: string;
   pluginStatus?: PluginHealthStatus;
   mcpToolCount?: number;
@@ -149,7 +134,6 @@ export interface HealthResponse {
   db?: HealthDbStatus | ({ status: HealthDbStatus; path?: string; error?: string });
   dbCheck?: HealthDbCheck;
   vector?: VectorHealthResponse;
-  vectorServer?: { configured: boolean; status: 'ok' | 'down' | 'unconfigured'; url?: string; httpStatus?: number; protocol?: string; name?: string; version?: string; error?: string };
   mcp?: { toolCount: number };
   plugins?: {
     count: number;

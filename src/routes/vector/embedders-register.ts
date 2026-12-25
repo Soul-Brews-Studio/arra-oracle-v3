@@ -1,4 +1,4 @@
-import { reloadResult } from './services-model.ts';
+import { reloadResult } from './reload-result.ts';
 import { route } from '../route.ts';
 import { embedderBody, embeddersDeps, type EmbeddersApiOptions } from './embedders-model.ts';
 

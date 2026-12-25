@@ -27,6 +27,8 @@ Development/head install:
 bun add -g github:Soul-Brews-Studio/arra-oracle-v3#alpha
 ```
 
+A branch does not move by itself: `bun update -g arra-oracle-v3` brings what is newer on it. `bun add -g`, typed again, keeps the one that is there.
+
 Verify the installed bins:
 
 ```bash
@@ -37,6 +39,11 @@ arra --help
 
 The current package also keeps legacy aliases (`arra-cli`, `arra-oracle-v2`). Use
 `arra-oracle-v3` for new server docs and `arra` for operator commands.
+
+## Without a server
+
+For your own notes on this machine that is all: `arra ~/notes`, then `arra "where is the spare key"`.
+See [An arra of your own](./OWN-ARRA.md). The rest of this page is about the server.
 
 ## First server
 
@@ -220,3 +227,18 @@ Set `ORACLE_LOG_TARGET=stderr`. Do not print logs to stdout in stdio mode.
 - [BINS.md](./BINS.md) — command roles and aliases.
 - [FEDERATION.md](./FEDERATION.md) — peer pairing and security.
 - [vector-runtime.md](./vector-runtime.md) — vector backend configuration.
+
+## Data dir
+
+The data dir is `$ORACLE_DATA_DIR` if set, else `~/.arra-oracle-v2` (one resolver, `src/config/data-dir.ts`; it does not switch to
+`~/.arra-oracle-v3` on its own). To copy it to a new place or machine:
+
+```bash
+bun run src/cli/index.ts data export /path/to/out [--from ~/.arra-oracle-v2] [--dry-run] [--no-secrets] [--include-vaults]
+bun run src/cli/index.ts data import /path/to/out --to /path/to/new-data [--dry-run]
+```
+
+Export copies databases with `VACUUM INTO` (consistent while the server runs), skips wal/shm, backups, `serve.sh`, pid and lock files and
+`attic/`, and writes `manifest.json` with sizes and sha256. Import checks the manifest first, refuses a non-empty or live target, copies to
+`<to>.partial`, runs `PRAGMA integrity_check`, then renames. Then set `ORACLE_DATA_DIR=/path/to/new-data` in your launch script and restart.
+Files that hold the old absolute path are listed by `--dry-run`; nothing rewrites them.

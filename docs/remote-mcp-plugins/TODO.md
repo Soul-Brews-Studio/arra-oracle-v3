@@ -28,7 +28,7 @@ Tracking: TODO.md + issue #3157.
       Verified: `bun test --isolate tests/http/mcp/remote-moved-hint.test.ts`: 2 pass (absent: names the plugin and repo; installed: runs the tool, no hint);
       mutation (remove the hint branch in server.ts): 1 fail. Hypothesis held: the stdio hint code needed no change.
       Open finding: the hint also says "not installed" for a plugin that is installed but switched off (seen on the temp server with forum off); both transports. Listed under Next.
-- [x] **Plugin admin gated remotely** (`oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_plugin_set` writes).
+- [x] **Plugin admin gated remotely** (`oracle_plugin_install`, `oracle_plugin_uninstall`, `oracle_plugin_switch`, `oracle_plugin_set` writes).
       Verified: `bun test --isolate tests/http/mcp/remote-plugin-admin.test.ts`: 4 pass (default: install/uninstall hidden, 5 admin calls refused with the env name in the error;
       `ARRA_MCP_ALLOW_PLUGIN_ADMIN=1`: listed, calls reach the handler; plugin_set `{name}` alone is not an admin call; stdio unchanged). Mutations (always allow, empty write list): fail.
       Temp server: `call oracle_plugin_install {"source":"a/b"}` = "Tool oracle_plugin_install is not served over remote MCP ... set ARRA_MCP_ALLOW_PLUGIN_ADMIN=1".
@@ -54,7 +54,10 @@ Tracking: TODO.md + issue #3157.
       tools stay hidden there. Unknown: whether the worker can proxy `tools/list` from the origin's `/mcp` without
       breaking its offline mode.
 - [ ] Docs: a full remote MCP section. docs/UNIFIED-PLUGIN.md (249 lines, at the limit) carries the short version; the long one needs its own file.
-- [ ] The moved-tool hint says "not installed" for a plugin that is installed but switched off (stdio and /mcp). Should say "switched off: oracle_plugin_set enabled=true".
+- [x] The moved-tool hint says "not installed" for a plugin that is installed but switched off (stdio and /mcp). Should say "switched off: oracle_plugin_set enabled=true".
+      Done: one function (`src/mcp/moved-tool.ts`), two callers (stdio and /mcp are the same `OracleMCPServer`). Says not installed (install step), installed but switched off
+      (`oracle_plugin_set` enabled=true, or Studio > Plugins), or installed and on with the tool not served (degraded: the runtime's reason; kept off /mcp by `remote: false`; not in its plugin.json; not loaded yet).
+      Tests: `tests/mcp/moved-tool-*.test.ts`, one per case.
 
 ## Deferred — decided, not scheduled
 

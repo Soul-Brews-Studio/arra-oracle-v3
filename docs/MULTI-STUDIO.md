@@ -59,8 +59,9 @@ studioHref(
 // → "https://plugins.example.com/plugins?host=http%3A%2F%2Flocalhost%3A47778"
 ```
 
-The receiving studio reads `?host=` on boot, sets its API base accordingly,
-and proxies all requests back to the originating Oracle. Auth, data, and
+The receiving studio reads `?host=` on boot. When that is not the server
+it already uses, it asks, and after a yes it sends all requests to the originating
+Oracle. A no is not remembered: the next link with that address asks again. Auth, data, and
 state stay local; only the UI changes hosts.
 
 If `studio` is unset, `studioHref` returns the raw `path` — the link stays

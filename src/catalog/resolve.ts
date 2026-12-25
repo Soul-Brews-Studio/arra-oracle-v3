@@ -98,7 +98,10 @@ function ordered(list: Working[]): { order: Working[]; cyclic: Set<string> } {
 type State = { enabled: boolean; why?: string };
 
 function decide(w: Working, input: ResolveInput, state: Map<string, State>, known: Set<string>, cyclic: Set<string>, versionOf: (name: string) => string | undefined): State {
-  const saved = input.saved?.[w.def.name];
+  const own = input.saved?.[w.def.name];
+  // A plugin split out of an older one takes the old one's saved switch until it has its own (a `knowledge` off means all its pages off).
+  const old = w.def.legacy ? input.saved?.[w.def.legacy] : undefined;
+  const saved = own?.enabled === undefined && old?.enabled !== undefined ? { ...own, enabled: old.enabled } : own;
   const extOff = (w.def.extensions ?? []).map((ext) => input.extensionOff?.(ext)).find(Boolean);
   if (w.def.required) return { enabled: true, why: extOff ?? 'required: cannot be turned off' };
   if (cyclic.has(w.def.name)) return { enabled: false, why: 'dependency cycle' };

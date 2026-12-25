@@ -6,12 +6,6 @@ import { join } from 'node:path';
 import { createApiVersionedFetch } from '@/middleware/api-version.ts';
 import { closeCachedVectorStores, getVectorStoreByModel } from '@/vector/factory.ts';
 
-type ProxyHarness = {
-  endpoint: string;
-  hits: string[];
-  stop: () => void;
-};
-
 const savedEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
   healthTimeout: process.env.ORACLE_VECTOR_HEALTH_TIMEOUT,
@@ -20,8 +14,14 @@ const root = mkdtempSync(join(tmpdir(), 'vector-config-hot-reload-'));
 process.env.ORACLE_DATA_DIR = root;
 process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = '500';
 
-const oldProxy = startProxy('old-proxy', 11);
-const newProxy = startProxy('new-proxy', 22);
+const { registerVectorEngine } = await import('@/vector/engine-registry.ts');
+// a registered engine whose count tells which model its store was built with
+registerVectorEngine({ name: 'harness', create: ({ config }) => {
+  const count = config.embeddingModel === 'phase1-model' ? 11 : 22;
+  return { name: 'harness', connect: async () => {}, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {},
+    query: async () => ({ ids: [], documents: [], distances: [], metadatas: [] }),
+    getStats: async () => ({ count }), getCollectionInfo: async () => ({ count, name: 'harness' }), getAllEmbeddings: async () => ({ ids: [], embeddings: [], metadatas: [] }) } as never;
+} });
 const vectorConfig = await import('@/vector/config.ts');
 const { vectorConfigRoutes } = await import('./_clusters.ts');
 const { default: vectorDocumentsRoute } = await import('@/routes/vector/documents.ts');
@@ -30,30 +30,7 @@ const app = new Elysia()
   .use(vectorConfigRoutes());
 const versionedFetch = createApiVersionedFetch((request) => app.handle(request));
 
-function startProxy(name: string, count: number): ProxyHarness {
-  const hits: string[] = [];
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    fetch(request) {
-      const path = new URL(request.url).pathname;
-      hits.push(path);
-      if (path === '/health') return Response.json({ status: 'ok', name, version: 'test' });
-      if (path === '/vectors/stats') return Response.json({ count, name });
-      if (path === '/vectors/query') {
-        return Response.json({ ids: [], documents: [], distances: [], metadatas: [] });
-      }
-      return new Response('missing', { status: 404 });
-    },
-  });
-  return {
-    endpoint: String(server.url).replace(/\/$/, ''),
-    hits,
-    stop: () => server.stop(true),
-  };
-}
-
-function seedConfig(endpoint: string) {
+function seedConfig() {
   const config = vectorConfig.generateDefaultConfig();
   config.dataPath = join(root, 'lancedb');
   config.collections = {
@@ -61,8 +38,7 @@ function seedConfig(endpoint: string) {
       collection: 'phase1_collection',
       model: 'phase1-model',
       provider: 'none',
-      adapter: 'proxy',
-      endpoint,
+      adapter: 'harness',
       primary: true,
     },
   };
@@ -76,14 +52,8 @@ async function json(path: string, init: RequestInit = {}) {
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
 
-function countHits(proxy: ProxyHarness, path: string): number {
-  return proxy.hits.filter((hit) => hit === path).length;
-}
-
 afterAll(async () => {
   await closeCachedVectorStores();
-  oldProxy.stop();
-  newProxy.stop();
   if (savedEnv.dataDir === undefined) delete process.env.ORACLE_DATA_DIR;
   else process.env.ORACLE_DATA_DIR = savedEnv.dataDir;
   if (savedEnv.healthTimeout === undefined) delete process.env.ORACLE_VECTOR_HEALTH_TIMEOUT;
@@ -92,12 +62,11 @@ afterAll(async () => {
 });
 
 test('PATCH /api/v1/vector/config hot-reloads a running adapter with new config', async () => {
-  const config = seedConfig(oldProxy.endpoint);
+  const config = seedConfig();
 
   const before = await json('/api/v1/vector/documents?collection=phase1&limit=1');
   expect(before.status).toBe(200);
   expect(before.body.total).toBe(11);
-  expect(oldProxy.hits).toContain('/health');
   const cachedBefore = getVectorStoreByModel('phase1');
   const originalClose = cachedBefore.close.bind(cachedBefore);
   let closed = 0;
@@ -105,7 +74,6 @@ test('PATCH /api/v1/vector/config hot-reloads a running adapter with new config'
     closed += 1;
     await originalClose();
   };
-  const oldStatsBeforePatch = countHits(oldProxy, '/vectors/stats');
 
   const nextCollections = {
     ...config.collections,
@@ -113,7 +81,6 @@ test('PATCH /api/v1/vector/config hot-reloads a running adapter with new config'
       ...config.collections.phase1,
       collection: 'phase1_reloaded',
       model: 'phase1-reloaded-model',
-      endpoint: newProxy.endpoint,
     },
   };
   const patch = await json('/api/v1/vector/config', {
@@ -127,15 +94,10 @@ test('PATCH /api/v1/vector/config hot-reloads a running adapter with new config'
   expect(patch.body.config.collections.phase1).toMatchObject({
     collection: 'phase1_reloaded',
     model: 'phase1-reloaded-model',
-    endpoint: newProxy.endpoint,
   });
   expect(closed).toBe(1);
-  expect(newProxy.hits).toContain('/health');
-  expect(countHits(oldProxy, '/vectors/stats')).toBe(oldStatsBeforePatch);
 
   const after = await json('/api/v1/vector/documents?collection=phase1&limit=1');
   expect(after.status).toBe(200);
   expect(after.body.total).toBe(22);
-  expect(countHits(newProxy, '/vectors/stats')).toBeGreaterThan(0);
-  expect(countHits(oldProxy, '/vectors/stats')).toBe(oldStatsBeforePatch);
 });

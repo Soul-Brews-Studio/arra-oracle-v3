@@ -50,7 +50,7 @@ test('npy reader', () => {
   expect(readNpy(bytes)).toEqual({ shape: [3], data: new Uint8Array([7, 8, 9]) });
 });
 
-test.skipIf(!openThaiInstalled())('the real model: words, sentences and entities of a Thai text', async () => {
+test.skipIf(!openThaiInstalled())('the real model: words, sentences and entities of a Thai text (needs the OpenThai model)', async () => {
   const nlp = await OpenThai.load(openThaiDir());
   const [doc] = await nlp.analyze(['กรมอุตุนิยมวิทยาประกาศเตือนฝนตกหนักในจังหวัดเชียงใหม่ วันนี้เราทำโปรเจกต์ใหม่'], { sentences: true, ner: true });
   expect(doc.words.map((w) => w.text)).toContain('โปรเจกต์');
@@ -60,7 +60,7 @@ test.skipIf(!openThaiInstalled())('the real model: words, sentences and entities
   expect(doc.sentences.length).toBeGreaterThanOrEqual(1);
 });
 
-test.skipIf(!openThaiInstalled())('on its own thread the model gives the same answer as in this one', async () => {
+test.skipIf(!openThaiInstalled())('on its own thread the model gives the same answer as in this one (needs the OpenThai model)', async () => {
   const { getOpenThai, resetOpenThaiForTests } = await import('@/nlp/openthai/index.ts');
   resetOpenThaiForTests();
   const text = ['ฝนตกหนักในจังหวัดเชียงใหม่ ถนนหลายสายมีน้ำท่วมขัง'];

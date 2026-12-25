@@ -49,10 +49,10 @@ describe('maw arra vector-config', () => {
   });
 
   test('writes set, add, primary, reload, test, and remove operations', async () => {
-    let out = await vectorConfig(['vector-config', 'set', 'bge-m3', 'adapter', 'qdrant', '--url', 'http://localhost:6333']);
+    let out = await vectorConfig(['vector-config', 'set', 'bge-m3', 'adapter', 'lancedb']);
     expect(out.calls[0].path).toBe('/api/v1/vector/config/bge-m3');
     expect(out.calls[0].init?.method).toBe('PUT');
-    expect(await body(out.calls[0])).toEqual({ adapter: 'qdrant', endpoint: 'http://localhost:6333' });
+    expect(await body(out.calls[0])).toEqual({ adapter: 'lancedb' });
 
     out = await vectorConfig(['vector-config', 'set', 'bge-m3', 'enabled', 'false']);
     expect(await body(out.calls[0])).toEqual({ enabled: false });

@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { currentTenantId } from '../middleware/tenant.ts';
+import { privateDocIds } from '../indexer/private-docs.ts';
 import { entityLinksForDocument, replaceEntityLinks } from '../search/entity-ranking.ts';
 import { replaceDocumentPointers } from '../search/pointer-index.ts';
 import { readEntityCoverageStats, type EntityCoverageStats } from '../search/entity-coverage.ts';
@@ -13,7 +14,7 @@ import { extraDocumentEntities } from '../extensions/index.ts';
 type Env = Record<string, string | undefined>;
 type Logger = Pick<Console, 'warn' | 'error'>;
 type Store = Pick<VectorStoreAdapter, 'connect' | 'ensureCollection' | 'addDocuments'> &
-  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings' | 'getAllMetadata'>>;
+  Partial<Pick<VectorStoreAdapter, 'close' | 'deleteDocuments' | 'getAllEmbeddings' | 'getAllMetadata' | 'listIdsByPrefix'>>;
 type IndexedDoc = {
   id: string; tenantId: string; type: string; sourceFile: string;
   concepts: string; content: string; project: string | null;
@@ -80,7 +81,9 @@ async function plan(sqlite: Database, input: EntityBackfillOptions, limit: numbe
   const docs = loadDocs(sqlite, input.limit ?? limit, tenantId);
   const links = existingLinkKeys(sqlite, docs.map((doc) => doc.id), tenantId);
   const linkDocs = docs.filter((doc) => !sameSet(entityKeys(sqlite, doc), links.get(doc.id) ?? new Set()));
-  const sidecars = await sidecarPlans(docs, input, entityScanLimit, tenantId);
+  // Private spaces are keyword-only (#3383): their entity links are SQL and get repaired, but nothing reaches a vector store.
+  const hidden = privateDocIds(sqlite, docs.map((doc) => doc.id));
+  const sidecars = await sidecarPlans(docs.filter((doc) => !hidden.has(doc.id)), input, entityScanLimit, tenantId);
   return { docs, linkDocs, sidecars, coverage: readEntityCoverageStats(sqlite, tenantId) };
 }
 
@@ -93,7 +96,7 @@ async function sidecarPlans(docs: IndexedDoc[], input: EntityBackfillOptions, sc
     const store = createStore(entityPreset);
     try {
       await store.connect(); await store.ensureCollection();
-      const existing = await existingEntityDocs(store, scanLimit, tenantId);
+      const existing = await existingEntityDocs(store, docs, scanLimit, tenantId);
       const docsToWrite: VectorDocument[] = [], deleteIds = new Set<string>();
       for (const doc of docs) {
         const expected = entityDocumentsFor(vectorDoc(doc));
@@ -133,7 +136,7 @@ async function applyPlan(sqlite: Database, planned: Plan, input: EntityBackfillO
 }
 
 function loadDocs(sqlite: Database, limit: number, tenantId?: string): IndexedDoc[] {
-  const where = tenantId ? 'WHERE d.tenant_id = ?' : '';
+  const where = tenantId ? 'WHERE d.tenant_id = ?' : 'WHERE 1 = 1';
   return sqlite.query<IndexedDoc, any[]>(`
     SELECT d.id, d.tenant_id AS tenantId, d.type, d.source_file AS sourceFile,
       d.concepts, d.project, GROUP_CONCAT(f.content, '\n') AS content
@@ -152,10 +155,26 @@ function existingLinkKeys(sqlite: Database, ids: string[], tenantId?: string): M
   return out;
 }
 
-async function existingEntityDocs(store: Store, limit: number, tenantId?: string): Promise<Map<string, Set<string>>> {
+// Entity-doc ids are `${doc.id}:entity:${key}` (vector/entities.ts).
+const ENTITY_ID_INFIX = ':entity:';
+
+async function existingEntityDocs(store: Store, docs: IndexedDoc[], limit: number, tenantId?: string): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  // Look up only this batch's docs by id prefix. The capped full scan below missed
+  // every row past `limit`, so once the sidecar outgrew it the same docs were
+  // rewritten on every sweep (BL-503). Doc ids are unique across tenants, so the
+  // prefix already scopes the tenant.
+  if (store.listIdsByPrefix) {
+    const prefixes = docs.map((doc) => ({ docId: doc.id, prefix: `${doc.id}${ENTITY_ID_INFIX}` }));
+    const ids = await store.listIdsByPrefix(prefixes.map((item) => item.prefix));
+    for (const { docId, prefix } of prefixes) {
+      const own = ids.filter((id) => id.startsWith(prefix));
+      if (own.length > 0) out.set(docId, new Set(own));
+    }
+    return out;
+  }
   // Projected read (ids + metadata). getAllEmbeddings is the fallback for adapters without it (#3116).
   const snapshot = store.getAllMetadata ? await store.getAllMetadata(limit) : await store.getAllEmbeddings?.(limit);
-  const out = new Map<string, Set<string>>();
   snapshot?.ids?.forEach((id, index) => {
     const meta = (snapshot.metadatas?.[index] ?? {}) as Record<string, unknown>;
     const docId = String(meta.source_doc_id ?? '');

@@ -14,6 +14,10 @@ type Models = Record<string, { collection: string }>;
 let modelsOverride: (() => Models) | null = null;
 /** Tests: the model registry to queue for, instead of the configured one. */
 export function setHostIndexModels(models: (() => Models) | null): void { modelsOverride = models; }
+/** The models a stored document is queued for: the test override, else core's configured ones (documents.put uses it too). */
+export async function hostIndexModels(): Promise<Models> {
+  return (modelsOverride ?? (await import('@/vector/factory.ts')).getEmbeddingModels)();
+}
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 

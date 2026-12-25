@@ -1,15 +1,18 @@
 import type { Database } from 'bun:sqlite';
 import { t } from 'elysia';
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, readTenantId } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import type { SearchResult } from '@/server/types.ts';
 import { filterResultsAsOf, parseAsOf } from '@/search/bitemporal.ts';
 import { attachSupersedeStatus, supersedeWarnings } from '@/search/supersede-status.ts';
 import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { asOfResponse } from '../search/asof.ts';
 import { applyVectorEntityBoost } from './entity-boost.ts';
+import { tenantFilterHits } from './tenant-filter-hits.ts';
 import { route } from '../route.ts';
 
 type SortField = 'score' | 'distance' | 'date' | 'id' | 'type' | 'source_file';
@@ -24,7 +27,7 @@ interface VectorSearchDeps {
 }
 type SearchHit = SearchResult & { metadata: Record<string, unknown> };
 
-const DEFAULT_COLLECTION = 'bge-m3', MAX_LIMIT = 100, MAX_FETCH = 1_000;
+const MAX_LIMIT = 100, MAX_FETCH = 1_000;
 const dateKeys = ['created_at', 'createdAt', 'updated_at', 'updatedAt', 'indexed_at', 'indexedAt', 'date'];
 const sortFields = new Set<SortField>(['score', 'distance', 'date', 'id', 'type', 'source_file']);
 const stringQuery = t.Optional(t.String());
@@ -141,7 +144,7 @@ function sortHits(hits: SearchHit[], field: SortField, order: SortOrder): Search
   });
 }
 function resolveCollection(collection: string | undefined, getModels: () => Record<string, unknown>): string | null {
-  const name = (collection || DEFAULT_COLLECTION).trim(), models = getModels();
+  const models = getModels(), name = (collection || primaryModelKey(models)).trim();
   if (name in models) return name;
   const found = Object.values(models).find((m) => typeof m === 'object' && m && 'collection' in m && (m as { collection: string }).collection === name);
   return found ? name : null;
@@ -181,10 +184,13 @@ export default route('GET /api/vector/search', (app, path, deps: VectorSearchDep
       await store.connect();
       await store.ensureCollection();
       const raw = await store.query(q, fetchLimit, Object.keys(metadata).length > 0 ? metadata : undefined);
-      const filtered = filterAsOf(toHits(raw, collection), asOfDb, asOf.value)
+      const hits = toHits(raw, collection); // no tenant header = the default tenant's hits only (#3313)
+      const scoped = readsDefaultByOmission() ? defaultTenantHits(asOfDb, hits, (hit) => hit.id, (hit) => hit.metadata)
+        : tenantFilterHits(hits, (hit) => hit.id, (hit) => hit.metadata, 'own'); // the stamp says which run made a vector, not whose note it is
+      const filtered = filterAsOf(scoped, asOfDb, asOf.value)
         .filter((hit) => matchesMetadata(hit, metadata))
         .filter((hit) => withinDateRange(hit, from, to));
-      const boosted = boostResults(asOfDb, filtered, q, currentTenantId());
+      const boosted = boostResults(asOfDb, filtered, q, readTenantId());
       const sorted = sortHits(boosted, sort.field, sort.order);
       const results = sorted.slice(offset, offset + limit);
       attachSupersedeStatus(asOfDb, results as unknown as Array<Record<string, unknown>>);

@@ -1,5 +1,5 @@
 // Barrel for the client cache module.
-export { cached } from './cached';
+export { cached, forgetAnswers } from './cached';
 export { cacheBus } from './bus';
 export { localStore } from './local-store';
 export { idbStore } from './idb-store';

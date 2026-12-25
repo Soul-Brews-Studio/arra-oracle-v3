@@ -1,7 +1,8 @@
 import { t } from 'elysia';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db, tenants } from '@/db/index.ts';
 import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { canonicalSpaceId } from '@/middleware/space-id.ts';
 
 export const TenantBody = t.Object({
   id: t.String({ minLength: 1 }),
@@ -28,4 +29,24 @@ export function ensureDefaultTenant() {
     createdAt: now(),
     updatedAt: now(),
   }).onConflictDoNothing().run();
+}
+
+/** The space is this row's, whatever case an earlier build stored its id in (#3388). */
+export const sameSpaceRow = (id: string) => sql`lower(${tenants.id}) = ${canonicalSpaceId(id)}`;
+
+/** Every stored row of a space, the lowercased id first. An earlier build could leave `Blue` next to `blue`; no row is moved. */
+export function spaceRows(id: string) {
+  const canonical = canonicalSpaceId(id);
+  const rank = (rowId: string) => (rowId === canonical ? '' : rowId);
+  return db.select().from(tenants).where(sameSpaceRow(id)).all().sort((a, b) => (rank(a.id) < rank(b.id) ? -1 : rank(a.id) > rank(b.id) ? 1 : 0));
+}
+
+type Row = ReturnType<typeof spaceRows>[number];
+
+/** A refusal follows the space: it is active only when it has a row and NO stored spelling of its id is disabled. */
+export const spaceIsActive = (rows: Row[]): boolean => rows.length > 0 && rows.every((row) => row.status === 'active');
+
+/** The row a caller is shown for a space: the lowercased one where there is one, never `active` while a spelling is disabled. */
+export function shownSpaceRow(rows: Row[]): Row | undefined {
+  return rows[0] && { ...rows[0], status: spaceIsActive(rows) ? rows[0].status : 'disabled' };
 }

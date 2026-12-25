@@ -1,5 +1,9 @@
 # Trace Log — as-built spec
 
+> Session traces from relic5 (one per Claude Code session) are written by the **relic plugin**
+> ([Soul-Brews-Studio/arra-relic](https://github.com/Soul-Brews-Studio/arra-relic)) into its own private space through
+> `host.traces`, not by a script in this repo.
+
 Issue: Traceable discovery system. This document replaces the earlier
 aspirational trace plan with the current `alpha` implementation checked against
 `src/routes/traces/*`, `src/trace/*`, `src/tools/*`, and `src/db/schema.ts`.

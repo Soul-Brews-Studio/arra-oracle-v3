@@ -2,6 +2,11 @@ import { Elysia } from 'elysia';
 import type { UnifiedServerManifest } from './unified-manifest.ts';
 import { pluginServersEnabled, serverCommand } from './server-guard.ts';
 import { health, waitForHealth, type HealthResult } from './server-health.ts';
+import { notFoundResponse } from '../middleware/not-found.ts';
+import { retryableRequestBody } from '../middleware/retry.ts';
+import { badUpstreamPath, pluginProcessEnv, upstreamHeaders, upstreamUrl } from './upstream.ts';
+import { PrivateSpaceSharedVectorRefused, requestNamesPrivateSpace } from '@/vector/shared-vector-guard.ts';
+import { inNoSpace } from '../middleware/server-work.ts';
 
 export { sweepLeftoverPluginServers } from './server-sweep.ts';
 
@@ -11,6 +16,8 @@ export interface UnifiedPluginServer extends UnifiedServerManifest {
   plugin: string;
   dir: string;
   routePrefix: string;
+  /** An embedder or vector plugin (servesVectorSide): no private space reaches its server route. */
+  vectorSide?: boolean;
 }
 
 interface RunningServer {
@@ -59,12 +66,8 @@ function serverMap(servers: UnifiedPluginServer[]) {
 }
 
 function childEnv(server: UnifiedPluginServer, port: number) {
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (typeof value === 'string') env[key] = value;
-  }
   return {
-    ...env,
+    ...pluginProcessEnv(server.plugin),
     ...(server.env ?? {}),
     ARRA_PLUGIN_NAME: server.plugin,
     ARRA_PLUGIN_PORT: String(port),
@@ -132,7 +135,7 @@ async function ensureServer(config: UnifiedPluginServer): Promise<ServerSuccess 
   // Two requests at once used to spawn two processes and keep only the second in `running`: the first was never stopped (#3155).
   const pending = starting.get(config.plugin);
   if (pending) return pending;
-  const start = startServer(config).finally(() => { starting.delete(config.plugin); });
+  const start = inNoSpace(() => startServer(config)).finally(() => { starting.delete(config.plugin); });
   starting.set(config.plugin, start);
   return start;
 }
@@ -189,7 +192,7 @@ export async function stopUnifiedPluginServers(servers?: UnifiedPluginServer[]):
   await Promise.all(names.map((name) => stopServer(name)));
 }
 
-export function unifiedPluginServerRoutes(servers: UnifiedPluginServer[]) {
+export function unifiedPluginServerRoutes(servers: UnifiedPluginServer[], isOn: (plugin: string) => boolean = () => true) {
   const configs = serverMap(servers);
   return new Elysia({ name: 'unified:plugin-server-routes' })
     .get('/api/plugins/:name/server/health', async ({ params, set }) => {
@@ -212,22 +215,27 @@ export function unifiedPluginServerRoutes(servers: UnifiedPluginServer[]) {
       const p = params as { name: string; '*': string };
       const config = configs.get(p.name);
       if (!config) return sendFailure(set, failure(p.name, 404, 'plugin server not found'));
+      if (config.vectorSide && requestNamesPrivateSpace(request)) { // before the spawn: nothing is started, nothing is sent (#3436)
+        const refused = new PrivateSpaceSharedVectorRefused('plugin server');
+        set.status = refused.status;
+        return { ok: false, plugin: p.name, error: refused.message, code: refused.code };
+      }
+      const body = await retryableRequestBody(request); // read here, not streamed through: until it is all in, the plugin can still be switched off
+      if (!isOn(config.plugin)) return Response.json(notFoundResponse(request), { status: 404 });
       const result = await ensureServer(config);
       if (!result.ok) return sendFailure(set, result);
 
       const source = new URL(request.url);
-      const target = new URL(`/${p['*']}`, result.running.baseUrl);
-      target.search = source.search;
-      const headers = new Headers(request.headers);
-      headers.delete('host');
+      const target = upstreamUrl(result.running.baseUrl, source.pathname.split('/').slice(5).join('/'), source.search); // after /api/plugins/<name>/server/, as it was sent
+      if (!target) return badUpstreamPath();
+      const headers = upstreamHeaders(request, config.plugin);
       headers.set('x-arra-plugin-name', result.running.config.plugin);
       try {
         return await fetch(target, {
           method: request.method,
           headers,
-          body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body,
+          body,
           redirect: 'manual',
-          duplex: 'half',
         });
       } catch (error) {
         return Response.json(

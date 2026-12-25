@@ -41,7 +41,7 @@ describe('vector dashboard view-model', () => {
   });
 
   test('health summaries for providers, storage and freshness', () => {
-    expect(providerSummary([{ type: 'ollama', status: 'green', available: true }, { type: 'openai', status: 'red', available: false }]))
+    expect(providerSummary([{ type: 'ollama', status: 'green', available: true }, { type: 'remote', status: 'red', available: false }]))
       .toBe('1/2 providers available');
     expect(storageSummary([{ adapter: 'sqlite-vec', status: 'red', healthy: 0, total: 3 }])).toBe('0/1 storage backends healthy');
     expect(freshnessLine({ status: 'empty', totalIndexed: 0 })).toBe('empty · 0 indexed');

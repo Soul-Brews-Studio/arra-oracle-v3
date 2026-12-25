@@ -1,5 +1,12 @@
 type SignalName = 'SIGTERM' | 'SIGINT';
 
+/**
+ * How long a shutdown waits for the vector stores before it goes on to the database. A service manager kills after its own
+ * limit (launchd's ExitTimeOut, read as 5 s for the live service), and the SQLite close must not wait behind a store: 1 s
+ * leaves the rest of that for everything else. The request drain before it has its own limit (10 s, not changed here).
+ */
+export const SHUTDOWN_STORE_WAIT_MS = 1_000;
+
 type ShutdownStep = { name: string; run: () => void | Promise<void> };
 
 export interface ShutdownOptions {
@@ -71,7 +78,8 @@ export function drainingResponseFor(
 ): Response | null {
   if (!(options.draining ?? draining)) return null;
   const healthPaths = options.healthPaths ?? ['/api/health', '/api/v1/health'];
-  const pathname = new URL(request.url).pathname;
+  let pathname: string;
+  try { pathname = new URL(request.url).pathname; } catch { return null; } // no usable Host: the fetch chain answers it 400
   if (healthPaths.includes(pathname)) return null;
   return Response.json(
     { error: 'server is draining', status: 'draining', draining: true },

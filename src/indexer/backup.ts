@@ -4,13 +4,12 @@
  */
 
 import fs from 'fs';
-import path from 'path';
 import { Database } from 'bun:sqlite';
 import type { IndexerConfig } from '../types.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
-
-const DEFAULT_BACKUP_KEEP = 10;
+import { copyState } from '../util/state-file.ts';
+import { recordBackup, resolveBackupKeep, rotateBackups } from './backup-ledger.ts';
 
 /**
  * Stale lock threshold: if a lock file is older than this, assume the
@@ -59,54 +58,6 @@ export function releaseLock(lockPath: string): void {
 }
 
 /**
- * Delete old backup/export files, keeping the most recent `keep`.
- * Each family (.backup-, .export-*.json, .export-*.csv) is rotated
- * independently so a missing member doesn't skew retention.
- */
-function rotateBackups(dbPath: string, keep: number): void {
-  const dir = path.dirname(dbPath);
-  const base = path.basename(dbPath);
-  const families: Array<{ prefix: string; suffix: string }> = [
-    { prefix: `${base}.backup-`, suffix: '' },
-    { prefix: `${base}.export-`, suffix: '.json' },
-    { prefix: `${base}.export-`, suffix: '.csv' },
-  ];
-
-  let entries: string[];
-  try {
-    entries = fs.readdirSync(dir);
-  } catch (e) {
-    console.warn(`\u26a0\ufe0f Backup rotation: readdir failed: ${e instanceof Error ? e.message : e}`);
-    return;
-  }
-
-  for (const { prefix, suffix } of families) {
-    // Re-read directory for each family so we see files created by any
-    // concurrent process that finished between families (belt-and-suspenders
-    // with the file lock above).
-    let freshEntries: string[];
-    try {
-      freshEntries = fs.readdirSync(dir);
-    } catch {
-      freshEntries = entries; // fall back to initial snapshot
-    }
-
-    const matches = freshEntries
-      .filter(f => f.startsWith(prefix) && f.endsWith(suffix))
-      .sort()
-      .reverse();
-    for (const old of matches.slice(keep)) {
-      try {
-        fs.unlinkSync(path.join(dir, old));
-        console.log(`\u{1f5d1}\ufe0f  Rotated old backup: ${old}`);
-      } catch (e) {
-        console.warn(`\u26a0\ufe0f Failed to delete ${old}: ${e instanceof Error ? e.message : e}`);
-      }
-    }
-  }
-}
-
-/**
  * Backup database before destructive operations
  *
  * Creates:
@@ -140,7 +91,7 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
   const csvPath = `${config.dbPath}.export-${timestamp}.csv`;
 
   // 1. Copy SQLite file. Checkpoint the WAL first so all in-flight writes
-  //    are flushed to the main DB file — otherwise fs.copyFileSync produces
+  //    are flushed to the main DB file — otherwise the copy is
   //    an incomplete backup (we hit this on 2026-04-16: live DB had 591 FTS
   //    rows but the copied .db file only had 134 checkpointed).
   try {
@@ -149,7 +100,17 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
     } catch (e) {
       console.warn(`\u26a0\ufe0f WAL checkpoint failed (backup may be incomplete): ${e instanceof Error ? e.message : e}`);
     }
-    fs.copyFileSync(config.dbPath, backupPath);
+    // Copy to a temp name, then rename: a crash mid-copy never leaves a half-written file under the
+    // final backup name. The temp name stays outside the oracle.db.backup-* family.
+    const tmpPath = `${config.dbPath}.tmp-${timestamp}-${process.pid}`;
+    try {
+      copyState(config.dbPath, tmpPath);
+      fs.renameSync(tmpPath, backupPath);
+    } catch (e) {
+      try { fs.unlinkSync(tmpPath); } catch { /* never created */ }
+      throw e;
+    }
+    recordBackup(config.dbPath, backupPath, 'backup');
     console.log(`\u{1f4e6} DB backup: ${backupPath}`);
   } catch (e) {
     console.warn(`\u26a0\ufe0f DB backup failed: ${e instanceof Error ? e.message : e}`);
@@ -158,14 +119,13 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
   // Query all documents for export
   let docs: any[] = [];
   try {
-    const tenantId = currentTenantId();
-    const tenantWhere = tenantId ? 'WHERE d.tenant_id = ?' : '';
+    // The plain export is one space (default with no header), so a private space's notes never land in it (#3374).
     docs = sqlite.prepare(`
       SELECT d.id, d.type, d.source_file, d.concepts, d.project, f.content
       FROM oracle_documents d
       JOIN ${FTS_BY_ID} f ON d.id = f.id
-      ${tenantWhere}
-    `).all(...(tenantId ? [tenantId] : [])) as any[];
+      WHERE d.tenant_id = ?
+    `).all(activeTenantId()) as any[];
   } catch (e) {
     console.warn(`\u26a0\ufe0f Query failed: ${e instanceof Error ? e.message : e}`);
     return;
@@ -182,6 +142,7 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
       }))
     };
     fs.writeFileSync(jsonPath, JSON.stringify(exportData, null, 2));
+    recordBackup(config.dbPath, jsonPath, 'export-json');
     console.log(`\u{1f4c4} JSON export: ${jsonPath} (${docs.length} docs)`);
   } catch (e) {
     console.warn(`\u26a0\ufe0f JSON export failed: ${e instanceof Error ? e.message : e}`);
@@ -204,13 +165,12 @@ function backupDatabaseUnsafe(sqlite: Database, config: IndexerConfig): void {
     );
 
     fs.writeFileSync(csvPath, [header, ...rows].join('\n'));
+    recordBackup(config.dbPath, csvPath, 'export-csv');
     console.log(`\u{1f4ca} CSV export: ${csvPath} (${docs.length} rows)`);
   } catch (e) {
     console.warn(`\u26a0\ufe0f CSV export failed: ${e instanceof Error ? e.message : e}`);
   }
 
-  const keepRaw = process.env.ORACLE_BACKUP_KEEP;
-  const parsed = keepRaw !== undefined ? parseInt(keepRaw, 10) : DEFAULT_BACKUP_KEEP;
-  const keep = Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_BACKUP_KEEP;
+  const keep = resolveBackupKeep(process.env.ORACLE_BACKUP_KEEP);
   rotateBackups(config.dbPath, keep);
 }

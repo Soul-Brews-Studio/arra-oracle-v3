@@ -1,15 +1,19 @@
-export const VECTOR_MULTI_MODEL_ORDER = ['bge-m3', 'nomic', 'qwen3'] as const;
+import { primaryModelKey } from './primary-model.ts';
 
+/**
+ * The collection keys a search asks. `multi` is every key in `models` (the enabled collections), the primary first
+ * so it wins ties, then the rest in config order (#3176). A fixed bge-m3/nomic/qwen3 list used to come first, so the
+ * collection marked primary (gemma-ane) was just an "extra" behind it.
+ */
 export function selectVectorSearchModelKeys(
   model: string | undefined,
   models: Record<string, unknown>,
+  primary: string = primaryModelKey(models),
 ): Array<string | undefined> {
   if (model !== 'multi') return [model && hasModel(models, model) ? model : undefined];
 
-  const preferred = VECTOR_MULTI_MODEL_ORDER.filter((key) => hasModel(models, key));
-  const seen = new Set<string>(preferred);
-  const extras = Object.keys(models).filter((key) => !seen.has(key));
-  const selected = [...preferred, ...extras];
+  const keys = Object.keys(models);
+  const selected = hasModel(models, primary) ? [primary, ...keys.filter((key) => key !== primary)] : keys;
   return selected.length > 0 ? selected : [undefined];
 }
 

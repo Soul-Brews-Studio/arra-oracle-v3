@@ -4,6 +4,9 @@
  * share the Studio's router and base-path context. The list is the contract: adding a name is a plugin SDK change,
  * and shared-ui/src/__tests__/plugin-ui.test.ts fails until the list there says so too.
  */
+// Chrome (docs/design/plugin-sdk.md, "Sidebar mode"): the host draws it and a plugin page lands inside it; a plugin reads the layout, it never draws its own menu.
+export { AppShell, useChromeLayout } from './components/AppShell';
+export { AppSidebar } from './components/AppSidebar';
 export { PageShell } from './components/PageShell';
 export { PageHeader } from './components/PageHeader';
 export { EmptyState } from './components/EmptyState';

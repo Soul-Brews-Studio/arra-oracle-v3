@@ -7,6 +7,7 @@ import { t } from 'elysia';
 import { db, oracleDocuments } from '@/db/index.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
 import type { OracleSupersededInput } from '@/tools/types.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 export const SupersedeQuery = t.Object({
   project: t.Optional(t.String()),
@@ -35,7 +36,7 @@ export const SupersedeDocumentBody = t.Object({
 
 function documentInActiveTenant(id: string): boolean {
   return Boolean(db.select({ id: oracleDocuments.id }).from(oracleDocuments)
-    .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, activeTenantId()))).get());
+    .where(and(eq(oracleDocuments.id, id), eq(oracleDocuments.tenantId, activeTenantId()), openRow(db))).get());
 }
 
 export function cleanString(value: unknown): string | null {

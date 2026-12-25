@@ -10,7 +10,7 @@ export function EmptyTier({ title, tierKey, searching, onNew }: { title: string;
       {!searching && onNew && (
         <>
           <p className="mx-auto mt-2 max-w-xl text-sm text-text-secondary">{t('tiers.emptyHint', { key: tierKey })}</p>
-          <button type="button" onClick={onNew} className={`${UI.btnPrimary} mt-5 cursor-pointer`}>{t('tiers.newOn', { tier: title })}</button>
+          <button type="button" onClick={onNew} className={`${UI.btn} mt-5 cursor-pointer`}>{t('tiers.newOn', { tier: title })}</button>
         </>
       )}
     </div>
@@ -31,12 +31,21 @@ export function OffTier({ title, tierKey }: { title: string; tierKey: string }) 
   );
 }
 
-/** Loading: three grey card outlines, never a spinner over the tabs. */
+/** The frame the note rows share: one panel, a hairline between two notes. No `overflow-hidden`: a row's menu opens past the edge. */
+export const NOTE_LIST = 'divide-y divide-border rounded-xl border border-border bg-bg-card';
+
+/** Loading: the same panel with three grey rows, never a spinner over the tabs. */
 export function SkeletonCards() {
   const t = useT();
   return (
-    <ul className="grid gap-4" aria-busy="true" aria-label={t('common.loading')}>
-      {[0, 1, 2].map((i) => <li key={i} className="h-[84px] rounded-xl border border-border bg-bg-card/60" />)}
+    <ul className={NOTE_LIST} aria-busy="true" aria-label={t('common.loading')}>
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="grid gap-3 px-4 py-5 motion-safe:animate-pulse sm:px-5">
+          <span className="block h-4 w-2/5 rounded bg-text-primary/[8%]" />
+          <span className="block h-3 w-4/5 rounded bg-text-primary/[5%]" />
+          <span className="block h-3 w-1/4 rounded bg-text-primary/[5%]" />
+        </li>
+      ))}
     </ul>
   );
 }

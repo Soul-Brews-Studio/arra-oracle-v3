@@ -1,9 +1,9 @@
 /** Vault time travel (#3110): the git log is the timeline; any commit opens read-only. */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { noteAt, vaultAt, vaultHistory } from '@/arra/history.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 let dir: string, vault: string;
 const sh = (args: string[]) => {
@@ -20,7 +20,7 @@ const commit = (file: string, body: string | null, msg: string) => {
 let shaA: string;
 
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-hist-'));
+  dir = tempDir('arra-hist-');
   vault = path.join(dir, 'vault');
   fs.mkdirSync(vault); sh(['init', '-q']);
   commit('README.md', '# soul-brews vault\n', 'init');

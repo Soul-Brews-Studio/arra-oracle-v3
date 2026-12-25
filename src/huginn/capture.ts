@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { ORACLE_DATA_DIR } from '../config.ts';
+import { captureAllowed } from './target-space.ts';
 
 export interface HuginnCaptureOptions {
   transcriptPath: string;
@@ -19,7 +20,7 @@ export interface HuginnMoment {
 
 export interface HuginnCaptureResult {
   ok: boolean;
-  skipped?: 'disabled' | 'missing-transcript' | 'empty' | 'duplicate';
+  skipped?: 'disabled' | 'missing-transcript' | 'empty' | 'duplicate' | 'private-spaces';
   sessionId?: string;
   hash?: string;
   learned?: boolean;
@@ -188,6 +189,7 @@ export function formatLearning(sessionId: string, moments: HuginnMoment[], trans
 
 export async function captureSession(options: HuginnCaptureOptions): Promise<HuginnCaptureResult> {
   const sessionId = stableSessionId(options.transcriptPath, options.sessionId);
+  if (!captureAllowed()) return { ok: true, skipped: 'private-spaces', sessionId, moments: [] };
   if (!isReadableFile(options.transcriptPath)) return { ok: true, skipped: 'missing-transcript', sessionId, moments: [] };
 
   const mined = mineSessionJsonl(options.transcriptPath, options.maxItems ?? 12);

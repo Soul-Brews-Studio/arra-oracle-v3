@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { BasePathProvider, useBase, withBase, BuildFooter, isManuallyDisconnected, PageSkeleton } from '@ui-oracle/shared-ui';
-import { Header } from './components/Header';
+import { BasePathProvider, useBase, withBase, BuildFooter, HostQuestion, isManuallyDisconnected, PageSkeleton, useStudioMode } from '@ui-oracle/shared-ui';
+import { StudioShell } from './components/StudioShell';
 
 import { Overview } from './pages/Overview';
+import { Home } from './pages/Home';
 import { DocDetail } from './pages/DocDetail';
 import { Search } from './pages/Search';
+import { Connect } from './pages/connect/Connect';
 import { Activity } from './pages/Activity';
-import { Traces } from './pages/Traces';
 import { Login } from './pages/Login';
 import { Settings } from './pages/Settings';
 import { Playground } from './pages/Playground';
 import { Compare } from './pages/Compare';
 import { CommandPalette } from './components/CommandPalette';
 import { BackendGate } from './components/BackendGate';
+import { PageBoundary } from './components/PageBoundary';
 import { Memory } from './pages/Memory';
 import { Plugins } from './pages/Plugins';
 import { PluginDetail } from './pages/plugins/PluginDetail';
@@ -29,11 +31,11 @@ import { McpPage } from './pages/mcp/McpPage';
 import { McpToolDetailPage } from './pages/mcp/McpToolDetailPage';
 import { StatusPage } from './pages/status/StatusPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
-import { MemoryTiers } from './pages/memory-tiers/MemoryTiers';
 import { TierEditor } from './pages/memory-tiers/TierEditor';
 import { VectorArea } from './pages/vector/VectorArea';
 import { Storage } from './pages/storage/Storage';
 import { AuditPage } from './pages/audit/AuditPage';
+import { FederationPage } from './pages/federation/FederationPage';
 
 // Protected route wrapper
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -70,13 +72,13 @@ function CommandPaletteHotkey() {
   return <CommandPalette onClose={() => setShowCmdK(false)} />;
 }
 
-// Standalone-only header: hidden on /login (relative to the active base).
-function StandaloneHeader() {
+// Standalone chrome (the header, or the sidebar when the user chose it): none on /login (relative to the active base),
+// and none when the host app draws its own (apps/all passes header=false).
+export function StandaloneChrome({ header, children }: { header: boolean; children: React.ReactNode }) {
   const location = useLocation();
   const base = useBase();
   const isLoginPage = location.pathname === withBase(base, '/login');
-  if (isLoginPage) return null;
-  return <Header />;
+  return <StudioShell bare={!header || isLoginPage}><PageBoundary>{children}</PageBoundary></StudioShell>;
 }
 
 /**
@@ -116,13 +118,16 @@ function GatedStudio({ header }: { header: boolean }) {
   return (
     <BackendGate>
       <AuthProvider>
-        {header && <StandaloneHeader />}
+        <StandaloneChrome header={header}>
         <CommandPaletteHotkey />
         <Routes>
           <Route path="login" element={<Login />} />
-          <Route index element={<RequireAuth><Overview /></RequireAuth>} />
+          <Route index element={<RequireAuth><HomeRoute /></RequireAuth>} />
+          <Route path="system/summary" element={<RequireAuth><Overview /></RequireAuth>} />
           <Route path="doc/:id" element={<RequireAuth><DocDetail /></RequireAuth>} />
           <Route path="search" element={<RequireAuth><Search /></RequireAuth>} />
+          {/* Connect my AI: NOT behind RequireAuth. Who may have a token is the server's call (the Tailscale identity, or an invite link), and a person shared in from another tailnet has no Studio login. */}
+          <Route path="connect" element={<Connect />} />
           <Route path="playground" element={<RequireAuth><Playground /></RequireAuth>} />
           <Route path="compare" element={<RequireAuth><Compare /></RequireAuth>} />
           {/* Memory hosts every data-backed view of the corpus (Map / Planets /
@@ -135,10 +140,7 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="evolution" element={<MemoryRedirect tier="superseded" />} />
           <Route path="learn" element={<MemoryRedirect tier="learning" panel />} />
           <Route path="activity" element={<RequireAuth><Activity /></RequireAuth>} />
-          <Route path="traces" element={<RequireAuth><Traces /></RequireAuth>} />
-          <Route path="traces/:id" element={<RequireAuth><Traces /></RequireAuth>} />
           <Route path="superseded" element={<MemoryRedirect tier="superseded" />} />
-          <Route path="memory" element={<RequireAuth><MemoryTiers /></RequireAuth>} />
           <Route path="plugins" element={<RequireAuth><Plugins /></RequireAuth>} />
           <Route path="plugins/:name" element={<RequireAuth><PluginDetail /></RequireAuth>} />
           {/* Pages of plugins that can be off, each behind its plugin's gate (frontend/src/plugins/pages.tsx). */}
@@ -154,9 +156,11 @@ function GatedStudio({ header }: { header: boolean }) {
           <Route path="vector/*" element={<RequireAuth><VectorArea /></RequireAuth>} />
           <Route path="storage" element={<RequireAuth><Storage /></RequireAuth>} />
           <Route path="audit" element={<RequireAuth><AuditPage /></RequireAuth>} />
+          <Route path="federation" element={<RequireAuth><FederationPage /></RequireAuth>} />
           {/* A page an installed plugin declares at a path of its own (plugin.json pages[].path), found in the catalog. */}
           <Route path="*" element={<RequireAuth><PluginPage /></RequireAuth>} />
         </Routes>
+        </StandaloneChrome>
       </AuthProvider>
     </BackendGate>
   );
@@ -178,9 +182,16 @@ export default function App() {
   return (
     <BrowserRouter>
       <BasePathProvider value="">
+        <HostQuestion />
         <StudioRoutes header />
         <BuildFooter />
       </BasePathProvider>
     </BrowserRouter>
   );
+}
+
+/** Oracle mode lands on the Feed (Nat 2026-12-22: Feed first; it has the search box); Advanced draws Home (search, totals, Activity); the old Summary is /system/summary. */
+function HomeRoute() {
+  const [mode] = useStudioMode();
+  return mode === 'oracle' ? <Navigate to="feed" replace /> : <Home />;
 }

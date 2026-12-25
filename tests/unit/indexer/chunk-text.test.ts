@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chunkDocumentForIndexing, chunkText, chunk_text } from '@/indexer/chunker.ts';
+import { chunkDocumentForIndexing, chunkText } from '@/indexer/chunker.ts';
 import type { OracleDocument } from '@/types.ts';
 
 function doc(content: string): OracleDocument {
@@ -14,7 +14,7 @@ function doc(content: string): OracleDocument {
   };
 }
 
-describe('paragraph-aware chunk_text', () => {
+describe('paragraph-aware chunkText', () => {
   test('packs whole paragraphs and records source line spans', () => {
     const text = [
       'first paragraph line 1',
@@ -27,7 +27,6 @@ describe('paragraph-aware chunk_text', () => {
 
     const chunks = chunkText(text, 65);
 
-    expect(chunk_text).toBe(chunkText);
     expect(chunks).toHaveLength(2);
     expect(chunks.every((chunk) => chunk.content.length <= 65)).toBe(true);
     expect(chunks[0]).toMatchObject({ chunk_index: 0, line_start: 1, line_end: 4 });

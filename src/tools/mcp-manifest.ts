@@ -34,13 +34,16 @@ import {
   handlePluginInstall, handlePlugins, handlePluginSet, handlePluginUninstall, pluginInstallToolDef, pluginSetToolDef, pluginsToolDef, pluginUninstallToolDef,
 } from './plugins.ts';
 import { handlePluginIndex, pluginIndexToolDef } from './plugin-index.ts';
+import { handlePluginSwitch, pluginSwitchToolDef } from './plugin-switch.ts';
 import { handleTools, toolsToolDef } from './tool-switch.ts';
+import { handleTypeGet, handleTypeList, handleTypeSet, typeGetToolDef, typeListToolDef, typeSetToolDef } from './content-types.ts';
 import { handleTierDocs, handleTierMove, handleTierResolve, handleTierSet, handleTierUsage, handleTiers, tierDocsToolDef, tierMoveToolDef, tierResolveToolDef, tierSetToolDef, tierUsageToolDef, tiersToolDef } from './tiers.ts';
 type Runtime = { version: string; getToolCtx: () => Promise<ToolContext> };
 export type RuntimeMcpHandler = (input: unknown, runtime: Runtime) => Promise<ToolResponse> | ToolResponse;
 export interface RuntimeMcpToolManifest extends Omit<UnifiedMcpToolManifest, 'handler'> {
   handler: RuntimeMcpHandler;
   handlerId: string;
+  plugin?: string; // the plugin it comes from; unset on core's own
 }
 
 type ToolDef = { name: string; description: string; inputSchema: Record<string, unknown> };
@@ -85,6 +88,7 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(vectorTestToolDef, 'knowledge', true, 'handleVectorTest', handleVectorTest),
   noCtxTool(pluginsToolDef, 'knowledge', true, 'handlePlugins', handlePlugins),
   noCtxTool(pluginSetToolDef, 'knowledge', false, 'handlePluginSet', handlePluginSet),
+  noCtxTool(pluginSwitchToolDef, 'knowledge', false, 'handlePluginSwitch', handlePluginSwitch),
   noCtxTool(pluginInstallToolDef, 'knowledge', false, 'handlePluginInstall', handlePluginInstall),
   noCtxTool(pluginUninstallToolDef, 'knowledge', false, 'handlePluginUninstall', handlePluginUninstall),
   noCtxTool(pluginIndexToolDef, 'knowledge', false, 'handlePluginIndex', handlePluginIndex),
@@ -95,6 +99,9 @@ export const mcpTools: RuntimeMcpToolManifest[] = [
   noCtxTool(tierMoveToolDef, 'knowledge', false, 'handleTierMove', handleTierMove),
   noCtxTool(tierResolveToolDef, 'knowledge', false, 'handleTierResolve', handleTierResolve),
   noCtxTool(tierUsageToolDef, 'knowledge', true, 'handleTierUsage', handleTierUsage),
+  noCtxTool(typeListToolDef, 'knowledge', true, 'handleTypeList', handleTypeList),
+  noCtxTool(typeGetToolDef, 'knowledge', true, 'handleTypeGet', handleTypeGet),
+  noCtxTool(typeSetToolDef, 'knowledge', false, 'handleTypeSet', handleTypeSet),
   ctxTool(handoffToolDef, 'session', false, 'handleHandoff', handleHandoff),
   ctxTool(inboxToolDef, 'session', true, 'handleInbox', handleInbox),
   noCtxTool(oracleProfileToolDef, 'oracle', true, 'handleOracleProfile', handleOracleProfile),

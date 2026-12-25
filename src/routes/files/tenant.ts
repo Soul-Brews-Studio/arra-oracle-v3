@@ -1,6 +1,7 @@
-import path from 'path';
 import { sqlite } from '@/db/index.ts';
+import { projectMatchesTenant } from '@/middleware/tenant-project.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 const GRAPH_TYPES = ['principle', 'learning', 'retro'];
 
@@ -12,17 +13,7 @@ type DocRow = {
   project: string | null;
 };
 
-export function projectMatchesTenant(project: string, tenantId: string): boolean {
-  const trimmed = project.trim();
-  const normalizedProject = trimmed.toLowerCase();
-  const tenant = tenantId.trim().toLowerCase();
-  if (!tenant) return true;
-  if (!trimmed || trimmed.includes('\0') || path.isAbsolute(trimmed)) return false;
-  const segments = normalizedProject.split(/[\\/]+/).filter(Boolean);
-  if (segments.includes('..')) return false;
-  if (normalizedProject === tenant) return true;
-  return segments.includes(tenant);
-}
+export { projectMatchesTenant };
 
 export function projectAllowedForTenant(project?: string | null): boolean {
   const tenantId = currentTenantId();
@@ -37,7 +28,7 @@ function tenantRows(type: string, tenantId: string, limit: number): DocRow[] {
   return sqlite.prepare(`
     SELECT id, type, source_file, concepts, project
     FROM oracle_documents
-    WHERE tenant_id = ? AND type = ?
+    WHERE tenant_id = ? AND type = ?${openRows(sqlite, 'oracle_documents')}
     ORDER BY RANDOM()
     LIMIT ?
   `).all(tenantId, type, limit) as DocRow[];

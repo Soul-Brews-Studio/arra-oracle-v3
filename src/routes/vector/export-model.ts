@@ -4,9 +4,13 @@
 
 import { COLLECTION_NAME } from '@/const.ts';
 import { createVectorStoreForModel, getEmbeddingModels } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorCollectionConfig, VectorServerConfig } from '@/vector/config.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
+import { runWithTenant } from '@/middleware/tenant.ts';
+import { spaceVectorCount } from '@/vector/space-count.ts';
 import { activeConfig, resolveCollection as resolveConfigCollection } from './config-api-utils.ts';
+import { tenantFilterHits, type StoreKind } from './tenant-filter-hits.ts';
 
 export interface VectorExportDeps {
   getStore?: (collection?: string) => VectorStoreAdapter;
@@ -39,9 +43,9 @@ export function progressStream(getStore: GetStore, collection: string): Readable
         }
         const stats = await store.getStats().catch(() => ({ count: 0 }));
         const limit = stats.count > 0 ? stats.count : DEFAULT_EXPORT_LIMIT;
-        controller.enqueue(progressEvent('progress', { status: 'starting', processed: 0, total: stats.count }));
-        const dump = await store.getAllEmbeddings(limit);
-        const total = dump.ids.length;
+        // The store holds every space's vectors: a named space is told its own numbers only, as the export itself is (#3388).
+        controller.enqueue(progressEvent('progress', { status: 'starting', processed: 0, total: spaceVectorCount(stats.count) }));
+        const total = tenantDump(await store.getAllEmbeddings(limit), 'shared').ids.length;
         const step = Math.max(1, Math.ceil(total / 20));
         for (let processed = 0; processed < total;) {
           processed = Math.min(total, processed + step);
@@ -59,6 +63,22 @@ export function progressStream(getStore: GetStore, collection: string): Readable
   });
 }
 
+type Dump = { ids: string[]; embeddings: number[][]; metadatas: any[]; documents?: string[] };
+
+/** Keep the rows this reader may see, ids/documents/embeddings/metadatas in step (#3383). */
+export function tenantDump(dump: Dump, kind: StoreKind): Dump {
+  const rows = dump.ids.map((id, i) => i);
+  const kept = tenantFilterHits(rows, (i) => dump.ids[i], (i) => dump.metadatas?.[i], kind);
+  if (kept.length === rows.length) return dump;
+  return {
+    ...dump,
+    ids: kept.map((i) => dump.ids[i]),
+    embeddings: kept.map((i) => dump.embeddings[i]),
+    metadatas: kept.map((i) => dump.metadatas?.[i]),
+    ...(dump.documents ? { documents: kept.map((i) => dump.documents![i]) } : {}),
+  };
+}
+
 export async function closeStore(store?: Pick<VectorStoreAdapter, 'close'>): Promise<void> {
   await store?.close?.().catch(() => {});
 }
@@ -66,13 +86,13 @@ export async function closeStore(store?: Pick<VectorStoreAdapter, 'close'>): Pro
 /**
  * The store one export reads: its own, because the export closes it when it is done. `getVectorStoreByModel` is the shared cached
  * store, and closing that left every later caller (`host.vector.connect`, so the export plugin's import) with "not connected"
- * until a restart (#3146). Same collection, same model rule as the cache (`bge-m3`, else the first).
+ * until a restart (#3146). Same collection, same model rule as the cache (the primary collection).
  */
 export const ownStore: GetStore = (model) => {
   const models = getEmbeddingModels();
-  const preset = (model && models[model]) || models['bge-m3'] || Object.values(models)[0];
+  const preset = (model && models[model]) || models[primaryModelKey(models)];
   if (!preset) throw new Error('No embedding models configured');
-  return createVectorStoreForModel(preset);
+  return runWithTenant(undefined, () => createVectorStoreForModel(preset)); // the shared store, where every run writes (#3388)
 };
 
 function modelCollectionName(model: unknown): string | null {

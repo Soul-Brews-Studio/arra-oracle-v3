@@ -8,6 +8,7 @@ import './sqlite-runtime.ts'; // first: setCustomSQLite only works before any Da
  */
 
 import { eq } from 'drizzle-orm';
+import { GIVEN_BACK_KEY } from '../indexer/given-back.ts';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Database } from 'bun:sqlite';
 import path from 'path';
@@ -18,6 +19,8 @@ import { createStorageBackend } from '../storage/registry.ts';
 import type { StorageBackend } from '../storage/types.ts';
 import { resolveDatabasePath } from './create.ts';
 import { installSlowSqlLog } from './slow-sql.ts';
+import { setLegacySpellingLookup } from '../middleware/space-id.ts';
+import { forgetSpaceSpellings, legacySpellingsIn } from './space-spellings.ts';
 
 installSlowSqlLog();
 export { createDatabase, type DatabaseConnection } from './create.ts';
@@ -84,6 +87,13 @@ export const storage = lazyProxy<StorageBackend>(() => openDefaultStorage());
 export const sqlite = lazyProxy<Database>(() => openDefaultStorage().sqlite);
 export const db = lazyProxy<BunSQLiteDatabase<typeof schema>>(() => openDefaultStorage().db);
 
+// #3388: a space reads the rows an earlier build stored under another case of its id (src/db/space-spellings.ts).
+setLegacySpellingLookup((id) => legacySpellingsIn(openDefaultStorage().sqlite, id));
+/** Test-only: read the stored spellings again after a test planted an old mixed-case row. */
+export function forgetSpaceSpellingsForTests(): void {
+  if (defaultStorage) forgetSpaceSpellings(defaultStorage.sqlite);
+}
+
 /**
  * Test-only escape hatch for raw `bun test` non-isolate runs. Some tests set
  * ORACLE_DATA_DIR after another file has already imported the module-level DB;
@@ -118,6 +128,9 @@ function defaultDbPathForReset(): string {
 
 // Export schema for use in queries
 export * from './schema.ts';
+export * from './content-schema.ts';
+export * from './fingerprint-schema.ts';
+export * from './member-schema.ts';
 
 /** Close database connection. */
 export function closeDb() {
@@ -152,6 +165,7 @@ export function getSetting(key: string): string | null {
 }
 
 export function setSetting(key: string, value: string | null): void {
+  if (key === GIVEN_BACK_KEY) throw new Error('This setting is written by `notes give-back` only'); // a person's decision (src/indexer/given-back.ts)
   db.insert(schema.settings)
     .values({ key, value, updatedAt: Date.now() })
     .onConflictDoUpdate({

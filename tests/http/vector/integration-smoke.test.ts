@@ -9,8 +9,6 @@ const savedEnv = {
   dataDir: process.env.ORACLE_DATA_DIR,
   healthTimeout: process.env.ORACLE_VECTOR_HEALTH_TIMEOUT,
   ollama: process.env.OLLAMA_BASE_URL,
-  openai: process.env.OPENAI_API_KEY,
-  gemini: process.env.GEMINI_API_KEY,
 };
 
 const root = mkdtempSync(join(tmpdir(), 'vector-integration-smoke-'));
@@ -39,8 +37,6 @@ beforeAll(async () => {
   process.env.ORACLE_DATA_DIR = root;
   process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = '300';
   process.env.OLLAMA_BASE_URL = String(ollama.url).replace(/\/$/, '');
-  process.env.OPENAI_API_KEY = 'sk-smoke';
-  process.env.GEMINI_API_KEY = 'gemini-smoke';
 
   const vectorConfig = await import('@/vector/config.ts');
   const config = vectorConfig.generateDefaultConfig();
@@ -57,8 +53,7 @@ beforeAll(async () => {
   vectorConfig.writeVectorConfig(config, vectorConfig.configPath(root));
 
   const { default: vectorRoutes } = await import('@/routes/vector/routes.gen.ts');
-  const { vectorProxyEndpoint } = await import('@/routes/vector/proxy.ts');
-  const app = new Elysia().use(vectorProxyEndpoint).use(vectorRoutes);
+  const app = new Elysia().use(vectorRoutes);
   api = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -75,10 +70,6 @@ afterAll(async () => {
   else process.env.ORACLE_VECTOR_HEALTH_TIMEOUT = savedEnv.healthTimeout;
   if (savedEnv.ollama === undefined) delete process.env.OLLAMA_BASE_URL;
   else process.env.OLLAMA_BASE_URL = savedEnv.ollama;
-  if (savedEnv.openai === undefined) delete process.env.OPENAI_API_KEY;
-  else process.env.OPENAI_API_KEY = savedEnv.openai;
-  if (savedEnv.gemini === undefined) delete process.env.GEMINI_API_KEY;
-  else process.env.GEMINI_API_KEY = savedEnv.gemini;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -88,29 +79,15 @@ test('Vector Section v2 phases smoke through HTTP server', async () => {
   expect(providers.body.providers).toContainEqual(expect.objectContaining({
     type: 'ollama', status: 'available', models: ['bge-m3', 'nomic-embed-text'],
   }));
-  expect(providers.body.providers).toContainEqual(expect.objectContaining({ type: 'gemini', available: true }));
 
   const configPatch = await json('/api/v1/vector/config', {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ embedder: { default: 'ollama', fallback: 'gemini' } }),
+    body: JSON.stringify({ embedder: { default: 'ollama', fallback: 'remote' } }),
   });
   expect(configPatch.status).toBe(200);
   expect(configPatch.body).toMatchObject({ success: true, reloaded: true });
-  expect(configPatch.body.config.embedder).toMatchObject({ default: 'ollama', fallback: 'gemini' });
-
-  const registered = await json('/api/v1/vector/services/register', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'turbovec-smoke', type: 'proxy', endpoint: 'http://127.0.0.1:9' }),
-  });
-  expect(registered.status).toBe(200);
-  expect(registered.body).toMatchObject({ success: true, service: { name: 'turbovec-smoke' } });
-
-  const services = await json('/api/v1/vector/services');
-  expect(services.status).toBe(200);
-  expect(services.body.services).toContainEqual(expect.objectContaining({ name: 'lancedb', type: 'builtin' }));
-  expect(services.body.services).toContainEqual(expect.objectContaining({ name: 'turbovec-smoke', type: 'proxy' }));
+  expect(configPatch.body.config.embedder).toMatchObject({ default: 'ollama', fallback: 'remote' });
 
   const models = await json('/api/v1/vector/models');
   expect(models.status).toBe(200);

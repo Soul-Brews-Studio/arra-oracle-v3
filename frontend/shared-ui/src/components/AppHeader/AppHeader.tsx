@@ -18,6 +18,7 @@ import { SectionLinks, SectionSubnav } from '../SectionNav';
 import { SpaceSwitcher } from './SpaceSwitcher';
 import { PAGE_COLUMN } from '../../tokens';
 import { useT } from '../../i18n';
+import { useHeaderHeight } from './use-header-height';
 
 const DEFAULT_NAV: NavSet = {
   main: [
@@ -42,7 +43,7 @@ const DEFAULT_NAV: NavSet = {
           .map(([label, plugin]) => ({ path: '/', label, studio: 'canvas.buildwithoracle.com', query: { plugin } })),
       ],
     },
-    { path: '/', label: 'Feed', studio: 'feed.buildwithoracle.com' },
+    { path: '/feed', label: 'Feed' },
   ],
   tools: [
     { path: '/', label: 'Schedule', studio: 'schedule.buildwithoracle.com' },
@@ -149,7 +150,7 @@ function defaultCrossOriginHref(item: NavItem): string | null {
 }
 
 /**
- * Default composed header: Brand + VersionChip + HostPicker + BackendChip,
+ * Default composed header: Brand + VersionChip + HostPicker (with the backend status),
  * then a MainNav row with optional ToolsDropdown. Apps can still compose their
  * own header out of the primitives if they need something bespoke.
  */
@@ -181,12 +182,14 @@ export function AppHeader({
   const { pathname } = useLocation();
   useEffect(() => setMenuOpen(false), [pathname]);
   const backendVersion = useBackendVersion();
+  const headerRef = useHeaderHeight<HTMLElement>();
 
   return (
     <header
+      ref={headerRef}
       className="group/hdr sticky top-0 z-50 backdrop-blur-xl"
       style={{
-        background: 'rgba(10, 10, 15, 0.7)',
+        background: 'color-mix(in oklab, var(--color-bg-primary, #0a0a0f) 70%, transparent)',
         borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
         boxShadow: '0 1px 0 rgba(255,255,255,0.04) inset',
       }}
@@ -205,13 +208,12 @@ export function AppHeader({
             <VersionChip backendVersion={backendVersion} />
           </Brand>
           {/* The space picker sits with the brand: it decides what every page shows (Nat 2026-11-25). */}
-          {sections && <span className="hidden sm:block"><SpaceSwitcher /></span>}
+          {sections && <span className="hidden min-w-0 sm:block"><SpaceSwitcher /></span>}
         </div>
 
         {/* The full group needs ~990px (brand + space picker + host picker + chip): from lg up. */}
         <div className="hidden lg:flex items-center gap-2 text-xs font-mono shrink-0">
-          <HostPicker />
-          <BackendChip ping={ping} />
+          <HostPicker ping={ping} />
           {topRowExtras}
         </div>
         <div className="flex lg:hidden items-center gap-2 text-xs font-mono shrink-0">
@@ -229,7 +231,7 @@ export function AppHeader({
       </div>
 
       <nav
-        id="app-main-nav"
+        id="app-main-nav" data-arrow-nav="x"
         className={`${sections ? 'flex flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap' : `${menuOpen ? 'flex' : 'hidden'} md:flex flex-wrap`} items-center gap-1 pb-3 ${PAGE_COLUMN} transition-opacity duration-150 ${
           loaded || sections ? 'opacity-100' : 'opacity-0'
         }`}
@@ -256,8 +258,8 @@ export function AppHeader({
       </nav>
       {menuOpen && (
         <div className={`${PAGE_COLUMN} lg:hidden flex flex-wrap items-center gap-2 pb-3 text-xs font-mono`}>
-          {sections && <span className="sm:hidden"><SpaceSwitcher /></span>}
-          <HostPicker />
+          {sections && <span className="min-w-0 max-w-full sm:hidden"><SpaceSwitcher /></span>}
+          <HostPicker ping={ping} />
           {topRowExtras}
         </div>
       )}

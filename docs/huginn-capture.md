@@ -16,6 +16,12 @@ export ORACLE_HUGINN_CAPTURE=1
 
 If neither variable is truthy, the hook exits successfully with `skipped: disabled` and writes nothing.
 
+## Private spaces
+
+A transcript holds the work of every space. So on a server with a private space (`ORACLE_PRIVATE_SPACES`) the hook and the sweep
+capture nothing until you name the private space that may keep it: `ARRA_HUGINN_SPACE=<space>`, or `--space <space>`. Set
+`ORACLE_PRIVATE_SPACES` in the hook's environment as the server has it.
+
 ## Hook command
 
 Use the same script for Stop and PreCompact hooks:

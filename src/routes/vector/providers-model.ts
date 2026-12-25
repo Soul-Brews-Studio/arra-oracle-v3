@@ -1,5 +1,6 @@
 import { t } from 'elysia';
 import type { ProviderApiOptions } from '@/vector/provider-api.ts';
+import { MOVED_EMBEDDERS } from '@/vector/embedder-moved.ts';
 
 export type VectorProvidersEndpointOptions = ProviderApiOptions;
 
@@ -9,9 +10,6 @@ export const embeddingProviderSchema = t.Union([
   t.Literal('remote'),
   t.Literal('chromadb-internal'),
   t.Literal('ollama'),
-  t.Literal('openai'),
-  t.Literal('gemini'),
-  t.Literal('cloudflare-ai'),
 ]);
 
 export function shouldForceRefresh(query: { cached?: string; force?: string }): boolean {
@@ -26,3 +24,9 @@ function parseBool(value: string, fallback: boolean): boolean {
   if (['0', 'false', 'no', 'n'].includes(normalized)) return false;
   return fallback;
 }
+
+/** What a probe may name: a provider core builds, or one that left core, so the answer is the install sentence and not a schema 422 (#3125). */
+export const probedProviderSchema = t.Union([
+  embeddingProviderSchema,
+  ...Object.keys(MOVED_EMBEDDERS).map((name) => t.Literal(name)),
+]);

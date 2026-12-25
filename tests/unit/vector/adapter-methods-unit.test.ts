@@ -15,12 +15,15 @@ import { SqliteVecAdapter } from '@/vector/adapters/sqlite-vec.ts';
 describe('SqliteVecAdapter unit behavior without sqlite-vec extension', () => {
   test('not-connected guards and empty-result helpers are stable', async () => {
     const adapter = new SqliteVecAdapter('unit_sqlite', '/tmp/unit-sqlite.db', embedder);
+    // Methods connect on first use; when the extension cannot load, each one rejects with the load error.
+    const loadError = 'Failed to load sqlite-vec extension. Install: bun add sqlite-vec';
+    (adapter as any).connect = async () => { throw new Error(loadError); };
 
-    await expect(adapter.ensureCollection()).rejects.toThrow('sqlite-vec not connected');
-    await expect(adapter.deleteCollection()).rejects.toThrow('sqlite-vec not connected');
-    await expect(adapter.query('query')).rejects.toThrow('sqlite-vec not connected');
-    await expect(adapter.queryById('doc-a')).rejects.toThrow('sqlite-vec not connected');
-    await expect(adapter.queryByVector([0.1, 0.2, 0.3])).rejects.toThrow('sqlite-vec not connected');
+    await expect(adapter.ensureCollection()).rejects.toThrow(loadError);
+    await expect(adapter.deleteCollection()).rejects.toThrow(loadError);
+    await expect(adapter.query('query')).rejects.toThrow(loadError);
+    await expect(adapter.queryById('doc-a')).rejects.toThrow(loadError);
+    await expect(adapter.queryByVector([0.1, 0.2, 0.3])).rejects.toThrow(loadError);
     await adapter.addDocuments([]);
     expect(await adapter.getStats()).toEqual({ count: 0 });
     expect(await adapter.getCollectionInfo()).toEqual({ name: 'unit_sqlite', count: 0 });

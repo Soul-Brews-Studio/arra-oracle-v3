@@ -16,9 +16,17 @@ import { documentPointers, type PointerInput } from '../search/pointer-index.ts'
 import { ftsContent } from '../search/fts-write.ts';
 import { documentTierResolver } from '../tiers/for-docs.ts';
 import { settings } from '../db/logistics-schema.ts';
+import { REINDEX_REASON } from './reasons.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts';
+import { REPO_ROOT } from '../config.ts';
+import { groundReader } from '../middleware/private-ground.ts';
+import { isPrivateSpace } from '../middleware/private-spaces.ts';
+import { canonicalSpaceId } from '../middleware/space-id.ts';
+import { freeOfPrivateIds } from './held-ids.ts';
+import { filesOfOtherSpaces } from './other-space-notes.ts';
+import { replacedReader } from './replaced-notes.ts';
+import type { Database } from 'bun:sqlite';
 
-export const PSI_LEARN_REL = path.join('ψ', 'learn');
-export const MEMORY_LEARN_REL = path.join('ψ', 'memory', 'learnings');
 const PROJECT_PSI_RE = /^(?:github\.com|gitlab\.com|bitbucket\.org)\/[^/]+\/[^/]+\/(ψ\/.*)$/;
 
 export function normalizeSourceFile(repoRoot: string, filePath: string): string {
@@ -88,25 +96,36 @@ export function readLearningDocuments(repoRoot: string, filePath: string): Oracl
 
 export const readPsiLearnDocuments = readLearningDocuments;
 
+/**
+ * Store one file's documents in the caller's space. A named space has its own ids (`<space>:<id>`, as a full run gives
+ * them, index.ts): the id comes from the path, the same in every space. A row another space holds is left as it is.
+ */
 export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocument[], tierOverrides: Record<string, string> = {}): string[] {
   if (documents.length === 0) return [];
   const db = asOracleDb(input);
   const tierOf = documentTierResolver((key) => { try { return db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).get()?.value ?? null; } catch { return null; } }, tierOverrides);
-  const storedDocuments = chunkDocumentsForIndexing(documents);
-  const now = Date.now();
-  try {
-    db.run(sql`ALTER TABLE oracle_documents ADD COLUMN valid_time INTEGER`);
-  } catch {
-    // Column already exists or the backend handles migrations elsewhere.
+  const tenantId = tenantIdForWrite();
+  const own = tenantId === 'default' ? documents : documents.map((doc) => ({ ...doc, id: doc.id.startsWith(`${tenantId}:`) ? doc.id : `${tenantId}:${doc.id}` }));
+  const sqlite = (db as unknown as { $client: Database }).$client;
+  const theirs = filesOfOtherSpaces(sqlite, own, tenantId);
+  freeOfPrivateIds(sqlite, own, tenantId);
+  if (isPrivateSpace(tenantId)) { // it reads its own ground only: a row on a shared file would close that file to everybody else
+    const groundOf = groundReader([REPO_ROOT]);
+    for (const { source_file: file } of own) if (groundOf(file) !== tenantId) theirs.add(file);
   }
+  const stored: string[] = [];
+  const now = Date.now(), replaced = replacedReader(sqlite, tenantId, now);
 
   db.transaction((tx) => {
-    for (const doc of storedDocuments) {
+    for (const doc of chunkDocumentsForIndexing(own.filter((doc) => !theirs.has(doc.source_file)))) {
+      const held = tx.select({ tenantId: oracleDocuments.tenantId }).from(oracleDocuments).where(eq(oracleDocuments.id, doc.id)).get();
+      if (held && canonicalSpaceId(held.tenantId) !== tenantId) continue;
       const concepts = JSON.stringify(doc.concepts);
       const project = doc.project?.toLowerCase() ?? null;
       tx.insert(oracleDocuments)
         .values({
           id: doc.id,
+          tenantId,
           type: doc.type,
           sourceFile: doc.source_file,
           concepts,
@@ -116,6 +135,7 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
           project,
           createdBy: 'indexer',
           tier: tierOf(doc),
+          ...(held ? {} : replaced(doc)),
         })
         .onConflictDoUpdate({
           target: oracleDocuments.id,
@@ -127,9 +147,11 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
             indexedAt: now,
             project,
             tier: tierOf(doc),
-            supersededBy: null,
-            supersededAt: null,
-            supersededReason: null,
+            indexHash: null, // written without stamping: legacy to the next re-read, which compares and stamps (skip-unchanged.ts)
+            // Only the indexer's own mark is undone by a re-read; a person's supersede, verify or soft delete stays.
+            supersededBy: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededBy} END`,
+            supersededAt: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededAt} END`,
+            supersededReason: sql`CASE WHEN ${oracleDocuments.supersededReason} = ${REINDEX_REASON} THEN NULL ELSE ${oracleDocuments.supersededReason} END`,
           },
         })
         .run();
@@ -140,13 +162,15 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
         .run();
       replaceDocumentPointersWithDb(tx as OracleDb, {
         documentId: doc.id,
+        tenantId,
         content: indexedContent,
         concepts: doc.concepts,
         timestamp: doc.updated_at || doc.created_at,
       });
+      stored.push(doc.id);
     }
   });
-  return storedDocuments.map((doc) => doc.id);
+  return stored;
 }
 
 function replaceDocumentPointersWithDb(db: OracleDb, input: PointerInput): void {

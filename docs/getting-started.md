@@ -2,7 +2,8 @@
 
 The detail behind the [README](../README.md) quick start: what each step does, how to stop and
 restart, the MCP clients, the hub and passkeys, what ships, the architecture, and the source
-development path.
+development path. For your own notes on one machine, without Docker or a server, see
+[An arra of your own](./OWN-ARRA.md).
 
 ## Docker quick start, step by step
 
@@ -110,9 +111,12 @@ See [mcp-tools.md](./mcp-tools.md) and [DOCKER-MCP-TOOLKIT.md](./DOCKER-MCP-TOOL
   only (the Docker image sets `ORACLE_HOST=0.0.0.0`). Over Tailscale, put HTTPS in front
   of it: `tailscale serve --bg --https=47778 http://127.0.0.1:47778`. Or set `ORACLE_HOST`.
 - **Sign in with a passkey.** Touch ID, Face ID, a phone or a security key all work. Add one
-  in Studio → Settings → Passkeys. Passkeys need HTTPS (or `localhost`). The first passkey
-  needs a one-time code, which only a request made on the server machine itself can get:
-  `curl -s http://127.0.0.1:47778/api/auth/passkey/setup-code`.
+  in Studio → Settings → Passkeys. Passkeys need HTTPS (or `localhost`). From another device,
+  or while the sign-in is on, adding one takes a one-time code, for an admin too. Only a request
+  made on the server machine itself gets it: `curl -s http://127.0.0.1:47778/api/v1/auth/passkey/setup-code`.
+  In Docker, ask inside the container:
+  `docker exec "$ARRA_CONTAINER" bun -e "console.log(await (await fetch('http://127.0.0.1:47778/api/v1/auth/passkey/setup-code')).text())"`.
+  Removing one takes the master token (`ORACLE_MCP_HTTP_TOKEN`).
 
 ## What ships
 

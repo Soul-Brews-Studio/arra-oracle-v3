@@ -1,0 +1,45 @@
+{"id": "S01", "kind": "plain", "q": "How much does room 1 pay?", "answer": "E01", "says": "4,200 baht a month"}
+{"id": "S02", "kind": "plain", "q": "What is the rent for room 2?", "answer": "E02", "says": "3,900"}
+{"id": "S03", "kind": "plain", "q": "how much is the rent of room 4", "answer": "E04", "says": "4,000 baht a month"}
+{"id": "S04", "kind": "plain", "q": "What is Khun Dao's phone number?", "answer": "E05", "says": "081-222-1140"}
+{"id": "S05", "kind": "plain", "q": "Khun Mint's number?", "answer": "E07", "says": "062-918-3305"}
+{"id": "S06", "kind": "plain", "q": "เบอร์คุณต่ายอะไร", "answer": "E08", "says": "095-331-8820"}
+{"id": "S07", "kind": "plain", "q": "เบอร์คุณหนุ่ม", "answer": "E09", "says": "086-707-1456"}
+{"id": "S08", "kind": "plain", "q": "door code of the back house", "answer": "E11", "says": "7726"}
+{"id": "S09", "kind": "plain", "q": "what is the code for the laundry room?", "answer": "E12", "says": "1903"}
+{"id": "S10", "kind": "plain", "q": "wifi password in the front house", "answer": "E13", "says": "lime-7-river"}
+{"id": "S11", "kind": "plain", "q": "What's the wifi in the back house?", "answer": "E14", "says": "palm-2-stone"}
+{"id": "S12", "kind": "plain", "q": "When is Khun Dao's birthday?", "answer": "E15", "says": "14 May"}
+{"id": "S13", "kind": "plain", "q": "when is Pong's birthday", "answer": "E16", "says": "2 September"}
+{"id": "S14", "kind": "plain", "q": "Khun Mint birthday", "answer": "E17", "says": "30 November"}
+{"id": "S15", "kind": "plain", "q": "ลูกสาวคนโตเกิดวันไหน", "answer": "E18", "says": "8 มกราคม"}
+{"id": "S16", "kind": "plain", "q": "วันเกิดลูกสาวคนเล็ก", "answer": "E19", "says": "21 มิถุนายน"}
+{"id": "S17", "kind": "plain", "q": "who lives in room 2?", "answer": "E20", "says": "Room 2 is Khun Pong"}
+{"id": "S18", "kind": "plain", "q": "Who lives in room 1?", "answer": "E22", "says": "Room 1 is Khun Dao"}
+{"id": "S19", "kind": "plain", "q": "Who is the electrician?", "answer": "E24", "says": "The electrician is Khun Wit"}
+{"id": "S20", "kind": "plain", "q": "number of the gardener", "answer": "E26", "says": "084-555-0163"}
+{"id": "S21", "kind": "plain", "q": "ค่าน้ำห้อง 1 เท่าไหร่", "answer": "E27", "says": "180 บาท"}
+{"id": "S22", "kind": "plain", "q": "ค่าน้ำห้อง 2", "answer": "E28", "says": "95 บาท"}
+{"id": "S23", "kind": "plain", "q": "where is the key for the roof?", "answer": "E30", "says": "behind the calendar"}
+{"id": "S24", "kind": "plain", "q": "where does the cellar key hang", "answer": "E31", "says": "beside the fuse box"}
+{"id": "S25", "kind": "otherlang", "q": "เบอร์คุณดาว", "answer": "E05", "says": "081-222-1140"}
+{"id": "S26", "kind": "otherlang", "q": "รหัสประตูบ้านหลัง", "answer": "E11", "says": "7726"}
+{"id": "S27", "kind": "otherlang", "q": "when was my older daughter born", "answer": "E18", "says": "8 มกราคม"}
+{"id": "S28", "kind": "otherlang", "q": "กุญแจดาดฟ้าอยู่ไหน", "answer": "E30", "says": "behind the calendar"}
+{"id": "S29", "kind": "otherlang", "q": "water bill of room 1", "answer": "E27", "says": "180 บาท"}
+{"id": "S30", "kind": "changed", "q": "What is Khun Pong's phone number?", "answer": "E32", "says": "091-600-2387", "old": "E06"}
+{"id": "S31", "kind": "changed", "q": "how much does room 3 pay", "answer": "E33", "says": "5,400", "old": "E03"}
+{"id": "S32", "kind": "changed", "q": "door code of the front house", "answer": "E34", "says": "8832", "old": "E10"}
+{"id": "S33", "kind": "changed", "q": "who lives in room 4?", "answer": "E35", "says": "Khun Fern", "old": "E23"}
+{"id": "S34", "kind": "changed", "q": "who is the plumber?", "answer": "E36", "says": "Khun Lert", "old": "E25"}
+{"id": "S35", "kind": "changed", "q": "รหัสประตูบ้านหน้า", "answer": "E34", "says": "8832", "old": "E10"}
+{"id": "S36", "kind": "none", "q": "What is Khun Nok's phone number?", "answer": null}
+{"id": "S37", "kind": "none", "q": "How much does room 7 pay?", "answer": null}
+{"id": "S38", "kind": "none", "q": "When is Khun Lert's birthday?", "answer": null, "near": "E36"}
+{"id": "S39", "kind": "none", "q": "door code of the garage", "answer": null}
+{"id": "S40", "kind": "none", "q": "เบอร์คุณนก", "answer": null}
+{"id": "S41", "kind": "none", "q": "wifi password in the garden house", "answer": null}
+{"id": "S42", "kind": "none", "q": "ค่าน้ำห้อง 6 เท่าไหร่", "answer": null}
+{"id": "S43", "kind": "none", "q": "Who is the carpenter?", "answer": null}
+{"id": "S44", "kind": "none", "q": "Where is the key for the attic?", "answer": null}
+{"id": "S45", "kind": "none", "q": "วันเกิดคุณสมศรีวันไหน", "answer": null}

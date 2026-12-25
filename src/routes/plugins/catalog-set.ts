@@ -6,6 +6,8 @@
  * Turning off a plugin that others on depend on is refused (409, `dependents` lists them) unless `force: true` (#3162).
  * The MCP tool oracle_plugin_set answers the same.
  */
+import { codeStartedBy, textSettings } from '@/catalog/turn-on.ts';
+import { loginPluginRefusal } from '@/server/login-writes.ts';
 import { t } from 'elysia';
 import { setPlugin } from '@/catalog/catalog.ts';
 import type { UnifiedRuntime } from '@/plugins/unified-loader.ts';
@@ -16,8 +18,11 @@ export interface CatalogSetRouteOptions {
   runtimeRef?: UnifiedRuntimeRef<Pick<UnifiedRuntime, 'reload'>>;
 }
 
-export default route('POST /api/plugins/catalog/:name', (app, path, options: CatalogSetRouteOptions = {}) => app.post(path, async ({ params, body, set }) => {
+export default route('POST /api/plugins/catalog/:name', (app, path, options: CatalogSetRouteOptions = {}) => app.post(path, async ({ params, body, request, set }) => {
   const input = body ?? {};
+  const choice = input.reset === true ? null : typeof input.enabled === 'boolean' ? { enabled: input.enabled } : {};
+  const refused = loginPluginRefusal(request, () => codeStartedBy([{ name: params.name, choice }]), () => textSettings(params.name, input.config));
+  if (refused) { set.status = 403; return { error: refused }; }
   const result = setPlugin(params.name, input);
   if (!result.ok) {
     set.status = result.status;

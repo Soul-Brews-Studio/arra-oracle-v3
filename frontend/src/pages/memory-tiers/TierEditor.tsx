@@ -1,138 +1,139 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
-import { announceTiersChanged, tiersClient, type Tier, type TiersClient, type TiersPayload } from '../../api/tiers';
-import { dropRow, isDirty, needsResort, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
+import { announceTiersChanged, tiersClient, type Tier, type TierCounts, type TiersClient, type TiersPayload } from '../../api/tiers';
+import { Failed } from '../../components/Failed';
+import { applyDraft, badTool, dropRow, needsResort, newRow, nudge, patchRow, problemOf, relabel, setEnabled, settle, toPayload, toRows, type Row } from './editorModel';
 import { LockedRows } from './LockedRows';
 import { ResortBar } from './ResortBar';
-import { COLS, TierEditorRow } from './TierEditorRow';
+import { TierDrawer } from './TierDrawer';
+import { TierList } from './TierList';
+import { TierSimpleRow } from './TierSimpleRow';
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-/** Settings › Memory tiers (Paper T3): the ladder as editable rows. Saves the whole list with PUT /api/tiers. */
+interface Draft { row: Row; isNew: boolean }
+
+/**
+ * Settings › Memory tiers (Paper "4 · Memory tiers · simple"): the ladder as plain rows, one line each. Advanced fields
+ * live in the edit drawer. A switch, a reorder or a drawer Save writes the whole list with PUT /api/tiers.
+ */
 export function TierEditor({ client = tiersClient }: { client?: TiersClient }) {
   const t = useT();
   const [saved, setSaved] = useState<TiersPayload | null>(null);
-  const [supersededOn, setSupersededOn] = useState(true);
-  const [humanMove, setHumanMove] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [locked, setLocked] = useState<Tier[]>([]);
+  const [supersededOn, setSupersededOn] = useState(true);
+  const [humanMove, setHumanMove] = useState(false);
+  const [counts, setCounts] = useState<TierCounts | null>(null);
   const [error, setError] = useState('');
-  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'done'>('loading');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [showOff, setShowOff] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [tried, setTried] = useState(false);
-  const [version, setVersion] = useState(0);
   const [resort, setResort] = useState(false);
 
   function adopt(payload: TiersPayload) {
     setSaved(payload);
-    setVersion((n) => n + 1);
     setRows(toRows(payload.tiers.filter((tier) => !tier.locked)));
     setLocked(payload.tiers.filter((tier) => tier.locked));
     setSupersededOn(payload.views.superseded.enabled);
     setHumanMove(payload.humanMove);
   }
 
-  useEffect(() => {
-    client.tiers().then((payload) => { adopt(payload); setState('ready'); }, (cause) => { setError(messageOf(cause)); setState('ready'); });
-  }, [client]);
+  function load() {
+    setLoading(true);
+    const list = client.tiers().then((payload) => { adopt(payload); setError(''); }).catch((cause) => setError(messageOf(cause))).finally(() => setLoading(false));
+    client.counts().then(setCounts, () => {});
+    return list;
+  }
+  useEffect(() => { void load(); }, [client]);
 
-  const problem = useMemo(() => problemOf(rows, locked), [rows, locked]);
-  const dirty = isDirty(rows, locked, supersededOn, humanMove, saved);
-
-  async function save() {
-    setTried(true);
-    if (problem) return;
-    setState('saving');
+  /** Write the whole list; on failure the page goes back to what the server has. */
+  async function persist(next: { rows: Row[]; locked?: Tier[]; supersededOn?: boolean; humanMove?: boolean }): Promise<boolean> {
+    const nextLocked = next.locked ?? locked;
+    const nextSuperseded = next.supersededOn ?? supersededOn;
+    const nextHuman = next.humanMove ?? humanMove;
+    setBusy(true);
     setError('');
     try {
-      await client.saveTiers(toPayload(rows, locked), { superseded: { enabled: supersededOn } }, humanMove);
-      const next = await client.tiers();
-      const before = saved;
-      adopt(next);
-      setResort(before !== null && needsResort(before, next));
-      setTried(false);
-      setState('done');
+      await client.saveTiers(toPayload(next.rows, nextLocked), { superseded: { enabled: nextSuperseded } }, nextHuman);
+      const fresh = await client.tiers();
+      setResort(saved !== null && needsResort(saved, fresh));
+      adopt(fresh);
       announceTiersChanged();
-    } catch (cause) { setError(messageOf(cause)); setState('ready'); }
+      return true;
+    } catch (cause) {
+      if (saved) adopt(saved); // a refused switch or reorder goes back to what the server has
+      setError(messageOf(cause));
+      return false;
+    } finally { setBusy(false); }
   }
 
-  async function remove(row: Row) {
-    if (row.saved && !(await askConfirm({ title: t('tiers.editor.deleteTitle', { tier: row.tier.label || row.tier.key }), body: t('tiers.editor.deleteBody'), confirm: t('tiers.editor.deleteConfirm'), danger: true }))) return;
-    setRows((list) => list.filter((item) => item.id !== row.id));
+  const reorder = (list: Row[]) => { const next = settle(list); setRows(next); void persist({ rows: next }); };
+  const drop = (to: string) => { if (dragging && dragging !== to) reorder(dropRow(rows, dragging, to)); setDragging(null); setOver(null); };
+
+  const problem = useMemo(() => {
+    if (!draft) return null;
+    const others = rows.filter((row) => row.id !== draft.row.id);
+    const found = problemOf([...others, draft.row], locked);
+    if (found && found.id === draft.row.id) return found.why;
+    return badTool(draft.row.tier.tool, saved?.tiers.find((tier) => tier.key === draft.row.tier.key)?.tool) ? 'tool' : null;
+  }, [draft, rows, locked, saved]);
+
+  const editDraft = (patch: Partial<Tier>, label?: string) => setDraft((d) => {
+    if (!d) return d;
+    const row = label === undefined ? patchRow([d.row], d.row.id, patch)[0] : relabel([{ ...d.row, saved: !d.isNew }], d.row.id, label)[0];
+    return { ...d, row: { ...row, saved: d.row.saved } };
+  });
+
+  async function saveDraft() {
+    if (!draft) return;
+    setTried(true);
+    if (problem) return;
+    const next = applyDraft(rows, draft.row);
+    if (await persist({ rows: next })) { setDraft(null); setTried(false); }
   }
 
-  const drop = (to: string) => {
-    if (dragging && dragging !== to) edit((list) => dropRow(list, dragging, to));
-    setDragging(null);
-    setOver(null);
-  };
-  const edit = (next: (list: Row[]) => Row[]) => { setRows((list) => settle(next(list))); setState('ready'); };
+  async function removeDraft() {
+    if (!draft) return;
+    const name = draft.row.tier.label || draft.row.tier.key;
+    if (!(await askConfirm({ title: t('tiers.editor.deleteTitle', { tier: name }), body: t('tiers.editor.deleteBody'), confirm: t('tiers.editor.deleteConfirm'), danger: true }))) return;
+    if (await persist({ rows: rows.filter((row) => row.id !== draft.row.id) })) setDraft(null);
+  }
 
   const renderRow = (row: Row) => (
-    <TierEditorRow key={`${row.id}:${version}`} row={row} handlers={{
-      onLabel: (label) => edit((list) => relabel(list, row.id, label)),
-      onKey: (key) => edit((list) => patchRow(list, row.id, { key })),
-      onColor: (color) => edit((list) => patchRow(list, row.id, { color })),
-      onSearch: (search) => edit((list) => patchRow(list, row.id, { search })),
-      onFade: (fade) => edit((list) => patchRow(list, row.id, { fade })),
-      onFrom: (from) => edit((list) => patchRow(list, row.id, { from })),
-      onAgentsOnly: (agents_only) => edit((list) => patchRow(list, row.id, { agents_only })),
-      onEnabled: (enabled) => edit((list) => setEnabled(list, row.id, enabled)),
-      onDelete: () => void remove(row),
-      onNudge: (by) => edit((list) => nudge(list, row.id, by)),
-      drag: { start: () => setDragging(row.id), over: (event) => { event.preventDefault(); setOver(row.id); }, drop: () => drop(row.id), end: () => { setDragging(null); setOver(null); }, target: over === row.id && dragging !== row.id },
-      invalid: tried && problem?.id === row.id ? problem.why : null,
-    }} />
+    <TierSimpleRow key={row.id} tier={row.tier} count={counts?.counts[row.tier.key]}
+      onEdit={() => { setTried(false); setError(''); setDraft({ row, isNew: false }); }}
+      onEnabled={(on) => reorder(setEnabled(rows, row.id, on))}
+      onNudge={(by) => reorder(nudge(rows, row.id, by))}
+      drag={{ start: () => setDragging(row.id), over: (event) => { event.preventDefault(); setOver(row.id); }, drop: () => drop(row.id), end: () => { setDragging(null); setOver(null); }, target: over === row.id && dragging !== row.id }} />
   );
+
+  const changeLocked = (key: string, enabled: boolean) => { const next = locked.map((tier) => (tier.key === key ? { ...tier, enabled } : tier)); setLocked(next); void persist({ rows, locked: next }); };
 
   return (
     <PageShell width="wide">
-      <PageHeader
-        title={t('tiers.editor.title')}
-        subtitle={t('tiers.editor.subtitle')}
-        actions={(
-          <>
-            {dirty && <button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => saved && adopt(saved)}>{t('tiers.editor.discard')}</button>}
-            <button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => edit((list) => [...list, newRow(list)])}>{t('tiers.editor.add')}</button>
-            <button type="button" className={`${UI.btnPrimary} cursor-pointer`} disabled={!dirty || state === 'saving'} onClick={() => void save()}>
-              {state === 'saving' ? t('tiers.editor.saving') : t('tiers.editor.save')}
-            </button>
-          </>
-        )}
-      />
+      <PageHeader title={t('tiers.editor.title')} subtitle={t('tiers.simple.subtitle')}
+        actions={saved && <button type="button" className={`${UI.btn} cursor-pointer`} onClick={() => { setTried(false); setError(''); setDraft({ row: newRow(rows), isNew: true }); }}>{t('tiers.editor.add')}</button>} />
       {resort && <ResortBar client={client} labels={Object.fromEntries([...rows.map((r) => r.tier), ...locked].map((tier) => [tier.key, tier.label]))} onClose={() => setResort(false)} />}
-      <p aria-live="polite" className={state === 'done' && !dirty ? 'mb-4 text-sm text-success' : 'sr-only'}>{state === 'done' && !dirty ? t('tiers.editor.saved') : ''}</p>
-      {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
-      {tried && problem && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{problem.why === 'label' ? t('tiers.editor.problemLabel') : problem.why === 'key' ? t('tiers.editor.problemKey') : t('tiers.editor.problemDup')}</p>}
-      {state === 'loading' ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
+      {saved && error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+      {/* A list nobody could read is not an empty one: a save from here writes the whole list, so without it there is nothing to press. */}
+      {!saved && error ? <Failed title={t('state.loadFailed', { name: t('tiers.editor.title') })} error={error} onRetry={load} /> : loading ? <div className="py-12 text-center text-sm text-text-secondary">{t('common.loading')}</div> : (
         <>
-          <label className="mb-5 flex cursor-pointer items-center gap-4 rounded-xl border border-border bg-bg-card px-4 py-3">
-            <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer`} checked={humanMove} onChange={(event) => { setHumanMove(event.currentTarget.checked); setState('ready'); }} />
-            <span className="min-w-0">
-              <span className="block text-sm text-text-primary">{t('tiers.editor.humanMove')}</span>
-              <span className="block text-xs text-text-secondary">{t('tiers.editor.humanMoveHint')}</span>
-            </span>
+          <TierList rows={rows} showOff={showOff} onToggleOff={() => setShowOff((v) => !v)} renderRow={renderRow} />
+          <LockedRows locked={locked} supersededOn={supersededOn} counts={counts} onEnabled={changeLocked}
+            onSuperseded={(value) => { setSupersededOn(value); void persist({ rows, supersededOn: value }); }} />
+          <p className="mt-3 text-sm text-text-muted">{t('tiers.simple.lockedNote')}</p>
+          <label className="mt-6 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-bg-card px-4 py-3">
+            <span className="text-sm text-text-primary">{t('tiers.simple.humanMove')}</span>
+            <input type="checkbox" role="switch" className={`${UI.toggle} cursor-pointer`} checked={humanMove} disabled={busy} onChange={(event) => { setHumanMove(event.currentTarget.checked); void persist({ rows, humanMove: event.currentTarget.checked }); }} />
           </label>
-          <div aria-hidden="true" className={`mb-2 grid ${COLS} gap-x-3 px-3.5 font-mono text-[11px] uppercase tracking-wider text-text-muted`}>
-            <span /><span /><span>{t('tiers.editor.colName')}</span><span>{t('tiers.editor.colKey')}</span><span>{t('tiers.editor.colSearch')}</span><span>{t('tiers.editor.colFade')}</span><span>{t('tiers.editor.colFrom')}</span><span className="text-center">{t('tiers.editor.colAgents')}</span><span className="text-right">{t('tiers.editor.colOn')}</span><span />
-          </div>
-          <ul className="grid gap-2">{rows.filter((row) => row.tier.enabled).map(renderRow)}</ul>
-          {rows.some((row) => !row.tier.enabled) && (
-            <>
-              <h2 className="mb-2 mt-6 font-mono text-[11px] uppercase tracking-wider text-text-muted">{t('tiers.editor.offGroup')}</h2>
-              <ul className="grid gap-2">{rows.filter((row) => !row.tier.enabled).map(renderRow)}</ul>
-            </>
-          )}
-          <LockedRows locked={locked} supersededOn={supersededOn} onSuperseded={setSupersededOn}
-            onEnabled={(key, enabled) => setLocked((list) => list.map((tier) => (tier.key === key ? { ...tier, enabled } : tier)))} />
-          <div className="mt-8 grid gap-1.5 font-mono text-xs leading-5 text-text-secondary">
-            <p><span className="text-text-primary">off</span> = {t('tiers.editor.noteOff')}</p>
-            <p><span className="text-text-primary">auto-fill</span> = {t('tiers.editor.noteFill')}</p>
-            <p><span className="text-text-primary">views</span> {t('tiers.editor.noteViews')}</p>
-          </div>
         </>
       )}
+      {draft && <TierDrawer tier={draft.row.tier} isNew={draft.isNew} problem={tried ? problem : null} error={error} busy={busy} onChange={editDraft} onSave={() => void saveDraft()} onDelete={() => void removeDraft()} onClose={() => setDraft(null)} />}
     </PageShell>
   );
 }
