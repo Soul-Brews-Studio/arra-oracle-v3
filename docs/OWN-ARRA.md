@@ -8,8 +8,10 @@ and nothing goes on running when it has answered. Your notes stay ordinary files
 You need [Bun](https://bun.sh) 1.2 or newer.
 
 ```bash
-bun add -g github:Soul-Brews-Studio/arra-oracle-v3#alpha
+bun add -g github:Soul-Brews-Studio/arra-oracle-v3#delta
 ```
+
+To try it without installing anything, type `bunx --bun -p github:Soul-Brews-Studio/arra-oracle-v3#delta arra` wherever this page says `arra`.
 
 Give it a folder of notes, ask, and tell it something:
 
@@ -49,6 +51,29 @@ Kept.
 - At the prompt the arrow up brings back the last line, and Ctrl-C stops the work on a line, not the prompt. Several lines that you paste are one text:
   after `remember` they become one note.
 
+## What an answer looks like
+
+It shows the words of a note, with its file and its day. It never writes an answer of its own.
+
+```text
+$ arra "where do I park at work"
+ตั้งแต่เดือนนี้ที่ทำงานย้ายที่จอดรถไปหลังตึก B ช่อง 40 ลานหน้าตึก A ปิดซ่อม
+   ~/notes/2026-08-04.md, 4 August
+Before that, on 8 April: ที่ทำงานจอดรถได้ที่ลานหน้าตึก A ช่องหมายเลข 12
+
+$ arra "ใครซ่อมท่อประปา"
+I am not sure. This comes nearest:
+   The plumber is Khun Daeng, 02 555 0134. He also comes on Sundays.
+      ~/notes/2026-03-22.md, 22 March
+
+$ arra "what is my passport number"
+I have no note about that. The nearest I have:
+   Our car is a silver Honda Jazz, number plate 4471.
+      ~/notes/car.md, 5 March
+```
+
+When something changed since, the newer note comes first and the older one stands under it.
+
 ## How sure an answer is
 
 | It says | It means |
@@ -60,6 +85,8 @@ Kept.
 A program like this does not know when it does not know. How often it is wrong when it sounds sure is not promised here, it is measured: `arra friend` tells
 made-up lives to throw-away memories on your machine, asks them hundreds of questions and counts. `arra friend me` lets you write down how you would ask for
 five of your own notes, and every later `arra friend` asks these too.
+
+FRIEND
 
 ## Where things lie
 

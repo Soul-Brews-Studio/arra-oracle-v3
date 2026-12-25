@@ -41,8 +41,14 @@ test('a note is not the one that was packed', async () => {
 });
 
 test('a name in it leads out of the folder, or to a hidden place', async () => {
-  for (const name of ['../../../outside.md', '/tmp/outside.md', 'x/../../../../outside.md', '.arra/arra.json', 'x/.hidden.md', 'x//y.md']) {
+  for (const name of ['../../../outside.md', '/tmp/outside.md', 'x/../../../../outside.md', '.arra/arra.md', 'x/.hidden.md', 'x//y.md']) {
     await refused(await packFrom(at('out'), { ...good, notes: { ...good.notes, [name]: 'Out.\n' } }), `A name in that file leads out of its folder: ${name}.`);
+  }
+});
+
+test('something in it is no note', async () => {
+  for (const name of ['run.sh', 'constructor', 'sub/Install.app']) {
+    await refused(await packFrom(at('program'), { ...good, notes: { ...good.notes, [name]: 'echo\n' } }), 'That is no file of arra notes.');
   }
 });
 

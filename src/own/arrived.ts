@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { onOneLine } from './left-out.ts';
 import { LIST, NotWhole, readNotesFile, sha, type Manifest } from './notes-file.ts';
+import { NOTE } from './walk.ts';
 
 /** What is wrong with a file that was brought, as a sentence for the person. */
 export class NotTaken extends Error {
@@ -19,7 +20,7 @@ function isList(value: unknown): value is Manifest {
   const list = value as Partial<Manifest> | null;
   return list?.format === 'arra-notes 1' && isText(list.machine) && isText(list.folder) && isText(list.madeAt) && /^[0-9a-f]{8,64}$/.test(String(list.from))
     && Array.isArray(list.leftOut) && list.leftOut.every(isText)
-    && Array.isArray(list.notes) && list.notes.every((note) => isText(note?.path) && isText(note.sha256) && Number.isFinite(note.at));
+    && Array.isArray(list.notes) && list.notes.every((note) => isText(note?.path) && NOTE.test(note.path) && isText(note.sha256) && Number.isFinite(note.at));
 }
 /** A name below a folder and nothing else: no way up, no hidden part, no way out. */
 const leadsOut = (name: string) => name.includes('\0') || name.split('/').some((part) => !part || part.startsWith('.'));
