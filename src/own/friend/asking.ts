@@ -32,9 +32,6 @@ export interface Round {
   afterAgain?: Asked[];
 }
 
-/** `newer`: a later note that is shown below one that may have changed since. */
-type Shown = Found & { newer?: Found };
-
 const oneLine = (text: string) => text.normalize('NFC').replace(/\s+/g, ' ').trim();
 /** Which note of this life lies in the file that was shown. */
 function idIn(life: Life): (note: Found) => string {
@@ -49,7 +46,7 @@ export async function askAll(life: Life, questions: Question[], ask: (question: 
   const idOf = idIn(life), out: Asked[] = [];
   for (const question of questions) {
     const { level, by, notes } = await ask(question.q);
-    const beside = (notes as Shown[]).flatMap((note) => [note.before, note.newer]).filter((note) => note !== undefined);
+    const beside = notes.flatMap((note) => [note.before, note.newer]).filter((note) => note !== undefined);
     out.push({ life, question, level, by, shown: notes.map(idOf), beside: beside.map(idOf), line: notes[0]?.line ?? '' });
   }
   return out;

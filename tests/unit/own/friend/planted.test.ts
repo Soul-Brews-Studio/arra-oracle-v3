@@ -21,7 +21,7 @@ for (const life of LIFE_NAMES) {
 }
 const found = (life: Life, id: string): Found => {
   const line = notesOf(life).find((note) => note.id === id)!.text;
-  return { id, source: id, file: path.join(place, life, `${id}.md`), day: '2026-12-25', line, told: null, at: 0 };
+  return { id, source: id, file: path.join(place, life, `${id}.md`), line, told: null, at: 0 };
 };
 const saying = (level: Answer['level'], ...notes: Found[]): Answer => ({ level, notes, by: 'words' });
 
