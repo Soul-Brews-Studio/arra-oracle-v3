@@ -133,6 +133,7 @@ class Look implements Walked {
 
   /** A folder of notes of the fleet. One that has a private space in it is not opened when this shell does not say which spaces are private. */
   psi(dir: string): void {
+    this.ground.learnFromVaultOf(dir);
     try { assertPrivateSpacesKnown(dir); } catch { this.ground.learnFrom(dir); return this.closedTo(dir); }
     if (this.scope.reads(dir)) this.folder(dir); else this.left.add('private', dir);
   }
@@ -151,6 +152,12 @@ class Look implements Walked {
     }
   }
 
+  /** The folder that was named. */
+  start(may: boolean): this {
+    if (may && !this.ground.isUnnamed(this.root)) this.folder(this.root); else this.closedTo(this.root);
+    return this;
+  }
+
   /** What can only be told at the end. */
   finish(): this {
     this.followLinks();
@@ -159,6 +166,7 @@ class Look implements Walked {
       this.notes.delete(file);
       this.left.add('private', file);
     }
+    if (!this.unseen.includes(this.root) && this.ground.isUnnamed(this.root)) this.closedTo(this.root); // a link in it told that all of it is theirs
     return this;
   }
 
@@ -183,9 +191,7 @@ function mayOpen(root: string, { unsure = false }: How): boolean {
 
 /** Everything in a folder. */
 export function walkNotes(root: string, how: How = {}): Walked {
-  const look = new Look(root, how);
-  if (mayOpen(root, how)) look.folder(root); else look.closedTo(root);
-  return look.finish();
+  return new Look(root, how).start(mayOpen(root, how)).finish();
 }
 
 /**

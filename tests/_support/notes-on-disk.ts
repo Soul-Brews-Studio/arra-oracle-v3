@@ -20,9 +20,11 @@ export const stateOf = (folder: string): string[] => [folder, ...below(folder)].
   return [path.relative(folder, place), mode, size, mtimeNs, ctimeNs, what].join(' ');
 });
 
-/** What the index of an own arra knows: the words of each note, by its name. */
+/** The index of an own arra. Not read-only: the SQLite of a Mac cannot open it like that while no other process has it open. */
+export const indexOf = (root: string) => new Database(path.join(root, '.arra', 'oracle.db'), { readwrite: true });
+/** What it knows: the words of each note, by its name. */
 export function known(root: string): Record<string, string> {
-  const index = new Database(path.join(root, '.arra', 'oracle.db'), { readonly: true }), out: Record<string, string> = {};
+  const index = indexOf(root), out: Record<string, string> = {};
   try {
     const rows = index.query(`SELECT d.source_file AS name, f.content AS words FROM oracle_documents d JOIN ${FTS_BY_ID} f ON f.id = d.id ORDER BY d.id`).all();
     for (const { name, words } of rows as Array<{ name: string; words: string }>) out[name] = name in out ? `${out[name]}\n${words}` : words;

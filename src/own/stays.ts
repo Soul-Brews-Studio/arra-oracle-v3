@@ -29,7 +29,7 @@ const SAYS_NO = /^\s*["']?(?:private|confidential|secret)["']?\s*:\s*["']?(?:fal
 const saysPrivate = (text: string) => text.trimStart().startsWith('---') && headLines(text).some((line) => SAYS_IT.test(line) && !SAYS_NO.test(line));
 
 /** Another space's note, or one that says it is private to a space: by the head that the server writes, and by where the file really lies. */
-export function isOfAnotherSpace(file: string, text: string): boolean {
+function isOfAnotherSpace(file: string, text: string): boolean {
   const real = fs.realpathSync(file), head = headOf(text);
   return closedToReader(whoseFile(real, head), DEFAULT_TENANT_ID) || whoseFile(real, head).secret;
 }
