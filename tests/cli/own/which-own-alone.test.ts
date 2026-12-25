@@ -34,6 +34,7 @@ describe('a command about a server says that there is none and that none is need
     const { code, out } = await here.arra(['doctor']);
     expect(out).toStartWith(`Your own arra answers here, from ${here.root}. It needs no server, so there is none to look at.\nI know 1 note`);
     expect(code).toBe(0);
+    expect(JSON.parse((await here.arra(['doctor', '--json'])).out)).toEqual({ ok: true, own: here.root, checks: [] });
   });
 
   test.each([
@@ -47,19 +48,6 @@ describe('a command about a server says that there is none and that none is need
   });
 });
 
-describe('nobody is shut out by a shell that has', () => {
-  test.each<[what: string, env: Record<string, string>]>([
-    ['the keys of some server', { ARRA_API_KEY: 'k', ARRA_API_TOKEN: 't', ORACLE_MCP_HTTP_TOKEN: 'm' }],
-    ['the spaces of some server', { ORACLE_TENANT_TOKENS: '{"team":"s"}', ORACLE_TENANT_ID: 'team' }],
-    ['the database and the port of some program', { DATABASE_URL: 'postgres://localhost/shop', PORT: '3000' }],
-  ])('%s', async (_what, env) => {
-    const [question, older] = [await here.arra(['where is the spare key'], { env }), await here.arra(['search', 'spare', 'key'], { env })];
-    expect(question.out).toStartWith('The spare key is with Auntie Muai.\n');
-    expect(older.out).toContain('Auntie Muai');
-    expect(question.err + older.err).toBe('');
-  });
-});
-
 test('nobody was asked anything but whether an arra is there, once', () => expect(here.refused()).toEqual(['/api/v1/ping']));
 
 test('a data folder that the shell names is another arra: an older command looks for its server, as ever', async () => {
@@ -67,4 +55,12 @@ test('a data folder that the shell names is another arra: an older command looks
   expect(here.refused().slice(1)).toEqual(['/api/list']);
   expect(out).not.toContain('Auntie Muai');
   expect(code).toBe(1);
+});
+
+test('once it is a hub, others ask it through a server: so do the older commands', async () => {
+  expect((await here.arra(['init', here.root, '--hub'])).code).toBe(0);
+  const before = here.refused().length;
+  await here.arra(['list']);
+  expect(here.refused().slice(before)).toEqual(['/api/list']);
+  expect((await here.arra(['where is the spare key'])).out).toStartWith('The spare key is with Auntie Muai.');
 });

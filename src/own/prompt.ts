@@ -9,11 +9,24 @@ import { createInterface } from 'node:readline';
 import { faint, say } from './say.ts';
 
 const MARK = '> ', MORE = '  ', LEAVE = /^(?:exit|quit|bye)?$/i;
+type Work = (line: string) => Promise<number>;
+
 /** What a program's exit code is after Ctrl-C. */
 const STOPPED = 130;
+/** Ctrl-C is a signal while the work runs, and the work gets it too: this program goes on. */
+async function stoppable(work: Work, line: string): Promise<number> {
+  const ignore = () => {};
+  process.on('SIGINT', ignore);
+  const code = await work(line);
+  process.off('SIGINT', ignore);
+  if (code === STOPPED) say('', 'Stopped. Your notes are untouched.');
+  return code;
+}
 
-/** `work` gives the exit code. */
-export async function prompt(work: (line: string) => Promise<number>): Promise<void> {
+/** `work` gives the exit code. An empty line is the page that stands above the prompt: when that goes wrong there is no prompt, and its code is given. */
+export async function prompt(work: Work): Promise<number> {
+  const page = await stoppable(work, '');
+  if (page !== 0 && page !== STOPPED) return page;
   const { stdin, stdout } = process, marksPastes = process.env.TERM !== 'dumb';
   /** Typed and not worked on yet; and the lines of a paste that has not been sent. */
   const texts: string[] = [], lines: string[] = [];
@@ -43,20 +56,15 @@ export async function prompt(work: (line: string) => Promise<number>): Promise<v
   input.on('close', () => { ended = true; texts.push(''); typed(); });
 
   async function hand(text: string): Promise<void> {
-    const ignore = () => {};
     working = true;
     input.pause();
-    stdin.setRawMode(false); // Ctrl-C is a signal now, and the work gets it
-    process.on('SIGINT', ignore);
-    const code = await work(text);
-    process.off('SIGINT', ignore);
+    stdin.setRawMode(false);
+    const code = await stoppable(work, text);
     stdin.setRawMode(true);
     input.resume();
     await Bun.sleep(20); // what was typed meanwhile arrives now
     working = false;
-    if (code !== STOPPED) return;
-    say('', 'Stopped. Your notes are untouched.');
-    texts.length = 0;
+    if (code === STOPPED) texts.length = 0;
   }
 
   for (wait(); ;) {
@@ -68,4 +76,5 @@ export async function prompt(work: (line: string) => Promise<number>): Promise<v
   }
   stdout.write(`${ended ? '\n' : ''}${marksPastes ? '\x1b[?2004l' : ''}`);
   input.close();
+  return 0;
 }

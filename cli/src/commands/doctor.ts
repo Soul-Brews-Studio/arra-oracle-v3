@@ -213,12 +213,15 @@ function label(status: DoctorStatus): string {
 }
 
 export async function doctorCommand(args: string[]): Promise<number> {
-  const own = ownArra();
+  const own = ownArra(), json = args.includes("--json");
+  if (own && json) {
+    console.log(JSON.stringify({ ok: true, own: own.root, checks: [] }, null, 2));
+    return 0;
+  }
   if (own) {
     console.log(`Your own arra answers here, from ${own.root}. It needs no server, so there is none to look at.`);
     return await ownCommand([], { once: true }) ?? 0;
   }
-  const json = args.includes("--json");
   const report = await runDoctor();
   if (json) {
     console.log(JSON.stringify(report, null, 2));

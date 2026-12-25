@@ -91,8 +91,6 @@ async function converse(): Promise<number> {
     const env = { ...process.env, ARRA_LINE: line }; // not as an argument: those everybody on this machine can read
     try { return await Bun.spawn(program, { env, stdio: ["inherit", "inherit", "inherit"] }).exited; } catch (error) { return sayWrong(error); }
   };
-  const code = await work("");
-  if (code === 0) await (await import("../../../src/own/prompt.ts")).prompt(work);
-  return code;
+  return (await import("../../../src/own/prompt.ts")).prompt(work);
 }
 
