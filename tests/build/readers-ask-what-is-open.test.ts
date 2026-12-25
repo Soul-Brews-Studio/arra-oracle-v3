@@ -99,7 +99,7 @@ const WHY: Array<[string, string[]]> = [
   ]],
   ['an arra of your own (docs/OWN-ARRA.md): one space, whose rows were read from folders its owner named, without the files of a private space; opened only where the shell says which spaces are private (guard, src/own/app.ts)', [
     'src/own/again-look.ts', 'src/own/again-read.ts', 'src/own/agent-tools.ts', 'src/own/ask.ts', 'src/own/day-of-note.ts', 'src/own/folders.ts',
-    'src/own/forget.ts', 'src/own/look-at.ts', 'src/own/put-aside.ts', 'src/own/read-folders.ts', 'src/own/search.ts',
+    'src/own/forget.ts', 'src/own/look-at.ts', 'src/own/other-spaces.ts', 'src/own/put-aside.ts', 'src/own/read-folders.ts', 'src/own/search.ts',
     'src/own/what-no-file-knows.ts',
   ]],
 ];

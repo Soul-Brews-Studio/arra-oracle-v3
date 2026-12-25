@@ -1,7 +1,4 @@
-/**
- * One vault sync at a time: a lock file in the data dir, taken over when the process that made it is gone. Under another name it is a lock of something else
- * (src/own/again-look.ts).
- */
+/** One vault sync at a time: a lock file in the data dir, taken over when the process that made it is gone. */
 import fs from 'fs';
 import path from 'path';
 import { ORACLE_DATA_DIR } from '../config.ts';
@@ -36,9 +33,9 @@ function parseLock(raw: string): { pid: number | null; timestamp: string | null 
   }
 }
 
-export function acquireSyncLock(name = SYNC_LOCK_FILE): SyncLock {
+export function acquireSyncLock(): SyncLock {
   fs.mkdirSync(ORACLE_DATA_DIR, { recursive: true });
-  const lockPath = path.join(ORACLE_DATA_DIR, name);
+  const lockPath = path.join(ORACLE_DATA_DIR, SYNC_LOCK_FILE);
 
   if (fs.existsSync(lockPath)) {
     const existing = parseLock(fs.readFileSync(lockPath, 'utf-8'));

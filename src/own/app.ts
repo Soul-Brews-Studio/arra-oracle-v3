@@ -52,11 +52,12 @@ export async function openIndex(): Promise<Database> {
  */
 export const guard = (): Promise<void> => quietly(async () => {
   const sqlite = await openIndex();
-  const [{ REPO_ROOT }, { getSetting }, { assertPrivateListSet, assertPrivateSpacesKnown, hasOtherSpaces, rememberPrivateSpaces }] = await Promise.all([
-    import('../config.ts'), import('../db/index.ts'), import('../vault/private-setting.ts')]);
+  const [{ REPO_ROOT }, { getSetting }, { assertPrivateListSet, assertPrivateSpacesKnown, rememberPrivateSpaces }, { hasOtherSpaces, listDiffers }, { privateSpaces }]
+    = await Promise.all([
+    import('../config.ts'), import('../db/index.ts'), import('../vault/private-setting.ts'), import('./other-spaces.ts'), import('../middleware/private-spaces.ts')]);
   assertPrivateSpacesKnown(path.join(REPO_ROOT, 'ψ'));
   if (hasOtherSpaces(sqlite)) assertPrivateListSet(sqlite);
-  if (!getSetting('private_spaces_seen') || process.env.ORACLE_PRIVATE_SPACES !== undefined) rememberPrivateSpaces(sqlite);
+  if (listDiffers(getSetting('private_spaces_seen'), privateSpaces().size, () => assertPrivateListSet(sqlite))) rememberPrivateSpaces(sqlite);
 });
 
 /** Who may ask a server, and in which space. An own arra has one person and is asked in its own process: a key could only shut them out. */

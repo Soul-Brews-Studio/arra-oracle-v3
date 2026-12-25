@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Refused } from './trouble.ts';
 
-/** Gives back what ends the turn. */
+/** Gives back what ends the turn. As a writer, not EXCLUSIVE: two that ask for that at one moment can refuse each other, and then nobody has it. */
 export function takeTurn(dataDir: string): () => void {
   const turn = new Database(path.join(dataDir, 'own-again.lock'));
-  try { turn.exec('BEGIN EXCLUSIVE'); } catch (error) {
+  try { turn.exec('BEGIN IMMEDIATE'); } catch (error) {
     turn.close();
     throw /locked|busy/i.test(String(error)) ? new Refused('Another start-over is at work just now.') : error;
   }
