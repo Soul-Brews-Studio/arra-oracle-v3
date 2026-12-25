@@ -47,4 +47,24 @@ describe('a command about a server says that there is none and that none is need
   });
 });
 
+describe('nobody is shut out by a shell that has', () => {
+  test.each<[what: string, env: Record<string, string>]>([
+    ['the keys of some server', { ARRA_API_KEY: 'k', ARRA_API_TOKEN: 't', ORACLE_MCP_HTTP_TOKEN: 'm' }],
+    ['the spaces of some server', { ORACLE_TENANT_TOKENS: '{"team":"s"}', ORACLE_TENANT_ID: 'team' }],
+    ['the database and the port of some program', { DATABASE_URL: 'postgres://localhost/shop', PORT: '3000' }],
+  ])('%s', async (_what, env) => {
+    const [question, older] = [await here.arra(['where is the spare key'], { env }), await here.arra(['search', 'spare', 'key'], { env })];
+    expect(question.out).toStartWith('The spare key is with Auntie Muai.\n');
+    expect(older.out).toContain('Auntie Muai');
+    expect(question.err + older.err).toBe('');
+  });
+});
+
 test('nobody was asked anything but whether an arra is there, once', () => expect(here.refused()).toEqual(['/api/v1/ping']));
+
+test('a data folder that the shell names is another arra: an older command looks for its server, as ever', async () => {
+  const { code, out } = await here.arra(['list'], { env: { ORACLE_DATA_DIR: path.join(here.home, 'other-arra') } });
+  expect(here.refused().slice(1)).toEqual(['/api/list']);
+  expect(out).not.toContain('Auntie Muai');
+  expect(code).toBe(1);
+});

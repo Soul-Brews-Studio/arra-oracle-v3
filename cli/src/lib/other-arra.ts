@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { askDirectly, tokenFetch } from '../../../src/arra/loopback-base.ts';
+import { tokenFetch } from '../../../src/arra/loopback-base.ts';
 import { resolveDataDir } from '../../../src/config/data-dir.ts';
 import { DEFAULT_ORACLE_API, resolveOracleApiBase } from './config.ts';
 import { homeFolder, type Env } from './own-arra.ts';
@@ -27,8 +27,7 @@ const REFUSED = ['ConnectionRefused', 'ECONNREFUSED'];
 export async function otherArra(env: Env = process.env): Promise<string | null> {
   const seen = otherArraSeen(env);
   if (seen) return seen;
-  askDirectly(DEFAULT_ORACLE_API); // a proxy would answer for a server that is not there
-  try {
+  try { // (not through a proxy, which would answer for a server that is not there: cli.ts sees to that)
     const answer = await tokenFetch(`${DEFAULT_ORACLE_API}/api/v1/ping`, { signal: AbortSignal.timeout(300) });
     const { ok } = await answer.json().catch(() => null) as { ok?: unknown } | null ?? {};
     return ok === true ? `This machine has another arra, at ${DEFAULT_ORACLE_API}.` : `Something answers at ${DEFAULT_ORACLE_API}, where an arra usually does.`;
