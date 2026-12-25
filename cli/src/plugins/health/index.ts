@@ -1,5 +1,6 @@
 import type { InvokeContext, InvokeResult } from "../../plugin/types.ts";
 import { apiFetch } from "../../lib/api.ts";
+import { ownArra } from "../../lib/own-arra.ts";
 
 export default async function handler(ctx: InvokeContext): Promise<InvokeResult> {
   const json = ctx.args.includes("--json");
@@ -11,7 +12,7 @@ export default async function handler(ctx: InvokeContext): Promise<InvokeResult>
     `Status:  ${data.status}`,
     `Server:  ${data.server}`,
     `Version: ${data.version}`,
-    `Port:    ${data.port}`,
+    `Port:    ${ownArra() ? "none (your own arra needs no server)" : data.port}`,
     `Oracle:  ${data.oracle}`,
   ];
   return { ok: true, output: lines.join("\n") };

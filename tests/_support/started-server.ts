@@ -11,8 +11,8 @@
 import { join } from 'node:path';
 
 export const REPO_ROOT = join(import.meta.dir, '..', '..');
-/** The line each entry point prints after it listens: src/server.ts, bin/arra.ts. */
-const LISTENS = /(?:HTTP Server listening on|HTTP server →) http:\/\/localhost:([1-9]\d*)/;
+/** The line each entry point prints after it listens: src/server.ts, bin/arra.ts, `arra serve foreground`. */
+const LISTENS = /(?:HTTP Server listening on|HTTP server →|running in foreground on) http:\/\/localhost:([1-9]\d*)/;
 const LAST_OUTPUT = 4000;
 
 export interface StartServerOptions {

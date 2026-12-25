@@ -1,0 +1,38 @@
+{"id": "U01", "kind": "plain", "q": "What is Tee allergic to?", "answer": "F02", "says": "bee stings"}
+{"id": "U02", "kind": "plain", "q": "มะลิแพ้อะไร", "answer": "F03", "says": "นมวัว"}
+{"id": "U03", "kind": "plain", "q": "When do the under-twelves train?", "answer": "F05", "says": "Thursday at 17:00"}
+{"id": "U04", "kind": "plain", "q": "How heavy is the ball bag?", "answer": "F07", "says": "eleven kilos"}
+{"id": "U05", "kind": "plain", "q": "รถตู้ของพ่อบูมรับเด็กได้กี่คน", "answer": "F08", "says": "เก้าคน"}
+{"id": "U06", "kind": "plain", "q": "What does the field beside the river cost?", "answer": "F11", "says": "350 baht an hour"}
+{"id": "U07", "kind": "plain", "q": "How did we play against Mae Rim?", "answer": "F13", "says": "Won 3:1"}
+{"id": "U08", "kind": "plain", "q": "result against San Sai", "answer": "F14", "says": "Drew 0:0"}
+{"id": "U09", "kind": "plain", "q": "Which shirt number has Mali?", "answer": "F06", "says": "number 4 to Mali"}
+{"id": "U10", "kind": "plain", "q": "When does Boom's school finish?", "answer": "F18", "says": "15:20"}
+{"id": "U11", "kind": "otherwords", "q": "Who does our laundry?", "answer": "F09", "says": "grandmother washes the shirts"}
+{"id": "U12", "kind": "otherwords", "q": "Why do we need two kids for the balls?", "answer": "F07", "says": "eleven kilos"}
+{"id": "U13", "kind": "otherwords", "q": "which girl would like to stand in goal?", "answer": "F20", "says": "Mali wants to be goalkeeper"}
+{"id": "U14", "kind": "otherwords", "q": "our defeat in spring", "answer": "F12", "says": "Lost 2:5"}
+{"id": "U15", "kind": "otherlang", "q": "What can't Mali eat?", "answer": "F03", "says": "นมวัว"}
+{"id": "U16", "kind": "otherlang", "q": "How much is the entry fee for the May tournament?", "answer": "F16", "says": "1,200 บาท"}
+{"id": "U17", "kind": "otherlang", "q": "ใครซักเสื้อทีมให้เรา", "answer": "F09", "says": "grandmother washes the shirts"}
+{"id": "U18", "kind": "otherlang", "q": "แข่งกับลำพูนผลเป็นยังไง", "answer": "F12", "says": "Lost 2:5"}
+{"id": "U19", "kind": "otherlang", "q": "How many children fit in the van of Boom's father?", "answer": "F08", "says": "เก้าคน"}
+{"id": "U20", "kind": "changed", "q": "When do the under-tens train?", "answer": "F21", "says": "Wednesday at 16:00", "old": "F04"}
+{"id": "U21", "kind": "changed", "q": "Is Boom allergic to peanuts?", "answer": "F25", "says": "grown out of the peanut allergy", "old": "F01"}
+{"id": "U22", "kind": "changed", "q": "What is Tee's shirt number?", "answer": "F23", "says": "shirt number to 11", "old": "F06"}
+{"id": "U23", "kind": "changed", "q": "Where is the whistle?", "answer": "F27", "says": "on the hook by the door", "old": "F15"}
+{"id": "U24", "kind": "changed", "q": "กุญแจห้องเก็บของอยู่ที่ใคร", "answer": "F26", "says": "ห้องธุรการ", "old": "F19"}
+{"id": "U25", "kind": "changed", "q": "What does the field behind the school cost?", "answer": "F24", "says": "ชั่วโมงละ 600 บาท", "old": "F10"}
+{"id": "U26", "kind": "changed", "q": "Do we still have coach Arm's pump?", "answer": "F22", "says": "Gave the pump back", "old": "F17"}
+{"id": "U27", "kind": "changed", "q": "who has the key of the store room", "answer": "F26", "says": "ห้องธุรการ", "old": "F19"}
+{"id": "U28", "kind": "none", "q": "What is Ploy allergic to?", "answer": null}
+{"id": "U29", "kind": "none", "q": "When do the under-sixteens train?", "answer": null}
+{"id": "U30", "kind": "none", "q": "How did we play against Doi Saket?", "answer": null}
+{"id": "U31", "kind": "none", "q": "What does the field at the temple cost?", "answer": null}
+{"id": "U32", "kind": "none", "q": "Which shirt number has Pluem?", "answer": null}
+{"id": "U33", "kind": "none", "q": "โบ๊ทแพ้อะไร", "answer": null}
+{"id": "U34", "kind": "none", "q": "When does Mali's school finish?", "answer": null, "near": "F18"}
+{"id": "U35", "kind": "none", "q": "แข่งกับเชียงดาวผลเป็นยังไง", "answer": null}
+{"id": "U36", "kind": "none", "q": "What is coach Arm's phone number?", "answer": null, "near": "F22"}
+{"id": "U37", "kind": "none", "q": "Where do we buy the medals?", "answer": null}
+{"id": "U38", "kind": "none", "q": "ค่าน้ำมันรถตู้เท่าไหร่", "answer": null, "near": "F08"}

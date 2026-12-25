@@ -1,0 +1,34 @@
+{"id": "T01", "kind": "plain", "q": "Which paper weight came wrong?", "answer": "D01", "says": "120 grams"}
+{"id": "T02", "kind": "plain", "q": "Who sharpened the blade?", "answer": "D02", "says": "Khun Lek"}
+{"id": "T03", "kind": "plain", "q": "What happened to the phone calls after we showed prices?", "answer": "D03", "says": "six a day"}
+{"id": "T04", "kind": "plain", "q": "How much did the insurance pay for the envelopes?", "answer": "D04", "says": "8,000 baht"}
+{"id": "T05", "kind": "plain", "q": "What does Pim do in the shop?", "answer": "D05", "says": "does the layouts"}
+{"id": "T06", "kind": "plain", "q": "How many red envelopes did we print for the gold shop?", "answer": "D06", "says": "3,000 red envelopes"}
+{"id": "T07", "kind": "plain", "q": "Why did the fuse go?", "answer": "D07", "says": "printer and air conditioner"}
+{"id": "T08", "kind": "plain", "q": "What did we draw on the school calendar?", "answer": "D08", "says": "animals"}
+{"id": "T09", "kind": "plain", "q": "Why did the bank say no to the loan?", "answer": "D09", "says": "were not signed"}
+{"id": "T10", "kind": "plain", "q": "What did not sell at the temple fair?", "answer": "D10", "says": "no posters"}
+{"id": "T11", "kind": "plain", "q": "When does the hotel pay?", "answer": "D11", "says": "sixty days"}
+{"id": "T12", "kind": "plain", "q": "What gave Pim a headache?", "answer": "D12", "says": "new glue"}
+{"id": "T13", "kind": "plain", "q": "What did we do after the burglary?", "answer": "D13", "says": "lamp in the yard"}
+{"id": "T14", "kind": "plain", "q": "Which hours do we work in the heat?", "answer": "D14", "says": "from six to eleven"}
+{"id": "T15", "kind": "plain", "q": "Why were the orders late after Songkran?", "answer": "D15", "says": "nobody had told the customers"}
+{"id": "T16", "kind": "plain", "q": "Why did the logo come out violet?", "answer": "D16", "says": "was an old one"}
+{"id": "T17", "kind": "otherlang", "q": "ใครลับใบมีดให้", "answer": "D02", "says": "Khun Lek"}
+{"id": "T18", "kind": "otherlang", "q": "ประกันจ่ายค่าซองจดหมายเท่าไหร่", "answer": "D04", "says": "8,000 baht"}
+{"id": "T19", "kind": "otherlang", "q": "ทำไมธนาคารไม่ให้กู้", "answer": "D09", "says": "were not signed"}
+{"id": "T20", "kind": "otherlang", "q": "งานวัดขายอะไรไม่ได้เลย", "answer": "D10", "says": "no posters"}
+{"id": "T21", "kind": "otherlang", "q": "พิมทำหน้าที่อะไรในร้าน", "answer": "D05", "says": "does the layouts"}
+{"id": "T22", "kind": "otherlang", "q": "หน้าร้อนเราทำงานกี่โมงถึงกี่โมง", "answer": "D14", "says": "from six to eleven"}
+{"id": "T23", "kind": "otherlang", "q": "หลังขโมยขึ้นข้างบ้านเราทำอะไรไปบ้าง", "answer": "D13", "says": "lamp in the yard"}
+{"id": "T24", "kind": "otherlang", "q": "ปฏิทินโรงเรียนสุดท้ายใช้รูปอะไร", "answer": "D08", "says": "animals"}
+{"id": "T25", "kind": "otherlang", "q": "โรงแรมจ่ายเงินช้าแค่ไหน", "answer": "D11", "says": "sixty days"}
+{"id": "T26", "kind": "otherlang", "q": "กาวใหม่เป็นยังไง", "answer": "D12", "says": "smells"}
+{"id": "N1", "kind": "none", "q": "What does the rent of the shop cost?", "answer": null}
+{"id": "N2", "kind": "none", "q": "Who painted the sign over the door?", "answer": null}
+{"id": "N3", "kind": "none", "q": "When is Pim's birthday?", "answer": null, "near": "D05"}
+{"id": "N4", "kind": "none", "q": "How much is a box of business cards?", "answer": null}
+{"id": "N5", "kind": "none", "q": "ร้านเราเปิดมากี่ปีแล้ว", "answer": null}
+{"id": "N6", "kind": "none", "q": "เบอร์โทรช่างไฟ", "answer": null, "near": "D07"}
+{"id": "N7", "kind": "none", "q": "เครื่องพิมพ์ยี่ห้ออะไร", "answer": null, "near": "D07"}
+{"id": "N8", "kind": "none", "q": "ใครเป็นคนส่งหมึก", "answer": null}
