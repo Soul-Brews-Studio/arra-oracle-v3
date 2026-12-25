@@ -51,7 +51,7 @@ test('what came from another machine is not sent on', async () => {
 test('nothing to pack, a file, the whole disk, no such folder: said, and nothing is made', async () => {
   here.put('empty/x.jpg', 'x');
   const before = packs().length, said = {
-    empty: 'There is no note in ~/empty that can be packed.', 'notes/word.md': 'I pack folders, and ~/notes/word.md is a file.',
+    empty: 'There is no note in ~/empty that can be packed.', 'notes/word.md': 'I pack folders, and ~/notes/word.md is a file. The folder it lies in: arra pack ~/notes\n',
     '/': 'That is the whole disk. Name a folder of notes, or your home: arra pack ~', './nowhere': 'There is no folder ~/nowhere.',
   };
   for (const [place, sentence] of Object.entries(said)) {

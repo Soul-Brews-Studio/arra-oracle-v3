@@ -74,8 +74,8 @@ test('one that may not be opened is said so, and not asked for again', async () 
   await other.arra(['notes']);
   fs.chmodSync(shut, 0);
   try {
-    const { out, code } = await other.arra(['./shut']);
-    expect(out).toContain('I may not open ~/shut. Nothing was read.');
+    const { err, code } = await other.arra(['./shut']);
+    expect(err).toBe('I may not read ~/shut.\n   To let me: chmod u+rx ~/shut\n');
     expect(code).toBe(1);
     expect((await other.arra(['harbour', 'master'])).out).not.toContain('~/shut');
   } finally { fs.chmodSync(shut, 0o700); }

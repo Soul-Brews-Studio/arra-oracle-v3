@@ -12,7 +12,7 @@ import { at, count, faint, say, typed } from './say.ts';
 import { noRoom } from './trouble.ts';
 import { inTurn, whatIsNew, type HowToLook, type News } from './up-to-date.ts';
 import { refusedNow } from './vectors.ts';
-import { walkNotes } from './walk.ts';
+import { openOrThrow, walkNotes } from './walk.ts';
 
 const BY_WORDS = `I search by words only: ask with words that stand in the note.
    (With Ollama and \`ollama pull embeddinggemma\` I would understand other words and languages too.)`;
@@ -167,6 +167,7 @@ export async function readCommand(named: string): Promise<number> {
   if (!read) return 1;
   if (!one || one.away === -1) {
     if (fresh) await whenFree(() => forget(folder)); // or it would be said again at every question
+    openOrThrow(folder); // said with the line to type
     say(`I may not open ${where}. Nothing was read.`);
     if (one?.left.count('closed')) sayLeft(one.left, folder);
     return 1;
