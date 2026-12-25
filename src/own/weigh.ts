@@ -32,14 +32,24 @@ export interface Beside extends Passage {
 }
 export interface Weighed extends Beside { signs: Signs; tone: Tone }
 
+/** What was told twice, or stands in two copies of a page, is said once: as the newest note says it. */
+function onceEach(said: Beside[]): Beside[] {
+  const newest = new Map<string, Beside>();
+  for (const one of said) {
+    const words = one.text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? one.text, known = newest.get(words);
+    if (!known || one.at > known.at) newest.set(words, one);
+  }
+  return said.filter((one) => [...newest.values()].includes(one));
+}
+
 /** Everything these notes can say, in the order of the search. An embedder that went away after it is `away`, too. */
 export async function besideQuestion(question: string, { hits, by }: Results): Promise<{ said: Beside[]; by: Results['by'] }> {
   const asked = wordStems(question);
-  const said = hits.flatMap((hit) => {
+  const said = onceEach(hits.flatMap((hit) => {
     const text = wordsOf(hit), file = fileOf(hit.source_file);
     const note = { id: hit.id, source: hit.source_file, file, told: toldBy(file), at: dayOf(hit.id, file), inNote: heldOf(wordStems(text), asked) };
     return passagesOf(text, asked).map((one): Beside => ({ ...one, ...note, held: heldOf(one.words, asked) }));
-  });
+  }));
   if (by !== 'meaning') return { said, by };
   const long = [...new Set(said.filter(({ whole }) => !whole).map(({ id }) => id))].slice(0, LONG_ONES);
   const compared = said.filter(({ whole, id }) => whole || long.includes(id));

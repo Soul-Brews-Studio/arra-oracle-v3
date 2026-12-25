@@ -46,7 +46,7 @@ test('taken here: every note as it was, with its day, and found', async () => {
   }
   const answer = (await here.arra(['ferry', 'engine', 'oil'])).out;
   expect(answer).toContain('The ferry engine needs oil every May.');
-  expect(answer).toContain('engine.md, 15 Nov 2023');
+  expect(answer).toContain('engine.md, 15 November 2023');
 });
 
 test('anybody opens it without arra: it is an ordinary archive', () => {
