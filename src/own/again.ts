@@ -31,7 +31,7 @@ async function alone<T>(dataDir: string, work: (turn: Turn) => Promise<T>): Prom
   const lock = takeTurn(), signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const, stopping = new AbortController(), stop = () => stopping.abort();
   for (const signal of signals) process.on(signal, stop);
   try {
-    const { held, was } = holdIndex(path.join(dataDir, WORDS));
+    const { held, was } = await holdIndex(path.join(dataDir, WORDS));
     try { return await work({ held, was, stop: stopping.signal }); } finally { if (held) letGo(held); }
   } finally {
     lock.release();

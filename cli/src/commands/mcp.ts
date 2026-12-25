@@ -3,6 +3,7 @@
  * `arra mcp`: the tools of an arra for an agent, over stdin and stdout. Which arra: the one that lives in the folder that is named; else the one that the
  * environment names, as ever; else your own, unless this machine had another one before it.
  */
+import path from "node:path";
 import { builtinHelpFor, renderCommandHelp } from "../../../src/cli/help.ts";
 import { guard } from "../../../src/own/app.ts";
 import { placeOf } from "../../../src/own/hear.ts";
@@ -55,12 +56,13 @@ export async function mcpCommand(args: string[]): Promise<number> {
   try {
     const arra = named ? await arraOf(named) : ownArraForAgent();
     if (!arra) noneHere(); // yours cannot be opened: said, before a new and empty one is made at the older place
-    if (arra) await beArra(arra);
     if (arra?.own && !args.includes("--all-tools")) {
       const readOnly = args.includes("--read-only") || process.env.ORACLE_READ_ONLY === "true";
-      await (await import("../../../src/own/agent.ts")).serveAgent({ readOnly });
+      const second = [process.execPath, path.join(import.meta.dir, "own-agent.ts"), "mcp", arra.root, ...(readOnly ? ["--read-only"] : [])];
+      await (await import("../../../src/own/agent-front.ts")).waitForAgent(second);
       return 0;
     }
+    if (arra) await beArra(arra);
     if (arra?.own) await openForAgent();
     const { main } = await import("../../../src/index.ts");
     await main(); // connected: from here stdout belongs to the agent, so console.log stays on stderr

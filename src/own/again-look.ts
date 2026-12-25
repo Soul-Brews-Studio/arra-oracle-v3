@@ -23,8 +23,20 @@ export function takeTurn(): { release(): void } {
 
 /** `damaged` is only what SQLite calls so, or a file without a table of notes. `none`: there is no such file. */
 export type Was = 'whole' | 'damaged' | 'none';
+/** An agent that asked something has the index open for some seconds more (agent.ts). */
+const PATIENCE = 10_000;
 /** The index in use, held so that nobody else opens it before it is let go. A damaged one cannot always be held. */
-export function holdIndex(file: string): { held: Database | null; was: Was } {
+export async function holdIndex(file: string): Promise<{ held: Database | null; was: Was }> {
+  for (const end = performance.now() + PATIENCE; ;) {
+    const found = hold(file);
+    if (found) return found;
+    const { said, soon } = openIn(file);
+    if (!soon || performance.now() > end) throw new Refused(said);
+    await Bun.sleep(100);
+  }
+}
+/** Null: another program has it open. */
+function hold(file: string): { held: Database | null; was: Was } | null {
   if (!fs.existsSync(file)) return { held: null, was: 'none' };
   let held: Database | null = null;
   try {
@@ -37,7 +49,7 @@ export function holdIndex(file: string): { held: Database | null; was: Was } {
     if (troubleOf(error) === 'damaged') return { held, was: 'damaged' };
     if (held) letGo(held);
     if ((error as Error).message !== IN_USE) throw error;
-    throw new Refused(openIn(file));
+    return null;
   }
 }
 

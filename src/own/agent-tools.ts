@@ -33,12 +33,17 @@ export interface Tool {
 /** Notes for one question, and letters of a whole file. */
 const MANY = 6, MOST = 15, LONG = 20_000;
 
+let looks = 0;
+/** Files are being read still, also when an answer went out without them. */
+export const isReading = (): boolean => looks > 0;
+
 /** Picks up what is new in the folders, but never lets an answer wait for thousands of files. */
 export async function look(): Promise<string> {
+  looks++;
   const reading = inTurn(() => readWhatIsNew(), 0).catch((error) => {
     console.error('[own arra] a look at the folders failed:', error instanceof Error ? error.message : error);
     return null;
-  });
+  }).finally(() => { looks--; });
   const done = await Promise.race([reading, Bun.sleep(3000).then(() => null)]);
   return done ? '' : '\n(New files are being read just now: what is in them can be missing here. Ask again in a moment.)';
 }

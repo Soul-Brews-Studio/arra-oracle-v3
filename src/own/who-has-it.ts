@@ -21,26 +21,33 @@ function programOf(pid: number, ask: Ask): Program {
 }
 
 const SHELL = /^-?(?:sh|bash|dash|zsh|fish|login)$/;
+/** This program: installed, from its repo, as the prompt starts it for a line, and as an agent's questions start it. */
+const ARRA = /\/(?:arra(?:-cli)?|cli\/src\/(?:cli|commands\/own-(?:line|agent))\.ts)$/;
 function agentAbove(pid: number, ask: Ask): string {
   for (let n = 0; pid > 1 && n < 9; n++) {
-    const { name, startedBy } = programOf(pid, ask);
-    if (name && !SHELL.test(name)) return name;
+    const { name, script, startedBy } = programOf(pid, ask);
+    if (name && !SHELL.test(name) && !ARRA.test(script)) return name;
     pid = startedBy;
   }
   return 'an agent';
 }
 
-/** This program: installed, from its repo, and as the prompt starts it for a line. */
-const ARRA = /\/(?:arra(?:-cli)?|cli\/src\/(?:cli|commands\/own-line)\.ts)$/;
-/** For the person who wants the index alone: who has it, and what to do. */
-export function openIn(file: string, ask: Ask = system): string {
+/**
+ * For the person who wants the index alone: who has it, and what to do. `soon`: they leave by themselves, when an agent has its answer (agent-front.ts), or
+ * have left since.
+ */
+export function openIn(file: string, ask: Ask = system): { said: string; soon: boolean } {
   const pids = ask('lsof', '-t', '--', file).split('\n').map(Number).filter((pid) => pid && pid !== process.pid);
-  if (!pids.length) return 'Another program has my index open: an agent (arra mcp), or another window of arra. Quit it, and type this again.';
+  if (!pids.length) {
+    return { said: 'Another program has my index open: an agent (arra mcp), or another window of arra. Quit it, and type this again.', soon: true };
+  }
   const all = pids.map((pid) => {
     const { name, script, words, startedBy } = programOf(pid, ask), arra = ARRA.test(script), mcp = arra && words.includes(`${script} mcp`);
     const who = mcp ? agentAbove(startedBy, ask) : arra ? 'another window of arra' : name || 'a program';
-    return { arra, said: `${who} (${mcp ? 'arra mcp, ' : ''}process ${pid})` };
+    return { arra, soon: script.endsWith('own-agent.ts'), said: `${who} (${mcp ? 'arra mcp, ' : ''}process ${pid})` };
   });
+  const names = new Intl.ListFormat('en').format(all.map((one) => one.said)), soon = all.every((one) => one.soon);
+  if (soon) return { said: `My index is open for ${names}, which ${all.length > 1 ? 'are' : 'is'} asking me something. Type this again in a moment.`, soon };
   const less = all.every((one) => one.arra) ? `, or end only arra there (kill ${pids.join(' ')})` : '', them = all.length > 1 ? 'them' : 'it';
-  return `My index is open in ${new Intl.ListFormat('en').format(all.map((one) => one.said))}. Quit ${them}${less}, and type this again.`;
+  return { said: `My index is open in ${names}. Quit ${them}${less}, and type this again.`, soon };
 }
