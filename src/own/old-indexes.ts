@@ -37,10 +37,11 @@ export function newOldName(dataDir: string, end: '' | '-damaged' | '-unfinished'
 }
 
 /** What a killed start-over left is put there too, and never deleted. Gives where each lies now. */
-export const putLeftoversAside = (dataDir: string): string[] => leftovers(dataDir).flatMap((left) => {
+export const putLeftoversAside = (dataDir: string): string[] => leftovers(dataDir).map((left) => {
   const aside = newOldName(dataDir, '-unfinished');
   fs.mkdirSync(oldDir(dataDir), { recursive: true });
-  try { fs.renameSync(left, aside); return [aside]; } catch { return []; } // another window did it just now
+  fs.renameSync(left, aside);
+  return aside;
 });
 
 /** Bytes of a file or of all that lies in a folder; 0 when it is not there. */

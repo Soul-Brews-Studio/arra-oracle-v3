@@ -47,9 +47,18 @@ describe('killed', () => {
       expect(workspaces(own)).toEqual([]);
       expect(filesIn(unfinished(own))).toEqual(files); // all of it, moved and not deleted
       for (const one of unfinished(own)) expect(again.out).toContain(`What it left lies in ${one.replace(own.home, '~')}: nothing uses it.\n`);
-      expect(fs.readdirSync(dataDir(own))).not.toContain('again.lock');
     }, 60_000);
   }
+
+  test('after a restart another program may have its number: nobody takes that one for a start-over at work', async () => {
+    const own = ownArra('killed-restart');
+    own.put('notes/key.md', 'The spare key is with Muai.\n');
+    await own.arra(['notes']);
+    await own.arra(['again'], { preload: KILL, env: { KILL_AT: 'reading', KILL_LOG: path.join(own.home, 'killed') } });
+    fs.renameSync(workspaces(own)[0]!, path.join(dataDir(own), `new-${process.pid}`));
+    expect((await own.arra(['again'])).out).toContain('A start-over before this one was ended half way. ');
+    expect([workspaces(own).length, unfinished(own).length]).toEqual([0, 1]);
+  }, 60_000);
 
   test('what it left is taken for nothing: no arra lives there, and it is no index of before', async () => {
     const own = ownArra('killed-taken', { embedder: embedder.url });
@@ -78,7 +87,7 @@ describe('killed', () => {
     run.kill('SIGTERM');
     expect(await run.exited).toBe(1);
     expect(await new Response(run.stdout).text()).toBe('I changed nothing. You stopped me.\n');
-    expect(fs.readdirSync(dataDir(own)).filter((name) => /^(?:new-|before$|again\.lock$)/.test(name))).toEqual([]);
+    expect(fs.readdirSync(dataDir(own)).filter((name) => /^(?:new-|before$)/.test(name))).toEqual([]);
     expect(notesIn(own)).toEqual(['key.md']);
   }, 60_000);
 });

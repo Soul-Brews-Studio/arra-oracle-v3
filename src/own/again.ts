@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { integrityCheck } from '@/cli/data/copy-db.ts';
 import { letGo, openToReplace } from '@/cli/notes/hold-db.ts';
-import { holdIndex, stopIfFull, stopIfGone, takeTurn, type Was } from './again-look.ts';
+import { holdIndex, stopIfFull, stopIfGone, type Was } from './again-look.ts';
 import type { Again, Back, Said } from './again-read.ts';
 import { workspace } from './at-work.ts';
 import { LIST, newOldName, oldIndexes, PARTS, SETTINGS, takePlace, VECTORS, WORDS } from './old-indexes.ts';
@@ -24,19 +24,16 @@ import { Refused } from './trouble.ts';
 class Unusable extends Refused {}
 type Show = (line: string) => void;
 /** The index in use, held so that nobody else opens it, and whether somebody stops this: with Ctrl-C, by closing the window, by a shutdown. */
-interface Turn { held: Database | null; was: Was; stop: AbortSignal }
+interface Alone { held: Database | null; was: Was; stop: AbortSignal }
 
-/** One start-over at a time. A signal lets it clear up: until the two indexes change places nothing has changed, and that takes no time. */
-async function alone<T>(dataDir: string, work: (turn: Turn) => Promise<T>): Promise<T> {
-  const lock = takeTurn(), signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const, stopping = new AbortController(), stop = () => stopping.abort();
+/** A signal lets it clear up: until the two indexes change places nothing has changed, and that takes no time. */
+async function alone<T>(dataDir: string, work: (alone: Alone) => Promise<T>): Promise<T> {
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const, stopping = new AbortController(), stop = () => stopping.abort();
   for (const signal of signals) process.on(signal, stop);
   try {
     const { held, was } = await holdIndex(path.join(dataDir, WORDS));
     try { return await work({ held, was, stop: stopping.signal }); } finally { if (held) letGo(held); }
-  } finally {
-    lock.release();
-    for (const signal of signals) process.off(signal, stop);
-  }
+  } finally { for (const signal of signals) process.off(signal, stop); }
 }
 
 interface Inner { what: 'copy' | 'new' | 'back'; at: string; root: string; show: Show; stop: AbortSignal; env?: Record<string, string> }

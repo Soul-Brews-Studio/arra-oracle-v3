@@ -2,10 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Done, WentBack } from './again.ts';
+import { takeTurn } from './at-work.ts';
 import { missedIn } from './left-out.ts';
 import { mb, oldDir, oldIndexes, putLeftoversAside, sizeOf } from './old-indexes.ts';
 import { today } from './place-and-day.ts';
-import { at, count, dayWords, isPerson, say } from './say.ts';
+import { at, count, dayWords, isPerson, say, typed } from './say.ts';
 import { trouble } from './trouble.ts';
 
 const BACK = '   arra again --back';
@@ -20,7 +21,7 @@ function without(files: string[], what: string, words: string): string[] {
 
 function away({ folder, notes: n, shut }: Done['away'][number]): string {
   const known = n ? `I still know its ${notes(n)}.` : `I read it when ${shut ? 'I may' : 'it is'}.`;
-  return shut ? `I may not open ${at(folder)} now. ${known}` : `${at(folder)} is not there now. ${known}`;
+  return shut ? `I may not open ${at(folder)} now. ${known} What helps: arra ${typed(folder)}` : `${at(folder)} is not there now. ${known}`;
 }
 
 const MEANING: Record<Done['meaning'], string> = {
@@ -75,8 +76,9 @@ function howMany(dataDir: string): string[] {
 
 export async function againCommand(dataDir: string, root: string, { back = false } = {}): Promise<number> {
   const started = performance.now(), show = (line: string) => { if (isPerson()) process.stdout.write(`\r${line}\x1b[K`); };
-  let lines: string[], code = 0, left: string[] = [];
+  let lines: string[], code = 0, left: string[] = [], endTurn = () => {};
   try {
+    endTurn = takeTurn(dataDir);
     left = putLeftoversAside(dataDir);
     const { again, goBack } = await import('./again.ts'); // it checks the settings when it is loaded, and may stop there
     lines = back ? wentBack(await goBack(dataDir, root, show)) : made(await again(dataDir, root, show), dataDir, (performance.now() - started) / 1000);
@@ -84,7 +86,7 @@ export async function againCommand(dataDir: string, root: string, { back = false
   } catch (error) {
     lines = [`I changed nothing. ${trouble(error)}`];
     code = 1;
-  }
+  } finally { endTurn(); }
   if (isPerson()) process.stdout.write('\r\x1b[K');
   say(...lines, ...left.map((one) => `A start-over before this one was ended half way. What it left lies in ${at(one)}: nothing uses it.`));
   return code;

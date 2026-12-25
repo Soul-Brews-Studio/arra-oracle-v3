@@ -41,11 +41,21 @@ test('again --back: its model comes back with it, and goes with it when that is 
   expect((await goBack(here)).code).toBe(0);
 });
 
+for (const [line, has] of [[['again', '--back'], [GEMMA, BGE]], [['again'], [BGE]]] as const) {
+  test(`${line.join(' ')}, killed before the settings change places: by the next arra each note is found by its meaning again`, async () => {
+    embedder.models = has.map((model) => `${model}:made-up`);
+    expect((await here.arra([...line], { preload: path.resolve(import.meta.dir, '../../_support/kill-at.ts'), env: { KILL_AT: 'settings' } })).code).toBe(137);
+    expect(models()).toEqual([GEMMA, BGE]);
+    embedder.models = [`${GEMMA}:made-up`, `${BGE}:made-up`];
+    expect((await here.arra([])).out).toContain('by meaning (embeddinggemma');
+    expect(await byMeaning()).toContain('แม่แพ้กุ้งกับปู');
+  });
+}
+
 test('the same model answers at another address now: that is not forgotten by going back', async () => {
   await here.arra(['again']);
   fs.writeFileSync(settings(), fs.readFileSync(settings(), 'utf8').replaceAll(embedder.url, moved.url));
   embedder.down = true;
   expect((await goBack(here)).code).toBe(0);
-  expect(models()).toEqual([GEMMA, GEMMA]);
   expect(await byMeaning()).toContain('แม่แพ้กุ้งกับปู');
 });

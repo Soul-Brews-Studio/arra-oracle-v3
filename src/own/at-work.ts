@@ -1,14 +1,24 @@
-/** What a start-over has in `.arra` while it works: a lock and a workspace. Both name its process, so at any later time they say whether it still runs. */
+/**
+ * What a start-over has in `.arra` while it works: its turn, and a workspace. The system itself holds the turn for this process: however that ends, by a
+ * power cut too, the turn is free again. The number of a process, written into a file, would say less: after a restart another program has it.
+ */
+import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isProcessAlive } from '@/process-manager/processes.ts';
+import { Refused } from './trouble.ts';
 
-export const LOCK = 'again.lock';
+/** Gives back what ends the turn. */
+export function takeTurn(dataDir: string): () => void {
+  const turn = new Database(path.join(dataDir, 'own-again.lock'));
+  try { turn.exec('BEGIN EXCLUSIVE'); } catch (error) {
+    turn.close();
+    throw /locked|busy/i.test(String(error)) ? new Refused('Another start-over is at work just now.') : error;
+  }
+  return () => turn.close();
+}
+
 const WORK = 'new-';
 export const workspace = (dataDir: string): string => path.join(dataDir, `${WORK}${process.pid}`);
-
-/** What start-overs left that were killed: nobody works on it any more. Ask before this process has a workspace of its own. */
-export function leftovers(dataDir: string): string[] {
-  const works = (pid: number) => pid !== process.pid && isProcessAlive(pid);
-  return fs.readdirSync(dataDir).filter((name) => name.startsWith(WORK) && !works(Number(name.slice(WORK.length)))).map((name) => path.join(dataDir, name));
-}
+/** What start-overs left that were killed. Whoever asks has the turn and no workspace yet: so nobody works on them. */
+export const leftovers = (dataDir: string): string[] =>
+  fs.readdirSync(dataDir).filter((name) => name.startsWith(WORK)).map((name) => path.join(dataDir, name));
