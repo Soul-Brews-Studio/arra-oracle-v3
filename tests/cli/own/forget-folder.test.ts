@@ -31,19 +31,28 @@ describe('forget a folder', () => {
   test('two folders of one name: the one that was named goes, and the notes of the other are found, each once', async () => {
     const own = await reading('forget-namesake', NAMESAKES);
     expect((await own.arra(['forget', 'a/notes'])).out).toStartWith('~/a/notes is out: 1 note less.');
-    expect(look<{ f: string }>(own, 'SELECT source_file AS f FROM oracle_documents')).toEqual([{ f: 'mine/notes/boat.md' }]);
+    expect(look<{ f: string }>(own, 'SELECT source_file AS f FROM oracle_documents')).toEqual([{ f: 'mine/b/notes/boat.md' }]); // its name stays what it was
     expect((await own.arra(['what', 'colour', 'is', 'the', 'boat'])).out).toContain('~/b/notes/boat.md');
     await own.arra(['a/notes']);
     expect((await own.arra(['how', 'hot', 'is', 'the', 'kiln'])).out).toContain('~/a/notes/kiln.md');
   });
 
-  test('of two folders of one name the other is not there now: nothing is forgotten, and that is said', async () => {
+  test('of two folders of one name the other is not there now: its notes stay', async () => {
     const own = await reading('forget-away-namesake', NAMESAKES);
     fs.renameSync(path.join(own.home, 'b'), path.join(own.home, 'unplugged'));
-    const { code, out } = await own.arra(['forget', 'a/notes']);
-    expect(out).toBe('~/b/notes has the same name. When ~/a/notes goes I must read it again, and it is not there now. Try it when it is.\n');
-    expect(code).toBe(1);
-    expect(notesIn(own)).toEqual(['boat.md', 'kiln.md']);
+    expect((await own.arra(['forget', 'a/notes'])).out).toStartWith('~/a/notes is out: 1 note less.');
+    expect(notesIn(own)).toEqual(['boat.md']);
+  });
+
+  test('a git clone that is read by itself, in a folder that passes clones over', async () => {
+    const own = ownArra('forget-clone');
+    own.put('code/well.md', 'The well is nine metres deep.\n');
+    own.put('code/pump/.git/HEAD', 'ref: refs/heads/main\n');
+    own.put('code/pump/pump.md', 'The pump runs at night.\n');
+    for (const folder of ['code', 'code/pump']) expect((await own.arra([folder])).code).toBe(0);
+    expect(notesIn(own)).toEqual(['pump.md', 'well.md']);
+    expect((await own.arra(['forget', 'code/pump'])).out).toStartWith('~/code/pump is out: 1 note less.');
+    expect(notesIn(own)).toEqual(['well.md']);
   });
 
   test('a folder inside a folder that is read whole: it says which one, and nothing goes', async () => {

@@ -43,6 +43,7 @@ export function troubleOf(error: unknown): Trouble | null {
     ?? kinds.find(([, [, words]]) => all.some((one) => words.test(one.message ?? String(one))))?.[0] ?? null;
   return kind === 'closed' && isFull(ownPlace()) ? 'full' : kind; // of a full disk the database may only say that it cannot open its file
 }
+export const noRoom = (error: unknown): boolean => troubleOf(error) === 'full';
 
 /** So says src/config/validate.ts of a folder it could not write in. */
 const NOT_WRITABLE = /must be writable and resolvable; received "(.*?)"/;
@@ -52,7 +53,8 @@ function closed(error: unknown): string[] {
   let there = said ?? named?.path ?? path.join(ownPlace(), '.arra');
   while (!fs.existsSync(there) && path.dirname(there) !== there) there = path.dirname(there);
   if (named && codeOf(named) === 'EPERM' && process.platform === 'darwin') { // not the rights of the file: macOS asked, and the person said no
-    return [`macOS does not let me into ${at(there)}.`, 'To let me: System Settings, Privacy & Security, Files and Folders, and there the terminal you type in.'];
+    return [`macOS does not let me into ${at(there)}.`,
+      'To let me: System Settings, Privacy & Security, Files and Folders, and there the terminal you type in.'];
   }
   const { R_OK, W_OK, X_OK } = fs.constants, stat = fs.statSync(there), own = ownPlace(), inArra = `${there}/`.startsWith(`${own}/`);
   const refused = (mode: number) => { try { fs.accessSync(there, mode); return ''; } catch (wrong) { return codeOf(wrong as Fault); } };
@@ -82,6 +84,8 @@ export function wentWrong(error: unknown, later?: string): string[] {
   if (error instanceof Error && error.name === 'ConfigValidationError') {
     return ['A setting in this shell is wrong, so I did not begin:', ...text.split('\n').filter((line) => line.startsWith(' - ')).map((line) => line.trim())];
   }
+  const index = behind(error).find((one) => codeOf(one).startsWith('SQLITE_')); // nothing is known to be damaged, and a new index may still be the way out
+  if (index) return [`My index did not answer: ${index.message}.`, 'If that stays so, type: arra again'];
   if (error instanceof Error && error.name === 'Error' && !behind(error).some(codeOf)) return [behind(error).at(-1)!.message!.trim().split('\n')[0]!];
   return [text.split('\n').at(-1)!.trim() || 'That did not work.', 'To see more: ARRA_VERBOSE=1 arra ...'];
 }

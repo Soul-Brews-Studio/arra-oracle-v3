@@ -43,12 +43,22 @@ describe('again', () => {
       expect.stringMatching(/^1 file is gone \(~\/notes\/duck2\.md\)\. I kept the words in ~\/arra\/\.arra\/put-aside\/\d{4}-\d\d-\d\d$/),
       '1 file is no note any more (~/notes/duck3.md). The index of before still has the words.',
       '~/stick is not there now. I still know its 1 note.',
-      'In ~/notes I left out 1 other file and 1 git clone. To see which: arra ~/notes',
     ]);
     const [kept] = [...new Bun.Glob('*/notes/duck2.md').scanSync(path.join(here.root, '.arra/put-aside'))];
     expect(fs.readFileSync(path.join(here.root, '.arra/put-aside', kept!), 'utf8')).toBe('Duck 2 lays 6 eggs.\n');
     expect((await here.arra(['where', 'do', 'the', 'bees', 'live'])).out).toContain('behind the barn');
     fs.renameSync(path.join(here.home, 'unplugged'), path.join(here.home, 'stick'));
+  });
+
+  test('a file that may not be opened now: its note stays as it was, and that is said', async () => {
+    const file = path.join(here.home, 'notes/deep/duck6.md'), before = known('duck6.md');
+    fs.chmodSync(file, 0o000);
+    const { code, out } = await here.arra(['again']);
+    fs.chmodSync(file, 0o644);
+    expect(out).toContain('1 file or folder in ~/notes I do not read. Which, and why: arra ~/notes');
+    expect(code).toBe(0);
+    expect(known('duck6.md')).toEqual(before);
+    expect((await here.arra(['what', 'does', 'duck', '6', 'lay'])).out).toContain('Duck 6 lays');
   });
 
   test('what no file knows comes back: how often a note was used, since when it is known, what took its place', async () => {

@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Done, WentBack } from './again.ts';
-import { mb, oldDir, oldIndexes, sizeOf } from './old-indexes.ts';
+import { missedIn } from './left-out.ts';
+import { mb, oldDir, oldIndexes, putLeftoversAside, sizeOf } from './old-indexes.ts';
 import { today } from './place-and-day.ts';
 import { at, count, dayWords, isPerson, say, typed } from './say.ts';
 import { trouble } from './trouble.ts';
@@ -15,11 +16,6 @@ function without(files: string[], what: string, words: string): string[] {
   if (!files.length) return [];
   const some = `${files.slice(0, 3).map(at).join(', ')}${files.length > 3 ? ', ...' : ''}`;
   return [`${count(files.length, 'file')} ${files.length === 1 ? 'is' : 'are'} ${what} (${some}). ${words}`];
-}
-
-function notRead({ folder, others, clones, closed }: Done['leftOut'][number]): string {
-  const what = [others && count(others, 'other file'), clones && count(clones, 'git clone'), closed && count(closed, 'private folder')];
-  return `In ${at(folder)} I left out ${what.filter(Boolean).join(' and ')}. To see which: arra ${typed(folder)}`;
 }
 
 const MEANING: Record<Done['meaning'], string> = {
@@ -37,7 +33,7 @@ function butNot(done: Done, dataDir: string): string[] {
     ...without(gone, 'gone', `I kept the words in ${at(path.join(dataDir, 'put-aside', today()))}`),
     ...without(empty, 'no note any more', 'The index of before still has the words.'),
     ...done.away.map((one) => `${at(one.folder)} is not there now. ${one.notes ? `I still know its ${notes(one.notes)}.` : 'I read it when it is.'}`),
-    ...done.leftOut.map(notRead),
+    ...done.leftOut.map((one) => missedIn(one.folder, one.missed)),
     ...(MEANING[done.meaning] ? [`${done.model} ${MEANING[done.meaning]}`] : []),
     ...(done.was === 'damaged' ? [ONLY_THERE] : []),
   ].map((line) => `   ${line}`);
@@ -68,23 +64,23 @@ function wentBack({ notes: n, since, was, aside }: WentBack): string[] {
 
 /** Old indexes add up. None is ever deleted here, so it is said when there are many. */
 function howMany(dataDir: string): string[] {
-  const all = oldIndexes(dataDir), size = mb(all.reduce((sum, one) => sum + sizeOf(one.at), 0));
-  if (all.length <= 3) return [];
-  return [`${all.length} indexes of before lie in ${at(oldDir(dataDir))}, ${size} together. I never delete one: move away what you do not need.`];
+  const n = oldIndexes(dataDir).length, dir = oldDir(dataDir);
+  return n > 3 ? [`${n} indexes of before lie in ${at(dir)}, ${mb(sizeOf(dir))} together. I never delete one: move away what you do not need.`] : [];
 }
 
 export async function againCommand(dataDir: string, root: string, { back = false } = {}): Promise<number> {
   const started = performance.now(), show = (line: string) => { if (isPerson()) process.stdout.write(`\r${line}\x1b[K`); };
-  let lines: string[], code = 0;
+  let lines: string[], code = 0, left: string[] = [];
   try {
+    left = putLeftoversAside(dataDir);
     const { again, goBack } = await import('./again.ts'); // it checks the settings when it is loaded, and may stop there
     lines = back ? wentBack(await goBack(dataDir, root, show)) : made(await again(dataDir, root, show), dataDir, (performance.now() - started) / 1000);
     lines.push(...howMany(dataDir));
   } catch (error) {
-    lines = [`I changed nothing. ${trouble(error, 'Type this again in a moment.')}`];
+    lines = [`I changed nothing. ${trouble(error)}`];
     code = 1;
   }
   if (isPerson()) process.stdout.write('\r\x1b[K');
-  say(...lines);
+  say(...lines, ...left.map((one) => `A start-over before this one was ended half way. What it left lies in ${at(one)}: nothing uses it.`));
   return code;
 }

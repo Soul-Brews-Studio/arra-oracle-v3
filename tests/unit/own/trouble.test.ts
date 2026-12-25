@@ -37,7 +37,8 @@ describe('trouble', () => {
     ['ENOSPC', FULL],
     ['SQLITE_READONLY', `I may not write in ${dir}. To let me: chmod -R u+rwX ${dir}`],
     ['EACCES', `I may not write in ${dir}. To let me: chmod -R u+rwX ${dir}`],
-    ['SQLITE_IOERR_READ', 'SQLITE_IOERR_READ something To see more: ARRA_VERBOSE=1 arra ...'],
+    ['SQLITE_IOERR_READ', 'My index did not answer: something. If that stays so, type: arra again'], // a table that is missing comes this way too
+    ['EEXIST', 'EEXIST something To see more: ARRA_VERBOSE=1 arra ...'],
   ];
   for (const [code, line] of LINES) test(code, () => expect(trouble(behind(coded(code)))).toBe(line));
 
@@ -56,7 +57,7 @@ describe('trouble', () => {
 
   test('a private space that is not named, and another list than before: what to type', () => {
     expect(trouble(new Error('1 folder(s) in ψ/tenants belong to a private space, but ORACLE_PRIVATE_SPACES does not name it here')))
-      .toStartWith('Some of my notes belong to a private space, and this shell does not say which spaces are private. Nothing was opened. To open them: ORACLE_PRIV');
+      .toContain('this shell does not say which spaces are private. Nothing was opened. To open them: ORACLE_PRIVATE_SPACES="their,names" arra ...');
     expect(trouble(new Error('ORACLE_PRIVATE_SPACES is not the same list as the one before')))
       .toStartWith('This shell names other private spaces than the last one that opened me. Nothing was opened.');
   });

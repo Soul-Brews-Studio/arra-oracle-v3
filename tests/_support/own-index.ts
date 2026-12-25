@@ -13,8 +13,8 @@ export function look<T = Record<string, unknown>>(own: OwnArra, sql: string, fil
   const db = new Database(file, { readonly: true });
   try { return db.query(sql).all() as T[]; } finally { db.close(); Bun.gc(true); }
 }
-export function change(own: OwnArra, sql: string): void {
-  const db = new Database(indexFile(own));
+export function change(own: OwnArra, sql: string, file = indexFile(own)): void {
+  const db = new Database(file);
   try { db.exec(sql); } finally { db.close(); Bun.gc(true); }
 }
 /** The files whose notes the index has, by their own names: `key.md`. */

@@ -20,7 +20,7 @@ test.skipIf(!heardAs('remember', 'tell'))('no words: it says how to type it, and
   await own.arra(['remember', 'The ladder is red.']);
   for (const words of [[], ['   ']]) {
     const { code, out } = await own.arra(['remember', ...words]);
-    expect(out).toBe('There were no words to keep. Type it like this: arra remember "The spare key is with Muai."\n');
+    expect(out).toBe('Say what I shall keep:\n   arra remember "The spare key is with Auntie Muai."\n');
     expect(code).toBe(1);
   }
   expect(fs.readdirSync(path.join(own.root, 'told'))).toHaveLength(1);
