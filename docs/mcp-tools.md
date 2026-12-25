@@ -1,6 +1,7 @@
 # MCP Tools Reference
 
 arra-oracle-v3 exposes 25 MCP tools across configurable groups, Oracle profiles, bridge tools, and standalone tools.
+An arra of your own (`arra mcp ~/arra`) gives an agent four others: `ask`, `remember`, `forget` and `read`. See [OWN-ARRA.md](./OWN-ARRA.md#for-an-agent).
 
 ## Tool Groups
 

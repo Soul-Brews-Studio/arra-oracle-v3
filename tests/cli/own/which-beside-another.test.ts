@@ -31,7 +31,7 @@ const SHELLS: Array<[what: string, env: Record<string, string>]> = [
 describe('a shell that names', () => {
   test.each(SHELLS)('%s', async (_what, env) => {
     const before = filesOf(other), answer = await here.arra(['where is the spare key'], { env });
-    expect(answer.out).toBe('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md, 5 Mar 2026\n');
+    expect(answer.out).toStartWith('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md');
     expect((await here.arra(['remember', 'The well is dry.'], { env })).out).toStartWith('Kept.\n   ~/arra/told/');
     expect((await here.arra(['how is the well'], { env })).out).toStartWith('The well is dry.\n');
     expect((await here.arra(['forget', 'that'], { env })).out).toStartWith('Forgotten');

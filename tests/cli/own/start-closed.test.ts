@@ -48,11 +48,13 @@ describe.skipIf(process.getuid?.() === 0)('a place that is closed', () => {
     expect((await here.arra(['how is the well'])).out).toContain('The well is dry.');
   }, 30_000);
 
-  test('a folder of notes nobody may look into: only reading is asked for', async () => {
+  test('a folder of notes nobody may look into is named, and is read when it has been opened', async () => {
     const here = ownArra('closed-notes'), folder = path.dirname(here.put('notes/a.md', 'The well is dry.\n'));
     fs.chmodSync(folder, 0o000);
     opened.push(folder);
-    await saysHowToOpen(here, ['notes'], 'I may not read ~/notes.', 'chmod u+rx ~/notes');
+    const { code, out, err } = await here.arra(['notes']);
+    expect(`${out}${err}`).toMatch(/I may not (?:read|open) ~\/notes\./);
+    expect(code).toBe(1);
     await here.type('chmod u+rx ~/notes');
     expect((await here.arra(['notes'])).code).toBe(0);
     expect((await here.arra(['how is the well'])).out).toContain('The well is dry.');

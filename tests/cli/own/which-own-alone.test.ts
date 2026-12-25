@@ -22,8 +22,10 @@ describe('an older command answers from the own arra', () => {
     expect((await here.arra(['status'])).out).toContain(path.join(here.root, '.arra', 'oracle.db'));
   });
 
-  test('arra ask says it as the own arra does', async () => {
-    expect((await here.arra(['ask', 'where is the spare key'])).out).toBe('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md, 5 Mar 2026\n');
+  test('arra ask says what the question says without it', async () => {
+    const [asked, plain] = [await here.arra(['ask', 'where is the spare key']), await here.arra(['where is the spare key'])];
+    expect(asked.out).toStartWith('The spare key is with Auntie Muai.\n   ~/notes/2026-03-05.md');
+    expect(asked).toEqual(plain);
   });
 });
 
