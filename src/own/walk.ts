@@ -175,6 +175,9 @@ class Look implements Walked {
   }
 }
 
+/** May this folder not be opened, then what the system says is thrown (trouble.ts knows what to type). */
+export const openOrThrow = (dir: string): void => { fs.readdirSync(dir); };
+
 /** One that is a ψ, or lies in one, is opened only when this shell says which spaces are private: their notes may lie there under any name. */
 function mayOpen(root: string, { unsure = false }: How): boolean {
   const psi = /^(.*?\/ψ)(?:\/|$)/.exec(realOf(root) ?? root)?.[1];
