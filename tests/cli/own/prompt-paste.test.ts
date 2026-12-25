@@ -21,7 +21,7 @@ test('in a terminal that does not mark a paste the lines are heard one after the
     ['> ', 'how is the well\rremember the boat is at the pier\rwhere is the boat\r'], ['The well is dry.', ''], ['> remember the boat', ''], ['Kept.', ''],
     ['> where is the boat', ''], ['the boat is at the pier', ''], ['you told me', ''], ['> ', '\r'],
   ]);
-  expect(shown).not.toContain('I have no note');
+  expect(shown).not.toContain('I found no note');
 }, 30_000);
 
 test('one that ends with a line break waits for Enter, too', async () => {

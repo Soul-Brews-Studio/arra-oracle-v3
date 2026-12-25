@@ -53,7 +53,7 @@ function madeUpArra(home: string, life: Life): MadeUpArra {
   for (const { date, id, text } of splitNotes(life).written) fs.writeFileSync(path.join(notes, `${date} ${id}.md`), `${text}\n`);
   async function timeOf(program: string[], names?: Record<string, string>): Promise<number> {
     const started = performance.now();
-    await run(program, [0, 1], names); // 1 is "I have no note"
+    await run(program, [0, 1], names); // 1 is "I found no note"
     return performance.now() - started;
   }
   const cli = path.join(import.meta.dir, '../../../cli/src');

@@ -65,7 +65,7 @@ export function toneOf(note: Signs, model?: string): Tone {
   return distance <= limits.near || note.inNote === 1 ? 'unsure' : 'nothing';
 }
 
-/** Under "I have no note about that": is this nearest one near enough to be shown? */
+/** Under "I found no note about that": is this nearest one near enough to be shown? */
 export function worthALook(note: Signs, model?: string): boolean {
   const limits = limitsOf(model);
   return limits ? (note.distance ?? Infinity) <= limits.look : note.inNote >= FEW;

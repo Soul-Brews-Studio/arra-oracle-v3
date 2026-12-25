@@ -1,4 +1,4 @@
-/** A search that failed is said as that, and never as "I have no note": that would be a sentence about the notes. */
+/** A search that failed is said as that, and never as "I found no note": that would be a sentence about the notes. */
 import { expect, test } from 'bun:test';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
@@ -9,6 +9,6 @@ test('what cannot be searched for', async () => {
   await here.arra(['notes']);
   const { out, err, code } = await here.arra(['<b>']); // the search takes marks of a page out, and then nothing is left
   expect(out + err).toContain('I could not search:');
-  expect(out + err).not.toContain('I have no note');
+  expect(out + err).not.toContain('I found no note');
   expect(code).toBe(1);
 });

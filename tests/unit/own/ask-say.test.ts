@@ -36,9 +36,9 @@ describe('how sure', () => {
   });
   test('what comes near is said to come near', () => expect(say('unsure', [note('One.')])[0]).toBe('I am not sure. This comes nearest:'));
   test('no note, and the nearest one', () => {
-    expect(say('nothing', [note('One.')])).toEqual(['I have no note about that. The nearest I have:', '   One.', `      ~/notes/a.md, 22 March ${YEAR}`]);
+    expect(say('nothing', [note('One.')])).toEqual(['I found no note about that. The nearest I have:', '   One.', `      ~/notes/a.md, 22 March ${YEAR}`]);
   });
-  test('no note at all, and how to tell me', () => expect(say('nothing', [])).toEqual(['I have no note about that.', '   To tell me: arra remember "..."']));
+  test('no note at all, and how to tell me', () => expect(say('nothing', [])).toEqual(['I found no note about that.', '   To tell me: arra remember "..."']));
   test('nothing was read or told yet: how to begin', () => expect(say('nothing', [], 'empty')[0]).toBe('I know nothing yet.'));
 });
 

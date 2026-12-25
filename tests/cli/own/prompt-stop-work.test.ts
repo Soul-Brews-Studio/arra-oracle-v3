@@ -36,11 +36,11 @@ test('what is typed meanwhile comes next, below its own line', async () => {
 }, 30_000);
 
 test('Ctrl-C on the page above it, while new notes are read, leads to the prompt', async () => {
-  here.put('notes/2026-03-06.md', 'The well is dry.\n');
+  here.put('notes/2026-03-06.md', 'The barn is blue.\n');
   embedder.held = true;
   expect((await here.atTerminal([], [
     ['', async () => { while (!embedder.waiting) await Bun.sleep(5); return '\x03'; }],
     ['Stopped. Your notes are untouched.', async () => { embedder.held = false; return ''; }],
-    ['> ', 'how is the well\r'], ['The well is dry.', ''], ['> ', '\r'],
+    ['> ', 'what colour is the barn\r'], ['The barn is blue.', ''], ['> ', '\r'],
   ])).code).toBe(0);
 }, 30_000);

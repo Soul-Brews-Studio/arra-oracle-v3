@@ -61,7 +61,7 @@ describe('a damaged index', () => {
     await own.arra(['remember', 'The spare key is with Muai.']);
     change(own, 'DROP TABLE oracle_fts');
     const { out } = await own.arra(['remember', 'The gate code is 4711.']);
-    expect(out).toMatch(/^Kept\.\n.+\n\(I do not find it yet\. .+ If that stays so, type: arra again\)\n$/);
+    expect(out).toMatch(/^Kept\.\n.+\nI do not find it yet\. .+ If that stays so, type: arra again\n$/);
     expect((await own.arra(['again'])).code).toBe(0);
     expect((await own.arra(['what', 'is', 'the', 'gate', 'code'])).out).toContain('4711');
   });

@@ -27,7 +27,7 @@ const OURS = 'remember|forget|again|pack|friend';
 /** Whole lines that are one of our words; in Thai only what cannot be anything else. */
 const LINES: Array<[line: RegExp, heard: Heard]> = [
   [/^(?:help|--help|-h|ช่วยด้วย|วิธีใช้)$/, { do: 'help' }],
-  [new RegExp(`^help (?:${OURS})$|^(?:${OURS})(?: .*)? (?:--help|-h)$`), { do: 'help' }],
+  [new RegExp(`^help (?:${OURS})$|^(?:${OURS}) (?:--help|-h)$|^(?:pack|friend) .* (?:--help|-h)$`), { do: 'help' }], // what is told may end like that
   [/^(?:again|(?:เริ่ม|อ่าน)ใหม่(?:ทั้งหมด)?)$/, { do: 'again' }],
   [/^again (?:--)?back$/, { do: 'again', back: true }],
   [/^forget (?:that|this|it)(?: one| note)?$/, { do: 'forget that' }],
@@ -40,7 +40,8 @@ function ourWord(said: string): Heard | undefined {
   return LINES.find(([form]) => form.test(line))?.[1];
 }
 
-const unquoted = (text: string) => text.trim().replace(/^(?:"(.*)"|'(.*)'|“(.*)”)$/s, '$1$2$3').trim();
+/** Only quotes around all of it: `"Yes" is left, right is "No"` begins and ends with others. */
+const unquoted = (text: string) => text.trim().replace(/^(?:"([^"]*)"|'([^']*)'|“([^“”]*)”)$/, '$1$2$3').trim();
 
 /**
  * A path as a person gives it: with ~, in quotes, or as Finder drops it into a terminal (`My\ Notes`). A Mac finds ~/Notes under ~/notes too: then it is

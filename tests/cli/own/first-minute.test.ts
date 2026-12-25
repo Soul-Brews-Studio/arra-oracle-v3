@@ -32,7 +32,7 @@ describe('an arra of your own', () => {
 
   test('what was never told is said to be unknown', async () => {
     const { out, code } = await here.arra(['passport', 'number']);
-    expect(out).toContain('I have no note about that.');
+    expect(out).toContain('I found no note about that.');
     expect(code).toBe(1);
   });
 

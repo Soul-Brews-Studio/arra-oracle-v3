@@ -46,7 +46,7 @@ describe('arra friend me', () => {
     expect(kept().every(({ q, note }) => !q || `${note}`.startsWith('~/notes/2026-03-0'))).toBe(true);
     expect(shown.indexOf('Kept: 4 questions in ~/arra/.arra/friend.jsonl.')).toBeGreaterThan(shown.indexOf('5 of 5: '));
     expect(shown).toContain('Your own 4 questions: 0 right.'); // no note has a word of them
-    expect(shown.split('I said that I have no note.')).toHaveLength(5); // every one of the four is named
+    expect(shown.split('I said that I found no note.')).toHaveLength(5); // every one of the four is named
   });
 
   test('asks next time for notes that have no question yet', async () => {

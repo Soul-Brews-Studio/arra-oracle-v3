@@ -9,7 +9,7 @@ import { REPO_ROOT } from '@/config.ts';
 import { db, sqlite } from '@/db/index.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
 import { removeDocuments } from '@/indexer/remove-documents.ts';
-import { baseOf, fileOf, folders, partOf, rowsOf, toldBy } from './folders.ts';
+import { alone, baseOf, fileOf, folders, partOf, rowsOf, toldBy } from './folders.ts';
 import { forgetSeen, keepSeen, seenIn } from './looks.ts';
 import { dropVectors } from './meaning.ts';
 import { isGone } from './note-places.ts';
@@ -86,9 +86,11 @@ export async function forget(named: string): Promise<Forgotten | NotForgotten> {
   putAside(missing.map((row) => row.id));
   forgetSeen(folder); // before its rows go, and those before the list: stopped anywhere in between, the next look reads the folder again
   removeDocuments({ sqlite, db }, out);
-  const { names = {}, ...config } = readConfig()!;
-  delete names[folder];
-  writeConfig({ ...config, folders: left, names });
+  alone(() => {
+    const { names = {}, folders: now = [], ...config } = readConfig()!;
+    delete names[folder];
+    writeConfig({ ...config, folders: now.filter((one) => one !== folder), names });
+  });
   await dropVectors(out);
   return { done: true, folder, notes: new Set(rows.map((row) => row.f)).size, missing: new Set(missing.map((row) => row.f)).size };
 }

@@ -12,7 +12,7 @@ arra remember "The well is dry."
 ```
 
 - `arra ~/notes` reads your notes (`.md`, `.txt`). Nothing in that folder is changed.
-- A question gets the words of the note that says it, with its file and its day, or "I have no note about that."
+- A question gets the words of the note that says it, with its file and its day, or "I found no note about that."
 - `arra remember` keeps something, as a small file in `~/arra`.
 
 **This needs no server:** nothing is started, and nothing goes on running. `arra help` shows the other words. [An arra of your own](docs/OWN-ARRA.md) says how

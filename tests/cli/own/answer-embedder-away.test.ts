@@ -26,6 +26,6 @@ test('when it is away, the words answer, and "no note" is said with its reason',
   Object.defineProperty(embedder, 'down', { configurable: true, value: true });
   expect((await here.arra(['who has the spare key'])).out).toStartWith('The spare key is with Auntie Muai.\n');
   const { out, code } = await here.arra(['what is mum allergic to']);
-  expect(out).toContain('I have no note about that.\nWhat finds a note by its meaning does not answer now, so I searched by words only.');
+  expect(out).toContain('I found no note about that.\nWhat finds a note by its meaning does not answer now, so I searched by words only.');
   expect(code).toBe(1);
 });

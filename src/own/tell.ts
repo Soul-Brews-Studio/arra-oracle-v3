@@ -8,7 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { slugifyTitle } from '@/util/slug.ts';
 import { ownPlace, today } from './place-and-day.ts';
+import { at } from './say.ts';
 import { wordStems } from './small-words.ts';
+import { Refused } from './trouble.ts';
 
 export const TOLD = 'told';
 
@@ -44,7 +46,10 @@ const BY_AGENTS = 'ψ/memory/learnings';
 /** `again`: these words lie there already, in this file. */
 export function tell(text: string, by: 'you' | 'agent' = 'you'): { file: string; again: boolean } {
   const dir = path.join(ownPlace(), by === 'agent' ? BY_AGENTS : TOLD), name = slugifyTitle(text.trim(), 50) || 'note';
-  fs.mkdirSync(dir, { recursive: true });
+  if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) { // no link is followed when notes are read (walk.ts)
+    throw new Refused(`${at(dir)} is a link, and I would not find in there what you tell me. Put the folder itself there, or make all of ${at(ownPlace())} the link.`);
+  }
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const all = fs.readdirSync(dir).filter((one) => /\.(?:md|txt)$/i.test(one)).map((one) => path.join(dir, one));
   const same = all.filter((file) => path.basename(file).normalize('NFC').includes(name.normalize('NFC')) && says(file, text));
   const last = same.sort((a, b) => written(a) - written(b)).at(-1);

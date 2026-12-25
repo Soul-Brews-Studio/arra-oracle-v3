@@ -48,7 +48,7 @@ describe('the file with a person\'s own questions', () => {
 
 describe('what came of them', () => {
   const missed: OwnResult['missed'] = [
-    { q: 'who is Lek', note: '~/notes/pipes.md', said: 'I said that I have no note.' },
+    { q: 'who is Lek', note: '~/notes/pipes.md', said: 'I said that I found no note.' },
     { q: 'our bank', note: null, said: 'I was not sure: We sat on a bank.' },
     { q: 'the blue car', note: '~/notes/car.md', said: 'I was sure: The car is red.' },
     { ...key, said: 'I was sure: The key of the shed is with Ton.', rightOn: '2026-12-18' },
@@ -63,7 +63,7 @@ describe('what came of them', () => {
   ];
   const others = [
     '   Wrong: "who is Lek". You meant ~/notes/pipes.md',
-    '      I said that I have no note.',
+    '      I said that I found no note.',
     '   Wrong: "our bank". You never told me that.',
     '      I was not sure: We sat on a bank.',
     '   Wrong: "the blue car". You meant ~/notes/car.md',

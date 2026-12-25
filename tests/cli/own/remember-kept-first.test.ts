@@ -20,7 +20,7 @@ describe('what is told is kept first', () => {
     damage(own);
     const { code, out, err } = await own.arra(['remember', GOOSE]);
     expect(out).toMatch(KEPT);
-    expect(out).toContain('(I do not find it yet. My index is damaged. Your notes are files and are not touched. To make it anew: arra again)');
+    expect(out).toContain('I do not find it yet. My index is damaged. Your notes are files and are not touched. To make it anew: arra again');
     expect([code, err]).toEqual([0, '']);
     expect(told(own)).toEqual([GOOSE]);
     expect((await own.type('arra again')).code).toBe(0);
@@ -31,7 +31,7 @@ describe('what is told is kept first', () => {
     const own = await withNotes('kept-held');
     const { code, out } = await whileOpen(own, () => own.arra(['remember', GOOSE]), { alone: true });
     expect(out).toMatch(KEPT);
-    expect(out).toContain('(I do not find it yet. Another program has my index for itself just now. I read it at your next question.)');
+    expect(out).toContain('I do not find it yet. Another program has my index for itself just now. I read it at your next question.');
     expect(out).not.toContain('damaged');
     expect(code).toBe(0);
     expect((await own.arra(['what', 'is', 'the', 'goose', 'called'])).out).toContain(GOOSE);
@@ -42,7 +42,7 @@ describe('what is told is kept first', () => {
     fs.chmodSync(indexFile(own), 0o444);
     const { code, out } = await own.arra(['remember', GOOSE]);
     expect(out).toMatch(KEPT);
-    const [, line] = /To let me: (.+)\)\n$/.exec(out) ?? [];
+    const [, line] = /To let me: (.+)\n$/.exec(out) ?? [];
     expect(line).toBe('chmod -R u+rwX ~/arra');
     expect(code).toBe(0);
     expect((await own.type(line!)).code).toBe(0);

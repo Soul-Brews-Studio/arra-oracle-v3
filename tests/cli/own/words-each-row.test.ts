@@ -89,7 +89,7 @@ test('arra pack ~/notes makes one file, and arra <file> reads it on another mach
 
 test('arra friend measures, and is not taken for a question', async () => {
   const { code, out } = await here.arra(['friend']);
-  expect(out).not.toContain('I have no note about that');
+  expect(out).not.toContain('I found no note about that');
   expect(out.split('\n').length).toBeGreaterThan(5);
   expect(code).toBe(0);
 }, 60_000);

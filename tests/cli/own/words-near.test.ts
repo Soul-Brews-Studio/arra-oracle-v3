@@ -14,7 +14,7 @@ beforeAll(async () => {
 
 test.each([['agian', 'arra again'], ['serch', 'arra search'], ['frend', 'arra friend'], ['staus', 'arra status']])('arra %s', async (word, near) => {
   const { out } = await here.arra([word]);
-  expect(out).toContain('I have no note about that.');
+  expect(out).toContain('I found no note about that.');
   expect(out).toEndWith(`(I took that for a question. There is also: ${near})\n`);
 });
 

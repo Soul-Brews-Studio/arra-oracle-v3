@@ -87,6 +87,7 @@ export function wentWrong(error: unknown, later?: string): string[] {
   const index = behind(error).find((one) => codeOf(one).startsWith('SQLITE_')); // nothing is known to be damaged, and a new index may still be the way out
   if (index) return [`My index did not answer: ${index.message}.`, 'If that stays so, type: arra again'];
   if (error instanceof Error && error.name === 'Error' && !behind(error).some(codeOf)) return [behind(error).at(-1)!.message!.trim().split('\n')[0]!];
+  if (behind(error).some((one) => codeOf(one) === 'ENOENT')) return ['A file went away while I read it. Type the same once more.'];
   return [text.split('\n').at(-1)!.trim() || 'That did not work.', 'To see more: ARRA_VERBOSE=1 arra ...'];
 }
 

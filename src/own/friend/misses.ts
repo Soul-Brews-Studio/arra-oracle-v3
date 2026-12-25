@@ -17,12 +17,12 @@ export function cut(text: string, room: number): string {
   return line.length <= room ? line : `${line.slice(0, space > room / 2 ? space : room)} ...`;
 }
 
-const SAID = { sure: 'I was sure:', unsure: 'I was not sure:', nothing: 'I said that I have no note.' };
+const SAID = { sure: 'I was sure:', unsure: 'I was not sure:', nothing: 'I said that I found no note.' };
 const whatISaid = ({ level, line }: Asked, room: number) => (level === 'nothing' ? SAID.nothing : `${SAID[level]} ${cut(line, room)}`);
 
 /** The words that would have answered, with a few before them, and their day. */
 function rightWords({ life, question }: Asked): string {
-  if (question.answer === null) return '"I have no note about that."';
+  if (question.answer === null) return '"I found no note about that."';
   const { text, date } = notesOf(life).find((note) => note.id === question.answer)!, line = oneLine(text);
   const at = line.indexOf(oneLine(question.says ?? '')), from = at > 60 ? line.indexOf(' ', at - 50) + 1 : 0;
   return `${from ? '... ' : ''}${cut(line.slice(from), 130)} (${dayWords(date)})`;

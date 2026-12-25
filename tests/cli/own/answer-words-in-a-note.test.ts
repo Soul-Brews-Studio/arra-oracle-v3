@@ -1,4 +1,4 @@
-/** "I have no note about that" is never said about words that stand in a note, however far apart they stand in it. */
+/** "I found no note about that" is never said about words that stand in a note, however far apart they stand in it. */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { madeUpEmbedder } from '@tests/_support/made-up-embedder.ts';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
@@ -15,7 +15,7 @@ describe.each([['with an embedder', byMeaning], ['by words alone', byWords]] as 
     here.put('notes/2026-03-23.md', 'ป้าหมวยเก็บไขควงไว้ในลิ้นชักล่างสุดของตู้ไม้\n');
     await here.arra(['notes']);
     const { out, code } = await here.arra(['pump and bridge']);
-    expect(out).not.toContain('I have no note');
+    expect(out).not.toContain('I found no note');
     expect(out).toContain('~/notes/2026-03-22.md');
     expect(code).toBe(0);
   });
@@ -23,7 +23,7 @@ describe.each([['with an embedder', byMeaning], ['by words alone', byWords]] as 
   test('one word, in English and in Thai', async () => {
     for (const [word, file] of [['bridge', '2026-03-22.md'], ['ไขควง', '2026-03-23.md']] as const) {
       const { out } = await here.arra([word]);
-      expect(out).not.toContain('I have no note');
+      expect(out).not.toContain('I found no note');
       expect(out).toContain(`~/notes/${file}`);
     }
   });

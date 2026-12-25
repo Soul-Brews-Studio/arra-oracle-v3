@@ -65,7 +65,7 @@ function numbers(tally: Tally, details: boolean): string[] {
     shareRow('   in the other language', kinds.otherlang),
     shareRow('   changed since', kinds.changed),
     ...(details ? [shareRow('   from a long note', tally.longNotes), row('right note, wrong lines', tally.wrongLines, 'times, not counted as right')] : []),
-    shareRow('what nobody told me', [never.nothing, asked], `"I have no note", ${never.unsure} not sure, ${never.sure} sure`),
+    shareRow('what nobody told me', [never.nothing, asked], `"I found no note", ${never.unsure} not sure, ${never.sure} sure`),
     shareRow('on the screen', tally.onTheScreen, 'the right note, first or below it'),
     shareRow('told, then closed', tally.atOnce, `at once, ${dayAfter[0]} reopened${afterAgain ? `, ${afterAgain[0]} after "arra again"` : ''}`),
     ...ofLives('lives kept back', tally.kept, tally.keptSureAndWrong),

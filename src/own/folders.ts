@@ -36,8 +36,11 @@ export function partOf(folder: string, all = folders()): string | undefined {
   });
 }
 
+/** The list lies in a file, and two windows may change it at one moment: the index is the lock, so none of them writes over what the other one added. */
+export const alone = <T>(change: () => T): T => sqlite.transaction(change).immediate();
+
 /** False: it is read already, by itself or as a part of another one. */
-export function addFolder(folder: string): boolean {
+export const addFolder = (folder: string): boolean => alone(() => {
   if (partOf(folder)) return false;
   const config = readConfig()!, known = config.folders ?? [], taken = new Set(known.map((one) => path.basename(baseOf(one))));
   let base = folder;
@@ -45,7 +48,7 @@ export function addFolder(folder: string): boolean {
   forgetSeen(folder);
   writeConfig({ ...config, folders: [...known, folder], names: { ...config.names, [folder]: base } });
   return true;
-}
+});
 
 /** Where the names of a folder's notes begin: the folder itself, or one above it. It stays what it was when the folder was named first. */
 export const baseOf = (folder: string): string => readConfig()?.names?.[folder] ?? folder;

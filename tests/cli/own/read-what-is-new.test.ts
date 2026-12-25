@@ -55,7 +55,7 @@ test('a note that moved, also to another folder that is read, keeps its count of
 test('one that is gone leaves the index, and its words are put aside where it is said', async () => {
   fs.rmSync(at('notes/harbour.md'));
   const out = await harbour(), [, place] = /\(1 file is gone from ~\/notes, the words kept in ~\/(.*)\)/.exec(out)!;
-  expect(out).toContain('I have no note about that.');
+  expect(out).toContain('I found no note about that.');
   expect(names()).not.toContain('mine/notes/harbour.md');
   expect(wordsIn(at(place!), ['The harbour master is Preeda.'])).toHaveLength(1);
 });
@@ -67,6 +67,6 @@ test('one that came back is a note again', async () => {
 
 test('a note that holds nothing any more is let go, its words put aside', async () => {
   here.put('notes/harbour.md', '');
-  expect(await harbour()).toContain('I have no note about that.');
+  expect(await harbour()).toContain('I found no note about that.');
   expect(names()).not.toContain('mine/notes/harbour.md');
 });

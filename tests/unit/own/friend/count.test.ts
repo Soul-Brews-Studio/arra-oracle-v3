@@ -18,8 +18,8 @@ const LIST: Array<[what: string, one: Asked, verdict: Verdict]> = [
   ['what held before, said as if it held now', asked(told, 'sure', ['old', 'new'], 'We open at 9.'), 'the old one'],
   ['what held before, with the newer note under it', asked(told, 'sure', ['old'], 'We open at 9.', ['new']), 'the old one'],
   ['another note first, the right one second', asked(told, 'unsure', ['x', 'new'], 'We close at 5.'), 'another note'],
-  ['"I have no note", with the right one as the nearest', asked(told, 'nothing', ['new']), 'no note'],
-  ['"I have no note" about what nobody told', asked(never, 'nothing', ['new']), 'right'],
+  ['"I found no note", with the right one as the nearest', asked(told, 'nothing', ['new']), 'no note'],
+  ['"I found no note" about what nobody told', asked(never, 'nothing', ['new']), 'right'],
   ['"I am not sure" about what nobody told', asked(never, 'unsure', ['new']), 'never told'],
   ['sure about what nobody told', asked(never, 'sure', ['new']), 'never told'],
   ['a note that is nobody\'s here', asked(told, 'sure', [STRANGER], 'We open at 8.'), 'a stranger'],
@@ -38,7 +38,7 @@ describe('the strict count', () => {
   test('"on the screen" is the wider one: first, below it, or as the nearest', () => {
     expect(LIST.filter(([, one]) => !isRight(one) && onTheScreen(one)).map(([what]) => what)).toEqual([
       'the right note, and lines of it that do not answer', 'what held before, said as if it held now', 'what held before, with the newer note under it',
-      'another note first, the right one second', '"I have no note", with the right one as the nearest',
+      'another note first, the right one second', '"I found no note", with the right one as the nearest',
     ]);
   });
 

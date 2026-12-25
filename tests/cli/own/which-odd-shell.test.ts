@@ -38,10 +38,10 @@ test('what is kept goes into no vectors of another arra, by a word or by an olde
 });
 
 test('a program that somebody\'s test starts does not touch the notes, and makes no arra', async () => {
-  const nobody = ownArra('in-a-test'), env = { NODE_ENV: 'test' };
+  const nobody = ownArra('in-a-test'), env = { NODE_ENV: 'test' }, told = () => fs.readdirSync(path.join(here.root, 'told')), before = told();
   for (const [home, words] of [[here, ['remember', 'x']], [here, QUESTION], [nobody, ['remember', 'x']], [nobody, ['mcp', '~/arra']]] as const) {
     const { code, out, err } = await home.arra([...words], { env });
     expect([words, code, out, err]).toEqual([words, 1, '', expect.stringContaining('a test must not touch your notes. Type: unset NODE_ENV')]);
   }
-  expect([fs.existsSync(path.join(here.root, 'told')), fs.existsSync(nobody.root)]).toEqual([false, false]);
+  expect([told(), fs.existsSync(nobody.root)]).toEqual([before, false]);
 });

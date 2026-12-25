@@ -32,8 +32,8 @@ export function answerLines({ level, notes, by }: Answer): string[] {
   if (by === 'empty') return ['I know nothing yet.', '   To give me a folder of notes: arra ~/notes', '   To tell me something: arra remember "..."'];
   if (level === 'sure') return [...lines(first!), ...(others.length ? ['Also:', ...below(others)] : [])];
   if (level === 'unsure') return ['I am not sure. This comes nearest:', ...below(notes), ...(by === 'away' ? HOW.away : [])];
-  if (first) return ['I have no note about that. The nearest I have:', ...below(notes), ...HOW[by]];
-  return ['I have no note about that.', ...HOW[by], '   To tell me: arra remember "..."'];
+  if (first) return ['I found no note about that. The nearest I have:', ...below(notes), ...HOW[by]];
+  return ['I found no note about that.', ...HOW[by], '   To tell me: arra remember "..."'];
 }
 
 export async function askCommand(question: string): Promise<number> {

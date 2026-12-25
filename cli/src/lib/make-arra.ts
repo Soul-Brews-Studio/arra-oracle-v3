@@ -47,6 +47,7 @@ export async function makeArra(root: string, say: (line: string) => void, seen?:
   const other = seen === undefined ? await otherArra() : seen, file = settingsFile(root), draft = `${file}.${process.pid}`;
   const settings = { version: 1, name: 'arra', createdAt: new Date().toISOString(), vaults: [], folders: [root], ...(other && { apart: true }) };
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 }); // one person's notes: nobody else looks in
+  fs.chmodSync(path.dirname(file), 0o700); // also where the folder was there, and empty
   fs.writeFileSync(draft, `${JSON.stringify(settings, null, 2)}\n`);
   try { fs.linkSync(draft, file); } catch (error) { // it is there whole, or not at all
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; // another window was a moment faster: that one counts

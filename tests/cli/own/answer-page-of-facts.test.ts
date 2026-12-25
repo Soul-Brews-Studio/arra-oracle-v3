@@ -37,6 +37,6 @@ test('a later page that says the same again in other words does not go before it
 
 test('asked in Thai it is found on the English page', async () => {
   const { out } = await byMeaning.arra(['กุญแจสำรองอยู่ไหน']);
-  expect(out).not.toContain('I have no note');
+  expect(out).not.toContain('I found no note');
   expect(out.split('\n').find((line) => line.includes('The '))).toContain('The spare key is with Auntie Muai next door');
 });

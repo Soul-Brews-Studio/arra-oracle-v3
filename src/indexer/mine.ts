@@ -173,13 +173,18 @@ function isLikelyBinary(buffer: Buffer): boolean {
   return control / sample.length > 0.3;
 }
 
+/** Where a file really lies; for one that went away since the list was made, where it lay: it has no words any more. */
+function realOf(file: string): string {
+  try { return fs.realpathSync(file); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; return file; }
+}
+
 /**
  * Of these files, the notes of other spaces and what is closed. A mined file is stored as `mine/<dir>/…`, a name without its ψ, so it is asked
  * here, under the names a note's own row has: `ψ/…`, and `<host>/<owner>/<repo>/ψ/…` of a vault repo.
  */
 function notesOfOthers(sqlite: DatabaseConnection['sqlite'], files: string[], tenant: string): Set<string> {
   const out = new Set<string>(), byRoot = new Map<string, Map<string, string>>();
-  for (const file of files) for (const at of new Set([file, fs.realpathSync(file)])) {
+  for (const file of files) for (const at of new Set([file, realOf(file)])) {
     if (closedToRun(whoseFile(at.split(path.sep).join('/'), readHead(file)), canonicalSpaceId(tenant))) out.add(file); // it says so itself, wherever it lies
     if (privateSpaces().size === 0) continue;
     const parts = at.split(path.sep), psi = parts.lastIndexOf('ψ');

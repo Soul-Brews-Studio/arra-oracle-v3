@@ -27,13 +27,13 @@ describe.each([['with an embedder', byMeaning], ['by words alone', byWords]] as 
 
   test('without a note that is said, and the nearest one is shown as the nearest one', async () => {
     const { out, code } = await here.arra(['what did the doctor sell']);
-    expect(out).toStartWith('I have no note about that. The nearest I have:\n   The cat sleeps in the car when it rains');
+    expect(out).toStartWith('I found no note about that. The nearest I have:\n   The cat sleeps in the car when it rains');
     expect(code).toBe(1);
   });
 
   test('when nothing is near, how to tell me', async () => {
     const { out, code } = await here.arra(['passport number']);
-    expect(out).toStartWith('I have no note about that.\n');
+    expect(out).toStartWith('I found no note about that.\n');
     expect(out).toContain('   To tell me: arra remember "..."');
     expect(code).toBe(1);
   });

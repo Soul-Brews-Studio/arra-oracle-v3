@@ -100,3 +100,11 @@ describe('the other words', () => {
     ['', { do: 'state' }], ['  ', { do: 'state' }],
   ]);
 });
+
+describe('what is told stays as it was said', () => {
+  table('it may end like an option, and begin and end with quotes that are its own', [
+    ['remember du is called with -h', tell('du is called with -h')], ['remember lpr --help', tell('lpr --help')], ['remember -h', { do: 'help' }],
+    ['remember "Yes" is left, right is "No"', tell('"Yes" is left, right is "No"')], ['remember "the gate is blue"', tell('the gate is blue')],
+    ["'Muai' lives next to 'Ton'", ask("'Muai' lives next to 'Ton'")], ['pack ~/notes --help', { do: 'help' }],
+  ]);
+});

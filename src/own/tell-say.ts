@@ -19,6 +19,6 @@ export async function tellCommand(text: string): Promise<number> {
     told(kept.file);
     await guard();
     await bringUpToDate(ownPlace(), false, 'I find this note when it is done');
-  } catch (error) { say(faint(`(I do not find it yet. ${trouble(error, 'I read it at your next question.')})`)); }
+  } catch (error) { say(faint(`I do not find it yet. ${trouble(error, 'I read it at your next question.')}`)); }
   return 0;
 }

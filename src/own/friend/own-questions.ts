@@ -2,7 +2,7 @@
  * The questions a person asks of their own notes, in `.arra/friend.jsonl`. Only they can read the file, no pack takes it, and `arra again` leaves it. One line
  * for each question, which may also be written by hand, and one for each time they were asked, so that a drop shows:
  *
- *   {"q": "where is the spare key", "note": "~/notes/2026-03-05.md"}          "note": null when it was never told: then "I have no note" is right
+ *   {"q": "where is the spare key", "note": "~/notes/2026-03-05.md"}          "note": null when it was never told: then "I found no note" is right
  *   {"day": "2026-12-25", "right": ["where is the spare key"], "wrong": []}
  */
 import fs from 'node:fs';
@@ -71,7 +71,7 @@ export const isFile = (note: string | null, file: string | null): boolean => not
 const answers = ({ level, notes: [first] }: Answer, note: string | null) => (level === 'nothing' ? note === null
   : isFile(note, first?.file ?? null) || isFile(note, first?.before?.file ?? null));
 const SAID = { sure: 'I was sure:', unsure: 'I was not sure:' };
-const whatISaid = ({ level, notes }: Answer) => (level === 'nothing' ? 'I said that I have no note.' : `${SAID[level]} ${cut(notes[0]!.line, 80)}`);
+const whatISaid = ({ level, notes }: Answer) => (level === 'nothing' ? 'I said that I found no note.' : `${SAID[level]} ${cut(notes[0]!.line, 80)}`);
 
 /** Asks them all and writes down what came of it. In the index nothing changes by it: no use is counted, no search is written down. */
 export async function askOwn(): Promise<OwnResult | null> {

@@ -67,7 +67,7 @@ I am not sure. This comes nearest:
       ~/notes/2026-03-22.md, 22 March
 
 $ arra "what is my passport number"
-I have no note about that. The nearest I have:
+I found no note about that. The nearest I have:
    Our car is a silver Honda Jazz, number plate 4471.
       ~/notes/car.md, 5 March
 ```
@@ -80,7 +80,7 @@ When something changed since, the newer note comes first and the older one stand
 | --- | --- |
 | the words of a note, with file and day | a note says this |
 | "I am not sure. This comes nearest:" | a note is about something near it. Read it before you believe it |
-| "I have no note about that." | nobody told me. Under it the nearest note may be shown, and it is called that |
+| "I found no note about that." | nobody told me. Under it the nearest note may be shown, and it is called that |
 
 A program like this does not know when it does not know. How often it is wrong when it sounds sure is not promised here, it is measured: `arra friend` tells
 made-up lives to throw-away memories on your machine, asks them hundreds of questions and counts. `arra friend me` lets you write down how you would ask for

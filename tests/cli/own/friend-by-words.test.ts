@@ -88,7 +88,7 @@ describe('arra friend, by words only', () => {
     const plain = LIFE_NAMES.flatMap((life) => questionsOf(life).filter(({ kind }) => kind === 'plain').map((question) => ({ life, ...question })));
     const counted = plain.filter(({ life, q, answer }) => byCounting(life, q) === answer).length, [right, asked] = share('in the same words');
     expect(asked).toBe(plain.length);
-    expect(right / counted).toBeGreaterThan(0.85); // I may say that I have no note where counting would guess, and that is all. The last hit first: 0.8
+    expect(right / counted).toBeGreaterThan(0.85); // I may say that I found no note where counting would guess, and that is all. The last hit first: 0.8
     const [wrong, sure] = share('When I sound sure, I am wrong about \\d+ times in 100');
     expect(wrong / sure).toBeLessThan(0.5); // more often right than wrong, or "sure" says nothing
   });
