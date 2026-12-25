@@ -86,7 +86,15 @@ A program like this does not know when it does not know. How often it is wrong w
 made-up lives to throw-away memories on your machine, asks them hundreds of questions and counts. `arra friend me` lets you write down how you would ask for
 five of your own notes, and every later `arra friend` asks these too.
 
-FRIEND
+On a Mac mini with `embeddinggemma`, December 2026, seven made-up lives in Thai and English, 218 notes and 291 questions:
+
+| Counted | All seven lives | Two lives that nobody looked at while the rules were made |
+| --- | --- | --- |
+| answered right | 234 of 291 | 60 of 88 |
+| wrong when it sounded sure | 5 of 123 | 3 of 29 |
+
+Expect the second column from your own notes. Of the 221 things that were told, the right note stood on the screen 205 times. Of 70 that nobody had told, it
+said so 39 times, was "not sure" 30 times, and was sure of a wrong note once. A question took 0.4 s.
 
 ## Where things lie
 
