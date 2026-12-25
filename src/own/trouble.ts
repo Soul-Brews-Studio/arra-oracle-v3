@@ -43,6 +43,7 @@ export function troubleOf(error: unknown): Trouble | null {
     ?? kinds.find(([, [, words]]) => all.some((one) => words.test(one.message ?? String(one))))?.[0] ?? null;
   return kind === 'closed' && isFull(ownPlace()) ? 'full' : kind; // of a full disk the database may only say that it cannot open its file
 }
+export const noRoom = (error: unknown): boolean => troubleOf(error) === 'full';
 
 /** So says src/config/validate.ts of a folder it could not write in. */
 const NOT_WRITABLE = /must be writable and resolvable; received "(.*?)"/;

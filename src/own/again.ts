@@ -31,7 +31,7 @@ async function alone<T>(dataDir: string, work: (turn: Turn) => Promise<T>): Prom
   const lock = takeTurn(), signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const, stopping = new AbortController(), stop = () => stopping.abort();
   for (const signal of signals) process.on(signal, stop);
   try {
-    const { held, was } = holdIndex(path.join(dataDir, WORDS));
+    const { held, was } = await holdIndex(path.join(dataDir, WORDS));
     try { return await work({ held, was, stop: stopping.signal }); } finally { if (held) letGo(held); }
   } finally {
     lock.release();
@@ -91,7 +91,6 @@ export const again = (dataDir: string, root: string, show: Show): Promise<Done> 
       }
     }
     done ??= await read('new');
-    if (!fs.existsSync(here(SETTINGS)) && fs.existsSync(there(SETTINGS))) fs.copyFileSync(there(SETTINGS), here(SETTINGS)); // an embedder was found
     for (const name of fs.readdirSync(work)) if (![LIST, SETTINGS, ...PARTS].includes(name)) fs.rmSync(there(name), { recursive: true });
     if (done.meaning === 'kept') fs.rmSync(there(VECTORS), { recursive: true, force: true }); // then those in use stay in use
     if (was === 'damaged' && fs.existsSync(here(VECTORS))) fs.mkdirSync(there(VECTORS), { recursive: true }); // here not: nobody knows whose they are
@@ -109,8 +108,8 @@ export interface WentBack extends Back { was: Was; aside: string; since: Date }
 export const goBack = (dataDir: string, root: string, show: Show): Promise<WentBack> => alone(dataDir, async ({ was, stop }) => {
   const old = oldIndexes(dataDir).reverse().find((one) => one.whole && integrityCheck(path.join(one.at, WORDS)) === 'ok');
   if (!old) throw new Refused('There is no index of before to go back to.');
-  const list = fs.readFileSync(path.join(dataDir, LIST), 'utf8'), { folders = [] } = JSON.parse(list) as { folders?: string[] };
-  const back = await inner<Back>({ what: 'back', at: old.at, root, show, stop, env: { ARRA_FOLDERS: JSON.stringify(folders) } }).catch((error) => {
+  const list = fs.readFileSync(path.join(dataDir, LIST), 'utf8');
+  const back = await inner<Back>({ what: 'back', at: old.at, root, show, stop, env: { ARRA_LIST: list } }).catch((error) => {
     throw error instanceof Unusable ? new Refused(`I cannot open ${at(old.at)} any more. Move it away, and type this again for an older one.`) : error;
   });
   fs.writeFileSync(path.join(old.at, LIST), list); // it holds no note of another folder any more, and soon the index of now lies there

@@ -12,15 +12,15 @@ async function withNotes(name: string): Promise<OwnArra> {
   await here.arra(['remember', 'The well is dry.']);
   return here;
 }
-/** Everything that would open it: a question, the page, an older command, an agent. */
-const WAYS = [['where is the spare key'], [], ['list'], ['mcp', '~/arra'], ['mcp']];
+/** Everything that would open it: a question, the page, an older command, an agent. (An agent is told at its question: agent-waits.test.ts.) */
+const TYPED = [['where is the spare key'], [], ['list']], WAYS = [...TYPED, ['mcp', '~/arra'], ['mcp']];
 
 describe('a damaged index', () => {
   test('is said wherever it is asked, and arra again makes a new one', async () => {
     const here = await withNotes('damaged-index'), index = path.join(here.root, '.arra/oracle.db');
     for (const file of ['oracle.db-wal', 'oracle.db-shm']) fs.rmSync(path.join(here.root, '.arra', file), { force: true });
     fs.writeFileSync(index, `not an index ${'x'.repeat(5000)}`);
-    for (const words of WAYS) {
+    for (const words of [...TYPED, ['mcp', '--all-tools']]) {
       const { code, out, err } = await here.arra(words);
       expect([words, code, err]).toEqual([words, 1, expect.stringMatching(/^My index is damaged\. .*: arra again\n$/)]); // one line
       expect(out.replace('loaded 25 plugins (25 bundled)\n', '')).toBe('');

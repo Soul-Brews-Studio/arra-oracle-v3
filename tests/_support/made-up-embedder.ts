@@ -34,6 +34,12 @@ export interface MadeUpEmbedder {
   /** While this is true nobody is answered; `waiting` is how many wait. */
   held: boolean;
   waiting: number;
+  /** So many ms it takes for each request. */
+  slow: number;
+  /** The names of its models. */
+  models: string[];
+  /** It answers with an error when one of the texts has this word in it. */
+  refuses?: string;
   stop(): void;
 }
 
@@ -47,12 +53,16 @@ export function madeUpEmbedder(model = 'embeddinggemma:made-up'): MadeUpEmbedder
       while (self.held) await Bun.sleep(5);
       self.waiting--;
       if (self.down) return new Response('gone', { status: 500 });
-      if (new URL(request.url).pathname === '/api/tags') return Response.json({ models: [{ name: model }] });
+      if (new URL(request.url).pathname === '/api/tags') return Response.json({ models: self.models.map((name) => ({ name })) });
       const { input } = await request.json() as { input: string | string[] }, texts = [input].flat();
+      if (self.slow) await Bun.sleep(self.slow);
+      if (self.refuses && texts.some((text) => text.includes(self.refuses!))) return new Response('that text not', { status: 500 });
       given.push(...texts);
       return Response.json({ embeddings: texts.map(meaningOf) });
     },
   });
-  const self: MadeUpEmbedder = { url: `http://127.0.0.1:${server.port}`, given, down: false, held: false, waiting: 0, stop: () => { server.stop(true); } };
+  const self: MadeUpEmbedder = {
+    url: `http://127.0.0.1:${server.port}`, given, down: false, held: false, waiting: 0, slow: 0, models: [model], stop: () => { server.stop(true); },
+  };
   return self;
 }

@@ -30,10 +30,15 @@ describe('changePlaces', () => {
     });
   }
 
-  test('in steps, a file is there at every moment', () => {
-    const [a, b] = two('file'), rename = fs.renameSync, there: boolean[] = [];
-    fs.renameSync = (from, to) => { there.push(fs.existsSync(a)); rename(from, to); there.push(fs.existsSync(a)); };
-    try { changePlaces(a, b, () => false); } finally { fs.renameSync = rename; }
-    expect(there).toEqual([true, true, true, true]);
-  });
+  for (const [where, names] of [['', true], [', also on a disk where it can have only one name', false]] as const) {
+    test(`in steps, a file is there at every moment${where}`, () => {
+      const [a, b, read] = two('file'), { renameSync: rename, linkSync: link } = fs, there: boolean[] = [];
+      fs.renameSync = (from, to) => { there.push(fs.existsSync(a)); rename(from, to); there.push(fs.existsSync(a)); };
+      if (!names) fs.linkSync = () => { throw Object.assign(new Error('ENOTSUP: operation not supported on socket, link'), { code: 'ENOTSUP' }); };
+      try { changePlaces(a, b, () => false); } finally { Object.assign(fs, { renameSync: rename, linkSync: link }); }
+      expect(there).toEqual([true, true, true, true]);
+      expect([read(a), read(b)]).toEqual(['new', 'old']);
+      expect(fs.readdirSync(path.dirname(a))).toHaveLength(2);
+    });
+  }
 });

@@ -2,13 +2,8 @@
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ownArra, type OwnArra } from '@tests/_support/own-arra-kit.ts';
+import { ownArra } from '@tests/_support/own-arra-kit.ts';
 
-/** Types a line of the page into a shell, where `arra` is this program. */
-async function typed(here: OwnArra, line: string): Promise<{ code: number; out: string }> {
-  const words = Bun.spawnSync(['bash', '-c', `printf '%s\\0' ${line.trim().replace(/^arra ?/, '')}`], { env: { HOME: here.home } }).stdout.toString();
-  return here.arra(words.split('\0').slice(0, -1));
-}
 const commandsOf = (page: string) => page.split('\n').filter((line) => line.startsWith('   arra ')).map((line) => line.replace(/\s{2,}(?:\d|I |these).*$/, ''));
 
 describe('on a machine without notes', () => {
@@ -24,8 +19,8 @@ describe('on a machine without notes', () => {
       'Everything I can do: arra help. The older commands: arra --help', ''].join('\n'));
     expect(code).toBe(0);
     const [tell, ask] = commandsOf(out);
-    expect((await typed(here, tell!)).code).toBe(0);
-    expect((await typed(here, ask!)).out).toStartWith('The spare key is with Auntie Muai.\n   you told me');
+    expect((await here.type(tell!)).code).toBe(0);
+    expect((await here.type(ask!)).out).toStartWith('The spare key is with Auntie Muai.\n   you told me');
   });
 });
 
@@ -50,7 +45,7 @@ describe('on a machine with notes', () => {
     const files = () => fs.readdirSync(here.home, { recursive: true }).map(String).filter(isTheirs).sort();
     const before = files(), lines = commandsOf((await here.arra([])).out);
     expect(lines).toHaveLength(7);
-    for (const line of lines) expect([line, (await typed(here, line)).code]).toEqual([line, 0]);
+    for (const line of lines) expect([line, (await here.type(line)).code]).toEqual([line, 0]);
     expect(files()).toEqual(before);
   }, 30_000);
 });

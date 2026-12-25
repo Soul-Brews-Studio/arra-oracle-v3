@@ -50,6 +50,14 @@ describe('the server that is named', () => {
   });
 });
 
+test('in the folder of the own arra a server is meant that is named for this command or by this shell, and not the usual one of the machine', async () => {
+  const cwd = here.root;
+  here.put('.config/arra/config.json', targets({ default: 'team' }));
+  expect([await asks('list', { cwd, env: { ORACLE_API: team.url } }), await asks('list --at team', { cwd })]).toEqual([[LIST], [LIST]]);
+  for (const env of [{ NEO_ARRA_API: team.url }, {}]) expect((await here.arra(['list'], { cwd, env })).out).toContain('BaanTalay');
+  expect([...live.asked(), ...team.asked()]).toEqual([]);
+});
+
 test('a name nobody knows is said, and nobody is asked', async () => {
   const { code, out, err } = await here.arra(['--at', 'nobody', 'list']);
   expect(code).toBe(1);

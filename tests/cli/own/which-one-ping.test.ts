@@ -2,7 +2,7 @@
  * One look at the usual port, as long as there is no own arra: does another one answer on this machine? It gets nothing but that. Once there is an own one, no
  * word of it asks a server anything.
  */
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ownArra } from '@tests/_support/own-arra-kit.ts';
@@ -32,13 +32,24 @@ test('nobody there means that the older commands are answered by the own arra, t
   expect(here.refused()).toEqual([LOOK]);
 });
 
-test('a machine whose other arra can be seen is not asked at all', async () => {
-  const here = ownArra('no-ping');
-  here.put('.arra-oracle-v2/oracle.db', 'the index of somebody else\n');
-  const { out } = await here.arra(['remember', 'The well is dry.']);
-  expect(out).toContain('(This machine has another arra, in ~/.arra-oracle-v2. It stays as it is, and so do the older commands.)');
-  expect(here.refused()).toEqual([]);
-  expect(fs.readFileSync(path.join(here.home, '.arra-oracle-v2/oracle.db'), 'utf8')).toBe('the index of somebody else\n');
+/** Where nobody answers: that server is stopped just now. */
+const STOPPED = 'http://127.0.0.1:1', AT = { targets: { team: STOPPED }, default: 'team' };
+describe('a machine whose other arra can be seen is not asked at all:', () => {
+  test.each<[what: string, where: string, file: string, env: Record<string, string>]>([
+    ['the older data folder', 'in ~/.arra-oracle-v2', '.arra-oracle-v2/oracle.db', {}],
+    ['a data folder that the shell names', 'in ~/work/arra', 'work/arra/oracle.db', { ORACLE_DATA_DIR: 'work/arra' }],
+    ['an index that the shell names', 'in ~/work', 'work/my.db', { ORACLE_DB_PATH: 'work/my.db' }],
+    ['the default server of the settings', `at ${STOPPED}`, '.config/arra/config.json', {}],
+    ['a server that the shell names', `at ${STOPPED}`, 'nothing.txt', { NEO_ARRA_API: STOPPED }],
+  ])('%s', async (what, where, file, names) => {
+    const here = ownArra('no-ping'), text = JSON.stringify(AT), at = here.put(file, text);
+    const env = Object.fromEntries(Object.entries(names).map(([name, value]) => [name, value.startsWith('work') ? path.join(here.home, value) : value]));
+    const { out } = await here.arra(['remember', 'The well is dry.'], { env });
+    expect([what, out]).toEqual([what, expect.stringContaining(`(This machine has another arra, ${where}. It stays as it is, and so do the older commands.)`)]);
+    expect(settings(here.root).apart).toBe(true);
+    expect(here.refused()).toEqual([]);
+    expect(fs.readFileSync(at, 'utf8')).toBe(text);
+  });
 });
 
 test('a proxy in the shell is not asked for a server on this machine, and its answer is not taken for one', async () => {

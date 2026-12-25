@@ -16,7 +16,7 @@ const ASKING: Record<string, string> = {
   'src/content-types/api.ts': '2/2', 'src/dashboard/concept-counts.ts': '1/1', 'src/db/document-inventory.ts': '10/5',
   'src/db/document-stats.ts': '1/1', 'src/db/map3d-body.ts': '1/1', 'src/db/oracle-activity.ts': '1/1', 'src/indexer/jobs-shown.ts': '1/1',
   'src/indexer/private-docs.ts': '3/1', 'src/indexer/vault-scan.ts': '1/1', 'src/own/friend/me.ts': '2/1', 'src/own/friend/own-notes.ts': '3/1',
-  'src/plugins/sdk/documents.ts': '1/1', 'src/routes/files/doc-get.ts': '1/1',
+  'src/own/vectors.ts': '2/1', 'src/plugins/sdk/documents.ts': '1/1', 'src/routes/files/doc-get.ts': '1/1',
   'src/routes/files/doc-update.ts': '3/1', 'src/routes/files/tenant.ts': '1/1', 'src/routes/indexer/start.ts': '1/1', 'src/routes/learn/crud.ts': '4/1',
   'src/routes/learn/list.ts': '3/1', 'src/routes/search/all-spaces.ts': '4/2', 'src/routes/search/reflect.ts': '3/1',
   'src/routes/search/space-list.ts': '2/1', 'src/routes/search/tenant-search.ts': '6/4', 'src/routes/supersede/model.ts': '1/1',
@@ -98,8 +98,9 @@ const WHY: Array<[string, string[]]> = [
     'src/tools/tier-tool.ts',
   ]],
   ['an arra of your own (docs/OWN-ARRA.md): one space, whose rows were read from folders its owner named, without the files of a private space; opened only where the shell says which spaces are private (guard, src/own/app.ts)', [
-    'src/own/again-look.ts', 'src/own/again-read.ts', 'src/own/ask.ts', 'src/own/day-of-note.ts', 'src/own/folders.ts', 'src/own/forget.ts',
-    'src/own/agent-tools.ts', 'src/own/put-aside.ts', 'src/own/what-no-file-knows.ts',
+    'src/own/again-look.ts', 'src/own/again-read.ts', 'src/own/agent-tools.ts', 'src/own/ask.ts', 'src/own/day-of-note.ts', 'src/own/folders.ts',
+    'src/own/forget.ts', 'src/own/look-at.ts', 'src/own/put-aside.ts', 'src/own/read-folders.ts', 'src/own/search.ts',
+    'src/own/what-no-file-knows.ts',
   ]],
 ];
 const REASONS = Object.fromEntries(WHY.flatMap(([why, list]) => list.map((file) => [file, why])));

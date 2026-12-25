@@ -6,6 +6,7 @@ import { openIn } from '@/own/who-has-it.ts';
 const PROGRAMS: Record<number, [startedBy: number, file: string, words: string]> = {
   10: [1, 'claude', 'claude --resume'],
   11: [10, 'bun', 'bun /Users/me/.bun/bin/arra mcp /Users/me/arra'],
+  12: [11, 'bun', 'bun /Users/me/lib/cli/src/commands/own-agent.ts mcp /Users/me/arra'],
   20: [1, '/Applications/Cursor.app/Contents/MacOS/Cursor', '/Applications/Cursor.app/Contents/MacOS/Cursor'],
   21: [20, '/Applications/Cursor.app/Contents/Frameworks/Cursor Helper (Plugin).app/Contents/MacOS/Cursor Helper (Plugin)', 'Cursor Helper (Plugin)'],
   22: [21, '/bin/sh', '/bin/sh -c arra mcp'],
@@ -18,7 +19,7 @@ const PROGRAMS: Record<number, [startedBy: number, file: string, words: string]>
   60: [1, '/Applications/DB Browser for SQLite.app/Contents/MacOS/DB Browser for SQLite', 'DB Browser for SQLite'],
   70: [51, 'restic', 'restic backup /Users/me/arra'],
 };
-const said = (...holders: number[]) => openIn('/Users/me/arra/.arra/oracle.db', (...program) => {
+const has = (...holders: number[]) => openIn('/Users/me/arra/.arra/oracle.db', (...program) => {
   if (program[0] === 'lsof') return holders.join('\n');
   const [startedBy, file, words] = PROGRAMS[Number(program.at(-1))]!;
   return program.includes('args=') ? words : `${startedBy} ${file}`;
@@ -34,9 +35,15 @@ const LINES: Array<[holders: number[], line: string]> = [
   [[70], 'My index is open in restic (process 70). Quit it, and type this again.'],
   [[11, 23], 'My index is open in claude (arra mcp, process 11) and Cursor (arra mcp, process 23). '
     + 'Quit them, or end only arra there (kill 11 23), and type this again.'],
+  [[12, 11], 'My index is open in claude (arra mcp, process 12) and claude (arra mcp, process 11). '
+    + 'Quit them, or end only arra there (kill 12 11), and type this again.'],
   [[11, 60], 'My index is open in claude (arra mcp, process 11) and DB Browser for SQLite (process 60). Quit them, and type this again.'],
   [[], 'Another program has my index open: an agent (arra mcp), or another window of arra. Quit it, and type this again.'], // nobody can say
 ];
-test.each(LINES)('%p', (holders, line) => { expect(said(...holders)).toBe(line); });
+test.each(LINES)('%p', (holders, line) => { expect(has(...holders)).toEqual({ said: line, soon: !holders.length }); });
 
-test('this process is not meant', () => { expect(said(process.pid)).toStartWith('Another program has my index open'); });
+test('an agent that asks something just now leaves soon', () => {
+  expect(has(12)).toEqual({ said: 'My index is open for claude (arra mcp, process 12), which is asking me something. Type this again in a moment.', soon: true });
+});
+
+test('this process is not meant', () => { expect(has(process.pid).said).toStartWith('Another program has my index open'); });

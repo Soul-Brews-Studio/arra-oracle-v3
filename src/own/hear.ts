@@ -81,7 +81,7 @@ function wordAndPlace(said: string, cwd: string, home: string): Heard | undefine
   const at = placeOf(named, cwd, home), kind = kindOf(at), bare = unquoted(named);
   if (kind === 'folder' && isNamed(bare, at)) return { do: what, at };
   if (what === 'forget') return isPath(bare, at) ? { do: 'forget', at } : undefined; // it may be gone from the disk
-  if (kind === 'file' && /[/~.]/.test(bare)) return { do: 'one file', at };
+  if (kind === 'file' && /[/~.]/.test(bare)) return { do: what === 'pack' ? 'pack' : 'one file', at };
   return isPath(bare, at) || (what === 'pack' && !/\s/.test(bare)) ? { do: 'missing', at } : undefined;
 }
 

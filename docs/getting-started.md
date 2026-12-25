@@ -2,7 +2,8 @@
 
 The detail behind the [README](../README.md) quick start: what each step does, how to stop and
 restart, the MCP clients, the hub and passkeys, what ships, the architecture, and the source
-development path.
+development path. For your own notes on one machine, without Docker or a server, see
+[An arra of your own](./OWN-ARRA.md).
 
 ## Docker quick start, step by step
 

@@ -12,9 +12,16 @@ function put(place: string): string {
 }
 
 test('several in one second: each has its own name, whatever stands behind it', () => {
-  const dir = tempDir('old-names-'), names = [put(newOldName(dir, '-damaged')), put(newOldName(dir)), put(newOldName(dir, '-unfinished')), put(newOldName(dir))];
+  const dir = tempDir('old-names-'), names = (['-damaged', '', '-unfinished', ''] as const).map((end) => put(newOldName(dir, end)));
   expect(new Set(names.map((name) => name.replace(/-[a-z]+$/, '')))).toHaveProperty('size', 4);
   expect(oldIndexes(dir).map((one) => one.whole).sort()).toEqual([false, false, true, true]);
+});
+
+test('several in one second: the later one comes later, also when an earlier name is free again', () => {
+  const dir = tempDir('old-free-again-'), [first, second] = [put(newOldName(dir)), put(newOldName(dir))];
+  fs.renameSync(first, path.join(dir, 'in use again'));
+  const third = put(newOldName(dir));
+  expect(oldIndexes(dir).map((one) => one.at)).toEqual([second, third]);
 });
 
 test('the oldest comes first, and what somebody else put there is no index of before', () => {

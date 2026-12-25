@@ -4,20 +4,22 @@
  *
  *   copy   on a copy of the index: what files say is taken out and read anew, what no file knows is given back, and both are compared
  *   new    there is no index that could be copied: everything is read from the files
- *   back   an index of before is about to be used again: the notes of folders that are not read any more leave it. ARRA_FOLDERS says which are read now
+ *   back   an index of before is about to be used again: the notes of folders that are not read any more leave it. ARRA_LIST is the arra.json of now
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { readConfig } from '@/arra/state.ts';
 import { ORACLE_DATA_DIR } from '@/config.ts';
 import { db, sqlite } from '@/db/index.ts';
 import { removeDocuments } from '@/indexer/remove-documents.ts';
 import { guard, quietly } from './app.ts';
-import { folders, readFolders, rowsOf, type ReadFolder, type Row } from './folders.ts';
+import { inside, readFolders, rowsOf, type ReadFolder, type Row } from './folders.ts';
+import { forgetSeen } from './looks.ts';
 import { dropVectors, setUpMeaning, writeVectors } from './meaning.ts';
-import { inside, placesOf, rowsLeaving } from './note-places.ts';
+import { isGone, leaving, placesOf, type List } from './note-places.ts';
 import { VECTORS } from './old-indexes.ts';
 import { putAside } from './put-aside.ts';
-import { at, count, typed } from './say.ts';
+import { at, count } from './say.ts';
 import { Refused, trouble, troubleOf } from './trouble.ts';
 import { keepWhatNoFileKnows } from './what-no-file-knows.ts';
 
@@ -26,10 +28,10 @@ export interface Again {
   before: number; after: number;
   /** Notes of before that went: their file is gone, or is no note any more. */
   gone: string[];
-  /** Folders that are not there now. What was known of them stays. */
-  away: Array<{ folder: string; notes: number }>;
-  /** Folders in which something was not read: other files, git clones, notes of a private space. */
-  leftOut: Array<{ folder: string; others: number; clones: number; closed: number }>;
+  /** Folders that are not there now, or (`shut`) may not be opened. What was known of them stays. */
+  away: Array<{ folder: string; notes: number; shut: boolean }>;
+  /** Folders in which something was not read that a person may expect to be read. */
+  leftOut: Array<{ folder: string; missed: number }>;
   /** The model that understands the notes, when there is one. */
   model?: string;
   /** `kept`: it did not answer, and what is known of the meaning is from before. `part`: it did not answer, and nothing is known from before. */
@@ -39,18 +41,36 @@ export interface Back { notes: number }
 /** `unusable`: SQLite finds nothing wrong with the file, and yet the program cannot open it, or a table is missing. */
 export type Said = Again | Back | { stop: string; unusable?: boolean };
 
-const sum = (all: Iterable<number>) => [...all].reduce((so, n) => so + n, 0);
 const step = (text: string) => console.log(`step ${text}`);
 const names = () => new Set((sqlite.query('SELECT DISTINCT source_file AS f FROM oracle_documents').all() as Array<{ f: string }>).map((row) => row.f));
 
-const mayRead = (file: string): boolean => { try { fs.accessSync(file, fs.constants.R_OK); return true; } catch { return false; } };
+/**
+ * Each note by its file, with the version of its words. Not by its name in the index: a note that an agent wrote gets another one there when the person
+ * writes in it.
+ */
+function notesByFile(placeOf: ReturnType<typeof placesOf>): Map<string, number> {
+  const rows = sqlite.query('SELECT source_file AS f, max(updated_at) AS version FROM oracle_documents GROUP BY 1').all();
+  return new Map((rows as Array<{ f: string; version: number }>).map((row) => [placeOf(row.f)?.file ?? row.f, row.version]));
+}
+/** The notes of before that are not there any more. One that only moved still is: its words came in with another file. */
+function goneOf(before: Map<string, number>, now: Map<string, number>): string[] {
+  const came = new Map<number, number>();
+  for (const [file, version] of now) if (!before.has(file)) came.set(version, (came.get(version) ?? 0) + 1);
+  return [...before].filter(([file, version]) => {
+    if (now.has(file)) return false;
+    const left = came.get(version) ?? 0;
+    came.set(version, left - 1);
+    return left < 1;
+  }).map(([file]) => file);
+}
 
 /** Every note that has a file is taken out and read again. Not those of a folder that nobody can look into now: they stay as they are. */
-async function readAnew(look: ReadFolder[], all: string[]): Promise<void> {
-  const placeOf = placesOf(all), fileOf = (row: Row) => placeOf(row.f)?.file ?? '', closed = look.flatMap((one) => one.closed), known = names();
-  const open = look.filter((one) => one.away !== -1).flatMap((one) => rowsOf(one.folder, all));
+async function readAnew(look: ReadFolder[]): Promise<void> {
+  const placeOf = placesOf(), fileOf = (row: Row) => placeOf(row.f)?.file ?? '', known = names();
+  const closed = look.flatMap((one) => [...one.left.files].filter(([, why]) => why === 'shut' || why === 'closed').map(([place]) => place));
+  const open = look.filter((one) => one.away !== -1).flatMap((one) => rowsOf(one.folder));
   const rows = open.filter((row) => !closed.some((dir) => inside(fileOf(row), dir))), ids = rows.map((row) => row.id);
-  const gone = rows.filter((row) => !fs.existsSync(fileOf(row)));
+  const gone = rows.filter((row) => isGone(fileOf(row)));
   putAside(gone.map((row) => row.id));
   const giveBack = keepWhatNoFileKnows(ids);
   removeDocuments({ sqlite, db }, ids);
@@ -60,9 +80,7 @@ async function readAnew(look: ReadFolder[], all: string[]): Promise<void> {
   const now = names(), lost = [...known].filter((name) => !now.has(name));
   if (!lost.length) return;
   const some = `${lost.slice(0, 3).map((name) => at(placeOf(name)?.file ?? name)).join(', ')}${lost.length > 3 ? ', ...' : ''}`;
-  const shut = lost.map(placeOf).find((one) => one && !mayRead(one.file));
-  throw new Refused(`${lost.length} of ${count(known.size, 'note')} would be missing in the new index`
-    + (shut ? `: I may not read ${some}. To let me: chmod -R u+rX ${typed(shut.folder)}` : `, though the files are there: ${some}.`));
+  throw new Refused(`${lost.length} of ${count(known.size, 'note')} would be missing in the new index, though the files are there: ${some}.`);
 }
 
 /** All vectors anew. When the embedder does not answer, those of before are better than some: then the list of them is put back as it was. */
@@ -87,25 +105,26 @@ async function open(): Promise<void> {
 
 async function again(): Promise<Again> {
   await open();
-  const before = names(), all = folders(), placeOf = placesOf(all);
+  const placeOf = placesOf(), before = notesByFile(placeOf);
   step('I read your files');
-  const look = await quietly(() => readFolders()); // as at every question: what is new comes in, the words of what is gone are put aside
-  if (before.size) await readAnew(look, all);
-  const now = names(), model = await setUpMeaning(), meaning = model ? await understandAnew() : 'none';
+  const look = await quietly(() => readFolders(false, { thorough: true })); // what is new comes in, the words of what is gone are put aside
+  if (before.size) await readAnew(look);
+  const now = notesByFile(placeOf), model = await setUpMeaning(), meaning = model ? await understandAnew() : 'none';
   sqlite.exec('ANALYZE'); // without its counts SQLite reads the index of tenants instead of the one of files: 58 s for 20,000 notes
   return {
     before: before.size, after: now.size, model, meaning,
-    gone: [...before].filter((name) => !now.has(name)).map((name) => placeOf(name)?.file ?? name),
-    away: look.filter((one) => one.away === -1).map(({ folder }) => ({ folder, notes: new Set(rowsOf(folder, all).map((row) => row.f)).size })),
-    leftOut: look.map(({ folder, others, clones, closed }) => ({ folder, others: sum(others.values()), clones: clones.length, closed: closed.length }))
-      .filter((one) => one.others || one.clones || one.closed),
+    gone: goneOf(before, now),
+    away: look.filter((one) => one.away === -1)
+      .map(({ folder }) => ({ folder, notes: new Set(rowsOf(folder).map((row) => row.f)).size, shut: !isGone(folder) })),
+    leftOut: look.map(({ folder, left }) => ({ folder, missed: left.missed() })).filter((one) => one.missed),
   };
 }
 
 async function back(): Promise<Back> {
   await open();
-  const ids = rowsLeaving(folders(), JSON.parse(process.env.ARRA_FOLDERS!) as string[]).map((row) => row.id);
+  const out = leaving(readConfig()!, JSON.parse(process.env.ARRA_LIST!) as List), ids = out.flatMap(rowsOf).map((row) => row.id);
   removeDocuments({ sqlite, db }, ids);
+  out.forEach(forgetSeen);
   if (fs.existsSync(path.join(ORACLE_DATA_DIR, VECTORS))) await dropVectors(ids); // else it goes with the vectors in use, and those are not touched here
   return { notes: names().size };
 }

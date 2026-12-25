@@ -54,18 +54,18 @@ async function removeOnce(sqlite: Database, tenant: string, remove: Set<string>)
   const del = sqlite.prepare('DELETE FROM oracle_pointer_index WHERE id = ?');
   const upd = sqlite.prepare('UPDATE oracle_pointer_index SET doc_ids = ?, updated_at = ? WHERE id = ?');
   const now = Date.now();
-  let after = '';
-  for (;;) {
+  const removeFrom = sqlite.transaction((after: string) => {
     const rows = page.all(tenant, after, REMOVE_PAGE) as Array<{ id: string; doc_ids: string }>;
-    if (rows.length === 0) return;
-    sqlite.transaction(() => {
-      for (const row of rows) {
-        const existing = parseIds(row.doc_ids);
-        const next = existing.filter((id) => !remove.has(id));
-        if (next.length === 0) del.run(row.id);
-        else if (next.length !== existing.length) upd.run(JSON.stringify(next), now, row.id);
-      }
-    })();
+    for (const row of rows) {
+      const existing = parseIds(row.doc_ids);
+      const next = existing.filter((id) => !remove.has(id));
+      if (next.length === 0) del.run(row.id);
+      else if (next.length !== existing.length) upd.run(JSON.stringify(next), now, row.id);
+    }
+    return rows;
+  });
+  for (let after = '';;) {
+    const rows = removeFrom.immediate(after); // read as a writer: a list read before would be written over what another process added since
     if (rows.length < REMOVE_PAGE) return;
     after = rows[rows.length - 1].id;
     await yieldToEventLoop();
@@ -91,7 +91,9 @@ function collectAdds(sqlite: Database, tenant: string, inputs: PointerInput[]): 
  * Remove the pointers of `replacedIds` once, then add the pointers of every input. Never throws for a database
  * without the pointer table (the same tolerance as replaceDocumentPointersBatch).
  */
-export async function replacePointersForRun(sqlite: Database, tenantId: string | undefined, inputs: PointerInput[], replacedIds: Iterable<string> = []): Promise<void> {
+export async function replacePointersForRun(
+  sqlite: Database, tenantId: string | undefined, inputs: PointerInput[], replacedIds: Iterable<string> = [],
+): Promise<void> {
   if (inputs.length === 0) return;
   const tenant = tenantId?.trim() || 'default';
   try {
@@ -108,7 +110,7 @@ export async function replacePointersForRun(sqlite: Database, tenantId: string |
             const row = read.get(id) as { doc_ids: string } | null;
             write.run(id, tenant, e.kind, e.key, JSON.stringify(mergeSortedIds(parseIds(row?.doc_ids), e.ids)), now);
           }
-        }).immediate(); // it reads before it writes: begun as a reader it would fail at once when another process wrote in between, however long it may wait
+        }).immediate(); // begun as a reader it would fail at once when another process wrote in between, however long it may wait
         await yieldToEventLoop();
       }
     }

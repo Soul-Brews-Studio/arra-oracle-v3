@@ -25,6 +25,17 @@ describe('forget that', () => {
     expect((await ask('what', 'is', 'the', 'rooster', 'called')).out).toContain('The rooster is called Somsak.');
   });
 
+  test('from a disk that does not write down when a file moved: typing the printed line brings it back as well', async () => {
+    const own = ownArra('forget-stick'), onStick = { preload: path.resolve(import.meta.dir, '../../_support/no-change-time.ts') };
+    const question = ['what', 'colour', 'is', 'the', 'ladder'], yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000), dir = path.join(own.root, 'told');
+    await own.arra(['remember', 'The ladder is red.'], onStick);
+    fs.utimesSync(path.join(dir, fs.readdirSync(dir)[0]!), yesterday, yesterday);
+    await own.arra(question, onStick);
+    const { out } = await own.arra(['forget', 'that'], onStick);
+    expect((await own.type(toType(out))).code).toBe(0);
+    expect((await own.arra(question, onStick)).out).toContain('The ladder is red.');
+  });
+
   test('what an answer showed first goes', async () => {
     await ask('what', 'colour', 'is', 'the', 'boat');
     expect((await ask('forget', 'that')).out).toStartWith('Forgotten: The boat is green.');
@@ -54,6 +65,19 @@ describe('forget that', () => {
     expect(out).toStartWith('Forgotten: The pump needs oil each May.\n');
     await here.type(toType(out));
     expect((await ask('what', 'does', 'the', 'pump', 'need')).out).toContain('The pump needs oil each May.');
+  });
+
+  test('where it lies may not be opened now: nothing is done, and typing the printed line opens it', async () => {
+    await ask('remember', 'The attic is locked.');
+    const dir = path.join(here.root, 'told'), before = told();
+    fs.chmodSync(dir, 0);
+    try {
+      const { code, out, err } = await ask('forget', 'that');
+      expect([code, out, err]).toEqual([1, '', 'I may not read ~/arra.\n   To let me: chmod -R u+rwX ~/arra\n']);
+      expect((await here.type(err.split('To let me: ')[1]!)).code).toBe(0);
+      expect(told()).toEqual(before);
+    } finally { fs.chmodSync(dir, 0o700); }
+    expect((await ask('forget', 'that')).out).toStartWith('Forgotten: The attic is locked.\n');
   });
 
   test('its file was moved away meanwhile: the words come from the index', async () => {

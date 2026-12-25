@@ -1,4 +1,7 @@
-/** One vault sync at a time: a lock file in the data dir, taken over when the process that made it is gone. Under another name: one of something else (src/own/up-to-date.ts). */
+/**
+ * One vault sync at a time: a lock file in the data dir, taken over when the process that made it is gone. Under another name it is a lock of something else
+ * (src/own/again-look.ts).
+ */
 import fs from 'fs';
 import path from 'path';
 import { ORACLE_DATA_DIR } from '../config.ts';

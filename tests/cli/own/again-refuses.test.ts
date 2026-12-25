@@ -74,11 +74,9 @@ describe('again changes nothing', () => {
   });
 
   test('when a note would be missing in the new index, though its file is there', async () => {
-    const own = await withNotes('refuse-missing'), file = path.join(own.home, 'notes/duck2.md');
-    fs.chmodSync(file, 0o000);
-    const why = await refused(own);
-    expect(why).toBe('1 of 5 notes would be missing in the new index: I may not read ~/notes/duck2.md. To let me: chmod -R u+rX ~/notes');
-    expect((await own.type(why.split('To let me: ')[1]!)).code).toBe(0);
+    const own = await withNotes('refuse-missing'), preload = path.resolve(import.meta.dir, '../../_support/bad-spot.ts');
+    const why = await refused(own, () => own.arra(['again'], { preload, env: { BAD_SPOT: 'duck2.md' } }));
+    expect(why).toBe('1 of 5 notes would be missing in the new index, though the files are there: ~/notes/duck2.md.');
     expect((await own.arra(['again'])).code).toBe(0);
   });
 
