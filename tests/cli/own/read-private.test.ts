@@ -9,7 +9,7 @@ import { known, linesBelow, stateOf, wordsIn } from '@tests/_support/notes-on-di
 import { ownArra, type OwnArra } from '@tests/_support/own-arra-kit.ts';
 
 /** Words and names that may be nowhere. */
-const PLANTED = ['dreams of whales', 'whale-diary', 'hides the gold', 'gold-of-the', 'has a black cat', 'cat-of-the', 'keeper/'];
+const PLANTED = ['dreams of whales', 'whale-diary', 'hides the gold', 'gold-of-the', 'has a black cat', 'cat-of-the', 'pays the crew', 'crew-of', 'keeper/'];
 const NAMED = { env: { ORACLE_PRIVATE_SPACES: 'keeper' } }, SILENT = { env: {} };
 const MAY_HOLD = 'that may hold notes of a private space', OPENED = '(opened when ORACLE_PRIVATE_SPACES names those)';
 
@@ -20,6 +20,7 @@ function plant(here: OwnArra): void {
   here.put('proj/ψ/tenants/keeper/.gitignore', '*\n');
   here.put('proj/ψ/tenants/keeper/whale-diary.md', 'The keeper dreams of whales.\n');
   here.put('proj/code/github.com/keeper/boats/ψ/gold-of-the-harbour.md', 'The keeper hides the gold.\n');
+  here.put('proj/code/github.com/keeper/boats/crew-of-the-ship.md', 'The keeper pays the crew.\n');
   here.put('proj/cat-of-the-house.md', '---\narra_space: keeper\narra_private: true\n---\nThe keeper has a black cat.\n');
 }
 const packs = (here: OwnArra) => fs.readdirSync(here.home).filter((name) => name.endsWith('.arra-notes')).map((name) => path.join(here.home, name));
@@ -42,6 +43,19 @@ describe('a shell that does not say which spaces are private', () => {
     for (const place of ['proj/ψ', 'proj/ψ/memory', 'proj/ψ/tenants', 'proj/ψ/tenants/keeper', '.']) await here.arra([path.join(here.home, place)], SILENT);
     expect(Object.keys(known(here.root))).toEqual(['mine/proj/plan.md']);
     expect(leaked(here)).toEqual([]);
+  });
+
+  test('nor when a part of it is the first thing that is typed, or packed: nobody can tell whose the notes in it are', async () => {
+    const typed = ownArra('private-typed');
+    plant(typed);
+    for (const place of ['proj/ψ/memory', 'proj/ψ']) {
+      const { out, code } = await typed.arra([place], SILENT);
+      expect(out).toContain(`I may not open ~/${place}. Nothing was read.\nNot read:\n   1 folder ${MAY_HOLD}`);
+      expect(code).toBe(1);
+      expect((await typed.arra(['pack', place], SILENT)).out).toContain(`There is no note in ~/${place} that can be packed.`);
+    }
+    expect(known(typed.root)).toEqual({});
+    expect(packs(typed)).toEqual([]);
   });
 
   test('it does not go into a pack', async () => {
@@ -70,6 +84,16 @@ describe('a shell that names the private spaces', () => {
     expect(Object.keys(known(here.root)).sort()).toEqual(['mine/proj/plan.md', 'mine/proj/ψ/memory/team.md']);
     expect(linesBelow(out, 'Not read:')).toEqual(['3 notes or folders that are private or of another space']);
     expect(leaked(here)).toEqual([]);
+  });
+
+  test('a note that says later that it is private is not known any more, and no copy of it is kept', async () => {
+    here.put('proj/plan.md', '---\narra_space: keeper\narra_private: true\n---\nThe boat race is on Friday.\n');
+    expect((await here.arra(['boat', 'race'], NAMED)).out).toContain('(Not read in ~/proj: 1 note or folder that is private or of another space)');
+    expect(Object.keys(known(here.root))).toEqual(['mine/proj/ψ/memory/team.md']);
+    expect(fs.existsSync(path.join(here.root, '.arra/put-aside'))).toBe(false);
+    here.put('proj/plan.md', 'The boat race is on Friday.\n');
+    await here.arra(['boat', 'race'], NAMED);
+    expect(Object.keys(known(here.root)).sort()).toEqual(['mine/proj/plan.md', 'mine/proj/ψ/memory/team.md']);
   });
 
   test('its own folder is refused when it is typed, and so is a project of its name', async () => {

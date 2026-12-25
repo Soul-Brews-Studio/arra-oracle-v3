@@ -33,7 +33,7 @@ export interface How {
 /** What a look before this one found, for `lookAgain`. */
 export interface Before { files: Iterable<string>; dirs: ReadonlyMap<string, string> }
 
-const NOTE = /\.(?:md|mdx|txt)$/i;
+export const NOTE = /\.(?:md|mdx|txt)$/i;
 const PROGRAMS = new Set([
   'node_modules', 'bower_components', 'site-packages', 'dist', 'build', 'target', 'vendor', 'venv', '__pycache__', 'Pods', 'Library', 'Applications',
 ]);

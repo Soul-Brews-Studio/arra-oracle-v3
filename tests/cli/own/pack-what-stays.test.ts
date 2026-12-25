@@ -35,9 +35,12 @@ test('it says what stays, and none of it is in the file', async () => {
   expect(wordsIn(file, ['afraid', 'love', 'ฉันกลัวทะเล', 'thai.md', 'sk-abc', 'wJalr', 'OPENSSH', 'weather', 'linked', 'or of another space'])).toEqual([]);
 });
 
-test('a second one gets a name of its own', async () => {
+test('a second one gets a name of its own, and what is left of one that was killed days ago goes', async () => {
+  const half = path.join(here.home, 'notes-from-here-2026-01-02.arra-notes.part'), mine = path.join(here.home, 'mine.arra-notes.part');
+  for (const place of [half, mine]) { fs.writeFileSync(place, 'half'); fs.utimesSync(place, 1_700_000_000, 1_700_000_000); }
   await here.arra(['pack', 'notes']);
   expect(packs()).toHaveLength(2);
+  expect([fs.existsSync(half), fs.existsSync(mine)]).toEqual([false, true]);
 });
 
 test('what came from another machine is not sent on', async () => {
