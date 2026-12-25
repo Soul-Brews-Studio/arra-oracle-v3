@@ -15,7 +15,7 @@ test('of two that ask at one moment one gets the turn, never none', async () => 
   const dir = tempDir('own-turn-'), rounds = 150;
   const start = String(Date.now() + 700);
   const said = await Promise.all([1, 2].map(async () => {
-    const run = Bun.spawn([process.execPath, '-e', ASK, dir, String(rounds), start], { cwd: import.meta.dir, stdout: 'pipe', stderr: 'pipe' });
+    const run = Bun.spawn([process.execPath, '-e', ASK, dir, String(rounds), start], { cwd: import.meta.dir, env: process.env, stdout: 'pipe', stderr: 'pipe' });
     return (await new Response(run.stdout).text()).trim().split('\n');
   }));
   const got = said.map((lines) => lines.filter((line) => line.endsWith('yes')).map((line) => line.split(' ')[0]));
