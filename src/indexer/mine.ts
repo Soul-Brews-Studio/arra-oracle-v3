@@ -27,7 +27,13 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.next', '.t
 const MAX_MINE_FILE_BYTES = 2 * 1024 * 1024;
 const BINARY_SAMPLE_BYTES = 4096;
 
-export interface MineOptions { dir: string; dbPath?: string; dryRun?: boolean }
+export interface MineOptions {
+  dir: string; dbPath?: string; dryRun?: boolean;
+  /** Only these files below `dir`, not all of them (src/own/read-folders.ts looks for them itself). */
+  files?: string[];
+  /** The words of a file, or null for none. Left out: as `readMineContent` has them. */
+  read?: (file: string) => string | null;
+}
 export interface MineResult { scanned: number; stored: number; skipped: number; project: string; root: string }
 export interface MineWatchOptions extends MineOptions { signal?: AbortSignal; debounceMs?: number }
 
@@ -65,9 +71,10 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
     throw new Error(`mine target must be a directory: ${options.dir}`);
   }
   const scope = vaultScope(root); // a private space's folder or project vault inside the target is not this caller's
-  const files = collectMineFiles(root).filter((file) => scope.reads(file));
+  const files = (options.files ?? collectMineFiles(root)).filter((file) => scope.reads(file));
   const project = projectFromRoot(root) ?? path.basename(root).toLowerCase();
   const tenant = tenantIdForWrite(); // mine reads and deletes only inside the caller's space (#3383)
+  const read = options.read ?? readMineContent;
   const { sqlite, db, storage } = createDatabase(options.dbPath);
   try {
     if (!options.dryRun) noteMinedFolder(sqlite, root);
@@ -77,7 +84,7 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
     for (const file of files) {
       const source = relativeSource(root, file);
       const existing = existingMineRows(db, source, tenant);
-      const content = theirs.has(file) ? null : readMineContent(file);
+      const content = theirs.has(file) ? null : read(file);
       if (!content) {
         skipped++;
         if (!options.dryRun) deleteStaleMineRows({ sqlite, db }, existing, new Set(), theirs.has(file));
@@ -93,7 +100,9 @@ export async function mineFolder(options: MineOptions): Promise<MineResult> {
       docs.push(...changedDocs);
     }
     if (options.dryRun) return { scanned: files.length, stored: docs.length, skipped, project, root };
-    const notes = closeWords(sqlite, docs, canonicalSpaceId(tenant), (name) => path.join(root, name.slice(relativeSource(root, root).length))), own = docs.filter((doc) => !notes.has(doc.source_file)); // rows with words of a private note are closed before they are there
+    const fileOf = (name: string) => path.join(root, name.slice(relativeSource(root, root).length));
+    const notes = closeWords(sqlite, docs, canonicalSpaceId(tenant), fileOf); // rows with words of a private note are closed before they are there
+    const own = docs.filter((doc) => !notes.has(doc.source_file));
     if (own.length > 0) await storeDocuments(sqlite, db, null, project, own, { createdBy: 'mine', tenantId: tenant });
     refreshAfterRun(sqlite, docs.map((doc) => doc.id)); // also when nothing changed: the folder may only now be known
     return { scanned: files.length, stored: own.length, skipped: skipped + notes.size, project, root };
@@ -164,13 +173,18 @@ function isLikelyBinary(buffer: Buffer): boolean {
   return control / sample.length > 0.3;
 }
 
+/** Where a file really lies; for one that went away since the list was made, where it lay: it has no words any more. */
+function realOf(file: string): string {
+  try { return fs.realpathSync(file); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; return file; }
+}
+
 /**
  * Of these files, the notes of other spaces and what is closed. A mined file is stored as `mine/<dir>/…`, a name without its ψ, so it is asked
  * here, under the names a note's own row has: `ψ/…`, and `<host>/<owner>/<repo>/ψ/…` of a vault repo.
  */
 function notesOfOthers(sqlite: DatabaseConnection['sqlite'], files: string[], tenant: string): Set<string> {
   const out = new Set<string>(), byRoot = new Map<string, Map<string, string>>();
-  for (const file of files) for (const at of new Set([file, fs.realpathSync(file)])) {
+  for (const file of files) for (const at of new Set([file, realOf(file)])) {
     if (closedToRun(whoseFile(at.split(path.sep).join('/'), readHead(file)), canonicalSpaceId(tenant))) out.add(file); // it says so itself, wherever it lies
     if (privateSpaces().size === 0) continue;
     const parts = at.split(path.sep), psi = parts.lastIndexOf('ψ');
@@ -183,7 +197,8 @@ function notesOfOthers(sqlite: DatabaseConnection['sqlite'], files: string[], te
   }
   for (const [root, names] of byRoot) {
     const asked = [...names].map(([name, file]) => ({ id: name, source_file: name, note_hash: textHash(indexableBody(readMineContent(file) ?? '')) }));
-    for (const name of [...filesOfOtherSpaces(sqlite, asked, tenant, { root }), ...closedFiles(sqlite, names.keys(), canonicalSpaceId(tenant), root, true)]) out.add(names.get(name)!);
+    const closed = closedFiles(sqlite, names.keys(), canonicalSpaceId(tenant), root, true);
+    for (const name of [...filesOfOtherSpaces(sqlite, asked, tenant, { root }), ...closed]) out.add(names.get(name)!);
   }
   return out;
 }
@@ -195,7 +210,10 @@ function existingMineRows(db: OracleDb, source: string, tenant: string): Existin
     .all();
 }
 
-/** `rows` are the caller's own space's mine rows (existingMineRows). `theirs`: the file is another space's. A vector outlives its row: what nobody may find is written down. */
+/**
+ * `rows` are the caller's own space's mine rows (existingMineRows). `theirs`: the file is another space's. A vector outlives its row: what nobody may
+ * find is written down.
+ */
 function deleteStaleMineRows(conn: Pick<DatabaseConnection, 'sqlite' | 'db'>, rows: ExistingMineRow[], keep: Set<string>, theirs = false): void {
   const gone = rows.filter((row) => !keep.has(row.id)).map((row) => row.id);
   noteVectorsToRemove(conn.sqlite, theirs ? gone : [...closedAmong(conn.sqlite, gone)]);

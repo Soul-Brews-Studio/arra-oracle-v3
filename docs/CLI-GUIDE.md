@@ -3,6 +3,7 @@
 Use this guide when installing Arra Oracle from GitHub, wiring Claude MCP,
 running local surfaces, or choosing between CLI, MCP, HTTP, and Workers deploys.
 For architecture details, start from [architecture.md](./architecture.md).
+For your own notes on one machine no server is needed: [An arra of your own](./OWN-ARRA.md).
 
 ## 1. Install
 

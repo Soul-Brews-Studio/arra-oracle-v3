@@ -8,6 +8,7 @@ import { FTS_BY_ID } from '../search/fts-lookup.ts';
 import { notPrivateSql } from '../middleware/private-spaces.ts';
 import { privateDocIds } from '../indexer/private-docs.ts';
 import { openRows } from '@/indexer/closed-notes.ts';
+import type { VectorDocument } from '@/vector/types.ts';
 
 export interface DbVectorRow {
   id: string;
@@ -20,18 +21,33 @@ export interface DbVectorRow {
   created_at: number;
 }
 
-/** Every document that may be embedded: all spaces except the private ones. */
-export function selectVectorRows(sqlite: Pick<Database, 'prepare'>): DbVectorRow[] {
+/** Every document that may be embedded: all spaces except the private ones. `id`: only this one, if it may. */
+export function selectVectorRows(sqlite: Pick<Database, 'prepare'>, id?: string): DbVectorRow[] {
   const hide = notPrivateSql('d');
   return sqlite.prepare(`
     SELECT d.id, d.tenant_id, d.type, GROUP_CONCAT(f.content, '\n') as content,
       d.source_file, d.concepts, d.project, d.created_at
     FROM oracle_documents d
     JOIN ${FTS_BY_ID} f ON d.id = f.id
-    WHERE 1 = 1 ${hide.clause}${openRows(sqlite as Database)}
+    WHERE ${id === undefined ? '1 = 1' : 'd.id = ?'} ${hide.clause}${openRows(sqlite as Database)}
     GROUP BY d.id
     ORDER BY d.created_at DESC
-  `).all(...hide.params) as DbVectorRow[];
+  `).all(...(id === undefined ? [] : [id]), ...hide.params) as DbVectorRow[];
+}
+
+/** What is embedded of a row, and what lies beside its vector. */
+export function vectorDoc(row: DbVectorRow): VectorDocument {
+  return {
+    id: row.id,
+    document: row.content,
+    metadata: {
+      type: row.type,
+      source_file: row.source_file,
+      concepts: row.concepts,
+      tenant_id: row.tenant_id,
+      ...(row.project && { project: row.project }),
+    },
+  };
 }
 
 /** The private ids the previous manifest already holds: kept out of stale pruning, so an incremental run leaves them alone. */
