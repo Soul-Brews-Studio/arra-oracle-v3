@@ -5,6 +5,7 @@
  *   reading   its inner half reads a file anew
  *   vectors   a text is about to be sent to the embedder, which never answers: this process must be ended by somebody, it does not end by itself
  *   between   the vectors have changed places, the words not yet
+ *   settings  both have, and the settings not yet: they name another model than the one that made the vectors
  *
  *   record    `forget`: what the last look at the folder wrote down is about to go
  *   list      `forget`: the list of folders is about to be written
@@ -66,14 +67,15 @@ if (at === 'vectors' && inWorkspace) {
   }, ask) as typeof fetch;
 }
 
-if (at === 'between') {
+if (at === 'between' || at === 'settings') {
   Bun.plugin({
-    name: 'kill between the two exchanges',
+    name: 'kill between two exchanges',
     setup(build) {
       build.onLoad({ filter: /src\/own\/change-places\.ts$/ }, ({ path: file }) => {
         const source = fs.readFileSync(file, 'utf8').replace('export function changePlaces(', 'function exchange(');
-        const killed = "export function changePlaces(a: string, b: string) { exchange(a, b); process.kill(process.pid, 'SIGKILL'); }";
-        return { loader: 'ts', contents: `${source}\n${killed}\n` };
+        const end = "process.kill(process.pid, 'SIGKILL');";
+        const then = at === 'between' ? `exchange(a, b); ${end}` : `if (a.endsWith('.json')) ${end} exchange(a, b);`;
+        return { loader: 'ts', contents: `${source}\nexport function changePlaces(a: string, b: string) { ${then} }\n` };
       });
     },
   });

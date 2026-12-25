@@ -1,25 +1,16 @@
 /**
- * What `arra again` makes sure of before it touches anything: that no other start-over is at work, that nobody has the index open, that the notes are there,
- * that there is room. Each refusal is a sentence for the person who typed it.
+ * What `arra again` makes sure of before it touches anything: that nobody has the index open, that the notes are there, that there is room. Each refusal is a
+ * sentence for the person who typed it.
  */
 import type { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import { IN_USE, letGo, openToReplace } from '@/cli/notes/hold-db.ts';
 import { REPO_ROOT } from '@/config.ts';
-import { acquireSyncLock } from '@/vault/sync-lock.ts';
-import { LOCK } from './at-work.ts';
 import { isGone, placesOf } from './note-places.ts';
 import { indexSize, mb, oldDir, sizeOf } from './old-indexes.ts';
 import { at, count, typed } from './say.ts';
 import { Refused, troubleOf } from './trouble.ts';
 import { openIn } from './who-has-it.ts';
-
-export function takeTurn(): { release(): void } {
-  try { return acquireSyncLock(LOCK); } catch (error) {
-    if (!/already running|EEXIST/.test(String(error))) throw error;
-    throw new Refused('Another start-over is at work just now.');
-  }
-}
 
 /** `damaged` is only what SQLite calls so, or a file without a table of notes. `none`: there is no such file. */
 export type Was = 'whole' | 'damaged' | 'none';

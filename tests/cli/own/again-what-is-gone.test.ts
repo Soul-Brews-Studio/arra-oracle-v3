@@ -52,7 +52,8 @@ describe('nothing is gone when', () => {
     test(`${what} of the notes lie in a folder that may not be opened now: they stay known, and that is said`, async () => {
       const own = await reading(`shut-${what}`, ['notes', 4], ['shed', ducks]), shed = path.join(own.home, 'shed');
       fs.chmodSync(shed, 0);
-      try { expect((await reasons(own))[0]).toBe(`I may not open ~/shed now. I still know its ${ducks} notes.`); } finally { fs.chmodSync(shed, 0o700); }
+      const said = [`I may not open ~/shed now. I still know its ${ducks} notes. What helps: arra ~/shed`];
+      try { expect(await reasons(own)).toEqual(said); } finally { fs.chmodSync(shed, 0o700); }
       expect(notesIn(own)).toHaveLength(4 + ducks);
       expect(putAside(own)).toEqual([]);
     });

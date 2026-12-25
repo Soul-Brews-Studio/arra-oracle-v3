@@ -15,7 +15,7 @@ import { removeDocuments } from '@/indexer/remove-documents.ts';
 import { guard, quietly } from './app.ts';
 import { inside, readFolders, rowsOf, type ReadFolder, type Row } from './folders.ts';
 import { forgetSeen } from './looks.ts';
-import { dropVectors, setUpMeaning, writeVectors } from './meaning.ts';
+import { dropVectors, oweVectors, setUpMeaning, writeVectors } from './meaning.ts';
 import { isGone, leaving, placesOf, type List } from './note-places.ts';
 import { VECTORS } from './old-indexes.ts';
 import { putAside } from './put-aside.ts';
@@ -116,7 +116,7 @@ async function again(): Promise<Again> {
     gone: goneOf(before, now),
     away: look.filter((one) => one.away === -1)
       .map(({ folder }) => ({ folder, notes: new Set(rowsOf(folder).map((row) => row.f)).size, shut: !isGone(folder) })),
-    leftOut: look.map(({ folder, left }) => ({ folder, missed: left.missed() })).filter((one) => one.missed),
+    leftOut: look.filter((one) => one.away !== -1).map(({ folder, left }) => ({ folder, missed: left.missed() })).filter((one) => one.missed),
   };
 }
 
@@ -133,7 +133,10 @@ if (import.meta.main) {
   const parent = process.ppid;
   setInterval(() => { if (process.ppid !== parent) process.kill(-process.pid, 'SIGKILL'); }, 300); // nobody waits for it any more: it and what it started end
   let said: Said;
-  try { said = await (process.argv[2] === 'back' ? back() : again()); } catch (error) {
+  try {
+    said = await (process.argv[2] === 'back' ? back() : again());
+    oweVectors(); // killed before the settings change places, they may name another model than this one: the next look sees which notes have no vector of it
+  } catch (error) {
     said = error instanceof Unusable ? { stop: error.message, unusable: true } : { stop: trouble(error) };
   }
   console.log(JSON.stringify(said));

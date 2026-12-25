@@ -1,4 +1,5 @@
 /** `arra again` looks before it touches anything. Whatever is in the way is said in one line, and the index is the same file as before, to the byte. */
+import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +20,7 @@ async function refused(own: OwnArra, run = () => own.arra(['again'])): Promise<s
   expect(code).toBe(1);
   expect(notesIn(own)).toEqual(notes);
   expect(fs.statSync(indexFile(own)).ino).toBe(index.ino);
-  expect(fs.readdirSync(dataDir(own)).filter((name) => /^(?:new-|before$|again\.lock$)/.test(name))).toEqual([]);
+  expect(fs.readdirSync(dataDir(own)).filter((name) => /^(?:new-|before$)/.test(name))).toEqual([]);
   return out.slice('I changed nothing. '.length).trim();
 }
 
@@ -32,15 +33,14 @@ describe('again changes nothing', () => {
   }, 30_000);
 
   test('while another start-over is at work', async () => {
-    const own = await withNotes('refuse-two'), lock = path.join(dataDir(own), 'again.lock'), workspace = path.join(dataDir(own), `new-${process.pid}`);
-    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid }));
+    const own = await withNotes('refuse-two'), workspace = path.join(dataDir(own), 'new-4711'), turn = new Database(path.join(dataDir(own), 'own-again.lock'));
+    turn.exec('BEGIN EXCLUSIVE');
     fs.mkdirSync(workspace);
     const { code, out } = await own.arra(['again']);
     expect(out).toBe('I changed nothing. Another start-over is at work just now.\n');
     expect(code).toBe(1);
     expect(fs.existsSync(workspace)).toBe(true); // it is needed there, and no leftover
-    fs.rmdirSync(workspace);
-    fs.writeFileSync(lock, JSON.stringify({ pid: 2 ** 30 })); // one that was killed: nobody has this number
+    turn.close();
     expect((await own.arra(['again'])).code).toBe(0);
   });
 
