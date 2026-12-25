@@ -97,6 +97,9 @@ On a Mac mini with `embeddinggemma`, December 2026, counted strictly:
 Expect the lower rows from notes of your own, not the first one. For the sealed lives the right note stood somewhere on the screen 64 of 72 times, and of 28
 things that nobody had told, it said so 13 times, was "not sure" 12 times and sure of a wrong note 3 times. A question took 0.4 s.
 
+An agent reads the notes itself and does better: Claude, asked the 50 questions of one sealed life through `arra mcp`, answered all 50 right, also the 14 where
+the right answer is "I do not know". `arra` alone had 34 of these. Of the working notes the right one was among those it was given 33 of 38 times.
+
 ## Where things lie
 
 ```text
