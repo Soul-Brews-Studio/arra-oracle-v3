@@ -46,9 +46,15 @@ const named = (cells: string[], columns: string[]) => cells.map((cell, n) => (ce
 const isWrapped = (last: Line, row: string) =>
   (last.kind === 'text' && (last.text.length >= 50 || /^\s*[a-z]/.test(row))) || (last.kind === 'item' && /^\s{2,}/.test(row));
 
+/** The index can cut a long note inside a piece of code. The first mark that is met then ends it: code above, and nothing below. */
+function beginsInCode(rows: string[]): boolean {
+  const mark = rows.findIndex((row) => FENCE.test(row));
+  return mark > 0 && !hasWords(rows[mark]!) && hasWords(rows[mark - 1]!) && !hasWords(rows[mark + 1] ?? '');
+}
+
 function linesOf(note: string): Line[] {
   const out: Line[] = [], rows = note.split(/\r?\n/);
-  let block = 0, fenced = false, columns: string[] = [];
+  let block = 0, fenced = beginsInCode(rows), columns: string[] = [];
   for (const [n, whole] of rows.entries()) {
     const row = whole.replace(QUOTED, ''), last = out.at(-1), heading = HEADING.exec(row)?.[1];
     const add = (kind: Kind, text: string) => { if (last?.kind !== kind) block++; out.push({ kind, text, block }); };
