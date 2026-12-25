@@ -12,7 +12,7 @@ import { ORACLE_DATA_DIR, REPO_ROOT } from '@/config.ts';
 import { unlogged } from '@/server/logging.ts';
 import { quietly } from '../app.ts';
 import { ask, type Answer } from '../ask.ts';
-import { today } from '../put-aside.ts';
+import { today } from '../place-and-day.ts';
 import { at, count, dayWords } from '../say.ts';
 import { cut } from './misses.ts';
 
