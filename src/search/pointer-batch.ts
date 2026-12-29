@@ -8,10 +8,11 @@
 import type { Database } from 'bun:sqlite';
 import { documentPointers, removeDocumentPointers, type PointerInput } from './pointer-index.ts';
 import { parseIds } from './pointer-ranking.ts';
+import { keepsSideLists } from './side-lists.ts';
 import { extraDocumentEntities } from '../extensions/index.ts';
 
 export function replaceDocumentPointersBatch(sqlite: Database, tenantId: string | undefined, inputs: PointerInput[], replacedIds: Iterable<string> = []): void {
-  if (inputs.length === 0) return;
+  if (inputs.length === 0 || !keepsSideLists()) return;
   const tenant = tenantId?.trim() || 'default';
   try {
     const replaced = [...replacedIds];

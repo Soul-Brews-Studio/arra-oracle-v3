@@ -26,6 +26,7 @@ import { freeOfPrivateIds } from './held-ids.ts';
 import { filesOfOtherSpaces } from './other-space-notes.ts';
 import { replacedReader } from './replaced-notes.ts';
 import type { Database } from 'bun:sqlite';
+import { keepsSideLists } from '../search/side-lists.ts';
 
 const PROJECT_PSI_RE = /^(?:github\.com|gitlab\.com|bitbucket\.org)\/[^/]+\/[^/]+\/(ψ\/.*)$/;
 
@@ -174,6 +175,7 @@ export function storeSqliteDocuments(input: OracleDbInput, documents: OracleDocu
 }
 
 function replaceDocumentPointersWithDb(db: OracleDb, input: PointerInput): void {
+  if (!keepsSideLists()) return;
   try {
     const tenantId = input.tenantId?.trim() || 'default';
     removeDocumentPointersWithDb(db, tenantId, [input.documentId]);
