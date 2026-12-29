@@ -4,8 +4,11 @@ import { headOf } from '@/indexer/note-head.ts';
 import { closedToReader, whoseFile } from '@/indexer/whose-file.ts';
 import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
 
-/** More kinds than the server's scan knows (indexer/scan.ts): that one only points at a note, this one decides whether it leaves the machine. */
-const KEYS = [
+/**
+ * More kinds than the server's scan knows (indexer/scan.ts): that one only points at a note, this one decides whether it leaves the machine, and what of it
+ * an agent is not shown (keys.ts).
+ */
+export const KEYS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY|\bAGE-SECRET-KEY-1/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, // Amazon
   /\bAIza[\w-]{35}/, // Google
