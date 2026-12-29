@@ -15,8 +15,9 @@ import { removeDocuments } from '@/indexer/remove-documents.ts';
 import { dropSideLists } from '@/search/side-lists.ts';
 import { guard, quietly } from './app.ts';
 import { inside, readFolders, rowsOf, type ReadFolder, type Row } from './folders.ts';
+import { rememberMark, type Kept } from './keep-vectors.ts';
 import { forgetSeen } from './looks.ts';
-import { dropVectors, oweVectors, setUpMeaning, writeVectors } from './meaning.ts';
+import { dropVectors, oweVectors, setUpMeaning, writeKept, writeVectors } from './meaning.ts';
 import { isGone, leaving, placesOf, type List } from './note-places.ts';
 import { VECTORS } from './old-indexes.ts';
 import { putAside } from './put-aside.ts';
@@ -37,6 +38,8 @@ export interface Again {
   model?: string;
   /** `kept`: it did not answer, and what is known of the meaning is from before. `part`: it did not answer, and nothing is known from before. */
   meaning: 'none' | 'new' | 'part' | 'kept';
+  /** Vectors of before that were taken over. `unknown`: none, for nobody had written down how they were made. */
+  vectors?: Kept;
 }
 export interface Back { notes: number }
 /** `unusable`: SQLite finds nothing wrong with the file, and yet the program cannot open it, or a table is missing. */
@@ -84,15 +87,18 @@ async function readAnew(look: ReadFolder[]): Promise<void> {
   throw new Refused(`${lost.length} of ${count(known.size, 'note')} would be missing in the new index, though the files are there: ${some}.`);
 }
 
-/** All vectors anew. When the embedder does not answer, those of before are better than some: then the list of them is put back as it was. */
-async function understandAnew(): Promise<Again['meaning']> {
+/** All vectors anew, but for those that would come out the same (keep-vectors.ts; ARRA_OLD_VECTORS: where they lie). When the embedder does not answer, those of before are better than some: then the list of them is put back as it was. */
+async function understandAnew(): Promise<Pick<Again, 'meaning' | 'vectors'>> {
+  const from = process.env.ARRA_OLD_VECTORS, had = sqlite.query("SELECT 1 FROM vector_index_manifest WHERE content_hash LIKE 'sha256:%' LIMIT 1").get();
+  const markAsBefore = rememberMark();
   sqlite.exec('CREATE TEMP TABLE understood AS SELECT * FROM vector_index_manifest');
   sqlite.exec('DELETE FROM vector_index_manifest');
+  const vectors = from && had ? await writeKept(from) : undefined;
   const { failed } = await writeVectors(step), { n } = sqlite.query('SELECT count(*) AS n FROM understood').get() as { n: number };
-  if (!failed) return 'new';
-  if (!n) return 'part';
-  sqlite.transaction(() => { sqlite.exec('DELETE FROM vector_index_manifest'); sqlite.exec('INSERT INTO vector_index_manifest SELECT * FROM understood'); })();
-  return 'kept';
+  if (!failed) return { meaning: 'new', vectors };
+  if (!n) return { meaning: 'part' };
+  sqlite.transaction(() => { sqlite.exec('DELETE FROM vector_index_manifest'); sqlite.exec('INSERT INTO vector_index_manifest SELECT * FROM understood'); markAsBefore(); })();
+  return { meaning: 'kept' };
 }
 
 class Unusable extends Error {}
@@ -111,11 +117,11 @@ async function again(): Promise<Again> {
   step('I read your files');
   const look = await quietly(() => readFolders(false, { thorough: true })); // what is new comes in, the words of what is gone are put aside
   if (before.size) await readAnew(look);
-  const now = notesByFile(placeOf), model = await setUpMeaning(), meaning = model ? await understandAnew() : 'none';
+  const now = notesByFile(placeOf), model = await setUpMeaning(), understood = model ? await understandAnew() : { meaning: 'none' as const };
   sqlite.exec('ANALYZE'); // without its counts SQLite reads the index of tenants instead of the one of files: 58 s for 20,000 notes
   sqlite.exec('VACUUM'); // what was taken out leaves room inside the file: here on a copy that nobody waits for, and stopIfFull asked for the room
   return {
-    before: before.size, after: now.size, model, meaning,
+    before: before.size, after: now.size, model, ...understood,
     gone: goneOf(before, now),
     away: look.filter((one) => one.away === -1)
       .map(({ folder }) => ({ folder, notes: new Set(rowsOf(folder).map((row) => row.f)).size, shut: !isGone(folder) })),

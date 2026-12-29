@@ -33,6 +33,8 @@ const MEANING: Record<Done['meaning'], string> = {
 
 const ONLY_THERE = 'What stood only in the old one is not in it: how often a note was used, and what an agent wrote in no file.';
 
+const ONCE = 'The meaning of all notes was asked for anew, this once: next time I take over what did not change.';
+
 /** What is not in the new index, or not as it could be, and why. One line each. */
 function butNot(done: Done, dataDir: string): string[] {
   const gone = done.gone.filter((file) => !fs.existsSync(file)), empty = done.gone.filter((file) => !gone.includes(file));
@@ -43,6 +45,7 @@ function butNot(done: Done, dataDir: string): string[] {
     ...done.leftOut.map((one) => missedIn(one.folder, one.missed)),
     ...(MEANING[done.meaning] ? [`${done.model} ${MEANING[done.meaning]}`] : []),
     ...(done.was === 'damaged' ? [ONLY_THERE] : []),
+    ...(done.vectors?.unknown ? [ONCE] : []),
   ].map((line) => `   ${line}`);
 }
 
@@ -78,14 +81,14 @@ function howMany(dataDir: string): string[] {
   return [`${lie}I never delete one${n > 1 ? `. To move the older ones to the Trash: ${TIDY}` : ': move it away when you do not need it.'}`];
 }
 
-export async function againCommand(dataDir: string, root: string, { back = false } = {}): Promise<number> {
+export async function againCommand(dataDir: string, root: string, { back = false, all = false } = {}): Promise<number> {
   const started = performance.now(), show = (line: string) => { if (isPerson()) process.stdout.write(`\r${line}\x1b[K`); };
   let lines: string[], code = 0, left: string[] = [], endTurn = () => {};
   try {
     endTurn = takeTurn(dataDir);
     left = putLeftoversAside(dataDir);
     const { again, goBack } = await import('./again.ts'); // it checks the settings when it is loaded, and may stop there
-    lines = back ? wentBack(await goBack(dataDir, root, show)) : made(await again(dataDir, root, show), dataDir, (performance.now() - started) / 1000);
+    lines = back ? wentBack(await goBack(dataDir, root, show)) : made(await again(dataDir, root, show, all), dataDir, (performance.now() - started) / 1000);
     lines.push(...howMany(dataDir));
   } catch (error) {
     lines = [`I changed nothing. ${trouble(error)}`];

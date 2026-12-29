@@ -41,7 +41,7 @@ Kept.
 | `arra remember "..."`, `arra จำไว้ว่า ...`, `arra จดไว้ ...` | I keep it, as a small file of its own |
 | `arra forget that`, `arra ลืมอันนั้น` | takes out what you told me last, or the note I showed last, and prints the line that brings it back |
 | `arra forget ~/notes` | I read this folder no more and forget its notes. The files stay where they are |
-| `arra again`, `arra เริ่มใหม่` | a new index from all files, for when something seems wrong. `arra again --back` takes the one of before. `arra again --tidy` shows the older ones and, when you say yes, moves them to the Trash |
+| `arra again`, `arra เริ่มใหม่` | a new index from all files, for when something seems wrong. What it knows of the meaning of a text is taken over when text and model are the same; `arra again --all` asks for all of it anew. `arra again --back` takes the one of before. `arra again --tidy` shows the older ones and, when you say yes, moves them to the Trash |
 | `arra pack ~/notes`, there: `arra <file>` | brings notes to another machine |
 | `arra friend`, `arra friend me` | how far you can trust me, measured on your machine; and with questions of your own |
 | `arra help`, `arra ช่วยด้วย` | this list, shorter |
