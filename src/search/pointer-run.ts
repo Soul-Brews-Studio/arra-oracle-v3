@@ -17,6 +17,7 @@
 import type { Database } from 'bun:sqlite';
 import { documentPointers, type PointerInput } from './pointer-index.ts';
 import { parseIds } from './pointer-ranking.ts';
+import { keepsSideLists } from './side-lists.ts';
 import { extraDocumentEntities } from '../extensions/index.ts';
 
 export const REMOVE_PAGE = 2000;
@@ -94,7 +95,7 @@ function collectAdds(sqlite: Database, tenant: string, inputs: PointerInput[]): 
 export async function replacePointersForRun(
   sqlite: Database, tenantId: string | undefined, inputs: PointerInput[], replacedIds: Iterable<string> = [],
 ): Promise<void> {
-  if (inputs.length === 0) return;
+  if (inputs.length === 0 || !keepsSideLists()) return;
   const tenant = tenantId?.trim() || 'default';
   try {
     await removeOnce(sqlite, tenant, new Set(replacedIds));

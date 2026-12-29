@@ -12,6 +12,7 @@ import { readConfig } from '@/arra/state.ts';
 import { ORACLE_DATA_DIR } from '@/config.ts';
 import { db, sqlite } from '@/db/index.ts';
 import { removeDocuments } from '@/indexer/remove-documents.ts';
+import { dropSideLists } from '@/search/side-lists.ts';
 import { guard, quietly } from './app.ts';
 import { inside, readFolders, rowsOf, type ReadFolder, type Row } from './folders.ts';
 import { forgetSeen } from './looks.ts';
@@ -105,12 +106,14 @@ async function open(): Promise<void> {
 
 async function again(): Promise<Again> {
   await open();
+  dropSideLists(sqlite);
   const placeOf = placesOf(), before = notesByFile(placeOf);
   step('I read your files');
   const look = await quietly(() => readFolders(false, { thorough: true })); // what is new comes in, the words of what is gone are put aside
   if (before.size) await readAnew(look);
   const now = notesByFile(placeOf), model = await setUpMeaning(), meaning = model ? await understandAnew() : 'none';
   sqlite.exec('ANALYZE'); // without its counts SQLite reads the index of tenants instead of the one of files: 58 s for 20,000 notes
+  sqlite.exec('VACUUM'); // what was taken out leaves room inside the file: here on a copy that nobody waits for, and stopIfFull asked for the room
   return {
     before: before.size, after: now.size, model, meaning,
     gone: goneOf(before, now),

@@ -10,6 +10,7 @@ import { entityKey } from './entity-ranking.ts';
 import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
 import type { SearchFilters } from './filters.ts';
+import { keepsSideLists } from './side-lists.ts';
 
 type OracleDb = BunSQLiteDatabase<typeof schema>;
 type OracleDbInput = OracleDb | Database;
@@ -54,6 +55,7 @@ export function documentPointers(input: PointerInput): Pointer[] {
 }
 
 function replaceDocumentPointersUntraced(dbInput: OracleDbInput, input: PointerInput): void {
+  if (!keepsSideLists()) return;
   try {
     const db = toDb(dbInput);
     const tenantId = input.tenantId?.trim() || 'default';
