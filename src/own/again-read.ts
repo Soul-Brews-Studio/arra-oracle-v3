@@ -16,8 +16,9 @@ import { dropSideLists } from '@/search/side-lists.ts';
 import { guard, quietly } from './app.ts';
 import { inside, readFolders, rowsOf, type ReadFolder, type Row } from './folders.ts';
 import { rememberMark, type Kept } from './keep-vectors.ts';
+import { removeRows, removeVectors } from './left-vectors.ts';
 import { forgetSeen } from './looks.ts';
-import { dropVectors, oweVectors, setUpMeaning, writeKept, writeVectors } from './meaning.ts';
+import { oweVectors, setUpMeaning, writeKept, writeVectors } from './meaning.ts';
 import { isGone, leaving, placesOf, type List } from './note-places.ts';
 import { VECTORS } from './old-indexes.ts';
 import { putAside } from './put-aside.ts';
@@ -132,9 +133,9 @@ async function again(): Promise<Again> {
 async function back(): Promise<Back> {
   await open();
   const out = leaving(readConfig()!, JSON.parse(process.env.ARRA_LIST!) as List), ids = out.flatMap(rowsOf).map((row) => row.id);
-  removeDocuments({ sqlite, db }, ids);
+  removeRows(ids);
   out.forEach(forgetSeen);
-  if (fs.existsSync(path.join(ORACLE_DATA_DIR, VECTORS))) await dropVectors(ids); // else it goes with the vectors in use, and those are not touched here
+  if (fs.existsSync(path.join(ORACLE_DATA_DIR, VECTORS))) await removeVectors(ids); // else they lie with the vectors in use, which are not touched here: the next look does it
   return { notes: names().size };
 }
 

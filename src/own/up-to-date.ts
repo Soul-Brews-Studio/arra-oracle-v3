@@ -6,6 +6,7 @@ import path from 'node:path';
 import { ORACLE_DATA_DIR } from '@/config.ts';
 import { turnOf } from './at-work.ts';
 import { readFolders, type ReadFolder } from './folders.ts';
+import { removeLeft } from './left-vectors.ts';
 import { mendVectors } from './mend-vectors.ts';
 import { modelInUse, notLongerThan, setUpMeaning, vectorsOwed, writeVectors, type Written } from './meaning.ts';
 import { isQuick, waitingNow } from './vectors.ts';
@@ -42,6 +43,7 @@ export interface HowToLook { thorough?: boolean; within?: number; show?: (line: 
 
 export async function whatIsNew({ thorough = false, within, show }: HowToLook = {}): Promise<News> {
   const before = modelInUse(), model = before && !thorough ? before : await setUpMeaning(), lost = thorough ? await mendVectors() : 0;
+  await removeLeft(thorough);
   const folders = await readFolders(false, { thorough, show }), owed = vectorsOwed();
   const later = owed === 'slow' && within !== undefined && !await isQuick(), none: Written = { written: 0, failed: false, waiting: later ? waitingNow() : 0 };
   return { folders, meaning: owed && !later ? await writeVectors(show, { within }) : none, model, found: model !== before, lost };

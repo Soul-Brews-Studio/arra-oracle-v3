@@ -6,12 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readConfig, readJson, statePath, writeConfig, writeJson } from '@/arra/state.ts';
 import { REPO_ROOT } from '@/config.ts';
-import { db, sqlite } from '@/db/index.ts';
+import { sqlite } from '@/db/index.ts';
 import { indexableBody } from '@/indexer/frontmatter.ts';
-import { removeDocuments } from '@/indexer/remove-documents.ts';
 import { alone, baseOf, fileOf, folders, partOf, rowsOf, toldBy } from './folders.ts';
+import { removeRows, removeVectors } from './left-vectors.ts';
 import { forgetSeen, keepSeen, seenIn } from './looks.ts';
-import { dropVectors } from './meaning.ts';
 import { isGone } from './note-places.ts';
 import { asideDir, freeName, putAside } from './put-aside.ts';
 
@@ -60,9 +59,9 @@ export async function forgetNote(named: string): Promise<Gone | null> {
     fs.mkdirSync(path.dirname(aside), { recursive: true });
     fs.renameSync(file, aside);
   } else aside = putAside(rows); // its file is gone already, only the index had its words
-  removeDocuments({ sqlite, db }, rows);
+  removeRows(rows);
   unsee(file);
-  await dropVectors(rows);
+  await removeVectors(rows);
   return aside ? { file, aside, words: indexableBody(fs.readFileSync(aside, 'utf8')) } : null;
 }
 
@@ -85,12 +84,12 @@ export async function forget(named: string): Promise<Forgotten | NotForgotten> {
   const rows = rowsOf(folder), missing = rows.filter((row) => isGone(fileOf(row.f) ?? '')), out = rows.map((row) => row.id);
   putAside(missing.map((row) => row.id));
   forgetSeen(folder); // before its rows go, and those before the list: stopped anywhere in between, the next look reads the folder again
-  removeDocuments({ sqlite, db }, out);
+  removeRows(out);
   alone(() => {
     const { names = {}, folders: now = [], ...config } = readConfig()!;
     delete names[folder];
     writeConfig({ ...config, folders: now.filter((one) => one !== folder), names });
   });
-  await dropVectors(out);
+  await removeVectors(out);
   return { done: true, folder, notes: new Set(rows.map((row) => row.f)).size, missing: new Set(missing.map((row) => row.f)).size };
 }
