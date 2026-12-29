@@ -29,6 +29,8 @@ describe('only the key goes', () => {
     [`password: ${long}!x$y, and the door`, `password: ${NO_KEY} and the door`], [`"api_key": "${long}", "name": "Ton"`, `"api_key": "${NO_KEY}", "name": "Ton"`],
     [`{"access_token":"${long}","city":"Trat"}`, `{"access_token":"${NO_KEY}","city":"Trat"}`], [`api_key: \`${long}\` in the shell`, `api_key: \`${NO_KEY}\` in the shell`],
     [`Authorization: Bearer ${long}${long}`, `Authorization: Bearer ${NO_KEY}`], [`token=${long}แล้วบอกต้น`, `token=${NO_KEY}แล้วบอกต้น`],
+    [`DB_PASSWORD=${long}`, `DB_PASSWORD=${NO_KEY}`], [`secret_token = "${long}"`, `secret_token = "${NO_KEY}"`], [`**password:** ${long} for it`, `**password:** ${NO_KEY} for it`],
+    [`**Token**: \`${long}\``, `**Token**: \`${NO_KEY}\``], [`**API_KEY:** 1234567890`, `**API_KEY:** ${NO_KEY}`],
     [`api_key="", token="${long}"`, `api_key="", token="${NO_KEY}"`], [`{"api_key":"x-y-z-123 45","n":1}`, `{"api_key":"${NO_KEY}","n":1}`],
   ];
   for (const [text, shown] of named) test(shown, () => expect(withoutKeys(text)).toBe(shown));

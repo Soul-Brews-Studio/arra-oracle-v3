@@ -35,12 +35,13 @@ describe('a key', () => {
     digitalocean: `dop_v1_${repeat('0f', 32)}`, tailscale: `tskey-auth-${repeat('a1', 10)}`, facebook: `EAA${repeat('Ab1', 20)}`,
     'a signed token': `eyJ${repeat('a1', 10)}.eyJ${repeat('a1', 10)}.${repeat('a1', 10)}`, header: `Authorization: Bearer ${repeat('a1', 15)}`,
     'a line with its name': 'API_KEY=1234567890', 'a long password': `password: ${repeat('a1', 10)}`,
+    'a name before it': `DB_PASSWORD=${repeat('a1', 10)}`, 'in bold': `**token:** ${repeat('a1', 10)}`, 'in bold, as code': `**Secret**: \`${repeat('a1', 10)}\``,
   };
   for (const [name, key] of Object.entries(keys)) test(name, () => expect(whyItStays(file, `Do not forget:\n${key}\n`)).toBe('key'));
 });
 
 test('words about keys, and a short password of a house, are notes like others', () => {
-  for (const text of ['The spare key hangs behind the ladder.', `The wifi password: ${'sunny'}-day-42`, 'My token of love is a ring.', 'The api key is with Ton.']) {
+  for (const text of ['The spare key hangs behind the ladder.', `The wifi password: ${'sunny'}-day-42`, 'My token of love is a ring.', '**Password:** ask Ton.', 'The broken: a-very-long-word-here', 'The api key is with Ton.']) {
     expect(whyItStays(file, text)).toBeNull();
   }
 });

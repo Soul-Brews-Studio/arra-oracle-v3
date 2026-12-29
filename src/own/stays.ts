@@ -17,8 +17,9 @@ export const KEYS = [
   /\bxox[a-z]-[\w-]{10,}|\b\d{8,10}:[\w-]{35}\b|\b[MNO][\w-]{23,27}\.[\w-]{6}\.[\w-]{27,}/, // Slack, Telegram, Discord
   /\bdop_v1_[0-9a-f]{40,}|\btskey-[a-z]+-[\w-]{10,}|\bEAA[A-Za-z0-9]{40,}/, // DigitalOcean, Tailscale, Facebook
   /\beyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/, // a signed token
-  /(?:secret_access_key|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*\S{8,}|\bBearer\s+[\w.~+/=-]{20,}/i,
-  /\b(?:secret|token|password|passwd)["']?\s*[:=]\s*["']?[\w./+=-]{16,}/i,
+  // Their names, also as **password:** or DB_PASSWORD.
+  /(?:secret_access_key|api[_-]?key|access[_-]?token)\*{0,2}["'`]?\*{0,2}\s*[:=]\*{0,2}\s*\S{8,}|\bBearer\s+[\w.~+/=-]{20,}/i,
+  /(?<![a-z0-9])(?:secret|token|password|passwd)\*{0,2}["'`]?\*{0,2}\s*[:=]\*{0,2}\s*["'`]?[\w./+=-]{16,}/i,
 ];
 
 /** The lines between the two `---` at the start of a note, all of it when the second one is missing. */

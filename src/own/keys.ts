@@ -14,8 +14,8 @@ export const NO_KEY_NAME = 'a-key-not-shown';
 
 type Span = [from: number, to: number];
 
-/** `password: `, `"api_key": `, `Bearer `: these words stay. */
-const LABEL = /^(?:[a-z_-]+["']?\s*[:=]\s*|Bearer\s+)/i;
+/** `password: `, `"api_key": `, `token:** `, `Bearer `: these words stay. */
+const LABEL = /^(?:[a-z_-]+\*{0,2}["'`]?\*{0,2}\s*[:=]\*{0,2}\s*\*{0,2}|Bearer\s+)/i;
 const BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY[\s\S]{0,20000}?-----END [A-Z ]*PRIVATE KEY[A-Z ]*-----/y;
 /** One without its end: the lines that look like a part of it. */
 const OPEN_BLOCK =
@@ -69,8 +69,9 @@ export function withoutKeys(text: string, before = '', after = ''): string {
 
 /** The first words of a note are often its name: a key among them stands there too, in small letters, without its signs and perhaps cut short. */
 const NAMED_FROM = 4000, SHORTEST = 6;
-export function placeShown(file: string): string {
-  const words = readNote(file), text = 'text' in words ? words.text : '';
+/** `known`: the words that the index has of it, for a file that is gone. */
+export function placeShown(file: string, known: () => string = () => ''): string {
+  const words = readNote(file), text = 'text' in words ? words.text : known();
   let name = path.basename(file).normalize('NFC');
   for (const [begin, end] of keysIn(text.slice(0, NAMED_FROM))) {
     const key = text.slice(begin, end), slug = slugifyTitle(key, key.length);

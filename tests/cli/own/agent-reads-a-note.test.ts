@@ -61,6 +61,16 @@ test('the name of a told note does not say it, and is still good for read and fo
   expect((await agent.call('ask', { question: 'greenhouse' })).text).not.toContain('for the greenhouse');
 });
 
+test('nor when its file is gone and only the index has its words', async () => {
+  const { text } = await agent.call('remember', { text: `token: ${word} opens the orchard gate` }), file = /: (~\/.+)$/m.exec(text)![1]!;
+  expect((await agent.call('ask', { question: 'orchard gate' })).text).toContain(file);
+  const dir = path.join(here.root, 'ψ/memory/learnings'), real = fs.readdirSync(dir).find((name) => name.includes('token'))!;
+  fs.renameSync(path.join(dir, real), path.join(here.home, 'away.md'));
+  const said = (await agent.call('read', { file })).text;
+  expect(said).toStartWith(`${file} is not there now`);
+  expect(partOf(said, word)).toEqual([]);
+});
+
 test('two notes that differ only by a key in their names are not mixed up', async () => {
   const names: string[] = [];
   for (const one of [letters(20), letters(40).slice(20)]) names.push(/: (~\/.+)$/m.exec((await agent.call('remember', { text: `token: ${one}` })).text)![1]!);

@@ -45,6 +45,13 @@ export function wordsOf(hit: Hit): string {
   return `${cut === null ? '' : lastOf(before) + cut}${text}${goesOn === null ? '' : goesOn + firstOf(after)}`;
 }
 
+/** The words that a note begins with, as the index has them. */
+export function firstWords(source: string): string {
+  const rows = sqlite.query('SELECT id FROM oracle_documents WHERE source_file = ?').all(source) as Array<{ id: string }>;
+  const first = rows.find(({ id }) => /__chunk_0$|^(?!.*__chunk_\d+$)/.test(id));
+  return first ? (sqlite.prepare(FTS_CONTENT_BY_ID).get(first.id) as { content: string } | null)?.content ?? '' : '';
+}
+
 /** So many pieces to each side: no key is longer. */
 const FAR = 15;
 /** What stands before and after this text in its note, when that lies in the index in pieces. */

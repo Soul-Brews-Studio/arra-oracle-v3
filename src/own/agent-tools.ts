@@ -18,7 +18,7 @@ import { NO_KEY, NO_KEY_NAME, placeShown, withoutKeys } from './keys.ts';
 import { today } from './put-aside.ts';
 import { readNote } from './read-note.ts';
 import { at, count, placeOf, typed } from './say.ts';
-import { around } from './search.ts';
+import { around, firstWords } from './search.ts';
 import { tell } from './tell.ts';
 import { inTurn, readWhatIsNew } from './up-to-date.ts';
 
@@ -62,11 +62,13 @@ const noteOf = (id: string) => getJson<Note>(`/api/doc/${encodeURIComponent(id)}
 /** `beside`: "older than [1], perhaps about the same thing". */
 interface Shown { id: string; beside?: string }
 
+const shownOf = (source: string, file: string) => placeShown(file, () => firstWords(source));
+
 async function shown({ id, beside }: Shown, n: number): Promise<string | null> {
   const note = await noteOf(id).catch(() => null);
   if (!note) return null; // it went away between the search and now
   const words = withoutExpansions(note.content), file = fileOf(note.source_file), whose = [beside, WHOSE[toldBy(file) ?? 'file']].filter(Boolean).join(', ');
-  return `[${n}] ${when(dayOf(id, file))}, ${whose}: ${file ? placeShown(file) : note.source_file}\n${withoutKeys(words, ...around(id, words)).trim()}`;
+  return `[${n}] ${when(dayOf(id, file))}, ${whose}: ${file ? shownOf(note.source_file, file) : note.source_file}\n${withoutKeys(words, ...around(id, words)).trim()}`;
 }
 
 /** The notes a person would be shown, with the older or newer one beside each, then what else the search found. */
@@ -105,21 +107,22 @@ function textOf(given: Record<string, unknown>, name: string): string {
 }
 
 /** The note an agent means, by the file that `ask` named. Only a file whose words are in this memory: nothing else is read or taken away. */
-function fileFor(given: Record<string, unknown>): string {
+function fileFor(given: Record<string, unknown>): { file: string; shown: string } {
   const named = textOf(given, 'file'), place = placeOf(named), plain = (name: string) => name.normalize('NFC');
   const names = new Set([path.relative(REPO_ROOT, place), ...folders().map((folder) => nameOf(baseOf(folder), place))].map(plain));
   const all = (sqlite.query('SELECT DISTINCT source_file AS f FROM oracle_documents').all() as Array<{ f: string }>).map(({ f }) => f);
-  const known = all.find((f) => names.has(plain(f))), file = known ? fileOf(known) : path.basename(place).includes(NO_KEY_NAME) ? shownAs(place, names, all) : null;
+  const source = all.find((f) => names.has(plain(f))) ?? (path.basename(place).includes(NO_KEY_NAME) ? shownAs(place, names, all) : undefined);
+  const file = source && fileOf(source);
   if (!file) throw new Error(`I know no note ${named}. \`ask\` names the file of each.`);
-  return file;
+  return { file, shown: shownOf(source, file) };
 }
 
-/** The file that has another name than the one that was shown, because a key is in it. */
-function shownAs(place: string, names: Set<string>, all: string[]): string | null {
+/** The note whose file has another name than the one that was shown, because a key is in it. */
+function shownAs(place: string, names: Set<string>, all: string[]): string | undefined {
   const dirs = new Set([...names].map((name) => path.dirname(name))), beside = all.filter((f) => dirs.has(path.dirname(f).normalize('NFC')));
-  const files = new Set(beside.map(fileOf).filter((file) => file !== null && placeShown(file).normalize('NFC') === at(place).normalize('NFC')));
-  if (files.size > 1) throw new Error(`${files.size} notes are named like that but for a key. The user can open them there.`);
-  return [...files][0] ?? null;
+  const like = beside.filter((f) => { const file = fileOf(f); return file !== null && shownOf(f, file).normalize('NFC') === at(place).normalize('NFC'); });
+  if (new Set(like.map(fileOf)).size > 1) throw new Error(`${like.length} notes are named like that but for a key. The user can open them there.`);
+  return like[0];
 }
 
 export const TOOLS: Record<string, Tool> = {
@@ -154,7 +157,7 @@ export const TOOLS: Record<string, Tool> = {
     needs: 'file',
     input: { file: { type: 'string', description: 'The file of the note as `ask` names it, like ~/arra/told/2026-03-02_the-wifi-at-the-beach-house.md' } },
     async does(given) {
-      const file = fileFor(given), shown = placeShown(file), gone = await inTurn(() => forgetNote(file), 5000);
+      const { file, shown } = fileFor(given), gone = await inTurn(() => forgetNote(file), 5000);
       if (!gone) throw new Error('Another window of arra is reading just now. Try again in a moment.');
       if (!gone.done?.aside) throw new Error(`That is a file of the user: ${shown}. When they change it or move it away, I follow.`);
       if (shown !== at(file)) return `Put aside, into ${at(path.dirname(gone.done.aside))}. A key is in its name: the user can move it back from there.`;
@@ -167,7 +170,7 @@ export const TOOLS: Record<string, Tool> = {
     reads: true,
     input: { file: { type: 'string', description: 'The file of the note as `ask` names it' } },
     async does(given) {
-      const file = fileFor(given), words = readNote(file), shown = placeShown(file);
+      const { file, shown } = fileFor(given), words = readNote(file);
       if ('why' in words) return `${shown} is not there now, or has no words in it. What \`ask\` gave is all that I know of it.`;
       const all = withoutKeys(words.text); // before it is cut
       const more = all.length > LONG ? `\n\n(${count(all.length - LONG, 'letter')} more in the file)` : '';
