@@ -3,22 +3,14 @@
  * when the agent speaks.
  */
 import path from 'node:path';
-import { Database } from 'bun:sqlite';
 import { ORACLE_DATA_DIR } from '@/config.ts';
+import { turnOf } from './at-work.ts';
 import { readFolders, type ReadFolder } from './folders.ts';
 import { mendVectors } from './mend-vectors.ts';
 import { modelInUse, notLongerThan, setUpMeaning, vectorsOwed, writeVectors, type Written } from './meaning.ts';
 import { isQuick, waitingNow } from './vectors.ts';
 
-/** The system itself holds the turn for this process: however the process ends, the turn is free again. Null: another one has it. */
-function takeTurn(): (() => void) | null {
-  const turn = new Database(path.join(ORACLE_DATA_DIR, 'own-reading.lock'));
-  try { turn.exec('BEGIN EXCLUSIVE'); return () => turn.close(); } catch (error) {
-    turn.close();
-    if (/locked|busy/i.test(String(error))) return null;
-    throw error;
-  }
-}
+const takeTurn = () => turnOf(path.join(ORACLE_DATA_DIR, 'own-reading.lock'));
 
 /**
  * One process at a time changes what is known, or two would read the same thousand files. Null: another one is at it, and was not done within `wait` ms.
