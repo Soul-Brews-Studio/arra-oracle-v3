@@ -12,11 +12,12 @@ import type { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { integrityCheck } from '@/cli/data/copy-db.ts';
+import { soundIndex } from './sound-index.ts';
 import { letGo, openToReplace } from '@/cli/notes/hold-db.ts';
 import { holdIndex, stopIfFull, stopIfGone, type Was } from './again-look.ts';
 import type { Again, Back, Said } from './again-read.ts';
 import { workspace } from './at-work.ts';
-import { LIST, newOldName, oldIndexes, PARTS, SETTINGS, takePlace, VECTORS, WORDS } from './old-indexes.ts';
+import { LIST, newOldName, PARTS, SETTINGS, takePlace, VECTORS, WORDS } from './old-indexes.ts';
 import { at } from './say.ts';
 import { Refused } from './trouble.ts';
 
@@ -103,7 +104,7 @@ export const again = (dataDir: string, root: string, show: Show): Promise<Done> 
 export interface WentBack extends Back { was: Was; aside: string; since: Date }
 
 export const goBack = (dataDir: string, root: string, show: Show): Promise<WentBack> => alone(dataDir, async ({ was, stop }) => {
-  const old = oldIndexes(dataDir).reverse().find((one) => one.whole && integrityCheck(path.join(one.at, WORDS)) === 'ok');
+  const old = soundIndex(dataDir);
   if (!old) throw new Refused('There is no index of before to go back to.');
   const list = fs.readFileSync(path.join(dataDir, LIST), 'utf8');
   const back = await inner<Back>({ what: 'back', at: old.at, root, show, stop, env: { ARRA_LIST: list } }).catch((error) => {

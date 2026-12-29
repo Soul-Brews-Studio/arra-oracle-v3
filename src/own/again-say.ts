@@ -4,9 +4,10 @@ import path from 'node:path';
 import type { Done, WentBack } from './again.ts';
 import { takeTurn } from './at-work.ts';
 import { missedIn } from './left-out.ts';
-import { mb, oldDir, oldIndexes, putLeftoversAside, sizeOf } from './old-indexes.ts';
+import { allPutAside, indexSize, mb, oldDir, putLeftoversAside, sizeOf } from './old-indexes.ts';
 import { today } from './place-and-day.ts';
 import { at, count, dayWords, isPerson, say, typed } from './say.ts';
+import { TIDY } from './tidy-say.ts';
 import { trouble } from './trouble.ts';
 
 const BACK = '   arra again --back';
@@ -68,10 +69,13 @@ function wentBack({ notes: n, since, was, aside }: WentBack): string[] {
   ];
 }
 
-/** Old indexes add up. None is ever deleted here, so it is said when there are many. */
+const WORTH_SAYING = 100 * 1024 * 1024;
+/** Old indexes add up, and none is ever deleted here. So it is said when there are many, or when they take more of the disk than the one in use. */
 function howMany(dataDir: string): string[] {
-  const n = oldIndexes(dataDir).length, dir = oldDir(dataDir);
-  return n > 3 ? [`${n} indexes of before lie in ${at(dir)}, ${mb(sizeOf(dir))} together. I never delete one: move away what you do not need.`] : [];
+  const n = allPutAside(dataDir).length, dir = oldDir(dataDir), size = sizeOf(dir);
+  if (n <= 3 && (size < WORTH_SAYING || size <= indexSize(dataDir))) return [];
+  const lie = n === 1 ? `The index of before takes ${mb(size)}, more than the one in use. ` : `${n} indexes of before lie in ${at(dir)}, ${mb(size)} together. `;
+  return [`${lie}I never delete one${n > 1 ? `. To move the older ones to the Trash: ${TIDY}` : ': move it away when you do not need it.'}`];
 }
 
 export async function againCommand(dataDir: string, root: string, { back = false } = {}): Promise<number> {

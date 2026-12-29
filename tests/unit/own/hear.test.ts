@@ -94,6 +94,7 @@ describe('the other words', () => {
   ]);
   table('again, and the one before', [
     ['again', { do: 'again' }], ['เริ่มใหม่', { do: 'again' }], ['อ่านใหม่ทั้งหมด', { do: 'again' }], ['again --back', { do: 'again', back: true }],
+    ['again --tidy', { do: 'again', tidy: true }], ['again tidy', { do: 'again', tidy: true }],
     ['again back', { do: 'again', back: true }],
   ]);
   table('pack, friend, help, and nothing at all', [

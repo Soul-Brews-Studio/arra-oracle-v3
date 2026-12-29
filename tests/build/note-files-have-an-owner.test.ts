@@ -40,7 +40,7 @@ Object.assign(WRITERS, {
   'own/pack.ts': { rule: ASKS_FOR_EACH_NOTE }, 'own/notes-file.ts': { why: 'the one file of a pack, as own/pack.ts fills it' },
 } satisfies Record<string, Entry>);
 for (const file of ['own/again.ts', 'own/arrived.ts', 'own/forget.ts', 'own/friend/own-questions.ts', 'own/put-aside.ts', 'own/take.ts', 'own/tell.ts']) WRITERS[file] = { why: 'below the own folder of an arra that has one space' };
-for (const file of ['own/change-places.ts', 'own/old-indexes.ts']) WRITERS[file] = { why: 'the index of an own arra and those of before: no file of a note' };
+for (const file of ['own/change-places.ts', 'own/old-indexes.ts', 'own/tidy-say.ts']) WRITERS[file] = { why: 'the index of an own arra and those of before: no file of a note' };
 WRITERS['own/friend/made-up-arra.ts'] = { why: 'made-up notes of made-up lives, in a temporary folder that goes when the measuring is done' };
 
 const WALKERS: Record<string, Entry> = {

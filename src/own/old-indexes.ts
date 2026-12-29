@@ -1,6 +1,6 @@
 /**
  * The indexes of before. Each lies whole in `.arra/before/<day>-<time>/`, named by the moment it was put aside, with the list of folders it was made from. None
- * is ever deleted. A damaged one says so in its name, and so does what a killed start-over left: `arra again --back` never takes those.
+ * is ever deleted here: a person can move the older ones to the Trash (tidy-say.ts). A damaged one says so in its name, and so does what a killed start-over left: `arra again --back` never takes those.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +24,14 @@ export function oldIndexes(dataDir: string): OldIndex[] {
   return namesIn(oldDir(dataDir)).sort().flatMap((name) => {
     const [, day, ...time] = NAME.exec(name) ?? [], at = path.join(oldDir(dataDir), name);
     return day && fs.existsSync(path.join(at, WORDS)) ? [{ at, since: new Date(`${day}T${time.slice(0, 3).join(':')}`), whole: !time[3] }] : [];
+  });
+}
+/** All that start-overs put aside, the oldest first: also what is damaged or unfinished, and no name that is not ours. */
+export function allPutAside(dataDir: string): OldIndex[] {
+  const known = oldIndexes(dataDir);
+  return namesIn(oldDir(dataDir)).sort().flatMap((name): OldIndex[] => {
+    const at = path.join(oldDir(dataDir), name), one = known.find((index) => index.at === at);
+    return one ? [one] : NAME.test(name) && fs.lstatSync(at).isDirectory() ? [{ at, since: new Date(0), whole: false }] : [];
   });
 }
 const namesIn = (dir: string): string[] => { try { return fs.readdirSync(dir); } catch { return []; } };
