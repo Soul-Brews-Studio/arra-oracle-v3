@@ -6,13 +6,13 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, sqlite } from '@/db/index.ts';
+import { sqlite } from '@/db/index.ts';
 import { contentVersion, mineFolder } from '@/indexer/mine.ts';
-import { removeDocuments } from '@/indexer/remove-documents.ts';
 import { REPO_ROOT } from '@/config.ts';
 import { quietly } from './app.ts';
 import { folders, nameOf } from './folders.ts';
 import type { LeftOut, Why } from './left-out.ts';
+import { removeRows, removeVectors } from './left-vectors.ts';
 import { lookAt, type Look } from './look-at.ts';
 import { keepSeen } from './looks.ts';
 import { dropVectors, oweVectors } from './meaning.ts';
@@ -57,8 +57,8 @@ function countRows(): void {
 
 async function drop(gone: string[]): Promise<void> {
   if (!gone.length) return;
-  removeDocuments({ sqlite, db }, gone);
-  await dropVectors(gone);
+  removeRows(gone);
+  await removeVectors(gone);
 }
 
 /** New files, by the version of their words: how a file that moved is known again. */

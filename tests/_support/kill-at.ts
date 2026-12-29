@@ -10,6 +10,9 @@
  *   record    `forget`: what the last look at the folder wrote down is about to go
  *   list      `forget`: the list of folders is about to be written
  *
+ *   rows      a note goes: its rows are gone, its vectors are there
+ *   line      its vectors are gone too, their lines in the list are there
+ *
  * The process of a start-over stands in the name of its workspace, so that whoever gets to the point can kill it. Who that was is written into the file
  * KILL_LOG.
  */
@@ -32,6 +35,22 @@ if (at === 'record') {
     if (sql === 'DELETE FROM settings WHERE key = ?') kill();
     return query.call(this, sql);
   } as typeof query;
+}
+
+if (at === 'rows') {
+  const query = Database.prototype.query;
+  Database.prototype.query = function (this: Database, sql: string) {
+    if (sql.startsWith('SELECT chunk_id AS id FROM vector_index_manifest WHERE id IN')) kill();
+    return query.call(this, sql);
+  } as typeof query;
+}
+
+if (at === 'line') {
+  const prepare = Database.prototype.prepare;
+  Database.prototype.prepare = function (this: Database, sql: string, ...more: []) {
+    if (/^delete from ["`]vector_index_manifest/i.test(sql)) kill();
+    return prepare.call(this, sql, ...more);
+  } as typeof prepare;
 }
 
 if (at === 'list') {
