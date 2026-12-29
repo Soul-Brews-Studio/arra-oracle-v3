@@ -26,14 +26,13 @@ export function oldIndexes(dataDir: string): OldIndex[] {
     return day && fs.existsSync(path.join(at, WORDS)) ? [{ at, since: new Date(`${day}T${time.slice(0, 3).join(':')}`), whole: !time[3] }] : [];
   });
 }
-/** All that start-overs put aside, also what is damaged or unfinished: the newest whole one, to go back to, and the others. No name that is not ours. */
-export function spareIndexes(dataDir: string): { keep?: OldIndex; spare: OldIndex[] } {
-  const all = namesIn(oldDir(dataDir)).sort().flatMap((name): OldIndex[] => {
-    const at = path.join(oldDir(dataDir), name), known = oldIndexes(dataDir).find((one) => one.at === at);
-    return known ? [known] : NAME.test(name) && fs.lstatSync(at).isDirectory() ? [{ at, since: new Date(0), whole: false }] : [];
+/** All that start-overs put aside, the oldest first: also what is damaged or unfinished, and no name that is not ours. */
+export function allPutAside(dataDir: string): OldIndex[] {
+  const known = oldIndexes(dataDir);
+  return namesIn(oldDir(dataDir)).sort().flatMap((name): OldIndex[] => {
+    const at = path.join(oldDir(dataDir), name), one = known.find((index) => index.at === at);
+    return one ? [one] : NAME.test(name) && fs.lstatSync(at).isDirectory() ? [{ at, since: new Date(0), whole: false }] : [];
   });
-  const keep = all.filter((one) => one.whole).at(-1);
-  return { ...(keep && { keep }), spare: all.filter((one) => one !== keep) };
 }
 const namesIn = (dir: string): string[] => { try { return fs.readdirSync(dir); } catch { return []; } };
 

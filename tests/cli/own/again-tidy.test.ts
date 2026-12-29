@@ -5,21 +5,23 @@ import path from 'node:path';
 import { takeTurn } from '@/own/at-work.ts';
 import { TOOLS } from '@/own/agent-tools.ts';
 import { ownArra, type OwnArra } from '@tests/_support/own-arra-kit.ts';
-import { dataDir } from '@tests/_support/own-index.ts';
+import { change, dataDir, notesIn } from '@tests/_support/own-index.ts';
 
 const NAMES = ['2026-01-01-10.00.00', '2026-01-02-10.00.00', '2026-01-03-10.00.00', '2026-01-04-10.00.00-damaged', '2026-01-05-10.00.00-unfinished'];
 const NEWEST = NAMES[2]!, OLDER = NAMES.filter((name) => name !== NEWEST), HERE = { SSH_CONNECTION: '' }, ASKED = 'Move them to the Trash?';
 const beforeOf = (own: OwnArra) => path.join(dataDir(own), 'before'), there = (dir: string) => fs.readdirSync(dir).sort();
 
-/** `size`: of each old index, a file with nothing in it that takes no room. */
+/** Each old index is a copy of the one in use, `size` bigger by a file that takes no room. */
 async function withOldOnes(name: string, names = NAMES, size = 3 * 1024 * 1024): Promise<OwnArra> {
   const own = ownArra(name);
   await own.arra(['remember', 'The spare key is with Auntie Muai.']);
   for (const one of names) {
     const dir = path.join(beforeOf(own), one);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, one.endsWith('unfinished') ? 'arra.json' : 'oracle.db'), one);
-    if (!one.endsWith('unfinished')) fs.truncateSync(path.join(dir, 'oracle.db'), size);
+    fs.copyFileSync(path.join(dataDir(own), 'arra.json'), path.join(dir, 'arra.json'));
+    fs.writeFileSync(path.join(dir, 'filler'), '');
+    fs.truncateSync(path.join(dir, 'filler'), size);
+    if (!one.endsWith('unfinished')) change(own, `VACUUM INTO '${path.join(dir, 'oracle.db')}'`);
   }
   fs.mkdirSync(path.join(own.home, '.Trash'));
   return own;
@@ -45,6 +47,27 @@ test.if(process.platform === 'darwin')('without a yes, and without a person, not
   expect([code, out]).toEqual([1, expect.stringContaining('that is for a person to say, at a terminal')]);
   expect([there(beforeOf(own)), there(path.join(own.home, '.Trash'))]).toEqual([NAMES, []]);
 }, 30_000);
+
+const broken: Array<[string, (file: string) => void]> = [
+  ['no database any more', (file) => fs.writeFileSync(file, 'x'.repeat(9000))],
+  ['broken inside', (file) => { const to = fs.openSync(file, 'r+'); fs.writeSync(to, Buffer.alloc(fs.fstatSync(to).size - 8192, 'x'), 0, undefined, 8192); fs.closeSync(to); }],
+];
+test.each(broken)('the newest one is %s: --tidy keeps the older sound one, and --back takes that one', async (_, breakIt) => {
+  const own = await withOldOnes('tidy-broken', NAMES.slice(0, 3)), sound = NAMES[1]!;
+  breakIt(path.join(beforeOf(own), NEWEST, 'oracle.db'));
+  const { out } = await own.arra(['again', '--tidy'], { env: { SSH_CONNECTION: 'x' } });
+  expect(out).toContain(`for arra again --back: ~/arra/.arra/before/${sound} (`);
+  expect(out).toEndWith(`   rm -r ~/arra/.arra/before/${NAMES[0]} ~/arra/.arra/before/${NEWEST}\n`);
+  expect((await own.arra(['again', '--back'])).out).toContain('I went back to the index I put aside');
+  expect([there(beforeOf(own)).includes(sound), there(beforeOf(own)).includes(NEWEST), notesIn(own).length]).toEqual([false, true, 1]); // it is in use now
+}, 40_000);
+
+test('when none is sound nothing moves, and that is said', async () => {
+  const own = await withOldOnes('tidy-none');
+  for (const one of NAMES.slice(0, 3)) broken[0]![1](path.join(beforeOf(own), one, 'oracle.db'));
+  const { code, out } = await own.arra(['again', '--tidy'], { env: HERE });
+  expect([code, out, there(beforeOf(own))]).toEqual([1, expect.stringMatching(/^None of what lies in \S+ is sound \(5 indexes, \d+ MB\), so I moved nothing\.\n$/), NAMES]);
+});
 
 test('where there is no Trash it says where they lie and what can be typed, and moves nothing', async () => {
   const own = await withOldOnes('tidy-ssh'), { code, out } = await own.arra(['again', '--tidy'], { env: { SSH_CONNECTION: 'x' } });

@@ -1,5 +1,5 @@
 /**
- * `arra again --tidy`: the indexes of before, all but the newest whole one, go to the Trash. Typed by a person, who sees first what would go and how big it is,
+ * `arra again --tidy`: the indexes of before, all but the one that --back would take, go to the Trash. Typed by a person, who sees first what would go and how big it is,
  * and says yes. Nothing is removed here: where there is no Trash it says where they lie, and what a person can type.
  */
 import fs from 'node:fs';
@@ -7,8 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { takeTurn } from './at-work.ts';
-import { mb, oldDir, sizeOf, spareIndexes, type OldIndex } from './old-indexes.ts';
+import { allPutAside, mb, oldDir, sizeOf, type OldIndex } from './old-indexes.ts';
 import { at, count, isPerson, say, typed } from './say.ts';
+import { soundIndex } from './sound-index.ts';
 import { trouble } from './trouble.ts';
 
 export const TIDY = 'arra again --tidy';
@@ -41,7 +42,14 @@ export async function tidyCommand(dataDir: string): Promise<number> {
   let endTurn = () => {}, moved = 0;
   try {
     endTurn = takeTurn(dataDir); // no start-over begins or changes places meanwhile
-    const { keep, spare } = spareIndexes(dataDir), kept = keep ? [`I keep the newest one, for arra again --back: ${at(keep.at)} (${mb(sizeOf(keep.at))})`] : [];
+    const all = allPutAside(dataDir);
+    if (all.length && isPerson()) say('I look whether the newest one is sound. A big one takes a moment.');
+    const keep = soundIndex(dataDir), spare = all.filter((one) => one.at !== keep?.at);
+    if (all.length && !keep) {
+      say(`None of what lies in ${at(oldDir(dataDir))} is sound (${count(all.length, 'index', 'indexes')}, ${sizeOfAll(all)}), so I moved nothing.`);
+      return 1;
+    }
+    const kept = keep ? [`I keep the newest sound one, for arra again --back: ${at(keep.at)} (${mb(sizeOf(keep.at))})`] : [];
     if (!spare.length) {
       say('There is no older index to move away.', ...kept);
       return 0;
