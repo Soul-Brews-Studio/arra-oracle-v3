@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { quietly } from '../../../src/own/app.ts';
 import { NO_SIDE_LISTS } from '../../../src/search/side-lists.ts';
+import { HALF_FLOATS } from '../../../src/vector/adapters/lancedb-table.ts';
 import { homeFolder, ownArra, ownRoot, type Env, type OwnArra } from './own-arra.ts';
 
 /** What a shell says to the server it was set up for: where its data lies, which embedder, whose keys, which port. */
@@ -18,7 +19,7 @@ const drop = (env: Env, which: (name: string) => boolean) => { for (const name o
 /** Names this arra and no other: nothing that the shell says to a server is for this one. Its embedder may be on another machine, for one. */
 export function nameArra(arra: Pick<OwnArra, 'root' | 'dataDir'> & Partial<Pick<OwnArra, 'hub'>>, env: Env = process.env): void {
   drop(env, (name) => NAMES.test(name) && !KEPT.test(name));
-  Object.assign(env, { ORACLE_DATA_DIR: arra.dataDir, ORACLE_REPO_ROOT: arra.root }, arra.hub ? {} : NO_SIDE_LISTS); // of a hub a server answers too
+  Object.assign(env, { ORACLE_DATA_DIR: arra.dataDir, ORACLE_REPO_ROOT: arra.root }, arra.hub ? {} : { ...NO_SIDE_LISTS, ...HALF_FLOATS }); // of a hub a server answers too
 }
 
 /** Loads SQLite too, and says on a Mac without Homebrew what that one cannot do: nothing a person has to know. */
@@ -52,5 +53,5 @@ export function enterOwnArra(cwd = process.cwd(), env: Env = process.env): void 
   const own = ownArra(cwd, env);
   if (!own) return;
   drop(env, (name) => DATA.test(name)); // one that names the index of another arra never comes here (own-arra.ts)
-  Object.assign(env, { ORACLE_DATA_DIR: own.dataDir, ORACLE_REPO_ROOT: own.root }, NO_SIDE_LISTS); // never a hub: own-arra.ts
+  Object.assign(env, { ORACLE_DATA_DIR: own.dataDir, ORACLE_REPO_ROOT: own.root }, NO_SIDE_LISTS, HALF_FLOATS); // never a hub: own-arra.ts
 }

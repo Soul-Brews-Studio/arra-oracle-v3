@@ -2,6 +2,7 @@ import type { VectorStoreAdapter, VectorDocument, VectorQueryResult, EmbeddingPr
 import { buildLanceRows } from './lancedb-rows.ts';
 import { CLOSE_WAIT_MS, counted, InFlight, StoreClosing } from '../lance-inflight.ts';
 import { allEmbeddings, allMetadata, documentsByIds, metadataByIds, rowsToQueryResult, searchByEmbedding, searchNearId } from './lancedb-read.ts';
+import { fillAnew, fitting, makeTable } from './lancedb-table.ts';
 import { compactTable, listIdsByPrefixIn, maybeRunVersionCleanup, runningCleanup, runVersionCleanup, versionCleanupConfig } from './lancedb-versions.ts';
 export { resetVersionCleanupStateForTests, versionCleanupConfig } from './lancedb-versions.ts';
 
@@ -50,14 +51,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
     if (tableNames.includes(this.collectionName)) {
       this.table = await this.db.openTable(this.collectionName);
     } else {
-      const dims = this.embedder.dimensions;
-      this.table = await this.db.createTable(this.collectionName, [{
-        id: '__init__',
-        text: '',
-        metadata: '{}',
-        vector: new Array(dims).fill(0),
-      }]);
-      await this.table.delete('id = "__init__"');
+      this.table = await makeTable(this.db, this.collectionName, this.embedder.dimensions);
     }
 
     const count = await this.table.countRows().then((rows: number) => ` (${rows} items)`, () => '');
@@ -157,7 +151,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
       .mergeInsert('id')
       .whenMatchedUpdateAll()
       .whenNotMatchedInsertAll()
-      .execute(rows);
+      .execute(await fitting(this.table, rows));
     console.error(`[LanceDB] Upserted ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
     void this.maybeCleanupVersions();
   }
@@ -174,7 +168,7 @@ export class LanceDBAdapter implements VectorStoreAdapter {
 
     const { rows, reused } = await buildLanceRows(docs, this.embedder);
 
-    await this.table.add(rows, { mode: 'overwrite' });
+    await fillAnew(this.table, rows);
     console.error(`[LanceDB] Replaced collection with ${docs.length} documents${reused > 0 ? ` (${reused} with precomputed vectors)` : ''}`);
     void this.maybeCleanupVersions();
   }
