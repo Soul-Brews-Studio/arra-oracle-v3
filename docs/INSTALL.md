@@ -28,6 +28,7 @@ bun add -g github:Soul-Brews-Studio/arra-oracle-v3#alpha
 ```
 
 A branch does not move by itself: `bun update -g arra-oracle-v3` brings what is newer on it. `bun add -g`, typed again, keeps the one that is there.
+From a very old version, type `bun remove -g arra-oracle-v3` first, then `bun add -g` with the line above.
 
 Verify the installed bins:
 
