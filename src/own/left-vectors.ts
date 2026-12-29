@@ -32,9 +32,6 @@ export async function removeLeft(all: boolean): Promise<void> {
   if (!key) return;
   const left = sqlite.query(`SELECT m.chunk_id AS id FROM vector_index_manifest m
     WHERE m.model_key = ? AND NOT EXISTS (SELECT 1 FROM oracle_documents d WHERE d.id = m.chunk_id)`).all(key) as Array<{ id: string }>;
-  try { await dropVectors(left.map(({ id }) => id)); } catch (error) {
-    if (all) throw error;
-    return; // a question is answered all the same, and the mark stays
-  }
+  try { await dropVectors(left.map(({ id }) => id)); } catch { return; } // what was typed is answered all the same, and the next look tries again
   if (getSetting(HALFWAY)) setSetting(HALFWAY, '');
 }

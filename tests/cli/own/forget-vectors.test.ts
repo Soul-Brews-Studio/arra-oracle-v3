@@ -91,3 +91,20 @@ test('a vector without a line and without a note goes when arra is typed, and on
   await own.arra([]);
   await same(own, 5);
 });
+
+test('when the store refuses the clean-up nothing else goes, arra still answers, and the next one does it', async () => {
+  const own = await withNotes('refused'), [gone] = ids(own, "SELECT id FROM oracle_documents WHERE source_file LIKE '%goose.md'"), refuse = { preload: support('no-vector-goes.ts') };
+  const without = (line: string) => change(own, `${line} DELETE FROM oracle_fts WHERE rowid IN (SELECT id FROM oracle_fts_content WHERE c0 = '${gone}'); DELETE FROM oracle_documents WHERE id = '${gone}';`);
+  const before = await vectors(own), asked = embedder.given.length;
+  without(`DELETE FROM vector_index_manifest WHERE chunk_id = '${gone}';`);
+  fs.renameSync(path.join(own.home, 'other/goose.md'), path.join(own.home, 'away.md'));
+  expect((await own.arra([], refuse)).code).toBe(0);
+  expect(embedder.given.length - asked).toBe(0); // thrown away and made anew they would look the same
+  expect(await vectors(own)).toEqual(before);
+  change(own, `INSERT INTO vector_index_manifest SELECT replace(id, chunk_id, '${gone}'), '${gone}', source_file, model_key, content_hash, updated_at, indexed_at FROM vector_index_manifest LIMIT 1`);
+  expect((await own.arra([], refuse)).code).toBe(0); // with a line and without a note: the other way to it
+  expect((await ask(own)).out).toContain('eggs');
+  expect(await vectors(own)).toEqual(before);
+  await own.arra([]);
+  await same(own, 5);
+});

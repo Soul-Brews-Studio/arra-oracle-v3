@@ -23,15 +23,17 @@ export async function mendVectors(): Promise<number> {
   if (!listed.length) return 0;
   const lost = await quietly(async () => {
     const store = await ensureVectorStoreConnected(key);
-    try {
-      const there = new Set(await store.listIdsByPrefix!([''])), known = new Set(listed.map(({ id }) => id));
-      const nobodys = withoutNote([...there].filter((id) => !known.has(id)));
-      for (let i = 0; i < nobodys.length; i += 500) await store.deleteDocuments?.(nobodys.slice(i, i + 500));
-      return listed.filter(({ id }) => !there.has(id));
-    } catch {
+    let there: Set<string>;
+    try { there = new Set(await store.listIdsByPrefix!([''])); } catch { // only a store that cannot be read is begun anew
       await store.deleteCollection();
       return listed;
     }
+    const known = new Set(listed.map(({ id }) => id));
+    try {
+      const nobodys = withoutNote([...there].filter((id) => !known.has(id)));
+      for (let i = 0; i < nobodys.length; i += 500) await store.deleteDocuments?.(nobodys.slice(i, i + 500));
+    } catch (error) { console.warn('[own arra] vectors without a note stay until the next look:', error instanceof Error ? error.message : error); }
+    return listed.filter(({ id }) => !there.has(id));
   });
   if (!lost.length) return 0;
   const gone = JSON.stringify(lost.map(({ id }) => `${key}:${id}`));
