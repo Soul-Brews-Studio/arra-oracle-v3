@@ -10,7 +10,7 @@ import { nearest } from './near-word.ts';
 export type Heard =
   | { do: 'help' }
   | { do: 'state' | 'forget that' | 'small talk' }
-  | { do: 'again'; back?: true }
+  | { do: 'again'; back?: true; tidy?: true }
   | { do: 'friend'; words?: string }
   | { do: 'read' | 'take' | 'forget' | 'pack' | 'missing' | 'one file'; at: string }
   /** An empty text: `remember` alone. */
@@ -30,6 +30,7 @@ const LINES: Array<[line: RegExp, heard: Heard]> = [
   [new RegExp(`^help (?:${OURS})$|^(?:${OURS}) (?:--help|-h)$|^(?:pack|friend) .* (?:--help|-h)$`), { do: 'help' }], // what is told may end like that
   [/^(?:again|(?:เริ่ม|อ่าน)ใหม่(?:ทั้งหมด)?)$/, { do: 'again' }],
   [/^again (?:--)?back$/, { do: 'again', back: true }],
+  [/^again (?:--)?tidy$/, { do: 'again', tidy: true }],
   [/^forget (?:that|this|it)(?: one| note)?$/, { do: 'forget that' }],
   [/^ลืม(?:อัน|เรื่อง)(?:นั้น|นี้)(?:ไป|เลย|ที|นะ|ครับ|ค่ะ)*$/, { do: 'forget that' }],
 ];

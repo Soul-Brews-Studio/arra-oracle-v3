@@ -12,7 +12,7 @@ test('the fourth index of before is the first one that is spoken of, and all fou
     if (n === 1) await own.arra(['notes']); else await own.arra([]);
     const { out } = await own.arra(['again']), files = [...new Bun.Glob('*/*').scanSync(before)].map((file) => fs.statSync(path.join(before, file)).size);
     const all = `${n} indexes of before lie in ~/arra/.arra/before, ${Math.ceil(files.reduce((sum, size) => sum + size) / 1024 / 1024)} MB together.`;
-    if (n > 3) expect(out).toEndWith(`${all} I never delete one: move away what you do not need.\n`); else expect(out).not.toContain('indexes of before');
+    if (n > 3) expect(out).toEndWith(`${all} I never delete one. To move the older ones to the Trash: arra again --tidy\n`); else expect(out).not.toContain('indexes of before');
   }
   expect(fs.readdirSync(before).sort().map((name) => notesIn(own, path.join(before, name, 'oracle.db')).length)).toEqual([1, 2, 3, 4]);
 });

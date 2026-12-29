@@ -41,7 +41,7 @@ Kept.
 | `arra remember "..."`, `arra จำไว้ว่า ...`, `arra จดไว้ ...` | I keep it, as a small file of its own |
 | `arra forget that`, `arra ลืมอันนั้น` | takes out what you told me last, or the note I showed last, and prints the line that brings it back |
 | `arra forget ~/notes` | I read this folder no more and forget its notes. The files stay where they are |
-| `arra again`, `arra เริ่มใหม่` | a new index from all files, for when something seems wrong. `arra again --back` takes the one of before |
+| `arra again`, `arra เริ่มใหม่` | a new index from all files, for when something seems wrong. `arra again --back` takes the one of before. `arra again --tidy` shows the older ones and, when you say yes, moves them to the Trash |
 | `arra pack ~/notes`, there: `arra <file>` | brings notes to another machine |
 | `arra friend`, `arra friend me` | how far you can trust me, measured on your machine; and with questions of your own |
 | `arra help`, `arra ช่วยด้วย` | this list, shorter |
@@ -112,7 +112,7 @@ the right answer is "I do not know". `arra` alone had 34 of these. Of the workin
    .arra/                   my own: the index, made from the files and from nothing else
       arra.json             which folders I read
       put-aside/<day>/      what left the index, so that it can come back
-      before/<time>/        the index of before each `arra again`
+      before/<time>/        the index of before each `arra again`. None is ever deleted by arra: `arra again --tidy`
 ```
 
 - Everything in `told/` is plain text. Open it, change it, move it away: I see that at your next question.
