@@ -4,23 +4,29 @@ import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const ASK = `
 import { takeTurn } from '@/own/at-work.ts';
-const dir = process.argv[1], rounds = Number(process.argv[2]);
-for (let i = 0, start = Number(process.argv[3]); i < rounds; i++, start += 6) {
-  while (performance.timeOrigin + performance.now() < start) { /* at one moment */ }
-  let end; try { end = takeTurn(dir); } catch { console.log(i, 'no'); continue; }
-  console.log(i, 'yes'); while (performance.timeOrigin + performance.now() < start + 3) { /* at work */ } end();
-}`;
+const [, dir, rounds, start] = process.argv, now = () => performance.timeOrigin + performance.now(), said = [];
+for (let i = 0; i < Number(rounds); i++) {
+  const at = Number(start) + i * 6;
+  while (now() < at) { /* at one moment */ }
+  const from = now();
+  let end = null; try { end = takeTurn(dir); } catch { /* another one has it */ }
+  if (end) { while (now() < at + 3) { /* at work */ } end(); }
+  said.push({ got: end !== null, from, to: now() });
+}
+console.log(JSON.stringify(said));`;
 
-test('of two that ask at one moment one gets the turn, never none', async () => {
-  const dir = tempDir('own-turn-'), rounds = 150;
-  const start = String(Date.now() + 700);
+/** On a busy machine one of the two comes late, and is refused by the turn of another round. That is right; to be refused while nobody has the turn is not. */
+test('of two that ask at one moment one gets the turn: nobody is refused while no one has it', async () => {
+  const dir = tempDir('own-turn-'), rounds = 150, start = String(Date.now() + 700);
   const said = await Promise.all([1, 2].map(async () => {
     const run = Bun.spawn([process.execPath, '-e', ASK, dir, String(rounds), start], { cwd: import.meta.dir, env: process.env, stdout: 'pipe', stderr: 'pipe' });
-    return (await new Response(run.stdout).text()).trim().split('\n');
+    return JSON.parse(await new Response(run.stdout).text()) as Array<{ got: boolean; from: number; to: number }>;
   }));
-  const got = said.map((lines) => lines.filter((line) => line.endsWith('yes')).map((line) => line.split(' ')[0]));
-  expect(said.map((lines) => lines.length)).toEqual([rounds, rounds]);
-  expect(new Set(got.flat()).size).toBe(rounds);
+  expect(said.map((all) => all.length)).toEqual([rounds, rounds]);
+  expect(said.flat().filter(({ got }) => !got).length).toBeGreaterThan(0); // they did meet
+  const clocks = 0.5; // ms that the clocks of two processes may differ
+  const forNothing = said.flatMap((all, n) => all.filter((one) => !one.got && !said[1 - n]!.some(({ got, from, to }) => got && from <= one.to + clocks && to >= one.from - clocks)));
+  expect(forNothing).toEqual([]);
 });
 
 test('while one has the turn another is refused, and gets it afterwards', () => {

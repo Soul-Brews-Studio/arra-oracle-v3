@@ -7,14 +7,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Refused } from './trouble.ts';
 
-/** Gives back what ends the turn. As a writer, not EXCLUSIVE: two that ask for that at one moment can refuse each other, and then nobody has it. */
-export function takeTurn(dataDir: string): () => void {
-  const turn = new Database(path.join(dataDir, 'own-again.lock'));
+/**
+ * Gives back what ends the turn that this file stands for. Null: another one has it. As a writer, not EXCLUSIVE: two that ask for that at one moment can
+ * refuse each other, and then nobody has it.
+ */
+export function turnOf(file: string): (() => void) | null {
+  const turn = new Database(file);
   try { turn.exec('BEGIN IMMEDIATE'); } catch (error) {
     turn.close();
-    throw /locked|busy/i.test(String(error)) ? new Refused('Another start-over is at work just now.') : error;
+    if (/locked|busy/i.test(String(error))) return null;
+    throw error;
   }
   return () => turn.close();
+}
+
+export function takeTurn(dataDir: string): () => void {
+  const end = turnOf(path.join(dataDir, 'own-again.lock'));
+  if (!end) throw new Refused('Another start-over is at work just now.');
+  return end;
 }
 
 const WORK = 'new-';
