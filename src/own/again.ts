@@ -65,11 +65,12 @@ async function inner<T extends Again | Back>({ what, at, root, show, stop, env: 
 /** `aside`: where the index of before lies now. */
 export interface Done extends Again { was: Was; aside: string }
 
-export const again = (dataDir: string, root: string, show: Show): Promise<Done> => alone(dataDir, async ({ held, was: found, stop }) => {
+/** `all`: no vector of before is taken over. */
+export const again = (dataDir: string, root: string, show: Show, all = false): Promise<Done> => alone(dataDir, async ({ held, was: found, stop }) => {
   if (found === 'whole') stopIfGone(held!);
   stopIfFull(dataDir);
   const work = workspace(dataDir), here = (name: string) => path.join(dataDir, name), there = (name: string) => path.join(work, name);
-  const read = (what: 'copy' | 'new') => inner<Again>({ what, at: work, root, show, stop });
+  const read = (what: 'copy' | 'new') => inner<Again>({ what, at: work, root, show, stop, env: { ARRA_OLD_VECTORS: what === 'copy' && !all && fs.existsSync(here(VECTORS)) ? here(VECTORS) : '' } });
   const prepare = () => {
     fs.rmSync(work, { recursive: true, force: true });
     fs.mkdirSync(work, { mode: 0o700 });

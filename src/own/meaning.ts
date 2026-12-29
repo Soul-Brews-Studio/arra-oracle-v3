@@ -12,7 +12,7 @@ import { primaryModelKey } from '@/vector/primary-model.ts';
 import { detectEmbeddingProviders } from '@/vector/provider-detection.ts';
 import { quietly } from './app.ts';
 
-export { writeVectors, type Written } from './vectors.ts';
+export { writeKept, writeVectors, type Written } from './vectors.ts';
 
 /**
  * Ollama, and the Neural Engine app that speaks as Ollama does. A machine elsewhere is never asked: the notes stay here. ARRA_EMBEDDERS names other

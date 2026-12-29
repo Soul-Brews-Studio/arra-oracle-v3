@@ -15,6 +15,7 @@ import { createEmbedderForModel, ensureVectorStoreConnected, getEmbeddingModels 
 import type { VectorDocument, VectorStoreAdapter } from '@/vector/types.ts';
 import { quietly } from './app.ts';
 import { askWith } from './ask-embedder.ts';
+import { keepVectors, markVectors, type Kept } from './keep-vectors.ts';
 import { embedderAnswers, keyOf, oweVectors } from './meaning.ts';
 
 export interface Written {
@@ -73,7 +74,14 @@ function enter(key: string, docs: VectorDocument[], without?: Without): void {
 async function store(into: VectorStoreAdapter, key: string, docs: VectorDocument[]): Promise<void> {
   const has = sqlite.query("SELECT 1 FROM vector_index_manifest WHERE model_key = ? AND content_hash LIKE 'sha256:%' LIMIT 1").get(key);
   await (has || !into.replaceDocuments ? into.addDocuments(docs) : into.replaceDocuments(docs));
+  markVectors(key, !has);
   enter(key, docs);
+}
+/** For a start-over: what the old vectors in this folder still say is taken over, before `writeVectors` asks for the others. */
+export async function writeKept(from: string): Promise<Kept> {
+  const key = keyOf(loadVectorConfig());
+  if (!key) return { kept: 0, unknown: false };
+  return quietly(async () => keepVectors(from, key, owed(key).docs, async (docs) => store(await ensureVectorStoreConnected(key), key, docs)));
 }
 
 /**

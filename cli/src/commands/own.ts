@@ -83,9 +83,9 @@ async function answer(heard: Heard, args: string[], once: boolean): Promise<numb
     const tidyCommand: (dataDir: string) => Promise<number> = (await import("../../../src/own/tidy-say.ts")).tidyCommand;
     return tidyCommand(own.dataDir);
   }
-  type Again = (dataDir: string, root: string, options?: { back?: boolean }) => Promise<number>;
+  type Again = (dataDir: string, root: string, options?: { back?: boolean; all?: boolean }) => Promise<number>;
   const againCommand: Again = (await import("../../../src/own/again-say.ts")).againCommand; // nobody has opened the index yet: it must be alone with it
-  return againCommand(own.dataDir, own.root, { back: heard.back });
+  return againCommand(own.dataDir, own.root, { back: heard.back, all: heard.all });
 }
 
 /** `arra` alone at a terminal: its page, then a prompt. Every line is worked on by own-line.ts in a process of its own; this one never opens the index. */
