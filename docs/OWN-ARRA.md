@@ -12,6 +12,7 @@ bun add -g github:Soul-Brews-Studio/arra-oracle-v3#delta
 ```
 
 To get a newer one later: `bun update -g arra-oracle-v3`. (The first line, typed again, changes nothing: Bun stays with the one it has.)
+From a very old one, first `bun remove -g arra-oracle-v3`, then the first line again. Your notes and the index are not touched by either.
 
 To try it without installing anything, type `bunx --bun -p github:Soul-Brews-Studio/arra-oracle-v3#delta arra` wherever this page says `arra`.
 
@@ -142,6 +143,7 @@ claude mcp add --scope user arra -- arra mcp ~/arra
 The agent then has four tools: `ask`, `remember`, `forget` and `read`. What it keeps you find, too, with the words "an agent told me", and what you tell me
 it finds. `arra mcp --read-only ~/arra` gives it only `ask` and `read`; `arra mcp --all-tools ~/arra` gives the long list of tools that a server has. Any
 other agent that speaks MCP over standard input takes the same command: `arra mcp ~/arra`. `arra mcp <folder>` serves the arra that lives in that folder.
+What seems to hold a key or a token is given to it with `[a key, not shown]` in place of the key (not so with `--all-tools`).
 
 An agent may stay open all day. While it asks nothing it has nothing open, so `arra again` works beside it, and the next question is answered from the new
 index. When something is wrong with the index, the agent is told what to type and goes on when that is done. (With `--all-tools` the index stays open: quit
@@ -226,7 +228,7 @@ server's, and no port is opened. `~/arra/.arra` is an ordinary data folder.
 | `cli/src/lib/own-arra.ts`, `other-arra.ts` | which arra answers; whether this machine has another one |
 | `cli/src/lib/name-arra.ts`, `make-arra.ts` | names it in the environment before the settings are read; makes it |
 | `cli/src/commands/mcp.ts`, `src/own/agent-front.ts` | `arra mcp`: what an agent leaves open. It passes lines on, and starts the next one when there is a question |
-| `cli/src/commands/own-agent.ts`, `src/own/agent.ts`, `agent-tools.ts` | what works for the agent and leaves again; its four tools |
+| `cli/src/commands/own-agent.ts`, `src/own/agent.ts`, `agent-tools.ts` | what works for the agent and leaves again; its four tools; `keys.ts`: what they do not show |
 | `src/own/hear.ts`, `near-word.ts`, `run.ts` | what was typed; which command is near; what is done with it |
 | `src/own/prompt.ts`, `cli/src/commands/own-line.ts` | the prompt; each line in a process of its own |
 | `src/own/start-page.ts`, `help-page.ts`, `agent-line.ts`, `say.ts` | the first page, `arra help`, the line for an agent, how places and days are written |
