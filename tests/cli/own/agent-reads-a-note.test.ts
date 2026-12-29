@@ -61,6 +61,13 @@ test('the name of a told note does not say it, and is still good for read and fo
   expect((await agent.call('ask', { question: 'greenhouse' })).text).not.toContain('for the greenhouse');
 });
 
+test('two notes that differ only by a key in their names are not mixed up', async () => {
+  const names: string[] = [];
+  for (const one of [letters(20), letters(40).slice(20)]) names.push(/: (~\/.+)$/m.exec((await agent.call('remember', { text: `token: ${one}` })).text)![1]!);
+  expect(names[0]).toBe(names[1]!);
+  for (const tool of ['read', 'forget']) expect(await agent.call(tool, { file: names[0] })).toMatchObject({ wrong: true, text: expect.stringContaining('2 notes are named like that') });
+});
+
 test('the person sees the note as it is', async () => {
   expect((await here.arra(['harbour', 'robot'])).out).toContain(key);
 });

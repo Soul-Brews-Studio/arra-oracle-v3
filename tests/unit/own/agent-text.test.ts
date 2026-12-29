@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { filesShownAs, NO_KEY, NO_KEY_NAME, placeShown, withoutKeys } from '@/own/keys.ts';
+import { NO_KEY, NO_KEY_NAME, placeShown, withoutKeys } from '@/own/keys.ts';
 import { slugifyTitle } from '@/util/slug.ts';
 import { tempDir } from '@tests/_support/temp-dir.ts';
 
@@ -64,16 +64,10 @@ describe('the name of a file', () => {
       const file = told(text), shown = placeShown(file);
       expect(shown).toContain(NO_KEY_NAME);
       expect(shown.toLowerCase()).not.toMatch(/a1a1a1|zz9zz9/);
-      expect(filesShownAs(shown)).toEqual([file]);
     }
   });
   test('stays what it is without one', () => {
     const file = told('The spare key is with Auntie Muai.');
     expect(placeShown(file)).toBe(file);
-    expect(filesShownAs(file)).toEqual([]);
-  });
-  test('two that differ only by their key are both meant', () => {
-    told(`password: ${repeat('b2', 10)}`);
-    expect(filesShownAs(path.join(dir, `2026-12-30_password-${NO_KEY_NAME}.md`))).toHaveLength(2);
   });
 });

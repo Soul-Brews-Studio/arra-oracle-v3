@@ -14,7 +14,7 @@ import { ask, getJson, type Answer, type Found, type Hit } from './ask.ts';
 import { dayOf } from './day-of-note.ts';
 import { baseOf, fileOf, folders, nameOf, toldBy } from './folders.ts';
 import { forgetNote } from './forget.ts';
-import { filesShownAs, NO_KEY, placeShown, withoutKeys } from './keys.ts';
+import { NO_KEY, NO_KEY_NAME, placeShown, withoutKeys } from './keys.ts';
 import { today } from './put-aside.ts';
 import { readNote } from './read-note.ts';
 import { at, count, placeOf, typed } from './say.ts';
@@ -106,13 +106,20 @@ function textOf(given: Record<string, unknown>, name: string): string {
 
 /** The note an agent means, by the file that `ask` named. Only a file whose words are in this memory: nothing else is read or taken away. */
 function fileFor(given: Record<string, unknown>): string {
-  const named = textOf(given, 'file'), hidden = filesShownAs(placeOf(named)), place = hidden[0] ?? placeOf(named), plain = (name: string) => name.normalize('NFC');
-  if (hidden.length > 1) throw new Error(`${count(hidden.length, 'note')} are named like that but for a key. The user can open them there.`);
+  const named = textOf(given, 'file'), place = placeOf(named), plain = (name: string) => name.normalize('NFC');
   const names = new Set([path.relative(REPO_ROOT, place), ...folders().map((folder) => nameOf(baseOf(folder), place))].map(plain));
-  const known = (sqlite.query('SELECT DISTINCT source_file AS f FROM oracle_documents').all() as Array<{ f: string }>).find(({ f }) => names.has(plain(f)));
-  const file = known && fileOf(known.f);
+  const all = (sqlite.query('SELECT DISTINCT source_file AS f FROM oracle_documents').all() as Array<{ f: string }>).map(({ f }) => f);
+  const known = all.find((f) => names.has(plain(f))), file = known ? fileOf(known) : path.basename(place).includes(NO_KEY_NAME) ? shownAs(place, names, all) : null;
   if (!file) throw new Error(`I know no note ${named}. \`ask\` names the file of each.`);
   return file;
+}
+
+/** The file that has another name than the one that was shown, because a key is in it. */
+function shownAs(place: string, names: Set<string>, all: string[]): string | null {
+  const dirs = new Set([...names].map((name) => path.dirname(name))), beside = all.filter((f) => dirs.has(path.dirname(f).normalize('NFC')));
+  const files = new Set(beside.map(fileOf).filter((file) => file !== null && placeShown(file).normalize('NFC') === at(place).normalize('NFC')));
+  if (files.size > 1) throw new Error(`${files.size} notes are named like that but for a key. The user can open them there.`);
+  return [...files][0] ?? null;
 }
 
 export const TOOLS: Record<string, Tool> = {

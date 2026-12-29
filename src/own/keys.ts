@@ -2,7 +2,6 @@
  * What an agent gets of a note that holds a key: the note, and a marker where the key stood. Which words are a key is decided in stays.ts, once for this and
  * for a pack; here is found where such a key begins and ends. A text is always looked at whole, before anything is cut from it.
  */
-import fs from 'node:fs';
 import path from 'node:path';
 import { slugifyTitle } from '@/util/slug.ts';
 import { readNote } from './read-note.ts';
@@ -82,13 +81,4 @@ export function placeShown(file: string): string {
     }
   }
   return at(name === path.basename(file).normalize('NFC') ? file : path.join(path.dirname(file), name));
-}
-
-/** The files that `placeShown` calls by this name: more than one, when all that told them apart was the key. */
-export function filesShownAs(place: string): string[] {
-  if (!path.basename(place).includes(NO_KEY_NAME)) return [];
-  let names: string[];
-  try { names = fs.readdirSync(path.dirname(place)); } catch { return []; }
-  const same = (file: string) => placeShown(file).normalize('NFC') === at(place).normalize('NFC');
-  return names.map((name) => path.join(path.dirname(place), name)).filter((file) => /\.(?:mdx?|txt)$/i.test(file) && same(file));
 }
