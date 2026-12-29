@@ -45,7 +45,8 @@ test('questions while a start-over is at work wait for it, and none is lost', as
     const over = here.arra(['again']);
     await Bun.sleep(100 * n);
     expect((await agent.call('ask', ASK)).text).toContain('Auntie Muai');
-    expect((await over).code).toBe(0);
+    const { code, out } = await over;
+    expect([code, code ? out : '']).toEqual([0, '']);
   }
   await agent.end();
 }, 60_000);

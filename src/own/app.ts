@@ -30,15 +30,19 @@ export async function quietly<T>(work: () => T | Promise<T>): Promise<T> {
 /**
  * Opens the index. At the very first moment, and after an update, every command that comes wants to build its tables. One can; the others find them half
  * built, and a moment later whole.
+ * And at the end of a start-over the file gives its name to the new one: whoever opened it just before that is told so (MOVED), and opens the new one.
  */
+const NOT_YET = /already exists|duplicate column|SQLITE_BUSY|is locked/, MOVED = /SQLITE_(?:READONLY_DBMOVED|IOERR_VNODE)/;
 export async function openIndex(): Promise<Database> {
-  const { sqlite } = await import('../db/index.ts');
+  const { sqlite, closeDb } = await import('../db/index.ts');
   for (const end = performance.now() + 10_000; ;) {
     try {
       sqlite.query('SELECT 1').get();
       return sqlite;
     } catch (error) {
-      if (!/already exists|duplicate column|SQLITE_BUSY|is locked/.test(faultWords(error)) || performance.now() > end) throw error;
+      const said = faultWords(error), moved = MOVED.test(said);
+      if (!(moved || NOT_YET.test(said)) || performance.now() > end) throw error;
+      if (moved) closeDb();
       await Bun.sleep(50);
     }
   }

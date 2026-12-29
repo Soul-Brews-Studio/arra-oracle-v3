@@ -15,6 +15,14 @@ const workspaces = (own: OwnArra) => below(own, 'new-*'), unfinished = (own: Own
 /** The files themselves, wherever they lie now. */
 const filesIn = (dirs: string[]) => dirs.flatMap((dir) => fs.readdirSync(dir).map((name) => `${name} ${fs.lstatSync(path.join(dir, name)).ino}`)).sort();
 
+/** Whoever was at work when it was killed ends too, though nobody waits for it any more. Until then it still writes in the workspace. */
+async function ended(log: string): Promise<void> {
+  if (!fs.existsSync(log)) return;
+  const pid = Number(fs.readFileSync(log, 'utf8'));
+  for (let n = 0; n < 60 && isProcessAlive(pid); n++) await Bun.sleep(50);
+  expect(isProcessAlive(pid)).toBe(false);
+}
+
 /** `left`: workspaces that lie there afterwards. */
 const POINTS = [{ at: 'copying', left: 1 }, { at: 'reading', left: 1 }, { at: 'vectors', left: 1 }, { at: 'between', left: 0 }];
 
@@ -29,11 +37,7 @@ describe('killed', () => {
 
       const { code, out } = await own.arra(['again'], { preload: KILL, env: { KILL_AT: at, KILL_LOG: log } });
       expect([code, out]).toEqual([137, '']);
-      if (fs.existsSync(log)) { // whoever was at work then ends too, though nobody waits for it any more
-        const pid = Number(fs.readFileSync(log, 'utf8'));
-        for (let n = 0; n < 60 && isProcessAlive(pid); n++) await Bun.sleep(50);
-        expect(isProcessAlive(pid)).toBe(false);
-      }
+      await ended(log);
       expect(workspaces(own)).toHaveLength(left);
       const files = filesIn(workspaces(own));
 
@@ -55,6 +59,7 @@ describe('killed', () => {
     own.put('notes/key.md', 'The spare key is with Muai.\n');
     await own.arra(['notes']);
     await own.arra(['again'], { preload: KILL, env: { KILL_AT: 'reading', KILL_LOG: path.join(own.home, 'killed') } });
+    await ended(path.join(own.home, 'killed'));
     fs.renameSync(workspaces(own)[0]!, path.join(dataDir(own), `new-${process.pid}`));
     expect((await own.arra(['again'])).out).toContain('A start-over before this one was ended half way. ');
     expect([workspaces(own).length, unfinished(own).length]).toEqual([0, 1]);

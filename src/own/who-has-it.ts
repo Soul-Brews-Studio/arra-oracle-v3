@@ -16,7 +16,7 @@ interface Program { name: string; script: string; words: string; startedBy: numb
 function programOf(pid: number, ask: Ask): Program {
   const [, startedBy = 0, file = ''] = /^(\d+)\s+(.+)$/.exec(ask('ps', '-o', 'ppid=', '-o', 'comm=', '-p', `${pid}`)) ?? [];
   const words = ask('ps', '-o', 'args=', '-p', `${pid}`), name = /([^/]+)\.app\//.exec(file)?.[1] ?? path.basename(file);
-  const script = (/^(?:node|bun|deno|python[\d.]*)$/.test(name) && words.split(' ').slice(1).find((word) => /^[^-].*\//.test(word))) || '';
+  const script = (/^(?:node|bun|deno|python[\d.]*)(?:\.exe)?$/.test(name) && words.split(' ').slice(1).find((word) => /^[^-].*\//.test(word))) || '';
   return { name: path.parse(script).name || name, script, words, startedBy: Number(startedBy) };
 }
 
@@ -37,7 +37,8 @@ function agentAbove(pid: number, ask: Ask): string {
  * have left since.
  */
 export function openIn(file: string, ask: Ask = system): { said: string; soon: boolean } {
-  const pids = ask('lsof', '-t', '--', file).split('\n').map(Number).filter((pid) => pid && pid !== process.pid);
+  const pids = ask('lsof', '-t', '--', file).split('\n').map(Number).filter((pid) => pid && pid !== process.pid)
+    .filter((pid) => ask('ps', '-o', 'args=', '-p', `${pid}`)); // on a busy machine one can end between the two questions: it has let go
   if (!pids.length) {
     return { said: 'Another program has my index open: an agent (arra mcp), or another window of arra. Quit it, and type this again.', soon: true };
   }
