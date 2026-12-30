@@ -16,13 +16,17 @@ const PAGE = `# House
 const embedder = madeUpEmbedder(), byMeaning = ownArra('page', { embedder: embedder.url }), byWords = ownArra('page-words');
 afterAll(() => embedder.stop());
 
-describe.each([['with an embedder', byMeaning], ['by words alone', byWords]] as const)('%s', (_, here) => {
-  test('the line that says it, and only that', async () => {
+/** The line with its file, as it stands under "I am not sure" and without it. By its meaning a passage of a page is not said to be sure. */
+const SAID = 'The spare key is with Auntie Muai next door, she is up early.\n   ~/notes/2026-03-22 house.md, 22 March';
+const NOT_SURE = `I am not sure. This comes nearest:\n   ${SAID.replace('\n', '\n   ')}`;
+
+describe.each([['with an embedder', byMeaning, NOT_SURE], ['by words alone', byWords, SAID]] as const)('%s', (_, here, answer) => {
+  test('the line that says it comes first', async () => {
     here.put('notes/2026-03-22 house.md', PAGE);
     here.put('notes/2026-03-23.md', 'The cat sleeps in the car when it rains.\n');
     await here.arra(['notes']);
     const { out } = await here.arra(['where is the spare key']);
-    expect(out).toStartWith('The spare key is with Auntie Muai next door, she is up early.\n   ~/notes/2026-03-22 house.md, 22 March');
+    expect(out).toStartWith(answer);
   });
 });
 
@@ -31,7 +35,7 @@ test('a later page that says the same again in other words does not go before it
   byMeaning.put('notes/2026-05-01 visit.md', `# Visit\n\n- ${again}\n- The bins go out on Monday evening, the blue one first.\n`);
   await byMeaning.arra(['notes']);
   const { out } = await byMeaning.arra(['where is the spare key']);
-  expect(out).toStartWith('The spare key is with Auntie Muai next door, she is up early.\n   ~/notes/2026-03-22 house.md, 22 March');
+  expect(out).toStartWith(NOT_SURE);
   expect(out).not.toContain('Before that');
 });
 

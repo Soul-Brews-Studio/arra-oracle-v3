@@ -1,6 +1,6 @@
 /** How sure an answer is, on both sides of each border. The numbers were measured (src/own/voice.ts): a new limit is a new measurement. */
 import { describe, expect, test } from 'bun:test';
-import { toneOf, worthALook, type Signs, type Tone } from '@/own/voice.ts';
+import { saidAs, toneOf, worthALook, type Signs, type Tone } from '@/own/voice.ts';
 
 const GEMMA = 'embeddinggemma:300m', OTHER = 'bge-m3:latest';
 /** A short note that is near to nothing and holds none of the question's words. */
@@ -28,6 +28,12 @@ describe('by meaning', () => {
     ['however far: the words stand in the note', { distance: 0.95, held: 0.5, inNote: 1 }, 'unsure'],
   ];
   test.each(rows)('%s', (_, known, tone) => expect(toneOf(signs(known), GEMMA)).toBe(tone));
+
+  test('a passage of a page in a file is not said to be sure', () => {
+    const kinds = [{ whole: false, told: false }, { whole: true, told: false }, { whole: false, told: true }];
+    expect(kinds.map((kind) => saidAs('sure', kind, GEMMA))).toEqual(['unsure', 'sure', 'sure']);
+    expect([saidAs('sure', kinds[0]!), saidAs('nothing', kinds[0]!, GEMMA)]).toEqual(['sure', 'nothing']);
+  });
 
   test('the nearest one is shown under "no note" up to a distance', () => {
     expect(worthALook(signs({ distance: 0.76 }), GEMMA)).toBe(true);

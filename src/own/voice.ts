@@ -73,6 +73,13 @@ export function toneOf(note: Signs, model?: string): Tone {
   return distance <= limits.near && isNear ? 'unsure' : 'nothing';
 }
 
+/**
+ * How sure it is said. A passage of a page in a file (`told`: not told with `remember`) still goes first when it is the likeliest, and is not said to be
+ * sure: on 15,962 real notes only about half of those were right, and no limit made it more than 7 in 10. By words alone nobody counted it.
+ */
+export const saidAs = (tone: Tone, { whole, told }: { whole: boolean; told: boolean }, model?: string): Tone =>
+  (tone === 'sure' && !whole && !told && limitsOf(model) ? 'unsure' : tone);
+
 /** Under "I found no note about that": is this nearest one near enough to be shown? */
 export function worthALook(note: Signs, model?: string): boolean {
   const limits = limitsOf(model);
