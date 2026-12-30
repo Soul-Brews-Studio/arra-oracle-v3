@@ -1,14 +1,16 @@
 import { expect, test } from 'bun:test';
 import { closeCachedVectorStores, getVectorStoreByModel, reloadCachedVectorStores } from '@/vector/factory.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
+import { tempDir } from './helpers.ts';
 
 function models(collection: string) {
   return {
     reload_model: {
       collection,
       model: 'reload-model',
-      adapter: 'proxy' as const,
-      endpoint: 'http://example.invalid',
+      adapter: 'sqlite-vec' as const,
+      dataPath: tempDir('arra-vector-reload-'),
+      embedder: { backend: 'none' as const },
     },
   };
 }
@@ -25,7 +27,7 @@ test('reloadCachedVectorStores closes, recreates, and reconnects running adapter
 
     expect(result).toEqual({ reloaded: 1 });
     expect(newStore).not.toBe(oldStore);
-    expect(connected).toEqual(['proxy']);
+    expect(connected).toEqual(['sqlite-vec']);
   } finally {
     await closeCachedVectorStores();
   }

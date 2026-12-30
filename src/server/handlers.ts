@@ -8,41 +8,43 @@
 import { normalizeFtsScore } from '../tools/search/helpers.ts';
 import fs from 'fs';
 import path from 'path';
-import { eq, sql, or } from 'drizzle-orm';
-import { db, sqlite, oracleDocuments, indexingStatus, isDbLockError } from '../db/index.ts';
-import { REPO_ROOT, VECTOR_URL } from '../config.ts';
+import { and, eq, sql } from 'drizzle-orm';
+import { db, sqlite, oracleDocuments, indexingStatus } from '../db/index.ts';
+import { indexingVisible } from '../indexer/status.ts';
+import { REPO_ROOT } from '../config.ts';
 
 const currentRepoRoot = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
-import { logSearch, logDocumentAccess, logLearning } from './logging.ts';
+import { logSearch, logDocumentAccess } from './logging.ts';
 import type { SearchResult, SearchResponse } from './types.ts';
-import { ensureVectorStoreConnected, EMBEDDING_MODELS, getVectorStoreConfigByModel } from '../vector/factory.ts';
+import { ensureVectorStoreConnected, EMBEDDING_MODELS, getEmbeddingModels, getVectorStoreConfigByModel } from '../vector/factory.ts';
+import { selectVectorSearchModelKeys } from '../vector/model-selection.ts';
 import { localVectorOperations } from './vector-operations.ts';
 import { detectProject } from './project-detect.ts';
+import { projectNameOrNull } from '../tools/project-name.ts';
 import { coerceConcepts } from '../tools/learn.ts';
-import { createVectorProxy } from './vector-proxy.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
+import { storeLearning } from '../learn/store-note.ts';
+import { noteFolder, signed } from '../vault/space-files.ts';
+import { nameTaken } from '../util/dir-inside.ts';
 import { localNativeVectorDisabledReason, localVectorIndexMissingReason, logLocalVectorDisabled, noteLocalVectorEnabled } from '../vector/cpu-capabilities.ts';
 import { isVectorSectionEnabled } from '../vector/config.ts';
 import { candidatePoolSize } from '../search/retrieve-depth.ts';
-import { FTS_BY_ID, FTS_CONTENT_BY_ID, FTS_DELETE_BY_ID, FTS_MATCH_CONTENT } from '../search/fts-lookup.ts';
+import { keywordPool } from '../search/keyword-pool.ts';
+import { KEYWORD_COUNT, type Counted } from '../search/keyword-count.ts';
 import { countFtsMatches, FTS_COUNT_CAP } from '../search/fts-count.ts';
-import { withFtsContent } from '../search/list-content.ts';
 import { commonTerms } from '../search/common-terms.ts';
+import { blendRows, noteShare } from '../search/blend.ts';
 import { buildFtsMatchQuery } from '../search/fts-query.ts';
-import { ftsContent } from '../search/fts-write.ts';
-import { indexableBody } from '../indexer/frontmatter.ts';
 import { onePerSourceFile } from '../search/one-per-file.ts';
 import { span } from '../telemetry/otel.ts';
+import { legacyFilters, projectLabel, singleType, typeLabel, withCwdProject, type SearchFilters } from '../search/filters.ts';
+import { defaultSpaceSql, filterSql } from '../search/filters-sql.ts';
+import { activeTenantId, currentTenantId } from '../middleware/tenant.ts';
+import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '../middleware/private-spaces.ts';
+import { spaceVectorCount } from '../vector/space-count.ts';
+import { errorForLog } from '../util/log-text.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 export { cosineDistanceToSimilarity } from '../vector/scoring.ts';
-
-// Module-level proxy instance — bound to VECTOR_URL at boot. If VECTOR_URL is
-// unset, this is null and the local vector adapter runs in-process (legacy
-// behavior). When set, the vector leg of hybrid/vector search proxies to the
-// remote service; on remote failure we fall back to FTS5-only.
-const vectorProxy = createVectorProxy(VECTOR_URL);
-
-
-const FTS_TOKEN_LIMIT = 8;
 
 /**
  * Convert natural-language input into a punctuation-safe FTS5 MATCH query.
@@ -53,16 +55,16 @@ const FTS_TOKEN_LIMIT = 8;
  * token, and OR the terms. OR avoids the default implicit-AND behavior that
  * made multi-word recall queries overly strict.
  */
-export function buildFtsQuery(query: string): string {
+export function buildFtsQuery(query: string, isCommon?: (term: string) => boolean): string {
   // The HTTP route augments acronyms upstream, so augment=false (no double expansion).
-  return buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT });
+  return buildFtsMatchQuery(query, { augment: false, isCommon });
 }
 
 function runFtsGet<T>(stmt: { get: (...args: any[]) => T }, args: unknown[]): T | null {
   try {
     return stmt.get(...args);
   } catch (error) {
-    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', error instanceof Error ? error.message : String(error));
+    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', errorForLog(error));
     return null;
   }
 }
@@ -71,7 +73,7 @@ function runFtsAll<T>(stmt: { all: (...args: any[]) => T[] }, args: unknown[]): 
   try {
     return stmt.all(...args);
   } catch (error) {
-    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', error instanceof Error ? error.message : String(error));
+    console.warn('[FTS5] MATCH query failed; degrading to empty keyword leg:', errorForLog(error));
     return [];
   }
 }
@@ -88,13 +90,18 @@ async function handleSearchUntraced(
   mode: 'hybrid' | 'fts' | 'vector' = 'hybrid',
   project?: string,  // If set: project + universal. If null/undefined: universal only
   cwd?: string,      // Auto-detect project from cwd if project not specified
-  model?: string     // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
-): Promise<SearchResponse & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
-  // Auto-detect project from cwd if not explicitly specified
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
+  model?: string,    // Embedding model: 'bge-m3' (default, multilingual) or 'nomic' (fast)
+  tiers: readonly string[] | null = null, // named tiers: filtered inside the FTS query, not after its LIMIT
+  searchFilters?: SearchFilters, // type(s), project(s), org, tag (src/search/filters.ts); replaces `type` and `project` when given
+  poolOfFiles = false, // the keyword matches are the best files and the best parts together, not the best parts alone
+): Promise<SearchResponse & Counted & { mode?: string; warning?: string; model?: string; vectorAvailable?: boolean }> {
+  // Auto-detect project from cwd when neither a project nor an org is given
+  const filters = withCwdProject(searchFilters ?? legacyFilters(type, project), detectProject(cwd));
+  const resolvedProject = projectLabel(filters);
+  type = typeLabel(filters);
   const startTime = Date.now();
   // common terms ("oracle" in 407,911 docs) leave the OR clause when a rarer term is there: src/search/common-terms.ts
-  const ftsQuery = buildFtsMatchQuery(query, { augment: false, tokenLimit: FTS_TOKEN_LIMIT, isCommon: commonTerms(sqlite) });
+  const ftsQuery = buildFtsQuery(query, commonTerms(sqlite));
   const retrieveDepth = candidatePoolSize(limit);
   if (!ftsQuery) {
     return { results: [], total: 0, limit, offset, query };
@@ -103,18 +110,21 @@ async function handleSearchUntraced(
   let warning: string | undefined;
   const requestedMode = mode;
   let effectiveMode = mode;
+  const privateKeywordOnly = mode !== 'fts' && isPrivateSpace(currentTenantId()); // its question does not meet the shared store (#3436)
   let vectorDisabledReason: string | undefined;
   let vectorIndexMissingReason: string | undefined;
   let vectorSectionDisabled = false;
-  if (mode !== 'fts' && !vectorProxy) {
-    const modelsToCheck = model === 'multi' ? ['bge-m3', 'nomic'] : [model];
-    for (const modelKey of modelsToCheck) {
+  if (mode !== 'fts') {
+    // multi asks every enabled collection (#3176): FTS-only only when none of them can answer; one that cannot is skipped by the search.
+    const modelsToCheck = model === 'multi' ? selectVectorSearchModelKeys('multi', getEmbeddingModels()) : [model];
+    const reasons = modelsToCheck.map((modelKey) => {
       const cfg = getVectorStoreConfigByModel(modelKey);
-      vectorDisabledReason = localNativeVectorDisabledReason(cfg.type);
-      if (vectorDisabledReason) break;
-      vectorIndexMissingReason = localVectorIndexMissingReason(cfg);
-      if (vectorIndexMissingReason) break;
-    }
+      const disabled = localNativeVectorDisabledReason(cfg.type);
+      return { disabled, missing: disabled ? undefined : localVectorIndexMissingReason(cfg) };
+    });
+    const blocked = model === 'multi' && !reasons.every((r) => r.disabled || r.missing) ? undefined : reasons.find((r) => r.disabled || r.missing);
+    vectorDisabledReason = blocked?.disabled;
+    vectorIndexMissingReason = blocked?.missing;
     if (vectorDisabledReason) {
       effectiveMode = 'fts';
       warning = `${vectorDisabledReason}; falling back to FTS5-only results`;
@@ -129,125 +139,78 @@ async function handleSearchUntraced(
       } else if (vectorIndexMissingReason) { effectiveMode = 'fts'; warning = `${vectorIndexMissingReason}; FTS5-only results`; }
     }
   }
+  if (privateKeywordOnly) { effectiveMode = 'fts'; warning = `vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}; FTS5-only results`; }
 
   // FTS5 search (skip only when the effective mode is vector-only)
   let ftsResults: SearchResult[] = [];
   let ftsTotal = 0, ftsCapped = false;   // counted up to FTS_COUNT_CAP (src/search/fts-count.ts)
 
-  // Project filter: if project specified, include project + universal (NULL)
-  // If no project, return ALL documents (no filter)
-  const projectFilter = `${resolvedProject ? '(d.project = ? OR d.project IS NULL)' : '1=1'} AND COALESCE(d.tenant_id, 'default') = 'default'`; // tenants use handleTenantSearch
-  const projectParams = resolvedProject ? [resolvedProject] : [];
+  // Every filter (type, project(s), org, tag) is one clause set over oracle_documents (src/search/filters-sql.ts):
+  // none = every document; a project also returns the universal (project IS NULL) notes.
+  // A named tier filters here too: after LIMIT, a big tier (learning, 483k rows) fills the pool and a small one gets 0 hits.
+  const scoped = filterSql(filters, 'd');
+  const tierFilter = tiers?.length ? ` AND d.tier IN (${tiers.map(() => '?').join(',')})` : '';
+  const own = defaultSpaceSql('d'), projectFilter = `1=1${scoped.sql} AND ${own.sql}${tierFilter}`; // tenants use handleTenantSearch
+  const projectParams = [...scoped.params, ...own.params, ...(tiers ?? [])];
 
   // FTS5 search must use raw SQL (Drizzle doesn't support virtual tables)
   if (effectiveMode !== 'vector') {
-    if (type === 'all') {
-      ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
+    ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, projectFilter, projectParams, runFtsGet));
 
-      const stmt = sqlite.prepare(`
-        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
-        WHERE oracle_fts MATCH ? AND ${projectFilter}
-        ORDER BY rank
-        LIMIT ?
-      `);
-      ftsResults = runFtsAll<any>(stmt, [ftsQuery, ...projectParams, retrieveDepth]).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content,
-        source_file: row.source_file,
-        concepts: JSON.parse(row.concepts || '[]'),
-        project: row.project,
-        source: 'fts' as const,
-        score: normalizeRank(row.score)
-      }));
-    } else {
-      ({ total: ftsTotal, capped: ftsCapped } = countFtsMatches(sqlite, ftsQuery, `d.type = ? AND ${projectFilter}`, [type, ...projectParams], runFtsGet));
-
-      const stmt = sqlite.prepare(`
-        SELECT f.id, ${FTS_MATCH_CONTENT} AS content, d.type, d.source_file, d.concepts, d.project, rank as score
-        FROM oracle_fts f
-        JOIN oracle_documents d ON f.id = d.id
-        WHERE oracle_fts MATCH ? AND d.type = ? AND ${projectFilter}
-        ORDER BY rank
-        LIMIT ?
-      `);
-      ftsResults = runFtsAll<any>(stmt, [ftsQuery, type, ...projectParams, retrieveDepth]).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content,
-        source_file: row.source_file,
-        concepts: JSON.parse(row.concepts || '[]'),
-        project: row.project,
-        source: 'fts' as const,
-        score: normalizeRank(row.score)
-      }));
-    }
+    const pool = { all: () => keywordPool(sqlite, projectFilter, [ftsQuery, ...projectParams], retrieveDepth, poolOfFiles) };
+    ftsResults = runFtsAll<any>(pool, []).map((row: any) => ({
+      id: row.id,
+      type: row.type,
+      content: row.content,
+      source_file: row.source_file,
+      concepts: JSON.parse(row.concepts || '[]'),
+      project: row.project,
+      source: 'fts' as const,
+      score: normalizeRank(row.score),
+      ...(poolOfFiles ? { place: row.place } : {}),
+    }));
   }
 
   // Vector search (skip if fts-only mode)
   let vectorResults: SearchResult[] = [];
-  let remoteVectorTotal: number | undefined;
-  // Tracks whether the vector leg succeeded. Stays `true` when mode === 'fts'
-  // (vector wasn't asked for), flips to `false` if the proxy is enabled and
-  // the remote call failed — clients use this to render a "vector down" hint
-  // while still getting FTS5 results.
+  let multiModels: Awaited<ReturnType<typeof localVectorOperations.search>>['models']; // model=multi: what each collection did
+  // Tracks whether the vector leg can run. Stays `true` when mode === 'fts' (vector wasn't asked for).
   let vectorAvailable = !vectorSectionDisabled && !vectorDisabledReason && !vectorIndexMissingReason;
+  if (privateKeywordOnly) vectorAvailable = false;
 
-  // VECTOR_URL set → route the vector leg through the remote service.
-  // FTS5 always runs locally above. If the proxy fails we return whatever FTS5
-  // produced and set vectorAvailable: false (per VECTOR_FALLBACK = 'fts5').
-  if (effectiveMode !== 'fts' && vectorProxy) {
-    const remote = await vectorProxy.search({
-      q: query,
-      type,
-      limit: retrieveDepth,
-      offset: 0,
-      mode: 'vector',
-      project: resolvedProject ?? undefined,
-      cwd,
-      model,
-    });
-    if (remote) {
-      vectorResults = remote.results || [];
-      if (typeof remote.total === 'number') remoteVectorTotal = remote.total;
-    } else {
-      vectorAvailable = false;
-      warning = 'Vector proxy unavailable — FTS5-only results';
-    }
-  } else if (effectiveMode !== 'fts') {
+  if (effectiveMode !== 'fts') {
     try {
       const vector = await localVectorOperations.search({
         query,
-        type,
+        type: singleType(filters),
         limit: retrieveDepth,
-        project: resolvedProject,
+        project: filters.projects.length === 1 ? filters.projects[0] : null,
+        filters,
         model,
       });
       vectorResults = vector.results;
+      multiModels = vector.models;
       if (vectorResults.length > 0) {
         console.log(`[Vector] ${vectorResults.length} results, top scores: ${vectorResults.slice(0, 3).map(r => r.score?.toFixed(3))}`);
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      console.error('[Vector Search Error]', msg);
+      console.error('[Vector Search Error]', errorForLog(error));
       if (!warning) warning = `Vector search error: ${msg}`;
     }
   }
 
   // Combine results using hybrid ranking
-  const combined = combineSearchResults(ftsResults, vectorResults);
+  const combined = blendRows(ftsResults, vectorResults, noteShare(sqlite, query, ftsResults));
   // For vector-only mode, ftsTotal is 0 and combined.length is just top-N,
   // so use the vector collection count as the total for accurate display
   let total = Math.max(ftsTotal, combined.length);
-  if (requestedMode === 'vector' && vectorProxy && remoteVectorTotal !== undefined) {
-    total = remoteVectorTotal;
-  } else if (requestedMode === 'vector' && vectorResults.length > 0) {
+  if (requestedMode === 'vector' && vectorResults.length > 0) {
     try {
       const client = await ensureVectorStoreConnected(model && EMBEDDING_MODELS[model] ? model : undefined);
       const stats = await client.getStats();
-      if (stats.count > 0) total = stats.count;
+      const own = spaceVectorCount(stats.count);
+      if (own > 0) total = own;
     } catch (error) {
       console.warn('[Hybrid] getStats for vector-only total failed:', error instanceof Error ? error.message : String(error));
     }
@@ -265,10 +228,14 @@ async function handleSearchUntraced(
     results,
     total,
     ...(ftsCapped && total === FTS_COUNT_CAP ? { totalCapped: true } : {}),
+    [KEYWORD_COUNT]: {
+      total: ftsTotal, capped: ftsCapped,
+      within: (sql, params, join) => countFtsMatches(sqlite, ftsQuery, `${projectFilter} AND ${sql}`, [...projectParams, ...params], runFtsGet, join),
+    },
     offset,
     limit,
     mode: requestedMode,
-    ...(model === 'multi' ? { model: 'multi' } : model && EMBEDDING_MODELS[model] ? { model } : {}),
+    ...(model === 'multi' ? { model: 'multi', ...(multiModels ? { models: multiModels } : {}) } : model && EMBEDDING_MODELS[model] ? { model } : {}),
     ...(requestedMode !== 'fts' ? { vectorAvailable } : {}),
     ...(warning && { warning })
   };
@@ -282,241 +249,13 @@ async function handleSearchUntraced(
 const normalizeRank = normalizeFtsScore;
 
 /**
- * Combine FTS and vector results with rank-fusion hybrid scoring.
- *
- * Raw FTS rank and vector similarity are not calibrated to the same scale. Use
- * each leg's normalized score plus reciprocal rank, then boost overlap. This
- * keeps strong keyword-only hits visible while still letting semantic-only
- * vector hits fill gaps in natural-language recall.
- */
-function combineSearchResults(fts: SearchResult[], vector: SearchResult[]): SearchResult[] {
-  const seen = new Map<string, SearchResult>();
-
-  const addScore = (base: number | undefined, rank: number, scoreWeight: number, rankWeight: number) => {
-    const score = Math.max(0, Math.min(1, base ?? 0));
-    return score * scoreWeight + (1 / (rank + 1)) * rankWeight;
-  };
-
-  fts.forEach((r, index) => {
-    seen.set(r.id, {
-      ...r,
-      score: addScore(r.score, index, 0.7, 0.3),
-    });
-  });
-
-  vector.forEach((r, index) => {
-    const vectorScore = addScore(r.score, index, 0.65, 0.35);
-    const existing = seen.get(r.id);
-    if (existing) {
-      seen.set(r.id, {
-        ...existing,
-        score: Math.min(1, (existing.score || 0) + vectorScore + 0.12),
-        source: 'hybrid' as const,
-        distance: r.distance,
-        model: r.model,
-      });
-    } else {
-      seen.set(r.id, {
-        ...r,
-        score: vectorScore,
-      });
-    }
-  });
-
-  return Array.from(seen.values()).sort((a, b) => (b.score || 0) - (a.score || 0));
-}
-
-/**
- * Get random wisdom
- */
-export function handleReflect() {
-  try {
-    // Get random document using Drizzle
-    const randomDoc = db.select({
-      id: oracleDocuments.id,
-      type: oracleDocuments.type,
-      sourceFile: oracleDocuments.sourceFile,
-      concepts: oracleDocuments.concepts
-    })
-      .from(oracleDocuments)
-      .where(or(
-        eq(oracleDocuments.type, 'principle'),
-        eq(oracleDocuments.type, 'learning')
-      ))
-      .orderBy(sql`RANDOM()`)
-      .limit(1)
-      .get();
-
-    if (!randomDoc) {
-      return { error: 'No documents found' };
-    }
-
-    // Get content from FTS (must use raw SQL)
-    const content = sqlite.prepare(FTS_CONTENT_BY_ID).get(randomDoc.id) as { content: string } | undefined;
-
-    if (!content) {
-      return { error: 'Document content not found in FTS index' };
-    }
-
-    return {
-      id: randomDoc.id,
-      type: randomDoc.type,
-      content: content.content,
-      source_file: randomDoc.sourceFile,
-      concepts: JSON.parse(randomDoc.concepts || '[]')
-    };
-  } catch (err) {
-    if (isDbLockError(err)) {
-      return {
-        id: null,
-        type: 'principle',
-        content: 'Oracle is indexing — please wait...',
-        source_file: null,
-        concepts: [],
-        indexing: true,
-      };
-    }
-    throw err;
-  }
-}
-
-/**
- * List all documents (browse without search)
- * @param groupByFile - if true, dedupe by source_file (show one entry per file)
- *
- * Note: Uses raw SQL for FTS JOIN since Drizzle doesn't support virtual tables.
- * Count queries use Drizzle where possible.
- */
-export function handleList(type: string = 'all', limit: number = 10, offset: number = 0, groupByFile: boolean = true): SearchResponse {
-  // Validate
-  if (limit < 1 || limit > 100) limit = 10;
-  if (offset < 0) offset = 0;
-
-  if (groupByFile) {
-    // Group by source_file to avoid duplicate entries from same file
-    if (type === 'all') {
-      // Count distinct files using Drizzle
-      const countResult = db.select({ total: sql<number>`count(distinct ${oracleDocuments.sourceFile})` })
-        .from(oracleDocuments)
-        .get();
-      const total = countResult?.total || 0;
-
-      // Need raw SQL for FTS JOIN with GROUP BY
-      // The page is picked from oracle_documents alone; its text is read for these ids only (list-content.ts).
-      const stmt = sqlite.prepare(`
-        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at
-        FROM oracle_documents d
-        GROUP BY d.source_file
-        ORDER BY indexed_at DESC
-        LIMIT ? OFFSET ?
-      `);
-      const results = withFtsContent(sqlite, stmt.all(limit, offset) as Array<{ id: string }>).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content || '',
-        source_file: row.source_file,
-        concepts: row.concepts ? JSON.parse(row.concepts) : [],
-        project: row.project,
-        indexed_at: row.indexed_at
-      }));
-
-      return { results, total, offset, limit };
-    } else {
-      // Count distinct files for type using Drizzle
-      const countResult = db.select({ total: sql<number>`count(distinct ${oracleDocuments.sourceFile})` })
-        .from(oracleDocuments)
-        .where(eq(oracleDocuments.type, type))
-        .get();
-      const total = countResult?.total || 0;
-
-      // Need raw SQL for FTS JOIN with GROUP BY
-      const stmt = sqlite.prepare(`
-        SELECT d.id, d.type, d.source_file, d.concepts, d.project, MAX(d.indexed_at) as indexed_at
-        FROM oracle_documents d
-        WHERE d.type = ?
-        GROUP BY d.source_file
-        ORDER BY indexed_at DESC
-        LIMIT ? OFFSET ?
-      `);
-      const results = withFtsContent(sqlite, stmt.all(type, limit, offset) as Array<{ id: string }>).map((row: any) => ({
-        id: row.id,
-        type: row.type,
-        content: row.content || '',
-        source_file: row.source_file,
-        concepts: JSON.parse(row.concepts || '[]'),
-        project: row.project,
-        indexed_at: row.indexed_at
-      }));
-
-      return { results, total, offset, limit };
-    }
-  }
-
-  // Original behavior without grouping
-  if (type === 'all') {
-    // Count using Drizzle
-    const countResult = db.select({ total: sql<number>`count(*)` })
-      .from(oracleDocuments)
-      .get();
-    const total = countResult?.total || 0;
-
-    // Need raw SQL for FTS JOIN
-    const stmt = sqlite.prepare(`
-      SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
-      FROM oracle_documents d
-      JOIN ${FTS_BY_ID} f ON d.id = f.id
-      ORDER BY d.indexed_at DESC
-      LIMIT ? OFFSET ?
-    `);
-    const results = stmt.all(limit, offset).map((row: any) => ({
-      id: row.id,
-      type: row.type,
-      content: row.content || '',
-      source_file: row.source_file,
-      concepts: row.concepts ? JSON.parse(row.concepts) : [],
-      project: row.project,
-      indexed_at: row.indexed_at
-    }));
-
-    return { results, total, offset, limit };
-  } else {
-    // Count using Drizzle
-    const countResult = db.select({ total: sql<number>`count(*)` })
-      .from(oracleDocuments)
-      .where(eq(oracleDocuments.type, type))
-      .get();
-    const total = countResult?.total || 0;
-
-    // Need raw SQL for FTS JOIN
-    const stmt = sqlite.prepare(`
-      SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.indexed_at, f.content
-      FROM oracle_documents d
-      JOIN ${FTS_BY_ID} f ON d.id = f.id
-      WHERE d.type = ?
-      ORDER BY d.indexed_at DESC
-      LIMIT ? OFFSET ?
-    `);
-    const results = stmt.all(type, limit, offset).map((row: any) => ({
-      id: row.id,
-      type: row.type,
-      content: row.content,
-      source_file: row.source_file,
-      concepts: JSON.parse(row.concepts || '[]'),
-      project: row.project,
-      indexed_at: row.indexed_at
-    }));
-
-    return { results, total, offset, limit };
-  }
-}
-
-/**
  * Get database statistics
  */
 function handleStatsUntraced(dbPath: string) {
   // Total documents using Drizzle
   const totalDocsResult = db.select({ count: sql<number>`count(*)` })
     .from(oracleDocuments)
+    .where(openRow(db))
     .get();
   const totalDocs = totalDocsResult?.count || 0;
 
@@ -526,6 +265,7 @@ function handleStatsUntraced(dbPath: string) {
     count: sql<number>`count(*)`
   })
     .from(oracleDocuments)
+    .where(openRow(db))
     .groupBy(oracleDocuments.type)
     .all();
 
@@ -550,13 +290,14 @@ function handleStatsUntraced(dbPath: string) {
       isIndexing: indexingStatus.isIndexing,
       progressCurrent: indexingStatus.progressCurrent,
       progressTotal: indexingStatus.progressTotal,
-      completedAt: indexingStatus.completedAt
+      completedAt: indexingStatus.completedAt,
+      tenantId: indexingStatus.tenantId,
     })
       .from(indexingStatus)
       .where(eq(indexingStatus.id, 1))
       .get();
 
-    if (status) {
+    if (status && indexingVisible(status.tenantId)) { // another space's run is not this space's (#3388)
       idxStatus = {
         is_indexing: status.isIndexing === 1,
         progress_current: status.progressCurrent || 0,
@@ -574,6 +315,7 @@ function handleStatsUntraced(dbPath: string) {
     count: sql<number>`count(DISTINCT ${oracleDocuments.sourceFile})`
   })
     .from(oracleDocuments)
+    .where(openRow(db))
     .groupBy(oracleDocuments.type)
     .all();
 
@@ -613,24 +355,25 @@ export function handleGraph(limitPerType = 310) {
     project: oracleDocuments.project
   };
 
-  // Get random sample from each type
+  const open = openRow(db);
+  // Get random sample from each type, of this tenant only: no header = the default tenant (#3313)
   const principles = db.select(selectFields)
     .from(oracleDocuments)
-    .where(eq(oracleDocuments.type, 'principle'))
+    .where(and(eq(oracleDocuments.type, 'principle'), eq(oracleDocuments.tenantId, activeTenantId()), open))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
 
   const learnings = db.select(selectFields)
     .from(oracleDocuments)
-    .where(eq(oracleDocuments.type, 'learning'))
+    .where(and(eq(oracleDocuments.type, 'learning'), eq(oracleDocuments.tenantId, activeTenantId()), open))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
 
   const retros = db.select(selectFields)
     .from(oracleDocuments)
-    .where(eq(oracleDocuments.type, 'retro'))
+    .where(and(eq(oracleDocuments.type, 'retro'), eq(oracleDocuments.tenantId, activeTenantId()), open))
     .orderBy(sql`RANDOM()`)
     .limit(perType)
     .all();
@@ -671,127 +414,41 @@ export function handleGraph(limitPerType = 310) {
 }
 
 
+const NAME_TRIES = 1000;
+
 /**
- * Add new pattern/learning to knowledge base
+ * Add a learning for trace distill and session capture: a file under ψ/memory/learnings and its rows (storeLearning), in the caller's space.
  * @param origin - 'mother' | 'arthur' | 'volt' | 'human' (null = universal)
  * @param project - ghq-style project path (null = universal)
  * @param cwd - Auto-detect project from cwd if project not specified
  */
-/**
- * Persist a learning-type document: write .md file, insert row in oracle_documents + FTS.
- * Shared by handleLearn so every learning-type write takes the same path post-#867.
- */
-export function persistLearningDoc(opts: {
-  pattern: string;
-  subdir: string;          // e.g. 'ψ/memory/learnings' or 'ψ/memory/session-summaries'
-  filename: string;        // base filename, e.g. '2026-04-19_my-slug.md' or '<session-id>.md'
-  id: string;              // document id
-  concepts?: string[];
-  source?: string;         // display + logging
-  origin?: string | null;  // 'mother' | 'arthur' | 'volt' | 'human' | null
-  project?: string | null;
-  createdBy?: string;      // oracle_documents.created_by
-  footer?: string;         // footer line under the content, e.g. '*Added via Oracle Learn*'
-}): { file: string; id: string } {
-  const { pattern, subdir, filename, id } = opts;
-  const now = new Date();
-
-  const dir = path.join(currentRepoRoot(), subdir);
-  fs.mkdirSync(dir, { recursive: true });
-  const filePath = path.join(dir, filename);
-
-  if (fs.existsSync(filePath)) {
-    throw new Error(`File already exists: ${filename}`);
+export function handleLearn(pattern: string, source?: string, concepts?: string[], origin?: string, project?: string, cwd?: string) {
+  const resolvedProject = projectNameOrNull(project ?? detectProject(cwd))?.toLowerCase() ?? null; // a value that may not be a project is dropped; one that may is stored as sent, lowercased
+  const createdAt = new Date();
+  const slug = learningSlug(pattern); // keeps a Thai title (#2819)
+  const conceptsList = coerceConcepts(concepts);
+  const folder = noteFolder(currentRepoRoot(), 'memory/learnings', { row: true });
+  folder.ensure();
+  const idHeld = sqlite.prepare('SELECT 1 FROM oracle_documents WHERE id = ?');
+  // The first name free as a file and as an id: the id is one key for every space, so one another space holds is skipped
+  // BEFORE the file is written (the insert would fail and leave a file nobody owns).
+  for (let n = 1; n <= NAME_TRIES; n += 1) {
+    const name = folder.name(dateSlug(createdAt), slug, n);
+    const id = `learning_${name}`;
+    const filePath = path.join(folder.dir, `${name}.md`);
+    if (nameTaken(filePath) || idHeld.get(id)) continue;
+    const markdown = buildLearningMarkdown({
+      id, pattern, title: pattern.split('\n')[0].substring(0, 80), concepts: conceptsList, createdAt, source, project: resolvedProject,
+    });
+    try { fs.writeFileSync(filePath, signed(markdown), { encoding: 'utf-8', flag: 'wx' }); } catch (error) {
+      if ((error as { code?: string }).code === 'EEXIST') continue; // taken since it was looked up
+      throw error;
+    }
+    const file = `${folder.rel}/${name}.md`;
+    storeLearning({ id, sourceFile: file, pattern, markdown, concepts: conceptsList, now: createdAt.getTime(), source, origin, project: resolvedProject });
+    return { success: true, file, id };
   }
-
-  const title = pattern.split('\n')[0].substring(0, 80);
-  const conceptsList = coerceConcepts(opts.concepts);
-  const frontmatter = buildLearningMarkdown({
-    id,
-    pattern,
-    title,
-    concepts: conceptsList,
-    createdAt: now,
-    source: opts.source,
-    project: opts.project,
-    footer: opts.footer,
-  });
-
-  fs.writeFileSync(filePath, frontmatter, 'utf-8');
-
-  const sourceFile = `${subdir}/${filename}`;
-
-  db.insert(oracleDocuments).values({
-    id,
-    type: 'learning',
-    sourceFile,
-    concepts: JSON.stringify(conceptsList),
-    createdAt: now.getTime(),
-    updatedAt: now.getTime(),
-    indexedAt: now.getTime(),
-    origin: opts.origin || null,
-    project: opts.project || null,
-    createdBy: opts.createdBy || 'oracle_learn',
-  }).run();
-
-  // FTS5 has no unique constraint on id — delete-then-insert to be idempotent.
-  sqlite.prepare(FTS_DELETE_BY_ID).run(id);
-  // Index the body; the frontmatter is metadata and stays in the file (#3026).
-  sqlite.prepare(`
-    INSERT INTO oracle_fts (id, content, concepts)
-    VALUES (?, ?, ?)
-  `).run(id, ftsContent(sqlite, id, indexableBody(frontmatter)), conceptsList.join(' '));
-
-  logLearning(id, pattern, opts.source || 'Oracle Learn', conceptsList);
-
-  return { file: sourceFile, id };
-}
-
-export function handleLearn(
-  pattern: string,
-  source?: string,
-  concepts?: string[],
-  origin?: string,
-  project?: string,
-  cwd?: string
-) {
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
-  const d = new Date();
-  const dateStr = dateSlug(d);
-
-  // PR #2838 (issue #2819) replaced the inline slug copy in `src/tools/learn.ts` — the
-  // MCP path — with `learningSlug`, and touched no other file. This one, the HTTP
-  // POST /api/learn path, kept its own copy, so a Thai learning saved over HTTP still
-  // produced `<date>_.md` long after the same bug was fixed for the tool. The route has
-  // already run `normalizeLearningPattern` on the body, so going through `learningSlug`
-  // re-normalises an identical string rather than changing the input.
-  const slug = learningSlug(pattern);
-
-  // On slug collision (same date + same first-50-char prefix), append -2, -3, …
-  // until unique. Prevents 500s when two writes share a slug within one day
-  // (e.g. repeated hot-write snapshots from the same agent).
-  const subdir = 'ψ/memory/learnings';
-  const learningsDir = path.join(currentRepoRoot(), subdir);
-  let uniqueSlug = slug;
-  let suffix = 2;
-  while (fs.existsSync(path.join(learningsDir, `${dateStr}_${uniqueSlug}.md`))) {
-    uniqueSlug = `${slug}-${suffix}`;
-    suffix++;
-  }
-
-  const { file, id } = persistLearningDoc({
-    pattern,
-    subdir,
-    filename: `${dateStr}_${uniqueSlug}.md`,
-    id: `learning_${dateStr}_${uniqueSlug}`,
-    concepts,
-    source,
-    origin,
-    project: resolvedProject,
-    createdBy: 'oracle_learn',
-  });
-
-  return { success: true, file, id };
+  throw new Error('No free name for the learning');
 }
 
 // Spans for ORACLE_OTEL=1 (src/telemetry/otel.ts); a no-op otherwise.

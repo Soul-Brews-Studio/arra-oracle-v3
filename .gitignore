@@ -91,3 +91,4 @@ agents/
 
 # embedder-compare writes the sampled document ids of the LOCAL memory: private, never committed
 benchmarks/out/embedder-compare.json
+benchmarks/out/embed-http-vs-inprocess.json

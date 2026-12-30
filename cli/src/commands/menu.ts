@@ -24,6 +24,7 @@ function printMenuHelp(): void {
   console.log("\nOutput defaults to JSON; pass --yml for YAML.");
   console.log("\nEnv:");
   console.log("  ORACLE_API          API base URL (default http://localhost:47778)");
+  console.log("  ORACLE_MCP_HTTP_TOKEN  the server's master token: every change needs it on a server that has one (sent to this machine only)");
 }
 
 export async function menuCommand(args: string[]): Promise<number> {

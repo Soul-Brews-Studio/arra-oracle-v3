@@ -3,16 +3,11 @@
 import type { ReactNode } from 'react';
 import { UI } from '@ui-oracle/shared-ui';
 
-export const inputCls = UI.input;
-export const primaryBtn = UI.btnPrimary;
-export const ghostBtn = UI.btn;
-export const dangerBtn = UI.btnDanger;
-
 export function Card({ title, label, actions, children, className = '' }: {
   title?: ReactNode; label?: string; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <section className={`min-w-0 bg-bg-card border border-border rounded-xl p-4 md:p-5 ${className}`}>
+    <section className={`${UI.card} ${className}`}>
       {(title || label || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
           <div className="min-w-0">

@@ -1,13 +1,22 @@
 import { ensureVectorStoreConnected } from '../vector/factory.ts';
 import { chainSearch, type ChainSearchInput, type ChainSearchResult } from './search/chain.ts';
 import type { ToolContext, ToolResponse } from './types.ts';
+import { parseSearchFilters, type SearchFilters } from '../search/filters.ts';
 
 export type OracleSearchChainInput = {
   query: string;
   maxHops?: number;
   breadth?: number;
   model?: string;
+  /** Same filters as oracle_search: every hop keeps only notes that pass them. */
+  type?: string | string[];
+  project?: string | string[];
+  org?: string | string[];
+  tag?: string | string[];
+  match?: 'any' | 'all';
 };
+
+const listFilter = (description: string) => ({ oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }], description });
 
 export const chainSearchToolDef = {
   name: 'oracle_search_chain',
@@ -36,6 +45,11 @@ export const chainSearchToolDef = {
         type: 'string',
         description: 'Optional embedding model key to search with.',
       },
+      type: listFilter('Content type key(s) or "all", as for oracle_search. An unknown type is refused.'),
+      project: listFilter('Project(s), lowercase "github.com/owner/repo"; also returns universal notes.'),
+      org: listFilter('Org(s): "laris-co" or "github.com/laris-co": every project under it.'),
+      tag: listFilter('Tag(s) (concepts): a note matches when it carries ANY of them (see match).'),
+      match: { type: 'string', enum: ['any', 'all'], default: 'any', description: 'tag matching: any (default) or all.' },
     },
     required: ['query'],
   },
@@ -46,8 +60,9 @@ function positiveInt(value: number | undefined, fallback: number): number {
   return Math.max(1, Math.floor(value));
 }
 
-function toChainInput(input: OracleSearchChainInput): ChainSearchInput {
+function toChainInput(input: OracleSearchChainInput, filters: SearchFilters): ChainSearchInput {
   return {
+    filters,
     seedQuery: input.query.trim(),
     maxHops: positiveInt(input.maxHops, 3),
     breadth: positiveInt(input.breadth, 5),
@@ -78,7 +93,11 @@ export async function handleChainSearch(
     };
   }
 
-  const chainInput = toChainInput(input);
+  const parsed = parseSearchFilters(input);
+  if (!parsed.ok) {
+    return { isError: true, content: [{ type: 'text', text: JSON.stringify({ error: parsed.error }, null, 2) }] };
+  }
+  const chainInput = toChainInput(input, parsed.filters);
 
   try {
     const searchCtx = chainInput.model

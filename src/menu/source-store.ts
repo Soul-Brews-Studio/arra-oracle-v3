@@ -17,7 +17,7 @@ import { db, menuItems, setSetting } from '../db/index.ts';
 import { fetchGistMenu, invalidateGistCache, parseGistUrl } from './gist.ts';
 import { _resetMenuSource } from './config.ts';
 import { customMenuFile } from './custom-store.ts';
-import { menuOwnedWhere, menuSettingKey } from './tenant.ts';
+import { menuLegacySettingKey, menuOwnedWhere, menuSettingKey } from './tenant.ts';
 import { normalizeMenuPathList } from './path.ts';
 
 export const MENU_GIST_SETTING_KEY = 'menu_gist_url';
@@ -26,6 +26,8 @@ export type ApplyMode = 'merge' | 'override';
 
 export async function applyMenuGistUrl(url: string, mode: ApplyMode = 'merge'): Promise<void> {
   setSetting(menuSettingKey(MENU_GIST_SETTING_KEY), url);
+  const legacy = menuLegacySettingKey(MENU_GIST_SETTING_KEY);
+  if (legacy) setSetting(legacy, null); // the new key now holds it
   invalidateGistCache();
   _resetMenuSource();
   if (mode !== 'override') return;
@@ -43,6 +45,8 @@ export async function applyMenuGistUrl(url: string, mode: ApplyMode = 'merge'): 
 
 export function clearMenuGistUrl(): void {
   setSetting(menuSettingKey(MENU_GIST_SETTING_KEY), null);
+  const legacy = menuLegacySettingKey(MENU_GIST_SETTING_KEY);
+  if (legacy) setSetting(legacy, null); // a row saved before #3388 must not come back once cleared
   invalidateGistCache();
   _resetMenuSource();
 }

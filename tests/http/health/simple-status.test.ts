@@ -32,7 +32,6 @@ test('GET /api/health exposes shared state and db/plugin subsystem aliases', asy
     vectorRuntime: embeddedRuntime,
     embeddingProviderSelection: ollamaSelection,
     vectorHealth: async () => ({ status: 'ok', engines: [{ key: 'bge', model: 'bge', collection: 'docs', ok: true, count: 1 }], checked_at: 'now' }),
-    vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
     embeddingProviders: async () => ({ checkedAt: 'now', providers: [{ type: 'ollama', available: true, configured: true, source: 'probe', models: ['bge'], capabilities: ['embed'] }] }),
   });
 

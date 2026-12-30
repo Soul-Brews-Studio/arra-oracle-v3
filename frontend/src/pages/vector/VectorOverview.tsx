@@ -4,7 +4,7 @@ import { AppLink, EmptyState, UI } from '@ui-oracle/shared-ui';
 import { getEmbedders, getIndexModels, getVectorHealth } from '../../api/vector';
 import {
   buildVectorCollectionCards, docCountLabel, docsLabel, freshnessLine, pendingLine, providerSummary,
-  serviceDetail, serviceSummary, storageSummary, vectorDashboardSummary, whenText, type VectorCollectionCard,
+  storageSummary, vectorDashboardSummary, whenText, type VectorCollectionCard,
 } from './lib/dashboard';
 import { embedderHealthPill, embedderHealthSummary, type EmbedderRow } from './lib/embedders';
 import { errorText, type LoadState, type VectorHealthResponse, type VectorIndexModelsResponse } from './lib/types';
@@ -74,7 +74,7 @@ export function VectorOverview() {
             <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
               {cards.map((card) => (
                 <CollectionCard key={card.key} card={card} formats={exporter.formats} services={services}
-                  healthKnown={health !== null} onChanged={load}
+                  healthKnown={health !== null} onChanged={load} canExport={exporter.admin}
                   busy={exporter.downloading[card.collection]} onExport={exporter.exportCollection} />
               ))}
             </div>
@@ -87,10 +87,9 @@ export function VectorOverview() {
 
 function HealthCard({ health }: { health: VectorHealthResponse | null }) {
   return (
-    <Card label="Health" title="Providers, services, storage">
+    <Card label="Health" title="Providers and storage">
       <dl className="grid gap-3 sm:grid-cols-2">
         <Stat label="Embedding providers">{providerSummary(health?.providers)}</Stat>
-        <Stat label="Services">{serviceSummary(health?.services)}</Stat>
         <Stat label="Embedding services">{embedderHealthSummary(health?.embedders)}</Stat>
         <Stat label="Storage backends">{storageSummary(health?.storage)}</Stat>
         <Stat label="Index freshness">{freshnessLine(health?.freshness)}</Stat>
@@ -99,7 +98,6 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
       </dl>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {health?.providers?.map((p) => <Pill key={p.type} tone={p.available ? 'ok' : 'err'}>{p.type}</Pill>)}
-        {health?.services?.map((s) => <Pill key={s.name} tone={s.status === 'green' ? 'ok' : s.status === 'yellow' ? 'warn' : 'err'}>{serviceDetail(s)}</Pill>)}
         {health?.embedders?.map((e) => { const pill = embedderHealthPill(e); return <Pill key={e.name} tone={pill.tone}>{pill.text}</Pill>; })}
         {health?.storage?.map((s) => <Pill key={s.adapter} tone={s.status === 'green' ? 'ok' : 'err'}>{s.adapter}: {s.healthy}/{s.total}</Pill>)}
       </div>
@@ -107,18 +105,20 @@ function HealthCard({ health }: { health: VectorHealthResponse | null }) {
   );
 }
 
-function CollectionCard({ card, formats, services, healthKnown, busy, onExport, onChanged }: {
+function CollectionCard({ card, formats, services, healthKnown, canExport, busy, onExport, onChanged }: {
   card: VectorCollectionCard;
   formats: VectorExportFormatOption[];
   services: EmbedderRow[];
   healthKnown: boolean;
+  /** The export routes are for a store admin: anyone else gets no export row. */
+  canExport: boolean;
   onChanged: () => void;
   busy?: string;
   onExport: (collection: string, format: string) => void;
 }) {
   const [format, setFormat] = useState(formats[0]?.format ?? 'json');
   return (
-    <article className="min-w-0 bg-bg-card border border-border rounded-xl p-4">
+    <article className={`${UI.tile}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-mono text-[11px] uppercase tracking-wider text-text-muted">{card.key}</div>
@@ -133,7 +133,7 @@ function CollectionCard({ card, formats, services, healthKnown, busy, onExport, 
       </dl>
       {card.healthDetail && <p className="mt-2 text-xs text-[#ef4444] [overflow-wrap:anywhere]">{card.healthDetail}</p>}
       <VectorEmbedderChoice collectionKey={card.key} current={card.service} services={services} known={healthKnown} onChanged={onChanged} />
-      <div className="mt-3 flex gap-2">
+      {canExport && <div className="mt-3 flex gap-2">
         <select aria-label={`Export format for ${card.collection}`} className={`${UI.select} min-w-0 flex-1`}
           value={format} disabled={Boolean(busy)} onChange={(e) => setFormat(e.target.value)}>
           {formats.map((f) => <option key={f.format} value={f.format}>{f.label}</option>)}
@@ -141,7 +141,7 @@ function CollectionCard({ card, formats, services, healthKnown, busy, onExport, 
         <button type="button" className={UI.btn} disabled={Boolean(busy)} onClick={() => onExport(card.collection, format)}>
           {busy ? 'Exporting…' : 'Export'}
         </button>
-      </div>
+      </div>}
     </article>
   );
 }

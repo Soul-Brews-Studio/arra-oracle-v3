@@ -1,34 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import type { ReadableStream } from "node:stream/web";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { closedPort, startServer } from "@tests/_support/started-server.ts";
+import { tempDir } from "@tests/_support/temp-dir.ts";
 import { join, resolve } from "node:path";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const binEntry = join(repoRoot, "bin/arra.ts");
-const tempDirs: string[] = [];
-const childProcesses: Array<{ kill: () => void }> = [];
-
-function tempDir(prefix: string): string {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
-  tempDirs.push(dir);
-  return dir;
-}
-
-function nextPort(): number {
-  return 49152 + Math.floor(Math.random() * 1000);
-}
-
-async function waitForHealth(baseUrl: string): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const res = await fetch(`${baseUrl}/api/health`);
-      if (res.ok) return;
-    } catch { /* still booting */ }
-    await Bun.sleep(250);
-  }
-  throw new Error(`server did not become healthy: ${baseUrl}`);
-}
+const childProcesses: Array<{ kill: () => void; exited: Promise<unknown> }> = [];
 
 async function readStdoutLine(
   stdout: ReadableStream<Uint8Array>,
@@ -57,14 +35,12 @@ async function readStdoutLine(
 }
 
 afterEach(async () => {
-  for (const proc of childProcesses.splice(0)) proc.kill();
-  for (const dir of tempDirs.splice(0)) {
-    if (existsSync(dir)) rmSync(dir, { recursive: true });
-  }
+  // The temp dirs go when the file ends (tempDir), after every child here has exited.
+  for (const proc of childProcesses.splice(0)) { proc.kill(); await proc.exited; }
 });
 
 test("arra-oracle mcp emits JSON-RPC on stdout and logs on stderr", async () => {
-  const port = nextPort();
+  const port = await closedPort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const dataDir = tempDir("arra-oracle-mcp-dispatch-");
   const proc = Bun.spawn(["bun", binEntry, "mcp", "--read-only"], {
@@ -79,6 +55,10 @@ test("arra-oracle mcp emits JSON-RPC on stdout and logs on stderr", async () => 
       ORACLE_DATA_DIR: dataDir,
       ORACLE_DB_PATH: join(dataDir, "oracle.db"),
       ORACLE_INDEXER_ENQUEUE: "0",
+      // ORACLE_API makes this a proxy-mode client, which starts a detached HTTP daemon on that port unless told not
+      // to. Killing the MCP process does not stop it: about one run in three left a server running for good, and it
+      // wrote its data dir back after afterEach had removed it.
+      ORACLE_MCP_AUTOSTART_HTTP: "0",
     },
   });
   childProcesses.push(proc);
@@ -111,29 +91,23 @@ test("arra-oracle mcp emits JSON-RPC on stdout and logs on stderr", async () => 
 });
 
 test("arra-oracle without a subcommand defaults to HTTP serve", async () => {
-  const port = nextPort();
+  // ORACLE_PORT names a port that is taken: the server starts only when --port wins.
+  using taken = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("taken") });
   const dataDir = tempDir("arra-oracle-serve-dispatch-");
   const repoDir = tempDir("arra-oracle-serve-repo-");
-  const proc = Bun.spawn(["bun", binEntry, "--port", String(port)], {
-    cwd: repoRoot,
-    stdout: "pipe",
-    stderr: "pipe",
+  const server = await startServer({
+    cmd: ["bun", binEntry, "--port", "0"],
     env: {
-      ...process.env,
+      ORACLE_PORT: String(taken.port),
       ORACLE_DATA_DIR: dataDir,
       ORACLE_DB_PATH: join(dataDir, "oracle.db"),
       ORACLE_REPO_ROOT: repoDir,
       ORACLE_INDEXER_ENQUEUE: "0",
     },
   });
-  childProcesses.push(proc);
-  const stdoutText = new Response(proc.stdout).text();
-  const stderrText = new Response(proc.stderr).text();
+  childProcesses.push(server.proc);
+  await server.stop();
 
-  await waitForHealth(`http://127.0.0.1:${port}`);
-  proc.kill();
-  await proc.exited;
-
-  expect(await stdoutText).toContain(`Arra Oracle HTTP server → http://localhost:${port}`);
-  expect(await stderrText).not.toContain("Arra Oracle MCP Server running");
-});
+  expect(server.output()).toContain(`Arra Oracle HTTP server → http://localhost:${server.port}`);
+  expect(server.output()).not.toContain("Arra Oracle MCP Server running");
+}, 30_000);

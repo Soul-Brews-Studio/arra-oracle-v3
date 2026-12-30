@@ -12,10 +12,10 @@
     "index.ts",
     "api.ts",
     "local-cli.ts",
+    "loopback-base.ts",
     "mcp-client.ts",
     "server.ts",
     "serve.ts",
-    "vector-preflight.ts",
     "vector-config.ts"
   ]
 }

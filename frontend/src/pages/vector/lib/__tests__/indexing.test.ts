@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { dailyCostLine, formatCost, formatIndexEta, gapLabel, jobNotice, progressFor, statusSummary, topProviderCosts } from '../indexing';
+import { formatIndexEta, gapLabel, jobNotice, progressFor, statusSummary } from '../indexing';
 import type { VectorIndexStatusResponse } from '../types';
 
 const job = (patch: Partial<VectorIndexStatusResponse>): VectorIndexStatusResponse => ({
@@ -33,13 +33,4 @@ describe('vector index view-model', () => {
     expect(jobNotice(job({ status: 'error', error: 'boom' }))).toMatchObject({ tone: 'err', detail: 'boom' });
   });
 
-  test('cost lines', () => {
-    expect(formatCost(0)).toBe('Free / local');
-    expect(formatCost(0.12345)).toBe('$0.1235');
-    expect(dailyCostLine(undefined)).toBe('0 tokens · 0 API calls · Free / local today');
-    const top = topProviderCosts({ apiCalls: 0, estimatedUsd: 0, inputTokens: 0, providers: {
-      a: { apiCalls: 1, estimatedUsd: 0, inputTokens: 5 }, b: { apiCalls: 1, estimatedUsd: 0, inputTokens: 50 },
-    } });
-    expect(top.map((p) => p.provider)).toEqual(['b', 'a']);
-  });
 });

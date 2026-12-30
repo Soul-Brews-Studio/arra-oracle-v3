@@ -56,7 +56,8 @@ otherwise.
 
 Yes. Tenant-aware HTTP routes honor `X-Oracle-Tenant` and optional
 `X-Oracle-Tenant-Token`. Use tenant headers consistently for reads, writes,
-imports, and indexing jobs so data remains isolated.
+imports, and indexing jobs so data remains isolated. `X-Oracle-Tenant: *` reads every
+space, on `GET /api/search`, `/api/list` and `/api/doc/:id` only.
 
 ## What API docs should I read first?
 

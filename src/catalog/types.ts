@@ -55,6 +55,8 @@ export interface PluginDef {
   tier: Tier;
   /** Cannot be turned off (search, knowledge, dashboard, admin, viz-data). */
   required?: boolean;
+  /** An older plugin name whose saved switch (`plugin_state`) still applies here until this plugin has a choice of its own (a split: knowledge -> tiers, traces, knowledge-feed). */
+  legacy?: string;
   depends?: string[];
   /** The version ranges written for some of `depends` (plugin.json `{ "name": ">=26.12.8" }`); a name without one takes any version. */
   dependRanges?: Record<string, string>;

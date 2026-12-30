@@ -23,7 +23,6 @@ describe('deploy topologies architecture guide', () => {
     for (const phrase of [
       'Use this when',
       'maw arra serve --port 47778',
-      'ORACLE_PROXY_VECTOR_URL',
       'ORACLE_ORIGIN_URL',
       'ORACLE_URL',
       'TUNNEL_URL',

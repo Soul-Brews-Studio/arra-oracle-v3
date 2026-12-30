@@ -28,9 +28,9 @@ describe("arra-cli plugin index", () => {
   }, 20_000);
 
   test("add <name> <url> --token-env VAR posts exactly those three fields", async () => {
-    const result = await runCli(["plugin", "index", "add", "fleet", "https://f.example/i.json", "--token-env", "ARRA_FLEET_INDEX_TOKEN"], env);
+    const result = await runCli(["plugin", "index", "add", "fleet", "https://f.example/i.json", "--token-env", "ARRA_PLUGIN_INDEX_TOKEN_FLEET"], env);
     expect(result.code).toBe(0);
-    expect(seen.at(-1)).toEqual({ method: "POST", path: "/api/plugins/indexes", body: { name: "fleet", url: "https://f.example/i.json", tokenEnv: "ARRA_FLEET_INDEX_TOKEN" } });
+    expect(seen.at(-1)).toEqual({ method: "POST", path: "/api/plugins/indexes", body: { name: "fleet", url: "https://f.example/i.json", tokenEnv: "ARRA_PLUGIN_INDEX_TOKEN_FLEET" } });
   }, 20_000);
 
   test("a --token flag is refused before any request is made", async () => {

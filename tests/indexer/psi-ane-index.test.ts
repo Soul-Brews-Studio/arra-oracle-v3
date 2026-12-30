@@ -1,12 +1,12 @@
 /** scripts/psi-ane-index.ts: args, vault resolution (ψ or repo, through a symlink), and a scan that counts what the indexer reads. */
 import { describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { parseArgs, resolveVault, scan } from '../../scripts/psi-ane-index.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 function vault() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'psi-ane-'));
+  const root = tempDir('psi-ane-');
   const real = path.join(root, 'other-oracle', 'ψ');
   const w = (rel: string) => { fs.mkdirSync(path.dirname(path.join(real, rel)), { recursive: true }); fs.writeFileSync(path.join(real, rel), '# x\n'); };
   w('memory/learnings/a.md'); w('memory/learnings/b.md'); w('memory/retrospectives/2026-11/r.md');

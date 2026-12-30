@@ -4,10 +4,10 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-snap-')));
+const root = fs.realpathSync(tempDir('arra-snap-'));
 const vaultDir = path.join(root, 'vault');
 const hubDir = path.join(root, 'hub');
 const nodeDir = path.join(root, 'node');

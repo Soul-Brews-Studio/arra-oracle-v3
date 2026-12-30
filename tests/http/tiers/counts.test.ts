@@ -11,7 +11,7 @@ afterAll(() => h.restore());
 
 test('GET /api/tiers/counts counts rows per tier, lists empty tiers as 0, and sums to the document count', async () => {
   const empty = await json(await app.handle(new Request('http://local/api/tiers/counts')));
-  expect(empty).toEqual({ counts: { resonance: 0, principle: 0, learning: 0, retro: 0, dream: 0, bible: 0, experience: 0, religion: 0, inbox: 0, handoff: 0, archive: 0 }, superseded: 0 });
+  expect(empty).toEqual({ counts: { resonance: 0, principle: 0, memory: 0, learning: 0, retro: 0, dream: 0, bible: 0, experience: 0, religion: 0, inbox: 0, handoff: 0, archive: 0 }, superseded: 0 });
 
   h.addDoc({ id: 'a1', sourceFile: 'ψ/a.md', tier: 'resonance' });
   h.addDoc({ id: 'a2', sourceFile: 'ψ/a.md', tier: 'resonance' });

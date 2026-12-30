@@ -171,7 +171,7 @@ describe('maw arra plugin', () => {
   test('routes write commands with compact JSON bodies', async () => {
     const cases: Array<[string[], string, string, unknown]> = [
       [['learn', 'new', 'pattern', '--project', 'demo'], 'POST', '/api/learn', { pattern: 'new pattern', project: 'demo' }],
-      [['index', '--project', 'demo', '--path', '/tmp/vault'], 'POST', '/api/indexer/reindex', { project: 'demo', path: '/tmp/vault' }],
+      [['index', '--path', '/tmp/vault'], 'POST', '/api/indexer/reindex', { repoRoot: '/tmp/vault', append: true }],
       [['trace', 'audit', '--scope', 'project'], 'POST', '/api/traces', { query: 'audit', scope: 'project' }],
       [['trace_link', 'a', 'b'], 'POST', '/api/traces/a/link', { nextId: 'b' }],
       [['trace_unlink', 'a', '--direction', 'next'], 'DELETE', '/api/traces/a/link?direction=next', undefined],
@@ -181,7 +181,7 @@ describe('maw arra plugin', () => {
       [['thread_update', '42', '--status', 'closed'], 'PATCH', '/api/thread/42/status', { status: 'closed' }],
       [['vector_index', '--model', 'nomic'], 'POST', '/api/vector/index/start', { model: 'nomic' }],
       [['vector_stop'], 'POST', '/api/vector/index/stop', undefined],
-      [['vector-config', 'set', 'bge-m3', 'adapter', 'qdrant'], 'PUT', '/api/v1/vector/config/bge-m3', { adapter: 'qdrant' }],
+      [['vector-config', 'set', 'bge-m3', 'adapter', 'lancedb'], 'PUT', '/api/v1/vector/config/bge-m3', { adapter: 'lancedb' }],
       [['vector-config', 'set', 'bge-m3', 'enabled', 'false'], 'PUT', '/api/v1/vector/config/bge-m3', { enabled: false }],
       [['vector-config', 'reload'], 'POST', '/api/v1/vector/config/reload', undefined],
       [['vector-config', 'test', 'bge-m3'], 'POST', '/api/v1/vector/config/bge-m3/test', undefined],

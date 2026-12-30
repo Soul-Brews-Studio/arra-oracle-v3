@@ -16,8 +16,6 @@ export const collectionCreateSchema = t.Object({
   adapter: t.Optional(adapterSchema),
   model: t.String({ minLength: 1 }),
   provider: t.Optional(t.String()),
-  service: t.Optional(t.String()),
-  endpoint: t.Optional(t.String()),
   enabled: t.Optional(t.Boolean()),
   primary: t.Optional(t.Boolean()),
   embedder: t.Optional(t.Any()),

@@ -16,7 +16,7 @@ export default route('PATCH /api/vector/config', (app, path) => app.patch(path, 
   }
   const { config } = activeConfig();
   const patch = body as Partial<VectorServerConfig> & VectorConfigUpdate;
-  const next = patch.engine !== undefined || patch.vectorProxyUrl !== undefined
+  const next = patch.engine !== undefined
     ? applyVectorConfigUpdate(config, patch)
     : { ...config, ...patch };
   const path = atomicWriteVectorConfig(next);

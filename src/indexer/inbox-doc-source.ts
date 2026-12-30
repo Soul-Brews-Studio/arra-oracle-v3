@@ -18,7 +18,6 @@ import type { OracleDocument } from '../types.ts';
 import { autoDeriveStructure } from './auto-derive.ts';
 import { parseLearningFile } from './parser.ts';
 
-export const PSI_INBOX_REL = path.join('ψ', 'inbox');
 const PROJECT_PSI_RE = /^(?:github\.com|gitlab\.com|bitbucket\.org)\/[^/]+\/[^/]+\/(ψ\/.*)$/;
 
 /** Strip a project-first vault prefix so the check works for both local and vault layouts. */

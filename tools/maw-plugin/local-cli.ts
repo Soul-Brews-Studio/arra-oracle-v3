@@ -43,6 +43,10 @@ async function resolveRoot(env: Record<string, string | undefined>, runner: Runn
   return process.cwd();
 }
 
+/** For a command an HTTP or MCP caller started: the child process would send the command line's token by itself. */
+export const withoutTokens = (env: Record<string, string | undefined>): Record<string, string | undefined> =>
+  ({ ...env, ARRA_API_TOKEN: '', ARRA_API_KEY: '', ORACLE_MCP_HTTP_TOKEN: '' }); // empty, so a .env file does not fill them in
+
 export async function runLocalCli(
   command: string,
   args: string[],

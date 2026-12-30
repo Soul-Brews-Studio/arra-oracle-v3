@@ -1,11 +1,11 @@
 // Old Studio compatibility stubs: helpers shared by the routes in this folder.
 import { sqlite } from '@/db/index.ts';
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { readTenantId } from '@/middleware/tenant.ts';
 
 type SessionRow = { name: string; last_seen: number | null; traces: number };
 
 function tenantClause(): { sql: string; params: string[] } {
-  const tenantId = currentTenantId();
+  const tenantId = readTenantId();
   return tenantId ? { sql: 'WHERE tenant_id = ?', params: [tenantId] } : { sql: '', params: [] };
 }
 

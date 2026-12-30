@@ -31,9 +31,10 @@ function writeSqliteDb() {
       id TEXT PRIMARY KEY, type TEXT, source_file TEXT,
       concepts TEXT, project TEXT, created_at INTEGER,
       usage_count INTEGER NOT NULL DEFAULT 0,
-      last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER
+      last_accessed_at INTEGER, tier TEXT NOT NULL DEFAULT 'learning', previous_tier TEXT, archived_at INTEGER, said_by TEXT, posted_by TEXT, machine TEXT, said_at INTEGER, room TEXT, source_kind TEXT
     );
-    CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
+    CREATE TABLE node_field (tenant_id TEXT NOT NULL DEFAULT 'default', node_id TEXT NOT NULL, field TEXT NOT NULL, delta INTEGER NOT NULL DEFAULT 0, value_text TEXT, value_num REAL, PRIMARY KEY (node_id, field, delta));
+CREATE VIRTUAL TABLE oracle_fts USING fts5(id UNINDEXED, content, concepts);
     CREATE TABLE oracle_document_content (id TEXT PRIMARY KEY NOT NULL, content TEXT NOT NULL);
   `);
   db.prepare(`

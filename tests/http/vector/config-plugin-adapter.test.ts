@@ -1,4 +1,4 @@
-/** A registered plugin engine is an accepted `adapter` on every surface that takes one; once it is unregistered the same call is a 400 (#3143). */
+/** A registered engine is an accepted `adapter` on every surface that takes one; once it is unregistered the same call is a 400 (#3143). */
 import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
@@ -21,7 +21,7 @@ const configFetch = createApiVersionedFetch((request) => configApp.handle(reques
 const collectionsFetch = createApiVersionedFetch((request) => collectionsApp.handle(request));
 
 const fakeStore = { name: 'e-live', connect: async () => {}, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} } as never;
-const live = () => registerVectorEngine({ name: 'e-live', plugin: 'p', create: () => fakeStore });
+const live = () => registerVectorEngine({ name: 'e-live', create: () => fakeStore });
 const json = (body: unknown) => ({ headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 function seed() {
@@ -99,7 +99,7 @@ test('arra vector-config set <collection> adapter e-live: accepted while registe
   expect(adapterOf()).toBe('lancedb');
 });
 
-test('the indexer config route lists registered engines beside the two built-ins it always lists (qdrant, chroma, cloudflare-vectorize and turbovec come with their plugins)', async () => {
+test('the indexer config route lists registered engines beside the two built-ins it always lists ', async () => {
   const route = (await import('@/routes/indexer/config.ts')).default;
   const { Elysia } = await import('elysia');
   const app = new Elysia().use(route);

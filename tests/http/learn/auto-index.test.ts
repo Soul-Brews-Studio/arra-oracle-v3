@@ -14,7 +14,6 @@ function makeConfig(): IndexerConfig {
   return {
     repoRoot,
     dbPath: path.join(repoRoot, 'oracle.db'),
-    chromaPath: path.join(repoRoot, 'chroma'),
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',

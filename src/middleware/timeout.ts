@@ -1,4 +1,4 @@
-import { REQUEST_ID_HEADER, requestIdFor } from './correlation.ts';
+import { REQUEST_ID_HEADER, rememberRequestId, requestIdFor } from './correlation.ts';
 import type { StructuredErrorResponse } from './errors.ts';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -36,7 +36,9 @@ function timeoutResponse(request: Request, timeoutMs: number): Response {
 }
 
 function requestWithSignal(request: Request, signal: AbortSignal): Request {
-  return new Request(request, { signal });
+  const copy = new Request(request, { signal });
+  rememberRequestId(copy, requestIdFor(request)); // a copy keeps the id, or its log lines name another request
+  return copy;
 }
 
 export async function handleRequestTimeout(

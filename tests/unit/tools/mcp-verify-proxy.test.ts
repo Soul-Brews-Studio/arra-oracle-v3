@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { startServer } from '@tests/_support/started-server.ts';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const repoRoot = resolve(`${import.meta.dir}/../../../src/tools/__tests__`, '../../..');
@@ -21,37 +22,19 @@ function tempDir(prefix: string): string {
   return dir;
 }
 
-async function waitForHealth(baseUrl: string): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const res = await fetch(`${baseUrl}/api/health`);
-      if (res.ok) return;
-    } catch { /* server still booting */ }
-    await Bun.sleep(250);
-  }
-  throw new Error(`server did not become healthy: ${baseUrl}`);
-}
-
 afterEach(() => {
   for (const proc of childProcesses.splice(0)) proc.kill();
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 test('oracle_verify proxies through ORACLE_API without opening the MCP DB', async () => {
-  const port = 49600 + Math.floor(Math.random() * 300);
-  const baseUrl = `http://127.0.0.1:${port}`;
   const serverDataDir = tempDir('arra-verify-proxy-server-');
   const serverRepoRoot = tempDir('arra-verify-proxy-repo-');
   const mcpDataDir = tempDir('arra-verify-proxy-mcp-');
   const mcpDbPath = join(mcpDataDir, 'oracle.db');
 
-  const server = Bun.spawn(['bun', 'src/server.ts'], {
-    cwd: repoRoot,
-    stdout: 'pipe',
-    stderr: 'pipe',
+  const { baseUrl, proc: server } = await startServer({
     env: {
-      ...process.env,
-      ORACLE_PORT: String(port),
       ORACLE_DATA_DIR: serverDataDir,
       ORACLE_DB_PATH: join(serverDataDir, 'oracle.db'),
       ORACLE_REPO_ROOT: serverRepoRoot,
@@ -59,7 +42,6 @@ test('oracle_verify proxies through ORACLE_API without opening the MCP DB', asyn
     },
   });
   childProcesses.push(server);
-  await waitForHealth(baseUrl);
 
   const transport = new StdioClientTransport({
     command: 'bun',

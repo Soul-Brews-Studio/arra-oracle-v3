@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { SectionTabs } from './SectionNav';
-import { PAGE_COLUMN } from '../tokens';
+import { PAGE_COLUMN, PAGE_INSET } from '../tokens';
+import { useChromeLayout } from './AppShell/use-chrome-layout';
 
-export { PAGE_COLUMN };
+export { PAGE_COLUMN, PAGE_INSET };
 
 /**
  * A block on the page column (PAGE_COLUMN, tokens.ts). The header rows, PageShell and SceneTabBar all use
@@ -11,7 +12,7 @@ export { PAGE_COLUMN };
  */
 
 export function PageColumn({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`${PAGE_COLUMN} ${className}`}>{children}</div>;
+  return <div data-page-column className={`${PAGE_COLUMN} ${className}`}>{children}</div>;
 }
 
 /** Height of SceneTabBar. Full-screen scenes subtract it: calc(100dvh - var(--app-header-h) - var(--scene-bar-h)). */
@@ -31,10 +32,11 @@ export const SCENE_HEIGHT = 'h-[calc(100dvh-var(--app-header-h,100px)-var(--scen
  * --scene-bar-h so the scene shrinks by exactly this bar.
  */
 export function SceneTabBar({ extra }: { extra?: ReactNode }) {
+  const [chrome] = useChromeLayout();   // the sidebar already lists the section's pages: no second row of them
   return (
     <div className="border-b border-border/60 bg-bg-primary" style={{ height: SCENE_BAR_H }} data-page-tabs>
       <PageColumn className="flex h-full items-center gap-3 overflow-x-auto">
-        <SectionTabs />
+        {chrome !== 'sidebar' && <SectionTabs />}
         {extra}
       </PageColumn>
     </div>

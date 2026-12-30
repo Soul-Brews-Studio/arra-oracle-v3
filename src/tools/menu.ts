@@ -35,7 +35,7 @@ async function callNavRoute(method: 'GET' | 'POST', body?: unknown): Promise<Too
 
 export const menuToolDef = {
   name: 'oracle_menu',
-  description: 'The Studio header menu: sections in the top bar, each with its tabs ({ label, path, also? }; `also` = other paths that light the same tab). Returns { sections, source: "default" | "custom", updatedAt, outline }. Change it with oracle_menu_set. Same as GET /api/menu/nav.',
+  description: 'The Studio header menu: sections in the top bar, each with its tabs ({ label, path, also? }; `also` = other paths that light the same tab). Returns { sections, source: "default" | "custom", updatedAt, outline, chrome }; chrome = { layout: "sidebar" | "header", source: "set" | "default", updatedAt } says where the Studio draws the menu. Change either with oracle_menu_set. Same as GET /api/menu/nav.',
   inputSchema: { type: 'object', properties: {} },
 };
 
@@ -55,7 +55,7 @@ const tabSchema = {
 
 export const menuSetToolDef = {
   name: 'oracle_menu_set',
-  description: 'Save the whole Studio header menu, or reset it. Read the current one with oracle_menu, change it (rename, reorder, move a tab to another section, add or remove tabs and sections), and send ALL sections back. reset=true goes back to the default menu. Rules: 1-12 sections, 1-20 tabs each, key = lowercase letters, digits or - and unique, labels 1-40 characters, paths start with one /. A menu that breaks a rule is refused and nothing is saved. Same as POST /api/menu/nav.',
+  description: 'Save the whole Studio header menu, or reset it. Read the current one with oracle_menu, change it (rename, reorder, move a tab to another section, add or remove tabs and sections), and send ALL sections back. reset=true goes back to the default menu. layout="sidebar" | "header" moves the menu to the left sidebar or the top bar; send it alone to move the menu without changing it (open Studio pages switch on their next load or focus; a browser that picks again in Settings later keeps its own pick). Rules: 1-12 sections, 1-20 tabs each, key = lowercase letters, digits or - and unique, labels 1-40 characters, paths start with one /. A menu that breaks a rule is refused and nothing is saved. Same as POST /api/menu/nav.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -73,6 +73,7 @@ export const menuSetToolDef = {
         },
       },
       reset: { type: 'boolean', description: 'true: back to the default menu (sections is ignored)' },
+      layout: { type: 'string', enum: ['sidebar', 'header'], description: 'where the Studio draws the menu: the left sidebar or the top bar' },
     },
   },
 };

@@ -8,7 +8,7 @@
  *   bun run shot -- <url> [options]
  *
  *   bun run shot -- https://studio.buildwithoracle.com/map
- *   bun run shot -- "https://v4.buildwithoracle.com/?host=http://localhost:47778"
+ *   bun run shot -- "http://localhost:47778/map"
  *   bun run shot -- https://studio.buildwithoracle.com/map --fps 5 --drag
  *   bun run shot -- http://localhost:47778/graph --out /tmp/graph.png --full
  *

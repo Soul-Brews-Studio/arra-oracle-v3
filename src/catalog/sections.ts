@@ -13,6 +13,7 @@ export const BUILTIN_SECTIONS: SectionDef[] = [
   { key: 'memory', label: 'Memory' },
   { key: 'workspace', label: 'Workspace' },
   { key: 'hub', label: 'Hub' },
+  { key: 'system', label: 'System' },
   { key: 'settings', label: 'Settings' },
 ];
 

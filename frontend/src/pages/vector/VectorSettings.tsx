@@ -73,7 +73,7 @@ export function VectorSettings() {
             <div className="mt-2 grid gap-2">
               {rows.filter((r) => r.enabled && !r.health?.ok).map((r) => (
                 <Notice key={r.key} tone="err" title={`${r.key}: ${r.adapter} connection down`}>
-                  {r.endpoint || r.health?.endpoint || 'no endpoint configured'} · {r.health?.error || `Start ${r.adapter} or update the endpoint, then Test.`}
+                  {r.health?.error || 'Check the collection, then Test.'}
                 </Notice>
               ))}
               {stats.enabled > 0 && stats.down === 0 && <p className="text-[13px] text-[#4ade80]">All enabled vector connections are healthy.</p>}

@@ -102,6 +102,11 @@ Context includes `source`, `plugin`, and surface-specific fields such as
 - `server.args`, `server.env`, and `depends` must be string arrays/maps as
   documented by the schema.
 
+## Private spaces
+
+A server can have private spaces. The host refuses some calls for them, and it does not inspect what your proxy,
+sidecar or own code does with a request. Read [where a private space's text may go](./private-spaces.md#where-a-private-spaces-text-may-go).
+
 ## Surfaces checklist
 
 | Surface | Add when | Smoke check |

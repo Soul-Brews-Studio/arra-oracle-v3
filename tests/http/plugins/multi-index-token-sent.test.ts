@@ -6,9 +6,9 @@ const env = multiIndexEnv();
 const priv = env.serve(indexOf(plug('secret-tool')));
 const pub = env.serve(indexOf(plug('public-tool')));
 const TOKEN = 'tok-sent-7f3a91c2';
-process.env.ARRA_TEST_SENT_TOKEN = TOKEN;
-env.writeIndexes({ indexes: [{ name: 'priv', url: priv.url, tokenEnv: 'ARRA_TEST_SENT_TOKEN' }, { name: 'pub', url: pub.url }], includeDefault: false });
-afterAll(() => { delete process.env.ARRA_TEST_SENT_TOKEN; env.restore(); });
+process.env.ARRA_PLUGIN_INDEX_TOKEN_SENT = TOKEN;
+env.writeIndexes({ indexes: [{ name: 'priv', url: priv.url, tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_SENT' }, { name: 'pub', url: pub.url }], includeDefault: false });
+afterAll(() => { delete process.env.ARRA_PLUGIN_INDEX_TOKEN_SENT; env.restore(); });
 
 test('the private source receives the bearer header, the public one receives none', async () => {
   const { json } = await env.get();

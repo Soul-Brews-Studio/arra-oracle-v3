@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { chainToCurrent, lineageOf, type ChainLink } from './chain.ts';
 import { BOOST_FACTOR, type Tier } from './types.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export const SEARCH_SORTS = ['relevance', 'tier', 'newest'] as const;
 export type SearchSort = (typeof SEARCH_SORTS)[number];
@@ -75,7 +76,7 @@ function metaOf(sqlite: Database, ids: string[]): Map<string, Meta> {
 
 /** A search result for a note that was not in the pool: it stands in for a superseded hit. */
 function resultFor(sqlite: Database, id: string, score: number): (Hit & Record<string, unknown>) | null {
-  const d = sqlite.query('SELECT id, type, source_file, concepts, created_at FROM oracle_documents WHERE id = ?').get(id) as { id: string; type: string; source_file: string; concepts: string; created_at: number } | null;
+  const d = sqlite.query(`SELECT id, type, source_file, concepts, created_at FROM oracle_documents WHERE id = ?${openRows(sqlite, 'oracle_documents')}`).get(id) as { id: string; type: string; source_file: string; concepts: string; created_at: number } | null;
   if (!d) return null;
   let text: { content: string } | null = null;
   try { text = sqlite.query('SELECT COALESCE((SELECT o.content FROM oracle_document_content o WHERE o.id = c0), c1) AS content FROM oracle_fts_content WHERE c0 = ? LIMIT 1').get(id) as { content: string } | null; } catch { /* no FTS tables: the stand-in has no text */ }

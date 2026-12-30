@@ -8,7 +8,7 @@ import type { EmbeddingProvider } from '@/vector/types.ts';
 
 afterEach(() => clearEmbeddingProviderApiCache());
 
-test('provider API auto-detects local Ollama and remote credentials', async () => {
+test('provider API auto-detects local Ollama and nothing else', async () => {
   const fetcher = mock(async () => Response.json({
     models: [{ name: 'bge-m3' }, { name: 'nomic-embed-text' }],
   })) as unknown as typeof fetch;
@@ -34,22 +34,8 @@ test('provider API auto-detects local Ollama and remote credentials', async () =
     local: true,
     models: ['bge-m3', 'nomic-embed-text'],
   }));
-  expect(result.providers).toContainEqual(expect.objectContaining({
-    type: 'openai',
-    status: 'available',
-    scope: 'remote',
-    remote: true,
-  }));
-  expect(result.providers).toContainEqual(expect.objectContaining({
-    type: 'gemini',
-    status: 'available',
-    models: ['text-embedding-004'],
-  }));
-  expect(result.providers).toContainEqual(expect.objectContaining({
-    type: 'cloudflare-ai',
-    scope: 'remote',
-    available: true,
-  }));
+  // A cloud key in the environment is not a backend any more (#3125): its plugin reads the key.
+  expect(result.providers.map((item) => item.type)).toEqual(['ollama']);
   expect(result.resolution).toMatchObject({
     provider: 'ollama',
     source: 'detect',
@@ -74,7 +60,7 @@ test('provider API caches detection until force refresh', async () => {
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
-test('provider API resolves returning users from saved vector config', async () => {
+test('provider API resolves returning users from saved vector config, even when it names a provider that left core', async () => {
   const api = createEmbeddingProviderApi({
     env: {},
     fetcher: mock(async () => { throw new Error('no local server'); }) as unknown as typeof fetch,

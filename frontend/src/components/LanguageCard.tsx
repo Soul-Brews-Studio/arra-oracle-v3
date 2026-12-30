@@ -19,7 +19,7 @@ export function LanguageCard() {
     setError(await chooseLocale(value || null));
   }
   return (
-    <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+    <div className={`${UI.card} mb-6`}>
       <h2 className="text-lg font-semibold text-text-primary mb-2">{t('settings.language.title')}</h2>
       <div className="flex flex-wrap items-center justify-between gap-4 py-2">
         <div className="flex flex-col gap-1">

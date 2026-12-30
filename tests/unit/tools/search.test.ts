@@ -167,11 +167,11 @@ describe('combineResults', () => {
     expect(combined.find(r => r.id === 'doc3')?.source).toBe('vector');
   });
 
-  it('should apply 10% boost for hybrid results', () => {
-    const combined = combineResults(ftsResults, vectorResults, 0.5, 0.5);
+  it('a note of both lists is the sum of its two parts, halved, with no bonus', () => {
+    const combined = combineResults(ftsResults, vectorResults);
     const doc1 = combined.find(r => r.id === 'doc1');
-    // ((0.5 * 0.8) + (0.5 * 0.9)) * 1.1 = 0.935
-    expect(doc1?.score).toBeCloseTo(0.935, 2);
+    // keyword part 0.7 * 0.8 + 0.3 / 1, meaning part 0.65 * 0.9 + 0.35 / 1, every word of the question in the note
+    expect(doc1?.score).toBeCloseTo((0.86 + 0.935) / 2, 10);
   });
 
   it('should sort by score descending', () => {

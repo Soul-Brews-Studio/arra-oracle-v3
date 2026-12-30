@@ -3,6 +3,7 @@
 // server thread, so the Studio's HTML, pings and every other request waited behind it after each restart
 // (2026-12-07: /map took 15 s and the badge said offline). It runs on the count worker now (src/db/cached-inventory.ts).
 import type { Database } from 'bun:sqlite';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export interface OracleActivity {
   identities: Array<{ oracle_name: string; source: string; last_seen: string | number | null; actions: number }>;
@@ -55,7 +56,7 @@ export function readOracleActivity(db: Database, tenantId: string | undefined, h
   const projects = db.prepare(`
     SELECT project, count(*) as docs, count(DISTINCT type) as types, max(created_at) as last_indexed
     FROM oracle_documents
-    WHERE project IS NOT NULL ${where}
+    WHERE project IS NOT NULL ${where}${openRows(db, 'oracle_documents')}
     GROUP BY project
     ORDER BY last_indexed DESC
   `).all(...tenantArg) as OracleActivity['projects'];

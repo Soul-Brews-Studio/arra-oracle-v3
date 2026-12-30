@@ -7,10 +7,13 @@
   "description": "Search the ARRA Oracle knowledge base",
   "cli": {
     "command": "search",
-    "help": "arra-cli search \"<query>\" [--limit N] [--type X]",
+    "help": "arra-cli search \"<query>\" [--limit N] [--type X[,Y]] [--project P[,Q]] [--org O] [--tag T[,U]]",
     "flags": {
       "--limit": "Max results (default: 10)",
-      "--type": "Filter: principle|pattern|learning|retro|all (default: all)"
+      "--type": "Content type key(s), comma-separated, or all (default: all)",
+      "--project": "Exact github.com/owner/repo, several comma-separated (also returns universal notes)",
+      "--org": "Every project under an org: laris-co or github.com/laris-co",
+      "--tag": "Concept(s), comma-separated: a note with any of them"
     }
   }
 }

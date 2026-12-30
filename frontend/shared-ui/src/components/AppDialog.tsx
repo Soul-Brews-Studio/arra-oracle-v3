@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { UI } from '../ui-classes';
 import { useT } from '../i18n';
@@ -14,7 +14,7 @@ import { useT } from '../i18n';
  * askText resolves to the text (possibly '') or null on Cancel / Escape; askConfirm to true / false.
  */
 type TextOpts = { title: string; body?: string; value?: string; placeholder?: string; examples?: string[]; confirm?: string };
-type ConfirmOpts = { title: string; body?: string; confirm?: string; danger?: boolean };
+type ConfirmOpts = { title: string; body?: ReactNode; confirm?: string; danger?: boolean };
 
 function mount<T>(render: (done: (v: T) => void) => ReactElement): Promise<T> {
   return new Promise((resolve) => {
@@ -26,7 +26,7 @@ function mount<T>(render: (done: (v: T) => void) => ReactElement): Promise<T> {
   });
 }
 
-function Frame({ title, body, children, onCancel }: { title: string; body?: string; children: React.ReactNode; onCancel: () => void }) {
+export function Frame({ title, body, children, onCancel }: { title: string; body?: ReactNode; children: ReactNode; onCancel: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
     addEventListener('keydown', key);
@@ -36,7 +36,7 @@ function Frame({ title, body, children, onCancel }: { title: string; body?: stri
     <div className="fixed inset-0 z-[1000] flex items-start justify-center bg-black/50 p-4 pt-[15vh] backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-[460px] rounded-xl border border-border bg-bg-card p-5 shadow-2xl">
         <h2 className="text-base font-semibold text-text-primary">{title}</h2>
-        {body && <p className="mt-2 text-sm leading-6 text-text-secondary">{body}</p>}
+        {body && <div className="mt-2 text-sm leading-6 text-text-secondary">{body}</div>}
         {children}
       </div>
     </div>

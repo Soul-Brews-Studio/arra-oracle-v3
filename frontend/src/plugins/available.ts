@@ -14,6 +14,9 @@ export interface AvailablePlugin {
   provides: string[];
   description: string;
   minArra?: string;
+  /** The plugins it needs, as the index wrote them (optional there), and the version ranges written for some (#3162). */
+  depends?: string[];
+  dependRanges?: Record<string, string>;
   installed: false;
   /** owner/repo: what the install route takes. */
   source: string;
@@ -77,8 +80,18 @@ export function useAvailable(active: boolean): { answer: AvailableAnswer | null;
   return { answer, reload };
 }
 
-/** POST /api/plugins/install { source }, then refresh the catalog and the header. The plugin starts off. */
-export async function installAvailable(source: string): Promise<{ name: string; enabled: boolean }> {
+/**
+ * What the install answered (src/routes/plugins/install.ts). `added`: the dependencies it installed first, in order.
+ * `off`: dependencies that were already there but are off; `warning` is the server's sentence about them.
+ */
+export interface InstallAnswer { name: string; enabled: boolean; added: Array<{ name: string; version?: string }>; off: string[]; warning?: string }
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const isNamed = (item: unknown): item is { name: string; version?: unknown } =>
+  typeof item === 'object' && item !== null && typeof (item as { name?: unknown }).name === 'string';
+
+/** POST /api/plugins/install { source }, then refresh the catalog and the header. The plugin and what it brought start off. */
+export async function installAvailable(source: string): Promise<InstallAnswer> {
   const res = await fetch(`${API_BASE}/plugins/install`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -87,5 +100,7 @@ export async function installAvailable(source: string): Promise<{ name: string; 
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json?.error ?? `install ${source}: ${res.status}`);
   await Promise.all([loadCatalog(true), loadSections(true)]);
-  return { name: json.name, enabled: json.enabled === true };
+  const added = list(json.added).filter(isNamed).map((item) => ({ name: item.name, ...(typeof item.version === 'string' ? { version: item.version } : {}) }));
+  const off = list(json.off).filter((name): name is string => typeof name === 'string');
+  return { name: json.name, enabled: json.enabled === true, added, off, ...(typeof json.warning === 'string' && json.warning ? { warning: json.warning } : {}) };
 }

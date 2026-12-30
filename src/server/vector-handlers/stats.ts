@@ -1,9 +1,7 @@
+import type { VectorStatsOutput } from '../vector-operation-types.ts';
 import { localVectorOperations } from '../vector-operations.ts';
 
-export async function handleVectorStats(): Promise<{
-  vector: { enabled: boolean; count: number; collection: string };
-  vectors?: Array<{ key: string; model: string; collection: string; count: number; enabled: boolean }>;
-}> {
+export async function handleVectorStats(): Promise<VectorStatsOutput> {
   return localVectorOperations.stats();
 }
 

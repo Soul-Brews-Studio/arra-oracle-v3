@@ -1,12 +1,18 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader, PageShell, UI, askConfirm, useT } from '@ui-oracle/shared-ui';
-import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField } from '../../plugins/catalog';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
+import { PluginNeeds } from './PluginNeeds';
+import { PluginMcpTools } from './PluginMcpTools';
+import { settingHint } from './setting-hint';
+import { TIER_CHIP, useCatalog, type CatalogPlugin, type ConfigField, type PluginChange } from '../../plugins/catalog';
+import { changeOrForce } from '../../plugins/needed';
 
 /**
- * One plugin (/plugins/:name): what it is, on or off and why, what it needs and what extends it, its tabs and pages,
- * and its settings as a form (docs/design/everything-is-a-plugin.md, "Settings, no code"). The same changes go
- * through the MCP tool oracle_plugin_set.
+ * One plugin (/plugins/:name): what it is, on or off and why, what extends it, its tabs and pages, what it needs and
+ * who needs it (PluginNeeds), and its settings as a form (docs/design/everything-is-a-plugin.md, "Settings, no code").
+ * The same changes go through the MCP tool oracle_plugin_set. Turning off a plugin that others need asks first
+ * (plugins/needed.ts).
  */
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4';
 
@@ -29,7 +35,7 @@ function Field({ name, field, value, onChange }: { name: string; field: ConfigFi
             step="any" min={field.minimum} max={field.maximum}
             onChange={(e) => onChange(field.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} className={UI.input} />
         )}
-        <p className="mt-0.5 text-xs text-text-muted">{field.description ?? ''}{range}{field.default !== undefined ? t('plugin.default', { value: JSON.stringify(field.default) }) : ''}</p>
+        <p className="mt-0.5 text-xs text-text-muted">{settingHint(field.description, range, field.default !== undefined ? t('plugin.default', { value: JSON.stringify(field.default) }) : '')}</p>
       </div>
     </div>
   );
@@ -39,13 +45,13 @@ function Facts({ plugin }: { plugin: CatalogPlugin }) {
   const t = useT();
   const rows: Array<[string, string]> = [
     [t('plugin.fact.source'), plugin.source === 'builtin' ? t('plugin.source.builtin') : plugin.source === 'installed' ? t('plugin.source.installed') + (plugin.version ? `, ${plugin.version}` : '') : t('plugin.source.both')],
-    [t('plugin.fact.needs'), plugin.depends?.join(', ') || '-'],
     [t('plugin.fact.extends'), plugin.extends ?? '-'],
     [t('plugin.fact.extendedBy'), plugin.children.join(', ') || '-'],
     [t('plugin.fact.tabs'), (plugin.menu ?? []).map((m) => `${m.label} ${m.path}${m.hidden ? t('plugin.unticked') : ''}`).join(', ') || '-'],
     [t('plugin.fact.pages'), (plugin.pages ?? []).map((p) => `${p.path}${p.mjs ? ` (${p.mjs})` : ''}`).join(', ') || '-'],
     [t('plugin.fact.server'), [...(plugin.extensions ?? []).map((e) => t('plugin.extension', { name: e })), ...plugin.surfaces].join(', ') || '-'],
     ['API', plugin.api?.join(', ') || '-'],
+    [t('plugin.fact.apiRoutes'), (plugin.apiRoutes ?? []).map((r) => `${r.methods?.length ? r.methods.join('|') : 'ALL'} ${r.path}`).join(', ') || '-'],
     [t('plugin.fact.hooks'), plugin.hooks?.join(', ') || '-'],
   ];
   return (
@@ -66,8 +72,10 @@ export function PluginDetail() {
   return name === 'available' ? <Navigate to="/plugins?tab=available" replace /> : <PluginSettings name={name} />;
 }
 
-function PluginSettings({ name }: { name: string }) {
+export function PluginSettings({ name, admin: given }: { name: string; admin?: boolean }) {
   const t = useT();
+  const asked = useIsAdmin();
+  const admin = given ?? asked; // every write here is store-wide (#3388)
   const catalog = useCatalog();
   const plugin = catalog?.get(name);
   const [draft, setDraft] = useState<Record<string, unknown>>({});
@@ -89,11 +97,11 @@ function PluginSettings({ name }: { name: string }) {
     );
   }
 
-  async function run(change: Parameters<typeof changePlugin>[1], done: string) {
+  async function run(change: PluginChange, done: string) {
     setBusy(true); setError(null); setNote(null);
     try {
-      const result = await changePlugin(name, change);
-      setNote([done, result.alsoOff.length ? t('plugins.alsoOff', { names: result.alsoOff.join(', ') }) : '', result.restart ?? ''].filter(Boolean).join('; '));
+      const result = await changeOrForce(name, change, t);
+      if (result) setNote([done, result.alsoOff.length ? t('plugins.alsoOff', { names: result.alsoOff.join(', ') }) : '', result.restart ?? ''].filter(Boolean).join('; '));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -113,7 +121,7 @@ function PluginSettings({ name }: { name: string }) {
         {plugin.why && <span className="text-xs text-text-secondary">{plugin.why}</span>}
         {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
         <span className="grow" />
-        {!plugin.required && (
+        {!plugin.required && admin && (
           <button type="button" disabled={busy} onClick={() => void run({ enabled: !plugin.enabled }, t(plugin.enabled ? 'plugins.isOff' : 'plugins.isOn', { name: plugin.name }))}
             className={UI.btn}>
             {plugin.enabled ? t('plugin.turnOff') : t('plugin.turnOn')}
@@ -123,17 +131,19 @@ function PluginSettings({ name }: { name: string }) {
       {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
       <Facts plugin={plugin} />
+      <PluginMcpTools plugin={plugin} />
+      <PluginNeeds plugin={plugin} catalog={catalog} />
       <section aria-labelledby="settings-title">
         <h2 id="settings-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-secondary">{t('plugin.settings')}</h2>
         {fields.length === 0 ? <p className="text-sm text-text-muted">{t('plugin.noSettings')}</p> : (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run({ config: changed }, t('plugin.saved')); }}>
             {fields.map(([key, field]) => <Field key={key} name={key} field={field} value={draft[key]} onChange={(v) => setDraft((d) => ({ ...d, [key]: v }))} />)}
-            <div className="flex gap-2 pt-2">
+            {admin && <div className="flex gap-2 pt-2">
               <button type="submit" disabled={busy || !Object.keys(changed).length} className={UI.btnPrimary}>{t('plugin.save')}</button>
               <button type="button" disabled={busy}
                 onClick={async () => { if (await askConfirm({ title: t('plugin.resetTitle', { name: plugin.name }), confirm: t('plugin.reset') })) void run({ reset: true }, t('plugin.resetDone')); }}
                 className={UI.btn}>{t('plugin.resetButton')}</button>
-            </div>
+            </div>}
           </form>
         )}
       </section>

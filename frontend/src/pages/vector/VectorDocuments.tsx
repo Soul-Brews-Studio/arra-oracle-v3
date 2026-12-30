@@ -1,6 +1,6 @@
 // Vector documents: page through one collection's indexed rows, expand for content + metadata.
 import { useEffect, useMemo, useState } from 'react';
-import { EmptyState, UI } from '@ui-oracle/shared-ui';
+import { EmptyState, UI, ZEBRA_ROW, ZEBRA_ROW_HOVER } from '@ui-oracle/shared-ui';
 import { getDocuments, getIndexModels } from '../../api/vector';
 import {
   docPreview, documentsStatus, DOCUMENTS_PAGE_LIMIT, normalizeVectorCollections, normalizeVectorDocuments, rowsLabel,
@@ -92,7 +92,7 @@ export function VectorDocuments() {
                 const open = expanded === doc.id;
                 return (
                   <tr key={doc.id} tabIndex={0} aria-expanded={open}
-                    className="cursor-pointer border-b border-border last:border-b-0 align-top hover:bg-white/[0.03]"
+                    className={`cursor-pointer border-b border-border last:border-b-0 align-top ${ZEBRA_ROW_HOVER} ${ZEBRA_ROW}`}
                     onClick={() => toggle(doc.id)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(doc.id); } }}>
                     <td className="px-4 py-2.5 font-mono text-xs text-accent">{doc.id}</td>

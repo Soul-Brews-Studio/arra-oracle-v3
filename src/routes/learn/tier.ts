@@ -2,7 +2,7 @@
 import { REPO_ROOT } from '@/config.ts';
 import { getSetting, sqlite } from '@/db/index.ts';
 import { loadTiers } from '@/tiers/store.ts';
-import { moveDocument } from '@/tiers/move.ts';
+import { moveDocument, moveRefusal } from '@/tiers/move.ts';
 
 /** Header the MCP proxy sets on the requests it forwards (src/mcp/http-proxy.ts): the call came from an agent. A marker, not a credential. */
 export const AGENT_HEADER = 'x-arra-client';
@@ -27,6 +27,9 @@ export function updateTierRefusal(tier: string | undefined): Refusal | null {
   if (tier === undefined) return null;
   return loadTiers(getSetting).some((t) => t.key === tier) ? null : { status: 400, body: { error: `unknown tier "${tier}"` } };
 }
+
+/** Why this note's file may not be put on a tier by the caller's space, asked before anything is written. */
+export const tierMoveRefusal = (sourceFile: string) => moveRefusal(sqlite, sourceFile, process.env.ORACLE_REPO_ROOT || REPO_ROOT);
 
 /** Put an existing note on `tier`: its own frontmatter (or the override file), then its rows. Editing is open to people on every tier. */
 export function moveLearningTo(sourceFile: string, tier: string) {

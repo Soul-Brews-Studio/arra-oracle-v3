@@ -57,7 +57,6 @@ async function indexOneLearning(body = '# Stable\n\nsearchable content') {
   const config: IndexerConfig = {
     repoRoot,
     dbPath,
-    chromaPath: path.join(dataDir, 'chroma'),
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',

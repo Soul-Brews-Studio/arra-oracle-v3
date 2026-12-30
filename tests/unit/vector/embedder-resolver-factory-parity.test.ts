@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createEmbedderForModel } from '@/vector/factory.ts';
 import { clearEmbedderRuntimeStatusForTests } from '@/vector/embedder-config.ts';
-import { PRESETS, legacyStoreProvider, observe, parityEnv } from '@tests/helpers/legacy-embedder-path.ts';
+import { ENDPOINT_PRESET_NAME, PRESETS, WITHOUT_ENDPOINT, legacyStoreProvider, observe, parityEnv } from '@tests/helpers/legacy-embedder-path.ts';
 
 let restore = () => {};
 const quiet = console.warn;
@@ -28,6 +28,9 @@ for (const [envName, env] of Object.entries(ENVIRONMENTS)) {
         const before = await observe(() => legacyStoreProvider(preset), failing);
         const after = await observe(() => createEmbedderForModel(preset), failing);
         expect(after).toEqual(before);
+        if (presetName !== ENDPOINT_PRESET_NAME) return;
+        clearEmbedderRuntimeStatusForTests();
+        expect(await observe(() => createEmbedderForModel(WITHOUT_ENDPOINT), failing)).toEqual(after); // the endpoint changes nothing
       });
     }
   });

@@ -3,7 +3,6 @@ import { buildFtsMatchQuery } from './fts-query.ts';
 export type SearchMode = 'hybrid' | 'fts' | 'vector';
 
 const SEARCH_MODES = new Set<SearchMode>(['hybrid', 'fts', 'vector']);
-const FTS_TOKEN_LIMIT = 32;
 
 function parseWholeNumber(value: string | undefined): number | undefined {
   const normalized = value?.trim();
@@ -43,5 +42,5 @@ export function parseConcepts(value: unknown): string[] {
 }
 
 export function buildTenantFtsQuery(query: string): string {
-  return buildFtsMatchQuery(query, { augment: true, tokenLimit: FTS_TOKEN_LIMIT });
+  return buildFtsMatchQuery(query, { augment: true });
 }

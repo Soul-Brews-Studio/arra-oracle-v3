@@ -7,7 +7,6 @@ import { getDetectedEmbeddingProviders, type DetectedEmbeddingProvider } from '@
 import { cachedEntityCoverageStats, type EntityCoverageStats } from '@/search/entity-coverage.ts';
 import type { VectorBackendHealth } from '@/vector/health.ts';
 import type { VectorRuntimeStatus } from '@/vector/runtime-status.ts';
-import type { VectorServerHealth } from './vector-server.ts';
 
 type DbStatus = { status: 'connected' } | { status: 'error'; error: string };
 type CanonicalSubsystemName = 'backend' | 'database' | 'fts' | 'vector' | 'embedder' | 'entities' | 'mcp' | 'plugins';
@@ -36,7 +35,6 @@ function err(error: unknown): string { return error instanceof Error ? error.mes
 export async function buildHealthSubsystems(input: {
   dbStatus: DbStatus;
   vector: VectorBackendHealth;
-  vectorServer: VectorServerHealth;
   vectorRuntime: VectorRuntimeStatus;
   pluginStatus: 'ok' | 'degraded';
   pluginCount: number;
@@ -51,7 +49,7 @@ export async function buildHealthSubsystems(input: {
     backend: backendSubsystem(input.uptimeSeconds),
     database: databaseSubsystem(input.dbStatus),
     fts: ftsSubsystem(input.dbStatus),
-    vector: vectorSubsystem(input.vector, input.vectorServer, input.vectorRuntime),
+    vector: vectorSubsystem(input.vector, input.vectorRuntime),
     embedder: await embedderSubsystem(input.embeddingProviders, input.vector, input.embeddingProviderSelection, input.embedderStatus),
     entities: entityCoverageSubsystem(input.entityCoverage ?? cachedEntityCoverageStats()),
     mcp: mcpSubsystem(input.toolCount),
@@ -136,12 +134,7 @@ function ftsSubsystem(dbStatus: DbStatus): HealthSubsystem {
   }
 }
 
-function vectorSubsystem(vector: VectorBackendHealth, server: VectorServerHealth, runtime: VectorRuntimeStatus): HealthSubsystem {
-  const configuredProxy = server.configured || runtime.vectorMode === 'proxied';
-  if (configuredProxy) {
-    if (server.status === 'ok') return healthy('vector backend', `vector proxy reachable at ${server.url ?? runtime.vectorUrl ?? 'configured proxy'}`, { ...server });
-    return down('vector backend', `configured vector proxy unreachable: ${server.error ?? server.status}`, { ...server });
-  }
+function vectorSubsystem(vector: VectorBackendHealth, runtime: VectorRuntimeStatus): HealthSubsystem {
   if (vector.status === 'ok') return healthy('vector backend', `${vector.engines.length} vector collection(s) available`, { engines: vector.engines.length });
   if (runtime.vectorMode === 'disabled') return degraded('vector backend', `degraded: FTS-only (${runtime.vectorDisabledReason ?? 'vector disabled'})`);
   if (vector.status === 'degraded') return { status: 'degraded', label: 'vector backend', critical: false, detail: 'some vector collections are unavailable; FTS fallback remains active', data: { engines: vector.engines.length } };

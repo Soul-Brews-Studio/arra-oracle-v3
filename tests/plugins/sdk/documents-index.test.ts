@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openSdkTestDb } from './_db.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 let env: Awaited<ReturnType<typeof openSdkTestDb>>;
 let docs: ReturnType<typeof import('@/plugins/sdk/documents.ts').createHostDocuments>;
@@ -78,7 +79,7 @@ describe('host.documents.index', () => {
 
   test('an empty file stores nothing; the other repoRoot is honoured', async () => {
     expect(await docs.index!(write('empty.md', '   '))).toEqual({ ids: [], jobs: 0, errors: [] });
-    const other = fs.mkdtempSync(path.join(env.root, 'other-'));
+    const other = tempDir('other-', env.root);
     const file = path.join(other, 'ψ', 'learn', 'x.md');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, '# X\n\n## Finding\n\nFrom another root.');

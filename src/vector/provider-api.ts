@@ -137,6 +137,6 @@ function toProviderInfo(provider: DetectedEmbeddingProvider): ProviderInfo {
 function providerScope(type: EmbeddingProviderType): ProviderScope {
   if (type === 'none') return 'disabled';
   if (type === 'local' || type === 'ollama') return 'local';
-  if (type === 'remote' || type === 'openai' || type === 'gemini' || type === 'cloudflare-ai') return 'remote';
+  if (type === 'remote') return 'remote';
   return 'internal';
 }

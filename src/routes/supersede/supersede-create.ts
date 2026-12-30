@@ -6,6 +6,9 @@
  */
 
 import { db, supersedeLog } from '@/db/index.ts';
+import { reasonTooLong } from '@/learn/mark-file.ts';
+import { isPrivateSpace, PRIVATE_IN_LOG } from '@/middleware/private-spaces.ts';
+import { activeTenantId } from '@/middleware/tenant.ts';
 import { SupersedeBody, cleanString } from './model.ts';
 import { route } from '../route.ts';
 
@@ -19,8 +22,10 @@ export default route('POST /api/supersede', (app, path) => app.post(
         set.status = 400;
         return { error: 'Missing required field: old_path' };
       }
+      const tooLong = reasonTooLong(data.reason);
+      if (tooLong) { set.status = 400; return { error: tooLong }; }
 
-      const result = db.insert(supersedeLog).values({
+      const result = db.insert(supersedeLog).values(isPrivateSpace(activeTenantId()) ? { oldPath: PRIVATE_IN_LOG, supersededAt: Date.now(), supersededBy: 'user' } : {
         oldPath,
         oldId: cleanString(data.old_id),
         oldTitle: cleanString(data.old_title),

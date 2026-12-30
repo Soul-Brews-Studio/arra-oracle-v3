@@ -41,7 +41,7 @@ export function Storage() {
         <div className="flex flex-col gap-4">
           <section aria-label="Storage backend details" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((row) => (
-              <article key={row.label} className="min-w-0 bg-bg-card border border-border rounded-xl p-4">
+              <article key={row.label} className={`${UI.tile}`}>
                 <div className="font-mono text-[11px] uppercase tracking-wider text-text-muted">{row.label}</div>
                 <p className="mt-1.5 font-mono text-sm text-accent break-all">{row.value}</p>
                 <p className="mt-1.5 text-[13px] leading-5 text-text-secondary">{row.detail}</p>

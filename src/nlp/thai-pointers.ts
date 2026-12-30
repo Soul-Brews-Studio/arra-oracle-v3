@@ -4,10 +4,12 @@
 // entities (from its cache row) lose the id and its new ones gain it, a handful of rows each.
 import type { Database } from 'bun:sqlite';
 import { entityKey } from '../search/entity-key.ts';
+import { keepsSideLists } from '../search/side-lists.ts';
 
 const rowId = (tenant: string, key: string) => `${tenant}:entity:${key}`;
 
 export function moveThaiEntityPointers(sqlite: Database, input: { documentId: string; tenantId: string; before: string[]; after: string[] }): void {
+  if (!keepsSideLists()) return;
   const keys = (xs: string[]) => new Set(xs.map(entityKey).filter(Boolean));
   const before = keys(input.before), after = keys(input.after), now = Date.now();
   const get = sqlite.query<{ ids: string }, [string]>('SELECT doc_ids AS ids FROM oracle_pointer_index WHERE id = ?');

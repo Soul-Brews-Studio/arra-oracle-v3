@@ -3,6 +3,7 @@
 // JSON) and every other request waited, so the Studio chip read "offline" (2026-12-07). Pure: takes the connection.
 import type { Database } from 'bun:sqlite';
 import { FTS_BY_ID } from '../search/fts-lookup.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 type Map3dDoc = {
   id: string; type: string; title: string; source_file: string; concepts: string[];
@@ -58,18 +59,18 @@ function point(index: number, total: number, row: DocRow) {
 // ORDER BY SQLite sorted the whole tenant in a temp B-tree instead (1,354 ms).
 // No COUNT here: counting every live document took 2.7 s cold on its own. The route takes the total from the document
 // inventory (src/db/cached-inventory.ts), which the count lane keeps anyway.
-export function map3dRowsSql(tenantId?: string | null): { rows: string; params: string[] } {
+export function map3dRowsSql(tenantId?: string | null, open = ''): { rows: string; params: string[] } {
   const where = tenantId ? 'd.tenant_id = ? AND' : '';
   const live = `EXISTS (SELECT 1 FROM ${FTS_BY_ID} f WHERE f.id = d.id)`;
   return {
     rows: `SELECT d.id, d.type, d.source_file, d.concepts, d.project, d.created_at FROM oracle_documents d
-      WHERE ${where} ${live} ORDER BY d.indexed_at DESC LIMIT ?`,
+      WHERE ${where} ${live}${open} ORDER BY d.indexed_at DESC LIMIT ?`,
     params: tenantId ? [tenantId] : [],
   };
 }
 
 function dbRows(db: Database, tenantId?: string | null) {
-  const sql = map3dRowsSql(tenantId);
+  const sql = map3dRowsSql(tenantId, openRows(db));
   return db.prepare(sql.rows).all(...sql.params, MAP3D_DOC_LIMIT) as DocRow[];
 }
 

@@ -1,82 +1,101 @@
 /**
  * Host resolution — ported from oracle-studio / maw-ui (local.drizzle.studio pattern).
  *
- *   ?host=localhost:47778           → http://localhost:47778 (saved, URL cleaned)
+ *   ?host=localhost:47778           → asks for http://localhost:47778
  *   ?host=http://oracle-world:47778 → explicit
  *   ?host=https://mba.wg:47778      → TLS
  *
- * No stored host → DEFAULT_HOST (http://localhost:47778).
+ * A link only ASKS: Studio shows the address and goes on talking to the server it had until the person clicks yes
+ * (components/HostQuestion.tsx). Only an address with that yes is used. No confirmed host → DEFAULT_HOST.
  *
  * Unified across studio + vector + canvas apps.
  */
 
-const STORAGE_KEY = 'oracle-studio-host';
-const RECENT_KEY = 'oracle-studio-host-recent';
+import { homeOrigin, selfServedOrigin, serverOrigin } from './origins';
+import { answered, chosenServer, chooseServer, serverToAsk, takeBack } from './server-keys';
+import { safeStorage } from './storage';
+
+export { homeOrigin, hostOrigin, selfServedOrigin, serverOrigin } from './origins';
+export { noticeSeen, removedValues, storageRefused } from './server-keys';
+
+const RECENT_KEY = 'arra-server-recent';
 const RECENT_LIMIT = 8;
+let linkRefused = false;
+const inBrowser = typeof window !== 'undefined';
+const linkedHost = inBrowser ? takeLinkedHost() : null;
+const chosen = chosenServer();
 
-// Backend host default. The studio is a thin client whose :47778 backend runs
-// on the user's OWN machine, so the default is ALWAYS localhost:47778. Two
-// overrides still win, in order:
-//   1. import.meta.env.VITE_DEFAULT_HOST — build-time pin for a deployment.
-//   2. a stored / `?host=` value — see `hostParam` below.
-// For LAN / multi-machine setups (e.g. a WireGuard peer at m5.wg, a bare IP),
-// point at the backend explicitly via `?host=http://m5.wg:47778` (persisted) or
-// a VITE_DEFAULT_HOST build pin — the default no longer derives from the page.
-const ENV_DEFAULT =
-  typeof import.meta !== 'undefined' &&
-  (import.meta as { env?: { VITE_DEFAULT_HOST?: string } }).env?.VITE_DEFAULT_HOST;
-// Served BY an arra backend (its ORACLE_FRONTEND_DIST, e.g. http://localhost:47944/): the backend is the
-// page's own origin. The public studio domains and the vite dev/preview ports keep the localhost default.
-export function selfServedOrigin(): string | null {
-  if (typeof window === 'undefined' || !window.location) return null;
-  const { hostname, port, origin, protocol } = window.location;
-  if (protocol !== 'http:' && protocol !== 'https:') return null;
-  if (/(?:\.buildwithoracle\.com|\.workers\.dev|\.pages\.dev)$/i.test(hostname)) return null;
-  if (['5173', '4173', '3000'].includes(port)) return null;
-  return origin;
-}
-const DEFAULT_HOST: string = ENV_DEFAULT || selfServedOrigin() || 'http://localhost:47778';
-
-const params =
-  typeof window !== 'undefined'
-    ? new URLSearchParams(window.location.search)
-    : new URLSearchParams();
-const urlHost = params.get('host');
-
-if (urlHost && typeof window !== 'undefined') {
-  localStorage.setItem(STORAGE_KEY, urlHost);
-  addRecentHost(urlHost);
+/** `?host=` leaves the address bar at once, so a reload or a copied URL does not ask again. */
+function takeLinkedHost(): string | null {
+  if (!new URLSearchParams(window.location.search).has('host')) return null;
   const url = new URL(window.location.href);
+  const linked = serverOrigin(url.searchParams.get('host'));
+  linkRefused = !linked && !!url.searchParams.get('host')?.trim();
   url.searchParams.delete('host');
-  window.location.replace(url.toString());
+  window.history?.replaceState?.(window.history.state, '', url.toString());
+  return linked;
 }
+/** A link named something that cannot be an arra server. */
+export const wasLinkRefused = (): boolean => linkRefused;
 
-let storedHost = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-// Self-heal: a stored host pointing at a deployed public domain (e.g. a stale
-// "app.buildwithoracle.com:47778" left by an older build, or any *.workers.dev)
-// can never be a real :47778 backend — drop it and fall back to localhost.
-if (storedHost && /(?:\.buildwithoracle\.com|\.workers\.dev)/i.test(storedHost)) {
-  if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY);
-  storedHost = null;
-}
-const hostParam = storedHost ?? DEFAULT_HOST;
-
-export const isRemote = !!storedHost;
-export const isDefault = !storedHost;
+const hostParam = chosen ?? homeOrigin;
+/** The origin of the server Studio talks to now. */
+export const activeOrigin: string = hostParam;
+export const isRemote = chosen !== null;
+export const isDefault = chosen === null;
 export const activeHost: string = hostParam;
 
-export function getStoredHost(): string | null {
-  return typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+// An address that is not confirmed waits here for a click.
+let waiting: string[] = [linkedHost, serverToAsk()].filter((host, i, all): host is string => !!host && host !== activeOrigin && all.indexOf(host) === i);
+/** The address to ask about, or null. */
+export const askedHost = (): string | null => waiting[0] ?? null;
+
+/**
+ * The person's answer. Yes: that server from now on, after a reload; false when this browser could not keep the choice, and
+ * then nothing changed. No: nothing changes, and the address is forgotten.
+ */
+export function answerHost(yes: boolean): boolean {
+  const host = waiting[0];
+  if (!host) return true;
+  if (yes) {
+    if (!(host === homeOrigin ? clearStoredHost() : setStoredHost(host))) return false;
+    answered(host);
+    setManuallyDisconnected(false);
+    window.location.reload();
+    return true;
+  }
+  waiting = waiting.slice(1);
+  takeBack();
+  answered(host);
+  return true;
 }
 
-export function setStoredHost(host: string): void {
-  localStorage.setItem(STORAGE_KEY, host);
-  addRecentHost(host);
+/**
+ * May a plugin page's script come from this server and run inside Studio? The page's own server always, and
+ * what the serving arra lists in ARRA_PLUGIN_SCRIPT_ORIGINS (src/middleware/page-policy.ts tells the page,
+ * and the browser enforces the same list). A Studio that no arra serves (the hosted one, the dev server) takes them from
+ * this computer. A yes to another server is a yes to its data, not to its script.
+ */
+export function mayRunScriptFrom(origin: string): boolean {
+  if (!inBrowser) return false;
+  if (origin === window.location.origin) return true;
+  const listed = typeof document === 'undefined' ? '' : document.querySelector<HTMLMetaElement>('meta[name="arra-script-origins"]')?.content ?? '';
+  if (listed.split(' ').includes(origin)) return true;
+  return !selfServedOrigin() && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname);
 }
 
-export function clearStoredHost(): void {
-  localStorage.removeItem(STORAGE_KEY);
+/** The server the person chose, or null for the home server. */
+export const getStoredHost = (): string | null => chosenServer();
+
+/** Only for an address the person typed or said yes to. False when it is no server address, or this browser could not keep it. */
+export function setStoredHost(host: string): boolean {
+  const origin = serverOrigin(host);
+  if (!origin || !chooseServer(origin)) return false;
+  addRecentHost(origin);
+  return true;
 }
+
+export const clearStoredHost = (): boolean => chooseServer(null);
 
 // Manually-disconnected flag — distinct from "which host is stored". Set by
 // clicking Disconnect in HostPicker; cleared by explicitly reconnecting (the
@@ -85,17 +104,19 @@ export function clearStoredHost(): void {
 const DISCONNECT_KEY = 'oracle-studio-disconnected';
 
 export function isManuallyDisconnected(): boolean {
-  return typeof window !== 'undefined' && localStorage.getItem(DISCONNECT_KEY) === '1';
+  return safeStorage.getItem(DISCONNECT_KEY) === '1';
 }
 
 export function setManuallyDisconnected(disconnected: boolean): void {
-  if (disconnected) localStorage.setItem(DISCONNECT_KEY, '1');
-  else localStorage.removeItem(DISCONNECT_KEY);
+  if (disconnected) safeStorage.setItem(DISCONNECT_KEY, '1');
+  else safeStorage.removeItem(DISCONNECT_KEY);
 }
 
+/** Suggestions only: an entry here is never used by itself. */
 export function getRecentHosts(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const list: unknown = JSON.parse(safeStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(list) ? list.filter((h): h is string => typeof h === 'string') : [];
   } catch {
     return [];
   }
@@ -104,26 +125,12 @@ export function getRecentHosts(): string[] {
 function addRecentHost(host: string): void {
   const recent = getRecentHosts().filter((h) => h !== host);
   recent.unshift(host);
-  localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, RECENT_LIMIT)));
+  safeStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, RECENT_LIMIT)));
 }
 
 function resolveHost(): { httpProto: string; wsProto: string; host: string } {
-  if (hostParam.startsWith('https://')) {
-    return {
-      httpProto: 'https:',
-      wsProto: 'wss:',
-      host: hostParam.slice('https://'.length).replace(/\/+$/, ''),
-    };
-  }
-  if (hostParam.startsWith('http://')) {
-    return {
-      httpProto: 'http:',
-      wsProto: 'ws:',
-      host: hostParam.slice('http://'.length).replace(/\/+$/, ''),
-    };
-  }
-  // Bare host:port — default to http because arra-oracle-v3 serves plain HTTP.
-  return { httpProto: 'http:', wsProto: 'ws:', host: hostParam.replace(/\/+$/, '') };
+  const { protocol, host } = new URL(hostParam);
+  return { httpProto: protocol, wsProto: protocol === 'https:' ? 'wss:' : 'ws:', host };
 }
 
 /** Build a full URL for fetch(). Accepts an `/api/...` path and prepends the configured host. */

@@ -27,7 +27,7 @@ describe('Studio page paths vs server-reserved prefixes', () => {
     expect(declared).toBeGreaterThan(0);
     expect(pluginPaths).toHaveLength(declared);
     expect(pluginPaths).toContain('pulse');
-    expect(pluginPaths).toContain('hub');
+    expect(pluginPaths).not.toContain('hub'); // the Hub page is the plugin arra-hub's now
   });
 
   test('no menu page path is reserved for the server', () => {

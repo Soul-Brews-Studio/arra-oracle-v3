@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createApiVersionedFetch } from '@/middleware/api-version.ts';
-import { createTenantFetch, currentTenantId, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
 import { vectorExportRoutes } from '../vector/_clusters.ts';
 import type { VectorStoreAdapter } from '@/vector/types.ts';
 
@@ -84,20 +84,17 @@ describe('/api/v1/vector/export HTTP hardening', () => {
     expect(JSON.parse(lines.at(-1)!)).toMatchObject({ id: 'large-1205', document: 'large document 1205' });
   });
 
-  test('uses active tenant context when selecting vector export store', async () => {
-    const byTenant: Record<string, Doc[]> = {
-      alpha: [{ id: 'alpha-doc', document: 'alpha only', metadata: { source_file: 'alpha.md' } }],
-      beta: [{ id: 'beta-doc', document: 'beta only', metadata: { source_file: 'beta.md' } }],
-    };
-    const getStore = () => store({ docs: byTenant[currentTenantId() ?? ''] ?? [] });
-    const headersA = { [TENANT_HEADER]: 'alpha' };
-    const headersB = { [TENANT_HEADER]: 'beta' };
+  test('a named space exports from the one shared store: rowless docs are nobody\'s to export (#3388)', async () => {
+    const docs: Doc[] = [
+      { id: 'alpha-doc', document: 'alpha only', metadata: { source_file: 'alpha.md', tenant_id: 'alpha' } },
+      { id: 'beta-doc', document: 'beta only', metadata: { source_file: 'beta.md', tenant_id: 'beta' } },
+    ];
+    const getStore = () => store({ docs });
+    const alpha = JSON.parse((await exportText('json', getStore, { [TENANT_HEADER]: 'alpha' })).text) as Array<{ id: string }>;
+    const beta = JSON.parse((await exportText('json', getStore, { [TENANT_HEADER]: 'beta' })).text) as Array<{ id: string }>;
 
-    const alpha = JSON.parse((await exportText('json', getStore, headersA)).text) as Array<{ id: string }>;
-    const beta = JSON.parse((await exportText('json', getStore, headersB)).text) as Array<{ id: string }>;
-
-    expect(alpha.map((row) => row.id)).toEqual(['alpha-doc']);
-    expect(beta.map((row) => row.id)).toEqual(['beta-doc']);
+    expect(alpha).toEqual([]); // no oracle_documents row: not shown to a named space
+    expect(beta).toEqual([]);
   });
 
   test('returns structured errors for bad formats and unknown collections', async () => {

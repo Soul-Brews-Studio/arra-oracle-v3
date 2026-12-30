@@ -30,6 +30,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { Database } from 'bun:sqlite';
+import { privateSpaces } from '@/middleware/private-spaces.ts';
+import { assertPrivateSpacesKnown } from '@/vault/private-setting.ts';
 
 const INDEXED = ['memory/resonance', 'memory/learnings', 'memory/retrospectives', 'memory/distillations', 'learn'];
 const ROOT = path.resolve(import.meta.dir, '..');
@@ -159,6 +161,9 @@ async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.target) { console.log(fs.readFileSync(import.meta.path, 'utf8').split('*/')[0].replace(/^#!.*\n\/\*\*?/, '').replace(/^ \* ?/gm, '')); return args.target ? 0 : 1; }
   const { repo, psi } = resolveVault(args.target);
+  // The new data dir knows no spaces: a private note in a shared folder would become everybody's there, and go to the embedder.
+  assertPrivateSpacesKnown(psi);
+  if (privateSpaces().size) throw new Error('this server has private spaces, and only its own database says which notes are theirs: nothing was imported. Unset ORACLE_PRIVATE_SPACES only for a ψ that no private space ever wrote to.');
   const dataDir = path.resolve(args.dataDir ?? path.join(os.homedir(), '.arra-ane', path.basename(repo)));
 
   console.log(`1 SCAN    ${psi}`);

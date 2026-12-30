@@ -7,6 +7,7 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { db, oracleDocuments } from '@/db/index.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 function decodePathParam(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -28,7 +29,7 @@ export default route('GET /api/supersede/chain/:path', (app, path) => app.get(
       return { error: 'Invalid path parameter' };
     }
     const tenantId = activeTenantId();
-    const targetWhere = and(eq(oracleDocuments.sourceFile, docPath), eq(oracleDocuments.tenantId, tenantId));
+    const targetWhere = and(eq(oracleDocuments.sourceFile, docPath), eq(oracleDocuments.tenantId, tenantId), openRow(db));
 
     const target = db.select({ id: oracleDocuments.id })
       .from(oracleDocuments)
@@ -41,9 +42,9 @@ export default route('GET /api/supersede/chain/:path', (app, path) => app.get(
 
     const newDoc = alias(oracleDocuments, 'new_doc');
 
-    const newDocJoin = and(eq(oracleDocuments.supersededBy, newDoc.id), eq(newDoc.tenantId, tenantId));
+    const newDocJoin = and(eq(oracleDocuments.supersededBy, newDoc.id), eq(newDoc.tenantId, tenantId), openRow(db, 'new_doc'));
     const oldWhere = and(eq(oracleDocuments.id, target.id), eq(oracleDocuments.tenantId, tenantId));
-    const newWhere = and(eq(oracleDocuments.supersededBy, target.id), eq(oracleDocuments.tenantId, tenantId));
+    const newWhere = and(eq(oracleDocuments.supersededBy, target.id), eq(oracleDocuments.tenantId, tenantId), openRow(db));
 
     const asOld = db.select({
       newPath: newDoc.sourceFile,

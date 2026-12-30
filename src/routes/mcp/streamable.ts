@@ -5,13 +5,14 @@ import type { HttpOracleMcpServerOptions } from '@/mcp/http-server.ts';
 import { OracleMCPServer } from '@/mcp/server.ts';
 import { createHttpOracleMcpServer } from '@/mcp/http-server.ts';
 import { requireMcpBearerAuth } from '@/mcp/http-auth.ts';
-import { createMcpRateLimit } from '@/mcp/http-rate-limit.ts';
 import { loadToolGroupConfig } from '@/config/tool-groups-core.ts';
 import { route } from '../route.ts';
+import { inCallOf } from '@/plugins/call-log.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 type Session = { transport: WebStandardStreamableHTTPServerTransport; oracle: OracleMCPServer };
 export type McpStreamableRoutesOptions =
-  Pick<WebStandardStreamableHTTPServerTransportOptions, 'enableJsonResponse'> & HttpOracleMcpServerOptions & { /** Test clock for the rate limit. */ rateLimitNow?: () => number };
+  Pick<WebStandardStreamableHTTPServerTransportOptions, 'enableJsonResponse'> & HttpOracleMcpServerOptions;
 
 function isMcpStreamableEnabled(options: McpStreamableRoutesOptions): boolean {
   const repoRoot = options.env?.ORACLE_REPO_ROOT;
@@ -20,14 +21,11 @@ function isMcpStreamableEnabled(options: McpStreamableRoutesOptions): boolean {
 
 class McpHttpSessionManager {
   private readonly sessions = new Map<string, Session>();
-  private readonly rateLimit: ReturnType<typeof createMcpRateLimit>;
-  constructor(private readonly options: McpStreamableRoutesOptions) { this.rateLimit = createMcpRateLimit(options.env, options.rateLimitNow); }
+  constructor(private readonly options: McpStreamableRoutesOptions) {}
 
   async handle(request: Request): Promise<Response> {
     const auth = await requireMcpBearerAuth(request, this.options.env);
     if (!auth.ok) return auth.response;
-    const limited = this.rateLimit(request, auth.authInfo.token);
-    if (limited) return limited;
     const sessionId = request.headers.get('mcp-session-id') ?? undefined;
     const session = sessionId ? this.sessions.get(sessionId) : undefined;
     if (session) return session.transport.handleRequest(request, { authInfo: auth.authInfo });
@@ -59,7 +57,7 @@ class McpHttpSessionManager {
         await oracle.cleanup();
         await transport.close().catch(() => {});
       }
-      console.error('[MCP HTTP Error]', error);
+      console.error('[MCP HTTP Error]', errorForLog(error));
       return jsonRpcError(500, -32603, 'Internal server error');
     }
   }
@@ -99,7 +97,7 @@ export default route('ALL /mcp', (app, path, options: McpStreamableRoutesOptions
       set.status = 404;
       return { error: 'Not Found' };
     }
-    return manager.handle(request);
+    return inCallOf(request, () => manager.handle(request));
   }, {
     detail: { tags: ['mcp'], menu: { group: 'hidden' }, summary: 'Streamable HTTP MCP endpoint' },
   });

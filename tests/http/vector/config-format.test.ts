@@ -7,7 +7,6 @@ import {
   configToModels,
   fallbackCollectionsFor,
   loadVectorConfig,
-  resolveServiceEndpoint,
 } from '@/vector/config.ts';
 
 let root: string | undefined;
@@ -73,16 +72,11 @@ test('loadVectorConfig supports v2 storage service configs', () => {
     collections: {},
     embeddingEndpoint: '',
   });
-  expect(config?.storage?.services.turbovec).toEqual({
-    type: 'proxy',
-    endpoint: 'http://localhost:8082',
-  });
-  expect(resolveServiceEndpoint(config!, 'turbovec')).toBe('http://localhost:8082');
+  expect(config?.storage?.services).toEqual({ lancedb: { type: 'builtin' } }); // a remote service is dropped
   expect(fallbackCollectionsFor(config!)).toEqual([
     expect.objectContaining({
       collection: 'oracle_knowledge_lancedb',
       adapter: 'lancedb',
-      service: 'lancedb',
       primary: true,
     }),
   ]);

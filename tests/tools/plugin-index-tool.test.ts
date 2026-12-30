@@ -28,16 +28,16 @@ test('listed in the knowledge group, a writer, and mapped to one POST for HTTP-p
 });
 
 test('add, list, default, remove round trip', async () => {
-  const added = await handlePluginIndex({ action: 'add', name: 'fleet', url: 'http://127.0.0.1:9/index.json', tokenEnv: 'ARRA_TEST_TOOL_TOKEN' });
+  const added = await handlePluginIndex({ action: 'add', name: 'fleet', url: 'http://127.0.0.1:9/index.json', tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_TOOL' });
   expect(added.isError).toBeUndefined();
   expect(body(added)).toMatchObject({ ok: true, name: 'fleet', private: true });
-  expect(JSON.parse(readFileSync(join(dir, 'plugin-indexes.json'), 'utf8')).indexes[0].tokenEnv).toBe('ARRA_TEST_TOOL_TOKEN');
+  expect(JSON.parse(readFileSync(join(dir, 'plugin-indexes.json'), 'utf8')).indexes[0].tokenEnv).toBe('ARRA_PLUGIN_INDEX_TOKEN_TOOL');
 
   expect(body(await handlePluginIndex({ action: 'default', include: false }))).toEqual({ ok: true, includeDefault: false });
   const listed = body(await handlePluginIndex({ action: 'list' }));
   expect(listed.includeDefault).toBe(false);
   expect(listed.indexes).toMatchObject([{ name: 'fleet', source: 'file', private: true, count: 0 }]);
-  expect(JSON.stringify(listed.indexes)).not.toContain('ARRA_TEST_TOOL_TOKEN');
+  expect(JSON.stringify(listed.indexes)).not.toContain('ARRA_PLUGIN_INDEX_TOKEN_TOOL');
 
   expect(body(await handlePluginIndex({ action: 'remove', name: 'fleet' }))).toEqual({ ok: true, name: 'fleet' });
   expect(body(await handlePluginIndex({ action: 'list' })).indexes).toEqual([]);

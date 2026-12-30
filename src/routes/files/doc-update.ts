@@ -6,14 +6,28 @@ import { ftsContent } from '@/search/fts-write.ts';
 import { docParams } from './model.ts';
 import { docWhere, PatchDocBody, tenantFilter } from './doc-model.ts';
 import { route } from '../route.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
+import { changedByCaller, keepFirstWords } from '@/indexer/note-words.ts';
+import { DEFAULT_TENANT_ID, readTenantId } from '@/middleware/tenant.ts';
+import { showsSpaceCredential } from '@/server/index-run-rule.ts';
+import { ownerWriteDenied } from '@/server/owner-write.ts';
 
 export default route('PATCH /api/doc/:id', (app, path) => app.patch(
   path,
-  ({ params, body, set }) => {
+  ({ params, body, set, request }) => {
     try {
+      // It replaces a note's search text in place and keeps no copy. The one client is the owner's `arra-cli import-obsidian`; a named space
+      // that shows its own credential may do it to its own notes.
+      const denied = ownerWriteDenied(request);
+      const space = readTenantId() ?? DEFAULT_TENANT_ID;
+      if (denied && (space === DEFAULT_TENANT_ID || !showsSpaceCredential(request.headers, space))) {
+        set.status = denied.status;
+        return { error: `Replacing the text of a note is for the owner of this server. ${denied.error}` };
+      }
+
       const filter = tenantFilter('d');
       const existing = sqlite
-        .prepare(`SELECT id FROM oracle_documents d WHERE d.id = ? ${filter.clause}`)
+        .prepare(`SELECT id FROM oracle_documents d WHERE d.id = ? ${filter.clause}${openRows(sqlite)}`)
         .get(params.id, ...filter.params) as { id: string } | undefined;
       if (!existing) {
         set.status = 404;
@@ -38,10 +52,13 @@ export default route('PATCH /api/doc/:id', (app, path) => app.patch(
           .prepare(`SELECT concepts FROM oracle_documents d WHERE d.id = ? ${filter.clause}`)
           .get(params.id, ...filter.params) as { concepts: string };
         const conceptsArr: string[] = conceptsRow ? JSON.parse(conceptsRow.concepts || '[]') : [];
-        sqlite.prepare(FTS_DELETE_BY_ID).run(params.id);
-        sqlite
-          .prepare(`INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)`)
-          .run(params.id, ftsContent(sqlite, params.id, data.content), conceptsArr.join(' '));
+        keepFirstWords(sqlite, params.id);
+        changedByCaller(sqlite, params.id, () => {
+          sqlite.prepare(FTS_DELETE_BY_ID).run(params.id);
+          sqlite
+            .prepare(`INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)`)
+            .run(params.id, ftsContent(sqlite, params.id, data.content), conceptsArr.join(' '));
+        });
       }
       if (typeof data.content === 'string' || Array.isArray(data.concepts)) {
         const linkRow = sqlite.prepare(`

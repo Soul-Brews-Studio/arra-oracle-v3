@@ -1,5 +1,5 @@
 /**
- * `oracle_learn` must await the vector store's connection before writing to it.
+ * A told note's vector must wait for the vector store's connection before it is written.
  *
  * `getVectorStoreByModel` returns the store synchronously while scheduling `connect()` as a
  * fire-and-forget microtask (`src/vector/factory.ts:206`). Calling `addDocuments` on the
@@ -10,23 +10,29 @@
  *
  * `ensureVectorStoreConnected` (factory.ts:212) awaits the pending connect promise for that
  * model key first. This pins the call site, since the race is timing-dependent and would not
- * reproduce reliably in a test.
+ * reproduce reliably in a test. Both ways of telling write their vector through that one place
+ * (`src/learn/note-vector.ts`); what they answer is tested in tests/http/learn/told-note-has-its-vector.test.ts.
  */
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const learnSrc = readFileSync(join(`${import.meta.dir}/../../../src/tools/__tests__`, '..', 'learn.ts'), 'utf-8');
-const factorySrc = readFileSync(
-  join(`${import.meta.dir}/../../../src/tools/__tests__`, '..', '..', 'vector', 'factory.ts'),
-  'utf-8',
-);
+const source = (file: string) => readFileSync(join(import.meta.dir, '../../../src', file), 'utf-8');
+const vectorSrc = source('learn/note-vector.ts');
+const factorySrc = source('vector/factory.ts');
 
 describe('oracle_learn vector store connection', () => {
   test('awaits ensureVectorStoreConnected rather than the un-awaited getter', () => {
-    expect(learnSrc).toContain('await ensureVectorStoreConnected(');
+    expect(vectorSrc).toContain('await ensureVectorStoreConnected(');
     // The regression: taking the store without awaiting its connect.
-    expect(learnSrc).not.toMatch(/const vectorStore = getVectorStoreByModel\(/);
+    expect(vectorSrc).not.toContain('getVectorStoreByModel(');
+  });
+
+  test('both ways of telling go through it, and neither takes a store itself', () => {
+    for (const [file, write] of [['tools/learn.ts', 'await writeNoteVector('], ['routes/learn/learn-create.ts', 'await writeNoteVectorIfSearched(']] as const) {
+      expect([file, source(file).includes(write)]).toEqual([file, true]);
+      expect([file, /getVectorStoreByModel|ensureVectorStoreConnected/.test(source(file))]).toEqual([file, false]);
+    }
   });
 
   test('ensureVectorStoreConnected still awaits the pending connect promise', () => {
@@ -42,7 +48,7 @@ describe('oracle_learn vector store connection', () => {
   test('the failure path still reports embedding status to the caller', () => {
     // The document is written and FTS-searchable even when embedding fails, so success:true
     // is defensible — but only while the caller can see `embedding: 'failed'` and act on it.
-    expect(learnSrc).toContain("embeddingStatus = 'failed'");
-    expect(learnSrc).toContain('embedding: embeddingStatus');
+    expect(vectorSrc).toMatch(/catch \(err\) \{[\s\S]*?return \{ embedding: 'failed', embeddingError/);
+    for (const file of ['tools/learn.ts', 'routes/learn/learn-create.ts']) expect([file, /\{[^}]*\bembedding\b/.test(source(file))]).toEqual([file, true]);
   });
 });

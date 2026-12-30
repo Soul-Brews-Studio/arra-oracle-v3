@@ -9,6 +9,8 @@
  * in one does not reach the other's listeners.
  */
 import { pluginEventBus } from '../event-bus.ts';
+import { servingOwnSpace } from '../own-space-fetch.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 type Listener = (payload: unknown) => void | Promise<void>;
 /** Who emitted: the plugin's name, or `core`. Only core's own listeners (`onPluginEvent`) are told; a plugin's listener gets the payload alone. */
@@ -29,8 +31,10 @@ function subscribe(topic: string, plugin: string | null, fn: MetaListener): () =
 
 async function dispatch(topic: string, payload: unknown, emitter = 'core'): Promise<number> {
   const listeners = [...(topics.get(topic) ?? [])];
-  for (const { fn } of listeners) {
-    try { await fn(payload, { topic, emitter }); } catch (error) { console.error(`[plugin-events] listener for ${topic} failed:`, error instanceof Error ? error.message : String(error)); }
+  for (const { fn, plugin } of listeners) {
+    const call = () => fn(payload, { topic, emitter });
+    // A plugin's listener gets the words of a private note too: its calls back to this server name that space or fail, as a handler's do.
+    try { await (plugin ? servingOwnSpace(plugin, call) : call()); } catch (error) { console.error(`[plugin-events] listener for ${topic} failed:`, errorForLog(error)); }
   }
   return listeners.length;
 }

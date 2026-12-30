@@ -18,4 +18,10 @@ describe('host.needs gates the new members', () => {
   test('the SDK reports the new calls as features', () => {
     for (const name of ['documents.bumpUsage', 'vector', 'entities', 'audit', 'llm', 'indexing']) expect(make([]).sdk.has(name)).toBe(true);
   });
+
+  test('the 0.3.0 traces needs: umbrella gives put and list, adopt only by name', () => {
+    expect(NEEDS).toEqual(expect.arrayContaining(['traces', 'traces.put', 'traces.list', 'traces.adopt']));
+    expect(Object.keys(make(['traces']).traces ?? {}).sort()).toEqual(['list', 'put']);
+    expect(Object.keys(make(['traces.adopt']).traces ?? {})).toEqual(['adopt']);
+  });
 });

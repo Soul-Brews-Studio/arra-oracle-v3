@@ -8,10 +8,10 @@ const search = { name: 'oracle_search', implements: ['arra.search/1'], inputSche
 const white = { authInfo: { clientId: 'peer:white' } };
 
 test('a peer sending the interface name q reaches the tool as query, still narrowed to shared tiers', () => {
-  expect(peerArgs(white, search, { q: 'principle', limit: 5 })).toEqual({ query: 'principle', limit: 5, tier: ['principle', 'bible', 'religion'] });
+  expect(peerArgs(white, search, { q: 'principle', limit: 5 }, ['shared'])).toEqual({ query: 'principle', limit: 5, tier: ['shared'] });
 });
 
 test('a peer already sending the tool name keeps it; the owner\'s own call is untouched', () => {
-  expect(peerArgs(white, search, { query: 'x' })).toEqual({ query: 'x', tier: ['principle', 'bible', 'religion'] });
+  expect(peerArgs(white, search, { query: 'x' }, ['shared'])).toEqual({ query: 'x', tier: ['shared'] });
   expect(peerArgs({ authInfo: { clientId: 'arra-oracle-mcp-http' } }, search, { q: 'x' })).toEqual({ q: 'x' });
 });

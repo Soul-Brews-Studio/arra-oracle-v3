@@ -4,44 +4,39 @@ import type { VectorStoreAdapter } from './adapter.ts';
 import type { EmbedderConfig, VectorDBType, EmbeddingProvider } from './types.ts';
 import { SqliteVecAdapter } from './adapters/sqlite-vec.ts';
 import { LanceDBAdapter } from './adapters/lancedb.ts';
-import { ProxyVectorAdapter } from './adapters/proxy.ts';
-import { requireVectorProxyContract } from './proxy-contract.ts';
 import { observeEmbeddingProvider, resolveEmbeddingModel } from './embedder-config.ts';
 import { embeddingChoiceFromPreset, embeddingSelection, resolveEmbedder, type EmbeddingChoice } from './embedder-resolver.ts';
-import { configPath, loadVectorConfig, resolveServiceEndpoint, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
-import { tenantDataPath } from '../middleware/tenant.ts';
+import { type loadVectorConfig, configToModels, fallbackCollectionsFor, generateDefaultConfig } from './config.ts';
+import { loadActiveVectorConfig, primaryModelKey } from './primary-model.ts';
+import { currentTenantId, runWithTenant, tenantDataPath } from '../middleware/tenant.ts';
 import { withEmbedderIdentityGuard } from './embedder-identity.ts';
+import { guardSharedEmbedder, guardSharedStore } from './shared-vector-guard.ts';
 import { DEFAULT_SAFE_VECTOR_ENGINE } from '../config/defaults.ts';
-import { getVectorEngine, registeredVectorEngineNames } from './engine-registry.ts';
-import { BUILTIN_VECTOR_ENGINES } from './engine-names.ts';
-import { unknownVectorEngineMessage } from './engine-moved.ts';
+import { getVectorEngine, unknownVectorEngineMessage } from './engine-registry.ts';
 
 export type { VectorStoreAdapter } from './adapter.ts';
 export interface VectorStoreConfig extends EmbeddingChoice {
   type?: VectorDBType;
   collectionName?: string;
   dataPath?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string; qdrantApiKey?: string;
-  cfAccountId?: string; cfApiToken?: string;
-  proxyEndpoint?: string;
 }
 export interface EmbeddingModelConfig {
   collection: string; model: string; adapter?: VectorDBType; dataPath?: string; embedder?: EmbedderConfig;
-  provider?: string; endpoint?: string; pythonVersion?: string; qdrantUrl?: string; qdrantApiKey?: string;
-  cfAccountId?: string; cfApiToken?: string;
+  provider?: string;
 }
 function createConfiguredEmbedder(config: VectorStoreConfig) {
   const selection = embeddingSelection(config);
-  return observeEmbeddingProvider(resolveEmbedder(config, config.collectionName, selection), selection);
+  return guardSharedEmbedder(observeEmbeddingProvider(resolveEmbedder(config, config.collectionName, selection), selection)); // refused before the embedder is asked, so a refusal is not counted as an embedder failure
 }
-export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAdapter {
+/** The shared store. Every one is made here, and every one refuses a private space (shared-vector-guard.ts, #3436). */
+export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAdapter { return guardSharedStore(buildVectorStore(config)); }
+function buildVectorStore(config: VectorStoreConfig): VectorStoreAdapter {
   const type = (clean(config.type) || clean(process.env.ORACLE_VECTOR_DB) || DEFAULT_SAFE_VECTOR_ENGINE).toLowerCase() as VectorDBType;
   const collectionName = clean(config.collectionName) || COLLECTION_NAME;
-  const registered = getVectorEngine(type); // a plugin's `vectorEngines` entry (engine-registry.ts); the built-ins stay in the switch
+  const registered = getVectorEngine(type); // registered by core code (engine-registry.ts); the built-ins stay in the switch
   if (registered) { // guarded like a built-in: a collection written with model A is not queried with model B (#3143)
     const embedder = createConfiguredEmbedder(config);
-    return guardVectorStore(registered.create({ name: type, collectionName, config: { ...config, type } }), type, collectionName, embedder, clean(config.proxyEndpoint), config.embeddingModel);
+    return guardVectorStore(registered.create({ name: type, collectionName, config: { ...config, type } }), type, collectionName, embedder, undefined, config.embeddingModel);
   }
   switch (type) {
     case 'sqlite-vec': {
@@ -54,16 +49,8 @@ export function createVectorStore(config: VectorStoreConfig = {}): VectorStoreAd
       const embedder = createConfiguredEmbedder(config);
       return guardVectorStore(new LanceDBAdapter(collectionName, dbPath, embedder), type, collectionName, embedder, dbPath, config.embeddingModel);
     }
-    case 'proxy': {
-      const contract = requireVectorProxyContract({
-        endpoint: config.proxyEndpoint,
-        collectionName,
-        backend: config.type,
-      });
-      return new ProxyVectorAdapter(collectionName, contract.baseUrl, contract.timeoutMs);
-    }
     default:
-      throw new Error(unknownVectorEngineMessage(type, [...BUILTIN_VECTOR_ENGINES, ...registeredVectorEngineNames()]));
+      throw new Error(unknownVectorEngineMessage(type));
   }
 }
 function guardVectorStore<T extends VectorStoreAdapter>(
@@ -78,10 +65,6 @@ function guardVectorStore<T extends VectorStoreAdapter>(
     storagePath,
   });
 }
-function loadActiveVectorConfig(): ReturnType<typeof loadVectorConfig> {
-  const dataDir = process.env.ORACLE_DATA_DIR;
-  return loadVectorConfig(dataDir ? configPath(dataDir) : configPath());
-}
 export function getEmbeddingModels(
   cfg: ReturnType<typeof loadVectorConfig> = loadActiveVectorConfig(),
 ): Record<string, EmbeddingModelConfig> {
@@ -90,13 +73,10 @@ export function getEmbeddingModels(
   if (cfg && fallbackFromFallbackCollections.length > 0) {
     const modelMap: Record<string, EmbeddingModelConfig> = {};
     for (const col of fallbackFromFallbackCollections) {
-      const serviceName = col.service;
-      const storageService = serviceName ? cfg.storage?.services[serviceName] : undefined;
       modelMap[col.collection] = {
         collection: col.collection,
         model: col.model,
-        adapter: storageService?.type === 'proxy' ? 'proxy' : col.adapter,
-        endpoint: resolveServiceEndpoint(cfg, serviceName),
+        adapter: col.adapter,
       };
     }
     return modelMap;
@@ -116,8 +96,11 @@ export const EMBEDDING_MODELS = new Proxy({} as Record<string, EmbeddingModelCon
 });
 const modelStoreCache = new Map<string, VectorStoreAdapter>();
 const connectPromises = new Map<string, Promise<void>>();
+// Entity-sidecar stores used by search, one per collection (+ data path). Search
+// used to open and drop a fresh LanceDB connection per query (BL-503).
+const entityStoreCache = new Map<string, VectorStoreAdapter>();
 function resolveModelKey(model: string | undefined, models: Record<string, EmbeddingModelConfig>): string {
-  const key = model && models[model] ? model : (models['bge-m3'] ? 'bge-m3' : Object.keys(models)[0]);
+  const key = model && models[model] ? model : Object.keys(models).length ? primaryModelKey(models) : undefined;
   if (!key) throw new Error('No embedding models configured');
   return key;
 }
@@ -129,13 +112,7 @@ function vectorStoreConfigFromPreset(preset: EmbeddingModelConfig): VectorStoreC
     type: preset.adapter || 'lancedb',
     collectionName: preset.collection,
     ...embeddingChoiceFromPreset(preset),
-    proxyEndpoint: preset.endpoint,
     ...(preset.dataPath && { dataPath: preset.dataPath }),
-    ...(preset.pythonVersion && { pythonVersion: preset.pythonVersion }),
-    ...(preset.qdrantUrl && { qdrantUrl: preset.qdrantUrl }),
-    ...(preset.qdrantApiKey && { qdrantApiKey: preset.qdrantApiKey }),
-    ...(preset.cfAccountId && { cfAccountId: preset.cfAccountId }),
-    ...(preset.cfApiToken && { cfApiToken: preset.cfApiToken }),
   };
 }
 export function getVectorStoreConfigByModel(
@@ -154,7 +131,10 @@ export function getVectorStoreByModel(
   let store = modelStoreCache.get(key);
   if (!store) {
     const preset = models[key];
-    store = createVectorStoreForModel(preset);
+    // One store per collection for every caller, so it is opened outside any tenant: tenantDataPath would otherwise put the
+    // shared store under whichever tenant's request touched it first. Embeddings are keyed by doc id in this one store
+    // (the indexer worker has no tenant); a tenant's search checks the hit ids against oracle_documents.tenant_id.
+    store = runWithTenant(undefined, () => createVectorStoreForModel(preset));
     modelStoreCache.set(key, store);
     const newStore = store;
     connectPromises.set(key, Promise.resolve().then(() => connectStore(newStore)).catch(e =>
@@ -173,9 +153,24 @@ export async function ensureVectorStoreConnected(
   if (pending) await pending;
   return store;
 }
+/**
+ * Cached store for an entity-sidecar preset (the caller passes the entity
+ * collection name). Closed and dropped by closeCachedVectorStores, like the
+ * model stores.
+ */
+export function getEntityStoreForPreset(preset: EmbeddingModelConfig): VectorStoreAdapter {
+  // The store's path is tenant-scoped (tenantDataPath), so the tenant is part of the key.
+  const key = `${currentTenantId() ?? ''}::${preset.dataPath ?? ''}::${preset.collection}`;
+  let store = entityStoreCache.get(key);
+  if (!store) {
+    store = createVectorStoreForModel(preset);
+    entityStoreCache.set(key, store);
+  }
+  return store;
+}
 export async function closeCachedVectorStores(): Promise<void> {
-  const stores = [...modelStoreCache.values()];
-  modelStoreCache.clear(); connectPromises.clear();
+  const stores = [...modelStoreCache.values(), ...entityStoreCache.values()];
+  modelStoreCache.clear(); connectPromises.clear(); entityStoreCache.clear();
   await Promise.all(stores.map((store) => store.close().catch((e) =>
     console.warn(`[VectorRegistry] Failed to close ${store.name}:`, e instanceof Error ? e.message : String(e))
   )));

@@ -5,11 +5,11 @@ import { TIERS_SETTING, VIEWS_SETTING } from '@/tiers/types.ts';
 
 const by = () => Object.fromEntries(defaultTiers().map((t) => [t.key, t]));
 
-test('the default ladder (SPEC changes 5-12): six on, five off, archive locked and last', () => {
+test('the default ladder (SPEC changes 5-12): seven on, five off, archive locked and last', () => {
   const tiers = defaultTiers();
-  expect(tiers.map((t) => t.key)).toEqual(['resonance', 'principle', 'learning', 'retro', 'dream', 'bible', 'experience', 'religion', 'inbox', 'handoff', 'archive']);
-  expect(tiers.map((t) => t.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  expect(tiers.filter((t) => t.enabled).map((t) => t.key)).toEqual(['resonance', 'principle', 'learning', 'retro', 'dream', 'archive']);
+  expect(tiers.map((t) => t.key)).toEqual(['resonance', 'principle', 'memory', 'learning', 'retro', 'dream', 'bible', 'experience', 'religion', 'inbox', 'handoff', 'archive']);
+  expect(tiers.map((t) => t.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  expect(tiers.filter((t) => t.enabled).map((t) => t.key)).toEqual(['resonance', 'principle', 'memory', 'learning', 'retro', 'dream', 'archive']);
   expect(tiers.filter((t) => !t.enabled).map((t) => t.key)).toEqual(['bible', 'experience', 'religion', 'inbox', 'handoff']);
   expect(tiers.filter((t) => t.locked).map((t) => t.key)).toEqual(['archive']);
   expect(tiers.map((t) => t.key)).not.toContain('pattern');

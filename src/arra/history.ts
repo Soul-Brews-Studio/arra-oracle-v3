@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import { git } from './git.ts';
-import { readConfig } from './state.ts';
+import { howToConnect, readConfig } from './state.ts';
 import { snapshotDir } from './snapshot.ts';
 
 export type EventKind = 'init' | 'share' | 'retire' | 'other';
@@ -22,7 +22,7 @@ const kindOf = (subject: string): EventKind =>
 
 export function historyVault(dir?: string) {
   const vault = readConfig(dir)?.vaults[0];
-  if (!vault) throw new Error('no vault connected: arra init --vault <path>');
+  if (!vault) throw new Error(`no vault connected. To connect one: ${howToConnect(undefined, dir)}`);
   return vault;
 }
 

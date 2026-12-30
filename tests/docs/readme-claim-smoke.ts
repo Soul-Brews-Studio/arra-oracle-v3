@@ -13,7 +13,7 @@ export async function smokeArraMine(repoRoot: string, scratch: string) {
   writeFileSync(join(notes, 'ops', 'deploy.md'), '# Deploy\n\nRollback checklist and deploy notes.');
   const result = await runProcess(['bun', 'cli/src/cli.ts', 'mine', notes, '--db-path', dbPath], {
     cwd: repoRoot,
-    env: { ...process.env, ORACLE_EMBEDDER: 'none', ORACLE_REPO_ROOT: repoRoot },
+    env: { ...process.env, ORACLE_DB_PATH: dbPath, ORACLE_EMBEDDER: 'none', ORACLE_REPO_ROOT: repoRoot },
     timeoutMs: 30_000,
   });
   const { createDatabase, oracleDocuments } = await import('@/db/index.ts');
@@ -48,7 +48,7 @@ export async function smokeDockerHeroPath(repoRoot: string, scratch: string) {
       '-v', `${dataVolume}:/data`,
       '-v', `${notesDir}:${notesDir}:ro`,
       '-e', 'ORACLE_FILE_WATCHER=0', '-e', 'ORACLE_EMBEDDER=none',
-      '-e', 'ORACLE_GATEWAY_HOT_RELOAD=0', '-e', 'VECTOR_URL=', image,
+      '-e', 'ORACLE_GATEWAY_HOT_RELOAD=0', image,
     ], { timeoutMs: 30_000 });
     container = run.stdout.trim();
     return await waitForHealth(port, container);

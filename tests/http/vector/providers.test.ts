@@ -10,7 +10,7 @@ function fetcher() {
     models: [{ name: 'bge-m3' }, { name: 'nomic-embed-text' }],
   }), { status: 200 }));
   const app = new Elysia().use(vectorProvidersRoutes({
-    env: { OPENAI_API_KEY: 'sk-test', GEMINI_API_KEY: 'g-test', CF_ACCOUNT_ID: 'cf-account', CF_API_TOKEN: 'cf-token' },
+    env: { OPENAI_API_KEY: 'sk-test', GEMINI_API_KEY: 'g-test' },
     fetcher: tags as unknown as typeof fetch,
     createProvider: (provider): EmbeddingProvider => ({
       name: provider,
@@ -29,28 +29,11 @@ test('GET /api/v1/vector/providers returns detected providers and capabilities',
   expect(body.providers).toContainEqual(expect.objectContaining({
     type: 'ollama', status: 'available', models: ['bge-m3', 'nomic-embed-text'],
   }));
-  expect(body.providers).toContainEqual(expect.objectContaining({ type: 'openai', available: true }));
-  expect(body.providers).toContainEqual(expect.objectContaining({ type: 'gemini', available: true }));
-  expect(body.providers).toContainEqual(expect.objectContaining({ type: 'cloudflare-ai', available: true }));
+  // Cloud keys in the environment add no provider row (#3125).
+  expect(body.providers.map((item) => item.type)).toEqual(['ollama']);
 });
 
-test('GET /api/v1/vector/providers accepts GOOGLE_API_KEY for Gemini detection', async () => {
-  const app = new Elysia().use(vectorProvidersRoutes({
-    env: { GOOGLE_API_KEY: 'google-gemini-key' },
-    fetcher: mock(async () => new Response('{\"models\":[]}')) as unknown as typeof fetch,
-  }));
-  const res = await createApiVersionedFetch((request) => app.handle(request))(
-    new Request('http://local/api/v1/vector/providers'),
-  );
-  const body = await res.json() as { providers: Array<Record<string, unknown>> };
-
-  expect(res.status).toBe(200);
-  expect(body.providers).toContainEqual(expect.objectContaining({
-    type: 'gemini', available: true, models: ['text-embedding-004'],
-  }));
-});
-
-test('GET /api/v1/vector/providers reports missing env and failed Ollama probe', async () => {
+test('GET /api/v1/vector/providers reports a failed Ollama probe', async () => {
   const app = new Elysia().use(vectorProvidersRoutes({
     env: {},
     fetcher: mock(async () => new Response('down', { status: 503 })) as unknown as typeof fetch,
@@ -64,11 +47,7 @@ test('GET /api/v1/vector/providers reports missing env and failed Ollama probe',
   expect(body.providers).toContainEqual(expect.objectContaining({
     type: 'ollama', available: false, status: 'unavailable', error: 'HTTP 503',
   }));
-  expect(body.providers).toContainEqual(expect.objectContaining({ type: 'openai', available: false }));
-  expect(body.providers).toContainEqual(expect.objectContaining({ type: 'gemini', available: false }));
-  expect(body.providers).toContainEqual(expect.objectContaining({ type: 'cloudflare-ai', available: false }));
 });
-
 
 
 test('GET /api/v1/vector/providers can use warmed cache without re-probing', async () => {
@@ -93,12 +72,12 @@ test('POST /api/v1/vector/providers/test probes one provider config', async () =
   const res = await fetcher()(new Request('http://local/api/v1/vector/providers/test', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ provider: 'gemini', model: 'text-embedding-004', text: 'hello' }),
+    body: JSON.stringify({ provider: 'remote', model: 'bge-m3', text: 'hello' }),
   }));
   const body = await res.json() as Record<string, unknown>;
 
   expect(res.status).toBe(200);
-  expect(body).toMatchObject({ success: true, provider: 'gemini', dimensions: 3 });
+  expect(body).toMatchObject({ success: true, provider: 'remote', dimensions: 3 });
 });
 
 test('POST /api/v1/vector/providers/test forwards fallback chain config', async () => {
@@ -121,8 +100,8 @@ test('POST /api/v1/vector/providers/test forwards fallback chain config', async 
       body: JSON.stringify({
         provider: 'ollama',
         model: 'bge-m3',
-        fallback: 'openai',
-        fallbackChain: ['gemini'],
+        fallback: 'remote',
+        fallbackChain: ['local'],
         text: 'hello',
       }),
     }),
@@ -137,8 +116,8 @@ test('POST /api/v1/vector/providers/test forwards fallback chain config', async 
     options: {
       url: undefined,
       dimensions: undefined,
-      fallback: 'openai',
-      fallbackChain: ['gemini'],
+      fallback: 'remote',
+      fallbackChain: ['local'],
     },
   });
 });

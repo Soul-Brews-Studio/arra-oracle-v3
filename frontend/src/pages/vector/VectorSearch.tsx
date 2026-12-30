@@ -2,22 +2,28 @@
 // which replaces the retired separate "results" page.
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EmptyState, UI } from '@ui-oracle/shared-ui';
-import { getIndexModels, vectorSearch } from '../../api/vector';
+import { EmptyState, UI, useT } from '@ui-oracle/shared-ui';
+import { vectorSearch } from '../../api/vector';
+import { ModelPicker } from '../../components/model-picker/ModelPicker';
+import { chosenModel, offeredModels } from '../../components/model-picker/options';
+import { useModelChoices } from '../../components/model-picker/useModelChoices';
 import {
-  collectionLabel, collectionsFromModels, contentPreview, distanceLabel, distancePercent, FALLBACK_COLLECTIONS,
-  normalizeSearchResponse, resultConcepts, resultTitle, searchStatus,
+  contentPreview, distanceLabel, distancePercent, normalizeSearchResponse, queryTabChoices, resultConcepts, resultTitle, searchStatus,
 } from './lib/search';
 import { errorText, type LoadState, type VectorSearchResult } from './lib/types';
 import { MemoryHealthPanel } from '../memory/MemoryHealthPanel';
 import { Notice, Pill, ProgressBar, Stat } from './ui';
 
 export function VectorSearch() {
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const urlQuery = params.get('q') ?? '';
   const urlModel = params.get('model') ?? '';
-  const [collections, setCollections] = useState(FALLBACK_COLLECTIONS);
-  const [model, setModel] = useState(urlModel || FALLBACK_COLLECTIONS[0].key);
+  // The same picker as Search (#3179), from the server's enabled collections; the default is its primary. This tab
+  // has no `multi`: GET /api/vector/search answers it with 404 "Unknown vector collection: multi".
+  const choices = queryTabChoices(useModelChoices());
+  const [picked, setPicked] = useState(urlModel);
+  const model = chosenModel(picked || undefined, offeredModels(choices.options, false), choices.primary);
   const [query, setQuery] = useState(urlQuery);
   const [results, setResults] = useState<VectorSearchResult[]>([]);
   const [total, setTotal] = useState(0);
@@ -25,21 +31,8 @@ export function VectorSearch() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    let active = true;
-    getIndexModels()
-      .then((res) => {
-        if (!active) return;
-        const next = collectionsFromModels(res);
-        setCollections(next);
-        setModel((cur) => (next.some((c) => c.key === cur) ? cur : next[0].key));
-      })
-      .catch(() => { /* fallback collections stay */ });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
     setQuery(urlQuery);
-    if (urlModel) setModel(urlModel);
+    if (urlModel) setPicked(urlModel);
     if (!urlQuery.trim()) {
       setResults([]);
       setTotal(0);
@@ -71,7 +64,9 @@ export function VectorSearch() {
     event.preventDefault();
     const q = query.trim();
     if (!q) return;
-    setParams({ q, model });
+    // This tab has always written ?model=, the primary included. With no list yet (or none enabled) there is nothing
+    // to name: the request goes without one and the server answers with its primary.
+    setParams(model ? { q, model } : { q });
   }
 
   const status = useMemo(() => searchStatus(state, urlQuery.trim(), results.length, total), [state, urlQuery, results.length, total]);
@@ -81,9 +76,8 @@ export function VectorSearch() {
       <form onSubmit={submit} aria-label="Vector search" className="grid gap-2 md:grid-cols-[minmax(0,1fr)_16rem_auto]">
         <input type="search" aria-label="Vector search query" className={UI.input} placeholder="Search vector memory…"
           value={query} onChange={(e) => setQuery(e.target.value)} />
-        <select aria-label="Vector collection" className={`${UI.select} w-full`} value={model} onChange={(e) => setModel(e.target.value)}>
-          {collections.map((c) => <option key={c.key} value={c.key}>{collectionLabel(c)}</option>)}
-        </select>
+        <ModelPicker collections={choices.options} multi={false} value={model} onChange={setPicked}
+          placeholder={choices.status === 'loading' ? t('common.loading') : t('search.model.none')} />
         <button type="submit" className={UI.btnPrimary} disabled={state === 'loading' || !query.trim()}>
           {state === 'loading' ? 'Searching…' : 'Search'}
         </button>
@@ -106,7 +100,7 @@ export function VectorSearch() {
 function ResultCard({ result }: { result: VectorSearchResult }) {
   const concepts = resultConcepts(result);
   return (
-    <article className="min-w-0 bg-bg-card border border-border rounded-xl p-4">
+    <article className={`${UI.tile}`}>
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 font-medium text-text-primary [overflow-wrap:anywhere]">{resultTitle(result)}</h3>
         <Pill tone="accent">distance {distanceLabel(result)}</Pill>

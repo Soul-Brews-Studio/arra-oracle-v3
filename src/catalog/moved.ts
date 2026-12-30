@@ -73,9 +73,20 @@ export function movedTool(name: string): MovedHint | null {
   return null;
 }
 
-/** The sentence an MCP client reads when it calls a moved tool whose plugin is not installed. */
-export function movedToolMessage(hint: MovedHint, tool: string): string {
-  return `Error: Tool "${tool}" moved to plugin "${hint.plugin}" (${hint.repo}), which is not installed. Install it: ${hint.install}`;
+const MOVED_SWITCH_ON = 'oracle_plugin_set { name: "<plugin>", enabled: true }, or the Studio Plugins page';
+
+/**
+ * Where the plugin of a moved tool stands on the server that was asked (src/mcp/moved-tool.ts reads it): no folder for it,
+ * a folder that is switched off, or installed and on with the tool still not served. `but` finishes that last sentence.
+ */
+export type MovedPluginState = { is: 'absent' } | { is: 'off' } | { is: 'on'; but: string };
+
+/** The sentence an MCP client reads when it calls a moved tool that is not served: it says which of the three it is (#3157). */
+export function movedToolMessage(hint: MovedHint, tool: string, state: MovedPluginState): string {
+  const head = `Error: Tool "${tool}" moved to plugin "${hint.plugin}" (${hint.repo})`;
+  if (state.is === 'off') return `${head}, which is installed but switched off. Switch it on: ${MOVED_SWITCH_ON.replace('<plugin>', hint.plugin)}`;
+  if (state.is === 'on') return `${head}, which is installed and on, but ${state.but}`;
+  return `${head}, which is not installed. Install it: ${hint.install}`;
 }
 
 /** Test seam: run `fn` with `entries` as the whole table, then put the real table back. */

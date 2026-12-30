@@ -7,6 +7,7 @@ import {
   runDrizzleMigrations,
   type CommandRunner,
 } from '@/cli/commands/migrate.ts';
+import { realLiveDataDirs } from '@/config/data-dir.ts';
 import { runCli } from '../_run.ts';
 
 const roots: string[] = [];
@@ -19,11 +20,11 @@ afterEach(() => {
 function isolatedEnv(): Record<string, string> {
   const root = mkdtempSync(join(tmpdir(), 'arra-migrate-cli-'));
   roots.push(root);
-  return { HOME: join(root, 'home'), ORACLE_DATA_DIR: join(root, 'data'), ORACLE_REPO_ROOT: root };
+  return { HOME: join(root, 'home'), ORACLE_DATA_DIR: join(root, 'data'), ORACLE_REPO_ROOT: root, ORACLE_DB_PATH: join(root, 'scratch.db') };
 }
 
 describe('Drizzle migration runner', () => {
-  test('runs generate then push in order', async () => {
+  test('runs push only: a draft migration is never left behind', async () => {
     const calls: string[][] = [];
     const output: string[] = [];
     const runner: CommandRunner = async (command) => {
@@ -31,17 +32,16 @@ describe('Drizzle migration runner', () => {
       return { code: 0, stdout: `${command.at(-1)} ok\n`, stderr: '' };
     };
 
-    const result = await runDrizzleMigrations({ runner, stdout: msg => output.push(msg), stderr: msg => output.push(msg) });
+    const result = await runDrizzleMigrations({ env: isolatedEnv(), runner, stdout: msg => output.push(msg), stderr: msg => output.push(msg) });
 
     expect(result.ok).toBe(true);
     expect(calls).toEqual([
-      ['bunx', 'drizzle-kit', 'generate'],
       ['bunx', 'drizzle-kit', 'push'],
     ]);
-    expect(output.join('')).toContain('[migrate] migrations generated and pushed');
+    expect(output.join('')).toContain('[migrate] schema pushed to the scratch database');
   });
 
-  test('stops before push when generate exits non-zero', async () => {
+  test('reports a push that exits non-zero', async () => {
     const calls: string[][] = [];
     const errors: string[] = [];
     const runner: CommandRunner = async (command) => {
@@ -49,18 +49,19 @@ describe('Drizzle migration runner', () => {
       return { code: 7, stdout: '', stderr: 'schema error\n' };
     };
 
-    const result = await runDrizzleMigrations({ runner, stdout: () => undefined, stderr: msg => errors.push(msg) });
+    const result = await runDrizzleMigrations({ env: isolatedEnv(), runner, stdout: () => undefined, stderr: msg => errors.push(msg) });
 
     expect(result.ok).toBe(false);
-    expect(calls).toEqual([['bunx', 'drizzle-kit', 'generate']]);
+    expect(calls).toEqual([['bunx', 'drizzle-kit', 'push']]);
     expect(result.steps[0]?.code).toBe(7);
     expect(errors.join('')).toContain('schema error');
-    expect(errors.join('')).toContain('generate failed with exit code 7');
+    expect(errors.join('')).toContain('push failed with exit code 7');
   });
 
   test('surfaces spawn errors as command failures', async () => {
     const errors: string[] = [];
     const result = await runDrizzleMigrations({
+      env: isolatedEnv(),
       runner: async () => { throw new Error('spawn failed'); },
       stdout: () => undefined,
       stderr: msg => errors.push(msg),
@@ -73,13 +74,25 @@ describe('Drizzle migration runner', () => {
   });
 
 
+  test.each([['no ORACLE_DB_PATH', ''], ['the live database', join(realLiveDataDirs()[0]!, 'oracle.db')]])('%s: refuses before the first step', async (_name, dbPath) => {
+    let ran = false;
+    const errors: string[] = [];
+    const code = await migrateCommand([], {
+      env: { ORACLE_DB_PATH: dbPath },
+      runner: async () => { ran = true; return { code: 0, stdout: '', stderr: '' }; },
+      stdout: () => undefined,
+      stderr: msg => errors.push(msg),
+    });
+    expect([code, ran]).toEqual([1, false]);
+    expect(errors.join('')).toContain('refused');
+  });
 
   test('CLI help exposes the migrate command without running drizzle-kit', async () => {
     const result = await runCli(['migrate', '--help'], isolatedEnv());
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('Usage: arra-cli migrate');
-    expect(result.stdout).toContain('run Drizzle migration generate and push');
+    expect(result.stdout).toContain('try the Drizzle schema on a scratch database');
   }, 15_000);
 
   test('migrateCommand returns non-zero for unknown flags without running commands', async () => {

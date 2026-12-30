@@ -24,14 +24,6 @@ export interface VectorHealthEngine {
 }
 export type VectorProviderHealth = { type: string; status: 'green' | 'red'; available: boolean; detail?: string };
 export type VectorStorageHealth = { adapter: string; status: 'green' | 'red'; healthy: number; total: number; detail?: string };
-export type VectorServiceHealthRow = {
-  name: string;
-  type: string;
-  endpoint?: string;
-  status: 'green' | 'yellow' | 'red';
-  available: boolean;
-  health?: { status?: string; error?: string; checkedAt?: string };
-};
 export type VectorFreshness = {
   status: 'fresh' | 'empty' | 'stale';
   totalIndexed: number;
@@ -45,7 +37,6 @@ export interface VectorHealthResponse {
   checked_at?: string;
   error?: string;
   providers?: VectorProviderHealth[];
-  services?: VectorServiceHealthRow[];
   embedders?: EmbedderHealthRow[];
   storage?: VectorStorageHealth[];
   freshness?: VectorFreshness;
@@ -65,29 +56,6 @@ export interface VectorIndexStatusResponse {
   eta: number;
 }
 export interface VectorIndexStartResponse { jobId: string; status: string; model: string; batchSize?: number }
-
-export type ProviderCost = { provider?: string; model?: string; estimatedUsd?: number; note?: string };
-export interface VectorCostEstimate {
-  docs: number;
-  tokensPerDoc: number;
-  totalTokens: number;
-  provider: string;
-  model: string;
-  estimatedUsd: number;
-  formula: string;
-  note?: string;
-  recommendation?: string;
-  fallbackSummary?: string;
-  availableProviders?: string[];
-  providerEstimates?: Record<string, ProviderCost>;
-}
-export type CostWindow = {
-  apiCalls: number;
-  estimatedUsd: number;
-  inputTokens: number;
-  providers?: Record<string, { apiCalls: number; estimatedUsd: number; inputTokens: number; provider?: string }>;
-};
-export interface VectorCostTracking { breakdown?: { daily?: CostWindow }; usage?: unknown[] }
 
 export interface VectorSearchParams {
   q: string;
@@ -130,14 +98,6 @@ export type VectorProvider = {
   error?: string;
 };
 export type VectorProviderTestResult = { success: boolean; provider: string; dimensions?: number; error?: string };
-export type VectorServiceHealth = { status: string; checkedAt?: string; error?: string };
-export type VectorService = {
-  name: string;
-  type: 'builtin' | 'proxy';
-  endpoint?: string;
-  health?: VectorServiceHealth;
-};
-
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 export function errorText(cause: unknown): string {

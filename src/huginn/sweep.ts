@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { ORACLE_DATA_DIR, REPO_ROOT } from '../config.ts';
 import { captureSession, defaultStatePath, type HuginnCaptureResult } from './capture.ts';
-import { currentTenantId } from '../middleware/tenant.ts';
+import { activeTenantId } from '../middleware/tenant.ts';
+import { isPrivateSpace } from '../middleware/private-spaces.ts';
+import { captureAllowed } from './target-space.ts';
 
 export interface HuginnSweepOptions {
   sessionDirs?: string[];
@@ -35,6 +37,8 @@ export interface HuginnSweepSummary {
   markdownIndexed: number;
   markdownAlreadyIndexed: number;
   capped: boolean;
+  /** Set when no transcript was read: a space is private and the captures would be everybody's (target-space.ts). */
+  sessionsRefused?: true;
   files: Array<{ path: string; action: string; sessionId?: string; hash?: string; sourceFile?: string }>;
 }
 
@@ -123,10 +127,7 @@ async function defaultIndexMarkdown(filePath: string, sourceFile: string): Promi
   ]);
   const { sqlite, db } = createDatabase();
   try {
-    const tenantId = currentTenantId();
-    const exists = tenantId
-      ? sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? AND tenant_id = ? LIMIT 1').get(sourceFile, tenantId)
-      : sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? LIMIT 1').get(sourceFile);
+    const exists = sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? AND tenant_id = ? LIMIT 1').get(sourceFile, activeTenantId());
     if (exists) return;
     const content = fs.readFileSync(filePath, 'utf-8');
     const docs = parseLearningFile(path.basename(filePath), content, sourceFile);
@@ -146,10 +147,7 @@ async function markdownIndexed(sourceFile: string): Promise<boolean> {
   const { createDatabase } = await import('../db/index.ts');
   const { sqlite } = createDatabase();
   try {
-    const tenantId = currentTenantId();
-    return Boolean(tenantId
-      ? sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? AND tenant_id = ? LIMIT 1').get(sourceFile, tenantId)
-      : sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? LIMIT 1').get(sourceFile));
+    return Boolean(sqlite.prepare('SELECT id FROM oracle_documents WHERE source_file = ? AND tenant_id = ? LIMIT 1').get(sourceFile, activeTenantId()));
   } finally {
     sqlite.close();
   }
@@ -182,7 +180,9 @@ export async function sweepHuginn(options: HuginnSweepOptions = {}): Promise<Hug
   };
 
   const candidates: string[] = [];
-  for (const dir of options.sessionDirs ?? defaultSessionDirs()) {
+  const sessions = captureAllowed();
+  if (!sessions) summary.sessionsRefused = true;
+  for (const dir of sessions ? options.sessionDirs ?? defaultSessionDirs() : []) {
     summary.capped = walkRecentFiles(dir, sinceMs, candidates, maxFiles) || summary.capped;
     if (summary.capped) break;
   }
@@ -206,7 +206,7 @@ export async function sweepHuginn(options: HuginnSweepOptions = {}): Promise<Hug
   const repoRoot = options.repoRoot ?? REPO_ROOT;
   const learningsDir = path.join(repoRoot, 'ψ', 'memory', 'learnings');
   const markdowns: string[] = [];
-  if (fs.existsSync(learningsDir)) {
+  if (fs.existsSync(learningsDir) && !isPrivateSpace(activeTenantId())) { // the shared folder is not a private space's to index
     const collectMd = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);

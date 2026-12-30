@@ -45,7 +45,7 @@ export function WisdomCard() {
       <div
         className="relative rounded-[20px] p-[2px] mb-8 overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(167,139,250,0.2)]"
         style={{
-          background: 'linear-gradient(145deg, rgba(15, 10, 25, 0.9), rgba(25, 15, 40, 0.8))',
+          background: 'var(--wisdom-frame, linear-gradient(145deg, rgba(15, 10, 25, 0.9), rgba(25, 15, 40, 0.8)))',
           border: '1px solid rgba(167, 139, 250, 0.3)',
         }}
         onClick={() => setShowModal(true)}
@@ -69,7 +69,7 @@ export function WisdomCard() {
         {/* Inner content */}
         <div
           className="relative rounded-[18px] p-8"
-          style={{ background: 'linear-gradient(180deg, rgba(20, 15, 35, 0.95), rgba(15, 10, 25, 0.98))' }}
+          style={{ background: 'var(--wisdom-inner, linear-gradient(180deg, rgba(20, 15, 35, 0.95), rgba(15, 10, 25, 0.98)))' }}
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
@@ -105,7 +105,7 @@ export function WisdomCard() {
               className="absolute font-serif text-[64px] leading-[0] text-[rgba(167,139,250,0.2)]"
               style={{ top: '20px', left: '-8px' }}
             >"</span>
-            <p className="text-xl leading-[1.8] text-white/95 font-normal m-0 py-2" style={{ textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)' }}>
+            <p className="text-xl leading-[1.8] font-normal m-0 py-2" style={{ color: 'var(--wisdom-ink, rgba(255, 255, 255, 0.95))', textShadow: 'var(--wisdom-shadow, 0 1px 2px rgba(0, 0, 0, 0.3))' }}>
               {wisdom.content.length > 200
                 ? wisdom.content.slice(0, 200).trim() + '...'
                 : wisdom.content}
@@ -120,7 +120,7 @@ export function WisdomCard() {
           <div className="flex items-center justify-between mt-6 pt-5" style={{ borderTop: '1px solid rgba(167, 139, 250, 0.15)' }}>
             <div className="flex items-center gap-3">
               <span
-                className="py-1.5 px-3.5 rounded-[20px] text-[11px] font-semibold uppercase tracking-wide text-[#c4b5fd]"
+                className="py-1.5 px-3.5 rounded-[20px] text-[11px] font-semibold uppercase tracking-wide text-[color:var(--wisdom-tag,#c4b5fd)]"
                 style={{
                   background: 'linear-gradient(135deg, rgba(167, 139, 250, 0.3), rgba(139, 92, 246, 0.2))',
                   border: '1px solid rgba(167, 139, 250, 0.3)',
@@ -131,7 +131,7 @@ export function WisdomCard() {
                   {wisdom.concepts.slice(0, 4).map(c => (
                     <span
                       key={c}
-                      className="py-[5px] px-3 rounded-[14px] text-[11px] text-white/60 transition-all duration-200 hover:text-white/80"
+                      className="py-[5px] px-3 rounded-[14px] text-[11px] text-[color:var(--wisdom-chip,rgb(255_255_255/0.6))] transition-all duration-200 hover:text-text-primary"
                       style={{
                         background: 'rgba(255, 255, 255, 0.05)',
                         border: '1px solid rgba(255, 255, 255, 0.1)',

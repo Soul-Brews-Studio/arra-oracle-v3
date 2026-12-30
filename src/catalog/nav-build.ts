@@ -9,6 +9,7 @@
  */
 import type { NavSection, NavTab } from '../menu/studio-nav.ts';
 import { BUILTIN_SECTIONS, DEFAULT_SECTION, LAST_SECTION, NAV_LIMITS, PLUGINS_PAGE_ID, isPagePath, sectionKeyOf, sectionLabel } from './sections.ts';
+import { upgradeLayoutIds } from './nav-legacy.ts';
 import type { CatalogPlugin, Tier } from './types.ts';
 
 export interface NavEntry {
@@ -101,7 +102,8 @@ export function headerSections(rows: NavRowSection[]): NavSection[] {
   return out.slice(0, NAV_LIMITS.sections);
 }
 
-export function buildNav(catalog: CatalogPlugin[], layout: Layout | null): { rows: NavRowSection[]; sections: NavSection[] } {
+export function buildNav(catalog: CatalogPlugin[], saved: Layout | null): { rows: NavRowSection[]; sections: NavSection[] } {
+  const layout = upgradeLayoutIds(saved);
   const entries = navEntries(catalog);
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const hidden = new Set(layout?.hidden ?? []);

@@ -50,7 +50,7 @@ test('audit log skips reads and its own table writes', () => {
   storage.db.insert(settings).values({ key: 'system-audit', value: 'ok', updatedAt: 1 }).run();
 
   const rows = storage.db.select().from(auditLog).orderBy(auditLog.id).all();
-  expect(rows[0]).toEqual({ id: 1, who: 'test', what: 'manual', when: 123, requestId: null });
+  expect(rows[0]).toEqual({ id: 1, who: 'test', what: 'manual', when: 123, requestId: null, tenantId: null });
   // a write outside any request (the indexer) is not audited unless ORACLE_AUDIT_SYSTEM=1
   expect(rows).toHaveLength(1);
   expect(isWriteQuery('  replace into settings values (?)')).toBe(true);

@@ -1,11 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 // #2913: http and subprocess plugins are spawned but no request path talks to them,
 // so the loader must not call them 'healthy'.
-const base = mkdtempSync(join(tmpdir(), 'plugins-2913-'));
+const base = tempDir('plugins-2913-');
 function write(name: string, manifest: object) {
   mkdirSync(join(base, name));
   writeFileSync(join(base, name, 'plugin.json'), JSON.stringify(manifest));

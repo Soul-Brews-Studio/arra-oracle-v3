@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { homedir } from "os";
 import { TOOL_PLUGINS, type PluginManifestEntry, type PluginTier } from "../../../src/config/tool-groups.ts";
+import { resolveDataDir } from "../../../src/config/data-dir.ts";
 
 export interface PluginListEntry {
   name: string;
@@ -32,7 +33,7 @@ function repoManifestPath(): string {
 }
 
 function oracleDataDir(): string {
-  return process.env.ORACLE_DATA_DIR || join(process.env.HOME || homedir(), ".arra-oracle-v2");
+  return resolveDataDir({ env: { ORACLE_DATA_DIR: process.env.ORACLE_DATA_DIR || undefined }, home: process.env.HOME || homedir() }).dir;
 }
 
 function globalManifestPath(): string {

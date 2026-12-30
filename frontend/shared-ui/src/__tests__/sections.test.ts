@@ -7,22 +7,22 @@ const tab = (url: string) => { const { p, q } = at(url); return activeTab(p, q)?
 
 afterEach(() => setSections(DEFAULT_SECTIONS));
 
-describe('six-section navigation', () => {
-  test('six sections, no Tools (Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
-    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'Hub', 'Settings']);
+describe('five-section navigation', () => {
+  test('five sections, no Tools, no Hub (Hub left for the arra-hub plugin; Workspace left with its last built-in tabs: the forum and fleet-log plugins bring it back when installed)', () => {
+    expect(DEFAULT_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Search', 'Memory', 'System', 'Settings']);
     expect(getSections()).toBe(DEFAULT_SECTIONS);
   });
   test('every page lands in exactly one section', () => {
     const cases: Record<string, string> = {
       '/': 'overview', '/activity': 'overview', '/pulse': 'overview',
-      '/status': 'overview', '/tools/metrics': 'overview',
+      '/system/summary': 'system', '/status': 'system', '/tools/metrics': 'system',
       '/search': 'search', '/doc/abc': 'search', '/vector': 'search', '/vector/compare': 'search',
       '/vector/search': 'search', '/vector/index': 'search', '/playground': 'search', '/compare': 'search',
       '/memory': 'memory', '/oracle-dig': 'memory', '/dig': 'memory',
       '/traces': 'search', '/traces/abc': 'search',
-      '/hub': 'hub', '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
+      '/settings': 'settings', '/plugins': 'settings', '/menu': 'settings',
       '/settings/tiers': 'settings', '/tools/mcp': 'settings', '/tools/mcp/oracle_search': 'settings', '/tools/config': 'settings',
-      '/storage': 'settings', '/audit': 'settings',
+      '/storage': 'system', '/audit': 'system',
     };
     for (const [url, key] of Object.entries(cases)) expect([url, section(url)]).toEqual([url, key]);
     for (const url of Object.keys(cases)) {
@@ -35,7 +35,9 @@ describe('six-section navigation', () => {
     expect(tab('/vector')).toBe('Vector');
     expect(tab('/vector/compare')).toBe('Compare models');
     expect(tab('/doc/abc')).toBe('Search');
-    expect(tab('/')).toBe('Summary');
+    expect(tab('/')).toBe('Activity');
+    expect(tab('/activity')).toBe('Activity');
+    expect(tab('/system/summary')).toBe('Summary');
   });
   test('the map views are the `views` plugin\'s tabs: the baked default has none, a menu that carries them matches them', () => {
     expect(section('/map')).toBeNull();
@@ -55,13 +57,17 @@ describe('six-section navigation', () => {
     expect(DEFAULT_SECTIONS.some((s) => s.key === 'history')).toBe(false);
     for (const gone of ['/superseded', '/evolution', '/handoff', '/learn']) expect([gone, section(gone)]).toEqual([gone, null]);
   });
+  test('the Knowledge Feed (2026-12-21) is a Memory tab, before Tiers', () => {
+    expect([section('/feed'), tab('/feed')]).toEqual(['memory', 'Feed']);
+    expect(DEFAULT_SECTIONS.find((s) => s.key === 'memory')?.tabs.map((t) => t.label)).toEqual(['Feed', 'Tiers', 'ψ Vaults', 'Dig']);
+  });
   test('the tier editor is its own Settings tab, and Access is not highlighted on it', () => {
     expect(tab('/settings/tiers')).toBe('Memory tiers');
     expect(tab('/settings')).toBe('Access');
   });
   test('unknown paths belong to no section', () => {
     expect(section('/nope')).toBeNull();
-    expect(section('/feed')).toBeNull();
+    expect(section('/feeds')).toBeNull();
     expect(section('/schedule')).toBeNull();
     expect(section('/overview-ish')).toBeNull();
   });
@@ -86,4 +92,10 @@ describe('a menu from the server', () => {
       expect(asSections(bad)).toBeNull();
     }
   });
+});
+
+test('Content types is the Settings tab right after Memory tiers', () => {
+  const settings = DEFAULT_SECTIONS.find((s) => s.key === 'settings')!.tabs.map((t) => t.label);
+  expect(settings.indexOf('Content types')).toBe(settings.indexOf('Memory tiers') + 1);
+  expect(section('/settings/content-types/decision')).toBe('settings');
 });

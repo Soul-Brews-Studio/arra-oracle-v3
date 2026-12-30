@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getSetting } from '../db/index.ts';
+import { PRIVATE_SINCE } from '../indexer/private-since.ts';
 import { ghqFindLocal } from './ghq.ts';
 
 /**
@@ -17,8 +18,10 @@ import { ghqFindLocal } from './ghq.ts';
  *
  * Reported against `vault:migrate` by @tenzaitech (#2802), but the guard belongs here:
  * every caller of this walker wants it, and `vault:sync` walked the same trees.
+ *
+ * Nor is the server's own word about one folder of notes (src/indexer/private-since.ts): a vault holds the notes of several.
  */
-const NEVER_WALK = new Set(['.git', 'node_modules']);
+const NEVER_WALK = new Set(['.git', 'node_modules', PRIVATE_SINCE]);
 
 /**
  * Walk all files under dir, skipping symlinks.

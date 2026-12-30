@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { peerForToken } from './peer-tokens.ts';
+import { memberForToken } from '../connect/store.ts';
+import { SHARED_VALUE, isOneSpacesCredential } from '../middleware/space-credential.ts';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import type { OAuthTokenVerifier } from '@modelcontextprotocol/sdk/server/auth/provider.js';
@@ -52,9 +54,15 @@ export function createStaticMcpBearerVerifier(env: Env = process.env): OAuthToke
       if (peer) {
         return { token, clientId: `peer:${peer.peer}`, scopes: [MCP_HTTP_AUTH_SCOPE], expiresAt: Math.floor((peer.expiresAt ?? Date.now() + 315360000000) / 1000) };
       }
+      // a person's own token (src/connect/): pinned to its company space, read-only unless an admin switched it to write
+      const member = memberForToken(token);
+      if (member) {
+        return { token, clientId: `member:${member.login}`, scopes: [MCP_HTTP_AUTH_SCOPE], expiresAt: Math.floor(Date.now() / 1000) + 315360000, extra: { tenant: member.tenantId, scope: member.scope, memberId: member.id, name: member.displayName } };
+      }
       const configured = configuredMcpHttpToken(env);
       if (!configured) throw new InvalidTokenError('MCP HTTP bearer token is not configured');
       if (!constantTimeTokenEquals(token, configured)) throw new InvalidTokenError('Invalid bearer token');
+      if (isOneSpacesCredential(token, env)) throw new InvalidTokenError(SHARED_VALUE);
       return {
         token,
         clientId: 'arra-oracle-mcp-http',

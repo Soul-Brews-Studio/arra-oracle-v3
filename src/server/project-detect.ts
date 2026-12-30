@@ -5,7 +5,7 @@
  * symlinks to ghq paths. No hardcoding or marker files needed.
  *
  * Algorithm:
- * 1. Resolve symlinks to get real path (fs.realpathSync)
+ * 1. Resolve symlinks to get real path
  * 2. Match ghq pattern: [path]/github.com/owner/repo/[...]
  * 3. Extract project identifier
  *
@@ -17,7 +17,7 @@
  *   project: "github.com/laris-co/headline-mono"
  */
 
-import fs from 'fs';
+import { realPlace } from '@/util/state-file.ts';
 
 /**
  * Detect project from working directory by following symlinks to ghq path
@@ -29,7 +29,7 @@ export function detectProject(cwd?: string): string | null {
 
   try {
     // 1. Resolve symlinks to get real path
-    const realPath = fs.realpathSync(cwd);
+    const realPath = realPlace(cwd);
 
     // 2. Match ghq pattern: */github.com/owner/repo/* or */gitlab.com/owner/repo/*
     // Supports: github.com, gitlab.com, bitbucket.org, etc.

@@ -9,7 +9,7 @@
 import { configPath, loadVectorConfig } from './config.ts';
 import type { EmbedderConfig } from './types.ts';
 
-export type ConfiguredEmbedder = { provider?: string; model?: string; endpoint?: string; embedder?: EmbedderConfig };
+export type ConfiguredEmbedder = { provider?: string; model?: string; embedder?: EmbedderConfig };
 
 /** The primary enabled collection's embedder, or undefined when there is no config file or it names none. */
 export function configuredPrimaryEmbedder(file = configPath()): ConfiguredEmbedder | undefined {
@@ -18,5 +18,5 @@ export function configuredPrimaryEmbedder(file = configPath()): ConfiguredEmbedd
   const enabled = Object.values(config.collections).filter((collection) => collection.enabled !== false);
   const chosen = enabled.find((collection) => collection.primary) ?? enabled[0];
   if (!chosen || !(chosen.embedder?.backend || chosen.embedder?.service || chosen.provider)) return undefined;
-  return { provider: chosen.provider, model: chosen.model, endpoint: chosen.endpoint, embedder: chosen.embedder };
+  return { provider: chosen.provider, model: chosen.model, embedder: chosen.embedder };
 }

@@ -3,47 +3,29 @@
 // Spawns a dedicated server with an isolated ORACLE_DATA_DIR and seeds trace
 // rows directly into the same SQLite database used by the spawned server.
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
-import type { Subprocess } from "bun";
 import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { randomUUID } from "crypto";
+import { startServer, type StartedServer } from "@tests/_support/started-server.ts";
 
-const PORT = 47_900 + Math.floor(Math.random() * 1_000);
-const BASE_URL = `http://localhost:${PORT}`;
-const SERVER_CWD = import.meta.dir.replace(/\/tests\/http\/traces$/, "");
-
-let serverProcess: Subprocess | null = null;
+let BASE_URL = "";
+let server: StartedServer | undefined;
 let tmpDir: string;
 let dbPath: string;
-
-async function ping(): Promise<boolean> {
-  try { return (await fetch(`${BASE_URL}/api/health`)).ok; } catch { return false; }
-}
 
 beforeAll(async () => {
   tmpDir = mkdtempSync(join(tmpdir(), "traces-http-"));
   dbPath = join(tmpDir, "oracle.db");
-  serverProcess = Bun.spawn(["bun", "run", "src/server.ts"], {
-    cwd: SERVER_CWD,
-    stdout: "ignore",
-    stderr: "ignore",
-    env: {
-      ...process.env,
-      ORACLE_CHROMA_TIMEOUT: "3000",
-      ORACLE_DATA_DIR: tmpDir,
-      ORACLE_DB_PATH: dbPath,
-      ORACLE_REPO_ROOT: tmpDir,
-      ORACLE_PORT: String(PORT),
-    },
+  server = await startServer({
+    env: { ORACLE_CHROMA_TIMEOUT: "3000", ORACLE_DATA_DIR: tmpDir, ORACLE_DB_PATH: dbPath, ORACLE_REPO_ROOT: tmpDir },
   });
-  for (let i = 0; i < 30; i++) { if (await ping()) return; await Bun.sleep(500); }
-  throw new Error("Server failed to start within 15s");
+  BASE_URL = server.baseUrl;
 }, 30_000);
 
 afterAll(() => {
-  if (serverProcess) serverProcess.kill();
+  server?.proc.kill();
   if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
 });
 

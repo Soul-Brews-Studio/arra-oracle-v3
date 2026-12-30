@@ -2,13 +2,17 @@
 
 Verified against `src/server.ts`, `src/server/api-token-auth.ts`,
 `scripts/export-openapi.ts`, and `tests/http/swagger/export-openapi.test.ts`.
-The main Elysia app uses `@elysiajs/swagger` with `provider: 'swagger-ui'`.
+`@elysiajs/swagger` makes the spec. The page is `src/openapi/docs-page.ts`: Swagger UI at a
+pinned version from `src/openapi/swagger-ui/` (`SOURCE.json` names the package, its hashes and
+the command that makes the files again), so it works without the internet. It is sent with the page
+policy of Studio, and its requests stay on this server.
 
 ## Live routes
 
 | Route | Behavior |
 | --- | --- |
 | `/api/docs` | Swagger UI. Public even when `ARRA_API_TOKEN` is set. |
+| `/api/docs/<file>` | The page's script and styles: `swagger-ui.js`, `swagger-ui.css`, `start.js`, `page.css`. |
 | `/api/docs/json` | Canonical OpenAPI JSON. |
 | `/swagger` | `308` redirect to `/api/docs`. |
 | `/swagger/json` | `308` redirect to `/api/docs/json`. |
@@ -34,12 +38,12 @@ that route redirects to `/api/docs/json`.
 
 ## Option A — proxy live docs
 
-Forward only `GET`/`HEAD` for `/api/docs` and `/api/docs/json` to the Oracle
-HTTP backend. Do not expose the whole `/api/*` surface just to publish docs.
+Forward only `GET`/`HEAD` for `/api/docs`, `/api/v1/docs` and what is below them to the Oracle
+HTTP backend (`/api/docs` redirects to `/api/v1/docs`). Do not expose the whole `/api/*` surface just to publish docs.
 
 ```caddy
 studio.buildwithoracle.com {
-  @docs path /api/docs /api/docs/json
+  @docs path /api/docs /api/docs/* /api/v1/docs /api/v1/docs/*
   reverse_proxy @docs http://oracle-world.wg:47778
 
   reverse_proxy http://127.0.0.1:3000
@@ -52,7 +56,7 @@ Cloudflare Worker sketch:
 export default {
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
-    const allowed = url.pathname === '/api/docs' || url.pathname === '/api/docs/json';
+    const allowed = /^\/api\/(v1\/)?docs(\/|$)/.test(url.pathname);
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method not allowed', { status: 405 });
     if (!allowed) return new Response('not found', { status: 404 });
     return fetch(new URL(url.pathname + url.search, 'https://oracle-origin.example.com'));

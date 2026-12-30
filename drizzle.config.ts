@@ -1,10 +1,8 @@
 import { defineConfig } from 'drizzle-kit';
-import path from 'path';
+import { drizzleDatabase } from './src/db/drizzle-guard.ts';
 
-// Default to ~/.oracle/oracle.db (same as server)
-const ORACLE_DATA_DIR = process.env.ORACLE_DATA_DIR ||
-  path.join(process.env.HOME || '/tmp', '.oracle');
-const DB_PATH = process.env.ORACLE_DB_PATH || path.join(ORACLE_DATA_DIR, 'oracle.db');
+// Not the server's database: a command that opens one needs a scratch file in ORACLE_DB_PATH, and live data is refused (#3457).
+const DB_PATH = drizzleDatabase(process.argv[2]);
 
 export default defineConfig({
   dialect: 'sqlite',
@@ -13,7 +11,7 @@ export default defineConfig({
   dbCredentials: {
     url: DB_PATH,
   },
-  // Tables managed by Drizzle (excludes FTS5 internal tables)
+  // Every table of src/db (tests/build/drizzle-tables-filter.test.ts); oracle_fts is virtual and stays out
   tablesFilter: [
     'oracle_documents',
     'tenants',
@@ -27,7 +25,6 @@ export default defineConfig({
     'consult_log',
     'learn_log',
     'document_access',
-    'decisions',
     'trace_log',      // Issue #17
     'supersede_log',  // Issue #18
     'activity_log',   // User activity tracking
@@ -37,5 +34,13 @@ export default defineConfig({
     'export_jobs',    // Export run history
     'plugin_metadata', // Server-side plugin registrations
     'plugin_tables',   // Table ownership per plugin (#3132)
+    'member_tokens',
+    'member_invites',
+    'member_blocks',
+    'node_field',
+    'oracle_document_content',
+    'oracle_text_fingerprint',
+    'oracle_thai_entities',
+    'oracle_thai_segments',
   ],
 });

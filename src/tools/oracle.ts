@@ -72,6 +72,9 @@ export async function handleOracleTraceDistill(input: DistillTraceInput): Promis
   if (!input?.traceId || !input?.awakening?.trim()) {
     return text({ success: false, error: 'oracle_trace_distill requires traceId and awakening' }, true);
   }
+  // Only a trace in the caller's space: the REST route checks the same (routes/traces/distill.ts), #3369.
+  const { getTenantTrace } = await import('../trace/tenant-scope.ts');
+  if (!getTenantTrace(input.traceId)) return text({ success: false, status: 'not_found', error: 'Trace not found' }, true);
   const { distillTraceAwakening } = await import('../trace/distill.ts');
   const result = distillTraceAwakening({ ...input, awakening: input.awakening.trim() });
   return text(result, !result.success);

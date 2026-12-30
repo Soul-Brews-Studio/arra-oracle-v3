@@ -19,6 +19,22 @@ describe('filterVectorDocs', () => {
     expect(res.learnOrigin).toBe(1);
   });
 
+  test('a short note of its own keeps its vector; a short part of a longer file, and a file with nothing to say, do not', () => {
+    const res = filterVectorDocs([
+      doc('thai', 'แม่ชอบขนมชั้นร้านป้าศรี', 'ψ/memory/learnings/a.md'),
+      doc('car', '# Car\n\nกข 4471', 'ψ/memory/learnings/b.md'),
+      doc('part-1', long, 'ψ/memory/learnings/c.md'), doc('part-2', 'see the notes above', 'ψ/memory/learnings/c.md'),
+      doc('yo', 'yo', 'ψ/inbox/d.md'), doc('line', '---', 'ψ/inbox/e.md'),
+      { id: 'no-file', document: 'a row that names no file', metadata: {} },
+    ]);
+    expect(res.kept.map((d) => d.id)).toEqual(['thai', 'car', 'part-1']);
+    expect(res.tooShort).toBe(4);
+  });
+
+  test('a limit that the caller names holds for every row', () => {
+    expect(filterVectorDocs([doc('thai', 'แม่ชอบขนมชั้น', 'ψ/a.md')], { minChars: 40 }).kept).toEqual([]);
+  });
+
   test('options keep everything', () => {
     const docs = [doc('s', 'hi'), doc('o', long, 'ψ/learn/a/b/origin/c.md')];
     expect(filterVectorDocs(docs, { minChars: 0, keepLearnOrigin: true }).kept).toHaveLength(2);

@@ -8,6 +8,7 @@ import { db, oracleDocuments } from '@/db/index.ts';
 import { SupersedeQuery } from './model.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
 import { route } from '../route.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 function boundedInteger(raw: string | undefined, fallback: number, min: number, max: number): number {
   const text = raw?.trim();
@@ -30,7 +31,7 @@ export default route('GET /api/supersede', (app, path) => app.get(
     const offset = boundedInteger(query.offset, 0, 0, 100_000);
 
     const tenantId = activeTenantId();
-    const filters = [isNotNull(oracleDocuments.supersededBy), eq(oracleDocuments.tenantId, tenantId)];
+    const filters = [isNotNull(oracleDocuments.supersededBy), eq(oracleDocuments.tenantId, tenantId), openRow(db)];
     if (project) filters.push(eq(oracleDocuments.project, project));
     const whereClause = and(...filters);
 
@@ -41,7 +42,7 @@ export default route('GET /api/supersede', (app, path) => app.get(
     const total = countResult?.total || 0;
 
     const newDoc = alias(oracleDocuments, 'new_doc');
-    const newDocJoin = and(eq(oracleDocuments.supersededBy, newDoc.id), eq(newDoc.tenantId, tenantId));
+    const newDocJoin = and(eq(oracleDocuments.supersededBy, newDoc.id), eq(newDoc.tenantId, tenantId), openRow(db, 'new_doc'));
     const rows = db.select({
       oldId: oracleDocuments.id,
       oldPath: oracleDocuments.sourceFile,

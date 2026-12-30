@@ -1,5 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
+import { requestIdFor } from './correlation.ts';
+import { isSecretHeader, pathForLog, withoutQuery } from '../util/log-text.ts';
 
 export { SANDBOX_LABEL_HEADER, sandboxLabel } from '../runtime/sandbox-label.ts';
 
@@ -29,7 +30,10 @@ export type RequestLogEntry = {
   correlationId: string;
   headers: Record<string, string>;
   sandbox: string;
+  caller?: string; // X-Oracle-Caller, a label anybody can send (util/log-text.ts callerLabel)
 };
+/** What a line is made of: a plugin call (plugins/call-log.ts) has no headers to show. */
+export type LogLine = Omit<RequestLogEntry, 'event' | 'headers'> & { event: string; headers?: Record<string, string> };
 
 export const REQUEST_LOG_FORMATS = ['nginx', 'json', 'short'] as const;
 export type RequestLogFormat = (typeof REQUEST_LOG_FORMATS)[number];
@@ -41,7 +45,6 @@ export type RequestLoggerOptions = {
 };
 
 const REDACTED = '[REDACTED]';
-const sensitiveHeaders = new Set(['authorization', 'proxy-authorization']);
 const logFormats = new Set<RequestLogFormat>(REQUEST_LOG_FORMATS);
 
 function nowMs(): number {
@@ -50,9 +53,9 @@ function nowMs(): number {
 
 function safePath(request: Request): string {
   try {
-    return new URL(request.url).pathname;
+    return pathForLog(new URL(request.url).pathname);
   } catch {
-    return request.url;
+    return '(unreadable)';
   }
 }
 
@@ -60,13 +63,13 @@ function redactHeaders(headers: Headers): Record<string, string> {
   const redacted: Record<string, string> = {};
   headers.forEach((value, key) => {
     const normalized = key.toLowerCase();
-    redacted[normalized] = sensitiveHeaders.has(normalized) ? REDACTED : value;
+    redacted[normalized] = isSecretHeader(normalized) ? REDACTED : /^(https?:\/)?\//i.test(value) ? withoutQuery(value) : value;
   });
   return redacted;
 }
 
 function requestCorrelationId(request: Request): string {
-  return request.headers.get('x-correlation-id') || request.headers.get('x-request-id') || randomUUID();
+  return requestIdFor(request);
 }
 
 function responseStatus(responseValue: unknown, setStatus?: number | string): number {
@@ -92,7 +95,8 @@ function shortCorrelationId(correlationId: string): string {
   return correlationId.slice(0, 8);
 }
 
-export function formatRequestLog(entry: RequestLogEntry, format: RequestLogFormat): string {
+export function formatRequestLog(entry: LogLine, format: RequestLogFormat): string {
+  const caller = entry.caller ? [`caller=${entry.caller}`] : [];
   if (format === 'nginx') {
     return [
       entry.method,
@@ -101,6 +105,7 @@ export function formatRequestLog(entry: RequestLogEntry, format: RequestLogForma
       formatDurationMs(entry.durationMs),
       `[${shortCorrelationId(entry.correlationId)}]`,
       `[${entry.sandbox}]`,
+      ...caller,
     ].join(' ');
   }
 
@@ -110,6 +115,7 @@ export function formatRequestLog(entry: RequestLogEntry, format: RequestLogForma
       entry.method,
       entry.path,
       `${Math.max(0, Math.round(entry.durationMs))}ms`,
+      ...caller,
     ].join(' ');
   }
 
@@ -127,7 +133,7 @@ export function createRequestLogger(options: RequestLoggerOptions = {}) {
       const correlationId = requestCorrelationId(request);
       const sandbox = sandboxLabel();
       metaByRequest.set(request, { startedAt: now(), correlationId, headers: redactHeaders(request.headers), sandbox });
-      set.headers['X-Correlation-Id'] = correlationId;
+      set.headers['x-correlation-id'] = correlationId;
       set.headers[SANDBOX_LABEL_HEADER] = sandbox;
     },
     onAfterResponse({ request, responseValue, set }: AfterResponseContext) {

@@ -1,13 +1,9 @@
-import type { UnifiedProxyManifest } from '../plugins/unified-manifest.ts';
 import type { EmbedderConfig, VectorDBType } from './types.ts';
 
 export type LocalVectorEngine = 'lancedb' | 'sqlite-vec';
-export type VectorProxyManifest = UnifiedProxyManifest;
 
 export interface VectorStorageService {
-  type: 'builtin' | 'proxy';
-  endpoint?: string;
-  capabilities?: Record<string, unknown>;
+  type: 'builtin';
 }
 
 export interface VectorStorageConfig {
@@ -31,11 +27,6 @@ export interface VectorCollectionConfig {
   provider: string;
   adapter?: VectorDBType;
   dataPath?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
-  service?: string;
-  endpoint?: string;
   enabled?: boolean;
   primary?: boolean;
   embedder?: EmbedderConfig;
@@ -47,9 +38,6 @@ export interface VectorConfigUpdateCollection {
   provider?: string;
   adapter?: LocalVectorEngine;
   dataPath?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
   primary?: boolean;
 }
 
@@ -58,7 +46,6 @@ export interface VectorConfigUpdate {
   engine?: LocalVectorEngine;
   dataPath?: string;
   embeddingEndpoint?: string;
-  vectorProxyUrl?: string;
   collections?: Record<string, VectorConfigUpdateCollection>;
 }
 
@@ -67,7 +54,6 @@ export interface VectorServerConfig {
   enabled?: boolean;
   host: string;
   port: number;
-  vectorProxyUrl?: string;
   collections: Record<string, VectorCollectionConfig>;
   dataPath: string;
   embedder?: EmbedderConfig;
@@ -75,7 +61,6 @@ export interface VectorServerConfig {
   /** Registered embedding services by name (src/vector/embedder-registry.ts). Absent until the first one is registered. */
   embedders?: Record<string, EmbedderServiceConfig>;
   storage?: VectorStorageConfig;
-  proxy?: VectorProxyManifest[];
 }
 
 export interface VectorModelRegistryEntry {
@@ -85,9 +70,4 @@ export interface VectorModelRegistryEntry {
   dataPath?: string;
   embedder?: EmbedderConfig;
   provider?: string;
-  service?: string;
-  endpoint?: string;
-  pythonVersion?: string;
-  qdrantUrl?: string;
-  qdrantApiKey?: string;
 }

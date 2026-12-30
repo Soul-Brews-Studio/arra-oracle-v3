@@ -5,6 +5,7 @@
  * is a thin caller of the HTTP API, so CLI, MCP and skills always agree.
  */
 
+import "../../../../src/db/sqlite-runtime.ts"; // first: before `init` makes a Database (#3056)
 import { builtinHelpFor, renderCommandHelp } from "../../../../src/cli/help.ts";
 import { initCommand, statusCommand } from "./init-status.ts";
 import { shareCommand, snapshotCommand, syncCommand } from "./vault.ts";

@@ -14,8 +14,6 @@ import configCollectionUpdate from '@/routes/vector/config-collection-update.ts'
 import configGet from '@/routes/vector/config-get.ts';
 import configReload from '@/routes/vector/config-reload.ts';
 import configUpdate from '@/routes/vector/config-update.ts';
-import costs from '@/routes/vector/costs.ts';
-import costsUsage from '@/routes/vector/costs-usage.ts';
 import exportFormats from '@/routes/vector/export-formats-list.ts';
 import exportProgress from '@/routes/vector/export-progress.ts';
 import exportRoute from '@/routes/vector/export.ts';
@@ -27,10 +25,6 @@ import indexModels from '@/routes/vector/index-models.ts';
 import models from '@/routes/vector/models.ts';
 import providers from '@/routes/vector/providers.ts';
 import providersTest from '@/routes/vector/providers-test.ts';
-import serviceRegister from '@/routes/vector/service-register.ts';
-import serviceTest from '@/routes/vector/service-test.ts';
-import serviceUnregister from '@/routes/vector/service-unregister.ts';
-import services from '@/routes/vector/services.ts';
 import status from '@/routes/vector/status.ts';
 
 /** GET /api/vector/export/formats, /export/progress, /export (was createVectorExportEndpoint). */
@@ -43,20 +37,9 @@ export function vectorFanoutRoutes(options: RouteOptions<typeof fanout> = {}) {
   return new Elysia().use(fanoutCache.with(options)).use(fanoutCacheClear.with(options)).use(fanout.with(options));
 }
 
-/** The /api/vector/services routes (was createVectorServicesApiEndpoint(registry, options)). */
-export function vectorServicesRoutes(options: RouteOptions<typeof services> = {}) {
-  return new Elysia().use(services.with(options)).use(serviceRegister.with(options))
-    .use(serviceUnregister.with(options)).use(serviceTest.with(options));
-}
-
 /** GET /api/vector/providers, POST /api/vector/providers/test (was createVectorProvidersEndpoint). */
 export function vectorProvidersRoutes(options: RouteOptions<typeof providers> = {}) {
   return new Elysia().use(providers.with(options)).use(providersTest.with(options));
-}
-
-/** GET /api/vector/costs, POST /api/vector/costs/usage (was createVectorCostsEndpoint). */
-export function vectorCostsRoutes(options: RouteOptions<typeof costs> = {}) {
-  return new Elysia().use(costs.with(options)).use(costsUsage.with(options));
 }
 
 /** GET /api/vector/health and /api/vector/status (was createVectorHealthEndpoint). */

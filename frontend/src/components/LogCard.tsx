@@ -1,6 +1,7 @@
-import { AppLink as Link } from '@ui-oracle/shared-ui';
+import { AppLink as Link, useT } from '@ui-oracle/shared-ui';
 import type { Document } from '../api/oracle';
 import { getDocDisplayInfo } from '../utils/docDisplay';
+import { hitModels } from './model-picker/hitModels';
 import styles from './LogCard.module.css';
 
 interface LogCardProps {
@@ -134,10 +135,14 @@ function getTitle(content: string): string {
 
 interface LogCardOptions {
   showScore?: boolean;
+  /** The Knowledge Feed's card (Nat 2026-12-21): a two-line preview and long words wrap, so a 390px phone never scrolls sideways. */
+  feed?: boolean;
 }
 
-export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
+export function LogCard({ doc, showScore, feed }: LogCardProps & LogCardOptions) {
+  const t = useT();
   const { when, what, how } = parseMetadata(doc);
+  const models = hitModels(doc);   // the collections whose vectors found it; none for a full-text hit (#3179)
   const title = getTitle(doc.content);
   const preview = getPreview(doc.content);
   const info = getDocDisplayInfo(doc.source_file, doc.project);
@@ -152,7 +157,7 @@ export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
     : undefined;
 
   return (
-    <Link to={`/doc/${docId}`} state={{ doc }} className={styles.card} style={cardStyle}>
+    <Link to={`/doc/${docId}`} state={{ doc }} className={feed ? `${styles.card} ${styles.feedCard}` : styles.card} style={cardStyle}>
       {showScore && scorePercent != null && (
         <div className={styles.scoreRow}>
           <div className={styles.scoreBar}>
@@ -176,6 +181,14 @@ export function LogCard({ doc, showScore }: LogCardProps & LogCardOptions) {
         <span className={styles.what}>{what}</span>
         <span className={styles.dot}>·</span>
         <span className={styles.how}>{how}</span>
+        {models.length > 0 && (
+          <span className={styles.modelBadge}>{t('search.model.hit', { model: models.join(t('common.comma')) })}</span>
+        )}
+        {doc.tenant && (
+          <span className={styles.spaceChip} data-space={doc.tenant} title={t('space.current', { space: doc.tenant })}>
+            {doc.tenant === 'default' ? t('space.name.this-machine') : doc.tenant}
+          </span>
+        )}
         {info.projectDisplay ? (
           <span className={styles.projectBadge}>🔗 {info.projectDisplay}</span>
         ) : (

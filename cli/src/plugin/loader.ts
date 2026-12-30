@@ -6,7 +6,7 @@ import type { LoadedPlugin } from "./types.ts";
 import {
   discoverUnifiedPluginManifests,
   type LoadedUnifiedPlugin,
-} from "../../../src/plugins/unified-loader.ts";
+} from "../../../src/plugins/unified-discovery.ts"; // not unified-loader.ts: it reads the settings, and which arra is meant is not known yet
 import { resolveContainedPluginEntry } from "../../../src/plugins/path-containment.ts";
 
 const USER_PLUGIN_DIR = join(homedir(), ".arra", "plugins");

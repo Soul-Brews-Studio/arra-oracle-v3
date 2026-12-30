@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync } from 'fs';
+import { mkdirSync } from 'fs';
 import net from 'node:net';
-import { tmpdir } from 'os';
 import { join } from 'path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const ROOT = process.cwd();
 let proc: Bun.Subprocess | undefined;
@@ -32,8 +32,8 @@ async function waitFor(base: string, timeoutMs = 15000) {
 
 async function startServer(token?: string) {
   const port = await getFreePort();
-  const dataDir = mkdtempSync(join(tmpdir(), 'arra-api-token-data-'));
-  const repoRoot = mkdtempSync(join(tmpdir(), 'arra-api-token-repo-'));
+  const dataDir = tempDir('arra-api-token-data-');
+  const repoRoot = tempDir('arra-api-token-repo-');
   mkdirSync(join(repoRoot, 'ψ'), { recursive: true });
   proc = Bun.spawn(['bun', 'src/server.ts'], {
     cwd: ROOT,

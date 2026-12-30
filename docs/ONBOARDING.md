@@ -172,7 +172,7 @@ curl -X PATCH http://localhost:47778/api/vector/config \
   -d '{"engine":"lancedb"}'
 ```
 
-Supported local engines are exposed by the response and currently include `lancedb` and `sqlite-vec`. Qdrant, Chroma, Cloudflare Vectorize and TurboVec are engine plugins (`arra-vector-qdrant`, `arra-vector-chroma`, `arra-vector-cloudflare`, `arra-vector-turbovec`): install one, then set a collection's `adapter` to its name. Embedding model collections live in `vector-server.json` under `ORACLE_DATA_DIR` once you save config.
+Supported local engines are exposed by the response and currently include `lancedb` and `sqlite-vec`. Embedding model collections live in `vector-server.json` under `ORACLE_DATA_DIR` once you save config.
 
 Build vectors from the FTS-indexed rows:
 
@@ -190,27 +190,16 @@ curl http://localhost:47778/api/vector/health
 curl http://localhost:47778/api/vector/stats
 ```
 
-### Cloud / sidecar proxy
-
-To move vector work out of the core process, run a compatible vector HTTP service and start core with `VECTOR_URL`:
-
-```bash
-VECTOR_URL=http://127.0.0.1:48080 bun run server
-```
-
-Vector-only routes such as `/api/similar`, `/api/compare`, `/api/map`, `/api/map3d`, `/api/vector/health`, `/api/vector/stats`, and `/api/vector/index/*` are the surface intended to move behind the proxy. Hybrid `/api/search` keeps the local FTS leg and asks the proxy for vector results.
-
 #1390 adds runtime observability to `GET /api/health`:
 
 ```json
 {
-  "vectorMode": "embedded | proxied | disabled",
-  "vectorUrl": "http://127.0.0.1:48080",
+  "vectorMode": "embedded | disabled",
   "vectorDisabledReason": "CPU lacks AVX or local vector index missing"
 }
 ```
 
-Use this to confirm whether the deployment is embedded, proxied through `VECTOR_URL`, or safely running FTS-only.
+Use this to confirm whether the deployment is embedded or safely running FTS-only.
 
 ## 6. Audit what AI search did (#1384)
 

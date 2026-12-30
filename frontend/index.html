@@ -18,6 +18,16 @@
         }
       }
     </script>
+    <!-- Light / dark before the first paint (theme.ts does the same once the app loads; keep the key and the two names
+         in step with it: frontend/src/__tests__/theme-first-paint.test.ts checks). Without this a light-mode reload
+         flashes the dark background until the JS runs. -->
+    <script>
+      try {
+        var t = localStorage.getItem('arra:theme') === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = t === 'light' ? 'arra-light' : 'arra';
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -33,6 +33,8 @@ export interface VectorIndexApplyResult {
   /** Failed batches. `failedIds` lists their chunk ids — never record them as indexed (#2954). */
   errors: number;
   failedIds: string[];
+  /** Message of the first failed batch, so a caller can report why. */
+  firstError?: string;
 }
 
 export interface VectorIndexApplyOptions {
@@ -79,11 +81,11 @@ export function planVectorIndex(
   docs: VectorDocument[],
   previous: Map<string, VectorManifestRow>,
   modelKey: string,
-  opts: { force?: boolean; now?: number; pruneStale?: boolean } = {},
+  opts: { force?: boolean; now?: number; pruneStale?: boolean; keepIds?: ReadonlySet<string> } = {},
 ): VectorIndexPlan {
   const now = opts.now ?? Date.now();
   const currentIds = new Set(docs.map((doc) => doc.id));
-  const staleIds = opts.pruneStale === false ? [] : [...previous.keys()].filter((chunkId) => !currentIds.has(chunkId));
+  const staleIds = opts.pruneStale === false ? [] : [...previous.keys()].filter((chunkId) => !currentIds.has(chunkId) && !opts.keepIds?.has(chunkId));
   const changedDocs: VectorDocument[] = [];
   const entries: VectorManifestEntry[] = [];
 
@@ -181,19 +183,21 @@ async function replaceBatches(
   const batchSize = Math.max(1, Math.trunc(opts.batchSize ?? 100));
   let embedded = 0;
   const failed: VectorDocument[][] = [];
+  let firstError: string | undefined;
   for (let i = 0; i < plan.docs.length; i += batchSize) {
-    if (opts.shouldAbort?.()) return result(embedded, plan, true, true, failed);
+    if (opts.shouldAbort?.()) return result(embedded, plan, true, true, failed, firstError);
     const batch = plan.docs.slice(i, i + batchSize);
     try {
       if (i === 0) await store.replaceDocuments?.(batch);
       else await store.addDocuments(batch);
       embedded += batch.length;
-    } catch {
+    } catch (e) {
       failed.push(batch);
+      firstError ??= e instanceof Error ? e.message : String(e);
     }
     opts.onProgress?.(embedded, plan.total, 'replaced');
   }
-  return result(embedded, plan, true, false, failed);
+  return result(embedded, plan, true, false, failed, firstError);
 }
 
 function normalizeVectorText(text: string): string {
@@ -218,23 +222,25 @@ async function addBatches(
   const batchSize = Math.max(1, Math.trunc(opts.batchSize ?? 100));
   let embedded = 0;
   const failed: VectorDocument[][] = [];
+  let firstError: string | undefined;
   for (let i = 0; i < docs.length; i += batchSize) {
-    if (opts.shouldAbort?.()) return result(embedded, plan, opts.replaced, true, failed);
+    if (opts.shouldAbort?.()) return result(embedded, plan, opts.replaced, true, failed, firstError);
     const batch = docs.slice(i, i + batchSize);
     try {
       await store.addDocuments(batch);
       embedded += batch.length;
-    } catch {
+    } catch (e) {
       failed.push(batch);
+      firstError ??= e instanceof Error ? e.message : String(e);
     }
     opts.onProgress?.(embedded, plan.total, opts.action);
   }
-  return result(embedded, plan, opts.replaced, false, failed);
+  return result(embedded, plan, opts.replaced, false, failed, firstError);
 }
 
-function result(embedded: number, plan: VectorIndexPlan, replaced: boolean, aborted: boolean, failed: VectorDocument[][]): VectorIndexApplyResult {
+function result(embedded: number, plan: VectorIndexPlan, replaced: boolean, aborted: boolean, failed: VectorDocument[][], firstError?: string): VectorIndexApplyResult {
   const failedIds = failed.flat().map((doc) => doc.id);
-  return { embedded, deleted: plan.staleIds.length, replaced, aborted, errors: failed.length, failedIds };
+  return { embedded, deleted: plan.staleIds.length, replaced, aborted, errors: failed.length, failedIds, firstError };
 }
 
 function isMissingManifestTable(error: unknown): boolean {

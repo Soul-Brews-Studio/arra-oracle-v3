@@ -10,8 +10,6 @@ import {
   claimNextJob,
   markJobDone,
   markJobError,
-  reclaimStaleJob,
-  jobsByStatus,
 } from '@/indexer/jobs.ts';
 
 const MIGRATION_SQL = `
@@ -144,60 +142,6 @@ describe('markJobError', () => {
     const row = db.query('SELECT status, error FROM indexing_jobs WHERE id = ?').get(job.id) as { status: string; error: string };
     expect(row.status).toBe('error');
     expect(row.error).toBe('Ollama timeout after 30s');
-  });
-});
-
-describe('reclaimStaleJob', () => {
-  let db: Database;
-  beforeEach(() => { db = freshDb(); });
-
-  it('flips claimed → pending so the queue can re-serve it (daemon crash recovery)', () => {
-    enqueueIndexJob(db, { docId: 'doc-A', modelKey: 'bge-m3', models: MODELS });
-    const job = claimNextJob(db, 'bge-m3')!;
-    reclaimStaleJob(db, job.id);
-    const row = db.query('SELECT status, claimed_at FROM indexing_jobs WHERE id = ?').get(job.id) as { status: string; claimed_at: number | null };
-    expect(row.status).toBe('pending');
-    expect(row.claimed_at).toBeNull();
-  });
-
-  it('is a no-op for done/error jobs (safety: never resurrect terminal states)', () => {
-    enqueueIndexJob(db, { docId: 'doc-A', modelKey: 'bge-m3', models: MODELS });
-    const job = claimNextJob(db, 'bge-m3')!;
-    markJobDone(db, job.id);
-    reclaimStaleJob(db, job.id);
-    const row = db.query('SELECT status FROM indexing_jobs WHERE id = ?').get(job.id) as { status: string };
-    expect(row.status).toBe('done');
-  });
-});
-
-describe('jobsByStatus', () => {
-  let db: Database;
-  beforeEach(() => { db = freshDb(); });
-
-  it('counts pending/claimed/done/error by model', () => {
-    enqueueIndexJob(db, { docId: 'doc-A', models: MODELS });
-    enqueueIndexJob(db, { docId: 'doc-B', models: MODELS });
-
-    const job = claimNextJob(db, 'bge-m3')!;
-    markJobDone(db, job.id);
-    const job2 = claimNextJob(db, 'qwen3')!;
-    markJobError(db, job2.id, 'whatever');
-
-    const all = jobsByStatus(db);
-    // Each of 3 models has 2 jobs total → some pending, one done/error
-    const bgeDone = all.find((r) => r.model_key === 'bge-m3' && r.status === 'done');
-    expect(bgeDone?.count).toBe(1);
-    const qwen3Error = all.find((r) => r.model_key === 'qwen3' && r.status === 'error');
-    expect(qwen3Error?.count).toBe(1);
-    const nomicPending = all.find((r) => r.model_key === 'nomic' && r.status === 'pending');
-    expect(nomicPending?.count).toBe(2);
-  });
-
-  it('filters by modelKey when provided', () => {
-    enqueueIndexJob(db, { docId: 'doc-A', models: MODELS });
-    const rows = jobsByStatus(db, 'bge-m3');
-    expect(rows.every((r) => r.model_key === 'bge-m3')).toBe(true);
-    expect(rows[0].count).toBe(1);
   });
 });
 

@@ -16,7 +16,7 @@ const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (er
 // A worker answers one message at a time. Scans that read a big column of every row get their own worker, so a quick
 // count never queues behind one: on a 524k-document index the concept scan took 56 s cold, and /api/stats waited
 // behind it until Bun closed the idle connection (2026-12-07).
-const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'oracleActivity']);
+const SCANS: ReadonlySet<CountKind> = new Set<CountKind>(['dashboardConcepts', 'entityCoverage', 'oracleActivity', 'privateNotesLeft']);
 // The map3d globe has a lane of its own too: behind the 56 s concept scan, Planets got no answer before Bun closed
 // the connection at ~12 s (2026-12-07).
 export function laneFor(kind: CountKind): Lane {
@@ -29,10 +29,13 @@ export function workerAvailable(sqlite: Database): boolean {
   return Boolean(path) && path !== ':memory:' && process.env.ORACLE_COUNT_WORKER !== '0';
 }
 
+/** With the environment as it is now. By itself a worker gets the one the process was started with, and refuses at its first import what was set right since. */
+export const startCountWorker = (): Worker => new Worker(new URL('./count-worker.ts', import.meta.url).href, { env: { ...process.env } as Record<string, string> });
+
 function workerFor(lane: Lane): Worker {
   let worker = workers.get(lane);
   if (worker) return worker;
-  worker = new Worker(new URL('./count-worker.ts', import.meta.url).href);
+  worker = startCountWorker();
   worker.unref();
   worker.onmessage = (event: MessageEvent<{ id: number; value?: unknown; error?: string }>) => {
     const pending = waiting.get(event.data.id);
@@ -49,7 +52,7 @@ export function countOnWorker<T>(kind: CountKind, sqlite: Database, tenantId?: s
   const id = ++nextId;
   return new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
-    worker.postMessage({ id, kind, path: sqlite.filename, tenantId, arg });
+    worker.postMessage({ id, kind, path: sqlite.filename, tenantId, arg, spaces: process.env.ORACLE_PRIVATE_SPACES ?? '' });
   });
 }
 

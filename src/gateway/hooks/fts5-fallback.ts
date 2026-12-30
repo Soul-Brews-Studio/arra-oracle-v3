@@ -12,6 +12,7 @@
  * route-level fallback is set to something else.
  */
 import { registerHook, type GatewayContext } from '../hooks.ts';
+import { errorForLog, pathForLog } from '@/util/log-text.ts';
 
 registerHook({
   name: 'fts5-fallback',
@@ -22,7 +23,7 @@ registerHook({
     ctx.meta.fallback_to_local = true;
     const url = new URL(ctx.request.url);
     console.log(
-      `[Gateway] fts5-fallback: ${url.pathname} → local (proxy err: ${ctx.error?.message ?? 'unknown'})`,
+      `[Gateway] fts5-fallback: ${pathForLog(url.pathname)} → local (proxy err: ${ctx.error ? errorForLog(ctx.error) : 'unknown'})`,
     );
   },
 });
