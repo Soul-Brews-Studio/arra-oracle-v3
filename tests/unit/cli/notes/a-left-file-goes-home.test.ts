@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { oneFileForTwoSpellings } from '@tests/_support/disk.ts';
 import { clear, count, dbMod, exists, fileOf, move, oldNote, oldTrace, own, OWN_TIERS, plan, read, repoRoot, seed, SHARED_TIERS, sourceOf, write } from '@tests/_support/move-notes-kit.ts';
 import { short } from '@tests/_support/run-command.ts';
 import { shownTo } from '@tests/_support/shown-to.ts';
@@ -19,6 +20,7 @@ const EDIT = 'and quite another ending that somebody typed into it by hand, long
 const FINDING = 'ψ/memory/learnings/2026-12-02_trace-owl-count.md';
 const setTimes = (id: string, hours: number) => sqlite.query('UPDATE oracle_documents SET created_at = ?1, indexed_at = ?1, updated_at = ?1 WHERE id = ?2').run(Date.now() - hours * HOUR, id);
 
+const otherCase = (file: string) => fs.renameSync(at(file), at(file.replace('Case', 'case')));
 /** How a note comes to be left: what became of its file. */
 const KINDS: Record<string, (file: string) => void> = {
   older: (file) => { fs.utimesSync(at(file), new Date(Date.now() - 48 * HOUR), new Date(Date.now() - 48 * HOUR)); },
@@ -26,7 +28,7 @@ const KINDS: Record<string, (file: string) => void> = {
   headed: (file) => { write(file, `---\ntitle: t\n---\n\n${read(file)}${EDIT}`); },
   another: (file) => { write(file, `nothing of the note is in here any more, the ${WORD} file was used for a list of birds\n`); },
   empty: (file) => { write(file, ''); },
-  Case: (file) => { fs.renameSync(at(file), at(file.replace('Case', 'case'))); },
+  ...(oneFileForTwoSpellings ? { Case: (file: string) => otherCase(file) } : {}),
   before: (file) => { write(file, read(file) + EDIT); }, // and the default space had it in its index first
 };
 const NAMES = Object.keys(KINDS), IDS = NAMES.map(note), FILES = IDS.map(fileOf);
@@ -48,12 +50,12 @@ for (const when of ['before the first move', 'after it'] as const) test(`two lin
   oldTrace('owls', 'relic', [FINDING], { writes: FINDING, text: `the ${WORD} owls` });
   write(FINDING, read(FINDING).replace(/^trace_query: .*\n/m, '')); // a finding of a trace, and its question is edited away
   write(SHARED_TIERS, JSON.stringify(Object.fromEntries(FILES.map((file) => [file, 'hot']))));
-  expect([plan().files, plan().left.sort(), left()]).toEqual([[], [...FILES, FINDING].sort(), { ...NOTHING, unsure: 8 }]); // each file once
+  expect([plan().files, plan().left.sort(), left()]).toEqual([[], [...FILES, FINDING].sort(), { ...NOTHING, unsure: FILES.length + 1 }]); // each file once
   if (when === 'after it') expect(move()).toMatchObject({ moved: 0, rows: 0 });
   const texts = new Map<string, string>();
   for (const file of [...FILES, FINDING]) { typeInto(file); texts.set(file, read(file)); }
   expect([plan().files.map(({ from }) => from).sort(), plan().left]).toEqual([[...FILES, FINDING].sort(), []]);
-  expect(move()).toMatchObject({ moved: 8, left: 0, failed: [], copies: 1 });
+  expect(move()).toMatchObject({ moved: FILES.length + 1, left: 0, failed: [], copies: 1 });
   vectorsRemoved(sqlite, []); // the last step of the command
   const homes = IDS.map((id) => sourceOf(id)!), found = JSON.parse((sqlite.query("SELECT found_learnings AS f FROM trace_log WHERE trace_id = 'owls'").get() as { f: string }).f) as string[];
   for (const [i, home] of [...homes, found[0]!].entries()) {
@@ -100,8 +102,8 @@ test('a tool of the default space has a note on it as well, or it lies in the gr
   expect([plan().files, plan().left.sort(), count().unsure]).toEqual([[], [there, FILE].sort(), 2]);
 });
 
-test('a file left under another spelling of its name, and no lines typed: a run for the space does not send the default space after it', async () => {
-  oldNote(note('Case'), words('Case')); KINDS.Case!(fileOf(note('Case')));
+test.skipIf(!oneFileForTwoSpellings)('a file left under another spelling of its name, and no lines typed: a run for the space does not send the default space after it', async () => {
+  oldNote(note('Case'), words('Case')); otherCase(fileOf(note('Case')));
   write('ψ/memory/learnings/2026-12-01_open.md', 'a page of the default space, long enough to be one\n');
   const last = async (space?: string) => (await run(space)).filter((line) => line.startsWith('In no index yet')).map(short);
   expect([await last(), await last('relic'), plan().left]).toEqual([[], [], [fileOf(note('Case'))]]);
@@ -111,13 +113,13 @@ test('a file left under another spelling of its name, and no lines typed: a run 
 
 test('what a run for the space says: the move for a file with a note or a finding of it, the mv for one without', async () => {
   edited(); typeInto(FILE);
-  oldNote(note('Case'), words('Case')); KINDS.Case!(fileOf(note('Case'))); typeInto(fileOf(note('Case')).replace('Case', 'case'));
+  if (oneFileForTwoSpellings) { oldNote(note('Case'), words('Case')); otherCase(fileOf(note('Case'))); typeInto(fileOf(note('Case')).replace('Case', 'case')); }
   oldNote(note('whole'), words('whole')); typeInto(fileOf(note('whole'))); // the note word for word: hers in the wrong place, and not another space's
   oldTrace('owls', 'relic', [FINDING], { writes: FINDING, text: `the ${WORD} owls` }); typeInto(FINDING); // no row says so, only her trace
   const loose = 'ψ/memory/learnings/2026-12-02_loose.md';
   write(loose, `a ${WORD} page nobody stored\n`); typeInto(loose);
   const said = (await run('relic')).flatMap((line) => line.split('\n'));
-  expect(said.filter((line) => line.includes('move-private-files'))).toEqual([expect.stringContaining('4 file(s) say that they are a note of relic')]);
+  expect(said.filter((line) => line.includes('move-private-files'))).toEqual([expect.stringContaining(`${oneFileForTwoSpellings ? 4 : 3} file(s) say that they are a note of relic`)]);
   expect(said.filter((line) => line.includes('mv -n'))).toEqual([expect.stringContaining('2026-12-02_loose.md')]);
   expect(said.join('\n')).not.toContain('another space\'s');
 });

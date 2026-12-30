@@ -38,7 +38,8 @@ test('counted: handoffs from before this build; one written since is not', () =>
   const dir = path.join(repoRoot, 'ψ/inbox/handoff');
   writeHandoffFile(dir, 'an old handoff\n', 'old', new Date(Date.now() - 5 * H));
   move();
-  writeHandoffFile(dir, 'a new one of default\n', 'new', new Date(Date.now() + 60_000));
+  const later = new Date(Date.now() + 60_000), file = writeHandoffFile(dir, 'a new one of default\n', 'new', later);
+  fs.utimesSync(file, later, later); // Linux gives a file a time some milliseconds behind the clock, which is before the move of just now
   expect(left().handoffs).toBe(1);
 });
 
