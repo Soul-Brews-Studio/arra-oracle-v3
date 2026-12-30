@@ -10,6 +10,12 @@ export type Asked = Exclude<Heard, { do: 'help' | 'again' }>;
 /** These open no index here. (`tell` does it itself, when what was told is a file.) */
 const NO_INDEX = ['missing', 'small talk', 'one file', 'pack', 'tell'];
 
+/** After what is said: nobody waits for it. */
+async function thenKeepSmall(code: number): Promise<number> {
+  await (await import('./keep-small.ts')).keepSmall();
+  return code;
+}
+
 /** The number is the exit code: 0 done or answered, 1 not done or no note. */
 export async function run(heard: Asked, arra: { root: string; apart: boolean }): Promise<number> {
   if (!NO_INDEX.includes(heard.do)) await guard();
@@ -36,15 +42,15 @@ export async function run(heard: Asked, arra: { root: string; apart: boolean }):
     case 'state': {
       const code = await (await import('./read-say.ts')).stateCommand();
       say(agentLine(arra), 'What else I can do: arra help');
-      return code;
+      return thenKeepSmall(code);
     }
     case 'ask': {
       const code = await (await import('./ask-say.ts')).askCommand(heard.text);
       if (heard.near) say(faint(`(I took that for a question. There is also: arra ${heard.near})`));
       return code;
     }
-    case 'read': return (await import('./read-say.ts')).readCommand(heard.at);
-    case 'forget': return (await import('./forget-say.ts')).forgetCommand(heard.at);
+    case 'read': return thenKeepSmall(await (await import('./read-say.ts')).readCommand(heard.at));
+    case 'forget': return thenKeepSmall(await (await import('./forget-say.ts')).forgetCommand(heard.at));
     case 'forget that': return (await import('./forget-say.ts')).forgetThatCommand();
     case 'take':
     case 'pack': {

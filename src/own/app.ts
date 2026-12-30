@@ -55,6 +55,7 @@ export async function openIndex(): Promise<Database> {
  * space of its own would close the whole arra.
  */
 export const guard = (): Promise<void> => quietly(async () => {
+  process.env.ORACLE_LANCE_CLEANUP_INTERVAL_MS = '0'; // by the clock is for a server: here each question is a process (keep-small.ts)
   const sqlite = await openIndex();
   const [{ REPO_ROOT }, { getSetting }, { assertPrivateListSet, assertPrivateSpacesKnown, rememberPrivateSpaces }, { hasOtherSpaces, listDiffers }, { privateSpaces }]
     = await Promise.all([
