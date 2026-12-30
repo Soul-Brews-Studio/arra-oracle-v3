@@ -1,3 +1,4 @@
+import { dateSlug } from '@/learn/markdown.ts';
 import { slugifyTitle } from '@/util/slug.ts';
 
 export type LearnConceptInput = string[] | string | undefined;
@@ -27,12 +28,12 @@ export function slugFor(pattern: string): string {
 }
 
 /** `id`: of the note this becomes the file of. A private space's file name does not say it, and an index built from the files alone needs it. */
-export function learningContent(pattern: string, concepts: string[], source?: string, tier?: string, id?: string): string {
+export function learningContent(pattern: string, concepts: string[], source?: string, tier?: string, id?: string, createdAt = new Date()): string {
   const cleanPattern = String(pattern).trim();
   const title = oneLine(cleanPattern.split('\n')[0]).slice(0, 80) || 'Untitled learning';
   const sourceValue = yamlScalar(oneLine(source || 'Oracle Learn'));
   const tags = yamlList(concepts);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dateSlug(createdAt);
   return [
     '---',
     `title: ${yamlScalar(title)}`,

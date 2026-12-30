@@ -5,6 +5,7 @@ import { db, oracleDocuments, sqlite } from '@/db/index.ts';
 import { activeTenantId } from '@/middleware/tenant.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
+import { dateSlug } from '@/learn/markdown.ts';
 import { storeLearning, upsertFts } from '@/learn/store-note.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
 import { changedByCaller, keepFirstWords } from '@/indexer/note-words.ts';
@@ -74,8 +75,8 @@ const REPO = () => process.env.ORACLE_REPO_ROOT || REPO_ROOT;
 const learningsFolder = () => noteFolder(REPO(), 'memory/learnings', { row: true });
 /** A private space's files have a name of their own making, in its own folder: a caller's choice of either is not one. */
 const ownFolderOnly = () => learningsFolder().own;
-function nextIdentity(pattern: string, requestedId?: string, requestedSourceFile?: string) {
-  const date = new Date().toISOString().slice(0, 10);
+function nextIdentity(pattern: string, createdAt: Date, requestedId?: string, requestedSourceFile?: string) {
+  const date = dateSlug(createdAt); // local time of the server, as oracle_learn (#1209)
   const folder = learningsFolder();
   if (folder.own) folder.ensure();
   if (requestedId) {
@@ -119,7 +120,7 @@ export function createLearning(body: LearnCreateBody, agent = false, request?: R
   if (requestedSourceFile && !learningSourcePath(requestedSourceFile)) return { status: 400, body: { error: INVALID_LEARNING_SOURCE_FILE } }; // a note under ψ/memory
   const now = Date.now();
   const concepts = conceptsFrom(body.concepts);
-  const identity = nextIdentity(pattern, body.id, requestedSourceFile);
+  const identity = nextIdentity(pattern, new Date(now), body.id, requestedSourceFile);
   if (!identity) return { status: 409, body: { error: 'Learning id unavailable' } };
   if (rowById(identity.id)) return { status: 409, body: { error: 'Learning already exists' } };
   // The id is one primary key across tenants: held by another tenant it is a generic 409, never a failed insert.
@@ -127,7 +128,7 @@ export function createLearning(body: LearnCreateBody, agent = false, request?: R
     || (body.id && idOfOthersFile(sqlite, body.id, activeTenantId()))) {
     return { status: 409, body: { error: 'Learning id unavailable' } };
   }
-  const content = learningContent(pattern, concepts, body.source, body.tier || undefined, identity.id);
+  const content = learningContent(pattern, concepts, body.source, body.tier || undefined, identity.id, new Date(now));
   const denied = sharingDenied(createShares(identity.sourceFile, content), request);
   if (denied) return { status: denied.status, body: { error: denied.error } };
   const written = writeLearningFile(identity.sourceFile, content, !requestedSourceFile);
