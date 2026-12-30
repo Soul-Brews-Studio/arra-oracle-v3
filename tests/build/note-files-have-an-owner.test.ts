@@ -63,7 +63,7 @@ Object.assign(WALKERS, {
 } satisfies Record<string, Entry>);
 WALKERS['own/start-page.ts'] = { why: 'names of the folders in the home, for the first page; their notes are counted by own/walk.ts' };
 for (const file of ['own/again.ts', 'own/tell.ts']) WALKERS[file] = { why: 'below the own folder of an arra that has one space' };
-for (const file of ['own/at-work.ts', 'own/old-indexes.ts']) WALKERS[file] = { why: 'what lies in .arra beside the index: no file of a note' };
+for (const file of ['own/at-work.ts', 'own/keep-small.ts', 'own/old-indexes.ts']) WALKERS[file] = { why: 'what lies in .arra beside the index: no file of a note' };
 
 test('what own/pack.ts asks for each note knows whose the file is', () => {
   expect(code('own/stays.ts')).toMatch(/closedToReader\(whoseFile\([\s\S]*export function whyItStays\([\s\S]*isOfAnotherSpace\(/);

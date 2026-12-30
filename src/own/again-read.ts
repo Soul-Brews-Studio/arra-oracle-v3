@@ -18,6 +18,7 @@ import { inside, readFolders, rowsOf, type ReadFolder, type Row } from './folder
 import { rememberMark, type Kept } from './keep-vectors.ts';
 import { removeRows, removeVectors } from './left-vectors.ts';
 import { forgetSeen } from './looks.ts';
+import { keepSmall } from './keep-small.ts';
 import { oweVectors, setUpMeaning, writeKept, writeVectors } from './meaning.ts';
 import { isGone, leaving, placesOf, type List } from './note-places.ts';
 import { VECTORS } from './old-indexes.ts';
@@ -96,6 +97,7 @@ async function understandAnew(): Promise<Pick<Again, 'meaning' | 'vectors'>> {
   sqlite.exec('DELETE FROM vector_index_manifest');
   const vectors = from && had ? await writeKept(from) : undefined;
   const { failed } = await writeVectors(step), { n } = sqlite.query('SELECT count(*) AS n FROM understood').get() as { n: number };
+  await keepSmall({ most: 1, pause: 0 }); // a copy that nobody else has open
   if (!failed) return { meaning: 'new', vectors };
   if (!n) return { meaning: 'part' };
   sqlite.transaction(() => { sqlite.exec('DELETE FROM vector_index_manifest'); sqlite.exec('INSERT INTO vector_index_manifest SELECT * FROM understood'); markAsBefore(); })();
