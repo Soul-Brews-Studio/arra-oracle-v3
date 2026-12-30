@@ -11,7 +11,7 @@ import { sqlite } from '@/db/index.ts';
 import { modelInUse } from './meaning.ts';
 import { ofOneThing } from './newer-note.ts';
 import { search, type Results } from './search.ts';
-import { isMeasured, worthALook, type Tone } from './voice.ts';
+import { isMeasured, saidAs, worthALook, type Tone } from './voice.ts';
 import { besideQuestion, bestOfEach, weigh, type Beside } from './weigh.ts';
 
 export { getJson, type Hit } from './search.ts';
@@ -44,9 +44,10 @@ export async function ask(question: string, show = 3): Promise<Answer> {
 
   const { first, before, newer } = ofOneThing(nearest, all, notes, question, model);
   const shown = [first, before, newer].flatMap((one) => (one ? [one.id] : []));
-  const others = notes.filter(({ id, tone }) => tone === nearest.tone && !shown.includes(id)).slice(0, Math.max(0, show - shown.length));
+  const level = saidAs(nearest.tone, { whole: nearest.whole, told: nearest.told !== null }, model);
+  const others = notes.filter(({ id, tone }) => (tone === 'sure' || tone === level) && !shown.includes(id)).slice(0, Math.max(0, show - shown.length));
   const top = { ...foundIn(first), ...(before && { before: foundIn(before) }), ...(newer && { newer: foundIn(newer) }) };
-  return { level: nearest.tone, notes: [top, ...others.map(foundIn)], by };
+  return { level, notes: [top, ...others.map(foundIn)], by };
 }
 
 /** Without limits of its own a model finds and orders the notes, and the tone goes by their words. */
