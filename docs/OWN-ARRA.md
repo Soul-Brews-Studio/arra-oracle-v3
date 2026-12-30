@@ -233,7 +233,7 @@ server's, and no port is opened. `~/arra/.arra` is an ordinary data folder.
 | `src/own/prompt.ts`, `cli/src/commands/own-line.ts` | the prompt; each line in a process of its own |
 | `src/own/start-page.ts`, `help-page.ts`, `agent-line.ts`, `say.ts` | the first page, `arra help`, the line for an agent, how places and days are written |
 | `src/own/folders.ts`, `walk.ts`, `up-to-date.ts`, `meaning.ts` | which folders are read; what is in them; what is new since; the embedder |
-| `src/own/vectors.ts`, `mend-vectors.ts`, `left-vectors.ts` | a vector for each note; those that were lost; those that a stopped removal left |
+| `src/own/vectors.ts`, `mend-vectors.ts`, `left-vectors.ts`, `keep-small.ts` | a vector for each note; those that were lost; those that a stopped removal left; their store does not grow |
 | `src/own/tell.ts`, `forget.ts`, `put-aside.ts`, `again.ts` | what is told is a file first; taking out; what is put aside; starting over |
 | `src/own/ask.ts`, `voice.ts` | the search, and how sure an answer may sound |
 | `src/own/pack.ts`, `take.ts` | notes for another machine |

@@ -61,6 +61,7 @@ export function followAnAgent(input: NodeJS.ReadableStream = process.stdin): voi
     if (busy || performance.now() - last < EVERY) return;
     busy = true;
     inTurn(() => readWhatIsNew(), 0)
+      .then(async () => (await import('./keep-small.ts')).keepSmall({ most: 256 })) // it may be the only one here for weeks
       .catch((error) => console.error('[own arra] a look at the folders failed:', error instanceof Error ? error.message : error))
       .finally(() => { busy = false; last = performance.now(); });
   };
