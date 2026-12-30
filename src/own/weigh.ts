@@ -2,12 +2,15 @@
 import { heldOf, passagesOf, type Passage } from './best-line.ts';
 import { dayOf } from './day-of-note.ts';
 import { fileOf, toldBy } from './folders.ts';
-import { farFrom, meaningsOf, type Meaning } from './how-near.ts';
+import { farFrom, farWithTitles, meaningsOf, type Meaning } from './how-near.ts';
 import { isSameFact } from './newer-note.ts';
-import { wordsOf, type Hit, type Results } from './search.ts';
+import { firstWords, wordsOf, type Hit, type Results } from './search.ts';
 import { wordStems } from './small-words.ts';
+import { titleOf } from './title.ts';
 import { toneOf, type Signs, type Tone } from './voice.ts';
 
+/** So many notes are laid beside the question. */
+const NOTES = 10;
 /** Of so many long notes each passage is compared by its meaning: with three the answer is missed now and then, five find no more. */
 const LONG_ONES = 4;
 /** Of two passages that are equally near the one with the words of the question is meant: all of them are worth this much. */
@@ -29,6 +32,8 @@ export interface Beside extends Passage {
   /** Only while an embedder answers. */
   meaning?: Meaning;
   distance?: number;
+  /** How far its note lies from the question, with its name. It orders the notes; how sure an answer is goes by `distance`: the limits were measured with that. */
+  noteFar?: number;
 }
 export interface Weighed extends Beside { signs: Signs; tone: Tone }
 
@@ -42,12 +47,26 @@ function onceEach(said: Beside[]): Beside[] {
   return said.filter((one) => [...newest.values()].includes(one));
 }
 
-/** Everything these notes can say, in the order of the search. An embedder that went away after it is `away`, too. */
-export async function besideQuestion(question: string, { hits, by }: Results): Promise<{ said: Beside[]; by: Results['by'] }> {
-  const asked = wordStems(question);
+/**
+ * The notes that come nearest when it is said which note each is from, and how far that is. A told note has no title: its file has only the day for a name.
+ * All of them or none: two kinds of distance make no order. Without it, the first ones of the search.
+ */
+async function nearestNotes(question: string, asked: Set<string>, { hits, by }: Results): Promise<{ hits: Hit[]; noteFar?: Map<string, number> }> {
+  if (by !== 'meaning') return { hits: hits.slice(0, NOTES) };
+  const all = hits.map((hit) => ({ hit, title: toldBy(fileOf(hit.source_file)) ? '' : titleOf(hit.source_file, firstWords(hit.source_file)), text: wordsOf(hit) }));
+  const given = all.length > 1 && all.some(({ title }) => title) ? await farWithTitles(question, all).catch(() => null) : null;
+  if (!given) return { hits: hits.slice(0, NOTES) };
+  const noteFar = new Map(all.map(({ hit, title, text }, n) => [hit.id, given[n]! - WORDS * heldOf(wordStems(`${title} ${text}`), asked)]));
+  return { hits: [...hits].sort((one, other) => noteFar.get(one.id)! - noteFar.get(other.id)!).slice(0, NOTES), noteFar };
+}
+
+/** Everything these notes can say, the nearest note first. An embedder that went away after the search is `away`, too. */
+export async function besideQuestion(question: string, found: Results): Promise<{ said: Beside[]; by: Results['by'] }> {
+  const { by } = found, asked = wordStems(question), { hits, noteFar } = await nearestNotes(question, asked, found);
   const said = onceEach(hits.flatMap((hit) => {
     const text = wordsOf(hit), file = fileOf(hit.source_file);
-    const note = { id: hit.id, source: hit.source_file, file, told: toldBy(file), at: dayOf(hit.id, file), inNote: heldOf(wordStems(text), asked) };
+    const known = { id: hit.id, source: hit.source_file, file, told: toldBy(file), at: dayOf(hit.id, file) };
+    const note = { ...known, inNote: heldOf(wordStems(text), asked), noteFar: noteFar?.get(hit.id) };
     return passagesOf(text, asked).map((one): Beside => ({ ...one, ...note, held: heldOf(one.words, asked) }));
   }));
   if (by !== 'meaning') return { said, by };
@@ -76,6 +95,6 @@ export function weigh(said: Beside[], model?: string): Weighed[] {
 
 /** Of each note the words that come nearest, and the nearest note first. */
 export const bestOfEach = (all: Weighed[]): Weighed[] => {
-  const seen = new Set<string>();
-  return nearestFirst(all).filter(({ id }) => !seen.has(id) && seen.add(id));
+  const seen = new Set<string>(), best = nearestFirst(all).filter(({ id }) => !seen.has(id) && seen.add(id));
+  return best.every(({ noteFar }) => noteFar !== undefined) ? best.sort((one, other) => one.noteFar! - other.noteFar!) : best;
 };

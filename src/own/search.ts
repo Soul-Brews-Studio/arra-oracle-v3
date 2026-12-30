@@ -22,10 +22,12 @@ export async function getJson<T>(route: string): Promise<T> {
   return said;
 }
 
-/** At most ten notes, each once. */
+/** So many notes are looked at. Which of them come first is decided in weigh.ts. */
+const MANY = 20;
+/** At most twenty notes, each once. */
 export async function search(question: string): Promise<Results> {
   type Said = { results?: Hit[]; warning?: string };
-  const { results = [], warning = '' } = await getJson<Said>(`/api/search?limit=10&q=${encodeURIComponent(question)}`);
+  const { results = [], warning = '' } = await getJson<Said>(`/api/search?limit=${MANY}&q=${encodeURIComponent(question)}`);
   const by = !modelInUse() ? 'words' : /^Vector search error/.test(warning) ? 'away' : 'meaning';
   return { hits: results.filter(isThere), by };
 }

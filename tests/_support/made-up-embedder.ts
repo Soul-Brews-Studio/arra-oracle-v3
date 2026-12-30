@@ -16,7 +16,7 @@ const placeOf = (word: string) => { let n = 2166136261; for (const c of word) n 
 /** The numbers of a text: texts without a word in common are as far from each other as can be. */
 export function meaningOf(text: string): number[] {
   const out = Array.from({ length: PLACES }, () => 0);
-  const bare = text.replace(/^(?:task: search result \| query|title: none \| text): /, '').toLowerCase().normalize('NFC');
+  const bare = text.replace(/^(?:task: search result \| query|title: none \| text): /, '').replace(/^title: (.*?) \| text: /, '$1 ').toLowerCase().normalize('NFC');
   for (const { segment, isWordLike } of words.segment(bare)) {
     const word = segment.length > 3 ? segment.replace(/s$/, '') : segment;
     if (isWordLike && !SMALL.has(word)) out[placeOf(ONE.get(word) ?? word)]! += 1;
