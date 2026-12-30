@@ -57,12 +57,20 @@ const ONCE_MORE = `if (process.argv[1].endsWith('/friend/live.ts')) process.on('
 
 test('stopped with Ctrl-C at the prompt it leaves nothing either, none of its programs goes on, and the prompt is still there', async () => {
   const program = path.resolve(import.meta.dir, '../../../src/own/friend/live.ts');
-  const running = () => Bun.spawnSync(['ps', '-axwwo', 'command']).stdout.toString().split('\n').filter((line) => line.includes(` ${program} `));
-  let atWork: string[] = [], after: string[] = [];
+  const all = () => Bun.spawnSync(['ps', '-axwwo', 'pid=,ppid=,command=']).stdout.toString().split('\n').map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line))
+    .filter((one) => !!one).map(([, pid, parent, command]) => ({ pid: pid!, parent: parent!, command: command! }));
+  /** Those that this test started: another one, run at the same time, measures with the same program. */
+  const ours = () => {
+    const now = all(), parentOf = new Map(now.map((one) => [one.pid, one.parent]));
+    const isOurs = (pid?: string): boolean => !!pid && (pid === String(process.pid) || isOurs(parentOf.get(pid)));
+    return now.filter((one) => one.command.includes(` ${program} `) && isOurs(one.pid));
+  };
+  const isThere = (one: { pid: string; command: string }) => all().some(({ pid, command }) => pid === one.pid && command === one.command);
+  let atWork: ReturnType<typeof ours> = [], after: typeof atWork = [];
   const { code } = await here.atTerminal([], [
     ['> ', async () => { embedder.held = true; return 'friend\r'; }],
-    ['made-up lives told and asked', async () => { while (!embedder.waiting) await Bun.sleep(5); atWork = running(); return '\x03'; }],
-    ['Stopped. Your notes are untouched.', async () => { after = running(); return ''; }], ['> ', '\r'],
+    ['made-up lives told and asked', async () => { while (!embedder.waiting) await Bun.sleep(5); atWork = ours(); return '\x03'; }],
+    ['Stopped. Your notes are untouched.', async () => { after = atWork.filter(isThere); return ''; }], ['> ', '\r'],
   ], { env: { TMPDIR: temp }, preload: here.put('once-more.ts', ONCE_MORE) });
   expect([atWork.length > 0, after, code]).toEqual([true, [], 0]);
   await Bun.sleep(1_500); // a program that went on would have made its folder again by now
