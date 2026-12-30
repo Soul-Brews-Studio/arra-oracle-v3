@@ -11,7 +11,11 @@ import { modelInUse } from './meaning.ts';
 import { firstOf, lastOf } from './read-out.ts';
 
 /** A note, or the piece of a long one that comes nearest. */
-export interface Hit { id: string; source_file: string; content: string }
+export interface Hit {
+  id: string; source_file: string; content: string;
+  /** From the question, when it was found by its meaning. */
+  distance?: number;
+}
 /** `away`: this arra has an embedder, and it does not answer now. */
 export interface Results { hits: Hit[]; by: 'meaning' | 'words' | 'away' }
 

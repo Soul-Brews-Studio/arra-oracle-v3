@@ -5,6 +5,10 @@
  * Measured on 276 questions to short notes, 242 to the same facts on pages and 118 to documents. Each limit stands where
  * its curve turns: of the sure answers that a wider `note` or `passage` adds, one in five is wrong, of those that a smaller
  * `ahead` adds, half; a wider `near` finds one thing more, and says of ten that were never told that something comes near.
+ *
+ * `piece` was measured on 370 questions to 15,962 real notes. Among so many, some passage comes near to every question. A passage
+ * counts only when it is this near itself, or a piece of any note is: then half of what was never told is told from the rest, and
+ * of 100 right notes 3 are lost. A wider limit tells fewer apart; a smaller one loses facts that stand among others on a page.
  */
 
 /** How sure: a note says it, something comes near, or there is no note about it. */
@@ -24,6 +28,8 @@ export interface Signs {
   holders: number;
   /** A short note, and not a passage of a longer one. */
   whole: boolean;
+  /** How far the nearest piece (800 letters) of any note lies from the question. Missing: the search went by words. */
+  nearestPiece?: number;
 }
 
 /** One limit for newer words that say that something changed, and one for a thing that is told again without saying so. */
@@ -31,13 +37,13 @@ interface Newer { changed: number; again: number }
 /** `apart`: so far the two may lie from each other. `farther`: so much farther from the question than the older one. */
 interface Likeness { apart: Newer; farther: Newer }
 interface Limits {
-  note: number; passage: number; withWords: number; near: number; look: number; ahead: number;
+  note: number; passage: number; withWords: number; near: number; piece: number; look: number; ahead: number;
   /** Not the same for both: long notes often say one thing in several places without anything having changed. */
   later: { note: Likeness; passage: Likeness };
 }
 const MEASURED: Array<[model: RegExp, limits: Limits]> = [
   [/^embeddinggemma/, {
-    note: 0.48, passage: 0.44, withWords: 0.58, near: 0.64, look: 0.76, ahead: 0.1,
+    note: 0.48, passage: 0.44, withWords: 0.58, near: 0.64, piece: 0.58, look: 0.76, ahead: 0.1,
     later: {
       note: { apart: { changed: 0.48, again: 0.36 }, farther: { changed: 0.17, again: 0.02 } },
       passage: { apart: { changed: 0.48, again: 0.2 }, farther: { changed: 0.02, again: 0.02 } },
@@ -62,7 +68,9 @@ export function toneOf(note: Signs, model?: string): Tone {
   const distance = note.distance ?? Infinity;
   if (distance <= (note.whole ? limits.note : limits.passage) && note.ahead >= limits.ahead) return 'sure';
   if (distance <= limits.withWords && tells) return 'sure';
-  return distance <= limits.near || note.inNote === 1 ? 'unsure' : 'nothing';
+  if (note.inNote === 1) return 'unsure';
+  const isNear = note.whole || Math.min(distance, note.nearestPiece ?? 0) <= limits.piece;
+  return distance <= limits.near && isNear ? 'unsure' : 'nothing';
 }
 
 /** Under "I found no note about that": is this nearest one near enough to be shown? */
