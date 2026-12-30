@@ -44,7 +44,7 @@ const NEED_NOT: Record<string, string[]> = {
   'an arra of your own (docs/OWN-ARRA.md): it writes only below its own folder and into one packed file; src/own/walk.ts, which it reads folders with, opens no folder of a private space': [
     'src/own/again.ts', 'src/own/arrived.ts', 'src/own/forget.ts', 'src/own/friend/made-up-arra.ts', 'src/own/friend/own-questions.ts', 'src/own/notes-file.ts',
     'src/own/put-aside.ts', 'src/own/start-page.ts', 'src/own/take.ts', 'src/own/tell.ts', 'src/own/walk.ts',
-    'src/own/at-work.ts', 'src/own/change-places.ts', 'src/own/old-indexes.ts', 'src/own/tidy-say.ts', // the index itself, in .arra: no file of a note
+    'src/own/at-work.ts', 'src/own/change-places.ts', 'src/own/keep-small.ts', 'src/own/old-indexes.ts', 'src/own/tidy-say.ts', // the index itself, in .arra: no file of a note
   ],
   'what leaves the machine: src/own/stays.ts asks for each note whose it is, before it goes into the file': ['src/own/pack.ts'],
 };
