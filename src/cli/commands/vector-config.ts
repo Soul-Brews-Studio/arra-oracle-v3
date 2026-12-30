@@ -1,7 +1,6 @@
 import { closeCachedVectorStores } from '@/vector/factory.ts';
 import type { VectorDBType } from '@/vector/types.ts';
-import { isKnownVectorEngine, knownVectorEngineNames } from '@/vector/engine-known.ts';
-import { MOVED_VECTOR_ENGINES } from '@/vector/engine-moved.ts';
+import { isKnownVectorEngine, knownVectorEngineNames } from '@/vector/engine-registry.ts';
 import {
   activeConfig,
   atomicWriteVectorConfig,
@@ -12,8 +11,8 @@ import {
   withoutCollection,
 } from '@/routes/vector/config-api-utils.ts';
 
-const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'endpoint', 'model', 'primary', 'provider', 'service']);
-type Field = 'adapter' | 'collection' | 'embedder' | 'enabled' | 'endpoint' | 'model' | 'primary' | 'provider' | 'service';
+const FIELDS = new Set(['adapter', 'collection', 'embedder', 'enabled', 'model', 'primary', 'provider']);
+type Field = 'adapter' | 'collection' | 'embedder' | 'enabled' | 'model' | 'primary' | 'provider';
 type Writer = (message: string) => void;
 type Update = Partial<Record<Field, unknown>>;
 
@@ -22,7 +21,7 @@ function usage(out: Writer): void {
     'usage: bun run src/cli/index.ts vector-config [list] [--json]',
     '       bun run src/cli/index.ts vector-config get [collection] [--json]',
     '       bun run src/cli/index.ts vector-config set <collection> <field> <value> [--json]',
-    '       bun run src/cli/index.ts vector-config set <collection> --adapter <name> [--url <url>]',
+    '       bun run src/cli/index.ts vector-config set <collection> --adapter <name>',
     '       bun run src/cli/index.ts vector-config switch <adapter> [--enabled true|false]',
     '       bun run src/cli/index.ts vector-config add <name> --model <name> [--primary]',
     '       bun run src/cli/index.ts vector-config remove <collection> --yes',
@@ -37,7 +36,7 @@ function flag(args: string[], name: string): boolean {
 }
 
 function fieldName(raw: string): Field {
-  const field = raw.replace(/^--/, '').replace(/^url$/, 'endpoint') as Field;
+  const field = raw.replace(/^--/, '') as Field;
   if (!FIELDS.has(field)) throw new Error(`field must be one of ${[...FIELDS].join(', ')}`);
   return field;
 }
@@ -52,10 +51,8 @@ function parseValue(field: Field, value: string): unknown {
   if (!trimmed) throw new Error(`${field} must be non-empty`);
   if (field === 'embedder') return JSON.parse(trimmed) as unknown;
   if (field === 'adapter') {
-    const normalized = trimmed === 'cloudflare' ? 'cloudflare-vectorize' : trimmed;
-    // this process loads no plugins, so a name that moved to one is accepted: the server answers for it when it is used
-    if (!isKnownVectorEngine(normalized) && !Object.hasOwn(MOVED_VECTOR_ENGINES, normalized)) throw new Error(`adapter must be one of ${knownVectorEngineNames().join(', ')}`);
-    return normalized;
+    if (!isKnownVectorEngine(trimmed)) throw new Error(`adapter must be one of ${knownVectorEngineNames().join(', ')}`);
+    return trimmed;
   }
   return trimmed;
 }
@@ -129,9 +126,7 @@ async function switchBackend(args: string[], jsonOut: boolean, out: Writer): Pro
   const requested = args[1];
   if (!requested) throw new Error('switch requires <adapter>');
   const adapter = parseValue('adapter', requested) as VectorDBType;
-  if (!['lancedb', 'sqlite-vec'].includes(adapter) && !Object.hasOwn(MOVED_VECTOR_ENGINES, adapter)) {
-    throw new Error('switch adapter must be lancedb, sqlite-vec, or an engine plugin (qdrant, chroma, cloudflare-vectorize, turbovec)');
-  }
+  if (!['lancedb', 'sqlite-vec'].includes(adapter)) throw new Error('switch adapter must be lancedb or sqlite-vec');
   const enabledIndex = args.indexOf('--enabled');
   const enabledValue = args[enabledIndex + 1];
   if (enabledIndex >= 0 && (!enabledValue || enabledValue.startsWith('--'))) throw new Error('--enabled value required');

@@ -58,7 +58,7 @@ Users, agents, Studio, maw-js, MCP clients
 | --- | --- | --- |
 | Health/status | `routes/health`, `routes/metrics`, `gateway` | `/api/health`, `/api/health/deep`, `/api/stats`, `/api/metrics`, `/api/gateway/*` |
 | Search/knowledge | `routes/search`, `routes/learn`, `routes/knowledge` | `/api/search`, `/api/list`, `/api/read`, `/api/learn*`, `/api/handoff`, `/api/inbox` |
-| Vector/indexer | `routes/vector`, `routes/indexer` | `/api/vector/*`, `/api/vector-db*`, `/api/similar`, `/api/compare`, `/api/map*`, `/api/indexer/*` |
+| Vector/indexer | `routes/vector`, `routes/indexer` | `/api/vector/*`, `/api/similar`, `/api/compare`, `/api/map*`, `/api/indexer/*` |
 | Studio/admin | `routes/menu`, `routes/plugins`, `routes/settings` | `/api/menu*`, `/api/plugins*`, `/api/settings/*` |
 | Collaboration | `routes/traces`, `routes/supersede` (the forum is the `arra-forum` plugin) | `/api/traces*`, `/api/supersede*` (`/api/schedule*` is the `schedule` plugin) |
 | Import/export | `routes/vault`, `routes/files`; the export routes are the plugin `arra-export` (`maw plugin install Soul-Brews-Studio/arra-export`) | `/api/export*` (plugin), `/api/vault/sync`, `/api/doc*`, `/api/file`, `/api/context`, `/api/graph` |
@@ -103,8 +103,7 @@ search/list/read/export via HTTP, MCP, CLI, Studio, or plugin routes
 
 `oracle_documents` owns metadata and tenant scope. FTS5 owns the fallback search
 path. Vector config lives in `vector-server.json`; default collections are
-`bge-m3`, `nomic`, and `qwen3`, with a default sidecar proxy manifest at
-`/api/vector-db*` using `VECTOR_DB_URL`.
+`bge-m3`, `nomic`, and `qwen3`.
 
 ## Plugin architecture
 

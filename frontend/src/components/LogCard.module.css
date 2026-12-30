@@ -95,6 +95,32 @@
   white-space: nowrap;
 }
 
+/* Which collection's vectors found the hit (#3179). Theme tokens only, so it needs no light-theme ink of its own;
+   a long list (model=multi) is cut with an ellipsis instead of widening a phone. */
+.modelBadge {
+  font-size: 11px;
+  font-family: monospace;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  padding: 2px 8px;
+  border-radius: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The space a note came from, shown when Everything is chosen (#3299) */
+.spaceChip {
+  font-size: 11px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .universalBadge {
   font-size: 11px;
   color: #fbbf24;
@@ -103,6 +129,16 @@
   border-radius: 4px;
   font-weight: 500;
   margin-left: auto;
+}
+
+/* The Knowledge Feed's card: same look, the preview cut at two lines, long words and paths wrapped instead of widening a phone. */
+.feedCard { min-width: 0; overflow-wrap: anywhere; }
+.feedCard .preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Score visualization */
@@ -160,3 +196,10 @@
   color: #4ade80;
   background: rgba(74, 222, 128, 0.15);
 }
+
+/* Light theme (html[data-theme="arra-light"], #3197): the pale badge inks above fail on white; darker inks that pass AA.
+   Dark theme unchanged. */
+:global(html[data-theme="arra-light"]) .universalBadge { color: #b45309; }
+:global(html[data-theme="arra-light"]) .source_fts { color: #1d4ed8; }
+:global(html[data-theme="arra-light"]) .source_vector { color: #6d28d9; }
+:global(html[data-theme="arra-light"]) .source_hybrid { color: #047857; }

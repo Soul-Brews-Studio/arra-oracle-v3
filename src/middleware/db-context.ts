@@ -16,7 +16,7 @@ export type DbQueryObserver = (query: string, params: unknown[]) => void;
 
 type FetchHandler = (request: Request) => Response | Promise<Response>;
 
-const dbRequestContext = new AsyncLocalStorage<DbRequestContext>();
+const dbRequestContext = new AsyncLocalStorage<DbRequestContext | undefined>();
 let dbQueryTraceObserver: DbQueryTraceObserver | undefined;
 
 export function currentDbRequestContext(): DbRequestContext | undefined {
@@ -30,6 +30,9 @@ export function currentDbRequestId(): string | undefined {
 export function runWithDbRequestContext<T>(requestId: string, callback: () => T): T {
   return dbRequestContext.run({ requestId }, callback);
 }
+
+/** For work that outlives the request it was started in. */
+export const withoutDbRequestContext = <T>(callback: () => T): T => dbRequestContext.run(undefined, callback);
 
 export function createDbContextFetch(next: FetchHandler): FetchHandler {
   return (request) => runWithDbRequestContext(requestIdFor(request), () => next(request));

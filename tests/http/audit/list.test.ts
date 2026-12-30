@@ -21,7 +21,7 @@ test('entries newest first with verbs, tables and counts; who narrows; next page
   const dbModule = await import('@/db/index.ts');
   dbModule.resetDefaultDatabaseForTests(process.env.ORACLE_DB_PATH);
   cleanup = () => { dbModule.closeDb(); dbModule.resetDefaultDatabaseForTests(':memory:'); };
-  const add = dbModule.sqlite.prepare('INSERT INTO audit_log (who, what, "when", request_id) VALUES (?, ?, ?, ?)');
+  const add = dbModule.sqlite.prepare(`INSERT INTO audit_log (who, what, "when", request_id, tenant_id) VALUES (?, ?, ?, ?, 'default')`);
   add.run('http', 'insert into "settings" ("key") values (?)', 1, 'a');
   add.run('mcp', 'update "menu_items" set "label" = ? where "id" = ?', 2, 'b');
   add.run('mcp', 'update "menu_items" set "label" = ? where "id" = ?', 3, 'b');

@@ -96,7 +96,6 @@ test('GET /api/health catches dbPing exceptions and keeps response shaped', asyn
       vectorRuntime: embeddedRuntime,
       embeddingProviderSelection: noneSelection,
       vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: '2026-06-16T00:00:00.000Z' }),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
     });
     const res = await app.handle(new Request('http://local/api/health'));
     const body = await res.json() as Record<string, any>;
@@ -133,7 +132,6 @@ test('GET /api/health reports healthy enum when every subsystem is available', a
       vectorRuntime: embeddedRuntime,
       embeddingProviderSelection: ollamaSelection,
       vectorHealth: async () => ({ status: 'ok', engines: [{ key: 'bge', model: 'bge', collection: 'docs', ok: true, count: 1 }], checked_at: 'now' }),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
       embeddingProviders: async () => ({ checkedAt: 'now', providers: [{ type: 'ollama', available: true, configured: true, source: 'probe', models: ['bge'], capabilities: ['embed'] }] }),
     });
     const res = await app.handle(new Request('http://local/api/health'));

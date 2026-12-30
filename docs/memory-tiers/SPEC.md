@@ -31,9 +31,39 @@ Superseded sits in History behind a third tab row. That is why the tier is a fir
 
 **Default tiers, in ladder order** — `resonance` (Resonance: who the oracle is, folder `ψ/memory/resonance/**`,
 search boost, never fades), `principle` (Principle: rules we live by, written on purpose, folder
-`ψ/memory/principles/**`, boost, never fades), `learning` (default: read once or lived many times), `retro`, `dream` (guesses, search
+`ψ/memory/principles/**`, boost, never fades), `memory` (Memory: what someone asked to be remembered, written by
+its tool `oracle_remember`, boost, never fades), `learning` (default: read once or lived many times), `retro`, `dream` (guesses, search
 only when asked), `archive` (locked, search hidden). Plus the view **Superseded** (`superseded_by IS NOT NULL`),
 which is not a tier: a superseded note keeps its tier. Users add their own tiers in the editor.
+
+**A tier can bring its own tool** (#3432). A tier has an optional `tool`: `{verb, description, said_by?}`. For every
+enabled tier with one, the server lists `oracle_<verb>` (group `knowledge`, a write tool): the `oracle_learn` handler
+with the tier fixed. Input: `text`, `said_by`, `posted_by?`, `said_at?` (left out: the server fills today's date and the
+answer says so; a date with no time stays a date), `room?`, `concepts?`, `project?`, `source?`, `type?`, `fields?`; no
+`tier`, and the tool's tier wins over a type's default tier. The answer is `oracle_learn`'s plus the stored `tier`,
+`type`, `said_by` and `said_at`. `said_by`
+is required unless the tier says `tool.said_by: "optional"`; a name is what the caller sent, not proof of identity.
+When the tier is missing or off the call is refused and nothing is written; it never falls back to `learning`. Over the
+HTTP proxy the list is read from `GET /api/tiers` and the call runs at `POST /api/tiers/tool/:verb`.
+
+- `verb` matches `^[a-z][a-z0-9_]{1,30}$`, `description` is plain text up to 500 characters. A name a core tool, a plugin
+  tool or another tier already has is refused when the list is set; a saved list that has one anyway keeps it, and that
+  tool is not listed (one warning). `tool: null` removes it. A member token cannot set `tool`: the list is server-wide.
+  The description may not hold invisible characters (controls other than tab and newline, format and private-use
+  characters, line separators, blank fillers); this also refuses a joined emoji.
+- Over HTTP, `PATCH /api/tiers/:key` and `PUT /api/tiers` need a store admin (master token, `ARRA_ADMIN_LOGINS`, or open
+  local mode) for every edit ([server-wide-writes.md](../server-wide-writes.md)); a member token cannot run
+  `oracle_tier_set`. The generated description names the tier by key, never by label.
+- When the served tools change (a tool added, changed or removed, or its tier switched on or off), connected MCP
+  clients get `notifications/tools/list_changed`. A client with no open stream misses it and sees the change at its
+  next `tools/list`. Over the HTTP proxy only the proxy's own `oracle_tier_set` is noticed.
+- Studio: the tier drawer edits `verb`, `description` and `said_by`; the tier row shows `oracle_<verb>`.
+- The tool switches: a tier-made tool is off whenever `oracle_learn` is (group `knowledge` included), can be switched
+  off by its own name, and `ORACLE_ENABLED_TOOLS` serves it only when named.
+- The shipped tier `memory` brings **`oracle_remember`**. A server with a saved `memory.tiers` list keeps it: add the
+  tier once with `oracle_tier_set` (calling `oracle_remember` answers with the exact arguments when they are needed).
+- Tier `memory` is not the content type `memory` (`src/content-types/builtin.ts`): tiers and types are separate lists,
+  and a remembered note is type `learning` unless the call names another.
 
 **Five more tiers ship switched off** (Nat, 2026-12-08): `bible` (texts quoted word for word, boost, never fades),
 `experience` (lived, happened 3+ times, boost, slow), `religion` (shared philosophy of the oracle family, boost, never
@@ -52,7 +82,7 @@ oldest to newest (from `supersede_log` / `superseded_by`). No live end: return t
 `tier=superseded` returns the old notes themselves, each with its chain. Archive appears only for `tier=archive`.
 Consequence: a search can show a note you never wrote today, under "replaced 2×": that is the history, not a bug.
 Design: Paper artboard T4. Because it is searched, the Superseded tab sits in the first tab row after Dream;
-only Archive stays after the divider (Nat, 2026-12-08: "Superseded to above").
+only Archive stands apart, at the right end beside Edit tiers (Nat, 2026-12-08: "Superseded to above").
 
 **Learning and Experience are one tier** (Nat, 2026-12-08, after Guide / Recipe / Believe / Experience were tried
 for the old `pattern`). Old type `pattern` maps to `learning`. "Lived 3+ times" is a sort inside Learning, not a tier.
@@ -125,7 +155,7 @@ Dream → Learning → Resonance reads as the path from a guess to a truth.
 
 **Two switches per tier.** `agents_only` ships ON for Learning and Dream (Nat: "learning ui disabled by default like
 dreaming too … create new should be by agent, MCP"), OFF elsewhere: new notes there come only from `oracle_learn`, the
-Studio shows "Written by agents · allow New note", and the HTTP create answers 403; humans still list, search, edit, move and
+Studio shows "Written by agents · let people write here", and the HTTP create answers 403; humans still list, search, edit, move and
 Delete (Nat: "but have list and delete"). Delete is the card button and is a soft delete: the note moves to Archive
 and Restore brings it back; nothing is erased. **Moving between tiers is agent-only by default too** (global
 `human_move`, default false): the card has no Move button and HTTP move answers 403, except Delete (to archive) and

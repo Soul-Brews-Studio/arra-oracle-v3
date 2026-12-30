@@ -1,4 +1,6 @@
 import { Type, type Static } from '@sinclair/typebox';
+import { ORACLE_DATA_DIR_NAME } from '../const.ts';
+import { MOVED_EMBEDDERS } from '../vector/embedder-moved.ts';
 
 export const KNOWN_ENV_KEYS = [
   'HOME',
@@ -8,11 +10,6 @@ export const KNOWN_ENV_KEYS = [
   'PORT',
   'DATABASE_URL',
   'VECTOR_URL',
-  'VECTOR_FALLBACK',
-  'VECTOR_PORT',
-  'VECTOR_DB_URL',
-  'ORACLE_PROXY_VECTOR_URL',
-  'ORACLE_PROXY_VECTOR_TIMEOUT_MS',
   'ORACLE_MEMORY_FANOUT_CONFIDENCE_WEIGHT',
   'ORACLE_MEMORY_USAGE_CONFIDENCE_WEIGHT',
   'ARRA_MEMORY_FANOUT_CONFIDENCE_WEIGHT',
@@ -31,6 +28,7 @@ export const KNOWN_ENV_KEYS = [
   'ORACLE_DB_BACKEND',
   'ORACLE_SESSION_SECRET',
   'ARRA_CORS_ORIGINS',
+  'ARRA_PLUGIN_SCRIPT_ORIGINS',
   'ORACLE_CORS_ORIGIN',
   'CORS_ORIGIN',
   'ARRA_API_KEY',
@@ -52,16 +50,12 @@ export const KNOWN_ENV_KEYS = [
   'ORACLE_EMBEDDING_PROVIDER',
   'ORACLE_EMBEDDING_MODEL',
   'ORACLE_EMBEDDING_DIMENSIONS',
+  'ORACLE_PRIVATE_VECTOR_SPACES',
+  'ORACLE_PRIVATE_EMBED_URL',
+  'ORACLE_PRIVATE_EMBED_MODEL',
   'EMBEDDER_TYPE',
   'OLLAMA_BASE_URL',
   'OLLAMA_HOST',
-  'OPENAI_API_KEY',
-  'GEMINI_API_KEY',
-  'GOOGLE_API_KEY',
-  'CF_ACCOUNT_ID',
-  'CF_API_TOKEN',
-  'CLOUDFLARE_ACCOUNT_ID',
-  'CLOUDFLARE_API_TOKEN',
   'QDRANT_URL',
   'QDRANT_API_KEY',
   'ORACLE_RERANKER_URL',
@@ -87,8 +81,6 @@ export const KNOWN_ENV_KEYS = [
   'ORACLE_INDEX_SECURITY_CORPUS',
   'ORACLE_SOURCE_MAPPINGS',
   'ORACLE_BACKUP_KEEP',
-  'INDEXER_HOST',
-  'INDEXER_PORT',
   'ARRA_HUGINN_CAPTURE',
   'ORACLE_HUGINN_CAPTURE',
   'ARRA_HUGINN_SWEEP_DIRS',
@@ -96,10 +88,6 @@ export const KNOWN_ENV_KEYS = [
   'ARRA_HUGINN_SWEEP_LOOKBACK_HOURS',
   'ARRA_HUGINN_SWEEP_MAX_FILES',
   'ARRA_VERBOSE_LOGGING',
-  'ARRA_RATE_LIMIT_ENABLED',
-  'ARRA_RATE_LIMIT_TOKENS_PER_WINDOW',
-  'ARRA_RATE_LIMIT_WINDOW_MS',
-  'ARRA_RATE_LIMIT_BURST',
   'DEBUG',
 ] as const;
 
@@ -116,9 +104,9 @@ export const EMBEDDER_VALUES = [
   'remote',
   'chromadb-internal',
   'ollama',
-  'openai',
-  'gemini',
-  'cloudflare-ai',
+  // Left core (#3125): still a valid name, so a server whose environment says `ORACLE_EMBEDDER=openai` starts and reports
+  // the embedder degraded (src/vector/embedder-moved.ts) instead of refusing to boot.
+  ...Object.keys(MOVED_EMBEDDERS),
   'disabled',
   'off',
   'zero',
@@ -127,14 +115,6 @@ export const EMBEDDER_VALUES = [
   'ollama-local',
 ] as const;
 
-/** What core builds itself. qdrant, chroma, cloudflare-vectorize and turbovec are engine plugins (#3143); ORACLE_VECTOR_DB may name one (src/vector/engine-known.ts). */
-export const VECTOR_DB_VALUES = [
-  'sqlite-vec',
-  'lancedb',
-  'proxy',
-] as const;
-
-export const VECTOR_FALLBACK_VALUES = ['fts5', 'cache', 'fail', 'empty', 'error'] as const;
 export const ARRA_ENV_VALUES = ['development', 'staging', 'production'] as const;
 
 export const BOOLEAN_ENV_KEYS = [
@@ -147,15 +127,12 @@ export const BOOLEAN_ENV_KEYS = [
   'ARRA_HUGINN_CAPTURE',
   'ORACLE_HUGINN_CAPTURE',
   'ARRA_VERBOSE_LOGGING',
-  'ARRA_RATE_LIMIT_ENABLED',
 ] as const;
 
 export const INTEGER_ENV_KEYS = [
   'PORT',
   'ORACLE_PORT',
-  'VECTOR_PORT',
   'ORACLE_VECTOR_HEALTH_TIMEOUT',
-  'ORACLE_PROXY_VECTOR_TIMEOUT_MS',
   'ORACLE_EMBEDDER_TIMEOUT_MS',
   'ORACLE_EMBEDDING_DIMENSIONS',
   'ORACLE_CHROMA_TIMEOUT',
@@ -166,22 +143,15 @@ export const INTEGER_ENV_KEYS = [
   'ARRA_PLUGIN_PROXY_TIMEOUT_MS',
   'ARRA_PLUGIN_PORT',
   'ORACLE_BACKUP_KEEP',
-  'INDEXER_PORT',
   'ARRA_HUGINN_SWEEP_LOOKBACK_HOURS',
   'ARRA_HUGINN_SWEEP_MAX_FILES',
-  'ARRA_RATE_LIMIT_TOKENS_PER_WINDOW',
-  'ARRA_RATE_LIMIT_WINDOW_MS',
-  'ARRA_RATE_LIMIT_BURST',
 ] as const;
 
-export const PORT_ENV_KEYS = ['PORT', 'ORACLE_PORT', 'VECTOR_PORT', 'ARRA_PLUGIN_PORT', 'INDEXER_PORT'] as const;
+export const PORT_ENV_KEYS = ['PORT', 'ORACLE_PORT', 'ARRA_PLUGIN_PORT'] as const;
 
 export const URL_ENV_KEYS = [
-  'VECTOR_URL',
-  'VECTOR_DB_URL',
   'ORACLE_EMBEDDER_URL',
   'ORACLE_REMOTE_EMBEDDING_URL',
-  'ORACLE_PROXY_VECTOR_URL',
   'OLLAMA_BASE_URL',
   'QDRANT_URL',
   'ORACLE_RERANKER_URL',
@@ -195,8 +165,7 @@ export const URL_ENV_KEYS = [
 
 export const OPTIONAL_DEFAULTS = [
   { label: 'ORACLE_PORT/PORT', keys: ['ORACLE_PORT', 'PORT'], fallback: '47778' },
-  { label: 'ORACLE_DATA_DIR', keys: ['ORACLE_DATA_DIR'], fallback: '~/.arra-oracle-v2' },
+  { label: 'ORACLE_DATA_DIR', keys: ['ORACLE_DATA_DIR'], fallback: `~/${ORACLE_DATA_DIR_NAME}` },
   { label: 'ORACLE_DB_PATH/DATABASE_URL', keys: ['ORACLE_DB_PATH', 'DATABASE_URL'], fallback: '<data-dir>/oracle.db' },
-  { label: 'VECTOR_URL', keys: ['VECTOR_URL'], fallback: 'local vector adapter' },
   { label: 'ORACLE_EMBEDDER/EMBEDDER_TYPE', keys: ['ORACLE_EMBEDDER', 'EMBEDDER_TYPE'], fallback: 'auto-detect ollama; explicit none disables' },
 ] as const;

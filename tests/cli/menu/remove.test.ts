@@ -30,7 +30,7 @@ describe("arra-cli menu remove", () => {
     const addResult = await runCli([
       "menu", "add", "--path", TEST_PATH, "--label", "RM Test",
     ]);
-    if (addResult.code !== 0) return; // endpoint missing on older server
+    expect({ code: addResult.code, stderr: addResult.stderr }).toMatchObject({ code: 0 });
     const result = await runCli(["menu", "remove", TEST_PATH]);
     expect(result.code).toBe(0);
     const data = tryParseJson(result.stdout) as { removed: boolean; path: string } | null;

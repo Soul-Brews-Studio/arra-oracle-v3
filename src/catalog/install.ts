@@ -18,7 +18,7 @@
  */
 import { existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { BUILTIN_PLUGINS } from './builtin.ts';
+import { builtinOwnsName } from './builtin-guard.ts';
 import { readCatalog } from './catalog.ts';
 import { neededBy } from './dependents.ts';
 import { githubSource } from './github-source.ts';
@@ -62,7 +62,7 @@ export async function installPlugin(input: { source?: unknown; ref?: unknown; en
 
 export function uninstallPlugin(name: unknown, options: { force?: unknown } = {}): UninstallResult {
   if (typeof name !== 'string' || !NAME.test(name)) return { ok: false, status: 400, error: 'name must be an installed plugin name' };
-  if (BUILTIN_PLUGINS.some((p) => p.name === name)) return { ok: false, status: 400, error: `${name} is built in: turn it off instead (oracle_plugin_set enabled: false)` };
+  if (builtinOwnsName(name)) return { ok: false, status: 400, error: `${name} is built in: turn it off instead (oracle_plugin_set enabled: false)` };
   const found = installedPlugins().find((p) => p.def.name === name);
   if (!found) return { ok: false, status: 404, error: `no installed plugin named ${JSON.stringify(name)}` };
   if (found.dir !== join(installDir(), name)) {

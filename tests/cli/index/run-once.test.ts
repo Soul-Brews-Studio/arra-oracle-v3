@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const ROOT = path.resolve(import.meta.dir, '../../..');
 
@@ -21,7 +21,7 @@ function run(args: string[], data: string) {
 }
 
 test('prints "Indexing complete!" once and --append keeps rows from a previous root', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-once-'));
+  const tmp = tempDir('cli-once-');
   const data = path.join(tmp, 'data');
   fs.mkdirSync(data);
   const a = path.join(tmp, 'a');

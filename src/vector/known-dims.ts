@@ -1,0 +1,22 @@
+/** Output size of the embedding models we know by name; a model not here is read from the first embedding. */
+export const KNOWN_DIMS: Record<string, number> = {
+  'nomic-embed-text': 768,
+  'qwen3-embedding': 1024,
+  'qwen3-embedding:0.6b': 1024,
+  'qwen3-embedding:4b': 2560,
+  'qwen3-embedding:8b': 4096,
+  'bge-m3': 1024,
+  'mxbai-embed-large': 1024,
+  'all-minilm': 384,
+  'qllama/multilingual-e5-large-instruct': 1024,
+  'qllama/multilingual-e5-large-instruct:latest': 1024,
+  'multilingual-e5-large': 1024,
+  'multilingual-e5-large-instruct': 1024,
+  'snowflake-arctic-embed2': 1024,
+  'embeddinggemma': 768,
+  'embeddinggemma:ane-w8a16': 768,
+  'embeddinggemma2:ane-w16': 768,
+  'nemotron-embed:ane-w16': 2048,
+  'multilingual-e5-small:ane': 384,
+  'multilingual-e5-large-instruct:ane': 1024,
+};

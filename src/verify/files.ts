@@ -36,3 +36,23 @@ export function walkMarkdownFiles(dir: string, baseDir: string): FileInfo[] {
   }
   return files;
 }
+
+/**
+ * True when `file` lies in one of the walked folders and is no longer there. False for a path in no walked folder, in a walked folder
+ * that is not there itself, below a link (the walk does not follow it), or that cannot be looked up.
+ */
+export function fileIsGone(file: string, walked: readonly string[]): boolean {
+  const dir = walked.find((root) => file.startsWith(root + path.sep));
+  if (!dir || !file.endsWith('.md')) return false;
+  try { fs.readdirSync(dir); } catch { return false; }
+  let current = dir;
+  for (const part of path.relative(dir, file).split(path.sep)) {
+    current = path.join(current, part);
+    try {
+      if (fs.lstatSync(current).isSymbolicLink()) return false;
+    } catch (error) {
+      return ['ENOENT', 'ENOTDIR'].includes((error as { code?: string }).code ?? '');
+    }
+  }
+  return false;
+}

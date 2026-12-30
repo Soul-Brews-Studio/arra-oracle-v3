@@ -11,6 +11,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { resolveDataDir } from '@/config/data-dir.ts';
 
 export interface VaultRef {
   /** label used in sources: `hub:<name>` */
@@ -25,6 +26,12 @@ export interface ArraConfig {
   createdAt: string;
   vaults: VaultRef[];
   hub?: { name: string; vault?: string };
+  /** The folders whose notes this arra reads by itself (src/own/folders.ts). Not there: only what `arra init` or `arra mine` read. */
+  folders?: string[];
+  /** Of these, the ones whose notes have another name in the index than the folder itself says, because one of the same name was there first. */
+  names?: Record<string, string>;
+  /** This machine had another arra when this one was made: the older commands go on asking that one, except inside this one's folder. */
+  apart?: boolean;
 }
 
 export interface JoinedHub {
@@ -71,13 +78,21 @@ export interface HubState {
 }
 
 export function dataDir(): string {
-  const env = process.env.ORACLE_DATA_DIR?.trim();
-  if (env) return path.resolve(env);
   const home = process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || '.';
-  return path.join(home, '.arra-oracle-v2');
+  const { dir, source } = resolveDataDir({ env: process.env, home });
+  return source === 'env' ? path.resolve(dir) : dir;
 }
 
 export const statePath = (file: string, dir = dataDir()) => path.join(dir, file);
+
+/**
+ * How a vault is connected to this data dir, for one who asked for `given`, a name or the folder. The file is read on each call. (`arra init --vault`
+ * connects one to a data dir of its own, `<dir>/.arra`.)
+ */
+export function howToConnect(given = '<name>', dir = dataDir()): string {
+  const [name, folder] = path.isAbsolute(given) ? [path.basename(given), given] : [given, '<the folder of its git checkout>'];
+  return `add { "name": ${JSON.stringify(name)}, "path": ${JSON.stringify(folder)} } to "vaults" in ${statePath('arra.json', dir)}; no restart is needed`;
+}
 
 export function readJson<T>(file: string, fallback: T, dir = dataDir()): T {
   try {

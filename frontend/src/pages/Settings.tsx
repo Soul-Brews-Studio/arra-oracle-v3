@@ -2,26 +2,25 @@ import { useState, useEffect } from 'react';
 import { PageShell, PageHeader, UI, askConfirm } from '@ui-oracle/shared-ui';
 import { getSettings, updateSettings, type Settings as SettingsType } from '../api/oracle';
 import { useAuth } from '../contexts/AuthContext';
+import { OwnSettingsOnly } from '../components/OwnSettingsOnly';
 import { PasskeysCard } from '../components/PasskeysCard';
-import { LanguageCard } from '../components/LanguageCard';
+import { okToLock } from '../components/PasskeysOpenToo';
+import { TenantTokenCard } from '../components/TenantTokenCard';
+import { DisplayCards } from '../components/DisplayCards';
 
 export function Settings() {
-  const [settings, setSettings] = useState<SettingsType | null>(null);
+  const [settings, setSettings] = useState<SettingsType | null>(null); // null: not read, which is not "no password", so the cards for it stay away
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
   // Form state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [authEnabled, setAuthEnabled] = useState(false);
   const [localBypass, setLocalBypass] = useState(true);
-
   const { checkAuth, isLocal } = useAuth();
-
   useEffect(() => { loadSettings(); }, []);
-
   async function loadSettings() {
     try {
       const data = await getSettings();
@@ -29,7 +28,7 @@ export function Settings() {
       setAuthEnabled(data.authEnabled);
       setLocalBypass(data.localBypass);
     } catch (e) {
-      setMessage({ type: 'error', text: 'Failed to load settings' });
+      setMessage({ type: 'error', text: `Failed to load settings: ${e instanceof Error ? e.message : String(e)}` });
     } finally {
       setLoading(false);
     }
@@ -104,11 +103,10 @@ export function Settings() {
 
   async function handleToggleAuth(enabled: boolean) {
     setMessage(null);
+    if (enabled && !(await okToLock())) return;
     setSaving(true);
-
     try {
       const result = await updateSettings({ authEnabled: enabled });
-
       if (result.error) {
         setMessage({ type: 'error', text: result.error });
       } else {
@@ -164,10 +162,11 @@ export function Settings() {
         </div>
       )}
 
-      <LanguageCard />
+      <DisplayCards />
       <PasskeysCard />
-
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+      <TenantTokenCard />
+      {settings && <OwnSettingsOnly note="Only an admin can change the password and the authentication settings of the default space.">
+      <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Password</h2>
         <p className="text-text-secondary text-sm mb-5">
           {settings?.hasPassword
@@ -236,7 +235,7 @@ export function Settings() {
         </form>
       </div>
 
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+      <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Authentication</h2>
 
         <div className="flex justify-between items-center gap-4 py-4 border-b border-border last:border-b-0 last:pb-0">
@@ -264,7 +263,7 @@ export function Settings() {
         )}
       </div>
 
-      <div className="bg-bg-card border border-border rounded-xl p-4 md:p-6 mb-6">
+      <div className={`${UI.card} mb-6`}>
         <h2 className="text-lg font-semibold text-text-primary mb-2">Local Network Bypass</h2>
 
         <div className="flex justify-between items-center gap-4 py-4 border-b border-border last:border-b-0 last:pb-0">
@@ -298,6 +297,7 @@ export function Settings() {
           </span>
         </div>
       </div>
+      </OwnSettingsOnly>}
     </PageShell>
   );
 }

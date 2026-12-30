@@ -39,9 +39,9 @@ Check these before claiming certainty:
 ## 3. Memory system map
 
 - Human-readable durable memory: repo docs, `MORNING-TAPE.md`, `docs/MORNING-TAPE-TEMPLATE.md`, and `ψ/memory/` when present.
-- DB memory: `oracle_memories` through `/api/memory/save`, `/api/memory/recall`, and `/api/memory/search`.
+- DB memory: `oracle_memories` through `/api/memory/save`, `/api/memory/recall`, and `/api/memory/search` (the two reads take the master token).
 - Session close-out: `/api/memory/closeout` saves the summary, next action, blockers, and artifacts for future boot.
-- Morning recovery API: `/api/memory/morning-tape` renders recent persisted memories into a two-minute briefing.
+- Morning recovery API: `/api/memory/morning-tape` renders recent persisted memories into a two-minute briefing (the master token).
 - Vector search helps recall but is not authority; verify against files before claiming done.
 
 ## 4. Two-minute recovery drill

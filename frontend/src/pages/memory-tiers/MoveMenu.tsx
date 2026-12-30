@@ -3,6 +3,9 @@ import { UI, useT } from '@ui-oracle/shared-ui';
 import type { Tier } from '../../api/tiers';
 import { moveTargets } from './tiersModel';
 
+/** What you can do with a note, on every row down the page: text only, always there (no hover needed); the box shows on hover. */
+export const QUIET_ACTION = `${UI.btnGhost} cursor-pointer px-2.5 !text-text-muted hover:!text-text-primary`;
+
 /** "Move to tier ▾": every tier that is on, the current one marked "here now" (Paper T2). */
 export function MoveMenu({ tiers, here, busy, onMove }: { tiers: Tier[]; here: string; busy: boolean; onMove: (tier: Tier) => void }) {
   const t = useT();
@@ -22,7 +25,7 @@ export function MoveMenu({ tiers, here, busy, onMove }: { tiers: Tier[]; here: s
   return (
     <div ref={box} className="relative shrink-0">
       <button type="button" aria-haspopup="menu" aria-expanded={open} disabled={busy} onClick={() => setOpen((o) => !o)}
-        className={`${UI.btn} cursor-pointer ${open ? '!border-accent !text-text-primary' : ''}`}>
+        className={`${QUIET_ACTION} ${open ? 'btn-active !text-text-primary' : ''}`}>
         {t('tiers.moveTo')} <span aria-hidden="true" className="text-[10px]">▾</span>
       </button>
       {open && (

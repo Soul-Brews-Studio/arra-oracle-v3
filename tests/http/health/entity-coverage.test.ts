@@ -9,7 +9,6 @@ test('GET /api/health exposes entity sidecar coverage ratio and worker gate', as
       pluginCount: 1,
       uptimeSeconds: () => 4,
       vectorHealth: async () => ({ status: 'ok', engines: [], checked_at: 'now' }),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
       embeddingProviderSelection: { provider: 'none', source: 'env', explicit: true },
       entityCoverage: () => ({
         docsIndexed: 4,

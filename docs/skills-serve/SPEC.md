@@ -3,6 +3,11 @@
 arra serves the agent skill shelf (`~/.claude/skills/*/SKILL.md` on the host running arra) over MCP
 (`oracle_skills`) and HTTP (`/api/skills`), read live from disk. Issue #3127.
 
+> **Status 2026-12-21:** shipped as the plugin `Soul-Brews-Studio/arra-skills` (see the Pivot below), not in core.
+> Routes are `/api/v1/plugins/skills/*`, not `/api/skills`, and search is hybrid (vectors via `host.vector`) since
+> arra-skills PR #1; PR #2 (`783a7d7`) added `just compare` against lexical-only.
+> What is done and what is open: TODO.md.
+
 ## Why it exists
 
 Measured on m5, 2026-12-08 11:33:

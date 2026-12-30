@@ -4,6 +4,7 @@ import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema.ts';
 import { currentTenantId } from '../middleware/tenant.ts';
 import { isoTimestamp } from './timestamp.ts';
+import { openRow } from '@/indexer/closed-notes.ts';
 
 type SearchResultRecord = Record<string, unknown>;
 type OracleDb = BunSQLiteDatabase<typeof schema>;
@@ -84,6 +85,7 @@ export function attachSupersedeStatus(
         inArray(schema.oracleDocuments.id, ids),
         isNotNull(schema.oracleDocuments.supersededBy),
         ...(tenantId ? [eq(schema.oracleDocuments.tenantId, tenantId)] : []),
+        openRow(db),
       ))
       .all() as SupersedeRow[];
   } catch (error) {

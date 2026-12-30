@@ -2,9 +2,9 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { filterBySpace, listSpaces, parseSpace } from '@/arra/space.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const db = () => {
   const d = new Database(':memory:');
@@ -30,7 +30,7 @@ describe('spaces', () => {
     expect(filterBySpace(db(), rows, 'hub:soul-brews').map((r) => r.id)).toEqual(['hub-a', 'hub-b']);
   });
   test('list: this machine first, then the owned hub (its vault), then joined hubs', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-space-'));
+    const dir = tempDir('arra-space-');
     fs.writeFileSync(path.join(dir, 'arra.json'), JSON.stringify({ version: 1, name: 'm5', vaults: [{ name: 'vault', path: '/x' }], hub: { name: 'home' } }));
     fs.writeFileSync(path.join(dir, 'hubs.json'), JSON.stringify([{ name: 'soul-brews', url: 'http://h', nodeId: 'n', token: 't', joinedAt: '2026-01-01', expiresAt: null }]));
     const s = listSpaces(db(), dir);

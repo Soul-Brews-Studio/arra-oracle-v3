@@ -1,3 +1,4 @@
+import { UI } from '@ui-oracle/shared-ui';
 import type { ReactNode } from 'react';
 
 export function Stat({ label, value, detail }: { label: string; value: ReactNode; detail?: string }) {
@@ -27,7 +28,7 @@ export function Meter({ label, percent, valueText, color = 'bg-accent' }: { labe
 
 export function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 bg-bg-card border border-border rounded-xl p-4 md:p-6" aria-label={title}>
+    <section className={`${UI.card}`} aria-label={title}>
       <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
       {subtitle && <p className="text-text-secondary text-sm mt-1">{subtitle}</p>}
       <div className="mt-4">{children}</div>

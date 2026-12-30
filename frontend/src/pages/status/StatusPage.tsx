@@ -1,26 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader, PageShell, UI } from '@ui-oracle/shared-ui';
-import { getHealth, getVectorHealth } from '../../api/ops';
+import { getHealth } from '../../api/ops';
 import { errorText } from './envelope';
 import {
   databasePath, databaseStatus, formatSeconds, healthUptimeSeconds, pluginRows, pluginsStatus, serverStatus,
-  subsystemRows, vectorStatus, type HealthView, type VectorHealthView,
+  subsystemRows, vectorStatus, type HealthView,
 } from './statusModel';
-import { Card, Field, PluginList, ProxyList, StatusBadge, StatusPill, SubsystemList } from './StatusParts';
+import { Card, Field, PluginList, StatusBadge, StatusPill, SubsystemList } from './StatusParts';
 
 type PageState = 'loading' | 'ready' | 'error';
 
 export function StatusPage() {
   const [state, setState] = useState<PageState>('loading');
   const [health, setHealth] = useState<HealthView | null>(null);
-  const [vector, setVector] = useState<VectorHealthView | null>(null);
   const [error, setError] = useState('');
-  const [vectorError, setVectorError] = useState('');
 
   const load = useCallback(async (signal?: { cancelled: boolean }) => {
     setError('');
-    setVectorError('');
-    const [h, v] = await Promise.allSettled([getHealth(), getVectorHealth()]);
+    const [h] = await Promise.allSettled([getHealth()]);
     if (signal?.cancelled) return;
     if (h.status === 'fulfilled') {
       setHealth(h.value);
@@ -29,8 +26,6 @@ export function StatusPage() {
       setError(errorText(h.reason));
       setState('error');
     }
-    if (v.status === 'fulfilled') setVector(v.value);
-    else setVectorError(errorText(v.reason));
   }, []);
 
   useEffect(() => {
@@ -90,12 +85,6 @@ export function StatusPage() {
           </Card>
           <Card title="Plugin health" subtitle="Unhealthy plugins are listed first.">
             <PluginList items={pluginRows(health)} />
-          </Card>
-          <Card title="Proxy status" subtitle="Vector proxy and registered proxy services from /api/v1/vector/health.">
-            {vectorError && (
-              <p className="mb-3 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-sm text-amber-300">{vectorError}</p>
-            )}
-            <ProxyList vector={vector} />
           </Card>
         </>
       )}

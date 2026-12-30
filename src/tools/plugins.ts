@@ -6,6 +6,7 @@
  * sends the same request to the same routes in-process. Either way the rules that run are src/catalog/catalog.ts's.
  */
 import type { ToolResponse } from './types.ts';
+import { servedRuntimeOptions } from '../plugins/served-runtime.ts';
 
 type Handle = { handle(request: Request): Promise<Response> };
 let routes: Handle | null = null;
@@ -19,7 +20,7 @@ async function catalogApi(): Promise<Handle> {
       import('../routes/plugins/install.ts'),
       import('../routes/plugins/uninstall.ts'),
     ]);
-    routes = new Elysia().use(list.default).use(set.default).use(install.default).use(uninstall.default);
+    routes = new Elysia().use(list.default).use(set.default.with(servedRuntimeOptions)).use(install.default.with(servedRuntimeOptions)).use(uninstall.default.with(servedRuntimeOptions));
   }
   return routes;
 }
@@ -86,7 +87,7 @@ export async function handlePluginSet(input: unknown): Promise<ToolResponse> {
 
 export const pluginInstallToolDef = {
   name: 'oracle_plugin_install',
-  description: 'Install an arra plugin from GitHub: source = "owner/repo" or https://github.com/owner/repo, ref = a branch or tag (optional). Cloned into the plugin dir maw uses (~/.maw/plugins); its plugin.json must pass the loader\'s checks; a name already installed or built in is refused. What its plugin.json depends on and is not installed is installed first, from the plugin indexes (listed under added in the answer); a dependency in no index, outside its version range, or a cycle refuses the whole install. It starts OFF unless enable = true (installing runs none of its code; turning it on does): check it with oracle_plugins name=..., then oracle_plugin_set enabled=true. Same as POST /api/plugins/install.',
+  description: 'Install an arra plugin from GitHub: source = "owner/repo" or https://github.com/owner/repo, ref = a branch or tag (optional). Cloned into the plugin dir maw uses (~/.maw/plugins); its plugin.json must pass the loader\'s checks; it runs with this server\'s rights and its page is trusted like Studio itself, so install only what the owner trusts; a name already installed or built in is refused. What its plugin.json depends on and is not installed is installed first, from the plugin indexes (listed under added in the answer); a dependency in no index, outside its version range, or a cycle refuses the whole install. It starts OFF unless enable = true (installing runs none of its code; turning it on does): check it with oracle_plugins name=..., then oracle_plugin_set enabled=true. Same as POST /api/plugins/install.',
   inputSchema: {
     type: 'object',
     properties: {

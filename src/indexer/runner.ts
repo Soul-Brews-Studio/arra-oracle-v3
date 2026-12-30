@@ -8,7 +8,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { DB_PATH, CHROMADB_DIR } from '../config.ts';
+import { DB_PATH } from '../config.ts';
 import { getVaultPsiRoot } from '../vault/handler.ts';
 import type { IndexerConfig } from '../types.ts';
 import { OracleIndexer } from './index.ts';
@@ -44,7 +44,6 @@ export function createIndexerConfig(repoRoot: string): IndexerConfig {
   return {
     repoRoot,
     dbPath: process.env.ORACLE_DB_PATH || DB_PATH,
-    chromaPath: CHROMADB_DIR,
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',
@@ -60,15 +59,15 @@ export function createIndexerConfig(repoRoot: string): IndexerConfig {
   };
 }
 
-export async function runOracleReindex(opts: { repoRoot?: string | null; append?: boolean } = {}) {
+export async function runOracleReindex(opts: { repoRoot?: string | null; append?: boolean; backup?: boolean; names?: boolean; onlyProjects?: (project: string) => boolean; onlyFiles?: (file: string) => boolean } = {}) {
   const repoRoot = resolveIndexerRepoRoot(opts.repoRoot);
   const append = opts.append === true;
-  const config = createIndexerConfig(repoRoot);
+  const config: IndexerConfig = { ...createIndexerConfig(repoRoot), ...(opts.onlyProjects ? { onlyProjects: opts.onlyProjects } : {}), ...(opts.onlyFiles ? { onlyFiles: opts.onlyFiles } : {}) };
   const indexer = new OracleIndexer(config);
 
   try {
-    await indexer.index({ append });
-    return { ok: true as const, repoRoot, append };
+    const left = await indexer.index({ append, backup: opts.backup, names: opts.names });
+    return { ok: true as const, repoRoot, append, ...(left.length ? { left } : {}) };
   } finally {
     await indexer.close();
   }

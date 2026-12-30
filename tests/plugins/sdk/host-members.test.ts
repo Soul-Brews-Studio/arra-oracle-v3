@@ -31,7 +31,7 @@ describe('host.tenant', () => {
     const { runWithTenant } = await import('@/middleware/tenant.ts');
     const tenant = members.createHostTenant();
     expect(tenant.id()).toBe('default');
-    expect(tenant.where('d')).toEqual({ clause: '', params: [] });
+    expect(tenant.where('d')).toEqual({ clause: 'AND d.tenant_id = ?', params: ['default'] });
     runWithTenant('acme', () => {
       expect(tenant.id()).toBe('acme');
       expect(tenant.where('x')).toEqual({ clause: 'AND x.tenant_id = ?', params: ['acme'] });

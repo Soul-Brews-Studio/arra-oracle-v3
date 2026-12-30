@@ -144,7 +144,6 @@ function configFor(h: ReturnType<typeof makeHarness>): IndexerConfig {
   return {
     repoRoot: h.repoRoot,
     dbPath: h.dbPath,
-    chromaPath: path.join(h.dataDir, 'chroma'),
     sourcePaths: {
       resonance: 'ψ/memory/resonance',
       learnings: 'ψ/memory/learnings',

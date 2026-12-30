@@ -164,10 +164,10 @@ export const BUILTIN_HELP: CliHelpEntry[] = [
   },
   {
     command: "migrate",
-    help: "run Drizzle migration generate and push",
+    help: "try the Drizzle schema on a scratch database (drizzle-kit push)",
     usage: "arra-cli migrate",
     flags: ["--help", "-h"],
-    examples: ["arra-cli migrate"],
+    examples: ["ORACLE_DB_PATH=/tmp/scratch.db arra-cli migrate"],
   },
   {
     command: "seed",
@@ -212,7 +212,7 @@ export const SUBCOMMAND_HELP: CliHelpEntry[] = [
   { command: "vector-config list", help: "list available vector collections", usage: "arra-cli vector-config list", examples: ["arra-cli vector-config list"] },
   { command: "vector-config get", help: "show a collection config", usage: "arra-cli vector-config get <collection>", examples: ["arra-cli vector-config get bge-m3"] },
   { command: "vector-config stats", help: "show vector document counts", usage: "arra-cli vector-config stats [<collection>]", examples: ["arra-cli vector-config stats", "arra-cli vector-config stats bge-m3"] },
-  { command: "vector-config set", help: "set collection model/provider/adapter/enabled", usage: "arra-cli vector-config set <collection> <field> <value>", examples: ["arra-cli vector-config set bge-m3 enabled false", "arra-cli vector-config set bge-m3 --adapter qdrant --provider remote"] },
+  { command: "vector-config set", help: "set collection model/provider/adapter/enabled", usage: "arra-cli vector-config set <collection> <field> <value>", examples: ["arra-cli vector-config set bge-m3 enabled false", "arra-cli vector-config set bge-m3 --adapter lancedb --provider remote"] },
   { command: "vector-config add", help: "add a vector collection config", usage: "arra-cli vector-config add <name> --model <name> [--collection <name>] [--adapter <name>]", examples: ["arra-cli vector-config add qwen4 --model qwen4-embedding --adapter lancedb"] },
   { command: "vector-config remove", help: "remove a vector collection config", usage: "arra-cli vector-config remove <collection> [--yes]", examples: ["arra-cli vector-config remove qwen4 --yes"] },
   { command: "vector-config set-primary", help: "mark a vector collection as primary", usage: "arra-cli vector-config set-primary <collection>", examples: ["arra-cli vector-config set-primary bge-m3"] },

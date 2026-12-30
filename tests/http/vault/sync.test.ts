@@ -1,9 +1,8 @@
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createTenantFetch, TENANT_HEADER } from '@/middleware/tenant.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 type MigrateOptions = { dryRun: boolean; symlink?: boolean; tenantId?: string };
 interface MigrateResult {
@@ -19,7 +18,7 @@ type VaultSyncRoute = { with(deps: {
   spawnIndexer: () => void;
 }): Elysia };
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-vault-http-'));
+const tempRoot = tempDir('arra-vault-http-');
 let vaultSyncRoute: VaultSyncRoute;
 let projectMatchesTenant: (project: string, tenantId: string) => boolean;
 

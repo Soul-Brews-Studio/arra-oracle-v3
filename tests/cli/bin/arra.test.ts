@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { startServer } from '@tests/_support/started-server.ts';
 
 const REPO_ROOT = new URL('../../../', import.meta.url).pathname.replace(/\/$/, '');
 const BIN_ENTRY = join(REPO_ROOT, 'bin/arra.ts');
@@ -58,31 +59,21 @@ describe('arra bin argument hardening', () => {
 
   test('serve wrapper starts the HTTP server', async () => {
     const dataDir = mkdtempSync(join(tmpdir(), 'arra-bin-serve-'));
-    const port = 49100 + Math.floor(Math.random() * 500);
-    const proc = Bun.spawn(['bun', 'run', BIN_ENTRY, 'serve', '--port', String(port)], {
-      cwd: REPO_ROOT,
-      stdout: 'pipe',
-      stderr: 'pipe',
-      env: {
-        ...process.env,
-        ORACLE_DATA_DIR: dataDir,
-        ORACLE_DB_PATH: join(dataDir, 'oracle.db'),
-        ORACLE_FILE_WATCHER: '0',
-        ORACLE_PORT: String(port),
-        PORT: String(port),
-      },
-    });
-
     try {
-      await waitForHealth(proc, port);
-      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-      expect(res.status).toBe(200);
+      const server = await startServer({
+        cmd: ['bun', 'run', BIN_ENTRY, 'serve', '--port', '0'],
+        env: { ORACLE_DATA_DIR: dataDir, ORACLE_DB_PATH: join(dataDir, 'oracle.db'), ORACLE_FILE_WATCHER: '0' },
+      });
+      try {
+        const res = await fetch(`${server.baseUrl}/api/health`);
+        expect(res.status).toBe(200);
+      } finally {
+        await server.stop();
+      }
     } finally {
-      proc.kill();
-      await proc.exited.catch(() => undefined);
       rmSync(dataDir, { recursive: true, force: true });
     }
-  });
+  }, 30_000); // longer than startServer waits, so a server that does not start is reported with its output
 });
 
 describe('published bin aliases', () => {
@@ -92,16 +83,3 @@ describe('published bin aliases', () => {
     expect(pkg.default.bin['arra-oracle']).toBe('./bin/arra.ts');
   });
 });
-
-async function waitForHealth(proc: Bun.Subprocess<'pipe', 'pipe', 'inherit'>, port: number) {
-  for (let i = 0; i < 30; i += 1) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (res.ok) return;
-    } catch {}
-    const exited = await Promise.race([proc.exited, Bun.sleep(0).then(() => null)]);
-    if (exited !== null) throw new Error(`serve wrapper exited early with code ${exited}`);
-    await Bun.sleep(250);
-  }
-  throw new Error('serve wrapper did not become healthy');
-}

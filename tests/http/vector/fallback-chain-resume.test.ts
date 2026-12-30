@@ -10,10 +10,10 @@ test('EmbeddingFallbackChain logs fallback and resumes on the working provider',
   const events: FallbackChainEvent[] = [];
   const logs: string[] = [];
   const ollama = provider('ollama', mock(async () => { throw new Error('ollama down'); }));
-  const gemini = provider('gemini', mock(async () => [[1, 2, 3]]));
-  const openai = provider('openai', mock(async () => [[9, 9, 9]]));
+  const remote = provider('remote', mock(async () => [[1, 2, 3]]));
+  const local = provider('local', mock(async () => [[9, 9, 9]]));
 
-  const chain = new EmbeddingFallbackChain([ollama, gemini, openai], {
+  const chain = new EmbeddingFallbackChain([ollama, remote, local], {
     logger: (message) => logs.push(message),
     onFallback: (event) => events.push(event),
     sleep: async () => undefined,
@@ -23,9 +23,9 @@ test('EmbeddingFallbackChain logs fallback and resumes on the working provider',
   await expect(chain.embed(['doc 2'], 'passage')).resolves.toEqual([[1, 2, 3]]);
 
   expect(ollama.embed).toHaveBeenCalledTimes(1);
-  expect(gemini.embed).toHaveBeenCalledTimes(2);
-  expect(openai.embed).not.toHaveBeenCalled();
-  expect(events).toEqual([{ from: 'ollama', to: 'gemini', error: 'ollama down' }]);
-  expect(logs.some((message) => message.includes("falling back to 'gemini'"))).toBe(true);
-  expect(chain.getStats()).toMatchObject({ activeProvider: 'gemini', lastProvider: 'gemini' });
+  expect(remote.embed).toHaveBeenCalledTimes(2);
+  expect(local.embed).not.toHaveBeenCalled();
+  expect(events).toEqual([{ from: 'ollama', to: 'remote', error: 'ollama down' }]);
+  expect(logs.some((message) => message.includes("falling back to 'remote'"))).toBe(true);
+  expect(chain.getStats()).toMatchObject({ activeProvider: 'remote', lastProvider: 'remote' });
 });

@@ -24,7 +24,7 @@ test('returning users keep configured backend and embedding provider', () => {
   const cfg = generateDefaultConfig();
   cfg.dataPath = '/data/vectors.db';
   cfg.collections['bge-m3'].adapter = 'sqlite-vec';
-  cfg.collections['bge-m3'].provider = 'gemini';
+  cfg.collections['bge-m3'].provider = 'remote';
 
   expect(resolveVectorBackend(cfg, 'file', {})).toMatchObject({
     engine: 'sqlite-vec',
@@ -33,7 +33,7 @@ test('returning users keep configured backend and embedding provider', () => {
     providerPrompt: false,
   });
   expect(resolveEmbeddingProvider(cfg, 'file')).toMatchObject({
-    provider: 'gemini',
+    provider: 'remote',
     source: 'config',
     returningUser: true,
     providerPrompt: false,

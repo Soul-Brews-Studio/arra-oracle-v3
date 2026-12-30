@@ -1,5 +1,6 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import { activeTenantId, allSpacesActive } from '../middleware/tenant.ts';
 import { currentDbRequestId, type DbQueryObserver } from '../middleware/db-context.ts';
 
 export const auditLog = sqliteTable('audit_log', {
@@ -8,10 +9,13 @@ export const auditLog = sqliteTable('audit_log', {
   what: text('what').notNull(),
   when: integer('when').notNull(),
   requestId: text('request_id'),
+  /** The space the write was made in (#3388, migration 0061). NULL = a row from before it: only an admin's all-spaces read shows it. */
+  tenantId: text('tenant_id'),
 }, (table) => [
   index('idx_audit_log_when').on(table.when),
   index('idx_audit_log_request').on(table.requestId),
   index('idx_audit_log_who').on(table.who),
+  index('idx_audit_log_tenant').on(table.tenantId, table.id),
 ]);
 
 export type AuditLogSchema = { auditLog: typeof auditLog };
@@ -88,6 +92,8 @@ export function createAuditLogObserver(
       what: normalizeAuditQuery(query),
       when: options.now?.() ?? Date.now(),
       requestId,
+      // '*' = written inside an all-spaces read (Everything); no single space's page shows it, the admin's all-spaces read does.
+      tenantId: allSpacesActive() ? '*' : activeTenantId(),
     }).run();
   };
 }

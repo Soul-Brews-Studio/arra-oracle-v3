@@ -6,10 +6,6 @@ set -e
 echo "🔧 Installing root dependencies..."
 bun install
 
-echo "🗄️ Setting up database..."
-mkdir -p ~/.oracle
-bun run db:push  # Creates/updates tables from schema
-
 echo "🔨 Typechecking..."
 bun run build
 
@@ -17,6 +13,6 @@ echo ""
 echo "✅ Setup complete!"
 echo ""
 echo "Next steps:"
-echo "  bun run server     # Start HTTP server"
+echo "  bun run server     # Start HTTP server; it creates and migrates its database"
 echo "  bun test           # Run tests"
 echo ""

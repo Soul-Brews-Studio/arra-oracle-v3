@@ -35,18 +35,15 @@ describe("arra-cli menu add", () => {
       "--group", "tools",
       "--order", "91",
     ]);
-    if (result.code === 0) {
-      const data = tryParseJson(result.stdout) as
-        | { added: boolean; replaced: boolean; item: { path: string; label: string; added: boolean } }
-        | null;
-      expect(data).not.toBeNull();
-      expect(data!.item.path).toBe(TEST_PATH);
-      expect(data!.item.label).toBe("CLI Test");
-      expect(data!.item.added).toBe(true);
-      expect(data!.added || data!.replaced).toBe(true);
-    } else {
-      expect(result.stderr).toMatch(/HTTP 404|failed/);
-    }
+    expect({ code: result.code, stderr: result.stderr }).toMatchObject({ code: 0 });
+    const data = tryParseJson(result.stdout) as
+      | { added: boolean; replaced: boolean; item: { path: string; label: string; added: boolean } }
+      | null;
+    expect(data).not.toBeNull();
+    expect(data!.item.path).toBe(TEST_PATH);
+    expect(data!.item.label).toBe("CLI Test");
+    expect(data!.item.added).toBe(true);
+    expect(data!.added || data!.replaced).toBe(true);
   }, 15_000);
 
   test("second add with same path → replaces (replaced:true)", async () => {
@@ -56,11 +53,10 @@ describe("arra-cli menu add", () => {
     const result = await runCli([
       "menu", "add", "--path", TEST_PATH, "--label", "Second",
     ]);
-    if (result.code === 0) {
-      const data = tryParseJson(result.stdout) as { replaced: boolean; item: { label: string } } | null;
-      expect(data).not.toBeNull();
-      expect(data!.replaced).toBe(true);
-      expect(data!.item.label).toBe("Second");
-    }
+    expect({ code: result.code, stderr: result.stderr }).toMatchObject({ code: 0 });
+    const data = tryParseJson(result.stdout) as { replaced: boolean; item: { label: string } } | null;
+    expect(data).not.toBeNull();
+    expect(data!.replaced).toBe(true);
+    expect(data!.item.label).toBe("Second");
   }, 15_000);
 });

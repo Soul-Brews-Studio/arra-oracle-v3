@@ -8,7 +8,7 @@
  */
 import { satisfies, needText, type DependRanges } from '../plugins/dependency-spec.ts';
 import { CORE_VERSION } from '../plugins/core-version.ts';
-import { BUILTIN_PLUGINS } from './builtin.ts';
+import { builtinOwnsName } from './builtin-guard.ts';
 import { readCatalog } from './catalog.ts';
 import { githubSource } from './github-source.ts';
 import { indexEntry } from './index-lookup.ts';
@@ -49,7 +49,7 @@ export async function planInstall(url: string, ref: string | undefined, repo: st
     if (!NAME.test(name)) return fail(400, `${label}plugin name ${JSON.stringify(name)} must be lowercase letters, digits or -`);
     const wrong = mismatch(want, name, plugin.version);
     if (wrong) return fail(409, wrong);
-    if (BUILTIN_PLUGINS.some((p) => p.name === name)) return fail(409, `${name} is a built-in plugin`);
+    if (builtinOwnsName(name)) return fail(409, `${name} is a built-in plugin`);
     if (!want && (installedPlugins().some((p) => p.def.name === name))) return fail(409, `${name} is already installed (update it with maw plugin update ${name})`);
     const here = [...chain, name];
     for (const dependency of depends) {

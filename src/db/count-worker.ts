@@ -20,7 +20,7 @@ const COUNTS = {
   // GET /api/stats and the dashboard summary's document totals (src/db/cached-inventory.ts).
   documentInventory: (db: Database, tenantId?: string) => countDocumentInventory(db, tenantId),
   // arg: the Studio space of GET /api/stats?space= (`self` or `hub:<name>`).
-  spaceCounts: (db: Database, _tenantId?: string, arg?: unknown) => countSpace(db, String(arg)),
+  spaceCounts: (db: Database, tenantId?: string, arg?: unknown) => countSpace(db, String(arg), tenantId),
   // GET /api/arra/spaces: live documents per source for one tenant.
   sourceCounts: (db: Database, tenantId?: string) => countDocsBySource(db, tenantId ?? 'default'),
   // GET /api/stats by_type_files: distinct files per type.
@@ -31,16 +31,25 @@ const COUNTS = {
   ftsCounts: (db: Database) => countFtsRows(db),
   // arg: the window in hours. GET /api/oracles (src/db/oracle-activity.ts): groups every document by project.
   oracleActivity: (db: Database, tenantId?: string, arg?: unknown) => readOracleActivity(db, tenantId, Number(arg)),
+  // GET /api/health's warning about private notes an older build left outside (src/server/private-notes-left.ts). Loaded only when asked.
+  // arg: the server's notes root.
+  privateNotesLeft: async (db: Database, _tenantId?: string, arg?: unknown) => {
+    const { root } = arg as { root: string };
+    const { ownVectorFiles } = await import('../cli/notes/vector-files.ts');
+    const closed = (await import('../indexer/closed-notes.ts')).findClosed(db, root);
+    return { closed, left: (await import('../cli/notes/left-count.ts')).countPrivateLeft(db, root, await ownVectorFiles()) };
+  },
 } as const;
 export type CountKind = keyof typeof COUNTS;
 const connections = new Map<string, Database>();
 
-self.onmessage = (event: MessageEvent<{ id: number; kind: CountKind; path: string; tenantId?: string; arg?: unknown }>) => {
-  const { id, kind, path, tenantId, arg } = event.data;
+self.onmessage = async (event: MessageEvent<{ id: number; kind: CountKind; path: string; tenantId?: string; arg?: unknown; spaces: string }>) => {
+  const { id, kind, path, tenantId, arg, spaces } = event.data;
+  process.env.ORACLE_PRIVATE_SPACES = spaces; // what a worker does not see when it was set after the start: every count leaves closed notes out
   try {
     let db = connections.get(path);
     if (!db) { db = withBusyTimeout(new Database(path, { readonly: true })); connections.set(path, db); }
-    self.postMessage({ id, value: COUNTS[kind](db, tenantId, arg) });
+    self.postMessage({ id, value: await COUNTS[kind](db, tenantId, arg) });
   } catch (error) {
     self.postMessage({ id, error: error instanceof Error ? error.message : String(error) });
   }

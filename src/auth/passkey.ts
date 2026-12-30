@@ -44,9 +44,17 @@ function remember(challenge: string, kind: 'register' | 'login', rpId: string) {
   challenges.set(challenge, { kind, rpId, expires: now + CHALLENGE_TTL_MS });
 }
 
+function challengeOf(clientDataJSON: string): string {
+  try { return JSON.parse(Buffer.from(clientDataJSON, 'base64url').toString('utf8')).challenge; } catch { return ''; }
+}
+
+/** A ceremony that is refused before it is looked at: its challenge is used up as well, so the same answer cannot be sent again. */
+export function dropChallenge(response: any): void {
+  challenges.delete(challengeOf(response?.response?.clientDataJSON ?? ''));
+}
+
 function take(clientDataJSON: string, kind: 'register' | 'login', rpId: string): string {
-  let challenge = '';
-  try { challenge = JSON.parse(Buffer.from(clientDataJSON, 'base64url').toString('utf8')).challenge; } catch { /* below */ }
+  const challenge = challengeOf(clientDataJSON);
   const hit = challenges.get(challenge);
   challenges.delete(challenge);
   if (!hit || hit.kind !== kind || hit.rpId !== rpId || hit.expires < Date.now()) {

@@ -20,36 +20,12 @@ type PluginEntry = {
   server?: Record<string, unknown>;
 };
 
-type SearchBody = {
-  query: string;
-  total: number;
-  limit: number;
-  offset: number;
-  results: Array<Record<string, unknown>>;
-};
-
 let server: SmokeServer;
 
 beforeAll(async () => {
   server = await startSmokeServer({
     name: 'e2e-unified-plugin-schema',
     withPlugin: true,
-    vectorResponder: (url) => ({
-      query: url.searchParams.get('q') ?? '',
-      total: 1,
-      limit: Number(url.searchParams.get('limit') ?? 1),
-      offset: 0,
-      results: [{
-        id: 'smoke-vector-doc',
-        type: 'learning',
-        content: 'Unified plugin vector search smoke result',
-        source_file: 'plugins/smoke-orbit.md',
-        concepts: ['plugin', 'smoke'],
-        source: 'vector',
-        score: 0.94,
-        project: null,
-      }],
-    }),
   });
 });
 
@@ -63,7 +39,7 @@ async function getJson<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-test('live backend responses match the unified plugin menu, registry, and vector search schema', async () => {
+test('live backend responses match the unified plugin menu, and registry schema', async () => {
   const menu = await getJson<{ items: MenuItem[] }>('/api/menu');
   const menuItem = menu.items.find((item) => item.path === '/smoke-orbit');
   expect(menuItem).toMatchObject({
@@ -88,16 +64,4 @@ test('live backend responses match the unified plugin menu, registry, and vector
   });
   expect(Number.isNaN(Date.parse(plugin?.modified ?? ''))).toBe(false);
   expect(plugin?.server && 'env' in plugin.server).toBe(false);
-
-  const vector = await getJson<SearchBody>('/api/search?q=smoke-orbit&mode=hybrid&limit=1');
-  expect(vector).toMatchObject({ query: 'smoke-orbit', total: 1, limit: 1, offset: 0 });
-  expect(vector.results).toHaveLength(1);
-  expect(vector.results[0]).toMatchObject({
-    id: 'smoke-vector-doc',
-    type: 'learning',
-    source_file: 'plugins/smoke-orbit.md',
-    source: 'vector',
-    concepts: ['plugin', 'smoke'],
-    project: null,
-  });
 });

@@ -1,4 +1,5 @@
 import { eq, gt, lt, or, sql } from 'drizzle-orm';
+import { indexingVisible } from '@/indexer/status.ts';
 import { db, indexingStatus, oracleDocuments } from '@/db/index.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
 
@@ -25,8 +26,9 @@ export function statsTenant(): string | null {
  */
 export function isIndexingNow(): boolean {
   try {
-    return Boolean(db.select({ isIndexing: indexingStatus.isIndexing }).from(indexingStatus)
-      .where(eq(indexingStatus.id, 1)).get()?.isIndexing);
+    const row = db.select({ isIndexing: indexingStatus.isIndexing, tenantId: indexingStatus.tenantId }).from(indexingStatus)
+      .where(eq(indexingStatus.id, 1)).get();
+    return Boolean(row?.isIndexing) && indexingVisible(row?.tenantId); // another space's run is not this space's (#3388)
   } catch {
     return false; // a database from before indexing_status existed
   }

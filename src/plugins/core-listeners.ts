@@ -8,11 +8,14 @@
  *              prefixed with its own name, so another plugin cannot produce `hub:knock`)
  *   typed      `parse` turns the payload into a value or `null`; `null` (a malformed or hostile payload) is dropped quietly
  *   debounced  optional: events with the same `key` inside `ms` collapse to the last one, run once after the first one's window
+ *   its space  a handler runs in the space of its event, a debounced one too: events of two spaces never collapse into one
  *   contained  a handler that throws or rejects is logged and never reaches the emitter or the next entry
  *
  * Core subscriptions survive a plugin reload; with the plugin not installed the topic simply never fires.
  * Listeners that exist today: src/arra/door-listeners.ts (hub:vault-changed, hub:knock).
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { workSpace } from '../middleware/server-work.ts';
 import { onPluginEvent } from './sdk/events.ts';
 
 export interface CoreListener<T = unknown> {
@@ -53,13 +56,14 @@ export function startCoreListeners(listeners: ReadonlyArray<CoreListener<any>>, 
       try { value = listener.parse(payload); } catch { return; }
       if (value === null || value === undefined) return;
       if (!listener.debounce) return run(value);
-      const id = `${listener.topic}\0${listener.debounce.key(value)}`;
+      const id = `${listener.topic}\0${workSpace()}\0${listener.debounce.key(value)}`;
       const held = waiting.get(id);
       if (held) { held.value = value; return; } // inside the window: the newest payload replaces the waiting one; the timer keeps running, so a steady stream still fires
+      const inEvent = AsyncLocalStorage.snapshot(); // flush() may be called from anywhere
       const entry = {
         value,
         timer: setTimeout(() => { void entry.fire(); }, listener.debounce.ms),
-        fire: async () => { clearTimeout(entry.timer); waiting.delete(id); await run(entry.value); },
+        fire: async () => { clearTimeout(entry.timer); waiting.delete(id); await inEvent(() => run(entry.value)); },
       };
       waiting.set(id, entry);
     }));

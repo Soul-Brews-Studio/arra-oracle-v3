@@ -25,11 +25,8 @@ function collectionName(p: Parsed): string {
 
 function adapter(value: string | undefined): string | undefined {
   if (!value) return undefined;
-  const normalized = key(value) === 'cloudflare' ? 'cloudflare-vectorize' : value;
-  if (!['lancedb', 'qdrant', 'sqlite-vec', 'chroma', 'cloudflare-vectorize', 'proxy', 'turbovec'].includes(normalized)) {
-    throw new Error('adapter must be lancedb, qdrant, sqlite-vec, chroma, cloudflare-vectorize, proxy, or turbovec');
-  }
-  return normalized;
+  if (!['lancedb', 'sqlite-vec'].includes(value)) throw new Error('adapter must be lancedb or sqlite-vec');
+  return value;
 }
 
 function updateBody(p: Parsed): Record<string, unknown> {
@@ -39,8 +36,6 @@ function updateBody(p: Parsed): Record<string, unknown> {
     adapter: adapter(f(p, 'adapter')),
     model: f(p, 'model'),
     provider: f(p, 'provider'),
-    service: f(p, 'service'),
-    endpoint: f(p, 'endpoint') || f(p, 'url'),
     enabled: b(p, 'enabled'),
     primary: b(p, 'primary'),
   };

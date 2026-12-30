@@ -79,7 +79,7 @@ describe('watchGatewayConfig', () => {
     }
   });
 
-  it('keeps last good config on malformed JSON even when VECTOR_URL is set', async () => {
+  it('keeps last good config on malformed JSON after a first valid file', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-gateway-watch-'));
     const file = path.join(dir, 'oracle-gateway.json');
     const cfg: GatewayConfig = {
@@ -87,7 +87,7 @@ describe('watchGatewayConfig', () => {
       routes: [{ match: '/api/search', service: 'v', fallback: 'fts5' }],
     };
     const calls: Array<GatewayConfig | null> = [];
-    const stop = watchGatewayConfig(dir, (next) => calls.push(next), 'http://vector.local');
+    const stop = watchGatewayConfig(dir, (next) => calls.push(next));
     try {
       fs.writeFileSync(file, JSON.stringify(cfg));
       await wait(450);

@@ -11,7 +11,7 @@ export const VECTOR_TABS: VectorTab[] = [
   // "Query", not "Search": the section row above already has a Search tab (the main search page).
   { key: 'search', path: '/vector/search', label: 'Query', subtitle: 'Preview semantic matches by collection.' },
   { key: 'documents', path: '/vector/documents', label: 'Documents', subtitle: 'Browse indexed content and metadata by collection.' },
-  { key: 'index', path: '/vector/index', label: 'Index', subtitle: 'Track backfill jobs, cost, and reindex collections.' },
+  { key: 'index', path: '/vector/index', label: 'Index', subtitle: 'Track backfill jobs and reindex collections.' },
 ];
 
 /** Old Vector sub-pages that now live in the Settings section. */
@@ -31,6 +31,6 @@ export function activeVectorTab(pathname: string): VectorTabKey {
 
 /** Subtitle for the page header; First run keeps its own. */
 export function vectorSubtitle(pathname: string): string {
-  if (/\/vector\/first-run\/?$/.test(pathname)) return 'Optional setup wizard: backend, cost, first index.';
+  if (/\/vector\/first-run\/?$/.test(pathname)) return 'Optional setup wizard: backend, first index.';
   return VECTOR_TABS.find((t) => t.key === activeVectorTab(pathname))?.subtitle ?? VECTOR_TABS[0].subtitle;
 }

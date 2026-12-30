@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { detectLegacyDataDir, formatLegacyDataDirWarning } from '@/config/legacy-datadir.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 // #3041: ~/.oracle holds the memory, ~/.arra-oracle-v2 is a fresh empty dir -> must be said out loud.
 function home(legacyBytes: number, newBytes: number) {
-  const h = mkdtempSync(join(tmpdir(), 'legacy-3041-'));
+  const h = tempDir('legacy-3041-');
   mkdirSync(join(h, '.oracle'));
   mkdirSync(join(h, '.arra-oracle-v2'));
   if (legacyBytes) writeFileSync(join(h, '.oracle', 'oracle.db'), Buffer.alloc(legacyBytes));

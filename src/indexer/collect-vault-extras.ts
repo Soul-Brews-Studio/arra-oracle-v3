@@ -23,6 +23,7 @@ import type { IndexerConfig, OracleDocument } from '../types.ts';
 import { crewIndexingDisabled } from './discovery.ts';
 import { getAllMarkdownFiles } from './collectors.ts';
 import { parseLearningFile } from './parser.ts';
+import { runScope, type VaultScope } from './vault-scope.ts';
 
 /**
  * Byte budget for one collection pass.
@@ -62,8 +63,10 @@ function readDirents(dir: string): fs.Dirent[] {
  * `inbox/`, `outbox/`, and whatever they invent next. An allow-list of three subdirectory
  * names would silently drop the fourth, which is the defect shape of #2822 / #2846.
  */
-function crewFiles(crewRoot: string): string[] {
+function crewFiles(crewRoot: string, scope: VaultScope): string[] {
   const files: string[] = [];
+  // Asked once, here: below it only real entries are listed (a Dirent of a link is neither a file nor a directory).
+  if (!scope.reads(crewRoot)) return files;
   for (const entry of readDirents(crewRoot)) {
     const memberDir = path.join(crewRoot, entry.name);
     if (!entry.isDirectory()) {
@@ -73,7 +76,7 @@ function crewFiles(crewRoot: string): string[] {
     for (const sub of readDirents(memberDir)) {
       if (sub.name === CREW_SUBTREE_ALREADY_INDEXED) continue;
       const subPath = path.join(memberDir, sub.name);
-      if (sub.isDirectory()) files.push(...getAllMarkdownFiles(subPath));
+      if (sub.isDirectory()) files.push(...getAllMarkdownFiles(subPath, scope));
       else if (sub.isFile() && sub.name.endsWith('.md')) files.push(subPath);
     }
   }
@@ -81,12 +84,12 @@ function crewFiles(crewRoot: string): string[] {
 }
 
 /** Sorted so a run that hits the byte budget keeps a stable prefix, not a readdir-order one. */
-function vaultExtraFiles(repoRoot: string): string[] {
+function vaultExtraFiles(repoRoot: string, scope: VaultScope): string[] {
   const psiDir = (...parts: string[]) => path.join(repoRoot, 'ψ', ...parts);
-  const files = getAllMarkdownFiles(psiDir('outbox'));
+  const files = getAllMarkdownFiles(psiDir('outbox'), scope);
   // Only the crew half answers to ORACLE_INDEX_CREW. ψ/outbox is not a crew tree, and a
   // lever that turns off more than its name says is worse than no lever.
-  if (!crewIndexingDisabled()) files.push(...crewFiles(psiDir('crew')));
+  if (!crewIndexingDisabled()) files.push(...crewFiles(psiDir('crew'), scope));
   return [...new Set(files)].sort();
 }
 
@@ -149,7 +152,7 @@ export function collectVaultExtraDocuments(opts: {
 }): OracleDocument[] {
   const { config, seenContentHashes } = opts;
   const limits = { ...VAULT_EXTRA_LIMITS, ...opts.limits };
-  const budgeted = applyBudget(vaultExtraFiles(config.repoRoot), limits);
+  const budgeted = applyBudget(vaultExtraFiles(config.repoRoot, runScope(config)), limits);
 
   const documents: OracleDocument[] = [];
   let skippedDupes = 0;

@@ -88,6 +88,8 @@ async function isOllamaAvailable(): Promise<boolean> {
   }
 }
 
+const OLLAMA = await isOllamaAvailable();
+
 // ============================================================================
 // Embedding Provider Tests
 // ============================================================================
@@ -100,13 +102,7 @@ describe('EmbeddingProvider', () => {
     await expect(provider.embed(['test'])).rejects.toThrow('internally');
   });
 
-  test('createEmbeddingProvider: ollama returns vectors', async () => {
-    const available = await isOllamaAvailable();
-    if (!available) {
-      console.log('  [SKIP] Ollama not available');
-      return;
-    }
-
+  test.skipIf(!OLLAMA)('createEmbeddingProvider: ollama returns vectors (needs Ollama)', async () => {
     const provider = createEmbeddingProvider('ollama');
     expect(provider.name).toBe('ollama');
     expect(provider.dimensions).toBe(768);
@@ -178,32 +174,17 @@ describe('createVectorStore factory', () => {
 // vec0 SQLite extension not available on deployment hosts (m5, CI).
 // ============================================================================
 
-describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
+describe.skipIf(!SQLITE_VEC_AVAILABLE || !OLLAMA)('SqliteVecAdapter + Ollama (needs vec0 and Ollama)', () => {
   let store: VectorStoreAdapter;
   let tmpDb: string;
-  let available = false;
 
-  // Setup — needs both Ollama AND sqlite-vec extension
   const setup = async () => {
-    available = await isOllamaAvailable();
-    if (!available) return;
-
     tmpDb = path.join(os.tmpdir(), `oracle-vec-test-${Date.now()}.db`);
-    try {
-      store = createVectorStore({
-        type: 'sqlite-vec',
-        dataPath: tmpDb,
-        embeddingProvider: 'ollama',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('vec0') || msg.includes('no such module')) {
-        console.log('  [SKIP] sqlite-vec extension not available');
-        available = false;
-        return;
-      }
-      throw err;
-    }
+    store = createVectorStore({
+      type: 'sqlite-vec',
+      dataPath: tmpDb,
+      embeddingProvider: 'ollama',
+    });
   };
 
   afterAll(async () => {
@@ -215,20 +196,8 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
 
   test('connect + ensureCollection', async () => {
     await setup();
-    if (!available) { console.log('  [SKIP] Ollama or sqlite-vec not available'); return; }
-
-    try {
-      await store.connect();
-      await store.ensureCollection();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('vec0') || msg.includes('no such module')) {
-        console.log('  [SKIP] sqlite-vec extension not loaded');
-        available = false;
-        return;
-      }
-      throw err;
-    }
+    await store.connect();
+    await store.ensureCollection();
 
     const info = await store.getCollectionInfo();
     expect(info.name).toBe('oracle_knowledge');
@@ -236,8 +205,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
   });
 
   test('addDocuments', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     await store.addDocuments(TEST_DOCS);
 
     const stats = await store.getStats();
@@ -245,8 +212,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
   });
 
   test('query: semantic search', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const result = await store.query('git history preservation', 3);
 
     expect(result.ids.length).toBeGreaterThan(0);
@@ -261,8 +226,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
   });
 
   test('query: with where filter', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const result = await store.query('search technology', 5, { type: 'learning' });
 
     // Should only return learning-type docs
@@ -272,8 +235,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
   });
 
   test('queryById: nearest neighbors', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const result = await store.queryById('test_1', 3);
 
     expect(result.ids.length).toBeGreaterThan(0);
@@ -283,8 +244,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
   });
 
   test('getAllEmbeddings', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const all = await store.getAllEmbeddings!();
 
     expect(all.ids).toHaveLength(5);
@@ -294,8 +253,6 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
   });
 
   test('deleteCollection + getStats returns 0', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     await store.deleteCollection();
     // Need to reconnect since tables were dropped
     await store.ensureCollection();
@@ -308,15 +265,11 @@ describe.skipIf(!SQLITE_VEC_AVAILABLE)('SqliteVecAdapter + Ollama', () => {
 // Adapter Interface Compliance: LanceDB + Ollama
 // ============================================================================
 
-describe('LanceDBAdapter + Ollama', () => {
+describe.skipIf(!OLLAMA)('LanceDBAdapter + Ollama (needs Ollama)', () => {
   let store: VectorStoreAdapter;
   let tmpDir: string;
-  let available = false;
 
   const setup = async () => {
-    available = await isOllamaAvailable();
-    if (!available) return;
-
     tmpDir = path.join(os.tmpdir(), `oracle-lance-test-${Date.now()}`);
     store = createVectorStore({
       type: 'lancedb',
@@ -335,8 +288,6 @@ describe('LanceDBAdapter + Ollama', () => {
 
   test('connect + ensureCollection', async () => {
     await setup();
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     await store.connect();
     await store.ensureCollection();
 
@@ -346,8 +297,6 @@ describe('LanceDBAdapter + Ollama', () => {
   });
 
   test('addDocuments', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     await store.addDocuments(TEST_DOCS);
 
     const stats = await store.getStats();
@@ -355,8 +304,6 @@ describe('LanceDBAdapter + Ollama', () => {
   });
 
   test('query: semantic search', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const result = await store.query('git history preservation', 3);
 
     expect(result.ids.length).toBeGreaterThan(0);
@@ -369,8 +316,6 @@ describe('LanceDBAdapter + Ollama', () => {
   });
 
   test('query: with where filter', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const result = await store.query('search technology', 5, { type: 'learning' });
 
     for (const meta of result.metadatas) {
@@ -379,8 +324,6 @@ describe('LanceDBAdapter + Ollama', () => {
   });
 
   test('queryById: nearest neighbors', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const result = await store.queryById('test_1', 3);
 
     expect(result.ids.length).toBeGreaterThan(0);
@@ -389,8 +332,6 @@ describe('LanceDBAdapter + Ollama', () => {
   });
 
   test('getAllEmbeddings', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     const all = await store.getAllEmbeddings!();
 
     expect(all.ids).toHaveLength(5);
@@ -400,8 +341,6 @@ describe('LanceDBAdapter + Ollama', () => {
   });
 
   test('deleteCollection + getStats returns 0', async () => {
-    if (!available) { console.log('  [SKIP] Ollama not available'); return; }
-
     await store.deleteCollection();
     await store.ensureCollection();
     const stats = await store.getStats();

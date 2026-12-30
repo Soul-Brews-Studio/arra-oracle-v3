@@ -141,7 +141,7 @@ CLI plugin manifests live under [`cli/src/plugins/*/plugin.json`](../cli/src/plu
 
 **What shipped:** vector search is adapter-backed. LanceDB remains the default local adapter; Qdrant is opt-in; vector routes can also be proxied through a separate vector service.
 
-- **Code:** [`src/vector/factory.ts`](../src/vector/factory.ts), [`src/vector/config.ts`](../src/vector/config.ts), adapters under [`src/vector/adapters/`](../src/vector/adapters), proxy routing in [`src/server/vector-proxy.ts`](../src/server/vector-proxy.ts)
+- **Code:** [`src/vector/factory.ts`](../src/vector/factory.ts), [`src/vector/config.ts`](../src/vector/config.ts), adapters under [`src/vector/adapters/`](../src/vector/adapters), proxy routing in `src/server/vector-proxy.ts` (retired, see RETIRED.md)
 - **Default:** LanceDB under `$ORACLE_DATA_DIR/lancedb`
 - **Adapter env:**
   - `ORACLE_VECTOR_DB=lancedb|qdrant|sqlite-vec|chroma|cloudflare-vectorize`
@@ -215,7 +215,6 @@ and use [FEDERATION.md](./FEDERATION.md) for operator details.
 | --- | --- | --- |
 | Route plugin | `src/routes/federation/routes.gen.ts` | `/api/federation/*` |
 | Provider | `src/federation/capability-provider.ts` | `arra-oracle-federation` |
-| Plugin gate | `src/server/plugin/builtin.ts` | `ORACLE_ENABLED_PLUGINS=federation` |
 | Mesh status | route plugin | `GET /api/federation/status` |
 | Capabilities | route plugin | `GET /api/federation/capabilities` |
 | Node registry | route plugin | `GET/POST /api/federation/mesh/nodes` |

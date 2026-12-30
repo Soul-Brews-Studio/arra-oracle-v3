@@ -1,8 +1,13 @@
-import { listTenantTraces } from './tenant-scope.ts';
+import { listTenantTraces } from '@/trace/tenant-scope.ts';
 import { listQuery, parsePagination, parseTraceStatus, trimmedString } from './model.ts';
+import { allSpacesActive } from '@/middleware/tenant.ts';
+import { allSpacesDenied } from '@/middleware/all-spaces.ts';
 import { route } from '../route.ts';
 
-export default route('GET /api/traces', (app, path) => app.get(path, ({ query, set }) => {
+export default route('GET /api/traces', (app, path) => app.get(path, ({ query, set, request }) => {
+  // All spaces (Studio's Everything): the list spans every tenant, each row says which (#3369).
+  const denied = allSpacesActive() ? allSpacesDenied(request.headers) : null;
+  if (denied) { set.status = 403; return { success: false, error: denied }; }
   const status = parseTraceStatus(query.status);
   if (status === null) {
     set.status = 400;

@@ -7,6 +7,7 @@ import {
   resolveOracleApiBase,
   useGlobalTarget,
 } from "../lib/config.ts";
+import { ownArra } from "../lib/own-arra.ts";
 
 function usage(): void {
   console.log(`arra-cli config <subcommand>
@@ -38,8 +39,9 @@ function show(): number {
   const targets = knownTargets();
   const active = resolved.target ?? Object.entries(targets)
     .find(([, url]) => normalizeApiBase(url) === resolved.url)?.[0];
-  console.log(`Resolved: ${resolved.url}`);
-  console.log(`Source: ${sourceLabel(resolved.source)}`);
+  const own = ownArra();
+  console.log(`Resolved: ${own ? `${own.root} (your own arra, without a server)` : resolved.url}`);
+  console.log(`Source: ${own ? "own" : sourceLabel(resolved.source)}`);
   if (resolved.target) console.log(`Target: ${resolved.target}`);
   if (resolved.path) console.log(`Config: ${resolved.path}`);
   console.log("Targets:");

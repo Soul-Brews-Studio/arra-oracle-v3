@@ -1,11 +1,13 @@
-import { currentTenantId } from '@/middleware/tenant.ts';
+import { currentTenantId, runWithTenant } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission } from '@/search/default-tenant-hits.ts';
 import { entityCollectionName } from '@/vector/entities.ts';
 import {
-  createVectorStoreForModel,
   getEmbeddingModels,
+  getEntityStoreForPreset,
   type EmbeddingModelConfig,
 } from '@/vector/factory.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import type { ToolContext } from '../types.ts';
 import type { CombinedSearchResult } from './types.ts';
@@ -75,20 +77,24 @@ export async function queryEntityLinks(
   const preset = resolvePreset(model, models);
   if (!preset) return [];
 
-  const store: EntityStore = createVectorStoreForModel({
+  // One cached store per entity collection (and tenant), reused across queries:
+  // opening a fresh LanceDB connection per query listed the whole _versions
+  // directory every time (BL-503). connect() is a no-op once open; query() opens
+  // the table on first use (ensureCollection per query would reopen it each time).
+  // Opened outside any tenant: every run writes the shared entity store (#3388); the tenant_id filter below narrows the read.
+  const store: EntityStore = runWithTenant(undefined, () => getEntityStoreForPreset({
     ...preset,
     collection: entityCollectionName(preset.collection),
-  });
-  try {
-    await store.connect();
-    await store.ensureCollection();
-    const tenantId = currentTenantId();
-    const filters = tenantId ? { tenant_id: tenantId } : undefined;
-    const result = await store.query(query, boundedLimit(limit), filters);
-    return cleanHits(hitsFromQuery(result));
-  } finally {
-    await store.close?.().catch(() => undefined);
-  }
+  }));
+  await store.connect();
+  const tenantId = currentTenantId();
+  const filters = tenantId ? { tenant_id: tenantId } : undefined;
+  const result = await store.query(query, boundedLimit(limit), filters);
+  const hits = hitsFromQuery(result);
+  if (!readsDefaultByOmission()) return cleanHits(hits);
+  // No tenant = the default tenant (#3313): an entity of another tenant's note never boosts or answers.
+  const metadataOf = new Map(hits.map((hit, index) => [hit, metadataAt(result, index)]));
+  return cleanHits(defaultTenantHits(ctx.sqlite, hits, (hit) => hit.sourceDocId, (hit) => metadataOf.get(hit)));
 }
 
 function resolvePreset(
@@ -97,7 +103,7 @@ function resolvePreset(
 ): EmbeddingModelConfig | undefined {
   if (model && models[model]) return models[model];
   if (model) return Object.values(models).find((preset) => preset.collection === model);
-  return models['bge-m3'] ?? Object.values(models)[0];
+  return models[primaryModelKey(models)];
 }
 
 function hitsFromQuery(result: VectorQueryResult): EntityLinkHit[] {

@@ -38,19 +38,35 @@ export interface OracleRecapInput {
 
 export interface OracleSearchInput {
   query: string;
-  type?: 'principle' | 'pattern' | 'learning' | 'retro' | 'all';
+  /** A content type key, "all", or several (array or comma list). An unknown key is refused. */
+  type?: string | string[];
   limit?: number;
   offset?: number;
   mode?: 'hybrid' | 'fts' | 'vector';
   retrieval?: 'full' | 'compact-summary';
-  project?: string;
+  /** One or several exact projects (array or comma list); each also returns the universal notes. */
+  project?: string | string[];
+  /** Every project under this org ("laris-co" or "github.com/laris-co"); several allowed. */
+  org?: string | string[];
+  /** Concepts: a note matches when it carries any of them (all of them with `match: "all"`). */
+  tag?: string | string[];
+  match?: 'any' | 'all';
+  /** Who said it, one or several. */
+  said_by?: string | string[];
+  room?: string | string[];
+  /** A date or ISO datetime, inclusive. */
+  said_after?: string;
+  said_before?: string;
   cwd?: string;
-  model?: 'nomic' | 'qwen3' | 'bge-m3';
+  model?: string;
   asOf?: string;
   /** Memory tier key(s), comma separated, or "all": reaches `ask` and `hidden` tiers (src/tiers/search.ts). */
   tier?: string | string[];
   /** relevance (default; tier boost applied) | tier (ladder order, then score) | newest. */
   sort?: 'relevance' | 'tier' | 'newest';
+  /** true: also write one trace of the results (src/trace/from-search.ts) and return its traceId. Default false. */
+  trace?: boolean | 'true';
+  sessionId?: string;
 }
 
 export interface OracleReflectInput {}
@@ -62,6 +78,15 @@ export interface OracleLearnInput {
   project?: string;
   /** Memory tier key; written as `tier:` frontmatter. Unknown keys are rejected. */
   tier?: string;
+  /** Content type key (src/content-types/): written as `type:`. Default learning. */
+  type?: string;
+  /** The type's own fields, by name. */
+  fields?: Record<string, unknown>;
+  /** Provenance, written to the note's frontmatter and the row. */
+  said_by?: string;
+  posted_by?: string;
+  room?: string;
+  said_at?: string | number;
 }
 
 export interface OracleListInput {

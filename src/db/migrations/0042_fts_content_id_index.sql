@@ -2,8 +2,10 @@
 -- #3062 #3039 #2930 #3114). Index the FTS5 content shadow table's id column (c0) so those lookups are index
 -- searches, and rewrite the two sync triggers from 0032 to find the FTS row by rowid through that index.
 -- See src/search/fts-lookup.ts.
-CREATE INDEX IF NOT EXISTS idx_oracle_fts_content_c0 ON oracle_fts_content(c0);
---> statement-breakpoint
+--
+-- The index itself is made at every open (ensureFtsIdIndex) and no longer here: from 3.55.0 on, SQLite refuses an index on a
+-- shadow table in the defensive mode that bun opens every database in, and the refusal stopped the start of each new database.
+-- A database that ran this file before keeps its index: the ledger knows the file by its time, and it does not run again.
 DROP TRIGGER IF EXISTS oracle_documents_fts_delete_sync;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS oracle_documents_fts_delete_sync

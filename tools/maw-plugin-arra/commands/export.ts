@@ -1,6 +1,7 @@
 import { mkdir, writeFile as nodeWriteFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { authHeaders, flag, parseArgs, resolveApiBase } from './http.ts';
+import { tokenFetch } from './loopback-base.ts';
 
 const COLLECTIONS_PATH = '/api/v1/export/app/collections';
 const RUN_PATH = '/api/v1/export/app/run';
@@ -142,7 +143,15 @@ function inlinePayload(data: Record<string, unknown>): FilePayload | undefined {
   }
 }
 
-async function resultPayload(response: Response, base: string, fetcher: Fetcher): Promise<FilePayload> {
+/** The export routes take the server's master token (the store-admin credentials to a server on this machine only, http.ts), and only the server itself gets it. */
+function exportAuth(env: Record<string, string | undefined> | undefined, base: string, target = base): Record<string, string> {
+  if (new URL(target).origin !== new URL(base).origin) return {};
+  const asked = { ...(env ?? process.env), ARRA_API: base };
+  const master = authHeaders({ ...asked, ARRA_API_TOKEN: undefined, ARRA_API_KEY: undefined }); // ORACLE_MCP_HTTP_TOKEN first: beside another token it alone opens them
+  return master.authorization ? master : authHeaders(asked);
+}
+
+async function resultPayload(response: Response, base: string, fetcher: Fetcher, env?: Record<string, string | undefined>): Promise<FilePayload> {
   const contentType = response.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) {
     return new Uint8Array(await response.arrayBuffer());
@@ -154,7 +163,7 @@ async function resultPayload(response: Response, base: string, fetcher: Fetcher)
   const url = downloadUrl(data);
   if (!url) throw new Error('export run response did not include a download URL or content');
 
-  const download = await fetcher(apiUrl(base, url));
+  const download = await fetcher(apiUrl(base, url), { headers: exportAuth(env, base, apiUrl(base, url)) });
   await ensureOk(download, `GET ${url}`);
   return new Uint8Array(await download.arrayBuffer());
 }
@@ -163,7 +172,7 @@ function fullDeps(deps: ExportCommandDeps): Required<ExportCommandDeps> {
   const env = deps.env ?? process.env;
   return {
     apiBase: deps.apiBase ?? resolveApiBase(env),
-    fetch: deps.fetch ?? fetch,
+    fetch: deps.fetch ?? tokenFetch,
     mkdir: deps.mkdir ?? mkdir,
     writeFile: deps.writeFile ?? nodeWriteFile,
     env,
@@ -171,7 +180,7 @@ function fullDeps(deps: ExportCommandDeps): Required<ExportCommandDeps> {
 }
 
 async function listCollections(deps: Required<ExportCommandDeps>): Promise<string> {
-  const response = await deps.fetch(apiUrl(deps.apiBase, COLLECTIONS_PATH));
+  const response = await deps.fetch(apiUrl(deps.apiBase, COLLECTIONS_PATH), { headers: exportAuth(deps.env, deps.apiBase) });
   await ensureOk(response, `GET ${COLLECTIONS_PATH}`);
   return formatCollections(await response.json());
 }
@@ -187,12 +196,12 @@ async function runExport(options: ExportOptions, deps: Required<ExportCommandDep
   validateRun(options);
   const response = await deps.fetch(apiUrl(deps.apiBase, RUN_PATH), {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...authHeaders(deps.env) },
+    headers: { 'content-type': 'application/json', ...exportAuth(deps.env, deps.apiBase) },
     body: JSON.stringify({ collection: options.collection, format: options.format }),
   });
   await ensureOk(response, `POST ${RUN_PATH}`);
 
-  const payload = await resultPayload(response, deps.apiBase, deps.fetch);
+  const payload = await resultPayload(response, deps.apiBase, deps.fetch, deps.env);
   await deps.mkdir(dirname(options.output), { recursive: true });
   await deps.writeFile(options.output, payload);
   return `exported ${options.collection} (${options.format}) -> ${options.output}`;

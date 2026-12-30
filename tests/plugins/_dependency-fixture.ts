@@ -19,7 +19,6 @@ export function loaded(name: string, depends: string[] = [], options: { version?
       menu: [],
       cliSubcommands: [],
       exportFormats: [],
-      vectorEngines: [],
     },
   };
 }

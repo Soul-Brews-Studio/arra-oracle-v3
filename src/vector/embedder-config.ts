@@ -1,26 +1,29 @@
 /** Env/config resolver for the optional embedder capability. */
 import { configuredPrimaryEmbedder } from './configured-embedder.ts';
+import { isMovedEmbedder, type EmbedderName } from './embedder-moved.ts';
 import { embeddingChoiceFromPreset, resolveEmbedder } from './embedder-resolver.ts';
 import { SERVICE_SELECTION } from './embedder-service-choice.ts';
 import type { EmbedderConfig, EmbeddingProvider, EmbeddingProviderType } from './types.ts';
+import { runWithTenant } from '../middleware/tenant.ts';
 
-const VALID = new Set<EmbeddingProviderType>(['none', 'local', 'remote', 'chromadb-internal', 'ollama', 'openai', 'gemini', 'cloudflare-ai']);
+const VALID = new Set<EmbeddingProviderType>(['none', 'local', 'remote', 'chromadb-internal', 'ollama']);
 
 export function resolveEmbeddingProviderType(
-  configured?: EmbeddingProviderType,
-): EmbeddingProviderType {
+  configured?: EmbedderName,
+): EmbedderName {
   return resolveEmbeddingProviderSelection(configured).provider;
 }
 
 export type EmbeddingProviderSelection = {
-  provider: EmbeddingProviderType;
+  /** A backend core builds, or the name of one that left core (embedder-moved.ts): kept so the status can say it. */
+  provider: EmbedderName;
   source: 'configured' | 'legacy-env' | 'env' | 'auto-default';
   explicit: boolean;
 };
 
 export type EmbedderRuntimeStatus = {
   status: 'unknown' | 'connected' | 'degraded';
-  provider: EmbeddingProviderType;
+  provider: EmbedderName;
   source: EmbeddingProviderSelection['source'];
   explicit: boolean;
   checkedAt?: string;
@@ -28,7 +31,7 @@ export type EmbedderRuntimeStatus = {
   consecutiveFailures?: number;
 };
 
-type ProbePreset = { provider?: string; model?: string; endpoint?: string; embedder?: EmbedderConfig };
+type ProbePreset = { provider?: string; model?: string; embedder?: EmbedderConfig };
 type ProbeOptions = { timeoutMs?: number; text?: string };
 type RuntimeProbeOptions = ProbeOptions & { force?: boolean; preset?: ProbePreset; ttlMs?: number; probe?: () => Promise<EmbedderRuntimeStatus> };
 
@@ -36,7 +39,7 @@ let runtimeStatus: EmbedderRuntimeStatus | null = null;
 let runtimeProbe: Promise<EmbedderRuntimeStatus> | null = null;
 
 export function resolveEmbeddingProviderSelection(
-  configured?: EmbeddingProviderType,
+  configured?: EmbedderName,
 ): EmbeddingProviderSelection {
   if (configured) return selection(normalizeProvider(configured), 'configured', true);
 
@@ -53,7 +56,7 @@ export function resolveEmbeddingModel(configured?: string): string | undefined {
   return configured || process.env.ORACLE_EMBEDDING_MODEL;
 }
 
-export function resolveEmbeddingFallbackChain(configured?: EmbeddingProviderType[]): EmbeddingProviderType[] {
+export function resolveEmbeddingFallbackChain(configured?: EmbedderName[]): EmbedderName[] {
   if (configured?.length) return configured.map(normalizeProvider);
   const raw = process.env.ORACLE_EMBEDDER_CHAIN || process.env.ORACLE_EMBEDDING_FALLBACK_CHAIN;
   if (!raw) return [];
@@ -97,9 +100,9 @@ export async function probeConfiguredEmbedder(
     if (selection.provider === 'chromadb-internal') {
       return setEmbedderRuntimeStatus({ status: 'connected', ...selection, checkedAt: new Date().toISOString() });
     }
-    // The probe's own url fallback: the collection's endpoint. The store factory has never used it (embedder.url only).
-    const provider = resolveEmbedder(embeddingChoiceFromPreset({ ...preset, embedder: { ...embedder, url: embedder?.url ?? preset?.endpoint } }, selection.provider), undefined, selection);
-    return await probeEmbeddingProvider(provider, selection, options);
+    const provider = resolveEmbedder(embeddingChoiceFromPreset({ ...preset, embedder }, selection.provider), undefined, selection);
+    // Outside any space: the probe text is the server's own, and a private space's refusal must not mark the embedder as down for everyone (#3436).
+    return await runWithTenant(undefined, () => probeEmbeddingProvider(provider, selection, options));
   } catch (error) {
     return setEmbedderRuntimeStatus(degraded(selection, reasonOf(error)));
   }
@@ -163,12 +166,13 @@ export async function probeEmbeddingProvider(
   }
 }
 
-function normalizeProvider(raw?: string): EmbeddingProviderType {
+function normalizeProvider(raw?: string): EmbedderName {
   const value = (raw || 'none').trim().toLowerCase();
   if (value === 'disabled' || value === 'off' || value === 'zero') return 'none';
   if (value === 'http' || value === 'external') return 'remote';
   if (value === 'ollama-local') return 'local';
   if (VALID.has(value as EmbeddingProviderType)) return value as EmbeddingProviderType;
+  if (isMovedEmbedder(value)) return value; // left core for a plugin: not "unknown", and never another provider (embedder-resolver.ts)
 
   console.warn(`[Embedder] Unknown provider '${raw}', falling back to none/FTS5.`);
   return 'none';
@@ -179,7 +183,7 @@ function firstFilled(...values: Array<string | undefined>): string | undefined {
 }
 
 function selection(
-  provider: EmbeddingProviderType,
+  provider: EmbedderName,
   source: EmbeddingProviderSelection['source'],
   explicit: boolean,
 ): EmbeddingProviderSelection {

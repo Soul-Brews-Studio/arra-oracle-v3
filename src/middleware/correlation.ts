@@ -34,10 +34,8 @@ export function requestIdFor(request: Request): string {
   const known = requestIds.get(request);
   if (known) return known;
 
-  const inbound = request.headers.get(REQUEST_ID_HEADER)
-    ?? request.headers.get(LEGACY_CORRELATION_HEADER)
-    ?? createRequestId();
-  return rememberRequestId(request, inbound);
+  const inbound = request.headers.get(REQUEST_ID_HEADER) ?? request.headers.get(LEGACY_CORRELATION_HEADER);
+  return rememberRequestId(request, inbound && /^[A-Za-z0-9._:-]{1,64}$/.test(inbound) ? inbound : createRequestId()); // it is printed in the log line: nothing else gets in there
 }
 
 export function rememberRequestStart(request: Request, startedAtMs = performance.now()): number {

@@ -6,6 +6,7 @@
 // must not open the server's database connection.
 import type { Database } from 'bun:sqlite';
 import { parseConceptList } from './normalize.ts';
+import { openRows } from '@/indexer/closed-notes.ts';
 
 export interface ConceptTotals {
   total: number;
@@ -17,7 +18,7 @@ export interface ConceptTotals {
 export function countDashboardConcepts(db: Database, tenantId: string): ConceptTotals {
   const counts = new Map<string, number>();
   const rows = db.query<{ concepts: string }, [string]>(
-    "SELECT concepts FROM oracle_documents WHERE tenant_id = ? AND concepts IS NOT NULL AND concepts != '[]'",
+    `SELECT concepts FROM oracle_documents WHERE tenant_id = ? AND concepts IS NOT NULL AND concepts != '[]'${openRows(db, 'oracle_documents')}`,
   );
   for (const row of rows.iterate(tenantId)) {
     for (const concept of parseConceptList(row.concepts)) counts.set(concept, (counts.get(concept) ?? 0) + 1);

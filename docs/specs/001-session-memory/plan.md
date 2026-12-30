@@ -134,4 +134,4 @@ Phases 2 and 3 each depend on a decision, not on each other — either can go fi
 
 Every PR: `bunx tsc --noEmit` clean · `bun test --isolate` on the touched directories ·
 `tests/build/` (250-line ratchet + CI tier coverage) green. Schema changes via
-`src/db/schema.ts` + `bun db:push` — never raw DDL.
+`src/db/schema.ts` + a migration (docs/DB-MIGRATIONS.md) — never raw DDL.

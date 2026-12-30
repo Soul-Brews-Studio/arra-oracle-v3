@@ -19,7 +19,7 @@ export function Segmented({ items, value, onChange, label, className = '' }: {
         } focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`;
         return it.href
           ? <AppLink key={it.key} to={it.href} role="radio" aria-checked={on} className={cls}>{it.label}</AppLink>
-          : <button key={it.key} type="button" role="radio" aria-checked={on} onClick={() => onChange?.(it.key)} className={`${cls} cursor-pointer border-none bg-transparent`}>{it.label}</button>;
+          : <button key={it.key} type="button" role="radio" aria-checked={on} data-key={it.key} onClick={() => onChange?.(it.key)} className={`${cls} cursor-pointer border-none bg-transparent`}>{it.label}</button>;
       })}
     </div>
   );

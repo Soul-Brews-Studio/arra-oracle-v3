@@ -22,56 +22,16 @@ function skippableFsError(err: unknown): boolean {
   return code === 'ENOENT' || code === 'ENOTDIR' || code === 'EACCES' || code === 'EPERM' || code === 'ELOOP' || code === 'ENAMETOOLONG';
 }
 
-/**
- * Recursively get all markdown files in a directory
- */
-const SKIP_DIRS = new Set(['node_modules', '.git']);
-
-/**
- * Every .md under `dir`, following symlinks once. A vault that links to its own repo
- * (pulse: ψ/learn/laris-co/pulse-oracle/origin -> pulse-oracle) used to recurse until the stack
- * blew; each real directory is now walked at most once.
- */
-export function getAllMarkdownFiles(dir: string, seen: Set<string> = new Set()): string[] {
-  const files: string[] = [];
-  let real: string;
-  try { real = fs.realpathSync(dir); } catch (err) { if (skippableFsError(err)) return files; throw err; }
-  if (seen.has(real)) return files;
-  seen.add(real);
-  let items: string[];
-  try {
-    items = fs.readdirSync(dir);
-  } catch (err) {
-    if (skippableFsError(err)) return files;
-    throw err;
-  }
-  for (const item of items) {
-    // Dependency trees and git internals are never knowledge: ψ/learn/<owner>/<repo>/origin links into
-    // cloned repos made node_modules READMEs 98% of an import (#3114 item 3).
-    if (SKIP_DIRS.has(item)) continue;
-    const fullPath = path.join(dir, item);
-    let stat: fs.Stats;
-    try {
-      stat = fs.statSync(fullPath);
-    } catch (err) {
-      if (skippableFsError(err)) continue;
-      throw err;
-    }
-    if (stat.isDirectory()) {
-      files.push(...getAllMarkdownFiles(fullPath, seen));
-    } else if (item.endsWith('.md')) {
-      files.push(fullPath);
-    }
-  }
-  return files;
-}
+export { getAllMarkdownFiles } from './walk-markdown.ts';
+import { getAllMarkdownFiles } from './walk-markdown.ts';
+import { runScope } from './vault-scope.ts';
 
 /** Shared options for collecting documents from a source type */
 interface CollectOpts {
   config: IndexerConfig;
   seenContentHashes: Set<string>;
   subdir: string;           // e.g. 'resonance', 'learnings', 'retrospectives'
-  parseFn: (relPath: string, content: string, sourceOverride?: string) => OracleDocument[];
+  parseFn: (relPath: string, content: string, sourceOverride?: string, absolutePath?: string) => OracleDocument[];
   label: string;            // e.g. 'resonance', 'learning', 'retrospective'
 }
 
@@ -86,15 +46,15 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
 
   // 1. Root path
   const sourcePath = path.join(config.repoRoot, `\u03c8/memory/${subdir}`);
-  if (fs.existsSync(sourcePath)) {
-    const files = getAllMarkdownFiles(sourcePath);
+  if (!config.onlyProjects && fs.existsSync(sourcePath)) {
+    const files = getAllMarkdownFiles(sourcePath, runScope(config));
     if (files.length === 0) {
       console.log(`Warning: ${sourcePath} exists but contains no .md files`);
     }
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, 'utf-8');
       const relPath = path.relative(config.repoRoot, filePath);
-      documents.push(...parseFn(relPath, content, relPath));
+      documents.push(...parseFn(relPath, content, relPath, filePath));
     }
     totalFiles += files.length;
   }
@@ -103,20 +63,20 @@ export function collectDocuments(opts: CollectOpts): OracleDocument[] {
   //    so the same loop walks them with no special-casing (#2800, @Anurak112).
   let skippedDupes = 0;
   const projectDirs = [
-    ...discoverProjectPsiDirs(config.repoRoot),
-    ...discoverCrewPsiDirs(config.repoRoot),
+    ...discoverProjectPsiDirs(config.repoRoot, config.onlyProjects),
+    ...(config.onlyProjects ? [] : discoverCrewPsiDirs(config.repoRoot)),
   ];
   for (const projectDir of projectDirs) {
     const projectSubdir = path.join(projectDir, 'memory', subdir);
     if (!fs.existsSync(projectSubdir)) continue;
-    const files = getAllMarkdownFiles(projectSubdir);
+    const files = getAllMarkdownFiles(projectSubdir, runScope(config));
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, 'utf-8');
       const contentHash = Bun.hash(content).toString(36);
       if (seenContentHashes.has(contentHash)) { skippedDupes++; continue; }
       seenContentHashes.add(contentHash);
       const relPath = path.relative(config.repoRoot, filePath);
-      documents.push(...parseFn(relPath, content, relPath));
+      documents.push(...parseFn(relPath, content, relPath, filePath));
     }
     totalFiles += files.length;
   }
@@ -133,7 +93,7 @@ function getSecurityCorpusFiles(dir: string): string[] {
   const files: string[] = [];
   let items: fs.Dirent[];
   try {
-    items = fs.readdirSync(dir, { withFileTypes: true });
+    items = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   } catch (err) {
     if (skippableFsError(err)) return files;
     throw err;
@@ -172,14 +132,14 @@ export function collectPsiLearn(opts: {
   const documents: OracleDocument[] = [];
   const subPath = config.sourcePaths.learn ?? 'ψ/learn';
   const roots = [
-    path.join(config.repoRoot, subPath),
-    ...discoverProjectPsiDirs(config.repoRoot).map((psiDir) => path.join(psiDir, 'learn')),
+    ...(config.onlyProjects ? [] : [path.join(config.repoRoot, subPath)]),
+    ...discoverProjectPsiDirs(config.repoRoot, config.onlyProjects).map((psiDir) => path.join(psiDir, 'learn')),
   ].filter((dir, index, all) => all.indexOf(dir) === index && fs.existsSync(dir));
 
   let skippedDupes = 0;
   let totalFiles = 0;
   for (const sourcePath of roots) {
-    const files = getAllMarkdownFiles(sourcePath);
+    const files = getAllMarkdownFiles(sourcePath, runScope(config));
     totalFiles += files.length;
     for (const filePath of files) {
       const relPath = path.relative(config.repoRoot, filePath).split(path.sep).join('/');
@@ -214,7 +174,7 @@ export function collectSecurityCorpus(opts: {
     return documents;
   }
 
-  const files = getSecurityCorpusFiles(sourcePath);
+  const files = runScope(config).reads(sourcePath) ? getSecurityCorpusFiles(sourcePath) : [];
   let skippedDupes = 0;
   for (const filePath of files) {
     let content: string;

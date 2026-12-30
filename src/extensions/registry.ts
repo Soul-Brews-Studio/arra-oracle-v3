@@ -1,6 +1,7 @@
 // The extension registry: who is on, off or failed, and why; hooks with spans and error containment;
 // jobs started and stopped in one place. ORACLE_DISABLE_EXTENSION=thai-nlp,entity-backfill switches off by name; so does
 // turning off the plugin an extension belongs to (src/catalog, read once when the registry is made: next start).
+import { inNoSpace } from '../middleware/server-work.ts';
 import { span } from '../telemetry/otel.ts';
 import type { Extension, HookMap, HookName, Job, JobContext } from './define.ts';
 
@@ -56,7 +57,7 @@ export function createExtensionRegistry(list: Extension[], env: Env = process.en
       for (const e of on()) {
         try {
           const jobs = e.jobs?.(ctx) ?? [];
-          for (const job of jobs) { job.start(); running.push(job); }
+          for (const job of jobs) { inNoSpace(() => job.start()); running.push(job); }
           states.set(e.name, { ...states.get(e.name)!, jobs: jobs.map((j) => j.name) });
         } catch (error) { fail(e.name, error); }
       }

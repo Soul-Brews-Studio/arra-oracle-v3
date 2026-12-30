@@ -13,10 +13,14 @@ import { vectorExportRoutes } from './_clusters.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'arra-export-shared-store-'));
 const saved = process.env.ORACLE_DATA_DIR;
-beforeAll(() => { process.env.ORACLE_DATA_DIR = dir; });
+// A made-up embedder: the test is about the store, so it needs no Ollama and can fail only for its own reason.
+const embedder = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: async (req) => Response.json({ embeddings: ((await req.json()) as { input: string[] }).input.map(() => Array.from({ length: 1024 }, (_, i) => (i % 7) / 7)) }) });
+beforeAll(() => { process.env.ORACLE_DATA_DIR = dir; process.env.OLLAMA_BASE_URL = `http://127.0.0.1:${embedder.port}`; });
 afterAll(async () => {
   const { closeCachedVectorStores } = await import('@/vector/factory.ts');
   await closeCachedVectorStores();
+  embedder.stop(true);
+  process.env.OLLAMA_BASE_URL = '';
   if (saved === undefined) delete process.env.ORACLE_DATA_DIR; else process.env.ORACLE_DATA_DIR = saved;
   rmSync(dir, { recursive: true, force: true });
 });
@@ -28,6 +32,10 @@ describe('a vector export leaves the shared store connected', () => {
     await shared.ensureCollection();
     const write = (id: string) => shared.addDocuments([{ id, document: `doc ${id}`, metadata: {} }]);   // throws "not connected" on a closed store
     await write('before');
+    // counted by hand, whatever the engine: a closed store may open itself again on the next write, and the write then passes
+    let closes = 0;
+    const close = shared.close.bind(shared);
+    shared.close = async () => { closes += 1; await close(); };
 
     const app = new Elysia().use(vectorExportRoutes({}));
     const dump = await app.handle(new Request('http://local/api/vector/export?collection=bge-m3&format=json'));
@@ -38,5 +46,7 @@ describe('a vector export leaves the shared store connected', () => {
     const progress = await app.handle(new Request('http://local/api/vector/export/progress?collection=bge-m3'));
     expect(await progress.text()).toContain('event: complete');
     await write('after-progress');
+    expect(closes).toBe(0);
+    shared.close = close;
   });
 });

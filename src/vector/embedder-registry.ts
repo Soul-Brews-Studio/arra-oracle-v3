@@ -1,6 +1,5 @@
 /**
- * Registry of embedding services (#3123): the `embedders` block of vector-server.json, read and written the way
- * service-registry.ts does the vector stores (ORACLE_DATA_DIR, the same file). A service is any server that speaks
+ * Registry of embedding services (#3123): the `embedders` block of vector-server.json, read and written here. A service is any server that speaks
  * the embedder contract (docs/design/embedder-contract.md). Core keeps the endpoint, never a key.
  */
 import fs from 'node:fs';

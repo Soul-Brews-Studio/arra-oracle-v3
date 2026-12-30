@@ -2,4 +2,4 @@
 const m = globalThis.__arraHost?.["@arra/ui"];
 if (!m) throw new Error("the Studio did not lend \"@arra/ui\": this page only runs inside the Studio");
 export default m.default ?? m;
-export const { AppLink, EmptyState, PageHeader, PageShell, PillRow, Segmented, UI, formatD, formatN, pillClass, t, useBase, useLocale, useNavTo, useT } = m;
+export const { AppLink, AppShell, AppSidebar, EmptyState, PageHeader, PageShell, PillRow, Segmented, UI, formatD, formatN, pillClass, t, useBase, useChromeLayout, useLocale, useNavTo, useT } = m;

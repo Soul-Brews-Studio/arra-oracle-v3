@@ -1,3 +1,4 @@
+import { resolveDataDir } from '@/config/data-dir.ts';
 import { Database } from 'bun:sqlite';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ export type SampleDoc = { id: string; passage: string; query: string; queryStart
 
 export const MIN_TEXT_CHARS = 200;
 
-export const defaultDbPath = () => process.env.ORACLE_DB_PATH ?? join(homedir(), '.arra-oracle-v2', 'oracle.db');
+export const defaultDbPath = () => process.env.ORACLE_DB_PATH?.trim() || join(resolveDataDir({ env: process.env, home: homedir() }).dir, 'oracle.db');
 
 /**
  * Sample `n` documents from oracle_fts_content (c0 = document id, c1 = text) by seeded random rowid, read-only.

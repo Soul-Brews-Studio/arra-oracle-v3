@@ -12,6 +12,9 @@
  * Companion sidecar: arra-oracle-v3/services/reranker-py/.
  */
 
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+
 const DEFAULT_TIMEOUT_MS = 2000;
 
 export interface RerankInput<T> {
@@ -58,6 +61,7 @@ export async function rerankCandidates<T>(input: RerankInput<T>): Promise<Rerank
 
   const url = input.url || process.env.ORACLE_RERANKER_URL;
   if (!url) return fallback('disabled');
+  if (isPrivateSpace(currentTenantId())) return fallback('private space'); // its notes are not sent to a shared model service (#3436)
   if (candidates.length === 0) return { results: [], reranked: false };
   if (candidates.length === 1) {
     return { results: topK ? candidates.slice(0, topK) : candidates, reranked: false };

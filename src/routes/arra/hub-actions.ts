@@ -37,7 +37,7 @@ export async function hubAction(action: string, a: Args) {
     case 'leave':
       if (!a.name) throw new Error('leave needs the hub name');
       return { ok: true, ...leaveHub(String(a.name)) };
-    case 'discover': return { ok: true, ...(await discoverHubs({ port: a.port ? Number(a.port) : undefined, hosts: a.hosts })) };
+    case 'discover': return { ok: true, ...(await discoverHubs({ port: a.port === undefined || a.port === null || a.port === '' ? undefined : Number(a.port), hosts: a.hosts })) };
     case 'retire':
       return { ok: true, retired: retire({ thing: String(a.thing ?? ''), successor: String(a.successor ?? ''), why: String(a.why ?? ''), back: a.back, vault: a.vault }) };
     default: throw new Error(`unknown arra_hub action: ${action} (invite, nodes, revoke, join, hubs, leave, discover, retire)`);

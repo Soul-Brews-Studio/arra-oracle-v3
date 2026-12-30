@@ -14,10 +14,10 @@ afterEach(() => { globalThis.fetch = realFetch; calls.length = 0; });
 
 test('add posts name, url and tokenEnv only when one is given', async () => {
   answer(200, { ok: true });
-  await addIndex({ name: ' fleet ', url: 'https://f.example/i.json', tokenEnv: ' ARRA_FLEET_INDEX_TOKEN ' });
+  await addIndex({ name: ' fleet ', url: 'https://f.example/i.json', tokenEnv: ' ARRA_PLUGIN_INDEX_TOKEN_FLEET ' });
   await addIndex({ name: 'open', url: 'https://o.example/i.json', tokenEnv: '  ' });
   expect(calls.map((c) => [c.method, c.url.replace(/^.*\/api/, '/api'), c.body])).toEqual([
-    ['POST', '/api/plugins/indexes', { name: 'fleet', url: 'https://f.example/i.json', tokenEnv: 'ARRA_FLEET_INDEX_TOKEN' }],
+    ['POST', '/api/plugins/indexes', { name: 'fleet', url: 'https://f.example/i.json', tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_FLEET' }],
     ['POST', '/api/plugins/indexes', { name: 'open', url: 'https://o.example/i.json' }],
   ]);
 });

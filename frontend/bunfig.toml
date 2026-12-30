@@ -1,0 +1,3 @@
+# `bun test` from this folder does not read the bunfig.toml of the repo: the same preloads, so that no test sees a database of the shell or asks another machine.
+[test]
+preload = ["../tests/preload-own-data-dir.ts", "../tests/preload-temp-dirs.ts", "../tests/preload-this-machine-only.ts"]

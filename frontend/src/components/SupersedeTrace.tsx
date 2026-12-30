@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppLink as Link, useT } from '@ui-oracle/shared-ui';
 import { replacedCount, via, type ChainLink } from '../api/chain';
+import { cardText } from '../utils/cardText';
 
 /**
  * A supersede chain as the boxed trace of Paper S2 / T4, oldest first: each replaced note struck through, then
@@ -18,7 +19,7 @@ export function SupersedeTrace({ chain, heading, last }: { chain: ChainLink[]; h
             <li key={`${link.id}:${i}`} className="flex flex-wrap items-baseline gap-x-2">
               <Link to={`/doc/${encodeURIComponent(link.id)}`} title={link.source_file}
                 className={`hover:text-accent ${live ? 'font-medium text-text-primary' : 'text-text-secondary'}`}>
-                <span className={live ? '' : 'line-through decoration-text-muted'}>{link.title || link.source_file}</span>
+                <span className={live ? '' : 'line-through decoration-text-muted'}>{cardText(link).title}</span>
               </Link>
               {live
                 ? last && <span className="font-mono text-xs text-text-muted">· {last}</span>

@@ -19,6 +19,7 @@ export interface ProvidesSource {
   cliSubcommands?: unknown[];
   pages?: unknown;
   embedder?: unknown;
+  /** Retired (#3461), still read: an old engine plugin's server route stays refused to a private space. */
   vectorEngines?: unknown;
 }
 
@@ -42,6 +43,12 @@ export function deriveProvides(source: ProvidesSource): string[] {
 /** The explicit `provides` when the manifest has the key (even an empty list), else the derived list. */
 export function providesOf(source: ProvidesSource): string[] {
   return Array.isArray(source.provides) ? clean(source.provides) : deriveProvides(source);
+}
+
+/** An embedder or a vector engine: its server route is sent the text to embed or to search, so a private space is refused it (#3436).
+ *  Both readings count: an explicit `provides` that leaves it out does not open the route. */
+export function servesVectorSide(source: ProvidesSource): boolean {
+  return [...deriveProvides(source), ...providesOf(source)].some((value) => providesMatch([value], 'embedder') || providesMatch([value], 'vector'));
 }
 
 /** Is `wanted` in the list? Case-insensitive; an empty wanted matches everything. */

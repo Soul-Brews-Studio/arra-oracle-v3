@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runGate } from '../../../scripts/plugin-split-gate.ts';
 import { entryProblems, indexProblems } from '../../../scripts/plugin-split-gate-index.ts';
 import { find, MANIFEST, plugin } from './fixture.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const GOOD = { name: 'sample', repo: 'Soul-Brews-Studio/arra-sample', provides: ['api', 'mcp', 'menu', 'page'], description: 'A sample plugin.', minArra: '26.12.9' };
 
@@ -45,7 +45,7 @@ describe('entry against the manifest and the list', () => {
 });
 
 describe('--index through the gate', () => {
-  const file = (data: unknown) => { const p = join(mkdtempSync(join(tmpdir(), 'gate-index-')), 'index.json'); writeFileSync(p, JSON.stringify(data)); return p; };
+  const file = (data: unknown) => { const p = join(tempDir('gate-index-'), 'index.json'); writeFileSync(p, JSON.stringify(data)); return p; };
 
   test('a good entry passes, a bad one fails the gate, a missing file fails the check', async () => {
     const dir = plugin();

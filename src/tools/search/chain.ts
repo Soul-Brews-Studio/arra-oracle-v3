@@ -2,11 +2,16 @@ import type { VectorQueryResult } from '@/vector/types.ts';
 import { linkTraces } from '@/trace/links.ts';
 import { createTrace } from '@/trace/store.ts';
 import { cosineDistanceToSimilarity } from '@/vector/scoring.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { FoundFile } from '@/trace/types.ts';
 import type { ToolContext } from '../types.ts';
 import { parseConceptsFromMetadata } from './helpers.ts';
 import type { VectorResult } from './types.ts';
 import { vectorSearch } from './vector.ts';
+import { hasFilters, legacyFilters, type SearchFilters } from '@/search/filters.ts';
+import { allowedDocIds } from '@/search/filters-sql.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
+import { tenantScopedStore } from '@/routes/vector/tenant-filter-hits.ts';
 
 export type ChainSearchInput = {
   seedQuery: string;
@@ -17,6 +22,8 @@ export type ChainSearchInput = {
   minScore?: number;
   model?: string;
   project?: string;
+  /** type(s), project(s), org and tag (src/search/filters.ts): every hop keeps only notes that pass them. */
+  filters?: SearchFilters;
   sessionId?: string;
 };
 
@@ -82,7 +89,7 @@ function mapQueryById(result: VectorQueryResult, model: string | undefined): Vec
       concepts: parseConceptsFromMetadata(metadata?.concepts),
       score: cosineDistanceToSimilarity(distance),
       distance,
-      model: model || 'bge-m3',
+      model: model || primaryModelKey(),
       source: 'vector',
     });
   }
@@ -117,7 +124,17 @@ function createHopTrace(input: {
   }).traceId;
 }
 
-export async function chainSearch(ctx: ToolContext, input: ChainSearchInput): Promise<ChainSearchResult> {
+/** The nearest notes to a note; with filters on, more are asked for and the ones that fail them are dropped. */
+async function neighbours(ctx: ToolContext, id: string, breadth: number, model: string | undefined, filters: SearchFilters): Promise<VectorResult[]> {
+  if (!hasFilters(filters)) return mapQueryById(await ctx.vectorStore.queryById(id, breadth), model);
+  const found = mapQueryById(await ctx.vectorStore.queryById(id, Math.min(breadth * 4, 200)), model);
+  const allowed = allowedDocIds(ctx.sqlite, found.map((r) => r.id), currentTenantId(), filters);
+  return found.filter((r) => allowed.has(r.id)).slice(0, breadth);
+}
+
+export async function chainSearch(rawCtx: ToolContext, input: ChainSearchInput): Promise<ChainSearchResult> {
+  // The store is the shared cached one (also when `model` swaps it): every caller, MCP or REST, reads it through the tenant rule (#3383).
+  const ctx: ToolContext = rawCtx.vectorStore ? { ...rawCtx, vectorStore: tenantScopedStore(rawCtx.vectorStore) } : rawCtx;
   const seedQuery = input.seedQuery?.trim();
   if (!seedQuery) throw new Error('seedQuery is required');
 
@@ -125,7 +142,8 @@ export async function chainSearch(ctx: ToolContext, input: ChainSearchInput): Pr
   const maxHops = clampLimit(input.maxHops, DEFAULT_MAX_HOPS);
   const scoreDecay = Number.isFinite(input.scoreDecay) ? Math.max(0, input.scoreDecay!) : DEFAULT_SCORE_DECAY;
   const minScore = Number.isFinite(input.minScore) ? Math.max(0, input.minScore!) : 0;
-  const type = input.type || 'all';
+  // `project` here only scopes the traces; the search is filtered by `filters` (or the old `type`)
+  const filters = input.filters ?? legacyFilters(input.type);
   const visited = new Set<string>();
   const results: VectorResult[] = [];
   const traceIds: string[] = [];
@@ -138,8 +156,8 @@ export async function chainSearch(ctx: ToolContext, input: ChainSearchInput): Pr
 
   for (let hop = 0; hop < maxHops; hop++) {
     const raw = hop === 0
-      ? await vectorSearch(ctx, query, type, breadth, input.model)
-      : mapQueryById(await ctx.vectorStore.queryById(sourceId!, breadth), input.model);
+      ? await vectorSearch(ctx, query, filters, breadth, input.model)
+      : await neighbours(ctx, sourceId!, breadth, input.model, filters);
     const hopResults = uniqueUnvisited(raw, visited);
     const best = hopResults[0] ?? null;
     const bestScore = best ? rankScore(best) : 0;

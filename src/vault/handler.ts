@@ -2,21 +2,26 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
-import { getSetting, setSetting } from '../db/index.ts';
+import { execFileSync, execSync } from 'child_process';
+import { getSetting, setSetting, sqlite } from '../db/index.ts';
+import { PRIVATE_SPACE_REFUSAL, privateSpaceOfProject } from '../middleware/private-spaces.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { ORACLE_DATA_DIR } from '../config.ts';
-import { walkFiles, resolveVaultPath, cleanEmptyDirs } from './discovery.ts';
-import { UNIVERSAL_CATEGORIES } from './path-mapping.ts';
+import { resolveVaultPath, cleanEmptyDirs } from './discovery.ts';
 import { parseGitStatus } from './git.ts';
-import { planSync } from './sync-plan.ts';
+import { planSync, replaceable } from './sync-plan.ts';
+import { gitHistory } from './git-history.ts';
+import { HISTORY_KEEPS, refusePrivateFiles } from './private-block.ts';
+import { assertPrivateSpacesKnown } from './private-setting.ts';
+import { acquireSyncLock } from './sync-lock.ts';
 import { currentVaultReport, type VaultReport, type VaultState } from './report.ts';
 import { ghqGet, ghqListPaths, normalizeGhqRepo } from './ghq.ts';
 
 // Re-export sub-modules for backward compatibility
-export { mapToVaultPath, mapFromVaultPath, ensureFrontmatterProject } from './path-mapping.ts';
+export { mapToVaultPath, ensureFrontmatterProject } from './path-mapping.ts';
 export { parseGitStatus, type GitStatusCounts } from './git.ts';
 export { getVaultPsiRoot } from './discovery.ts';
+export { pullVault, type PullResult } from './pull.ts';
 
 export interface InitResult { repo: string; vaultPath: string; created: boolean }
 
@@ -49,61 +54,23 @@ export function initVault(repo: string): InitResult {
 export interface SyncResult {
   dryRun: boolean; added: number; modified: number; deleted: number;
   commitHash?: string; project?: string | null;
+  /** Vault files left as they are, because no commit has their text or a note's row names them. */
+  kept?: number;
+  /** Local files not copied: a private space's, or a list that names its notes. */
+  leftOut?: number;
+  /** Private files the owner took out of the vault: this sync takes them out of its latest commit. `notice`: the history has them. */
+  takenOut?: number; notice?: string;
 }
 
-type SyncLock = { path: string; release: () => void };
-
-const SYNC_LOCK_FILE = 'vault-sync.lock';
-
-function isPidAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException)?.code === 'EPERM';
-  }
-}
-
-function parseLock(raw: string): { pid: number | null; timestamp: string | null } {
-  try {
-    const parsed = JSON.parse(raw) as { pid?: unknown; timestamp?: unknown };
-    return {
-      pid: typeof parsed.pid === 'number' ? parsed.pid : null,
-      timestamp: typeof parsed.timestamp === 'string' ? parsed.timestamp : null,
-    };
-  } catch {
-    const pidMatch = raw.match(/pid[:=]\s*(\d+)/i);
-    const tsMatch = raw.match(/timestamp[:=]\s*([^\n]+)/i);
-    return {
-      pid: pidMatch ? Number(pidMatch[1]) : null,
-      timestamp: tsMatch?.[1]?.trim() ?? null,
-    };
-  }
-}
-
-function acquireSyncLock(): SyncLock {
-  fs.mkdirSync(ORACLE_DATA_DIR, { recursive: true });
-  const lockPath = path.join(ORACLE_DATA_DIR, SYNC_LOCK_FILE);
-
-  if (fs.existsSync(lockPath)) {
-    const existing = parseLock(fs.readFileSync(lockPath, 'utf-8'));
-    if (existing.pid && isPidAlive(existing.pid)) {
-      throw new Error(`[Vault] Sync already running by PID ${existing.pid} (lock: ${lockPath})`);
-    }
-    fs.rmSync(lockPath, { force: true });
-  }
-
-  const lock = { pid: process.pid, timestamp: new Date().toISOString() };
-  fs.writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`, { flag: 'wx' });
-
-  return {
-    path: lockPath,
-    release: () => {
-      if (!fs.existsSync(lockPath)) return;
-      const current = parseLock(fs.readFileSync(lockPath, 'utf-8'));
-      if (current.pid === process.pid) fs.rmSync(lockPath, { force: true });
-    },
-  };
+/** Stages everything but `lists`, which stay in the work tree. True when there is something to commit. */
+function stage(vaultPath: string, lists: string[]): boolean {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: vaultPath, encoding: 'utf-8', stdio: 'pipe', maxBuffer: 1 << 28 });
+  git('add', '-A');
+  const staged = () => git('diff', '--cached', '--name-only', '--no-renames', '-z').split('\0').filter(Boolean);
+  const now = new Set(staged()); // just now, or by somebody before this sync
+  const back = lists.filter((file) => now.has(file));
+  if (back.length) git('reset', '-q', '--', ...back.map((file) => `:(literal)${file}`));
+  return staged().length > 0;
 }
 
 export function syncVault(opts: { dryRun?: boolean; repoRoot: string }): SyncResult {
@@ -116,27 +83,40 @@ export function syncVault(opts: { dryRun?: boolean; repoRoot: string }): SyncRes
   if (!fs.existsSync(psiDir)) throw new Error(`ψ/ directory not found at ${psiDir}`);
 
   const project = detectProject(repoRoot) ?? null;
+  const owner = project ? privateSpaceOfProject(project) : undefined;
+  if (owner) throw new Error(PRIVATE_SPACE_REFUSAL(owner));
+  assertPrivateSpacesKnown(psiDir);
   console.error(`[Vault] Project: ${project || '(universal)'}`);
 
-  const plan = planSync(psiDir, repoRoot, vaultPath, project);
-  const { added, modified, deleted } = plan;
-  if (dryRun) return { dryRun: true, added, modified, deleted, project };
-
-  const lock = acquireSyncLock();
+  const lock = dryRun ? null : acquireSyncLock();
   try {
+    const history = gitHistory(vaultPath);
+    const plan = planSync(psiDir, repoRoot, vaultPath, project, history);
+    const { added, modified } = plan;
+    // `git add -A` takes whatever lies in the vault repo, also what this sync did not copy: asked of every file in it.
+    const { lists, takenOut } = refusePrivateFiles(sqlite, vaultPath, { project, roots: [repoRoot] });
+    const deletes = plan.deletes.filter((file) => !lists.includes(path.relative(vaultPath, file.path)));
+    let deleted = deletes.length, kept = plan.kept + plan.deletes.length - deletes.length;
+    const done = () => ({ added, modified, deleted, project, ...(kept ? { kept } : {}), ...(plan.leftOut ? { leftOut: plan.leftOut } : {}), ...(takenOut.length ? { takenOut: takenOut.length, notice: HISTORY_KEEPS } : {}) });
+    if (dryRun) return { dryRun: true, ...done() };
+
     for (const { source, dest, content } of plan.writes) {
+      if (fs.existsSync(dest) && !replaceable(history, dest)) { kept++; continue; } // written since the plan
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       if (content !== undefined) fs.writeFileSync(dest, content);
       else fs.copyFileSync(source, dest);
     }
-    for (const { path: filePath, stopAt } of plan.deletes) {
+    for (const { path: filePath, stopAt } of deletes) {
+      if (!replaceable(history, filePath)) { deleted--; kept++; continue; }
       fs.unlinkSync(filePath);
       cleanEmptyDirs(path.dirname(filePath), stopAt);
     }
+    if (kept) console.error(`[Vault] ${kept} file(s) of the vault repo were left as they are: this sync will not replace or remove the only copy of a note`);
+    if (plan.leftOut) console.error(`[Vault] ${plan.leftOut} file(s) were not copied: they are a private space's, or name its notes`);
 
-    execSync('git add -A', { cwd: vaultPath, stdio: 'pipe' });
-    const status = execSync('git status --porcelain', { cwd: vaultPath, encoding: 'utf-8' }).trim();
-    if (!status) return { dryRun: true, added, modified, deleted, project };
+    if (takenOut.length) console.error(`[Vault] ${takenOut.length} file(s) of a private space were taken out of the vault. ${HISTORY_KEEPS}`);
+
+    if (!stage(vaultPath, lists)) return { dryRun: true, ...done() };
 
     const now = new Date();
     const ts = now.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
@@ -153,50 +133,10 @@ export function syncVault(opts: { dryRun?: boolean; repoRoot: string }): SyncRes
     setSetting('vault_last_sync', String(now.getTime()));
 
     console.error(`[Vault] Synced: +${added} ~${modified} -${deleted} (${commitHash})`);
-    return { dryRun: false, added, modified, deleted, commitHash, project };
+    return { dryRun: false, commitHash, ...done() };
   } finally {
-    lock.release();
+    lock?.release();
   }
-}
-
-export interface PullResult { files: number; project: string }
-
-export function pullVault(opts: { repoRoot: string }): PullResult {
-  const { repoRoot } = opts;
-  const repo = getSetting('vault_repo');
-  if (!repo) throw new Error('Vault not initialized. Run vault:init first.');
-
-  const vaultPath = resolveVaultPath(repo);
-  const project = detectProject(repoRoot) ?? null;
-  if (!project) throw new Error('Cannot detect project from repoRoot. Pull requires project context.');
-
-  try { execSync('git pull', { cwd: vaultPath, stdio: 'pipe' }); }
-  catch { console.error('[Vault] git pull failed — continuing with local vault state'); }
-
-  let fileCount = 0;
-  const vaultProjectPsi = path.join(vaultPath, project, 'ψ');
-  if (fs.existsSync(vaultProjectPsi)) {
-    for (const { relativePath, fullPath: vf } of walkFiles(vaultProjectPsi, vaultProjectPsi)) {
-      if (path.basename(relativePath) === '.gitkeep') continue;
-      const localDest = path.join(repoRoot, 'ψ', relativePath);
-      fs.mkdirSync(path.dirname(localDest), { recursive: true });
-      fs.copyFileSync(vf, localDest);
-      fileCount++;
-    }
-  }
-  for (const category of UNIVERSAL_CATEGORIES) {
-    const vaultCategoryDir = path.join(vaultPath, category);
-    if (!fs.existsSync(vaultCategoryDir)) continue;
-    for (const { relativePath, fullPath: vf } of walkFiles(vaultCategoryDir, path.join(vaultPath, category))) {
-      if (relativePath === '.gitkeep') continue;
-      const localDest = path.join(repoRoot, category, relativePath);
-      fs.mkdirSync(path.dirname(localDest), { recursive: true });
-      fs.copyFileSync(vf, localDest);
-      fileCount++;
-    }
-  }
-  console.error(`[Vault] Pulled ${fileCount} files for ${project}`);
-  return { files: fileCount, project };
 }
 
 export interface VaultStatusResult {

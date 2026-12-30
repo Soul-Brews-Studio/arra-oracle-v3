@@ -33,7 +33,7 @@ function createBackend(): StorageBackend {
 function insertMenu(storage: StorageBackend) {
   const now = new Date(1700000000000);
   return storage.db.insert(menuItems).values({
-    path: `/soft-delete-${Date.now()}`,
+    path: `/soft-delete-${crypto.randomUUID()}`,
     label: 'Soft Delete',
     groupKey: 'tools',
     source: 'route',

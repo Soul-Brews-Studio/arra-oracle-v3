@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PageHeader, PageShell, useT } from '@ui-oracle/shared-ui';
-import { changePlugin, TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { PageHeader, PageShell, useT, ZEBRA_ROW } from '@ui-oracle/shared-ui';
+import { useIsAdmin } from '../hooks/useIsAdmin';
+import { TIER_CHIP, useCatalog, type CatalogPlugin, type Tier } from '../plugins/catalog';
+import { changeOrForce } from '../plugins/needed';
 import { AvailablePlugins } from '../components/plugins/AvailablePlugins';
 import { ProvidesFilter } from '../components/plugins/ProvidesFilter';
 import { WasmPlugins } from '../components/plugins/WasmPlugins';
@@ -11,15 +13,17 @@ import { providesValues, withProvides } from '../plugins/available';
  * Every plugin, by tier (docs/design/everything-is-a-plugin.md): each Studio page, header tab and server feature
  * belongs to one. Turn one on or off here; open it for its settings. Agents do the same with the MCP tools
  * oracle_plugins and oracle_plugin_set. The WASM console that used to be this whole page is its last section.
+ * Turning off a plugin that others need asks first (plugins/needed.ts); the note also carries what an install did.
  */
 const CHIP = 'rounded border px-1.5 py-0.5 text-[11px] leading-4 whitespace-nowrap';
 
-function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: boolean; onToggle: () => void }) {
+export function PluginRow({ plugin, busy, onToggle, admin = true }: { plugin: CatalogPlugin; busy: boolean; onToggle: () => void; admin?: boolean }) {
   const t = useT();
   const tabs = plugin.menu?.length ?? 0;
   const settings = Object.keys(plugin.config).length;
+  const mcp = plugin.mcpTools?.length ?? 0;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+    <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 ${ZEBRA_ROW}`}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link to={`/plugins/${plugin.name}`} className="font-mono text-sm font-semibold text-text-primary hover:text-accent">{plugin.name}</Link>
@@ -27,6 +31,7 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
           {plugin.source !== 'builtin' && <span className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.installed')}{plugin.version ? ` ${plugin.version}` : ''}</span>}
           {plugin.extends && <span className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.extends', { name: plugin.extends })}</span>}
           {plugin.provides.map((value) => <span key={value} className={`${CHIP} border-border text-text-muted`}>{value}</span>)}
+          {mcp > 0 && <span data-mcp-count className={`${CHIP} border-border text-text-secondary`}>{t('plugins.row.mcp', { count: mcp })}</span>}
           {plugin.pending && <span className={`${CHIP} border-amber-400/40 text-amber-300`}>{plugin.pending}</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">{plugin.what || plugin.surfaces.join(', ') || '-'}</p>
@@ -37,6 +42,8 @@ function PluginRow({ plugin, busy, onToggle }: { plugin: CatalogPlugin; busy: bo
       </span>
       {plugin.required ? (
         <span className="w-20 shrink-0 text-right text-xs text-text-muted" title={plugin.why}>{t('plugins.row.required')}</span>
+      ) : !admin ? (
+        <span data-admin-only className="w-20 shrink-0 text-right text-xs text-text-muted">{plugin.enabled ? t('common.on') : t('common.off')}</span>
       ) : (
         <button
           type="button"
@@ -59,8 +66,9 @@ export function Plugins() {
   const tierLabel: Record<Tier, string> = { core: t('plugins.tier.core'), standard: t('plugins.tier.standard'), extra: t('plugins.tier.extra') };
   const tierNote: Record<Tier, string> = { core: t('plugins.tierNote.core'), standard: t('plugins.tierNote.standard'), extra: t('plugins.tierNote.extra') };
   const catalog = useCatalog();
+  const admin = useIsAdmin();
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<ReactNode>(null);
   const [error, setError] = useState<string | null>(null);
   const [params] = useSearchParams();
   // `/plugins?tab=available` opens the Available tab: the moved-to-plugin hints and the "no view" cards link here.
@@ -75,7 +83,8 @@ export function Plugins() {
     setError(null);
     setNote(null);
     try {
-      const result = await changePlugin(plugin.name, { enabled: !plugin.enabled });
+      const result = await changeOrForce(plugin.name, { enabled: !plugin.enabled }, t);
+      if (!result) return;
       const parts = [t(plugin.enabled ? 'plugins.isOff' : 'plugins.isOn', { name: plugin.name })];
       if (result.alsoOff.length) parts.push(t('plugins.alsoOff', { names: result.alsoOff.join(', ') }));
       if (result.alsoOn.length) parts.push(t('plugins.alsoOn', { names: result.alsoOn.join(', ') }));
@@ -109,7 +118,7 @@ export function Plugins() {
           </button>
         ))}
       </div>
-      {note && <p role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</p>}
+      {note && <div role="status" className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-text-primary">{note}</div>}
       {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
       {tab === 'available' && <AvailablePlugins provides={provides} onPick={setProvides} onNote={setNote} onError={setError} />}
       {tab === 'installed' && (
@@ -131,7 +140,7 @@ export function Plugins() {
             </h2>
             <p className="mb-2 mt-1 text-xs text-text-muted">{tierNote[tier]}</p>
             <ul className="divide-y divide-border/60 rounded-xl border border-border bg-bg-elevated/40">
-              {list.map((plugin) => <PluginRow key={plugin.name} plugin={plugin} busy={busy === plugin.name} onToggle={() => void toggle(plugin)} />)}
+              {list.map((plugin) => <PluginRow key={plugin.name} plugin={plugin} admin={admin} busy={busy === plugin.name} onToggle={() => void toggle(plugin)} />)}
             </ul>
           </section>
         );

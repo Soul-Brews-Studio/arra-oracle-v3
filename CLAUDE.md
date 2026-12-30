@@ -57,6 +57,9 @@ Updated 2026-04-19. These override anything below that conflicts.
   is no exclusion list to hide a directory in. Its sibling `tests/build/ci-tier-contract.test.ts`
   fails if a group loses its trailing slash, a tier drops `--isolate`, a retry widens beyond
   exit 133, Rust returns to either tier, or the nightly gains a PR trigger.
+- **Temp dirs: `tempDir('name-')` from `@tests/_support/temp-dir.ts`**, not `mkdtempSync`. A `bunfig.toml` preload removes them when the
+  test file ends, also when a test fails (leftovers reached 18 GB on one machine). `tests/build/temp-dirs-removed.test.ts` caps the
+  files that still call `mkdtemp` themselves and refuses cleanup in a `process.on('exit')` listener, which `bun test` never runs.
 - HTTP contract tests are fetch-based against a spawned Elysia server (see `tests/unit/integration/http.test.ts` pattern).
 - ⚠️ **Exit 133 is bun crashing, not a test failing.** `bun test --isolate tests/http/` (290
   files) crashes intermittently on bun 1.3.14 — ~1 run in 4 on macOS, no single file at fault
@@ -81,6 +84,16 @@ Updated 2026-04-19. These override anything below that conflicts.
   in a small `index.ts` around `routes.gen.ts`, with no route list (arra, hub, settings, vault). New folder:
   mount its `routes.gen.ts` in `src/server.ts` or in its extension's `routes.ts`. `src/routes/concepts/` is the
   simplest reference.
+
+### Data dir (#3353)
+- **One resolver:** `src/config/data-dir.ts` `resolveDataDir({env, home})` returns `ORACLE_DATA_DIR` (trimmed) first, else `~/.arra-oracle-v2`.
+  Pure, no fs writes, and it never looks for `~/.arra-oracle-v3`: v2 stays the default and creating v3 moves nothing.
+  `tests/build/data-dir-single-resolver.test.ts` fails if the literal name appears in `src/` or `cli/src/` outside `src/const.ts` and the resolver.
+- **Guard:** `src/db/production-db-guard.ts` refuses test paths under both real-home dirs (v2 and v3).
+- **Move a data dir** (read only on the source, never run against the live dir by an agent):
+  `bun run src/cli/index.ts data export <outDir> [--from <dir>] [--dry-run] [--no-secrets] [--include-vaults]` then
+  `bun run src/cli/index.ts data import <exportDir> --to <dir> [--dry-run]`. Import verifies every sha256, refuses a live or non-empty target,
+  copies to `<to>.partial`, checks `integrity_check` and row counts, then renames. It prints the last step as text only: set `ORACLE_DATA_DIR` in `serve.sh` and restart (needs Nat).
 
 ### Path aliases
 - `tsconfig.json` registers `@/*` -> `src/*`, `@tools/*` -> `tools/*`, `@tests/*` -> `tests/*`. Bun resolves them at
@@ -200,14 +213,42 @@ A brief, high-level description of the project's purpose and goals.
 -   Never use `git checkout -f`.
 -   Never use `git clean -f`.
 -   Always use safe git operations that preserve history.
--   **NEVER MERGE PULL REQUESTS WITHOUT EXPLICIT USER PERMISSION**
--   **Never use `gh pr merge` unless explicitly instructed by the user**
--   **Always wait for user review and approval before any merge**
+-   **Merge your own PR yourself** (Nat, 2026-12-21, announced to every oracle: "ทุกครั้งที่เราทำ PR ให้เรา merge
+    ด้วยตัวเองไปเลยครับ ไม่ต้องกลัว"). Flow: commit, push, PR, merge, pull, then tell the others. This replaces the
+    old "never merge, wait for the user" rule, which left many PRs open and forgotten.
+-   **Before merging:** the gate is green (`bunx tsc --noEmit` + scoped `bun test --isolate`) and the change is verified.
+    Never merge red.
+-   **Still needs Nat's word:** a PR into `alpha` or `main` (both cut a release, see Versioning above), a PR someone
+    else opened, and a PR a named person is holding. `delta` and feature branches are yours to merge.
+-   **Unchanged:** no force operation of any kind: `push --force` / `-f` / `--force-with-lease`, `branch -D`,
+    `reset --hard`, `checkout -f`, `clean -f`, `rm -rf` / `rm -f`, `gh pr merge --admin`.
 
 ### File Operations
 -   Never use `rm -rf` - use `rm -i` for interactive confirmation.
 -   Always confirm before deleting files.
 -   Use safe file operations that can be reversed.
+
+### Act without fear, retire with a record: `/fearless` and `/trinity` (Nat, 2026-12-23)
+
+Nat: "ไม่ต้องกลัว". The two skills are how this repo treats anything that cannot be undone: a delete, a deploy, a migration,
+a cleanup of live data.
+
+-   **Doubt stays, fear goes.** Doubt asks "is this true?" and ends with a measurement. Fear only defers, and it is nearly
+    always a missing fact. Never reassure ("it should be fine"); find the fact, then act in the same session.
+    1.  Write the action as one command.
+    2.  Count what could be lost: files, rows, unpushed commits, who still reaches it. Do not imagine it.
+    3.  Prove the way back with output seen today: open the backup and read from it. A path is not proof.
+    4.  A row that cannot be proven is the next task (push it, copy it, write it down), not a reason to stop.
+-   **Retiring takes three written steps, in the same change** (เกิดขึ้น · ตั้งอยู่ · ดับไป). Two of three is not retired.
+    1.  **Stop it:** nothing live reaches it any more.
+    2.  **Keep a record:** `mv` the only copy to a tombstone, never `rm`; print its path and the restore command. What can
+        be rebuilt may simply go; say how it is rebuilt.
+    3.  **Name the successor:** what does its job now, or `nothing` and why. One row in `docs/RETIRED.md`.
+-   **A boundary is not a fear.** Someone else's data, a decision that is the owner's (deleting live data, stopping a live
+    server, publishing), secrets, and every force operation stay where they are. Say which one in a sentence, bring the
+    numbers and the proven way back, and hand it over. A yes covers what was asked and nothing else.
+-   **Measure before you ask for a yes.** On 2026-12-23 two folders were reported as 10.7 GB to free; they were APFS clones
+    and deleting them would have freed 0.07 GB. `du` counts shared blocks; ask the file system what only that folder holds.
 
 ### Package Manager Operations
 -   Never use `[package-manager] install --force`.
@@ -344,12 +385,11 @@ Closes #issue-number"
 git push -u origin branch-name
 gh pr create --title "Same as commit" --body "Fixes #issue_number"
 
-# 6. CRITICAL: NEVER MERGE PRs YOURSELF
-# DO NOT use: gh pr merge
-# DO NOT use: Any merge commands
-# ONLY provide the PR link to the user
-# WAIT for explicit user instruction to merge
-# The user will review and merge when ready
+# 6. Merge it yourself once the gate is green (Nat, 2026-12-21)
+gh pr merge --squash --delete-branch
+git pull
+# Then tell the others what landed.
+# Exception: a PR into alpha or main cuts a release. Give Nat the link and wait for his word.
 ```
 
 ## Context Management & Short Codes
@@ -471,10 +511,9 @@ Closes #[issue-number]
 -   **Creating overly comprehensive initial plans** - Break complex projects into 1-hour phases instead
 -   **Trying to implement everything at once** - Start with minimum viable implementation, test, then expand
 -   **Skipping AI Diary and Honest Feedback in retrospectives** - These sections provide crucial context and self-reflection that technical documentation alone cannot capture
--   **Inline SQL for new tables** - Use Drizzle schema (`src/db/schema.ts`) + `bun db:push` instead of `db.exec(CREATE TABLE...)` in code
--   **Modifying database outside Drizzle** - NEVER use direct SQL to ALTER TABLE, CREATE INDEX, or modify schema. Always update `src/db/schema.ts` first, then run `bun db:push`. If db:push finds schema drift (columns/indexes exist in DB but not in schema), add them to schema.ts to preserve data.
--   **Drizzle db:push index bug** - Drizzle doesn't use `IF NOT EXISTS` for indexes. If indexes already exist (schema drift), db:push fails. Workaround: manually run `CREATE INDEX IF NOT EXISTS` or drop indexes first. Always backup before migrations!
--   **Committing directly to main** - Always use GitHub flow: create feature branch → push → PR → wait for review/merge approval
+-   **Inline SQL for new tables** - Put the table in the Drizzle schema (`src/db/schema.ts`) and add a migration; no `db.exec(CREATE TABLE...)` in code
+-   **Changing a database by hand** - Never `ALTER TABLE` or `CREATE INDEX` on a real database, and never run `drizzle-kit push`, `migrate`, `pull` or `studio` against one, above all not with `--url`, which skips the guard. Edit the schema, add an additive migration in `src/db/migrations/`, review the SQL; the server applies it at start. `drizzle-kit` refuses live data and needs a scratch file in `ORACLE_DB_PATH`. Steps: `docs/DB-MIGRATIONS.md` (#3457)
+-   **Committing directly to main** - Always use GitHub flow: create feature branch → push → PR → merge it yourself when the gate is green (into `alpha` / `main`: wait for Nat's word)
 -   **maw hey without --from** - ~~always use `--from "m5:arra-oracle-v3"`~~ **FIXED in maw-rs v26.7.7** (2026-07-05): sender now resolves from tmux window name; `--from` is optional. If `[m5:mawjs]` ever reappears, check `maw --version` ≥ 26.7.7 before re-debugging. Historical root cause: `DEFAULT_ORACLE = "mawjs"` in `maw-auth/federation_headers.rs:14`.
 -   **Trusting a green CI without knowing what it runs** - CI ran a hand-maintained list of
     183 files: **15% of the repo's 1,221 test files**. `tests/frontend/` (228 files) and

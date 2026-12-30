@@ -14,7 +14,7 @@ export function installSlowSqlLog(env: Record<string, string | undefined> = proc
   if (installed || !Number.isFinite(ms) || ms <= 0) return false;
   installed = true;
   const wrapped = new WeakSet<object>();
-  const wrap = (st: any) => {
+  const wrap = (st: any, text: unknown) => {
     if (!st || wrapped.has(st)) return st;
     wrapped.add(st);
     for (const name of ['all', 'get', 'run', 'values'] as const) {
@@ -27,7 +27,8 @@ export function installSlowSqlLog(env: Record<string, string | undefined> = proc
         } finally {
           const took = performance.now() - t0;
           if (took >= ms) {
-            const sql = String(st).replace(/\s+/g, ' ').trim().slice(0, 300);
+            const sql = String(text) // the SQL as written: String(st) is the SQL with its values filled in, note text included
+              .replace(/\s+/g, ' ').trim().slice(0, 300);
             const where = (new Error().stack ?? '').split('\n').slice(2)
               .filter((l) => l.includes('/src/') && !l.includes('slow-sql')).slice(0, 4).map((l) => l.trim()).join(' <- ');
             console.warn(`[slow-sql] ${Math.round(took)}ms ${name}: ${sql} @ ${where}`);
@@ -40,7 +41,7 @@ export function installSlowSqlLog(env: Record<string, string | undefined> = proc
   const proto = Database.prototype as any;
   for (const m of ['prepare', 'query'] as const) {
     const original = proto[m];
-    proto[m] = function (this: Database, ...args: unknown[]) { return wrap(original.apply(this, args)); };
+    proto[m] = function (this: Database, ...args: unknown[]) { return wrap(original.apply(this, args), args[0]); };
   }
   return true;
 }

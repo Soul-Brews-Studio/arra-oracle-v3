@@ -1,14 +1,16 @@
 import { useParams, useLocation } from 'react-router-dom';
-import { PageShell, EmptyState, AppLink as Link, UI, useNavTo } from '@ui-oracle/shared-ui';
+import { PageShell, DetailGrid, EmptyState, AppLink as Link, UI, useNavTo } from '@ui-oracle/shared-ui';
 import { useState, useEffect, useCallback } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { list, getFile, getDoc, API_BASE } from '../api/oracle';
+import { AnswerError } from '../api/envelope';
 import type { Document } from '../api/oracle';
 import { SidebarLayout } from '../components/SidebarLayout';
 import { getDocDisplayInfo } from '../utils/docDisplay';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { ProvenanceView, TypeFields, useProvenance } from '../components/provenance/ProvenancePanel';
 
 interface LocationState {
   doc?: Document;
@@ -22,20 +24,18 @@ export function DocDetail() {
   const location = useLocation();
   const [doc, setDoc] = useState<Document | null>(null);
   const [fullContent, setFullContent] = useState<string | null>(null);
-  const [fileNotFound, setFileNotFound] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [neighbors, setNeighbors] = useState<{ prev: Document | null; next: Document | null }>({ prev: null, next: null });
   const [showRawModal, setShowRawModal] = useState(false);
   const [rawContent, setRawContent] = useState<string | null>(null);
+  const provenance = useProvenance(id ? decodeURIComponent(id) : undefined);
 
-
-  // Navigate to a document
   const goToDoc = useCallback((targetDoc: Document) => {
     navigate(`/doc/${encodeURIComponent(targetDoc.id)}`, { state: { doc: targetDoc } });
   }, [navigate]);
 
-  // Keyboard navigation
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       // Don't trigger if user is typing in an input
@@ -54,7 +54,6 @@ export function DocDetail() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [neighbors, goToDoc, navigate]);
 
-  // Load full content from file
   useEffect(() => {
     async function loadFullContent() {
       if (!doc?.source_file) return;
@@ -62,23 +61,20 @@ export function DocDetail() {
       try {
         const fileData = await getFile(doc.source_file, doc.project);
         if (fileData.error) {
-          setFileNotFound(true);
+          setFileError(fileData.error);
         } else if (fileData.content) {
           setFullContent(fileData.content);
-          setFileNotFound(false);
         }
       } catch (e) {
         console.error('Failed to load full content:', e);
-        setFileNotFound(true);
       }
     }
 
     setFullContent(null); // Reset when doc changes
-    setFileNotFound(false);
+    setFileError(null);
     loadFullContent();
   }, [doc]);
 
-  // Load neighbors (prev/next documents)
   useEffect(() => {
     async function loadNeighbors() {
       if (!doc) return;
@@ -124,7 +120,6 @@ export function DocDetail() {
       return;
     }
 
-    // Otherwise, search for the document
     loadDoc();
   }, [id, location.state]);
 
@@ -137,19 +132,16 @@ export function DocDetail() {
       const decodedId = decodeURIComponent(id);
       const docData = await getDoc(decodedId);
 
-      if (docData.error) {
-        setError('Document not found');
-      } else {
-        setDoc(docData);
-      }
+      setDoc(docData);
     } catch (e) {
-      setError('Failed to load document');
+      setDoc(null); // the browser's history can still hold the note, but this server and this space have not shown it now
+      const gone = e instanceof AnswerError && e.status === 404;
+      setError(gone ? 'Document not found' : `This document could not be loaded: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setLoading(false);
     }
   }
 
-  // Show raw file in modal
   async function handleShowRawFile(e: React.MouseEvent) {
     e.preventDefault();
     if (!doc?.source_file) return;
@@ -258,7 +250,7 @@ export function DocDetail() {
     return <div className="text-center py-16 px-6 text-text-muted">Loading...</div>;
   }
 
-  if (error || !doc) {
+  if (!doc) {
     return (
       <PageShell width="reading">
         <EmptyState title={error || 'Document not found'}>
@@ -276,8 +268,9 @@ export function DocDetail() {
   const { when, what, how } = parseMetadata(doc);
 
   return (
-    <SidebarLayout activeType={doc.type}>
-    <article className="max-w-[720px]">
+    <SidebarLayout activeType={doc.type} width="wide">
+    <DetailGrid aside={provenance ? <ProvenanceView p={provenance} /> : null} main={
+    <article className="min-w-0">
       <button
         onClick={() => navigate(-1)}
         className={`${UI.btnGhost} mb-8`}
@@ -316,6 +309,8 @@ export function DocDetail() {
         </div>
       )}
 
+      {provenance && <TypeFields p={provenance} />}
+
       {/* Navigation */}
       {(neighbors.prev || neighbors.next) && (
         <nav className="flex items-center justify-between mt-12 py-5 border-t border-border">
@@ -340,9 +335,9 @@ export function DocDetail() {
       )}
 
       <footer className="mt-12 pt-6 border-t border-border">
-        {fileNotFound && (
+        {fileError && (
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <span className="text-xs text-[#f59e0b]">⚠️ local file not found</span>
+            <span className="text-xs text-warning">⚠️ {fileError}</span>
             {doc.project && (
               <span className="text-xs text-accent bg-[rgba(167,139,250,0.1)] px-2.5 py-1 rounded font-mono">📦 Source: {doc.project.replace('github.com/', '')}</span>
             )}
@@ -388,7 +383,7 @@ export function DocDetail() {
                     </a>
                   )}
                 </div>
-                {!fileNotFound ? (
+                {!fileError ? (
                   <button
                     onClick={handleShowRawFile}
                     className="text-xs text-text-muted font-mono no-underline bg-transparent border-none p-0 cursor-pointer text-left transition-colors duration-200 hover:text-accent hover:underline"
@@ -426,7 +421,7 @@ export function DocDetail() {
           </pre>
         </Modal>
       )}
-    </article>
+    </article>} />
     </SidebarLayout>
   );
 }

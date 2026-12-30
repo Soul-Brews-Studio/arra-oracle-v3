@@ -1,4 +1,4 @@
-import { EmptyState } from '@ui-oracle/shared-ui';
+import { EmptyState, UI } from '@ui-oracle/shared-ui';
 import type { DigEvidence, DigEvidenceKind, DigFinding } from '../../api/dig';
 import { confidenceBand, evidenceDetail, evidenceLabel, findingText, formatDigTime, type ConfidenceBand, type EvidenceLookup } from './digModel';
 
@@ -74,7 +74,7 @@ function EvidenceLine({ item }: { item: DigEvidence }) {
 export function DigEvidenceView({ finding, evidence, evidenceKnown }: { finding: DigFinding | undefined; evidence: DigEvidence[]; evidenceKnown: boolean }) {
   if (!finding) return <EmptyState title="No finding selected">Select a finding to inspect typed evidence.</EmptyState>;
   return (
-    <aside className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-bg-card p-4" aria-labelledby="oracle-dig-evidence-title">
+    <aside className={`flex min-w-0 flex-col gap-3 ${UI.card}`} aria-labelledby="oracle-dig-evidence-title">
       <div className="min-w-0">
         <p className="font-mono text-[11px] uppercase tracking-wide text-accent">Evidence</p>
         <h2 id="oracle-dig-evidence-title" className="mt-1 break-words text-base font-semibold text-text-primary">{findingText(finding)}</h2>

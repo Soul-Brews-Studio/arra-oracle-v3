@@ -39,7 +39,7 @@ export function DigFilterBar({ filters, onChange, onTopic, onKind, onReset }: {
   onReset: () => void;
 }) {
   return (
-    <section className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-bg-card p-4" aria-label="Oracle Dig filters">
+    <section className={`mb-4 flex flex-col gap-4 ${UI.card}`} aria-label="Oracle Dig filters">
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_repeat(3,minmax(0,0.7fr))_auto] lg:items-end">
         <Field id="oracle-dig-query" label="Search findings">
           <input id="oracle-dig-query" className={inputClass} type="search" placeholder="schema, provenance, fleet…" value={filters.query} onChange={(event) => onChange({ query: event.currentTarget.value })} />

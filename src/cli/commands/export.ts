@@ -1,5 +1,6 @@
 import { mkdir, writeFile as nodeWriteFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { isLoopbackBase, tokenFetch } from "@/arra/loopback-base.ts";
 import { CLI_VERSION } from "../help.ts";
 
 const RUN_PATH = "/api/v1/export/app/run";
@@ -110,8 +111,10 @@ function apiUrl(base: string, pathOrUrl: string): string {
   return `${normalizedBase}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
 }
 
-function authHeaders(env: Record<string, string | undefined>): Record<string, string> {
-  const token = env.ARRA_API_TOKEN?.trim() || env.ORACLE_API_TOKEN?.trim();
+/** The export routes take the server's master token: ORACLE_MCP_HTTP_TOKEN, sent to a server on this machine only (#3383), else ARRA_API_TOKEN, sent to the server `--url` names. Nothing goes to another origin. */
+function authHeaders(env: Record<string, string | undefined>, base: string, target = base): Record<string, string> {
+  if (new URL(target).origin !== new URL(base).origin) return {};
+  const token = (isLoopbackBase(base) ? env.ORACLE_MCP_HTTP_TOKEN?.trim() : undefined) || env.ARRA_API_TOKEN?.trim() || env.ORACLE_API_TOKEN?.trim();
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
@@ -167,7 +170,7 @@ function inlinePayload(data: Record<string, unknown>): FilePayload | undefined {
   }
 }
 
-async function resultPayload(response: Response, base: string, fetcher: Fetcher, retry: RetryOptions): Promise<FilePayload> {
+async function resultPayload(response: Response, base: string, fetcher: Fetcher, retry: RetryOptions, env: Record<string, string | undefined>): Promise<FilePayload> {
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return new Uint8Array(await response.arrayBuffer());
 
@@ -177,7 +180,7 @@ async function resultPayload(response: Response, base: string, fetcher: Fetcher,
 
   const url = downloadUrl(data);
   if (!url) throw new Error("export response did not include a download URL or content");
-  const download = await fetchWithRetry(fetcher, apiUrl(base, url), undefined, retry);
+  const download = await fetchWithRetry(fetcher, apiUrl(base, url), { headers: authHeaders(env, base, apiUrl(base, url)) }, retry);
   await ensureOk(download, `GET ${url}`);
   return new Uint8Array(await download.arrayBuffer());
 }
@@ -188,10 +191,10 @@ export async function runRemoteExportCommand(args: string[], deps: RemoteExportD
   requireRemoteOptions(options);
 
   const env = deps.env ?? process.env;
-  const fetcher = deps.fetch ?? fetch;
+  const fetcher = deps.fetch ?? tokenFetch;
   const response = await fetchWithRetry(fetcher, apiUrl(options.url, RUN_PATH), {
     method: "POST",
-    headers: { "content-type": "application/json", ...authHeaders(env) },
+    headers: { "content-type": "application/json", ...authHeaders(env, options.url) },
     body: JSON.stringify({
       collection: options.collection,
       format: options.format,
@@ -200,7 +203,7 @@ export async function runRemoteExportCommand(args: string[], deps: RemoteExportD
   }, options);
   await ensureOk(response, `POST ${RUN_PATH}`);
 
-  const payload = await resultPayload(response, options.url, fetcher, options);
+  const payload = await resultPayload(response, options.url, fetcher, options, env);
   await (deps.mkdir ?? mkdir)(dirname(options.output), { recursive: true });
   await (deps.writeFile ?? nodeWriteFile)(options.output, payload);
   return `exported ${options.collection} (${options.format}) -> ${options.output}`;

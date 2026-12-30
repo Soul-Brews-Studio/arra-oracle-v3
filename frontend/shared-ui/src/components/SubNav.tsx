@@ -12,7 +12,8 @@ interface Props {
 
 /**
  * Host-neutral sub-nav tab strip, rendered below the main AppHeader.
- * Caller is responsible for host gating via `enabled`.
+ * Caller is responsible for host gating via `enabled`. It sticks right under the header, whose real height the
+ * header publishes as --app-header-h (SectionSubnav); a literal 92px left a 12-63 px gap (header bottom 104/144/155).
  */
 export function SubNav({ items, enabled = true }: Props) {
   const location = useLocation();
@@ -23,9 +24,9 @@ export function SubNav({ items, enabled = true }: Props) {
 
   return (
     <div
-      className="sticky top-[92px] z-40 backdrop-blur-xl"
+      className="sticky top-[var(--app-header-h,0px)] z-40 backdrop-blur-xl"
       style={{
-        background: 'rgba(10, 10, 15, 0.55)',
+        background: 'color-mix(in oklab, var(--color-bg-primary, #0a0a0f) 55%, transparent)',
         borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
       }}
     >

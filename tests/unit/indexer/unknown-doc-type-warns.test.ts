@@ -44,19 +44,21 @@ describe('parseFrontmatterDocType', () => {
     const result = parseFrontmatterDocType(doc('lesson'), ['type'], 'learning');
     expect(result).toBe('learning');                       // behaviour unchanged — still safe
     expect(warnings.length).toBe(1);
-    expect(warnings[0]).toContain('lesson');
+    expect(warnings[0]).toContain('(6 chars)');
+    expect(warnings[0]).not.toContain('lesson');            // the note's own word stays off the console (#3456)
     expect(warnings[0]).toContain('ORACLE_DOC_TYPES');     // names the file to edit
     expect(warnings[0]).toContain('reindex');              // names the consequence
   });
 
   test('warns once per unknown type, not once per document', () => {
-    for (let i = 0; i < 5; i++) parseFrontmatterDocType(doc('lesson'), ['type'], 'learning');
+    for (let i = 0; i < 5; i++) parseFrontmatterDocType(doc('zz-seen-often'), ['type'], 'learning');
     // a corpus with thousands of such documents must not produce thousands of lines
-    expect(warnings.filter((w) => w.includes('lesson')).length).toBeLessThanOrEqual(1);
+    expect(warnings).toHaveLength(1);
   });
 
   test('a different unknown type gets its own warning', () => {
-    parseFrontmatterDocType(doc('bible'), ['type'], 'learning');
-    expect(warnings.some((w) => w.includes('bible'))).toBe(true);
+    // Not a real word: an owner may define any content type in their data dir (a machine with a "bible" type made this red).
+    parseFrontmatterDocType(doc('zz-no-such-type'), ['type'], 'learning');
+    expect(warnings).toEqual([expect.stringContaining('(15 chars)')]);
   });
 });

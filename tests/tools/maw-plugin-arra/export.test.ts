@@ -20,13 +20,14 @@ describe('maw-plugin-arra export command', () => {
     const calls: Call[] = [];
 
     const output = await runExportCommand(['export'], {
+      env: { ORACLE_MCP_HTTP_TOKEN: 'made-up-master', ARRA_API_TOKEN: 'made-up-api' },
       fetch: async (url, init) => {
         calls.push({ url, init });
         return json({ collections: [{ name: 'oracle_documents', docs: 2, formats: ['json', 'csv'] }] });
       },
     });
 
-    expect(calls).toEqual([{ url: 'http://localhost:47778/api/v1/export/app/collections', init: undefined }]);
+    expect(calls).toEqual([{ url: 'http://localhost:47778/api/v1/export/app/collections', init: { headers: { authorization: 'Bearer made-up-master' } } }]);
     expect(output).toContain('Collection | Docs | Formats');
     expect(output).toContain('oracle_documents | 2 | json,csv');
   });
@@ -41,6 +42,7 @@ describe('maw-plugin-arra export command', () => {
       '--format', 'csv',
       '--output', '/tmp/oracle-documents.csv',
     ], {
+      env: { ARRA_API_TOKEN: 'made-up-api' },
       fetch: async (url, init) => {
         calls.push({ url, init });
         if (url.endsWith('/api/v1/export/app/run')) {
@@ -59,6 +61,7 @@ describe('maw-plugin-arra export command', () => {
     expect(calls[0]?.init?.method).toBe('POST');
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ collection: 'oracle_documents', format: 'csv' });
     expect(calls[1]?.url).toBe('http://localhost:47778/api/v1/export/app/downloads/job-1');
+    expect(calls.map(({ init }) => new Headers(init?.headers).get('authorization'))).toEqual(['Bearer made-up-api', 'Bearer made-up-api']);
     expect(writes).toEqual([{ path: '/tmp/oracle-documents.csv', data: 'id,title\n1,Oracle\n' }]);
     expect(output).toContain('exported oracle_documents (csv) -> /tmp/oracle-documents.csv');
   });

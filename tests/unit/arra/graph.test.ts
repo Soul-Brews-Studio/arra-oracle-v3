@@ -2,11 +2,11 @@
 import { describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { buildGraph, readRetired } from '@/arra/graph.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-graph-'));
+const dir = tempDir('arra-graph-');
 const vault = path.join(dir, 'vault');
 fs.mkdirSync(vault);
 fs.writeFileSync(path.join(dir, 'arra.json'), JSON.stringify({ version: 1, name: 'g', createdAt: 'x', vaults: [{ name: 'soul-brews', path: vault }], hub: { name: 'soul-brews' } }));

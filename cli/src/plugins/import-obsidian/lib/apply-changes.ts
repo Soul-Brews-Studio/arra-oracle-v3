@@ -66,6 +66,16 @@ export async function applyPlan(plan: ImportPlan, opts: ApplyOptions): Promise<I
   return result;
 }
 
+/** What the server says in `error`, whole: it names the variable to set. An answer of another shape is cut. */
+async function reasonOf(res: Response): Promise<string> {
+  const text = await res.text().catch(() => '');
+  try {
+    const { error } = JSON.parse(text) as { error?: unknown };
+    if (typeof error === 'string') return error;
+  } catch { /* not JSON */ }
+  return text.slice(0, 200);
+}
+
 async function patchDoc(doc: ImportDoc): Promise<void> {
   const id = doc.meta.arra_id as string;
   const body = {
@@ -77,11 +87,8 @@ async function patchDoc(doc: ImportDoc): Promise<void> {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`PATCH /api/doc/${id} → HTTP ${res.status} ${text.slice(0, 200)}`);
-  }
+  }, { ownerOnly: true }); // it asks for the owner of the server (src/routes/files/doc-update.ts)
+  if (!res.ok) throw new Error(`PATCH /api/doc/${id} → HTTP ${res.status} ${await reasonOf(res)}`);
 }
 
 async function createDoc(doc: ImportDoc): Promise<string> {
@@ -97,10 +104,7 @@ async function createDoc(doc: ImportDoc): Promise<string> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`POST /api/doc → HTTP ${res.status} ${text.slice(0, 200)}`);
-  }
+  if (!res.ok) throw new Error(`POST /api/doc → HTTP ${res.status} ${await reasonOf(res)}`);
   const json = (await res.json()) as { id?: string };
   if (!json.id) throw new Error(`POST /api/doc returned no id`);
   return json.id;

@@ -26,7 +26,8 @@ export function slugFor(pattern: string): string {
   return slugifyTitle(String(pattern).trim(), 50) || 'learning';
 }
 
-export function learningContent(pattern: string, concepts: string[], source?: string, tier?: string): string {
+/** `id`: of the note this becomes the file of. A private space's file name does not say it, and an index built from the files alone needs it. */
+export function learningContent(pattern: string, concepts: string[], source?: string, tier?: string, id?: string): string {
   const cleanPattern = String(pattern).trim();
   const title = oneLine(cleanPattern.split('\n')[0]).slice(0, 80) || 'Untitled learning';
   const sourceValue = yamlScalar(oneLine(source || 'Oracle Learn'));
@@ -39,6 +40,7 @@ export function learningContent(pattern: string, concepts: string[], source?: st
     `created: ${today}`,
     `source: ${sourceValue}`,
     ...(tier ? [`tier: ${tier}`] : []),
+    ...(id ? [`arra_id: ${yamlScalar(id)}`] : []),
     '---',
     '',
     `# ${title}`,

@@ -11,12 +11,12 @@ describe('maw arra API surface', () => {
       '--limit',
       '3',
     ]);
-    expect(apiArgsToCliArgs({ subcommand: 'vector-config', args: ['set', 'bge-m3', 'adapter', 'qdrant'] })).toEqual([
+    expect(apiArgsToCliArgs({ subcommand: 'vector-config', args: ['set', 'bge-m3', 'adapter', 'lancedb'] })).toEqual([
       'vector-config',
       'set',
       'bge-m3',
       'adapter',
-      'qdrant',
+      'lancedb',
     ]);
   });
 

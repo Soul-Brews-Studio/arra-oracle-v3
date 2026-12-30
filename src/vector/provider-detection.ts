@@ -1,10 +1,10 @@
+/**
+ * Which embedding backends this host can reach. Ollama is the one core probes; a cloud provider's API key in the
+ * environment is not a backend any more (#3125): its plugin reads the key and shows up as a registered service
+ * (GET /api/vector/embedders).
+ */
+import { tokenFetch } from '../arra/loopback-base.ts';
 import type { EmbeddingProviderType } from './types.ts';
-
-export const DETECTED_PROVIDER_MODELS = {
-  openai: ['text-embedding-3-small', 'text-embedding-3-large'],
-  gemini: ['text-embedding-004'],
-  'cloudflare-ai': ['@cf/baai/bge-m3'],
-} as const;
 
 export interface DetectedEmbeddingProvider {
   type: EmbeddingProviderType;
@@ -25,10 +25,6 @@ export interface ProviderDetectionOptions {
 
 let cached: { checkedAt: string; providers: DetectedEmbeddingProvider[] } | null = null;
 
-function has(env: NodeJS.ProcessEnv, ...keys: string[]): boolean {
-  return keys.some((key) => Boolean(env[key]?.trim()));
-}
-
 function provider(
   type: EmbeddingProviderType,
   configured: boolean,
@@ -46,7 +42,7 @@ function provider(
 }
 
 async function detectOllama(options: ProviderDetectionOptions): Promise<DetectedEmbeddingProvider> {
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? tokenFetch;
   const base = resolveOllamaUrl(options);
   const configured = Boolean(
     options.ollamaUrl?.trim() || options.env?.OLLAMA_BASE_URL?.trim() || options.env?.OLLAMA_HOST?.trim(),
@@ -89,24 +85,7 @@ export async function detectEmbeddingProviders(
   options: ProviderDetectionOptions = {},
 ): Promise<{ checkedAt: string; providers: DetectedEmbeddingProvider[] }> {
   const env = options.env ?? process.env;
-  const cfConfigured = has(env, 'CF_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID')
-    && has(env, 'CF_API_TOKEN', 'CLOUDFLARE_API_TOKEN');
-  const geminiConfigured = has(env, 'GEMINI_API_KEY', 'GOOGLE_API_KEY');
-  const providers = [
-    await detectOllama({ ...options, env }),
-    provider('openai', has(env, 'OPENAI_API_KEY'), {
-      models: has(env, 'OPENAI_API_KEY') ? [...DETECTED_PROVIDER_MODELS.openai] : [],
-      capabilities: ['embed', 'remote'],
-    }),
-    provider('gemini', geminiConfigured, {
-      models: geminiConfigured ? [...DETECTED_PROVIDER_MODELS.gemini] : [],
-      capabilities: ['embed', 'remote', 'free-tier'],
-    }),
-    provider('cloudflare-ai', cfConfigured, {
-      models: cfConfigured ? [...DETECTED_PROVIDER_MODELS['cloudflare-ai']] : [],
-      capabilities: ['embed', 'remote', 'edge'],
-    }),
-  ];
+  const providers = [await detectOllama({ ...options, env })];
   return { checkedAt: new Date().toISOString(), providers };
 }
 

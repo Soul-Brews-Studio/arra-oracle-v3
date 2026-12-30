@@ -46,6 +46,13 @@ export function responseFromPluginResult(result: unknown): unknown {
   return record;
 }
 
+/** The HTTP status a handler's result stands for, whichever way it was called (an MCP answer that says isError counts as 500). */
+export function resultStatus(result: unknown): number {
+  if (result instanceof Response) return result.status;
+  const record = result && typeof result === 'object' ? result as PluginInvokeResult & { isError?: unknown } : null;
+  return record?.ok === false ? failureStatus(record.status) : record?.isError === true ? 500 : 200;
+}
+
 export function isPluginInvokeFailure(result: unknown): result is PluginInvokeResult & { ok: false } {
   return !!result && typeof result === 'object' && (result as PluginInvokeResult).ok === false;
 }

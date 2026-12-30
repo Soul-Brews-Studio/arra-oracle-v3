@@ -1107,7 +1107,7 @@
           "nav:tools",
           "order:40"
         ],
-        "summary": "Context for a working directory",
+        "summary": "Project of the server's own folder, or of `cwd` for the owner of the server",
         "responses": {
           "200": {}
         }

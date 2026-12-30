@@ -1,5 +1,6 @@
 // View-model for the Vector search tab and the document browser.
-import type { LoadState, VectorIndexModelsResponse, VectorSearchResult } from './types';
+import type { ModelChoices } from '../../../components/model-picker/useModelChoices';
+import type { LoadState, VectorSearchResult } from './types';
 
 export type VectorCollectionOption = {
   key: string;
@@ -15,24 +16,13 @@ export const FALLBACK_COLLECTIONS: VectorCollectionOption[] = [
   { key: 'qwen3', collection: 'oracle_knowledge_qwen3', model: 'qwen3-embedding', adapter: 'sqlite-vec' },
 ];
 
-/** Collection selector rows; empty registry falls back to the three stock collections. */
-export function collectionsFromModels(response?: VectorIndexModelsResponse | null, fallback = true): VectorCollectionOption[] {
-  const entries = Object.entries(response?.models ?? {});
-  if (!entries.length) return fallback ? FALLBACK_COLLECTIONS : [];
-  return entries
-    .map(([key, value]) => ({
-      key,
-      collection: value.collection || key,
-      model: value.model || key,
-      adapter: value.adapter || 'unknown',
-      count: value.count,
-    }))
-    .sort((a, b) => a.collection.localeCompare(b.collection));
-}
-
-export function collectionLabel(item: VectorCollectionOption): string {
-  const count = typeof item.count === 'number' ? ` · ${item.count.toLocaleString()} docs` : '';
-  return `${item.key} · ${item.collection}${count}`;
+/**
+ * The Query tab's picker list (#3179): the server's own enabled collections. The three stock collections above are
+ * offered only when its config could not be read at all; a server that answered "none enabled" gets none.
+ */
+export function queryTabChoices(choices: ModelChoices): ModelChoices {
+  if (choices.status !== 'failed') return choices;
+  return { ...choices, options: FALLBACK_COLLECTIONS.map(({ key }) => ({ key, label: key })), primary: FALLBACK_COLLECTIONS[0].key };
 }
 
 export function contentPreview(content: string, maxLength = 180): string {

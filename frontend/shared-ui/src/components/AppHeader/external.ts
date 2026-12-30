@@ -18,7 +18,7 @@ const IN_APP_STUDIOS = new Set(['studio.buildwithoracle.com', 'vector.buildwitho
 
 /**
  * Served by an arra backend: does this nav item leave the app? Only sibling
- * studios this bundle does not carry (feed, forum, schedule) do. Before this,
+ * studios this bundle does not carry (forum, schedule) do. Before this,
  * every item bounced to the public studio.buildwithoracle.com, because the
  * page was neither the studio nor the vector host.
  */

@@ -33,8 +33,11 @@ test('the tier tools are in the manifest, remoteable, and in the knowledge group
   for (const name of TIER_TOOLS) expect(TOOL_GROUPS.knowledge as readonly string[]).toContain(name);
 });
 
+// The one route behind the tier-made tools (#3432): generated from the tier list, so not in the REST map (src/mcp/tier-tools.ts).
+const GENERATED = 'POST /api/tiers/tool/:_';
+
 test('every route in src/routes/tiers/ is reachable from a tier tool', () => {
-  const reachable = new Set(entries.flatMap(reach));
+  const reachable = new Set([...entries.flatMap(reach), GENERATED]);
   const orphan = routeSet.filter((r) => !reachable.has(r));
   expect(orphan).toEqual([]);
 });
@@ -44,10 +47,10 @@ test('every route a tier tool calls exists in src/routes/tiers/', () => {
   expect(missing).toEqual([]);
 });
 
-test('the route list is what the checks above read: the eight routes of the SPEC (usage added for observability)', () => {
+test('the route list is what the checks above read: the eight routes of the SPEC (usage added for observability) and the one of the tier-made tools', () => {
   expect([...routeSet].sort()).toEqual([
     'GET /api/tiers', 'GET /api/tiers/:_/docs', 'GET /api/tiers/counts', 'GET /api/tiers/usage', 'PATCH /api/tiers/:_',
-    'POST /api/tiers/move', 'POST /api/tiers/resolve', 'PUT /api/tiers',
+    'POST /api/tiers/move', 'POST /api/tiers/resolve', 'PUT /api/tiers', GENERATED,
   ].sort());
 });
 

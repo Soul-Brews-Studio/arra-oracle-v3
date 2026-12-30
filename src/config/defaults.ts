@@ -42,15 +42,6 @@ export function sqliteCanLoadExtensions(
  */
 export const DEFAULT_SAFE_VECTOR_ENGINE: 'sqlite-vec' | 'lancedb' = sqliteCanLoadExtensions() ? 'sqlite-vec' : 'lancedb';
 export const DEFAULT_VECTOR_LOCAL_ENGINES = ['sqlite-vec', 'lancedb'] as const;
-export const DEFAULT_VECTOR_COLLECTION = {
-  key: 'bge-m3',
-  collection: 'oracle_knowledge_bge_m3',
-  model: 'bge-m3',
-  provider: 'ollama',
-  adapter: DEFAULT_SAFE_VECTOR_ENGINE,
-  primary: true,
-  enabled: true,
-} as const;
 
 export type DefaultVectorConfigSource = 'file' | 'defaults';
 export type DefaultVectorResolutionSource = 'config' | 'env' | 'detect' | 'first-run-default';

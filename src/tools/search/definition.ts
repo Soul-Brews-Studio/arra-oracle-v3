@@ -1,6 +1,6 @@
 export const searchToolDef = {
   name: 'oracle_search',
-  description: 'Search Oracle knowledge base using hybrid search (FTS5 keywords + LanceDB vectors). Finds relevant principles, patterns, learnings, or retrospectives. Falls back to FTS5-only if the vector index is unavailable.',
+  description: 'Search Oracle knowledge base using hybrid search (FTS5 keywords + vectors). Finds relevant principles, patterns, learnings, retrospectives or any other content type. Narrow it with type, project (one or several), org and tag; the filters combine by AND and apply to keyword, vector and hybrid results alike. Falls back to FTS5-only if the vector index is unavailable.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -9,9 +9,8 @@ export const searchToolDef = {
         description: 'Search query (e.g., "nothing deleted", "force push safety")',
       },
       type: {
-        type: 'string',
-        enum: ['principle', 'pattern', 'learning', 'retro', 'all'],
-        description: 'Filter by document type',
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Content type key(s): "learning", "retro", "principle", an owner-defined one such as "finding" or "discord-day" (see oracle_type_list), several as ["finding","learning"] or "finding,learning", or "all" (default). An unknown type is refused with the list of known ones.',
         default: 'all',
       },
       limit: {
@@ -40,8 +39,38 @@ export const searchToolDef = {
         default: 'full',
       },
       project: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by project (e.g., "github.com/owner/repo", lowercase) or several: ["github.com/o/a","github.com/o/b"] or "github.com/o/a,github.com/o/b". Returns those projects + universal results.',
+      },
+      org: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by org: "laris-co" or "github.com/laris-co" (case-insensitive) matches every project under that org; several orgs allowed. Notes with no project are not under any org. Combines with project, type and tag by AND.',
+      },
+      tag: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by tag (concept): "oracle" or ["oracle","search"] or "oracle,search". A note matches when it carries ANY of them (see match). Case-insensitive.',
+      },
+      match: {
         type: 'string',
-        description: 'Filter by project (e.g., "github.com/owner/repo"). Returns project + universal results.',
+        enum: ['any', 'all'],
+        description: 'tag matching: any (default, a note with at least one of the tags) or all (a note with every tag)',
+        default: 'any',
+      },
+      said_by: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by who said it (one or several). Hits carry said_by, posted_by, said_at and room when the note has them.',
+      },
+      room: {
+        oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+        description: 'Filter by the room or channel it was said in (one or several).',
+      },
+      said_after: {
+        type: 'string',
+        description: 'Only what was said on or after this date (2026-12-22) or ISO datetime. Notes with no said_at are left out.',
+      },
+      said_before: {
+        type: 'string',
+        description: 'Only what was said on or before this date (the whole day) or ISO datetime.',
       },
       cwd: {
         type: 'string',
@@ -49,8 +78,7 @@ export const searchToolDef = {
       },
       model: {
         type: 'string',
-        enum: ['nomic', 'qwen3', 'bge-m3'],
-        description: 'Embedding model: bge-m3 (default, multilingual Thai↔EN, 1024-dim), nomic (fast, 768-dim), or qwen3 (cross-language, 4096-dim)',
+        description: 'Vector collection key from vector-server.json (see oracle_vector_config), or "multi" for all of them. Default: the primary collection. An unknown key is refused with the list of known ones.',
       },
       asOf: {
         type: 'string',
@@ -65,6 +93,15 @@ export const searchToolDef = {
         enum: ['relevance', 'tier', 'newest'],
         description: 'relevance (default, tier boost applied) | tier (ladder order, then score within a tier) | newest',
         default: 'relevance',
+      },
+      trace: {
+        type: 'boolean',
+        description: 'true: also save the results as one trace (query + the notes found) and return its traceId, so the search shows on the Traces page. If it cannot be saved (read-only caller, no results) the answer carries traceError instead. Default false: nothing is written.',
+        default: false,
+      },
+      sessionId: {
+        type: 'string',
+        description: 'Session id stored on the trace when trace is true',
       },
     },
     required: ['query'],

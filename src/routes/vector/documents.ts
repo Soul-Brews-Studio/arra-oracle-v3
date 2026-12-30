@@ -3,10 +3,16 @@
  */
 
 import { t } from 'elysia';
+import { sqlite } from '@/db/index.ts';
 import { currentTenantId } from '@/middleware/tenant.ts';
+import { defaultTenantHits, readsDefaultByOmission, tenantOfMetadata } from '@/search/default-tenant-hits.ts';
+import { hostsOtherTenants } from '@/routes/health/tenant-stats.ts';
 import { getEmbeddingModels, getVectorStoreByModel } from '@/vector/factory.ts';
+import { primaryModelKey } from '@/vector/primary-model.ts';
 import type { VectorQueryResult, VectorStoreAdapter } from '@/vector/types.ts';
 import { route } from '../route.ts';
+import { tenantFilterHits } from './tenant-filter-hits.ts';
+import { isSharedVectorRefusal } from '@/vector/shared-vector-guard.ts';
 
 interface DocumentItem {
   id: string;
@@ -19,7 +25,6 @@ interface VectorDocumentsDeps {
   getModels?: () => Record<string, unknown>;
 }
 
-const DEFAULT_COLLECTION = 'bge-m3';
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 500;
@@ -36,9 +41,10 @@ function parseOffset(value: string | undefined, fallback: number): number {
 }
 
 function resolveCollection(collection: string | undefined, getModels?: () => Record<string, unknown>): string | null {
-  const name = (collection || DEFAULT_COLLECTION).trim() || DEFAULT_COLLECTION;
-  if (!getModels) return name;
-  const models = getModels();
+  const models = getModels?.();
+  const fallback = primaryModelKey(models);
+  const name = (collection || fallback).trim() || fallback;
+  if (!models) return name;
   if (name in models) return name;
   const byCollectionName = Object.values(models).find(
     (m) => typeof m === 'object' && m && 'collection' in m && (m as { collection: string }).collection === name,
@@ -76,15 +82,18 @@ function pageItems(
   });
 }
 
-function tenantFor(metadata: Record<string, unknown>): string | undefined {
-  const value = metadata.tenant_id ?? metadata.tenantId ?? metadata.tenant;
-  return typeof value === 'string' ? value : undefined;
+/** The page is cut after a tenant filter: a named tenant, or no tenant header while other tenants share this arra (#3313). */
+function scopedRead(): boolean {
+  return Boolean(currentTenantId()) || (readsDefaultByOmission() && hostsOtherTenants());
 }
 
 function filterTenantItems(items: DocumentItem[]): DocumentItem[] {
   const tenantId = currentTenantId();
-  if (!tenantId) return items;
-  return items.filter((item) => tenantFor(item.metadata) === tenantId);
+  // The stamp says which run made a vector, not whose note it is: that is asked too.
+  if (tenantId) return tenantFilterHits(items.filter((item) => tenantOfMetadata(item.metadata) === tenantId), (item) => item.id, (item) => item.metadata, 'own');
+  // No tenant header = the default tenant (#3313): another tenant's vectors never list here.
+  if (scopedRead()) return defaultTenantHits(sqlite, items, (item) => item.id, (item) => item.metadata);
+  return items;
 }
 
 async function listWithQuery(
@@ -92,8 +101,7 @@ async function listWithQuery(
   offset: number,
   limit: number,
 ): Promise<{ items: DocumentItem[]; totalFallback: number }> {
-  const tenantId = currentTenantId();
-  const result: VectorQueryResult = await store.query('', tenantId ? MAX_LIMIT : offset + limit);
+  const result: VectorQueryResult = await store.query('', scopedRead() ? MAX_LIMIT : offset + limit);
   const scoped = filterTenantItems(pageItems(result.ids, result.documents, result.metadatas));
   return {
     items: scoped.slice(offset, offset + limit),
@@ -127,7 +135,7 @@ export default route('GET /api/vector/documents', (app, path, deps: VectorDocume
 
         if (store.getAllEmbeddings) {
           try {
-            const all = await store.getAllEmbeddings(currentTenantId() ? MAX_LIMIT : offset + limit);
+            const all = await store.getAllEmbeddings(scopedRead() ? MAX_LIMIT : offset + limit);
             const docs = (all as { documents?: unknown[] }).documents;
             listed = Array.isArray(docs)
               ? (() => {
@@ -142,10 +150,10 @@ export default route('GET /api/vector/documents', (app, path, deps: VectorDocume
           listed = await listWithQuery(store, offset, limit);
         }
 
-        const total = currentTenantId() ? listed.totalFallback : stats.count || listed.totalFallback;
+        const total = scopedRead() ? listed.totalFallback : stats.count || listed.totalFallback;
         return { items: listed.items, total, page, limit, offset };
       } catch (error) {
-        set.status = 500;
+        set.status = isSharedVectorRefusal(error) ? 400 : 500;
         const message = error instanceof Error ? error.message : String(error);
         return { error: 'Vector documents browse failed', message, items: [], total: 0, page, limit, offset };
       }

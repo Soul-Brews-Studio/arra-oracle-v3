@@ -55,6 +55,13 @@ const searchQuery = [
   { arg: 'mode', param: 'mode' },
   { arg: 'retrieval', param: 'retrieval' },
   { arg: 'project', param: 'project' },
+  { arg: 'org', param: 'org' },
+  { arg: 'tag', param: 'tag' },
+  { arg: 'match', param: 'match' },
+  { arg: 'said_by', param: 'said_by' },
+  { arg: 'room', param: 'room' },
+  { arg: 'said_after', param: 'said_after' },
+  { arg: 'said_before', param: 'said_before' },
   { arg: 'cwd', param: 'cwd' },
   { arg: 'model', param: 'model' },
   { arg: 'asOf', param: 'asOf' },
@@ -124,6 +131,7 @@ const mcpRestMapEntries = [
   ] },
   { name: 'oracle_plugins', remoteable: true, method: 'GET', path: '/api/plugins/catalog', query: [{ arg: 'name', param: 'name' }, { arg: 'tier', param: 'tier' }, { arg: 'provides', param: 'provides' }] },
   { name: 'oracle_plugin_set', remoteable: true, method: 'POST', path: '/api/plugins/catalog/:name', pathParams: ['name'], body: 'args' },
+  { name: 'oracle_plugin_switch', remoteable: true, method: 'POST', path: '/api/plugins/catalog-switch', body: 'args' },
   { name: 'oracle_plugin_install', remoteable: true, method: 'POST', path: '/api/plugins/install', body: 'args' },
   { name: 'oracle_plugin_uninstall', remoteable: true, method: 'POST', path: '/api/plugins/uninstall', body: 'args' },
   { name: 'oracle_plugin_index', remoteable: true, method: 'POST', path: '/api/plugins/indexes/action', body: 'args' },
@@ -141,6 +149,10 @@ const mcpRestMapEntries = [
   { name: 'oracle_tier_move', remoteable: true, method: 'POST', path: '/api/tiers/move', body: 'args' },
   { name: 'oracle_tier_resolve', remoteable: true, method: 'POST', path: '/api/tiers/resolve', body: 'args' },
   { name: 'oracle_tier_usage', remoteable: true, method: 'GET', path: '/api/tiers/usage', query: [{ arg: 'days', param: 'days' }, { arg: 'window_minutes', param: 'window_minutes' }] },
+  // Content types (src/tools/content-types.ts, src/routes/content-types/): list/get are read only; oracle_type_set is the on/off switch (PUT /api/content-types/:key).
+  { name: 'oracle_type_list', remoteable: true, method: 'GET', path: '/api/content-types' },
+  { name: 'oracle_type_get', remoteable: true, method: 'GET', path: '/api/content-types/:key', pathParams: ['key'] },
+  { name: 'oracle_type_set', remoteable: true, method: 'PUT', path: '/api/content-types/:key', pathParams: ['key'], body: 'args' },
   { name: 'oracle_handoff', remoteable: true, method: 'POST', path: '/api/handoff', body: 'args' },
   { name: 'oracle_inbox', remoteable: true, method: 'GET', path: '/api/inbox', query: pagingQuery },
   // The session corpus routes (#3020) and the summary route (#3018) are served by the `sessions` plugin (#3142), not by core. The entries
@@ -166,7 +178,6 @@ const mcpRestMapEntries = [
   { name: 'oracle_mcp_call', remoteable: false, reason: 'MCP-in helper; proxying it would recurse through MCP' },
 ] as const satisfies readonly McpRestMapEntry[];
 
-export type McpRestToolName = typeof mcpRestMapEntries[number]['name'];
 export const mcpRestMap: readonly McpRestMapEntry[] = mcpRestMapEntries;
 export const remoteableMcpRestMap = mcpRestMap.filter((entry): entry is RemoteableMcpRestEntry => entry.remoteable);
 export const mcpRestMapByName = new Map<string, McpRestMapEntry>(mcpRestMap.map((entry) => [entry.name, entry]));

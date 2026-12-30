@@ -1,10 +1,10 @@
 /** GET /api/arra/search groups by source; self: / shared: narrow; read opens one doc. */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arra-search-')));
+const root = fs.realpathSync(tempDir('arra-search-'));
 let api: { handle(r: Request): Promise<Response> };
 
 beforeAll(async () => {

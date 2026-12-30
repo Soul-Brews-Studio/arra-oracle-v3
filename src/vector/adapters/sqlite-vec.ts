@@ -1,36 +1,13 @@
 import { Database } from 'bun:sqlite';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '@/db/schema.ts';
 import { assertSqliteIdentifier, sqliteVecEmbeddingsTable, sqliteVecMetadataTable } from '@/db/schema.ts';
 import type { EmbeddingProvider, VectorDocument, VectorQueryResult, VectorStoreAdapter } from '../types.ts';
-
+import type { StoredGuard } from '../adapter.ts';
+import { parsedOrNull, removeDocuments, writeDocuments } from './sqlite-vec-guarded.ts';
 type SqliteVecDb = BunSQLiteDatabase<typeof schema>;
-type SqliteVecRow = { id: string; distance: number | null; document: string; metadata: string };
-type SqliteVecEmbeddingRow = { id: string; embedding: Buffer; metadata: string };
-
-function toBlob(vec: number[]): Buffer {
-  return Buffer.from(new Float32Array(vec).buffer);
-}
-
-function fromBlob(blob: unknown): number[] {
-  if (blob instanceof Buffer || blob instanceof Uint8Array) {
-    return Array.from(new Float32Array(blob.buffer, blob.byteOffset, blob.byteLength / 4));
-  }
-  if (typeof blob === 'string') {
-    try { return JSON.parse(blob) as number[]; } catch { return []; }
-  }
-  return [];
-}
-
-function rowsToResult(rows: SqliteVecRow[]): VectorQueryResult {
-  return {
-    ids: rows.map((row) => row.id),
-    documents: rows.map((row) => row.document),
-    distances: rows.map((row) => row.distance ?? 0),
-    metadatas: rows.map((row) => JSON.parse(row.metadata)),
-  };
-}
+import { fromBlob, rowsToResult, toBlob, type SqliteVecEmbeddingRow, type SqliteVecRow } from './sqlite-vec-rows.ts';
 
 export class SqliteVecAdapter implements VectorStoreAdapter {
   readonly name = 'sqlite-vec';
@@ -85,7 +62,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async ensureCollection(): Promise<void> {
-    const db = this.requireDb();
+    const db = await this.openDb();
     const name = assertSqliteIdentifier(this.collectionName, 'sqlite-vec collection');
     const dims = Math.trunc(this.embedder.dimensions);
     if (!Number.isFinite(dims) || dims <= 0) throw new Error(`Invalid sqlite-vec dimensions: ${this.embedder.dimensions}`);
@@ -97,7 +74,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async deleteCollection(): Promise<void> {
-    const db = this.requireDb();
+    const db = await this.openDb();
     const name = assertSqliteIdentifier(this.collectionName, 'sqlite-vec collection');
     try {
       db.run(sql.raw(`DROP TABLE IF EXISTS "${name}_meta"`));
@@ -108,29 +85,28 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     }
   }
 
-  async addDocuments(docs: VectorDocument[]): Promise<void> {
+  async addDocuments(docs: VectorDocument[], guard?: StoredGuard): Promise<void> {
     if (!docs.length) return;
-    const db = this.requireDb();
+    const db = await this.openDb();
     await this.ensureCollection();
-
     const embeddings = await this.embedder.embed(docs.map((doc) => doc.document), 'passage');
-    const { meta, vec } = this.tables();
-
-    db.transaction((tx) => {
-      for (let i = 0; i < docs.length; i++) {
-        const doc = docs[i];
-        tx.delete(meta).where(eq(meta.id, doc.id)).run();
-        tx.delete(vec).where(eq(vec.id, doc.id)).run();
-        tx.insert(meta).values({ id: doc.id, document: doc.document, metadata: JSON.stringify(doc.metadata) }).run();
-        tx.insert(vec).values({ id: doc.id, embedding: toBlob(embeddings[i]) }).run();
-      }
-    });
-
+    writeDocuments(db, this.tables(), docs, embeddings, guard);
     console.log(`[sqlite-vec] Added ${docs.length} documents`);
   }
 
+  /** Remove documents from `<name>_meta` and `<name>_vec` in one transaction: both tables lose the ids or neither does. */
+  async deleteDocuments(ids: string[], guard?: StoredGuard): Promise<void> {
+    if (!ids.length) return;
+    removeDocuments(await this.openDb(), this.tables(), ids, guard);
+    console.log(`[sqlite-vec] Deleted ${ids.length} documents`);
+  }
+
+  /** The same writes with the caller's check inside the transaction, taken IMMEDIATE (#3388, sqlite-vec-guarded.ts). */
+  addDocumentsGuarded(docs: VectorDocument[], guard: StoredGuard): Promise<void> { return this.addDocuments(docs, guard); }
+  deleteDocumentsGuarded(ids: string[], guard: StoredGuard): Promise<void> { return this.deleteDocuments(ids, guard); }
+
   async query(text: string, limit = 10, where?: Record<string, unknown>): Promise<VectorQueryResult> {
-    const db = this.requireDb();
+    const db = await this.openDb();
     const [queryEmbedding] = await this.embedder.embed([text], 'query');
     const fetchLimit = where ? limit * 3 : limit;
     const rows = this.nearestRows(db, toBlob(queryEmbedding), fetchLimit);
@@ -142,7 +118,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async queryById(id: string, nResults = 5): Promise<VectorQueryResult> {
-    const db = this.requireDb();
+    const db = await this.openDb();
     const { vec } = this.tables();
     const doc = db.select({ embedding: vec.embedding }).from(vec).where(eq(vec.id, id)).get();
     if (!doc) throw new Error(`No embedding found for document: ${id}`);
@@ -150,7 +126,7 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async queryByVector(vector: number[], nResults = 5): Promise<VectorQueryResult> {
-    const db = this.requireDb();
+    const db = await this.openDb();
     const { meta, vec } = this.tables();
     const distance = sql<number>`vec_distance_L2(${vec.embedding}, ${toBlob(vector)})`;
     const rows = db.select({ id: vec.id, distance, document: meta.document, metadata: meta.metadata })
@@ -163,13 +139,19 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
   }
 
   async getStats(): Promise<{ count: number }> {
+    try { return await this.getStatsStrict(); } catch { return { count: 0 }; }
+  }
+
+  /** Like getStats, but any error except a missing table (SQLITE_BUSY, I/O) is thrown, never read as 0. */
+  async getStatsStrict(): Promise<{ count: number }> {
     if (!this.db) return { count: 0 };
     try {
       const { meta } = this.tables();
       const row = this.db.select({ count: count() }).from(meta).get();
       return { count: Number(row?.count ?? 0) };
-    } catch {
-      return { count: 0 };
+    } catch (error) {
+      if (/no such table/i.test(error instanceof Error ? error.message : String(error))) return { count: 0 };
+      throw error;
     }
   }
 
@@ -200,6 +182,29 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
     return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => JSON.parse(row.metadata)) };
   }
 
+  async getMetadataByIds(ids: string[]): Promise<{ ids: string[]; metadatas: unknown[] }> {
+    const rows = await this.byIds(ids);
+    return { ids: rows.map((row) => row.id), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
+  }
+
+  async getDocumentsByIds(ids: string[]): Promise<{ ids: string[]; documents: string[]; metadatas: unknown[] }> {
+    const rows = await this.byIds(ids);
+    return { ids: rows.map((row) => row.id), documents: rows.map((row) => row.document), metadatas: rows.map((row) => parsedOrNull(row.metadata)) };
+  }
+
+  private async byIds(ids: string[]): Promise<{ id: string; document: string; metadata: string }[]> {
+    if (ids.length === 0) return [];
+    const db = await this.openDb();
+    const { meta } = this.tables();
+    const rows: { id: string; document: string; metadata: string }[] = [];
+    for (let i = 0; i < ids.length; i += 500) {
+      try { rows.push(...db.select({ id: meta.id, document: meta.document, metadata: meta.metadata }).from(meta).where(inArray(meta.id, ids.slice(i, i + 500))).all()); } catch (error) {
+        if (!/no such table/i.test(error instanceof Error ? error.message : String(error))) throw error; // no collection yet: nothing is stored
+      }
+    }
+    return rows;
+  }
+
   private nearestRows(db: SqliteVecDb, embedding: Buffer, limit: number): SqliteVecRow[] {
     const { meta, vec } = this.tables();
     return db.select({ id: vec.id, distance: vec.distance, document: meta.document, metadata: meta.metadata })
@@ -208,6 +213,12 @@ export class SqliteVecAdapter implements VectorStoreAdapter {
       .where(and(sql`${vec.embedding} MATCH ${embedding}`, eq(vec.k, limit)))
       .orderBy(vec.distance)
       .all() as SqliteVecRow[];
+  }
+
+  /** Connect on first use, as the LanceDB adapter does: a store made per HTTP MCP session is never pre-connected. */
+  private async openDb(): Promise<SqliteVecDb> {
+    if (!this.db) await this.connect();
+    return this.requireDb();
   }
 
   private requireDb(): SqliteVecDb {

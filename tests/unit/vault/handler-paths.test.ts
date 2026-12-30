@@ -17,7 +17,7 @@
  */
 import { describe, it, expect } from 'bun:test';
 import { parseGitStatus } from '@/vault/git.ts';
-import { mapToVaultPath, mapFromVaultPath, ensureFrontmatterProject } from '@/vault/path-mapping.ts';
+import { mapToVaultPath, ensureFrontmatterProject } from '@/vault/path-mapping.ts';
 
 // ============================================================================
 // parseGitStatus
@@ -112,44 +112,6 @@ describe('mapToVaultPath', () => {
   it('handles nested learning files', () => {
     expect(mapToVaultPath('ψ/memory/learnings/deep/nested/file.md', project))
       .toBe('github.com/soul-brews-studio/oracle-v2/ψ/memory/learnings/deep/nested/file.md');
-  });
-});
-
-// ============================================================================
-// mapFromVaultPath
-// ============================================================================
-
-describe('mapFromVaultPath', () => {
-  const project = 'github.com/soul-brews-studio/oracle-v2';
-
-  it('strips project prefix from learnings path', () => {
-    expect(mapFromVaultPath(
-      'github.com/soul-brews-studio/oracle-v2/ψ/memory/learnings/file.md',
-      project
-    )).toBe('ψ/memory/learnings/file.md');
-  });
-
-  it('strips project prefix from retrospectives path', () => {
-    expect(mapFromVaultPath(
-      'github.com/soul-brews-studio/oracle-v2/ψ/memory/retrospectives/2026-01/15/session.md',
-      project
-    )).toBe('ψ/memory/retrospectives/2026-01/15/session.md');
-  });
-
-  it('keeps resonance path as-is', () => {
-    expect(mapFromVaultPath('ψ/memory/resonance/philosophy.md', project))
-      .toBe('ψ/memory/resonance/philosophy.md');
-  });
-
-  it('returns null for unrecognized paths', () => {
-    expect(mapFromVaultPath('some/random/path.md', project)).toBeNull();
-  });
-
-  it('returns null for different project paths', () => {
-    expect(mapFromVaultPath(
-      'github.com/other-org/other-repo/ψ/memory/learnings/file.md',
-      project
-    )).toBeNull();
   });
 });
 

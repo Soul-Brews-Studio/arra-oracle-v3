@@ -4,16 +4,15 @@ Arra currently has several plugin-shaped extension points. Keep the names below
 precise so `unified plugin system` work does not mix backend lifecycle code with
 frontend renderer code.
 
-## ServerPlugin
+## Server plugin
 
-**Meaning:** server-side API/lifecycle plugin.
+**Meaning:** server-side API plugin, built in or installed.
 
-**Code:** `src/server/plugin/types.ts`, `src/server/plugin/loader.ts`,
-`src/server/plugin/unified.ts`.
+**Code:** `src/extensions/index.ts` (built-ins), `src/plugins/unified-loader.ts`
+(installed `plugin.json` packages).
 
-**Owns:** Elysia routes, API mount paths, startup/shutdown lifecycle, optional
-menu seeding, and server feature boundaries such as federation/maw, gateway,
-vector, trace, and plugin manifest routes.
+**Owns:** API routes and mount paths, MCP tools, optional menu seeding, and
+server feature boundaries.
 
 **Does not own:** browser rendering or canvas scene mounting.
 

@@ -2,26 +2,24 @@
 import { useEffect, useState } from 'react';
 import { fetchVectorExport, getExportFormats } from '../../api/vector';
 import {
-  acceptFor, exportFilename, FALLBACK_EXPORT_FORMATS, normalizeExportFormats, saveBlobAsDownload,
+  acceptFor, exportFilename, FALLBACK_EXPORT_FORMATS, loadExportFormats, saveBlobAsDownload,
   type VectorExportFormatOption,
 } from './lib/exporting';
 import { errorText } from './lib/types';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 
 export function useVectorExport() {
   const [formats, setFormats] = useState<VectorExportFormatOption[]>(FALLBACK_EXPORT_FORMATS);
   const [downloading, setDownloading] = useState<Record<string, string | undefined>>({});
   const [error, setError] = useState('');
 
+  const admin = useIsAdmin();
+
   useEffect(() => {
     let active = true;
-    getExportFormats()
-      .then((payload) => {
-        const next = normalizeExportFormats(payload);
-        if (active && next.length) setFormats(next);
-      })
-      .catch(() => { /* keep the fallback list */ });
+    void loadExportFormats(admin, getExportFormats).then((next) => { if (active && next.length) setFormats(next); });
     return () => { active = false; };
-  }, []);
+  }, [admin]);
 
   async function exportCollection(collection: string, format: string) {
     setError('');
@@ -40,5 +38,5 @@ export function useVectorExport() {
     }
   }
 
-  return { formats, downloading, error, exportCollection };
+  return { admin, formats, downloading, error, exportCollection };
 }

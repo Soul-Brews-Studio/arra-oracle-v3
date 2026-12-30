@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { configToModels, generateDefaultConfig } from '@/vector/config.ts';
 
-test('vector config maps cloud collection providers to embedder backends', () => {
+test('vector config keeps the name of a collection provider that left core (#3125): the embedder says so at resolve time, the config is not rewritten', () => {
   const base = generateDefaultConfig();
   const models = configToModels({
     ...base,

@@ -12,7 +12,6 @@ test('unset ORACLE_EMBEDDER auto-selects ollama when probe is available', async 
       vectorRuntime: embeddedRuntime,
       embeddingProviderSelection: { provider: 'ollama', source: 'auto-default', explicit: false },
       vectorHealth: async () => vectorHealth(3),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
       embeddingProviders: async () => ({
         checkedAt: 'now',
         providers: [{ type: 'ollama', available: true, configured: false, source: 'probe', models: ['bge-m3'], capabilities: ['embed'] }],
@@ -40,7 +39,6 @@ test('explicit none with existing vector docs reports embedder drift warning', a
       vectorRuntime: embeddedRuntime,
       embeddingProviderSelection: { provider: 'none', source: 'env', explicit: true },
       vectorHealth: async () => vectorHealth(42),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
     });
 
     const body = await json(app);
@@ -67,7 +65,6 @@ test('runtime embedder degradation is surfaced in health output', async () => {
       vectorRuntime: embeddedRuntime,
       embeddingProviderSelection: { provider: 'ollama', source: 'auto-default', explicit: false },
       vectorHealth: async () => vectorHealth(3),
-      vectorServerHealth: async () => ({ configured: false, status: 'unconfigured' }),
     });
 
     const body = await json(app);

@@ -46,7 +46,9 @@ const tierFields = {
   from: { type: 'array', items: { type: 'string' }, description: 'auto-fill folder globs, e.g. ["ψ/inbox/**"]; the most specific glob wins; applied when notes are resolved (oracle_tier_resolve)' },
   enabled: { type: 'boolean', description: 'false = no tab, not searched, never auto-filled; the notes stay' },
   agents_only: { type: 'boolean', description: 'true = new notes of this tier come from agents (oracle_learn); the Studio create route answers 403. Edit, move and archive stay open to people' },
+  shared: { oneOf: [{ type: 'boolean' }, { type: 'array', items: { type: 'string' } }], description: 'true = every paired oracle (arra-signal) may search this tier; ["white"] = only those peers; false or [] = nobody. Move a note here to share it. Archive is never shared' },
   order: { type: 'number', description: 'position in the ladder, 0 = first; the others move over and are renumbered with no gaps' },
+  tool: { type: ['object', 'null'], description: 'the tier brings its own MCP tool oracle_<verb>, which saves a note into this tier; null takes it away', properties: { verb: { type: 'string', description: '^[a-z][a-z0-9_]{1,30}$, not the name of another tool' }, description: { type: 'string', description: 'plain text, up to 500 characters: when an agent should use it' }, said_by: { type: 'string', enum: ['required', 'optional'], description: 'must a call name who said it (default required)' } }, required: ['verb', 'description'] },
 };
 
 export const tiersToolDef = {
@@ -58,7 +60,7 @@ export const handleTiers = (): Promise<ToolResponse> => call('GET', '/api/tiers?
 
 export const tierSetToolDef = {
   name: 'oracle_tier_set',
-  description: 'Edit the memory tiers, every control of the Studio tier editor. ONE TIER: {key, label?, color?, search?, fade?, from?, enabled?, order?}. A key that does not exist yet is CREATED (needs label). {key, remove: true} deletes a tier (not archive): its notes fall back to learning at the next oracle_tier_resolve, files untouched. `order` moves it in the ladder and renumbers the rest. Keys never change. archive: only enabled and order. key "superseded" (the view): only enabled (the tab; search always folds superseded hits into their live successor). WHOLE LIST: {tiers: Tier[], views?} replaces everything, same validation (unique keys matching ^[a-z0-9-]+$, archive locked). Switching a tier on/off or editing `from` does not move existing notes: run oracle_tier_resolve. Same as PATCH/PUT /api/tiers.',
+  description: 'Edit the memory tiers, every control of the Studio tier editor. ONE TIER: {key, label?, color?, search?, fade?, from?, enabled?, order?, tool?}. A key that does not exist yet is CREATED (needs label). {key, remove: true} deletes a tier (not archive): its notes fall back to learning at the next oracle_tier_resolve, files untouched. `order` moves it in the ladder and renumbers the rest. Keys never change. archive: only enabled and order. key "superseded" (the view): only enabled (the tab; search always folds superseded hits into their live successor). WHOLE LIST: {tiers: Tier[], views?} replaces everything, same validation (unique keys matching ^[a-z0-9-]+$, archive locked). Switching a tier on/off or editing `from` does not move existing notes: run oracle_tier_resolve. Same as PATCH/PUT /api/tiers.',
   inputSchema: {
     type: 'object',
     properties: {

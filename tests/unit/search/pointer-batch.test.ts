@@ -1,13 +1,12 @@
 /** #3114: the batch pointer update must leave exactly the rows the per-document path leaves. */
 import { describe, expect, test } from 'bun:test';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createDatabase } from '@/db/index.ts';
 import { replaceDocumentPointers, type PointerInput } from '@/search/pointer-index.ts';
 import { replaceDocumentPointersBatch } from '@/search/pointer-batch.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
-const fresh = () => createDatabase(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ptr-batch-')), 'oracle.db')).sqlite;
+const fresh = () => createDatabase(path.join(tempDir('ptr-batch-'), 'oracle.db')).sqlite;
 const rows = (s: ReturnType<typeof fresh>) => s.query('SELECT id, kind, key, doc_ids FROM oracle_pointer_index ORDER BY id').all();
 const doc = (i: number, concepts: string[]): PointerInput => ({
   documentId: `d${i}`, tenantId: 'default', concepts, timestamp: Date.UTC(2026, 10, 25),

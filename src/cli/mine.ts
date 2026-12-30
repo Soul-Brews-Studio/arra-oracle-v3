@@ -1,4 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DB_PATH, REPO_ROOT } from '../config.ts';
+import { createDatabase } from '../db/index.ts';
 import { mineFolder, watchMineFolder } from '../indexer/mine.ts';
+import { assertPrivateListSet, assertPrivateSpacesKnown } from '../vault/private-setting.ts';
 
 export interface MineCliOptions {
   dir?: string;
@@ -41,6 +46,14 @@ export function mineHelp(): string {
   ].join('\n');
 }
 
+/** Which spaces are private is in the server's environment only: in a shell without it the words of a private note would be stored for everybody. */
+function assertListSet(dbPath = DB_PATH): void {
+  assertPrivateSpacesKnown(path.join(REPO_ROOT, 'ψ'));
+  if (!fs.existsSync(dbPath)) return; // a new one has no note of anybody
+  const { sqlite, storage } = createDatabase(dbPath);
+  try { assertPrivateListSet(sqlite); } finally { storage.close(); }
+}
+
 export async function mineCommand(args: string[]): Promise<number> {
   let options: MineCliOptions;
   try {
@@ -65,6 +78,7 @@ export async function mineCommand(args: string[]): Promise<number> {
     console.log(`Mined ${r.stored} ${docs} from ${r.scanned} ${files} (${r.skipped} skipped) into project "${r.project}".`);
   };
   try {
+    assertListSet(options.dbPath);
     if (options.watch) {
       const controller = new AbortController();
       process.once('SIGINT', () => controller.abort());

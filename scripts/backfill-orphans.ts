@@ -10,14 +10,24 @@
  *      writes the full frontmatter into FTS content, so we can reconstruct it
  *      verbatim) using the same layout src/tools/learn.ts produces.
  *   3. Else (no basename match and no FTS content): flag as unrecoverable.
- *      With --purge-unrecoverable, delete the DB+FTS rows; otherwise leave
+ *      With --purge-unrecoverable, delete the note and every row kept for it; otherwise leave
  *      them and list ids at the end.
+ *
+ * Only notes of the default space. A note of another space is counted, never written or named: its file belongs in that
+ * space's own folder, and an id and a path hold words of the note. A copy of such a note in the default space (an old index
+ * run made them) counts the same, and a file of such a note is never the source of a repair.
  */
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import { createDatabase } from '@/db/index.ts';
 import { REPO_ROOT } from '@/config.ts';
+import { removeDocuments } from '@/indexer/remove-documents.ts';
+import { DEFAULT_TENANT_ID } from '@/middleware/tenant.ts';
+import { tenantPathOwner } from '@/tools/read-owner.ts';
+import { fromPsi, withoutPrivateFiles } from '@/vault/private-copies.ts';
+import { assertPrivateListSet, assertPrivateSpacesKnown } from '@/vault/private-setting.ts';
+import { hiddenFiles } from '@/vault/space-files.ts';
 
 type Args = {
   dryRun: boolean;
@@ -103,11 +113,27 @@ function main(): void {
   console.log(`mode:      ${args.fix ? 'FIX' : 'DRY-RUN'}${args.purgeUnrecoverable ? ' +purge' : ''}${args.limit ? ` (limit ${args.limit})` : ''}`);
   console.log('');
 
-  const { sqlite } = createDatabase();
+  const { sqlite, db } = createDatabase();
 
-  const rows = sqlite.prepare(
-    `SELECT id, source_file FROM oracle_documents WHERE type = 'learning'`
-  ).all() as { id: string; source_file: string }[];
+  assertPrivateListSet(sqlite);
+  assertPrivateSpacesKnown(path.join(REPO_ROOT, 'ψ'));
+
+  const getFtsContent = sqlite.prepare(`SELECT content FROM oracle_fts WHERE id = ?`);
+  const all = sqlite.prepare(
+    `SELECT id, source_file, tenant_id FROM oracle_documents WHERE type = 'learning'`
+  ).all() as { id: string; source_file: string; tenant_id: string | null }[];
+  const own = all.filter((row) => (row.tenant_id ?? DEFAULT_TENANT_ID).toLowerCase() === DEFAULT_TENANT_ID);
+  const hidden = hiddenFiles(sqlite, own.map((row) => row.source_file), DEFAULT_TENANT_ID);
+  const rows = withoutPrivateFiles(sqlite, own.filter((row) => !hidden.has(row.source_file)).map((row) => ({
+    ...row, relativePath: row.source_file, content: (getFtsContent.get(row.id) as { content: string } | null)?.content ?? '',
+  })));
+  /** May this file be copied to where the default space reads it? */
+  const open = (file: string): boolean => {
+    const relativePath = fromPsi(file.split(path.sep).join('/'));
+    if (tenantPathOwner(file)) return false;
+    return !relativePath || (hiddenFiles(sqlite, [relativePath], DEFAULT_TENANT_ID).size === 0
+      && withoutPrivateFiles(sqlite, [{ relativePath: file.split(path.sep).join('/'), fullPath: file }]).length === 1);
+  };
 
   const orphans: { id: string; source_file: string }[] = [];
   for (const r of rows) {
@@ -119,6 +145,7 @@ function main(): void {
   const work = orphans.slice(0, cap);
 
   console.log(`Total learnings:   ${rows.length}`);
+  if (all.length > rows.length) console.log(`Other spaces':     ${all.length - rows.length} (left alone)`);
   console.log(`Orphans detected:  ${orphans.length}`);
   if (args.limit) console.log(`Processing (limit): ${work.length}`);
   console.log('');
@@ -132,10 +159,6 @@ function main(): void {
   console.log('Indexing ghq root by basename…');
   const basenameIndex = buildBasenameIndex(ghqRoot);
   console.log(`Indexed ${basenameIndex.size} unique .md basenames.\n`);
-
-  const getFtsContent = sqlite.prepare(`SELECT content FROM oracle_fts WHERE id = ?`);
-  const deleteDocument = sqlite.prepare(`DELETE FROM oracle_documents WHERE id = ?`);
-  const deleteFts = sqlite.prepare(`DELETE FROM oracle_fts WHERE id = ?`);
 
   const summary = {
     total_orphans: orphans.length,
@@ -155,7 +178,7 @@ function main(): void {
     const basename = path.basename(row.source_file);
 
     try {
-      const candidates = basenameIndex.get(basename);
+      const candidates = basenameIndex.get(basename)?.filter(open);
       if (candidates && candidates.length > 0) {
         const src = candidates[0];
         if (args.fix) {
@@ -183,8 +206,7 @@ function main(): void {
       summary.unrecoverable++;
       unrecoverableIds.push(row.id);
       if (args.fix && args.purgeUnrecoverable) {
-        deleteDocument.run(row.id);
-        deleteFts.run(row.id);
+        removeDocuments({ sqlite, db }, [row.id]);
         summary.purged++;
         console.log(`[purge] ${row.id} (${row.source_file})`);
       } else {

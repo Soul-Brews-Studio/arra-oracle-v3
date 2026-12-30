@@ -15,10 +15,10 @@ afterAll(() => env.restore());
 test('add, list, remove', async () => {
   expect((await env.get('/api/plugins/indexes')).json.indexes.map((i: { name: string }) => i.name)).toEqual(['default']);
 
-  const added = await env.call('POST', '/api/plugins/indexes', { name: 'fleet', url: fleet.url, tokenEnv: 'ARRA_TEST_FLEET_TOKEN' });
+  const added = await env.call('POST', '/api/plugins/indexes', { name: 'fleet', url: fleet.url, tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_FLEET' });
   expect(added.status).toBe(200);
   expect(added.json).toEqual({ ok: true, name: 'fleet', url: fleet.url, private: true });
-  expect(file()).toEqual({ indexes: [{ name: 'fleet', url: fleet.url, tokenEnv: 'ARRA_TEST_FLEET_TOKEN' }], includeDefault: true });
+  expect(file()).toEqual({ indexes: [{ name: 'fleet', url: fleet.url, tokenEnv: 'ARRA_PLUGIN_INDEX_TOKEN_FLEET' }], includeDefault: true });
   expect(readdirSync(env.dataDir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
 
   const listed = (await env.get('/api/plugins/indexes')).json;
@@ -27,7 +27,7 @@ test('add, list, remove', async () => {
     { name: 'fleet', url: fleet.url, source: 'file', private: true, from: expect.any(String), count: 1, fetchedAt: expect.any(String) },
     { name: 'default', url: pub.url, source: 'default', private: false, from: expect.any(String), count: 1, fetchedAt: expect.any(String) },
   ]);
-  expect(JSON.stringify(listed.indexes)).not.toContain('ARRA_TEST_FLEET_TOKEN');
+  expect(JSON.stringify(listed.indexes)).not.toContain('ARRA_PLUGIN_INDEX_TOKEN_FLEET');
   expect((await env.get()).json.plugins.map((p: { name: string; index: string }) => `${p.index}/${p.name}`)).toEqual(['fleet/fleet-tool', 'default/public-tool']);
 
   expect((await env.call('PUT', '/api/plugins/indexes/default', { include: false })).json).toEqual({ ok: true, includeDefault: false });

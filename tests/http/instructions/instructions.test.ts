@@ -1,14 +1,14 @@
 /** GET /instructions (#3110): a plain-text agent guide whose addresses match the URL the caller used. */
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Elysia } from 'elysia';
 import instructionsRoute from '@/routes/instructions/instructions.ts';
 import { createSpaMiddleware } from '@/middleware/spa.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
 
 const dataDir = (config?: object) => {
-  const dir = mkdtempSync(join(tmpdir(), 'arra-instr-'));
+  const dir = tempDir('arra-instr-');
   if (config) writeFileSync(join(dir, 'arra.json'), JSON.stringify(config));
   return dir;
 };
@@ -32,7 +32,7 @@ describe('GET /instructions', () => {
     expect(body).not.toMatch(/[a-f0-9]{32,}/);
   });
   test('a browser also gets the text, not the Studio shell', async () => {
-    const dist = mkdtempSync(join(tmpdir(), 'arra-dist-'));
+    const dist = tempDir('arra-dist-');
     writeFileSync(join(dist, 'index.html'), '<title>Studio</title>');
     const app = new Elysia().use(createSpaMiddleware({ distDir: dist })).use(instructionsRoute.with({ version: '1', dir: dataDir({ name: 'm5' }) }));
     const body = await (await get(app, 'http://127.0.0.1/instructions', 'text/html')).text();

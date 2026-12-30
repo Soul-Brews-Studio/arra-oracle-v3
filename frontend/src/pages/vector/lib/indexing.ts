@@ -1,5 +1,5 @@
-// View-model for the Index tab: job status, gap, notices, cost lines.
-import type { CostWindow, VectorIndexModelEntry, VectorIndexStatusResponse } from './types';
+// View-model for the Index tab: job status, gap, notices.
+import type { VectorIndexModelEntry, VectorIndexStatusResponse } from './types';
 
 type Models = Record<string, VectorIndexModelEntry>;
 
@@ -55,21 +55,4 @@ export function jobNotice(status: VectorIndexStatusResponse | null): JobNotice |
 
 export function syncState(model: VectorIndexModelEntry): string {
   return (model.count ?? 0) > 0 ? 'synced' : 'not indexed';
-}
-
-export function formatCost(value?: number): string {
-  if (typeof value !== 'number') return 'unknown';
-  return value === 0 ? 'Free / local' : `$${value.toFixed(4)}`;
-}
-
-export function topProviderCosts(window?: CostWindow, limit = 3) {
-  return Object.entries(window?.providers ?? {})
-    .map(([key, row]) => ({ ...row, provider: row.provider ?? key }))
-    .sort((a, b) => b.inputTokens - a.inputTokens)
-    .slice(0, limit);
-}
-
-export function dailyCostLine(window?: CostWindow): string {
-  const w = window ?? { inputTokens: 0, apiCalls: 0, estimatedUsd: 0 };
-  return `${w.inputTokens.toLocaleString()} tokens · ${w.apiCalls.toLocaleString()} API calls · ${formatCost(w.estimatedUsd)} today`;
 }

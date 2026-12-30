@@ -53,7 +53,6 @@ describe('vector-server config', () => {
       collection: 'oracle_scale',
       model: 'bge-m3',
       provider: 'ollama',
-      qdrantUrl: 'http://qdrant:6333',
     };
     cfg.collections.edge = {
       adapter: 'lancedb',
@@ -70,7 +69,6 @@ describe('vector-server config', () => {
       model: 'bge-m3',
       provider: 'ollama',
       dataPath: '/var/lib/arra/lancedb',
-      qdrantUrl: 'http://qdrant:6333',
     });
     expect(models.edge).toMatchObject({
       adapter: 'lancedb',
@@ -78,14 +76,13 @@ describe('vector-server config', () => {
     });
   });
 
-  test('getVectorStoreByModel path can select the Qdrant plugin engine from vector-server.json', () => {
+  test('getVectorStoreByModel path can select a registered engine from vector-server.json', () => {
     const cfg = generateDefaultConfig();
     cfg.collections.scale = {
       adapter: 'qdrant',
       collection: 'oracle_scale',
       model: 'bge-m3',
       provider: 'ollama',
-      qdrantUrl: 'http://qdrant:6333',
     };
     writeVectorConfig(cfg);
 
@@ -96,14 +93,7 @@ describe('vector-server config', () => {
       collectionName: 'oracle_scale',
       embeddingProvider: 'ollama',
       embeddingModel: 'bge-m3',
-      qdrantUrl: 'http://qdrant:6333',
     });
-    // the plugin's engine builds it: core has no qdrant adapter any more, so it hands the plugin the collection's settings
-    unregisterVectorEngine('qdrant');
-    let seen: string | undefined;
-    registerVectorEngine({ name: 'qdrant', plugin: 'arra-vector-qdrant', create: ({ config }) => { seen = config.qdrantUrl; return { name: 'qdrant', connect: async () => {}, close: async () => {}, ensureCollection: async () => {}, deleteCollection: async () => {} } as never; } });
-    expect(createVectorStore(storeConfig).name).toBe('qdrant');
-    expect(seen).toBe('http://qdrant:6333');
   });
 });
 
@@ -134,7 +124,6 @@ describe('local vector engine selection', () => {
           collection: 'oracle_fast_nomic',
           model: 'nomic-embed-text',
           provider: 'ollama',
-          qdrantUrl: 'http://localhost:6333',
         },
       },
     });
@@ -145,7 +134,6 @@ describe('local vector engine selection', () => {
       collection: 'oracle_fast_nomic',
       model: 'nomic-embed-text',
       provider: 'ollama',
-      qdrantUrl: 'http://localhost:6333',
     });
   });
 });

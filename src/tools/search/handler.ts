@@ -1,3 +1,4 @@
+import { vectorScoresForBlend } from './vector-blend.ts';
 import { detectProject } from '@/server/project-detect.ts';
 import { onePerSourceFile } from '@/search/one-per-file.ts';
 import { augmentQueryWithAcronyms } from '@/search/acronyms.ts';
@@ -15,12 +16,23 @@ import { isVectorSectionEnabled } from '@/vector/config.ts';
 import type { ToolContext, ToolResponse, OracleSearchInput } from '../types.ts';
 import { applyEntityLinkBoost, hasEntityLinkSearchHook, queryEntityLinks } from './entities.ts';
 import { searchFts, mapFtsResults, enrichSupersedeFlags } from './fts.ts';
+import { attachRowFields } from '@/search/row-fields.ts';
+import { hasWhoSaid } from '@/search/who-said.ts';
 import { attachSearchEvidence, combineResults, sanitizeFtsQuery } from './helpers.ts';
 import { commonTerms } from '@/search/common-terms.ts';
+import { noteShare } from '@/search/blend.ts';
 import { vectorSearch } from './vector.ts';
+import type { ModelOutcome } from '@/vector/multi-search.ts';
+import { checkSearchModel } from './model.ts';
 import { sqliteSettingReader } from '@/tiers/for-docs.ts';
 import { applyTierSearch, parseSearchSort, planTierSearch } from '@/tiers/search.ts';
 import { loadTiers } from '@/tiers/store.ts';
+import { oneList } from '@/search/one-list.ts';
+import { thaiWordHits, thaiWordsMatch } from '@/search/thai-words.ts';
+import { searchTraceAnswer } from './trace.ts';
+import { isPrivateSpace, PRIVATE_SPACE_KEYWORD_ONLY } from '@/middleware/private-spaces.ts';
+import { describeFilters, hasFilters, parseSearchFilters, projectLabel, typeLabel, withCwdProject } from '@/search/filters.ts';
+import { errorForLog } from '@/util/log-text.ts';
 
 let logSearchFn: typeof import('@/server/logging.ts').logSearch | null = null;
 async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').logSearch> {
@@ -30,8 +42,9 @@ async function loadLogSearch(): Promise<typeof import('@/server/logging.ts').log
 
 export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): Promise<ToolResponse> {
   const startTime = Date.now();
-  const { query, type = 'all', limit = 5, offset = 0, mode = 'hybrid', project, cwd, model } = input;
+  const { query, limit = 5, offset = 0, mode = 'hybrid', cwd } = input;
   if (!query || query.trim().length === 0) throw new Error('Query cannot be empty');
+  const model = checkSearchModel(input.model);
   const retrieval = parseSearchRetrievalMode(input.retrieval);
   if (!retrieval.ok) throw new Error(retrieval.error);
   const asOf = parseAsOf(input.asOf);
@@ -42,7 +55,13 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const augmentedQuery = augmentQueryWithAcronyms(query);
   const safeQuery = sanitizeFtsQuery(augmentedQuery, commonTerms(ctx.sqlite));   // src/search/common-terms.ts
   const retrieveDepth = candidatePoolSize(limit);
-  const resolvedProject = (project ?? detectProject(cwd))?.toLowerCase() ?? null;
+  // type, project, org, tag and who said it: one parser for MCP and HTTP (src/search/filters.ts); a bad type or org is refused.
+  const parsedFilters = parseSearchFilters({ type: input.type, project: input.project, org: input.org, tag: input.tag, match: input.match,
+    said_by: input.said_by, room: input.room, said_after: input.said_after, said_before: input.said_before });
+  if (!parsedFilters.ok) throw new Error(parsedFilters.error);
+  const filters = withCwdProject(parsedFilters.filters, detectProject(cwd));
+  const type = typeLabel(filters);
+  const resolvedProject = projectLabel(filters);
   let warning: string | undefined;
   let vectorSearchError = false;
   const requestedMode = mode;
@@ -51,23 +70,29 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   let vectorAvailable = requestedMode !== 'fts' ? vectorSectionEnabled : undefined;
   if (requestedMode !== 'fts' && !vectorSectionEnabled) effectiveMode = 'fts';
   const searchTenant = currentTenantId();
-  if (requestedMode !== 'fts' && searchTenant && searchTenant !== 'default') { effectiveMode = 'fts'; vectorAvailable = false; warning = `tenant ${searchTenant}: keyword search only (vectors hold the default space)`; }
+  // A named space is searched by meaning too: the vectors are one store keyed by doc id and vectorSearch keeps only this tenant's ids.
+  const namedSpace = !!searchTenant && searchTenant !== 'default';
   if (requestedMode !== 'fts' && ctx.vectorStatus === 'degraded') {
     effectiveMode = 'fts';
     vectorAvailable = false;
     warning = `Vector search degraded: ${ctx.vectorReason ?? 'embedder unavailable'}. Using FTS5 only.`;
   }
+  if (requestedMode !== 'fts' && isPrivateSpace(searchTenant)) {
+    effectiveMode = 'fts';
+    vectorAvailable = false;
+    warning = `Vector search: ${PRIVATE_SPACE_KEYWORD_ONLY}. Using FTS5 only.`;
+  }
 
-  const tierPlan = planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value);
+  const tierPlan = planTierSearch(loadTiers(sqliteSettingReader(ctx.sqlite)), input.tier, tierSort, !asOf.value && !hasWhoSaid(filters)); // no fold: a successor may be someone else's words
   const ftsTiers = tierPlan.explicit && !tierPlan.supersededAsked ? [...(tierPlan.allowed ?? [])] : null;
   let ftsRawResults: ReturnType<typeof searchFts> = [];
   if (effectiveMode !== 'vector' && safeQuery) {
     try {
-      ftsRawResults = searchFts(ctx, safeQuery, type, retrieveDepth, resolvedProject, ftsTiers);
+      ftsRawResults = searchFts(ctx, safeQuery, filters, retrieveDepth, resolvedProject, ftsTiers);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       warning = `FTS5 keyword search unavailable: ${errorMessage}`;
-      console.error('[FTS5]', errorMessage);
+      console.error('[FTS5]', errorForLog(error));
     }
   }
 
@@ -75,21 +100,21 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   noteRankingSignalCoverage(ctx.sqlite, 'pointer-index', 'oracle_pointer_index');
   const pointerResults = queryPointerIndex(ctx.sqlite, {
     query: augmentedQuery,
-    type,
+    filters,
     limit: retrieveDepth,
-    project: resolvedProject,
     tenantId: currentTenantId(),
   });
 
   let vecResults: Awaited<ReturnType<typeof vectorSearch>> = [];
+  const multiModels: ModelOutcome[] = []; // model=multi: what each collection did
   if (effectiveMode !== 'fts') {
     try {
-      vecResults = await vectorSearch(ctx, augmentedQuery, type, retrieveDepth, model, resolvedProject);
+      vecResults = await vectorSearch(ctx, augmentedQuery, filters, retrieveDepth, model, null, multiModels);
     } catch (error) {
       vectorSearchError = true;
       vectorAvailable = false;
       const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error('[Vector]', errorMessage);
+      console.error('[Vector]', errorForLog(error));
       warning = `Vector search unavailable: ${errorMessage}. Using FTS5 only.`;
     }
     if (vecResults.length === 0 && !vectorSearchError) {
@@ -98,8 +123,8 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   }
 
   const ftsResults = mapFtsResults(ftsRawResults);
-  const normalizedVectorResults = vecResults.map((result) => ({ ...result, score: 1 - (result.score || 0) }));
-  const combinedResults = combineResults(ftsResults, normalizedVectorResults, 0.5, 0.5, pointerResults);
+  const normalizedVectorResults = vectorScoresForBlend(vecResults);
+  const combinedResults = combineResults(ftsResults, normalizedVectorResults, pointerResults, noteShare(ctx.sqlite, augmentedQuery, ftsRawResults));
   const entityRankedResults = rerankByEntityLinks(ctx.sqlite, combinedResults, augmentedQuery, currentTenantId());
   const reranked = await rerankCandidates({
     query,
@@ -110,7 +135,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     ? [...reranked.results, ...entityRankedResults.slice(retrieveDepth)]
     : entityRankedResults;
   const hasEntityHook = hasEntityLinkSearchHook(ctx);
-  const entityLinksEnabled = requestedMode !== 'fts' && (effectiveMode !== 'fts' || hasEntityHook);
+  const entityLinksEnabled = requestedMode !== 'fts' && ((effectiveMode !== 'fts' && !namedSpace) || hasEntityHook); // entity sidecars are per tenant path: not asked for a space that has none
   let entityLinkHits: Awaited<ReturnType<typeof queryEntityLinks>> = [];
   let entityLinkWarning: string | undefined;
   if (entityLinksEnabled && finalResults.length > 0) {
@@ -118,7 +143,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
       entityLinkHits = await queryEntityLinks(ctx, augmentedQuery, retrieveDepth, model);
     } catch (error) {
       entityLinkWarning = error instanceof Error ? error.message : String(error);
-      console.error('[EntityLinkSearch]', entityLinkWarning);
+      console.error('[EntityLinkSearch]', errorForLog(error));
     }
   }
   const entityBoost = applyEntityLinkBoost(finalResults, entityLinkHits);
@@ -129,9 +154,14 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   ) as unknown as typeof entityBoost.results); // best chunk per file (#3103)
   // Memory tiers: tiers that are off, `hidden` or `ask` stay out unless named; boosted tiers x1.25 (src/tiers/search.ts).
   const temporalResults = applyTierSearch(ctx.sqlite, asOfResults, tierPlan);
-  const totalMatches = temporalResults.length;
-  let results: Array<Record<string, unknown>> = attachSearchEvidence(temporalResults.slice(offset, offset + limit));
+  // A question with Thai in it: the notes that only the words of its Thai runs find follow the finished list (src/search/thai-words.ts).
+  const wordHits = effectiveMode === 'vector' ? [] : thaiWordHits(ctx.sqlite, thaiWordsMatch(augmentedQuery, commonTerms(ctx.sqlite), safeQuery), { filters, plan: tierPlan, asOfMs: asOf.value, onePerFile: true })
+    .map(({ project: _project, origin: _origin, ...hit }) => ({ ...hit, content: hit.content.substring(0, 500), ftsScore: hit.score, score: hit.score * 0.5 }));
+  const listed = oneList<{ id: string; score?: number }>({ whole: temporalResults, words: wordHits, onePerFile: true }) as typeof temporalResults; // one list, pages are slices of it
+  const totalMatches = listed.length;
+  let results: Array<Record<string, unknown>> = attachSearchEvidence(listed.slice(offset, offset + limit));
   enrichSupersedeFlags(ctx, results);
+  attachRowFields(ctx.sqlite, results);
   const compact = retrieval.mode === 'compact-summary' ? compactSearchResults(results, query) : null;
   if (compact) results = compact.results;
 
@@ -142,12 +172,14 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
   const metadata = {
     mode,
     project: resolvedProject,
+    ...(hasFilters(filters) ? { filters: describeFilters(filters) } : {}),
     limit,
     retrieveDepth,
     offset,
     total: totalMatches,
     ftsMatches: ftsRawResults.length,
     vectorMatches: vecResults.length,
+    ...(model === 'multi' ? { model, models: multiModels } : {}),
     sources: { fts: ftsCount, vector: vectorCount, hybrid: hybridCount },
     searchTime,
     pointerIndex: {
@@ -173,7 +205,7 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     ...asOfResponse(asOf.value),
   };
 
-  console.error(`[MCP:SEARCH] "${query}" (${type}, ${mode}, model=${model || 'default'}) → ${results.length} results in ${searchTime}ms`);
+  console.error(`[MCP:SEARCH] query=${query.length} chars → ${results.length} results in ${searchTime}ms`);
   try {
     const logSearch = await loadLogSearch();
     // `resolvedProject`, not `project`: the caller may omit it and let cwd detection
@@ -182,13 +214,15 @@ export async function handleSearch(ctx: ToolContext, input: OracleSearchInput): 
     // row, so scoped and unscoped searches were indistinguishable after the fact (#2955).
     logSearch(query, type, mode, results.length, searchTime, results as unknown as SearchResult[], resolvedProject ?? undefined);
   } catch (error) {
-    console.error('[MCP:SEARCH] Failed to log search to database:', error);
+    console.error('[MCP:SEARCH] Failed to log search to database:', errorForLog(error));
   }
+
+  const trace = searchTraceAnswer(input, query, results, { project: resolvedProject ?? undefined, durationMs: searchTime });
 
   return {
     content: [{
       type: 'text',
-      text: JSON.stringify({ results, total: results.length, query, ...asOfResponse(asOf.value), metadata }, null, 2),
+      text: JSON.stringify({ results, total: results.length, query, ...trace, ...asOfResponse(asOf.value), metadata }, null, 2),
     }],
   };
 }

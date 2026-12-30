@@ -21,12 +21,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { startOwnedServer, type LiveServer } from '../_live-server.ts';
 
-const PORT = 47793;
 let server: LiveServer;
 let endpoints: Record<string, string> = {};
 
 beforeAll(async () => {
-  server = await startOwnedServer(PORT, 'root-endpoints');
+  server = await startOwnedServer('root-endpoints');
   const body = (await (await fetch(`${server.baseUrl}/`)).json()) as {
     endpoints?: Record<string, string>;
     data?: { endpoints?: Record<string, string> };

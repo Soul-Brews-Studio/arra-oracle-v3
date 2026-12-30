@@ -13,33 +13,41 @@
 import fs from 'fs';
 import path from 'path';
 import { createDatabase } from '../db/index.ts';
+import type { IndexerConfig } from '../types.ts';
 import { DB_PATH } from '../config.ts';
 import { detectProject } from '../server/project-detect.ts';
 import { collectDocuments } from './collectors.ts';
+import { documentsOfProjects } from './discovery.ts';
 import { parseRetroFile } from './parser.ts';
+import { dropDuplicateIdsLogged } from './duplicate-ids.ts';
 import { storeDocuments } from './storage.ts';
+import { logSkipped, vaultScope } from './vault-scope.ts';
 
-export async function indexRetrospectives(repoRoot: string) {
+/** `onlyProjects` (#3388): the retrospectives of the project-first vaults it accepts, and none of the root's own. */
+export async function indexRetrospectives(repoRoot: string, onlyProjects?: (project: string) => boolean) {
   const resolvedRoot = path.resolve(repoRoot);
   const seenContentHashes = new Set<string>();
-  const documents = collectDocuments({
-    config: {
-      repoRoot: resolvedRoot,
-      dbPath: DB_PATH,
-      chromaPath: '',
-      sourcePaths: {
-        resonance: 'ψ/memory/resonance',
-        learnings: 'ψ/memory/learnings',
-        retrospectives: 'ψ/memory/retrospectives',
-        distillations: 'ψ/memory/distillations',
-        learn: 'ψ/learn',
-      },
+  const config: IndexerConfig = {
+    repoRoot: resolvedRoot,
+    onlyProjects,
+    dbPath: DB_PATH,
+    sourcePaths: {
+      resonance: 'ψ/memory/resonance',
+      learnings: 'ψ/memory/learnings',
+      retrospectives: 'ψ/memory/retrospectives',
+      distillations: 'ψ/memory/distillations',
+      learn: 'ψ/learn',
     },
+  };
+  const collected = dropDuplicateIdsLogged(collectDocuments({
+    config,
     seenContentHashes,
     subdir: 'retrospectives',
     parseFn: parseRetroFile,
     label: 'retrospective',
-  });
+  }));
+  logSkipped(config);
+  const documents = onlyProjects ? documentsOfProjects(collected, onlyProjects, resolvedRoot) : collected;
 
   const { sqlite, db } = createDatabase(DB_PATH);
   try {
@@ -64,10 +72,13 @@ export async function indexRetroFile(repoRoot: string, filePath: string) {
   if (!fs.existsSync(resolvedFile)) {
     throw new Error(`Retrospective file not found: ${resolvedFile}`);
   }
+  if (!vaultScope(resolvedRoot).reads(resolvedFile)) {
+    throw new Error(`Refusing to index a file that is not in this vault: ${resolvedFile}`);
+  }
 
   const relPath = path.relative(resolvedRoot, resolvedFile);
   const content = fs.readFileSync(resolvedFile, 'utf-8');
-  const documents = parseRetroFile(relPath, content);
+  const documents = parseRetroFile(relPath, content, relPath, resolvedFile);
   const { sqlite, db } = createDatabase(DB_PATH);
   try {
     await storeDocuments(sqlite, db, null, detectProject(resolvedRoot), documents, {

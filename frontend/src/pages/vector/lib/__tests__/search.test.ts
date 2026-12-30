@@ -1,20 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  collectionsFromModels, contentPreview, distanceLabel, distancePercent, FALLBACK_COLLECTIONS,
-  normalizeSearchResponse, searchStatus,
-} from '../search';
+import { contentPreview, distanceLabel, distancePercent, normalizeSearchResponse, searchStatus } from '../search';
 
 describe('vector search view-model', () => {
-  test('normalizes vector index models into collection selector rows', () => {
-    expect(collectionsFromModels({ models: { nomic: { collection: 'oracle_nomic', model: 'nomic-embed-text', adapter: 'lancedb', count: 4 } } }))
-      .toEqual([{ key: 'nomic', collection: 'oracle_nomic', model: 'nomic-embed-text', adapter: 'lancedb', count: 4 }]);
-  });
-
-  test('empty registry falls back to stock collections unless told not to', () => {
-    expect(collectionsFromModels({ models: {} })).toBe(FALLBACK_COLLECTIONS);
-    expect(collectionsFromModels(null, false)).toEqual([]);
-  });
-
   test('formats distance scores and inverse distance percentages', () => {
     expect(distanceLabel({ distance: 0.25 })).toBe('0.250');
     expect(distancePercent({ distance: 0.25 })).toBe(87.5);

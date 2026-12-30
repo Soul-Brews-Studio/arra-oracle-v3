@@ -10,6 +10,8 @@
  */
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import type { Subprocess } from "bun";
+import { join } from "node:path";
+import { tempDir } from "@tests/_support/temp-dir.ts";
 
 interface McpRequest {
   jsonrpc: "2.0";
@@ -103,8 +105,10 @@ const MCP_TEST_ENABLED = process.env.MCP_TEST === "1";
 describe.skipIf(!MCP_TEST_ENABLED)("MCP Integration", () => {
   beforeAll(async () => {
     // Start MCP server
+    const dataDir = tempDir('arra-mcp-real-'); // never the server or the notes of the shell
     mcpProcess = Bun.spawn(["bun", "run", "src/index.ts"], {
       cwd: import.meta.dir.replace("/tests/unit/integration", ""),
+      env: { ...process.env, ORACLE_DATA_DIR: dataDir, ORACLE_DB_PATH: join(dataDir, 'oracle.db'), ORACLE_REPO_ROOT: dataDir, ORACLE_HTTP_URL: '', ORACLE_API: '', NEO_ARRA_API: '' },
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",

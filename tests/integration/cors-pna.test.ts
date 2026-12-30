@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { createCorsMiddleware, createPrivateNetworkPreflightMiddleware, parseCorsOrigins } from '@/middleware/cors.ts';
 
-const HOSTED_STUDIO = 'https://god.buildwithoracle.com';
+const HOSTED_STUDIO = 'https://studio.buildwithoracle.com';
 
 function pnaPreflight(origin: string): Request {
   return new Request('http://localhost:47778/api/health', {

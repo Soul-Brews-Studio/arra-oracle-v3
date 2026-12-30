@@ -1,4 +1,5 @@
 import { getSetting, setSetting } from '@/db/index.ts';
+import { announceTierTools } from './tool-changes.ts';
 import { loadHumanMove, loadTiers, loadViews, saveHumanMove, saveTiers, saveViews } from './store.ts';
 import type { Tier, Views } from './types.ts';
 
@@ -10,8 +11,11 @@ export function currentTiers(): TiersState {
 }
 
 export function commitTiers(tiers: Tier[], views: Views, humanMove?: boolean): TiersState {
+  const before = loadTiers(getSetting);
   saveTiers(setSetting, tiers);
   saveViews(setSetting, views);
   if (humanMove !== undefined) saveHumanMove(setSetting, humanMove);
-  return currentTiers();
+  const state = currentTiers();
+  announceTierTools(before, state.tiers);
+  return state;
 }

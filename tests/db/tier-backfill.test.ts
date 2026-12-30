@@ -7,6 +7,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
+import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,19 +18,24 @@ import { initializeDrizzleSqlite } from '@/storage/drizzle-sqlite.ts';
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
 
+const MIGRATIONS_FOLDER = path.join(import.meta.dirname, '../../src/db/migrations');
+const LAST_TIER_MIGRATION = 1796821200000; // 0052_documents_archive
 const FIRST_TIER_MIGRATION = 1796820000000; // 0050_documents_tier in meta/_journal.json; 0051 follows it
 
 function preTierDb() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arra-tier-backfill-'));
   dirs.push(dir);
   const file = path.join(dir, 'oracle.db');
-  createDatabase(file).storage.close();
+  // Pre-0050 means exactly the migrations before it: migrate a copy of the folder cut at 0050, so a later migration
+  // (0053+ indexes, 0055 columns...) never has to be un-done here by hand.
+  const folder = path.join(dir, 'migrations');
+  fs.cpSync(MIGRATIONS_FOLDER, folder, { recursive: true });
+  const journalFile = path.join(folder, 'meta', '_journal.json');
+  const journal = JSON.parse(fs.readFileSync(journalFile, 'utf8')) as { entries: Array<{ when: number }> };
+  journal.entries = journal.entries.filter((e) => e.when < FIRST_TIER_MIGRATION);
+  fs.writeFileSync(journalFile, JSON.stringify(journal));
   const sqlite = new Database(file);
-  sqlite.run('DROP INDEX idx_documents_tier');
-  sqlite.run('ALTER TABLE oracle_documents DROP COLUMN tier');
-  sqlite.run('ALTER TABLE oracle_documents DROP COLUMN previous_tier'); // 0052
-  sqlite.run('ALTER TABLE oracle_documents DROP COLUMN archived_at');
-  sqlite.run('DELETE FROM __drizzle_migrations WHERE created_at >= ?', [FIRST_TIER_MIGRATION]);
+  migrate(drizzle(sqlite, { schema }), { migrationsFolder: folder });
   const rows: Array<[string, string, string]> = [
     ['p1', 'principle', 'ψ/memory/resonance/p1.md'], ['p2', 'principle', 'github.com/o/r/ψ/memory/resonance/p2.md'],
     ['p3', 'principle', 'ψ/memory/learnings/p3.md'], ['pa', 'pattern', 'ψ/memory/learnings/pa.md'],
@@ -87,5 +93,5 @@ test('a database that already has the column (db:push) but no migration record i
   initializeDrizzleSqlite(drizzle(sqlite, { schema }), sqlite);
 
   expect((sqlite.query("SELECT tier FROM oracle_documents WHERE id = 'p1'").get() as { tier: string }).tier).toBe('resonance');
-  expect((sqlite.query('SELECT COUNT(*) n FROM __drizzle_migrations WHERE created_at >= ?').get(FIRST_TIER_MIGRATION) as { n: number }).n).toBe(3); // 0050, 0051, 0052
+  expect((sqlite.query('SELECT COUNT(*) n FROM __drizzle_migrations WHERE created_at BETWEEN ? AND ?').get(FIRST_TIER_MIGRATION, LAST_TIER_MIGRATION) as { n: number }).n).toBe(3); // 0050, 0051, 0052
 });

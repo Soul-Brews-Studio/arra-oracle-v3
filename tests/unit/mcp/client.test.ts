@@ -1,23 +1,18 @@
-import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { describe, expect, it } from 'bun:test';
+import { writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { callExternalMcpTool, listExternalMcpTools } from '@/mcp/client.ts';
+import { tempDir } from '@tests/_support/temp-dir.ts';
+import { sdk } from '@tests/mcp/support/external-server.ts';
 
 const repoRoot = resolve(`${import.meta.dir}/../../../src/mcp/__tests__`, '../../..');
-const tempDirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 function writeFixtureServer(): string {
-  const dir = mkdtempSync(join(repoRoot, '.tmp-mcp-fixture-'));
-  tempDirs.push(dir);
-  const script = join(dir, 'server.mjs');
+  const script = join(tempDir('mcp-fixture-'), 'server.mjs');
   writeFileSync(script, `
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Server } from ${sdk('server/index.js')};
+import { StdioServerTransport } from ${sdk('server/stdio.js')};
+import { CallToolRequestSchema, ListToolsRequestSchema } from ${sdk('types.js')};
 const server = new Server({ name: 'fixture', version: '0.0.0' }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [{ name: 'echo', description: 'Echo input', inputSchema: { type: 'object', properties: { message: { type: 'string' } } } }] }));
 server.setRequestHandler(CallToolRequestSchema, async (request) => ({ content: [{ type: 'text', text: JSON.stringify({ echo: request.params.arguments?.message ?? null }) }] }));

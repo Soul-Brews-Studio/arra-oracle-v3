@@ -3,9 +3,13 @@
  * summarises or judges (the sleep and consolidation workers) uses the endpoint the operator configured and never holds a
  * key. The client is src/search/llm-client.ts (moved out of `routes/ask/` by #3136).
  *
+ * In a private space `available()` is false, so a caller skips the LLM, and the client refuses at its fetch (#3436).
+ *
  * `signal` is the handler's `ctx.signal` unless the call passes its own: when it aborts, the HTTP request is aborted
  * and `ask` rejects, so a timed-out handler does not leave a request running.
  */
+import { isPrivateSpace } from '@/middleware/private-spaces.ts';
+import { currentTenantId } from '@/middleware/tenant.ts';
 import type { HostLlm, HostLlmPrompt } from './types.ts';
 
 type Client = (prompt: HostLlmPrompt & { sources: unknown[] }, signal?: AbortSignal) => Promise<unknown>;
@@ -21,7 +25,7 @@ async function askClient(): Promise<Client | undefined> {
 
 export function createHostLlm(defaultSignal?: AbortSignal): HostLlm {
   return {
-    available: () => override
+    available: () => isPrivateSpace(currentTenantId()) ? false : override
       ? override() !== undefined
       : ['1', 'true', 'yes'].includes(String(process.env.ORACLE_ASK_LLM ?? '').toLowerCase()) && Boolean(process.env.ORACLE_ASK_LLM_URL?.trim()),
     ask: async (prompt, opts) => {

@@ -108,9 +108,9 @@ lead. **Coders never self-merge.**
 
 ## 8. Data / Schema
 
-- Schema changes go through **Drizzle** (`src/db/schema.ts`) + `bun db:push`.
-  Never inline `CREATE TABLE` / `ALTER TABLE` / raw `CREATE INDEX` in code.
-  Back up before migrations (db:push index `IF NOT EXISTS` caveat).
+- Schema changes go through **Drizzle** (`src/db/schema.ts`) and an additive migration in `src/db/migrations/`; the server
+  applies it at start (`docs/DB-MIGRATIONS.md`). Never inline `CREATE TABLE` / `ALTER TABLE` / raw `CREATE INDEX` in code.
+  `drizzle-kit push` is for a scratch database in the temp folder only; any other place is refused.
 
 ## 9. Tech Stack (quick map)
 

@@ -85,8 +85,8 @@ describe('old Studio backend compatibility endpoints', () => {
     expect(body.total).toBe(body.sessions.length);
   });
 
-  test('hosted Feed page list request returns top-level document feed JSON', async () => {
-    for (const origin of ['https://studio.buildwithoracle.com', 'https://feed.buildwithoracle.com']) {
+  test('hosted Studio list request returns top-level document feed JSON', async () => {
+    for (const origin of ['https://studio.buildwithoracle.com']) {
       const { res, body } = await hostedJson('/api/list?limit=50&offset=0&group=false', origin) as {
         res: Response;
         body: { success?: boolean; results?: unknown[]; total?: number };
