@@ -34,6 +34,8 @@ export interface Beside extends Passage {
   distance?: number;
   /** How far its note lies from the question, with its name. It orders the notes; how sure an answer is goes by `distance`: the limits were measured with that. */
   noteFar?: number;
+  /** How far the nearest piece of all that the search found lies from the question. */
+  nearestPiece?: number;
 }
 export interface Weighed extends Beside { signs: Signs; tone: Tone }
 
@@ -60,13 +62,20 @@ async function nearestNotes(question: string, asked: Set<string>, { hits, by }: 
   return { hits: [...hits].sort((one, other) => noteFar.get(one.id)! - noteFar.get(other.id)!).slice(0, NOTES), noteFar };
 }
 
+/** Of the notes found by their words only it is not known. */
+const nearestOf = (hits: Hit[]): number | undefined => {
+  const all = hits.flatMap(({ distance }) => (typeof distance === 'number' ? [distance] : []));
+  return all.length ? Math.min(...all) : undefined;
+};
+
 /** Everything these notes can say, the nearest note first. An embedder that went away after the search is `away`, too. */
 export async function besideQuestion(question: string, found: Results): Promise<{ said: Beside[]; by: Results['by'] }> {
   const { by } = found, asked = wordStems(question), { hits, noteFar } = await nearestNotes(question, asked, found);
+  const nearestPiece = nearestOf(found.hits);
   const said = onceEach(hits.flatMap((hit) => {
     const text = wordsOf(hit), file = fileOf(hit.source_file);
     const known = { id: hit.id, source: hit.source_file, file, told: toldBy(file), at: dayOf(hit.id, file) };
-    const note = { ...known, inNote: heldOf(wordStems(text), asked), noteFar: noteFar?.get(hit.id) };
+    const note = { ...known, inNote: heldOf(wordStems(text), asked), noteFar: noteFar?.get(hit.id), nearestPiece };
     return passagesOf(text, asked).map((one): Beside => ({ ...one, ...note, held: heldOf(one.words, asked) }));
   }));
   if (by !== 'meaning') return { said, by };
@@ -88,7 +97,8 @@ export function weigh(said: Beside[], model?: string): Weighed[] {
   const others = said.filter((one) => one !== nearest && !isSameFact(one, nearest!, model));
   const ahead = Math.min(...others.map(({ distance = 1 }) => distance)) - (nearest?.distance ?? 1);
   return said.map((one) => {
-    const signs = { distance: one.distance, ahead: one === nearest ? ahead : 0, held: one.held, inNote: one.inNote, holders, whole: one.whole };
+    const { distance, held, inNote, whole, nearestPiece } = one;
+    const signs = { distance, ahead: one === nearest ? ahead : 0, held, inNote, holders, whole, nearestPiece };
     return { ...one, signs, tone: toneOf(signs, model) };
   });
 }

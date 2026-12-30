@@ -20,6 +20,11 @@ describe('by meaning', () => {
     ['all words, as in two more notes', { distance: 0.58, ...allWords(3) }, 'unsure'],
     ['the last that comes near', { distance: 0.64 }, 'unsure'],
     ['the first that does not', { distance: 0.65 }, 'nothing'],
+    ['a passage, and some piece of a note comes near', { distance: 0.64, whole: false, nearestPiece: 0.58 }, 'unsure'],
+    ['a passage, and no piece of any note does', { distance: 0.59, whole: false, nearestPiece: 0.59 }, 'nothing'],
+    ['a passage that comes as near itself, one fact on a page of others', { distance: 0.58, whole: false, nearestPiece: 0.7 }, 'unsure'],
+    ['a short note is its only piece', { distance: 0.6, nearestPiece: 0.6 }, 'unsure'],
+    ['no piece near, and all the words stand in the note', { distance: 0.6, whole: false, nearestPiece: 0.6, inNote: 1 }, 'unsure'],
     ['however far: the words stand in the note', { distance: 0.95, held: 0.5, inNote: 1 }, 'unsure'],
   ];
   test.each(rows)('%s', (_, known, tone) => expect(toneOf(signs(known), GEMMA)).toBe(tone));
