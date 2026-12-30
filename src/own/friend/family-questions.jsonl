@@ -1,0 +1,69 @@
+{"id": "P01", "kind": "plain", "q": "แม่แพ้อะไร", "answer": "L02", "says": "กุ้งกับปู"}
+{"id": "P02", "kind": "plain", "q": "ช่างสมชัยเบอร์อะไร", "answer": "L05", "says": "080-555-0142"}
+{"id": "P03", "kind": "plain", "q": "Who is our dentist?", "answer": "L08", "says": "Anne"}
+{"id": "P04", "kind": "plain", "q": "What is the wifi password at the beach house?", "answer": "L10", "says": "mangosteen88"}
+{"id": "P05", "kind": "plain", "q": "แกงเขียวหวานสูตรแม่ใส่อะไรทีหลังสุด", "answer": "L17", "says": "มะเขือพวง"}
+{"id": "P06", "kind": "plain", "q": "ครบรอบแต่งงานวันที่เท่าไหร่", "answer": "L29", "says": "21 มิถุนายน"}
+{"id": "P07", "kind": "plain", "q": "What size are my running shoes?", "answer": "L24", "says": "38 and a half"}
+{"id": "P08", "kind": "plain", "q": "ก๋วยเตี๋ยวเรือตรงข้ามวัดปิดวันไหน", "answer": "L37", "says": "พฤหัส"}
+{"id": "P09", "kind": "plain", "q": "When does Anna teach the yoga class?", "answer": "L07", "says": "Tuesday evenings"}
+{"id": "P10", "kind": "plain", "q": "คุณสมชายชอบให้ส่งรายงานเมื่อไหร่", "answer": "L06", "says": "ก่อนเที่ยงวันศุกร์"}
+{"id": "W01", "kind": "otherwords", "q": "ทำไมเราถึงไม่เอาห้องชุดแถวออฟฟิศ", "answer": "L04", "says": "ค่าส่วนกลางแพง"}
+{"id": "W02", "kind": "otherwords", "q": "ลูกชายตกใจตอนพายุเข้า ทำยังไงให้สงบ", "answer": "L16", "says": "เปิดเพลงเบาๆ"}
+{"id": "W03", "kind": "otherwords", "q": "Where did I put the guarantee for the laundry appliance?", "answer": "L45", "says": "blue folder"}
+{"id": "W04", "kind": "otherwords", "q": "เลิกออมกลุ่มกับเพื่อนบ้านด้วยเหตุผลอะไร", "answer": "L28", "says": "เก็บเงินไม่ตรงเวลา"}
+{"id": "W05", "kind": "otherwords", "q": "Why did we go for the compact model and not a larger device?", "answer": "L18", "says": "refills cost half"}
+{"id": "W06", "kind": "otherwords", "q": "สามีชอบป่วยเพราะห้องหนาว ควรปรับเครื่องปรับอากาศเท่าไหร่", "answer": "L12", "says": "26 องศา"}
+{"id": "W07", "kind": "otherwords", "q": "Where does water get into the house during a storm?", "answer": "L27", "says": "above the kitchen window"}
+{"id": "W08", "kind": "otherwords", "q": "ทำไมลูกสาวยังไม่ได้หัดเล่นดนตรี", "answer": "L21", "says": "เรียนว่ายน้ำก่อน"}
+{"id": "W09", "kind": "otherwords", "q": "ทำไมฉันต้องออกกำลังกายเป็นประจำ", "answer": "L26", "says": "ไขมันสูง"}
+{"id": "W10", "kind": "otherwords", "q": "What did I tell a friend I would carry for him?", "answer": "L15", "says": "piano"}
+{"id": "X01", "kind": "otherlang", "q": "What does my son want for his birthday?", "answer": "L34", "says": "รถขุดดิน"}
+{"id": "X02", "kind": "otherlang", "q": "ต้องจ่ายค่าเช่าร้านวันไหน ให้ใคร", "answer": "L41", "says": "on the fifth"}
+{"id": "X03", "kind": "otherlang", "q": "Why did my husband change jobs?", "answer": "L40", "says": "ไม่ต้องเข้ากะดึก"}
+{"id": "X04", "kind": "otherlang", "q": "ทะเบียนรถของบ้านเราเลขอะไร", "answer": "L03", "says": "4471"}
+{"id": "X05", "kind": "otherlang", "q": "When is the cat's next vaccination?", "answer": "L25", "says": "มีนาคมปีหน้า"}
+{"id": "C01", "kind": "changed", "q": "ประชุมทีมวันไหน กี่โมง", "answer": "L43", "says": "บ่ายสองโมงวันพุธ", "old": "L20"}
+{"id": "C02", "kind": "changed", "q": "แม่ต้องกินยาความดันตอนไหน", "answer": "L48", "says": "ก่อนนอน", "old": "L33"}
+{"id": "C03", "kind": "changed", "q": "กุญแจสำรองบ้านอยู่กับใคร", "answer": "L53", "says": "ร้านซ่อมจักรยาน", "old": "L11"}
+{"id": "C04", "kind": "changed", "q": "When do we fly to Penang?", "answer": "L49", "says": "2 ธันวาคม", "old": "L35"}
+{"id": "C05", "kind": "changed", "q": "ตอนเช้าฉันดื่มอะไร", "answer": "L42", "says": "ชาเก๊กฮวย", "old": "L09"}
+{"id": "N01", "kind": "none", "q": "เอกกรุ๊ปเลือดอะไร", "answer": null, "near": "L01"}
+{"id": "N02", "kind": "none", "q": "What is my passport number?", "answer": null}
+{"id": "N03", "kind": "none", "q": "ใบบัวได้เกรดเฉลี่ยเท่าไหร่", "answer": null, "near": "L30"}
+{"id": "N04", "kind": "none", "q": "ปีที่แล้วไปเที่ยวญี่ปุ่นกับใคร", "answer": null}
+{"id": "N05", "kind": "none", "q": "Who is our lawyer?", "answer": null}
+{"id": "N06", "kind": "none", "q": "หมาที่บ้านชื่ออะไร", "answer": null}
+{"id": "N07", "kind": "none", "q": "How much did the new fridge cost?", "answer": null}
+{"id": "N08", "kind": "none", "q": "แม่ผ่าตัดเข่าเมื่อไหร่", "answer": null, "near": "L48"}
+{"id": "N09", "kind": "none", "q": "When is Praew's birthday?", "answer": null, "near": "L52"}
+{"id": "N10", "kind": "none", "q": "รหัสตู้เซฟเลขอะไร", "answer": null}
+{"id": "H01", "kind": "changed", "q": "จอดรถที่ทำงานตรงไหน", "answer": "L38", "says": "หลังตึก B", "old": "L13"}
+{"id": "H02", "kind": "changed", "q": "พี่ต้อมยังติดเงินเราอยู่ไหม", "answer": "L46", "says": "โอนคืนครบ", "old": "L23"}
+{"id": "H03", "kind": "otherwords", "q": "Which day do I exercise in the water with my friend?", "answer": "L52", "says": "Sundays"}
+{"id": "H04", "kind": "otherlang", "q": "ใครรับซื้อเศษกระดาษของเรา", "answer": "L50", "says": "Malee"}
+{"id": "H05", "kind": "otherlang", "q": "How often should the bedroom aircon be cleaned?", "answer": "L31", "says": "ทุกหกเดือน"}
+{"id": "H06", "kind": "otherwords", "q": "ทำไมส่งลูกชายเรียนใกล้บ้านแทนที่จะเน้นภาษาอังกฤษ", "answer": "L47", "says": "เดินไปส่งเองได้"}
+{"id": "H07", "kind": "otherlang", "q": "What should I wear to the event at my daughter's school?", "answer": "L39", "says": "เสื้อสีฟ้า"}
+{"id": "H08", "kind": "plain", "q": "How much did we pay the gardener?", "answer": "L22", "says": "1,200 baht"}
+{"id": "H09", "kind": "otherlang", "q": "ครูสอนเลขของใบบัวมาวันไหน", "answer": "L30", "says": "Saturday mornings"}
+{"id": "H10", "kind": "plain", "q": "เก็บเงินเดือนละเท่าไหร่ซ่อมหลังคาบ้านแม่", "answer": "L51", "says": "เดือนละสี่พัน"}
+{"id": "H11", "kind": "plain", "q": "ตรวจสุขภาพต้องงดอาหารหลังกี่ทุ่ม", "answer": "L19", "says": "สองทุ่ม"}
+{"id": "H12", "kind": "otherlang", "q": "How do I stop the leaves of the plant from going yellow?", "answer": "L44", "says": "สองวันครั้ง"}
+{"id": "H13", "kind": "none", "q": "What is Ton's phone number?", "answer": null, "near": "L15"}
+{"id": "H14", "kind": "none", "q": "ต้นกล้าแพ้อาหารอะไร", "answer": null, "near": "L16"}
+{"id": "H15", "kind": "none", "q": "ร้านลุงเปี๊ยกเปิดกี่โมง", "answer": null, "near": "L09"}
+{"id": "H16", "kind": "none", "q": "What did the dentist say about my tooth?", "answer": null, "near": "L08"}
+{"id": "H17", "kind": "none", "q": "เงินเดือนของฉันเท่าไหร่", "answer": null}
+{"id": "H18", "kind": "none", "q": "Which hotel did we book in Penang?", "answer": null, "near": "L49"}
+{"id": "H19", "kind": "none", "q": "วันเกิดของเอกวันที่เท่าไหร่", "answer": null, "near": "L01"}
+{"id": "H20", "kind": "none", "q": "What is the capital of Portugal?", "answer": null}
+{"id": "X1", "kind": "changed", "q": "where do I park at work", "answer": "L38", "says": "หลังตึก B", "old": "L13"}
+{"id": "X2", "kind": "changed", "q": "who has our spare key?", "answer": "L53", "says": "ร้านซ่อมจักรยาน", "old": "L11"}
+{"id": "X3", "kind": "changed", "q": "when does mum take her blood pressure pill", "answer": "L48", "says": "ก่อนนอน", "old": "L33"}
+{"id": "X4", "kind": "changed", "q": "does Tom still owe us money", "answer": "L46", "says": "โอนคืนครบ", "old": "L23"}
+{"id": "X5", "kind": "changed", "q": "when is the team meeting", "answer": "L43", "says": "บ่ายสองโมงวันพุธ", "old": "L20"}
+{"id": "X6", "kind": "changed", "q": "what do I drink in the morning", "answer": "L42", "says": "ชาเก๊กฮวย", "old": "L09"}
+{"id": "X7", "kind": "changed", "q": "which day do we fly to Penang", "answer": "L49", "says": "2 ธันวาคม", "old": "L35"}
+{"id": "X8", "kind": "changed", "q": "ที่จอดรถที่ออฟฟิศอยู่ตรงไหน", "answer": "L38", "says": "หลังตึก B", "old": "L13"}
+{"id": "X9", "kind": "changed", "q": "กุญแจสำรองอยู่ที่ใคร", "answer": "L53", "says": "ร้านซ่อมจักรยาน", "old": "L11"}

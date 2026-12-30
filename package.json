@@ -1,6 +1,6 @@
 {
   "name": "arra-oracle-v3",
-  "version": "26.12.24-alpha.1605",
+  "version": "26.12.30-alpha.637",
   "description": "Arra Oracle - MCP Memory Layer with semantic search, philosophy, and knowledge management",
   "type": "module",
   "workspaces": [
@@ -109,13 +109,12 @@
     "@elysia/opentelemetry": "^1.4.12",
     "@elysiajs/swagger": "^1.3.1",
     "@lancedb/lancedb": "^0.27.2",
+    "apache-arrow": "18.1.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.200.0",
     "@opentelemetry/sdk-trace-base": "2.0.0",
     "@simplewebauthn/server": "^13",
-    "agents": "^0.16.1",
-    "commander": "^14.0.3",
     "drizzle-orm": "^0.45.2",
     "elysia": "^1.4.32",
     "hook-menu": "github:Soul-Brews-Studio/hook-menu",

@@ -6,6 +6,7 @@ import * as schema from '../db/schema.ts';
 import { extractEntities } from '../vector/entities.ts';
 import { expansionPhrasesForText } from './acronyms.ts';
 import { entityKey } from './entity-key.ts';
+import { keepsSideLists } from './side-lists.ts';
 import { noteEntityBoostOutcome } from './signal-health.ts';
 import { extraDocumentEntities, extraQueryKeys } from '../extensions/index.ts';
 import { span } from '../telemetry/otel.ts';
@@ -70,6 +71,7 @@ function toDb(input: OracleDbInput): OracleDb {
 }
 
 function replaceEntityLinksUntraced(dbInput: OracleDbInput, input: Parameters<typeof entityLinksForDocument>[0]): void {
+  if (!keepsSideLists()) return;
   const db = toDb(dbInput);
   const raw = ('prepare' in dbInput ? dbInput : (dbInput as unknown as { $client?: Database }).$client);
   const extraEntities = input.extraEntities ?? (raw ? extraDocumentEntities(raw, input.documentId, input.content) : []);

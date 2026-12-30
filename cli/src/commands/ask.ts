@@ -1,4 +1,6 @@
 import { apiFetch } from "../lib/api.ts";
+import { ownArra } from "../lib/own-arra.ts";
+import { ownCommand } from "./own.ts";
 
 interface AskPayload {
   question: string;
@@ -113,6 +115,7 @@ export async function askCommand(args: string[]): Promise<number> {
   }
 
   payload.question = payload.question.trim();
+  if (!json && ownArra()) return await ownCommand(["ask", payload.question], { once: true }) ?? 1;
   payload.llm = payload.llm === false ? false : undefined;
   payload.type = payload.type?.trim() || undefined;
   payload.project = payload.project?.trim() || undefined;

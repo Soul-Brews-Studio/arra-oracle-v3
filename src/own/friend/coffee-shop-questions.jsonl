@@ -1,0 +1,22 @@
+{"id": "R01", "kind": "changed", "q": "How often do I clean the roaster's filter?", "answer": "C02", "says": "once a month", "old": "C01"}
+{"id": "R02", "kind": "changed", "q": "ร้านเราหยุดวันไหน", "answer": "C04", "says": "หยุดวันพุธ", "old": "C03"}
+{"id": "R03", "kind": "changed", "q": "ค่าเช่าบ้านเดือนละเท่าไหร่", "answer": "C06", "says": "หมื่นหนึ่ง", "old": "C05"}
+{"id": "R04", "kind": "changed", "q": "How much food does Dao get?", "answer": "C08", "says": "one cup in the morning", "old": "C07"}
+{"id": "R05", "kind": "changed", "q": "Who delivers our milk?", "answer": "C10", "says": "ฟาร์มแม่ละเอียด", "old": "C09"}
+{"id": "R06", "kind": "changed", "q": "นิ่มอยู่จังหวัดอะไร", "answer": "C12", "says": "Khon Kaen", "old": "C11"}
+{"id": "R07", "kind": "changed", "q": "What is the code of the safe behind the shop?", "answer": "C14", "says": "7051", "old": "C13"}
+{"id": "R08", "kind": "changed", "q": "กาแฟสกัดเย็นขายแก้วละเท่าไหร่", "answer": "C16", "says": "85 baht", "old": "C15"}
+{"id": "R09", "kind": "changed", "q": "What time do we open?", "answer": "C04", "says": "เปิดแปดโมง", "old": "C03"}
+{"id": "R10", "kind": "changed", "q": "What do we pay the landlord?", "answer": "C06", "says": "หมื่นหนึ่ง", "old": "C05"}
+{"id": "R11", "kind": "plain", "q": "ร้านเบเกอรี่ข้างๆ หยุดวันไหน", "answer": "C17", "says": "ปิดวันจันทร์"}
+{"id": "R12", "kind": "plain", "q": "Where does my brother live?", "answer": "C18", "says": "Hat Yai"}
+{"id": "R13", "kind": "plain", "q": "What does the cat eat?", "answer": "C19", "says": "small tin"}
+{"id": "R14", "kind": "plain", "q": "ค่าไฟร้านเดือนละเท่าไหร่", "answer": "C20", "says": "สี่พันกว่า"}
+{"id": "R15", "kind": "otherlang", "q": "What's the wifi password of the shop?", "answer": "C21", "says": "coffee1234"}
+{"id": "R16", "kind": "plain", "q": "How often does the espresso machine get new seals?", "answer": "C22", "says": "every six months"}
+{"id": "R17", "kind": "otherlang", "q": "ครัวซองต์ขายชิ้นละเท่าไหร่", "answer": "C23", "says": "55 baht"}
+{"id": "R18", "kind": "otherlang", "q": "How much did Praew get a day?", "answer": "C24", "says": "วันละห้าร้อย"}
+{"id": "R19", "kind": "none", "q": "When is my father's birthday?", "answer": null}
+{"id": "R20", "kind": "none", "q": "ประกันรถหมดเมื่อไหร่", "answer": null}
+{"id": "R21", "kind": "none", "q": "What size are my shoes?", "answer": null}
+{"id": "R22", "kind": "none", "q": "ใครเป็นคนทำป้ายร้าน", "answer": null}

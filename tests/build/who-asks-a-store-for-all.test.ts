@@ -9,6 +9,7 @@ const ROOT = path.resolve(import.meta.dir, '../..'), ALL = /\b(getAllMetadata|ge
 const WHY: Record<string, string> = {
   'src/cli/commands/vectors-purge-private.ts': 'takes the old ones out; says numbers',
   'src/indexer/vector-index-verify.ts': 'after a run of the index: which of the ids it was given are missing',
+  'src/own/mend-vectors.ts': 'an arra of your own: which of the vectors on its list are not in the store; says how many notes',
   'src/plugins/sdk/vector-ownership.ts': 'whose a vector is, before a plugin writes over it; an error says how many',
   'src/plugins/sdk/vector-stored.ts': 'the same',
   'src/workers/entity-backfill.ts': 'which entity vectors are missing; says numbers',

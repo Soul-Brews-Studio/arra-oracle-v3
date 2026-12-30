@@ -40,6 +40,8 @@ arra-oracle-v3 --help
 arra --help
 ```
 
+A branch does not move by itself: `bun update -g arra-oracle-v3` brings what is newer on it. `bun add -g`, typed again, keeps the one that is there.
+
 ## Server will not start
 
 Symptoms: port binding errors, `EADDRINUSE`, or the CLI points at a dead server.

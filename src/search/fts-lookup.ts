@@ -7,10 +7,14 @@
  * 1.8 s) and it is the root cause of issues #3098 #3025 #3062 #3039 #2930 #3114 and PR #3069.
  *
  * FTS5 keeps the row data in an ordinary shadow table, `oracle_fts_content(id INTEGER PRIMARY KEY, c0, c1, c2)`,
- * where c0/c1/c2 are id/content/concepts and its `id` is the FTS rowid. An index on c0 (migration 0042,
- * also ensured at open) turns every lookup into an index search: 11.5 ms -> 0.05 ms on 200k rows.
+ * where c0/c1/c2 are id/content/concepts and its `id` is the FTS rowid. An index on c0 (made at open, below)
+ * turns every lookup into an index search: 11.5 ms -> 0.05 ms on 200k rows.
  * The shadow table exists wherever oracle_fts does, so these queries work on any database; without the
  * index they are only as slow as before.
+ *
+ * SQLite 3.55.0 and later refuse to MAKE that index in a connection in defensive mode, and bun opens every connection so
+ * ("table oracle_fts_content may not be indexed"). An index that is there already goes on working, and is kept up to date. So a
+ * database made under 3.55 has none: 12 ms for a lookup and 39 ms for a delete on 118k rows, where the index takes 0.01 and 0.07.
  *
  * Use FTS_BY_ID in place of `oracle_fts` whenever the DOCUMENT side drives the query (a join on id, a
  * lookup by id). Keep `oracle_fts` itself for `MATCH` queries, which FTS drives.
@@ -52,15 +56,18 @@ export const FTS_DELETE_BY_ID = 'DELETE FROM oracle_fts WHERE rowid IN (SELECT i
 
 export const FTS_ID_INDEX_SQL = 'CREATE INDEX IF NOT EXISTS idx_oracle_fts_content_c0 ON oracle_fts_content(c0)';
 
-/** Create the c0 index (and the originals table) if oracle_fts exists. Safe to call on every open; a no-op when present. */
+/**
+ * Make the originals table, and the c0 index where SQLite allows it, if oracle_fts exists. Safe to call on every open; a no-op when both are there.
+ * False: there is no index, so lookups work and are only slower.
+ */
 export function ensureFtsIdIndex(sqlite: Database): boolean {
+  const has = (name: string) => !!sqlite.query('SELECT 1 FROM sqlite_master WHERE name = ?').get(name);
   try {
-    const has = sqlite.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'oracle_fts_content'").get();
-    if (!has) return false;
-    sqlite.run(FTS_ID_INDEX_SQL);
-    sqlite.run(FTS_ORIGINAL_TABLE_SQL); // every lookup above reads it
+    if (!has('oracle_fts_content')) return false;
+    sqlite.run(FTS_ORIGINAL_TABLE_SQL); // every lookup above reads it, with or without the index
+    if (!has('idx_oracle_fts_content_c0')) sqlite.run(FTS_ID_INDEX_SQL); // asked first: 3.55 refuses the statement even when the index is there
     return true;
   } catch {
-    return false; // read-only open or an unusual FTS layout: lookups still work, only slower
+    return false; // SQLite 3.55 and later, a read-only open, or an unusual FTS layout
   }
 }

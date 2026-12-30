@@ -27,6 +27,9 @@ Development/head install:
 bun add -g github:Soul-Brews-Studio/arra-oracle-v3#alpha
 ```
 
+A branch does not move by itself: `bun update -g arra-oracle-v3` brings what is newer on it. `bun add -g`, typed again, keeps the one that is there.
+From a very old version, type `bun remove -g arra-oracle-v3` first, then `bun add -g` with the line above.
+
 Verify the installed bins:
 
 ```bash
@@ -37,6 +40,11 @@ arra --help
 
 The current package also keeps legacy aliases (`arra-cli`, `arra-oracle-v2`). Use
 `arra-oracle-v3` for new server docs and `arra` for operator commands.
+
+## Without a server
+
+For your own notes on this machine that is all: `arra ~/notes`, then `arra "where is the spare key"`.
+See [An arra of your own](./OWN-ARRA.md). The rest of this page is about the server.
 
 ## First server
 

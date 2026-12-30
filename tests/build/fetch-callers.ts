@@ -52,11 +52,13 @@ export const ENTRIES: Record<string, RegExp> = {
   'src/server.ts': /function createStartedApp\(.*\{\s*\n\s*askThisMachineDirectly\(\)/, // the HTTP server, however it is started; its /mcp runs in the same process
   'src/index.ts': /function main\(\)[^{]*\{\s*askThisMachineDirectly\(\)/, // the stdio MCP server; bin/mcp.ts and `arra-oracle mcp` call this main()
   'cli/src/cli.ts': /function main\(\)[^{]*\{\s*askThisMachineDirectly\(\)/, // arra-cli: a plugin's command
+  'src/own/app.ts': /function open\(\)[^{]*\{[\s\S]*?askThisMachineDirectly\(\);[\s\S]*?loadUnifiedPlugins\(/, // an arra of your own: the server's app inside the program, with no plugin folder
 };
 /** Where plugins get loaded, and the entries each file runs under. A new caller of a loader fails until it is here. */
 export const LOADS_PLUGINS: Record<string, string[]> = {
   'src/server.ts': ['src/server.ts'],
   'src/mcp/plugin-runtime.ts': ['src/index.ts', 'src/server.ts'],
   'cli/src/plugin/loader.ts': ['cli/src/cli.ts'],
+  'src/own/app.ts': ['src/own/app.ts'],
   'src/plugins/unified-loader.ts': ['src/server.ts', 'src/index.ts'],
 };

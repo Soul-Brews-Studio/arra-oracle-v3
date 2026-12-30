@@ -6,6 +6,7 @@ is linked here; keep new docs in the right section when adding files.
 
 ## Navigate by task
 
+- **Your own notes, without a server**: [OWN-ARRA.md](./OWN-ARRA.md).
 - **Deploy**: start with [architecture/deploy-topologies.md](./architecture/deploy-topologies.md), then pick [deploy-production.md](./deploy-production.md), [deploy-cloudflare.md](./deploy-cloudflare.md), [deploy-cloudflare-mcp.md](./deploy-cloudflare-mcp.md), [deploy-vercel.md](./deploy-vercel.md), or [DEPLOY-DIGITALOCEAN.md](./DEPLOY-DIGITALOCEAN.md).
 - **Architecture**: read [architecture.md](./architecture.md), [architecture/modular-backend.md](./architecture/modular-backend.md), [architecture/https-localhost-vector-flow.md](./architecture/https-localhost-vector-flow.md), and [architecture/modular-backend-current-state.md](./architecture/modular-backend-current-state.md).
 - **Memory/search**: run [memory-demo.md](./memory-demo.md), then read [architecture/memory-layer.md](./architecture/memory-layer.md), [architecture/memory-pipeline.md](./architecture/memory-pipeline.md), [HUGINN-MUNINN.md](./HUGINN-MUNINN.md), and [vector-runtime.md](./vector-runtime.md).
@@ -15,6 +16,7 @@ is linked here; keep new docs in the right section when adding files.
 
 | Guide | Use when you need | Key surfaces |
 | --- | --- | --- |
+| [OWN-ARRA.md](./OWN-ARRA.md) | Keep and find your own notes on one machine, without a server, for yourself and for an agent | `arra ~/notes`, `arra "..."`, `arra remember`, `arra mcp ~/arra` |
 | [INSTALL.md](./INSTALL.md) | Install from Bun, plugins, Docker, or Docker MCP Toolkit | `bun add -g`, `arra plugin install`, GHCR |
 | [CLI-GUIDE.md](./CLI-GUIDE.md) | Full CLI, MCP, HTTP, scripts, deploy, and env usage guide | `arra`, `arra-oracle-v3`, Claude MCP |
 | [getting-started.md](./getting-started.md) | The README quick start step by step: stop/restart, MCP clients, hub and passkeys, what ships, architecture, source dev | Docker, `arra mine`, `/simple`, hub, passkeys |

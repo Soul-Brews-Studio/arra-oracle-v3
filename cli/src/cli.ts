@@ -1,12 +1,11 @@
 #!/usr/bin/env bun
-import '../../src/db/sqlite-runtime.ts'; // first: extension-capable SQLite before any Database (#3056)
+import './lib/first.ts'; // first: can this run here, and is your own arra meant? Said in the environment, before anything reads it
 
 import { askThisMachineDirectly } from "../../src/arra/loopback-base.ts";
 import { discoverPlugins } from "./plugin/loader.ts";
 import { registerPlugins, resolveCommand, listCommands } from "./plugin/registry.ts";
 import { invokePluginCommand } from "./plugin/invoke.ts";
 import { pluginsList } from "./commands/plugins-list.ts";
-import { pluginsCommand } from "./commands/plugins.ts";
 import { pluginsRemove } from "./commands/plugins-remove.ts";
 import { pluginsInfo } from "./commands/plugins-info.ts";
 import { pluginsDisable, pluginsEnable } from "./commands/plugins-toggle.ts";
@@ -19,20 +18,20 @@ import { askCommand } from "./commands/ask.ts";
 import { doctorCommand } from "./commands/doctor.ts";
 import { completionsCommand } from "./commands/completions.ts";
 import { installCommand } from "./commands/install.ts";
-import { huginnCommand } from "./commands/huginn.ts";
 import { mcpCommand } from "./commands/mcp.ts";
+import { ownCommand } from "./commands/own.ts";
 import { searchCommand } from "./commands/search.ts";
-import { serveCommand, serveCommandPlan } from "./commands/serve.ts";
 import { vectorConfigCommand } from "./commands/vector-config.ts";
 import { CLI_VERSION, builtinHelpFor, hasHelpFlag, renderCommandHelp, renderRootHelp } from "../../src/cli/help.ts";
 
-async function loadAll() {
+/** Gives the line that says how many there are. */
+async function loadAll(): Promise<string> {
   const { plugins, bundled, user } = await discoverPlugins();
   registerPlugins(plugins);
   const total = bundled + user;
   const parts: string[] = [`${bundled} bundled`];
   if (user > 0) parts.push(`${user} user`);
-  console.log(`loaded ${total} plugin${total !== 1 ? "s" : ""} (${parts.join(", ")})`);
+  return `loaded ${total} plugin${total !== 1 ? "s" : ""} (${parts.join(", ")})`;
 }
 
 function printBuiltinHelp(command: string | undefined): boolean {
@@ -69,22 +68,19 @@ async function main() {
   }
 
   if (!cmd || (cmd === "--help" || cmd === "-h") && !args[1]) {
-    await loadAll();
+    const code = cmd ? null : await ownCommand([]);
+    if (code !== null) process.exit(code);
+    if (cmd) console.log("Notes of your own, kept and asked without a server: arra help\n");
+    console.log(await loadAll());
     const commands = listCommands().map(c => ({ command: c.command, help: c.help }));
     console.log(renderRootHelp(commands));
     return;
   }
 
   if (cmd === "-h") {
-    const subcmd = args[1]?.toLowerCase();
-    if (!subcmd) {
-      await loadAll();
-      const commands = listCommands().map(c => ({ command: c.command, help: c.help }));
-      console.log(renderRootHelp(commands));
-      return;
-    }
+    const subcmd = args[1]!.toLowerCase(); // `-h` alone was answered above
     if (printBuiltinHelp(subcmd)) return;
-    await loadAll();
+    console.log(await loadAll());
     const command = resolveCommand(subcmd);
     if (!command) {
       console.error(`unknown command: ${args[1]}`);
@@ -119,6 +115,7 @@ async function main() {
 
   if (cmd === "huginn") {
     if (hasHelpFlag(args.slice(1))) return printScopedBuiltinHelp(cmd, args.slice(1));
+    const { huginnCommand } = await import("./commands/huginn.ts");
     process.exit(await huginnCommand(args.slice(1)));
   }
 
@@ -134,8 +131,9 @@ async function main() {
   }
 
   if (cmd === "mcp") {
-    if (hasHelpFlag(args.slice(1))) return printBuiltinHelp(cmd);
-    process.exit(await mcpCommand(args.slice(1)));
+    const code = await mcpCommand(args.slice(1));
+    if (code) process.exit(code);
+    return; // connected: the program ends when the agent's input ends
   }
 
   if (cmd === "search") {
@@ -155,13 +153,10 @@ async function main() {
 
   if (cmd === "serve") {
     if (hasHelpFlag(args.slice(1))) return printScopedBuiltinHelp(cmd, args.slice(1));
+    const { serveCommand, serveCommandPlan } = await import("./commands/serve.ts");
     const plan = serveCommandPlan(args);
-    if (plan.kind === "delegate") {
-      process.exit(await serveCommand(["serve", ...plan.args]));
-    }
-    if (plan.kind === "foreground") {
-      process.exit(await serveCommand(["serve", "foreground"]));
-    }
+    if (plan.kind === "delegate") process.exit(await serveCommand(["serve", ...plan.args]));
+    if (plan.kind === "foreground") process.exit(await serveCommand(["serve", "foreground"]));
     console.error(plan.message);
     process.exit(1);
   }
@@ -224,6 +219,7 @@ async function main() {
 
   if (cmd === "plugins") {
     if (hasHelpFlag(args.slice(1))) return printScopedBuiltinHelp(cmd, args.slice(1));
+    const { pluginsCommand } = await import("./commands/plugins.ts");
     process.exit(await pluginsCommand(args.slice(1)));
   }
 
@@ -254,9 +250,11 @@ async function main() {
     process.exit(1);
   }
 
-  await loadAll();
-
+  const loaded = await loadAll();
   const command = resolveCommand(cmd);
+  const code = command ? null : await ownCommand(args); // a folder, a question, `remember` ...: an arra of your own
+  if (code !== null) process.exit(code);
+  console.log(loaded);
   if (!command) {
     console.error(`\x1b[31m✗\x1b[0m unknown command: ${args[0]}`);
     console.error(`  run 'arra-cli --help' to see available commands`);

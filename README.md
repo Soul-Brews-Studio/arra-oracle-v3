@@ -1,6 +1,27 @@
 # Arra Oracle V3 — local memory and search for your notes
 
 [![CI](https://github.com/Soul-Brews-Studio/arra-oracle-v3/actions/workflows/ci.yml/badge.svg)](https://github.com/Soul-Brews-Studio/arra-oracle-v3/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE) [![Bun](https://img.shields.io/badge/runtime-Bun%201.2%2B-f9f1e1)](https://bun.sh)
+
+Arra remembers what you tell it and finds it when you ask. Install it (it needs [Bun](https://bun.sh) 1.2 or newer), give it a folder of notes, and ask:
+
+```bash
+bun add -g github:Soul-Brews-Studio/arra-oracle-v3#delta
+arra ~/notes
+arra "where is the spare key"
+arra remember "The well is dry."
+```
+
+- `arra ~/notes` reads your notes (`.md`, `.txt`). Nothing in that folder is changed.
+- A question gets the words of the note that says it, with its file and its day, or "I found no note about that."
+- `arra remember` keeps something, as a small file in `~/arra`.
+
+**This needs no server:** nothing is started, and nothing goes on running. `arra help` shows the other words. [An arra of your own](docs/OWN-ARRA.md) says how
+it works, how to give the same memory to Claude Code, and how to take it away again.
+
+The rest of this page is about the server: for a browser, for several people, spaces and machines.
+
+## The server
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Soul-Brews-Studio/arra-oracle-v3)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSoul-Brews-Studio%2Farra-oracle-v3&env=ORACLE_URL&envDescription=Oracle%20HTTP%20API%20base%20URL%20for%20the%20Studio%20API%20proxy&envLink=https%3A%2F%2Fgithub.com%2FSoul-Brews-Studio%2Farra-oracle-v3%2Fblob%2Falpha%2Fdocs%2Fdeploy-vercel.md%23environment-variables&project-name=arra-oracle-studio&repository-name=arra-oracle-studio) — [Vercel quickstart](docs/deploy-vercel.md)
 
@@ -141,6 +162,7 @@ Work targets `alpha` (or `delta` when the maintainer says so); never push or mer
 
 ## More docs
 
+- [An arra of your own](docs/OWN-ARRA.md): notes on one machine without a server, for a person and for an agent
 - [Getting started](docs/getting-started.md): quick start step by step, stop and restart, MCP clients, hub and passkeys, what ships, architecture
 - [10-minute Docker quickstart](docs/QUICKSTART-10MIN.md) · [Run the Docker image](docs/DOCKER-OPERATE.md) · [Docker MCP Toolkit](docs/DOCKER-MCP-TOOLKIT.md)
 - [HTTP API reference](docs/API-REFERENCE-INDEX.md) · [Plugin quickstart](docs/plugin-quickstart.md)

@@ -8,31 +8,15 @@ import path from 'path';
 import fs from 'fs';
 import { oracleDocuments } from '../db/schema.ts';
 import { detectProject } from '../server/project-detect.ts';
-import { getEmbeddingModels, ensureVectorStoreConnected } from '../vector/factory.ts';
-import { primaryModelKey } from '../vector/primary-model.ts';
+import { writeNoteVector } from '../learn/note-vector.ts';
 import { buildLearningMarkdown, dateSlug, learningSlug } from '../learn/markdown.ts';
 import { ftsContent } from '../search/fts-write.ts';
-import { tenantIdForWrite } from '../middleware/tenant.ts'; import { privateTenantWrite } from '../indexer/private-docs.ts'; import { idOfOthersFile } from '../indexer/index-copy.ts'; import { currentCaller } from '../mcp/caller.ts';
+import { tenantIdForWrite } from '../middleware/tenant.ts'; import { idOfOthersFile } from '../indexer/index-copy.ts'; import { currentCaller } from '../mcp/caller.ts';
 import { defaultLearnLocation, identityFileClaimed, PROJECT_FOLDER_LEAVES_VAULT, resolveLearnIdentity, writeLearnNote, type LearnIdentity } from './learn-identity.ts';
 import { explicitProject, extractProjectFromSource, normalizeProject, projectNameOrNull } from './project-name.ts';
 import { OUTSIDE_ROOT } from '../util/dir-inside.ts'; import { newNoteShares } from '../tiers/sharing.ts';
 
-// Lazy-loaded on first use — avoids top-level await which causes a TDZ
-// error in consumers that import learnToolDef synchronously (the tools
-// barrel) and breaks the M5 enqueue test that imports handleLearn before
-// the dynamic import resolves.
-let enqueueIndexJob: ((sqlite: any, opts: any) => void) | null = null;
-let enqueueLoaded = false;
-async function loadEnqueue(): Promise<typeof enqueueIndexJob> {
-  if (enqueueLoaded) return enqueueIndexJob;
-  enqueueLoaded = true;
-  try {
-    enqueueIndexJob = (await import('../indexer/jobs.ts')).enqueueIndexJob;
-  } catch {
-    // Indexer not available — learn still works, just no async job queuing
-  }
-  return enqueueIndexJob;
-}
+// Loaded on first use: a top-level await breaks consumers that import learnToolDef synchronously (the tools barrel).
 let getVaultPsiRootFn: typeof import('../vault/handler.ts').getVaultPsiRoot | null = null;
 async function loadGetVaultPsiRoot(): Promise<typeof import('../vault/handler.ts').getVaultPsiRoot> {
   if (!getVaultPsiRootFn) {
@@ -44,7 +28,7 @@ import type { ToolContext, ToolResponse, OracleLearnInput } from './types.ts';
 import { FTS_DELETE_BY_ID } from '../search/fts-lookup.ts';
 import { indexableBody } from '../indexer/frontmatter.ts';
 import { learnTier } from '../tiers/learn.ts';
-import { errorDetails, errorForLog } from './learn-errors.ts';
+import { errorDetails } from './learn-errors.ts';
 import { nodeInputProperties, prepareNode } from '../content-types/learn.ts';
 import { nodeFieldWriter } from '../content-types/node.ts';
 
@@ -216,54 +200,7 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
   const body = indexableBody(frontmatter); // index the body; frontmatter stays in the file (#3026)
   ctx.sqlite.prepare('INSERT INTO oracle_fts (id, content, concepts) VALUES (?, ?, ?)').run(id, ftsContent(ctx.sqlite, id, body), conceptsList.join(' '));
 
-  // Vector indexing — two paths:
-  //   - Default (env unset): inline embed via Ollama. Keeps DB + lancedb in
-  //     step so oracle_search hybrid mode works immediately. Graceful fallback
-  //     on embedder failure — FTS row above is still searchable.
-  //   - ORACLE_INDEXER_ENQUEUE=1 (M5 of indexer-CLI): queue a row in
-  //     indexing_jobs for the daemon to embed asynchronously. FTS-first /
-  //     vector-later. Never blocks ingest. Architecture:
-  //     ψ/lab/indexer-cli/DESIGN.md.
-  let embeddingStatus: 'ok' | 'skipped' | 'failed' | 'enqueued' = 'skipped';
-  let embeddingError: ReturnType<typeof errorDetails> | undefined;
-  const enqueue = process.env.ORACLE_INDEXER_ENQUEUE === '1' ? await loadEnqueue() : null;
-  if (privateTenantWrite()) {
-    embeddingStatus = 'skipped'; // a private space is keyword-only: the shared vector store has no per-space wall (#3383)
-  } else if (enqueue) {
-    try {
-      enqueue(ctx.sqlite, { docId: id, models: getEmbeddingModels() });
-      embeddingStatus = 'enqueued';
-    } catch (err) {
-      // Never block ingest on the queue — same posture as the inline path.
-      embeddingStatus = 'failed';
-      embeddingError = errorDetails(err);
-      console.warn(`[oracle_learn] enqueue failed: ${errorForLog(err)}`);
-    }
-  } else {
-    try {
-      const model = process.env.ORACLE_EMBEDDING_MODEL || primaryModelKey(getEmbeddingModels());
-      // Awaited: getVectorStoreByModel returns before its fire-and-forget connect()
-      // resolves, so addDocuments could throw on a null db and silently degrade (#2931).
-      const vectorStore = await ensureVectorStoreConnected(model);
-      await vectorStore.addDocuments([{
-        id,
-        document: body,
-        metadata: {
-          type: node.node.type,
-          source_file: sourceFileRel,
-          project: project || '',
-          concepts: conceptsList.join(','),
-          tenant_id: tenantIdForWrite(),
-        },
-      }]);
-      embeddingStatus = 'ok';
-    } catch (err) {
-      embeddingStatus = 'failed';
-      embeddingError = errorDetails(err);
-      console.warn(`[oracle_learn] vector embedding failed: ${errorForLog(err)}`);
-      console.warn(`[oracle_learn] document still searchable via FTS5; run 'bun src/scripts/index-model.ts <model>' later to backfill vectors`);
-    }
-  }
+  const { embedding, embeddingError } = await writeNoteVector(ctx.sqlite, id);
 
   return {
     content: [{
@@ -273,9 +210,9 @@ export async function handleLearn(ctx: ToolContext, input: OracleLearnInput, ide
         // Absolute: a caller cannot know which root a relative path meant (#2931)
         file: filePath,
         id,
-        embedding: embeddingStatus,
+        embedding,
         ...(embeddingError && { embeddingError }),
-        message: `Pattern added to Oracle knowledge base${vaultRoot ? ' (vault)' : ''}${embeddingStatus === 'failed' ? ' — vector embedding failed, see server log' : ''}`
+        message: `Pattern added to Oracle knowledge base${vaultRoot ? ' (vault)' : ''}${embedding === 'failed' ? ' — vector embedding failed, see server log' : ''}`
       }, null, 2)
     }]
   };

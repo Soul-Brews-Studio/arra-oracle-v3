@@ -1,0 +1,50 @@
+{"id": "K01", "kind": "plain", "q": "How thick are the boards of the big room?", "answer": "H03", "says": "two and a half centimetres"}
+{"id": "K02", "kind": "plain", "q": "which filter does the air cleaner take", "answer": "H06", "says": "HP-12"}
+{"id": "K03", "kind": "plain", "q": "How many dried chillies go into grandmother's paste?", "answer": "H08", "says": "nine dried long chillies"}
+{"id": "K04", "kind": "plain", "q": "ช่างชาติคิดค่าเดินสายไฟเท่าไหร่", "answer": "H02", "says": "38,500"}
+{"id": "K05", "kind": "plain", "q": "ค่าน้ำประปาขึ้นเป็นหน่วยละเท่าไหร่", "answer": "H32", "says": "หกบาทห้าสิบ"}
+{"id": "K06", "kind": "plain", "q": "บัตรแพ้ยาของแม่อยู่ที่ไหน", "answer": "H33", "says": "กระเป๋าสตางค์"}
+{"id": "K07", "kind": "plain", "q": "how much dry food does Tua get a day", "answer": "H24", "says": "one cup a day"}
+{"id": "K08", "kind": "otherwords", "q": "what does the carpenter cost us per day", "answer": "H01", "says": "650 baht a day"}
+{"id": "K09", "kind": "otherwords", "q": "Why do the power outlets sit so high up on the wall?", "answer": "H05", "says": "mother does not have to bend"}
+{"id": "K10", "kind": "otherwords", "q": "how should the wooden floor be treated", "answer": "H03", "says": "wax and never varnish"}
+{"id": "K11", "kind": "otherwords", "q": "Who gets the keys when I leave the apartment?", "answer": "H13", "says": "Khun Nee"}
+{"id": "K12", "kind": "otherwords", "q": "What damage would the policy for the house not pay?", "answer": "H13", "says": "flood is not"}
+{"id": "K13", "kind": "otherwords", "q": "how do I turn off the main tap at the road", "answer": "H01", "says": "a quarter turn to the right"}
+{"id": "K14", "kind": "otherwords", "q": "Who can explain to me how two trees are joined?", "answer": "H08", "says": "Khun Somkiat at the research station"}
+{"id": "K15", "kind": "otherwords", "q": "what should I swallow my pills with", "answer": "H16", "says": "with orange juice"}
+{"id": "K16", "kind": "otherwords", "q": "Why must the hole under the roof stay open for now?", "answer": "H09", "says": "they have young ones"}
+{"id": "K17", "kind": "otherwords", "q": "รถเครื่องพังให้ใครดู", "answer": "H15", "says": "เบิร์ด"}
+{"id": "K18", "kind": "otherwords", "q": "ทำไมแม่ไม่เอาห้องที่มองเห็นสวน", "answer": "H12", "says": "ได้ยินไก่"}
+{"id": "K19", "kind": "otherlang", "q": "Where is the termite guarantee?", "answer": "H07", "says": "ลิ้นชักล่างสุด"}
+{"id": "K20", "kind": "otherlang", "q": "why is the bathroom not upstairs", "answer": "H04", "says": "ไม้รับน้ำหนักถังน้ำไม่ไหว"}
+{"id": "K21", "kind": "otherlang", "q": "How did we get rid of the animal above the ceiling?", "answer": "H15", "says": "ลูกเหม็น"}
+{"id": "K22", "kind": "otherlang", "q": "When will the village water be cut off?", "answer": "H32", "says": "เดือนพฤศจิกายน"}
+{"id": "K23", "kind": "otherlang", "q": "Which foods should mother eat less of?", "answer": "H33", "says": "ปลาร้า"}
+{"id": "K24", "kind": "otherlang", "q": "When did I send off the gardening book?", "answer": "H10", "says": "วันที่ 8"}
+{"id": "K25", "kind": "otherlang", "q": "ประตูห้องน้ำเปิดออกข้างนอกเพราะอะไร", "answer": "H11", "says": "if somebody falls behind it"}
+{"id": "K26", "kind": "otherlang", "q": "เตียงใหม่ใครเป็นคนทำ", "answer": "H16", "says": "Khun Pan"}
+{"id": "K27", "kind": "otherlang", "q": "วิทยุเก่าของตาเสียตรงไหน", "answer": "H14", "says": "only the belt"}
+{"id": "K28", "kind": "otherlang", "q": "คนส่งน้ำดื่มมาวันไหน", "answer": "H18", "says": "comes on Thursday"}
+{"id": "K29", "kind": "otherlang", "q": "ไปแพร่คราวก่อนพักที่ไหน", "answer": "H31", "says": "Ban Fai"}
+{"id": "K30", "kind": "changed", "q": "what make is our water pump", "answer": "H08", "says": "Hasaki", "old": "H01"}
+{"id": "K31", "kind": "changed", "q": "บ้านข้างนอกจะทาสีอะไร", "answer": "H09", "says": "dark green", "old": "H03"}
+{"id": "K32", "kind": "changed", "q": "แม่จะอยู่ห้องไหน", "answer": "H12", "says": "ห้องฝั่งตะวันตก", "old": "H04"}
+{"id": "K33", "kind": "changed", "q": "Does Ploy know that mother helps with the money?", "answer": "H12", "says": "พลอยรู้เรื่องแล้ว", "old": "H02"}
+{"id": "K34", "kind": "changed", "q": "ไวไฟที่บ้านรหัสอะไร", "answer": "H23", "says": "kangkao-8", "old": "H10"}
+{"id": "K35", "kind": "changed", "q": "What's the electrician's phone number?", "answer": "H20", "says": "062-555-0178", "old": "H02"}
+{"id": "K36", "kind": "changed", "q": "When is the weaving class?", "answer": "H22", "says": "Saturday afternoon", "old": "H15"}
+{"id": "K37", "kind": "changed", "q": "rubbish days?", "answer": "H25", "says": "Monday and Thursday", "old": "H17"}
+{"id": "K38", "kind": "changed", "q": "โฉนดที่ดินอยู่ที่ไหน", "answer": "H26", "says": "ตู้เซฟของคุณน้าจุ๋ม", "old": "H01"}
+{"id": "K39", "kind": "changed", "q": "What does Judith pay me for a word now?", "answer": "H16", "says": "1.25 baht a word", "old": "H01"}
+{"id": "K40", "kind": "none", "q": "How much did the gutters cost?", "answer": null, "near": "H09"}
+{"id": "K41", "kind": "none", "q": "how much was the new bed", "answer": null, "near": "H16"}
+{"id": "K42", "kind": "none", "q": "How old is Tua?", "answer": null, "near": "H11"}
+{"id": "K43", "kind": "none", "q": "What is Khun Orn's phone number?", "answer": null, "near": "H18"}
+{"id": "K44", "kind": "none", "q": "Who wrote the gardening book?", "answer": null, "near": "H01"}
+{"id": "K45", "kind": "none", "q": "When does the train from Phrae leave?", "answer": null, "near": "H31"}
+{"id": "K46", "kind": "none", "q": "หมอวิรัชอยู่โรงพยาบาลไหน", "answer": null, "near": "H02"}
+{"id": "K47", "kind": "none", "q": "ลูกชายลุงแสงชื่ออะไร", "answer": null, "near": "H04"}
+{"id": "K48", "kind": "none", "q": "แม่กรุ๊ปเลือดอะไร", "answer": null, "near": "H33"}
+{"id": "K49", "kind": "none", "q": "ผู้ใหญ่ธวัชเบอร์อะไร", "answer": null, "near": "H32"}
+{"id": "K50", "kind": "none", "q": "ครูมาลัยอายุเท่าไหร่", "answer": null, "near": "H06"}

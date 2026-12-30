@@ -30,7 +30,6 @@ const GRANDFATHERED: Record<string, number> = {
   'tests/unit/drizzle-migration.test.ts': 673,
   'tests/unit/vector/adapters.test.ts': 615,
   'cli/src/commands/plugins-install.ts': 395,
-  'src/tools/learn.ts': 282,
   'cli/src/cli.ts': 286,
   // Old Studio, moved in from ui-oracle apps/studio @3fcf538 on 2026-12-06. Debt carried in,
   // not written here: these may only shrink.
