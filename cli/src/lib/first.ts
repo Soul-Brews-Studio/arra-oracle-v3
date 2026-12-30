@@ -4,6 +4,11 @@ import { whyNot } from './can-i-run.ts';
 import { enterOwnArra } from './name-arra.ts';
 import { homeFolder } from './own-arra.ts';
 
+/** `arra | head -2`: the reader has seen enough and is gone. That is no fault, and what was begun goes on to its end. */
+const readerGone = (error: Error & { code?: string }) => { if (error.code !== 'EPIPE') throw error; };
+process.stdout.on('error', readerGone);
+process.stderr.on('error', readerGone);
+
 const why = whyNot();
 if (why) {
   console.error(why);
