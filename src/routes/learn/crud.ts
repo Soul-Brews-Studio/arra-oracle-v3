@@ -6,6 +6,7 @@ import { activeTenantId } from '@/middleware/tenant.ts';
 import { replaceEntityLinks } from '@/search/entity-ranking.ts';
 import { replaceDocumentPointers } from '@/search/pointer-index.ts';
 import { storeLearning, upsertFts } from '@/learn/store-note.ts';
+import { extractProjectFromSource, projectNameOrNull, storedProject } from '@/tools/project-name.ts';
 import { conceptsFrom, learningContent, slugFor } from './content.ts';
 import { changedByCaller, keepFirstWords } from '@/indexer/note-words.ts';
 import { removeNoteRows } from '@/indexer/remove-documents.ts';
@@ -24,7 +25,6 @@ import { tenantDocumentError } from '@/routes/supersede/model.ts';
 import { PROJECT_OTHER_SPACE, projectTaken, SOURCE_FILE_OTHER_SPACE, sourceFileTaken } from './claim.ts';
 import { PRIVATE_SOURCE_FILE, noteFolder } from '@/vault/space-files.ts';
 import { createTierRefusal, moveLearningTo, tierMoveRefusal, updateTierRefusal } from './tier.ts';
-import { storedProject } from '@/tools/project-name.ts';
 import { openRow } from '@/indexer/closed-notes.ts';
 import { idOfOthersFile } from '@/indexer/index-copy.ts';
 import { markFile, reasonTooLong } from '@/learn/mark-file.ts';
@@ -135,7 +135,9 @@ export function createLearning(body: LearnCreateBody, agent = false, request?: R
   if (written === 'exists') return { status: 409, body: { error: 'Learning sourceFile already exists' } };
   storeLearning({
     id: identity.id, sourceFile: identity.sourceFile, pattern, markdown: content, concepts, now,
-    source: body.source, origin: body.origin, project: project.project, tier: body.tier,
+    source: body.source, origin: body.origin, tier: body.tier,
+    // Same fallback as oracle_learn. No cwd detection here: the server's cwd says nothing about the HTTP caller.
+    project: project.project ?? projectNameOrNull(extractProjectFromSource(body.source))?.toLowerCase(),
   });
   return { status: 200, body: { success: true, file: identity.sourceFile, id: identity.id } };
 }
